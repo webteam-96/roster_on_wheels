@@ -9,7 +9,8 @@ agents per `docs/plans/2026-11-27-admin-design-revert.md` (about 780 admin files
 pixel-identical to `dcfbb8fa`), admin web items 1-2 and mobile items 1-7 of that plan's "Other open items" fixed
 (`flutter test` 106 passed). Still to do before merge: signed-in screenshot comparison against `dcfbb8fa`, the page crawl and
 form checks (the `_local/qa` tools are not on this machine), `website/design.md` 8.7-8.9 "withdrawn" note, ROW-CHANGES entry.
-Open questions: delete the now-unused frame parts (`ShellFrame`, `TopBar`, `AppFrame`, `ClubTopbarStatus`...)? Rebuild the few
+Unused frame parts (`ShellFrame`, `TopBar`, `TopBarAccount`, `AppFrame`, `ClubTopbarStatus`, `ClubStatusChips`, `navMatch`, `superAdminNav`) deleted 29 Nov.
+Open questions: rebuild the few
 settings pages left on the AppKit header? Kept goal-flow / RCC / Disha pages still use the new parts.
 
 **NEXT (owner, 27 Nov evening): revert the ADMIN design to 24 Nov (`dcfbb8fa`) and keep every feature, following
