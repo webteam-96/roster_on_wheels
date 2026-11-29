@@ -15,6 +15,7 @@ import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/presentation/widgets/weblinks/weblinks_section.dart' show plainText;
 
 /// Pay page for one club's district dues campaign. Online payment mirrors the
 /// wallet flow: create order → native Razorpay checkout → verify. Offline opens
@@ -261,10 +262,10 @@ class _ClubDuesPayScreenState extends State<ClubDuesPayScreen> {
                 color: AppColors.textSecondary,
                 fontWeight: FontWeight.w500),
           ),
-          if ((d.purposeDescription ?? '').isNotEmpty) ...[
+          if (plainText(d.purposeDescription).isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
-              d.purposeDescription!,
+              plainText(d.purposeDescription),
               style: AppFonts.body(
                   fontSize: 13, color: AppColors.textSecondary, height: 1.4),
             ),

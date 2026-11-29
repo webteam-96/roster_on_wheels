@@ -1,5 +1,4 @@
 "use client";
-import { formatMoney } from "@/lib/currency";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getMonthlyReportPreview, uploadMonthlyReportToDistrict, sendMonthlyReportEmail } from "@/services/api";
@@ -16,6 +15,7 @@ import {
 import RotaryLoader from "@/components/RotaryLoader";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
+import { formatMoney } from "@/lib/currency";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { appLocale } from "@/lib/appFormat";
@@ -407,7 +407,7 @@ function MonthlyReportPreviewPage() {
                                   </Badge>
                                 )}
                                 {project.parentProjectId && (
-                                  <Badge className="bg-[#FFC65C] text-orange-800 border-orange-300">
+                                  <Badge className="bg-[#FFC65C] text-orange-800 border-orange-300 text-xs">
                                     Child Project
                                   </Badge>
                                 )}

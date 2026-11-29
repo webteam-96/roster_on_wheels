@@ -1,6 +1,5 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
 import { useState } from "react";
 import { ZoneListItem } from "@/types/zone";
 import {
@@ -34,16 +33,16 @@ export default function ZoneTable({ zones, onDelete, isSuperAdmin }: ZoneTablePr
   };
 
   return (
-    <Card className="overflow-hidden">
+    <div className="rounded-md border">
       <Table>
         <TableHeader>
-          <TableRow>
+          <TableRow className="bg-primary hover:bg-primary">
             <TableHead className="w-12"></TableHead>
-            <TableHead>Zone Name</TableHead>
-            <TableHead>Districts</TableHead>
-            <TableHead>Clubs</TableHead>
-            <TableHead>Members</TableHead>
-            <TableHead>Status</TableHead>
+            <TableHead className="text-base font-semibold">Zone Name</TableHead>
+            <TableHead className="text-base font-semibold">Districts</TableHead>
+            <TableHead className="text-base font-semibold">Clubs</TableHead>
+            <TableHead className="text-base font-semibold">Members</TableHead>
+            <TableHead className="text-base font-semibold">Status</TableHead>
             <TableHead className="w-12"></TableHead>
           </TableRow>
         </TableHeader>
@@ -85,7 +84,7 @@ export default function ZoneTable({ zones, onDelete, isSuperAdmin }: ZoneTablePr
                 {isSuperAdmin && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="row-btn-sm" onClick={(e) => e.stopPropagation()}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
                         <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -132,6 +131,6 @@ export default function ZoneTable({ zones, onDelete, isSuperAdmin }: ZoneTablePr
           ))}
         </TableBody>
       </Table>
-    </Card>
+    </div>
   );
 }

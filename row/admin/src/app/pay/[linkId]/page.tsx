@@ -7,7 +7,6 @@ import {
   sendPublicEventOtp, verifyPublicEventOtp, createPublicEventOrder,
 } from "@/services/api";
 import { Button } from "@/components/ui/button";
-import { MenuItemButton } from "@/components/ui/text-buttons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -461,22 +460,24 @@ export default function PublicPaymentPage() {
                         {dropdownOpen && searchResults.length > 0 && (
                           <div className="absolute z-20 mt-1 w-full bg-card border rounded-md shadow-lg max-h-72 overflow-y-auto">
                             {searchResults.map(m => (
-                              <MenuItemButton
+                              <button
+                                type="button"
                                 key={m.memberProfileId}
                                 onClick={() => {
                                   setSelectedMember(m);
                                   setMemberSearchQuery(m.memberName ?? "");
                                   setDropdownOpen(false);
                                 }}
-                                selected={selectedMember?.memberProfileId === m.memberProfileId}
-                                className="flex-col items-stretch gap-0 rounded-none border-b last:border-b-0"
+                                className={`block w-full text-left px-3 py-2 transition-colors border-b last:border-b-0 ${
+                                  selectedMember?.memberProfileId === m.memberProfileId ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-primary/10"
+                                }`}
                               >
                                 <p className="font-medium text-sm truncate">{m.memberName}</p>
                                 <p className="text-xs text-muted-foreground truncate">
                                   {m.clubName}
                                   {searchResults.filter(o => o.memberName === m.memberName).length > 1 && ` | Member ID ${m.memberProfileId}`}
                                 </p>
-                              </MenuItemButton>
+                              </button>
                             ))}
                           </div>
                         )}

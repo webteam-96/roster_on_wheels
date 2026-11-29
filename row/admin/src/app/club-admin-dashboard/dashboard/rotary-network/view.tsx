@@ -1,15 +1,11 @@
 "use client";
 
-import { IconButton } from "@/components/ui/icon-button"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/row/AppKit";
-import PillTabs from "@/components/row/PillTabs";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { UserMinus, UserPlus, Search, Plus, Edit3, Trash2 } from "@/components/icons";
+import {
+  UserMinus, UserPlus, Search, Plus, Edit3, Trash2, Construction,
+} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import { getClubAdminDashboardRotaryNetwork, deletePotentialMember, getRotaryOrgTerminatedMembers } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,7 +24,16 @@ import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 // than deleted, in case the "Coming Soon" placeholder needs to come back.
 function DashboardRotaryNetworkComingSoonStub() {
   return (
-    <PageHeader title="Rotary Network: Coming Soon" description="Terminated members (live from Rotary.org) and potential members will appear here once the integration is finalised." />
+    <div className="flex flex-col items-center justify-center min-h-[60vh] px-6 text-center">
+      <div className="rounded-full bg-amber-100 p-5 mb-5">
+        <Construction className="h-10 w-10 text-amber-600" />
+      </div>
+      <h2 className="text-2xl font-bold text-slate-800 mb-2">Rotary Network: Coming Soon</h2>
+      <p className="text-slate-500 max-w-md text-sm">
+        Terminated members (live from Rotary.org) and potential members will
+        appear here once the integration is finalised.
+      </p>
+    </div>
   );
 }
 
@@ -270,28 +275,43 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
         </div>
       )}
 
-      <Card className="overflow-hidden">
+      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
         <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h3 className="row-h3">Rotary Network</h3>
+            <h3 className="text-sm font-semibold text-slate-800">Rotary Network</h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Manage terminated and prospective members
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <PillTabs
-              items={[{ key: "terminated", label: "Terminated Members" }, { key: "potential", label: "Potential Members" }]}
-              active={view}
-              onChange={handleViewChange}
-            />
+            <div
+              className="inline-flex items-center gap-1 rounded-full p-1 text-sm bg-muted"
+            >
+              <button
+                onClick={() => handleViewChange("terminated")}
+                className={`inline-flex h-9 items-center px-4 font-semibold rounded-full transition-colors ${
+                  view === "terminated" ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Terminated Members
+              </button>
+              <button
+                onClick={() => handleViewChange("potential")}
+                className={`inline-flex h-9 items-center px-4 font-semibold rounded-full transition-colors ${
+                  view === "potential" ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Potential Members
+              </button>
+            </div>
             <div className="relative w-full sm:w-auto">
               <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-              <Input
+              <input
                 type="text"
                 placeholder="Search…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-7 pr-3 sm:w-48"
+                className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
             </div>
             {/* Add is hidden for Terminated Members — terminated rows come from
@@ -299,7 +319,7 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
             {view === "potential" && canManage && (
               <Link
                 href={addUrl}
-                className="row-btn row-btn-primary"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
               >
                 <Plus size={13} /> Add
               </Link>
@@ -308,81 +328,81 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
         </div>
 
         <div className="overflow-x-auto">
-          <Table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="px-3 text-left w-12">Sr No</TableHead>
-                <TableHead className="px-3 text-left">Member ID</TableHead>
-                <TableHead className="px-3 text-left">Member Type</TableHead>
-                <TableHead className="px-3 text-left">First Name</TableHead>
-                <TableHead className="px-3 text-left">Middle Name</TableHead>
-                <TableHead className="px-3 text-left">Last Name</TableHead>
-                <TableHead className="px-3 text-left whitespace-nowrap">Mobile</TableHead>
-                <TableHead className="px-3 text-left">Email</TableHead>
-                <TableHead className="px-3 text-left whitespace-nowrap">Admission Date</TableHead>
+          <table className="w-full min-w-[640px] md:min-w-full text-sm">
+            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <tr>
+                <th className="px-3 py-2.5 text-left w-12">Sr No</th>
+                <th className="px-3 py-2.5 text-left">Member ID</th>
+                <th className="px-3 py-2.5 text-left">Member Type</th>
+                <th className="px-3 py-2.5 text-left">First Name</th>
+                <th className="px-3 py-2.5 text-left">Middle Name</th>
+                <th className="px-3 py-2.5 text-left">Last Name</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Mobile</th>
+                <th className="px-3 py-2.5 text-left">Email</th>
+                <th className="px-3 py-2.5 text-left whitespace-nowrap">Admission Date</th>
                 {view === "terminated" && (
                   <>
-                    <TableHead className="px-3 text-left whitespace-nowrap">Termination Date</TableHead>
-                    <TableHead className="px-3 text-left">Termination Reason</TableHead>
+                    <th className="px-3 py-2.5 text-left whitespace-nowrap">Termination Date</th>
+                    <th className="px-3 py-2.5 text-left">Termination Reason</th>
                   </>
                 )}
                 {view === "potential" && (
-                  <TableHead className="px-3 text-left">Notes</TableHead>
+                  <th className="px-3 py-2.5 text-left">Notes</th>
                 )}
                 {/* Actions column (Edit/Delete) is only rendered for Potential
                     members. Terminated members are read-only — sourced from the
                     upstream membership API. */}
                 {view === "potential" && (
-                  <TableHead className="px-3 text-right whitespace-nowrap w-24">Actions</TableHead>
+                  <th className="px-3 py-2.5 text-right whitespace-nowrap w-24">Actions</th>
                 )}
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
               {rows.map((r, index) => {
                 const editUrl = view === "terminated"
                   ? `/clubs/${clubId}/rotary-network/terminated-members/v2/${r.id}/edit?returnTo=${returnTo}`
                   : `/clubs/${clubId}/rotary-network/potential-members/v2/${r.id}/edit?returnTo=${returnTo}`;
                 return (
-                  <TableRow key={`${view}-${r.id}`} className="hover:bg-blue-50/40">
-                    <TableCell className="px-3 py-2 text-xs text-slate-600">{index + 1}</TableCell>
-                    <TableCell className="px-3 py-2 text-xs text-slate-600">{r.memberId || "–"}</TableCell>
-                    <TableCell className="px-3 py-2">
-                      <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded border bg-slate-50 text-slate-700 border-slate-200">
+                  <tr key={`${view}-${r.id}`} className="hover:bg-blue-50/40">
+                    <td className="px-3 py-2 text-xs text-slate-600">{index + 1}</td>
+                    <td className="px-3 py-2 text-xs text-slate-600">{r.memberId || "–"}</td>
+                    <td className="px-3 py-2">
+                      <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200">
                         {r.memberType || "–"}
                       </span>
-                    </TableCell>
-                    <TableCell className="px-3 py-2 text-slate-800 font-medium">{r.firstName || "–"}</TableCell>
-                    <TableCell className="px-3 py-2 text-slate-600">{r.middleName || "–"}</TableCell>
-                    <TableCell className="px-3 py-2 text-slate-800 font-medium">{r.lastName || "–"}</TableCell>
-                    <TableCell className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{r.mobile || "–"}</TableCell>
-                    <TableCell className="px-3 py-2 text-xs text-slate-600">{r.email || "–"}</TableCell>
-                    <TableCell className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{fmtDate(r.admissionDate)}</TableCell>
+                    </td>
+                    <td className="px-3 py-2 text-slate-800 font-medium">{r.firstName || "–"}</td>
+                    <td className="px-3 py-2 text-slate-600">{r.middleName || "–"}</td>
+                    <td className="px-3 py-2 text-slate-800 font-medium">{r.lastName || "–"}</td>
+                    <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{r.mobile || "–"}</td>
+                    <td className="px-3 py-2 text-xs text-slate-600">{r.email || "–"}</td>
+                    <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{fmtDate(r.admissionDate)}</td>
                     {view === "terminated" && (
                       <>
-                        <TableCell className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{fmtDate(r.terminationDate)}</TableCell>
-                        <TableCell className="px-3 py-2">
+                        <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{fmtDate(r.terminationDate)}</td>
+                        <td className="px-3 py-2">
                           {r.terminationReason ? (
-                            <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded border ${reasonChip(r.terminationReason)}`}>
+                            <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${reasonChip(r.terminationReason)}`}>
                               {r.terminationReason}
                             </span>
                           ) : (
                             <span className="text-xs text-slate-400">–</span>
                           )}
-                        </TableCell>
+                        </td>
                       </>
                     )}
                     {view === "potential" && (
-                      <TableCell className="px-3 py-2 text-xs text-slate-600 max-w-xs truncate" title={r.notes || undefined}>{r.notes || "–"}</TableCell>
+                      <td className="px-3 py-2 text-xs text-slate-600 max-w-xs truncate" title={r.notes || undefined}>{r.notes || "–"}</td>
                     )}
                     {/* Actions cell (Edit + Delete) is rendered only for Potential
                         members — Terminated members are read-only on this screen. */}
                     {view === "potential" && (
-                      <TableCell className="px-3 py-2 text-right whitespace-nowrap">
+                      <td className="px-3 py-2 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1">
                           {canManage && (
                             <Link
                               href={editUrl}
-                              className="row-icon-btn"
+                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
                               aria-label="Edit potential member"
                               title="Edit potential member"
                             >
@@ -390,40 +410,41 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
                             </Link>
                           )}
                           {canManage && (
-                            <IconButton
+                            <button
                               type="button"
                               onClick={() => handleDeletePotential(r)}
                               disabled={deletingId === r.id}
+                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-50"
                               aria-label="Delete potential member"
                               title="Delete potential member"
                             >
                               {deletingId === r.id
                                 ? <RotaryLoader size="sm" />
                                 : <Trash2 size={13} />}
-                            </IconButton>
+                            </button>
                           )}
                         </div>
-                      </TableCell>
+                      </td>
                     )}
-                  </TableRow>
+                  </tr>
                 );
               })}
               {terminatedPending && (
-                <TableRow>
-                  <TableCell colSpan={11} className="px-4 py-10 text-center">
+                <tr>
+                  <td colSpan={11} className="px-4 py-10 text-center">
                     <RotaryLoader size="md" label="Loading terminated members…" />
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               )}
               {!terminatedPending && rows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={11} className="px-4 py-8 text-center text-slate-400">
+                <tr>
+                  <td colSpan={11} className="px-4 py-8 text-center text-slate-400">
                     No {view === "terminated" ? "terminated" : "potential"} members{search ? " match your search" : ""}.
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </div>
 
         <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
@@ -431,7 +452,7 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
             ? "Loading…"
             : `${rows.length} ${view === "terminated" ? "terminated" : "potential"} member${rows.length === 1 ? "" : "s"}`}
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

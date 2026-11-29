@@ -6,7 +6,6 @@
  * (nothing is posted to social platforms). The district page also sets the milestone years and the Governor message.
  */
 
-import { Card } from "@/components/ui/card";
 import { useEffect, useState } from "react";
 import { Download, Trophy } from "@/components/icons";
 import SectionHeader from "@/components/dashboard/SectionHeader";
@@ -16,7 +15,7 @@ import { apiMessage, selectCls } from "@/components/membership/FoundationDesigna
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { CARD_STATUS_LABELS, parseMilestoneYears } from "@/lib/engagement";
 import {
@@ -131,7 +130,7 @@ function SpotlightQueue({ scope, scopeId }: { scope: Scope; scopeId: number }) {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="row-h2">Spotlight cards</h2>
+        <h2 className="text-sm font-semibold text-slate-800">Spotlight cards</h2>
         <label className="w-56 space-y-1 text-xs font-semibold text-slate-700">
           <span>Show</span>
           <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value as SpotlightStatus | "")}>
@@ -147,7 +146,7 @@ function SpotlightQueue({ scope, scopeId }: { scope: Scope; scopeId: number }) {
       {cards === null ? (
         !error && <TableSkeleton rows={4} />
       ) : (
-        <Card className="overflow-hidden">
+        <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -190,7 +189,7 @@ function SpotlightQueue({ scope, scopeId }: { scope: Scope; scopeId: number }) {
               </p>
             </div>
           )}
-        </Card>
+        </div>
       )}
 
       <Dialog open={!!preview} onOpenChange={(open) => !open && setPreview(null)}>
@@ -260,9 +259,9 @@ function MilestoneSettings({ districtId }: { districtId: number }) {
   };
 
   return (
-    <section className="row-card row-rise overflow-hidden">
+    <section className="overflow-hidden rounded-[20px] border border-slate-200 bg-card">
       <header className="border-b border-slate-100 bg-slate-50 px-4 py-2.5">
-        <h2 className="row-h2">Milestone messages</h2>
+        <h2 className="text-sm font-semibold text-slate-800">Milestone messages</h2>
       </header>
       <div className="space-y-4 p-4">
         {!loaded && !error ? (

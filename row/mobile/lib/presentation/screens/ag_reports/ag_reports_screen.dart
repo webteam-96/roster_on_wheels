@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart' hide Text;
-import 'package:open_filex/open_filex.dart';
 import 'package:provider/provider.dart';
 import '../../../core/features/feature_controller.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,6 +13,7 @@ import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
 import 'package:rotary_flutter_app/presentation/widgets/common/loading_widget.dart';
+import 'package:rotary_flutter_app/core/utils/file_download_utils.dart';
 
 class _MyClub {
   final int clubId;
@@ -215,7 +215,7 @@ class _AgReportsScreenState extends State<AgReportsScreen> {
         action: SnackBarAction(
           label: 'OPEN',
           textColor: Colors.white,
-          onPressed: () => OpenFilex.open(result.file.path),
+          onPressed: () => openSavedFileOrNotify(messenger, result.file.path),
         ),
         duration: const Duration(seconds: 6),
       ),

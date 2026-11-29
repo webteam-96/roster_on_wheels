@@ -1,7 +1,5 @@
 "use client";
-import { ClearButton } from "@/components/ui/text-buttons";
 
-import PublishStatusBadge from "@/components/PublishStatusBadge";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { NewsletterListItem } from "@/types/newsletter";
@@ -31,13 +29,17 @@ import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Search, X, Plus, Pencil, Trash2, Eye, MoreHorizontal, FolderOpen, AlertTriangle, Download, ExternalLink } from "@/components/icons";
+import {
+  ArrowLeft, Search, X, Plus, Pencil, Trash2, Eye,
+  MoreHorizontal, FolderOpen, AlertTriangle, Info, Download, ExternalLink,
+} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SendStatusBadges from "@/components/SendStatusBadges";
 
 import { appLocale } from "@/lib/appFormat";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const STATUS_OPTIONS = [
@@ -47,11 +49,23 @@ const STATUS_OPTIONS = [
   { value: "Unpublished", label: "Unpublished" },
 ];
 
+function StatusBadge({ status }: { status: string }) {
+  const colors: Record<string, string> = {
+    Published: "bg-green-100 text-green-700",
+    Expired: "bg-red-100 text-red-700",
+    Unpublished: "bg-yellow-100 text-yellow-700",
+  };
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>
+      {status}
+    </span>
+  );
+}
 
 function TypeBadge({ type }: { type: string }) {
   const isLink = type === "link";
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${isLink ? "bg-blue-100 text-blue-700" : "bg-[#CFE2F6] text-slate-700"}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${isLink ? "bg-blue-100 text-blue-700" : "bg-[#CFE2F6] text-slate-700"}`}>
       {isLink ? "Link" : "File"}
     </span>
   );
@@ -188,16 +202,24 @@ export default function NewslettersPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         {/* Header */}
-        <PageHeader
-          title={clubName ? `${clubName} - Newsletters` : "Newsletters"}
-          description="Manage newsletters"
-          back={backUrl}
-          actions={canManage && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" asChild>
+              <Link aria-label="Back" href={backUrl}><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">
+                {clubName ? `${clubName} - Newsletters` : "Newsletters"}
+              </h2>
+              <p className="text-muted-foreground text-base">Manage newsletters</p>
+            </div>
+          </div>
+          {canManage && (
             <Button onClick={handleAddClick}>
               <Plus className="mr-2 h-4 w-4" />Add Newsletter
             </Button>
           )}
-        />
+        </div>
 
         {isClubAdmin && !canManage && selectedYearId && (
           <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} className="mb-4" />
@@ -248,7 +270,9 @@ export default function NewslettersPage() {
                 className="pl-9"
               />
               {searchInput && (
-                <ClearButton onClick={clearSearch} aria-label="Clear search" />
+                <button aria-label="Clear search" onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                </button>
               )}
             </div>
             <Button onClick={handleSearch} size="sm">Search</Button>
@@ -272,7 +296,7 @@ export default function NewslettersPage() {
         {!loading && newsletters.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="row-h2">No newsletters found</h3>
+            <h3 className="text-lg font-semibold">No newsletters found</h3>
             <p className="text-muted-foreground mt-2">
               {search ? "No newsletters match your search." : canManage ? `Click "Add Newsletter" to create one.` : "No newsletters for this year."}
             </p>
@@ -282,7 +306,7 @@ export default function NewslettersPage() {
         {!loading && filteredNewsletters.length === 0 && newsletters.length > 0 && searchQuery && (
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="row-h2">No results found</h3>
+            <h3 className="text-lg font-semibold">No results found</h3>
             <p className="text-muted-foreground mt-2">No newsletters match your search &quot;{searchQuery}&quot;.</p>
           </div>
         )}
@@ -292,13 +316,13 @@ export default function NewslettersPage() {
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">S.No.</TableHead>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Publish Date & Time</TableHead>
-                    <TableHead className="text-center">Type</TableHead>
-                    <TableHead className="text-center">Status</TableHead>
-                    <TableHead className="w-12 text-center">Download</TableHead>
+                  <TableRow className="bg-primary hover:bg-primary">
+                    <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
+                    <TableHead className="text-base font-semibold">Title</TableHead>
+                    <TableHead className="text-base font-semibold">Publish Date & Time</TableHead>
+                    <TableHead className="text-base font-semibold text-center">Type</TableHead>
+                    <TableHead className="text-base font-semibold text-center">Status</TableHead>
+                    <TableHead className="w-12 text-base font-semibold text-center">Download</TableHead>
                     {canView && (
                       <TableHead className="w-12"></TableHead>
                     )}
@@ -321,29 +345,29 @@ export default function NewslettersPage() {
                         <TypeBadge type={nl.attachmentType} />
                       </TableCell>
                       <TableCell className="text-center">
-                        <PublishStatusBadge status={nl.status} />
+                        <StatusBadge status={nl.status} />
                         <div className="mt-1 flex justify-center"><SendStatusBadges item={nl} /></div>
                       </TableCell>
                       <TableCell className="text-center">
                         {nl.attachmentType === "file" && nl.filePath ? (
-                          <Button asChild variant="ghost" size="icon" className="row-btn-sm">
-                            <a href={`${API_URL}${nl.filePath}`} download target="_blank" rel="noopener noreferrer" aria-label={`Open ${nl.title}`}>
+                          <a href={`${API_URL}${nl.filePath}`} download target="_blank" rel="noopener noreferrer" aria-label={`Open ${nl.title}`}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary">
                               <Download className="h-4 w-4" />
-                            </a>
-                          </Button>
+                            </Button>
+                          </a>
                         ) : nl.attachmentType === "link" && nl.linkUrl ? (
-                          <Button asChild variant="ghost" size="icon" className="row-btn-sm">
-                            <a href={nl.linkUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${nl.title}`}>
+                          <a href={nl.linkUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${nl.title}`}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 hover:text-blue-700">
                               <ExternalLink className="h-4 w-4" />
-                            </a>
-                          </Button>
+                            </Button>
+                          </a>
                         ) : "-"}
                       </TableCell>
                       {canView && (
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="row-btn-sm" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
+                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/newsletters/${nl.id}${fromParam}`)}>

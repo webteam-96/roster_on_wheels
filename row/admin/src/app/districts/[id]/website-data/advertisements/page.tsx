@@ -1,4 +1,5 @@
 "use client";
+import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
@@ -38,15 +39,19 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, MoreHorizontal, ImageIcon, AlertTriangle, Upload, X, Eye, EyeOff, FileText, ExternalLink, GripVertical } from "@/components/icons";
+import {
+  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, ImageIcon,
+  AlertTriangle, Upload, X, Eye, EyeOff, FileText, ExternalLink, GripVertical,
+} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import DocumentOrLinkField from "@/components/website-data/DocumentOrLinkField";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 
 // Ads are sponsor posters/flyers in many shapes, so the crop stays FREE-FORM
 // (no locked aspect). Matches the upload validator's own 2560 px compression
@@ -215,12 +220,18 @@ export default function DistrictAdvertisementsPage() {
   return (
     <ProtectedRoute>
       <div className="space-y-6">
-        <PageHeader
-          title={districtNumber ? `District ${districtNumber} - Advertisements` : "Advertisements"}
-          description="Manage district website advertisements by year"
-          back={`/districts/${districtId}/website-data`}
-          actions={canManage && (<Button onClick={openAddDialog} disabled={!selectedYearId}><Plus className="mr-2 h-4 w-4" />Add Advertisement</Button>)}
-        />
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" asChild>
+              <Link href={`/districts/${districtId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtNumber ? `District ${districtNumber} - Advertisements` : "Advertisements"}</h2>
+              <p className="text-muted-foreground text-base">Manage district website advertisements by year</p>
+            </div>
+          </div>
+          {canManage && (<Button onClick={openAddDialog} disabled={!selectedYearId}><Plus className="mr-2 h-4 w-4" />Add Advertisement</Button>)}
+        </div>
 
         {loading && (<div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>)}
 
@@ -241,7 +252,7 @@ export default function DistrictAdvertisementsPage() {
         {!loading && !loadingAds && selectedYearId && advertisements.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <ImageIcon className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="row-h2">No advertisements yet</h3>
+            <h3 className="text-lg font-semibold">No advertisements yet</h3>
             <p className="text-muted-foreground mt-2">{canManage ? 'Click "Add Advertisement" to upload your first advertisement.' : "No advertisements have been added yet."}</p>
           </div>
         )}
@@ -257,7 +268,7 @@ export default function DistrictAdvertisementsPage() {
               {filteredAdvertisements.map((ad, idx) => {
                 const photoUrl = getPhotoUrl(ad.advertisementImagePath);
                 return (
-                  <Card key={ad.id} className="relative">
+                  <Card key={ad.id} className="border-primary/20 relative">
                     {canManage && !isSearching && (
                       <div
                         {...dragProps(idx)}
@@ -281,7 +292,7 @@ export default function DistrictAdvertisementsPage() {
                         </div>
                         {canManage && (
                           <DropdownMenu>
-                            <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="row-btn-sm"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                            <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => openEditDialog(ad)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleToggleActive(ad)}>{ad.isActive ? (<><EyeOff className="mr-2 h-4 w-4" />Deactivate</>) : (<><Eye className="mr-2 h-4 w-4" />Activate</>)}</DropdownMenuItem>
@@ -297,16 +308,16 @@ export default function DistrictAdvertisementsPage() {
               })}
             </div>
 
-            <Card className="hidden sm:block overflow-hidden">
+            <div className="hidden sm:block rounded-md border">
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="bg-primary hover:bg-primary">
                     <TableHead className="w-24">Thumbnail</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="w-24">Document</TableHead>
-                    <TableHead className="w-24">Status</TableHead>
+                    <TableHead className="text-base font-semibold">Description</TableHead>
+                    <TableHead className="w-24 text-base font-semibold">Document</TableHead>
+                    <TableHead className="w-24 text-base font-semibold">Status</TableHead>
                     {canManage && <TableHead className="w-12"></TableHead>}
-                    {canManage && <TableHead className="w-20 text-center">Sorting</TableHead>}
+                    {canManage && <TableHead className="w-20 text-base font-semibold text-center">Sorting</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -320,12 +331,12 @@ export default function DistrictAdvertisementsPage() {
                           </div>
                         </TableCell>
                         <TableCell>{ad.description || "No description"}</TableCell>
-                        <TableCell>{ad.documentPath ? (<Button variant="ghost" size="sm" className="row-btn-sm" onClick={() => handleViewDocument(ad.documentPath!)}><FileText className="h-3.5 w-3.5" /><span className="text-xs">View</span></Button>) : (<span className="text-muted-foreground text-sm">None</span>)}</TableCell>
+                        <TableCell>{ad.documentPath ? (<Button variant="ghost" size="sm" className="h-7 gap-1 text-primary" onClick={() => handleViewDocument(ad.documentPath!)}><FileText className="h-3.5 w-3.5" /><span className="text-xs">View</span></Button>) : (<span className="text-muted-foreground text-sm">None</span>)}</TableCell>
                         <TableCell><Badge variant={ad.isActive ? "default" : "secondary"}>{ad.isActive ? "Active" : "Inactive"}</Badge></TableCell>
                         {canManage && (
                           <TableCell>
                             <DropdownMenu>
-                              <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="row-btn-sm"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                              <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => openEditDialog(ad)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleToggleActive(ad)}>{ad.isActive ? (<><EyeOff className="mr-2 h-4 w-4" />Deactivate</>) : (<><Eye className="mr-2 h-4 w-4" />Activate</>)}</DropdownMenuItem>
@@ -349,7 +360,7 @@ export default function DistrictAdvertisementsPage() {
                   })}
                 </TableBody>
               </Table>
-            </Card>
+            </div>
             </>
             )}
           </>
@@ -372,7 +383,7 @@ export default function DistrictAdvertisementsPage() {
                 ) : (
                   <div>
                     <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.gif,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) adCrop.startCrop(f); e.target.value = ""; }} />
-                    <Button type="button" variant="outline" className="w-full h-24" onClick={() => fileInputRef.current?.click()}>
+                    <Button type="button" variant="outline" className="w-full h-24 border-dashed" onClick={() => fileInputRef.current?.click()}>
                       <div className="flex flex-col items-center gap-1"><Upload className="h-6 w-6 text-muted-foreground" /><span className="text-sm text-muted-foreground">Click to upload image</span></div>
                     </Button>
                     <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
@@ -404,6 +415,7 @@ export default function DistrictAdvertisementsPage() {
                 </div>
               )}
             </div>
+            <RequiredNote missing={[!formImagePath && "Advertisement Image"]} />
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
               <Button onClick={handleSave} disabled={saving || !formImagePath}>{saving ? "Saving..." : editingAd ? "Update" : "Add"}</Button>

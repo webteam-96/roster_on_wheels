@@ -11,8 +11,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Camera } from "@/components/icons";
+import { ArrowLeft, Camera } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ZoneListItem } from "@/types/zone";
@@ -21,7 +22,7 @@ import { currencyOptions } from "@/lib/currency";
 import DistrictTimeZoneField from "@/components/DistrictTimeZoneField";
 
 import { defaultCurrency as instanceCurrency } from "@/lib/appFormat";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 export default function EditDistrictPage() {
   const router = useRouter();
   const params = useParams();
@@ -123,7 +124,7 @@ export default function EditDistrictPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="row-h2">Access Denied</h3>
+          <h3 className="text-lg font-semibold">Access Denied</h3>
           <p className="text-muted-foreground mt-2">Only SuperAdmin can edit districts.</p>
         </div>
       </ProtectedRoute>
@@ -143,20 +144,24 @@ export default function EditDistrictPage() {
   return (
     <ProtectedRoute>
       <form onSubmit={handleSubmit} className="space-y-6">
-        <PageHeader
-          title="Edit District"
-          description="Update district details"
-          back={backUrl}
-          actions={
-            <>
-<Button type="button" variant="outline" onClick={() => router.push(backUrl)}>Cancel</Button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" asChild>
+              <Link href={backUrl}><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">Edit District</h2>
+              <p className="text-muted-foreground text-base">Update district details</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => router.push(backUrl)}>Cancel</Button>
             <Button type="submit" disabled={loading}>
               {loading && <RotaryLoader size="sm" />}
               Update District
             </Button>
-            </>
-          }
-        />
+          </div>
+        </div>
 
         <Card>
           <CardHeader><CardTitle>District Details</CardTitle></CardHeader>

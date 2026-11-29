@@ -1,9 +1,5 @@
 "use client";
-import { RemoveBadgeButton } from "@/components/ui/text-buttons";
 
-import SectionCard from "@/components/form/SectionCard";
-import FieldLabel from "@/components/form/FieldLabel";
-import { Card } from "@/components/ui/card";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter } from "next/navigation";
@@ -15,17 +11,22 @@ import {
 } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Upload, X, FileText, Send, Bell, Plus, Trash2 } from "@/components/icons";
+import {
+  ArrowLeft, Upload, X,
+  FileText, Send, Bell, Plus, Trash2,
+} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import RecipientBadge from "@/components/RecipientBadge";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 
 // The attached image is shown as a landscape poster on the detail view and is
 // pushed out with email notifications — locked to 4:3 at 1200×900.
@@ -33,6 +34,36 @@ const IMAGE_ASPECT = 4 / 3;
 const IMAGE_MAX_WIDTH = 1200;
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+function Req({ children, hint }: { children: React.ReactNode; hint?: string }) {
+  return (
+    <Label className="text-sm font-semibold text-foreground">
+      {children}<span className="text-destructive ml-0.5">*</span>
+      {hint && <span className="text-muted-foreground font-normal ml-1">{hint}</span>}
+    </Label>
+  );
+}
+
+function OptLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <Label className="text-sm font-semibold text-foreground">{children}</Label>
+  );
+}
+
+function Section({ icon: Icon, title, number, children }: {
+  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
+}) {
+  return (
+    <div className="bg-card rounded-[20px] border shadow-sm overflow-hidden">
+      <div className="flex items-center gap-3 px-5 py-3.5 bg-muted/40 border-b">
+        <div className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</div>
+        <Icon className="h-4 w-4 text-primary" />
+        <h3 className="font-semibold text-base">{title}</h3>
+      </div>
+      <div className="p-5">{children}</div>
+    </div>
+  );
+}
 
 type ReminderItem = {
   id: string;
@@ -200,25 +231,33 @@ export default function AnnouncementsAddPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-4xl">
+      <div className="space-y-6 max-w-3xl mx-auto">
         {/* Header */}
-        <PageHeader title="Add Announcement" description={clubName} back={`/clubs/${clubId}/announcements`} />
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="icon" asChild>
+            <Link href={`/clubs/${clubId}/announcements`}><ArrowLeft className="h-4 w-4" /></Link>
+          </Button>
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-primary">Add Announcement</h2>
+            <p className="text-muted-foreground text-base">{clubName}</p>
+          </div>
+        </div>
 
         {/* 1. Announcement Details */}
-        <SectionCard icon={FileText} title="Announcement Details" number={1}>
+        <Section icon={FileText} title="Announcement Details" number={1}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
-              <FieldLabel required hint="(max 50 chars)">Title</FieldLabel>
+              <Req hint="(max 50 chars)">Title</Req>
               <Input value={title} onChange={handleTitleChange} placeholder="Announcement title" maxLength={50} />
               <p className="text-xs text-muted-foreground text-right">{title.length}/50</p>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <FieldLabel>Description <span className="text-muted-foreground font-normal text-xs">(max 520 chars)</span></FieldLabel>
+              <OptLabel>Description <span className="text-muted-foreground font-normal text-xs">(max 520 chars)</span></OptLabel>
               <Textarea value={description} onChange={handleDescriptionChange} placeholder="Describe the announcement..." rows={4} maxLength={520} />
               <p className="text-xs text-muted-foreground text-right">{description.length}/520</p>
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <FieldLabel>Image</FieldLabel>
+              <OptLabel>Image</OptLabel>
               {imagePreview ? (
                 <div className="relative inline-block">
                   <img src={imagePreview} alt="Announcement" className="h-32 w-auto max-w-[16rem] object-contain rounded-lg border" />
@@ -227,16 +266,19 @@ export default function AnnouncementsAddPage() {
                       <RotaryLoader size="sm" />
                     </div>
                   )}
-                  <RemoveBadgeButton onClick={removeImage} aria-label="Remove image" />
+                  <button onClick={removeImage} aria-label="Remove image" className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-red-500">
+                    <X className="h-3 w-3" />
+                  </button>
                 </div>
               ) : (
                 <div>
-                  <Button variant="outline"
+                  <button
                     onClick={() => imageInputRef.current?.click()}
+                    className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg hover:border-primary/40 transition-colors text-muted-foreground"
                   >
                     <Upload className="h-4 w-4" />
                     <span className="text-sm">Upload announcement image</span>
-                  </Button>
+                  </button>
                   <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
                 </div>
               )}
@@ -244,26 +286,26 @@ export default function AnnouncementsAddPage() {
               {imageCrop.error && <p className="text-xs text-destructive mt-1">{imageCrop.error}</p>}
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Publish Date</FieldLabel>
+              <Req>Publish Date</Req>
               <DateField value={publishDate} onChange={setPublishDate} min={today} />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Publish Time</FieldLabel>
+              <Req>Publish Time</Req>
               <Input type="time" value={publishTime} onChange={(e) => setPublishTime(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Expiry Date</FieldLabel>
+              <Req>Expiry Date</Req>
               <DateField value={expiryDate} onChange={setExpiryDate} min={today} />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Expiry Time</FieldLabel>
+              <Req>Expiry Time</Req>
               <Input type="time" value={expiryTime} onChange={(e) => setExpiryTime(e.target.value)} />
             </div>
           </div>
-        </SectionCard>
+        </Section>
 
         {/* 2. Display & Notification Settings */}
-        <SectionCard icon={Bell} title="Display & Notification Settings" number={2}>
+        <Section icon={Bell} title="Display & Notification Settings" number={2}>
           <div className="space-y-4">
             {/* "Display on Banner" hidden 2026-08-12 per request — kept for future use (value still saved). */}
             {false && (
@@ -311,7 +353,7 @@ export default function AnnouncementsAddPage() {
                       onChange={(e) => updateReminder(reminder.id, "time", e.target.value)}
                       className="w-36"
                     />
-                    <Button variant="ghost" size="icon" className="text-destructive row-btn-sm" onClick={() => removeReminder(reminder.id)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => removeReminder(reminder.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -322,11 +364,11 @@ export default function AnnouncementsAddPage() {
               </div>
             )}
           </div>
-        </SectionCard>
+        </Section>
 
         {/* Save Button */}
         <div className="flex justify-end pb-8">
-          <Button onClick={handleSave} disabled={saving} size="lg">
+          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
             {saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Save Announcement</>}
           </Button>
         </div>

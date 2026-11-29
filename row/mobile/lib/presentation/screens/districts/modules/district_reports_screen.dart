@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart' hide Text;
-import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/feature_flags.dart';
@@ -18,6 +17,7 @@ import '../../../widgets/common/rotary_year_bar.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/core/utils/file_download_utils.dart';
 
 /// District report — mobile port of the web district-admin-dashboard report page.
 ///
@@ -966,7 +966,7 @@ class _DistrictReportsScreenState extends State<DistrictReportsScreen> {
           action: SnackBarAction(
             label: 'OPEN',
             textColor: Colors.white,
-            onPressed: () => OpenFilex.open(result.file.path),
+            onPressed: () => openSavedFileOrNotify(messenger, result.file.path),
           ),
           duration: const Duration(seconds: 6),
         ),

@@ -11,8 +11,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Camera } from "@/components/icons";
+import { ArrowLeft, Camera } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { getPhotoUrl } from "@/services/api";
@@ -22,7 +23,7 @@ import { currencyOptions } from "@/lib/currency";
 import DistrictTimeZoneField from "@/components/DistrictTimeZoneField";
 
 import { defaultCurrency as instanceCurrency } from "@/lib/appFormat";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 function NewDistrictForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -110,7 +111,7 @@ function NewDistrictForm() {
   if (!isSuperAdmin) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <h3 className="row-h2">Access Denied</h3>
+        <h3 className="text-lg font-semibold">Access Denied</h3>
         <p className="text-muted-foreground mt-2">Only SuperAdmin can create districts.</p>
       </div>
     );
@@ -119,20 +120,24 @@ function NewDistrictForm() {
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-6">
-        <PageHeader
-          title="New District"
-          description="Create a new Rotary district"
-          back={backUrl}
-          actions={
-            <>
-<Button type="button" variant="outline" onClick={() => router.push(backUrl)}>Cancel</Button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" asChild>
+              <Link href={backUrl}><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">New District</h2>
+              <p className="text-muted-foreground text-base">Create a new Rotary district</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => router.push(backUrl)}>Cancel</Button>
             <Button type="submit" disabled={loading}>
               {loading && <RotaryLoader size="sm" />}
               Create District
             </Button>
-            </>
-          }
-        />
+          </div>
+        </div>
 
         <Card>
           <CardHeader><CardTitle>District Details</CardTitle></CardHeader>

@@ -1,8 +1,5 @@
 "use client";
-import { IconButton } from "@/components/ui/icon-button";
-import { LinkButton, MenuItemButton } from "@/components/ui/text-buttons";
 
-import { NativeSelect } from "@/components/ui/native-select";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -22,13 +19,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, AlertTriangle, Crown, Search, X, Camera } from "@/components/icons";
+import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Crown, Search, X, Camera } from "@/components/icons";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import SearchableCombo from "@/components/SearchableCombo";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -260,7 +258,7 @@ export default function DistrictGovernorPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center py-20">
-          <h3 className="row-h2">Access Denied</h3>
+          <h3 className="text-lg font-semibold">Access Denied</h3>
           <p className="text-muted-foreground mt-2">Only SuperAdmin can manage District Governors.</p>
         </div>
       </ProtectedRoute>
@@ -273,16 +271,18 @@ export default function DistrictGovernorPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <PageHeader
-          title="District Governor"
-          description="Manage district governors by rotary year"
-          back="/settings"
-          actions={
-            <>
-<Button onClick={openAdd}><Plus className="mr-2 h-4 w-4" />Add District Governor</Button>
-            </>
-          }
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" asChild>
+              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">District Governor</h2>
+              <p className="text-muted-foreground text-base">Manage district governors by rotary year</p>
+            </div>
+          </div>
+          <Button onClick={openAdd}><Plus className="mr-2 h-4 w-4" />Add District Governor</Button>
+        </div>
 
         {/* Filters */}
         <Card>
@@ -326,7 +326,7 @@ export default function DistrictGovernorPage() {
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center py-20 text-center">
             <Crown className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="row-h2">No district governors found</h3>
+            <h3 className="text-lg font-semibold">No district governors found</h3>
             <p className="text-muted-foreground mt-2">Click &quot;Add District Governor&quot; to assign one.</p>
           </div>
         ) : (
@@ -369,16 +369,18 @@ export default function DistrictGovernorPage() {
                       <TableCell><Badge variant="outline">{item.yearLabel}</Badge></TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <IconButton aria-label="Edit district governor" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" /></IconButton>
-                          <IconButton
+                          <Button variant="ghost" size="icon" aria-label="Edit district governor" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" /></Button>
+                          <Button
                             aria-label="Delete district governor"
+                            variant="ghost"
+                            size="icon"
                             className="text-destructive"
                             disabled={rowInactive}
                             title={rowInactive ? "Inactive: reactivate from Districts page" : undefined}
                             onClick={() => setDeleteTarget(item)}
                           >
                             <Trash2 className="h-4 w-4" />
-                          </IconButton>
+                          </Button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -429,12 +431,13 @@ export default function DistrictGovernorPage() {
                   <div className="space-y-3 p-3 border rounded-lg bg-muted/30">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <Badge variant="secondary">Not a member</Badge>
-                      <LinkButton
-                        size="sm"
+                      <button
+                        type="button"
                         onClick={clearMember}
+                        className="text-xs text-primary underline"
                       >
                         Search member instead
-                      </LinkButton>
+                      </button>
                     </div>
                     <div className="flex items-start gap-4">
                       <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full bg-primary/5 border-2 border-dashed border-primary/30 flex items-center justify-center">
@@ -492,7 +495,7 @@ export default function DistrictGovernorPage() {
                     <div className="flex-1">
                       <p className="font-medium text-sm">{formMemberName}</p>
                     </div>
-                    <IconButton aria-label="Remove member" onClick={clearMember} className="text-destructive"><X className="h-4 w-4" /></IconButton>
+                    <button aria-label="Remove member" onClick={clearMember} className="text-destructive"><X className="h-4 w-4" /></button>
                   </div>
                 ) : (
                   <div className="relative">
@@ -505,9 +508,9 @@ export default function DistrictGovernorPage() {
                     {memberResults.length > 0 && (
                       <div className="absolute z-50 w-full mt-1 bg-card border rounded-lg shadow-lg max-h-60 overflow-y-auto">
                         {memberResults.map((m: any) => (
-                          <MenuItemButton
+                          <button
                             key={m.memberId}
-                            className="gap-3 border-b last:border-0"
+                            className="w-full flex items-center gap-3 p-3 hover:bg-muted/50 text-left border-b last:border-0"
                             onClick={() => selectMember(m)}
                           >
                             {m.profilePhoto ? (
@@ -519,7 +522,7 @@ export default function DistrictGovernorPage() {
                               <p className="text-sm font-medium truncate">{m.memberName}</p>
                               <p className="text-xs text-muted-foreground">{m.clubName} · {m.districtNumber}</p>
                             </div>
-                          </MenuItemButton>
+                          </button>
                         ))}
                       </div>
                     )}
@@ -553,13 +556,13 @@ export default function DistrictGovernorPage() {
                     if (url) execCommand("insertImage", url);
                   }}>IMG</Button>
                   <span className="w-px bg-border mx-1" />
-                  <NativeSelect className="row-field-sm w-auto" onChange={(e) => { execCommand("fontSize", e.target.value); e.target.value = ""; }}>
+                  <select className="text-xs border rounded px-1 h-8" onChange={(e) => { execCommand("fontSize", e.target.value); e.target.value = ""; }}>
                     <option value="">Size</option>
                     <option value="1">Small</option>
                     <option value="3">Normal</option>
                     <option value="5">Large</option>
                     <option value="7">Huge</option>
-                  </NativeSelect>
+                  </select>
                   <input type="color" className="h-8 w-8 cursor-pointer border rounded" onChange={(e) => execCommand("foreColor", e.target.value)} title="Text Color" />
                 </div>
                 <div

@@ -11,7 +11,6 @@ import {
 } from "@/services/api";
 import { getCurrencySymbol } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
-import { MenuItemButton } from "@/components/ui/text-buttons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -527,22 +526,24 @@ export default function MembershipDuesPaymentPage() {
                   {dropdownOpen && searchResults.length > 0 && (
                     <div className="absolute z-20 mt-1 w-full bg-card border rounded-md shadow-lg max-h-72 overflow-y-auto">
                       {searchResults.map(m => (
-                        <MenuItemButton
+                        <button
+                          type="button"
                           key={m.memberId}
                           onClick={() => {
                             setSelectedMember(m);
                             setMemberSearchQuery(m.memberName);
                             setDropdownOpen(false);
                           }}
-                          selected={selectedMember?.memberId === m.memberId}
-                          className="flex-col items-stretch gap-0 rounded-none border-b last:border-b-0"
+                          className={`block w-full text-left px-3 py-2 hover:bg-primary/10 transition-colors border-b last:border-b-0 ${
+                            selectedMember?.memberId === m.memberId ? "bg-primary/5" : ""
+                          }`}
                         >
                           <p className="font-medium text-sm">{m.memberName}</p>
                           <p className="text-xs text-muted-foreground">
                             {m.clubName}
                             {searchResults.filter(o => o.memberName === m.memberName).length > 1 && ` | Member ID ${m.memberId}`}
                           </p>
-                        </MenuItemButton>
+                        </button>
                       ))}
                     </div>
                   )}

@@ -1,14 +1,10 @@
-"use client";
-import { TileButton } from "@/components/ui/text-buttons";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+﻿"use client";
 
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/row/AppKit";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LayoutGrid, Settings, Calendar, Globe, Palette, Target, Layers, Wallet, CreditCard, BadgeDollarSign, Coins, Crown, History, Megaphone, Search, UserCog2, MonitorSmartphone, UserCircle2, FileBarChart, ClipboardList, ShieldCheck, Bell, Smartphone, Wrench, Mail, RefreshCw, CalendarCheck, QrCode, X, type LucideIcon } from "@/components/icons";
+import { LayoutGrid, Settings, Calendar, Globe, Palette, Target, Layers, GitBranch, Wallet, CreditCard, QrCode, Shirt, LinkIcon, BadgeDollarSign, Coins, Crown, History, Megaphone, Search, UserCog2, MonitorSmartphone, UserCircle2, FileBarChart, ClipboardList, ShieldCheck, Bell, Smartphone, Wrench, Mail, MessageCircle, RefreshCw, X, type LucideIcon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useFeature } from "@/contexts/BrandContext";
@@ -361,7 +357,7 @@ export default function SettingsPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="row-h2">Access Denied</h3>
+          <h3 className="text-lg font-semibold">Access Denied</h3>
           <p className="text-muted-foreground mt-2">Only SuperAdmin can access settings.</p>
         </div>
       </ProtectedRoute>
@@ -371,23 +367,29 @@ export default function SettingsPage() {
   return (
     <ProtectedRoute>
       <div className="space-y-6">
-        <PageHeader title="Settings" description="System configuration and master data" />
+        <div className="flex items-center gap-3">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-primary">Settings</h2>
+            <p className="text-muted-foreground text-base">System configuration and master data</p>
+          </div>
+        </div>
 
         {/* Pinned quick-access modules — one row of small cards, always visible. */}
         {pinnedCards.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {pinnedCards.map((card) => (
-              <TileButton
+              <button
                 key={card.href}
+                type="button"
                 onClick={() => { setNavigatingHref(card.href); router.push(card.href); }}
                 disabled={navigatingHref === card.href}
-                className={`flex w-auto min-w-[9rem] flex-1 flex-col items-center justify-center gap-1.5 p-2.5 text-center ${navigatingHref === card.href ? "opacity-70 pointer-events-none" : ""}`}
+                className={`flex min-w-[9rem] flex-1 flex-col items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-card p-2.5 text-center shadow-sm transition hover:border-primary/40 hover:shadow-md ${navigatingHref === card.href ? "opacity-70 pointer-events-none" : ""}`}
               >
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
                   {navigatingHref === card.href ? <RotaryLoader size="sm" /> : <card.icon className="h-4 w-4" />}
                 </div>
                 <span className="text-xs font-medium text-primary leading-tight">{card.title}</span>
-              </TileButton>
+              </button>
             ))}
           </div>
         )}
@@ -402,18 +404,18 @@ export default function SettingsPage() {
             onChange={(e) => setQuery(e.target.value)}
           />
           {query && (
-            <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 w-6 w-6 w-6 h-6 w-6" onClick={() => setQuery("")} type="button">
+            <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6" onClick={() => setQuery("")} type="button">
               <X className="h-4 w-4" />
             </Button>
           )}
         </div>
 
         {filtered.length === 0 && (
-          <Card className="flex flex-col items-center justify-center py-16 text-center">
+          <div className="flex flex-col items-center justify-center py-16 text-center rounded-2xl border border-slate-200 bg-card">
             <Search className="h-10 w-10 text-slate-400 mb-3" />
-            <h3 className="row-h2">No settings match “{query}”</h3>
+            <h3 className="text-base font-semibold text-slate-800">No settings match “{query}”</h3>
             <p className="text-slate-500 text-sm mt-1">Try a different word.</p>
-          </Card>
+          </div>
         )}
 
         {filtered.length > 0 && (
@@ -425,37 +427,37 @@ export default function SettingsPage() {
               offset: n * perCol,
             }));
             return columns.map((col, colIdx) => (
-              <Card key={colIdx} className="overflow-x-auto">
-                <Table className="w-full min-w-[640px] md:min-w-full text-sm">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="px-4 text-left w-12">#</TableHead>
-                      <TableHead className="px-4 text-left w-16"><span className="sr-only">Icon</span></TableHead>
-                      <TableHead className="px-4 text-left">Title</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className="divide-y divide-slate-100">
+              <div key={colIdx} className="overflow-x-auto rounded-2xl border border-slate-200 bg-card shadow-sm">
+                <table className="w-full min-w-[640px] md:min-w-full text-sm">
+                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                    <tr>
+                      <th className="px-4 py-3 text-left w-12">#</th>
+                      <th className="px-4 py-3 text-left w-16"><span className="sr-only">Icon</span></th>
+                      <th className="px-4 py-3 text-left">Title</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
                     {col.items.map((card, i) => (
-                      <TableRow
+                      <tr
                         key={card.title}
                         className={`${card.disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:bg-slate-50/70"} ${navigatingHref === card.href ? "opacity-70 pointer-events-none" : ""}`}
                         onClick={() => { if (!card.disabled) { setNavigatingHref(card.href); router.push(card.href); } }}
                       >
-                        <TableCell className="px-4 py-3 text-slate-500 tabular-nums align-middle">{col.offset + i + 1}</TableCell>
-                        <TableCell className="px-4 py-3 align-middle">
+                        <td className="px-4 py-3 text-slate-500 tabular-nums align-middle">{col.offset + i + 1}</td>
+                        <td className="px-4 py-3 align-middle">
                           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
                             {navigatingHref === card.href ? <RotaryLoader size="sm" /> : <card.icon className="h-5 w-5" />}
                           </div>
-                        </TableCell>
-                        <TableCell className="px-4 py-3 align-middle">
+                        </td>
+                        <td className="px-4 py-3 align-middle">
                           <div className="font-medium text-primary">{card.title}</div>
                           <div className="text-xs text-muted-foreground mt-0.5">{card.description}</div>
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     ))}
-                  </TableBody>
-                </Table>
-              </Card>
+                  </tbody>
+                </table>
+              </div>
             ));
           })()}
         </div>

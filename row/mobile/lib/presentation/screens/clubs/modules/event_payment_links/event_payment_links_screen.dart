@@ -979,7 +979,7 @@ class _OfflinePaymentDialogState extends State<_OfflinePaymentDialog> {
                       isDense: true,
                     ),
                     child: Text(
-                      DateFormat('dd MMM yyyy').format(_paymentDate),
+                      DateFormatter.toDisplay(_paymentDate),
                       style: AppTextStyles.body,
                     ),
                   ),

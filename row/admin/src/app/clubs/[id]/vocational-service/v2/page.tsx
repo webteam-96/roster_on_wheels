@@ -10,15 +10,13 @@
  * v2 reads ONLY `?returnTo=` — never any other param name.
  */
 
-import { IconButton } from "@/components/ui/icon-button";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
-import { Card } from "@/components/ui/card";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Briefcase, Users, IndianRupee, Search, Plus, Edit3, Trash2, Eye, Download, AlertTriangle, Info, Puzzle } from "@/components/icons";
+import {
+  Briefcase, Users, IndianRupee, Loader2, Search, Plus, Edit3, Trash2, Eye,
+  Download, ArrowLeft, AlertTriangle, Info, Puzzle,
+} from "@/components/icons";
 import {
   getClub,
   getModules,
@@ -45,9 +43,8 @@ import { isFlowBotEnabled, AVENUE_LABELS, buildOrgExportFromDetail, triggerAddTo
 import AddToOrgConfirmDialog from "@/components/AddToOrgConfirmDialog";
 
 import { appLocale } from "@/lib/appFormat";
-import { PageHeader, SkeletonRows } from "@/components/row/AppKit";
+import { SkeletonRows } from "@/components/row/AppKit";
 import AgreeText from "@/components/AgreeText";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 const SYNC_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const AGREE_MESSAGE = `The data I will enter is for a Vocational service project conducted by my club that has benefitted my community. E.g., Career Guidance and Skill Development, Computer Literacy, etc.
@@ -243,7 +240,23 @@ export default function VocationalServiceV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <PageHeader title="Vocational Service" description={<>RY {yearLabel} · {clubName || "–"}</>} back={`/clubs/${clubId}/dashboard`} />
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2">
+            <Link
+              href={`/clubs/${clubId}/dashboard`}
+              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+              aria-label="Back"
+            >
+              <ArrowLeft size={15} />
+            </Link>
+            <div>
+              <h1 className="text-lg font-semibold text-slate-800">Vocational Service</h1>
+              <p className="text-xs text-slate-500 mt-0.5">
+                RY {yearLabel} · {clubName || "–"}
+              </p>
+            </div>
+          </div>
+        </div>
 
         {/* KPI row — Man Hours tile dropped (ProjectListItem doesn't expose
             manHours so it would always read 0). Beneficiaries/Cost reflect
@@ -257,17 +270,17 @@ export default function VocationalServiceV2Page() {
         </div>
 
         {/* Table card */}
-        <Card className="overflow-hidden">
+        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
           <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h3 className="row-h3">Vocational Service</h3>
+              <h3 className="text-sm font-semibold text-slate-800">Vocational Service</h3>
               <p className="text-xs text-slate-500 mt-0.5">Project records · {yearLabel}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <NativeSelect
+              <select
                 value={selectedYearId ?? ""}
                 onChange={(e) => { setSelectedYearId(e.target.value ? Number(e.target.value) : null); setPage(1); }}
-                className="w-auto"
+                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               >
                 {years.length === 0 && <option value="">No years</option>}
                 {years.map((y) => (
@@ -275,49 +288,49 @@ export default function VocationalServiceV2Page() {
                     {y.yearLabel}{y.isCurrent ? " · current" : ""}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
               <div className="relative w-full sm:w-auto">
                 <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-                <Input
+                <input
                   type="text"
                   placeholder="Search…"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                  className="pl-7 pr-3 sm:w-48"
+                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
               </div>
-              <Button
+              <button
                 type="button"
                 onClick={handleSearch}
-                variant="outline" size="sm"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
               >
                 Search
-              </Button>
+              </button>
               {search && (
-                <Button
+                <button
                   type="button"
                   onClick={clearSearch}
-                  variant="outline" size="sm"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50"
                 >
                   Clear
-                </Button>
+                </button>
               )}
-              <Button
+              <button
                 type="button"
                 onClick={() => exportToCsv(filtered, yearLabel, clubName || "club")}
-                variant="outline" size="sm"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
               >
                 <Download size={13} /> Export CSV
-              </Button>
+              </button>
               {canManage && (
-                <Button
+                <button
                   type="button"
                   onClick={handleAddClick}
-                  
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
                 >
                   <Plus size={13} /> Add Project
-                </Button>
+                </button>
               )}
             </div>
           </div>
@@ -327,104 +340,104 @@ export default function VocationalServiceV2Page() {
             {loading ? (
               <SkeletonRows />
             ) : (
-              <Table className="min-w-[640px] md:min-w-full">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-left w-10">Sr</TableHead>
-                    <TableHead className="text-left whitespace-nowrap">Date</TableHead>
-                    <TableHead className="text-left">Title</TableHead>
-                    <TableHead className="text-left">Type</TableHead>
-                    <TableHead className="text-right">Cost</TableHead>
-                    <TableHead className="text-right">Direct Benf</TableHead>
-                    <TableHead className="text-right w-16">View</TableHead>
-                    {canManage && <TableHead className="text-right w-16">Edit</TableHead>}
-                    {canManage && <TableHead className="text-right w-16">Delete</TableHead>}
-                    {isBotEnabled && installed === true && <TableHead className="text-right w-16">Rotary.org</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <table className="w-full min-w-[640px] md:min-w-full text-sm">
+                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                  <tr>
+                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
+                    <th className="px-3 py-2.5 text-left whitespace-nowrap">Date</th>
+                    <th className="px-3 py-2.5 text-left">Title</th>
+                    <th className="px-3 py-2.5 text-left">Type</th>
+                    <th className="px-3 py-2.5 text-right">Cost</th>
+                    <th className="px-3 py-2.5 text-right">Direct Benf</th>
+                    <th className="px-3 py-2.5 text-right w-16">View</th>
+                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
+                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
+                    {isBotEnabled && installed === true && <th className="px-3 py-2.5 text-right w-16">Rotary.org</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
                   {filtered.map((p, i) => {
                     const cost = Number(p.projectCost ?? 0);
                     const benf = Number(p.directBeneficiaries ?? 0);
                     const sno = (page - 1) * pageSize + i + 1;
                     return (
-                      <TableRow key={p.id}>
-                        <TableCell>{sno}</TableCell>
-                        <TableCell className="whitespace-nowrap">{fmtDate(p.projectDate)}</TableCell>
-                        <TableCell className="font-medium">{p.title || "–"}</TableCell>
-                        <TableCell>
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded border ${projectTypeChipStyle(p.projectType)}`}>
+                      <tr key={p.id} className="hover:bg-blue-50/40">
+                        <td className="px-3 py-2 text-slate-500">{sno}</td>
+                        <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{fmtDate(p.projectDate)}</td>
+                        <td className="px-3 py-2 font-medium text-slate-800">{p.title || "–"}</td>
+                        <td className="px-3 py-2">
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${projectTypeChipStyle(p.projectType)}`}>
                             {projectTypeLabel(p.projectType)}
                           </span>
-                        </TableCell>
-                        <TableCell className="text-right whitespace-nowrap">{cost > 0 ? `${getCurrencySymbol(p.currency)}${cost.toLocaleString(appLocale())}` : "–"}</TableCell>
-                        <TableCell className="text-right">{benf > 0 ? fmtInt(benf) : "–"}</TableCell>
-                        <TableCell className="text-right">
+                        </td>
+                        <td className="px-3 py-2 text-right text-slate-600 whitespace-nowrap">{cost > 0 ? `${getCurrencySymbol(p.currency)}${cost.toLocaleString(appLocale())}` : "–"}</td>
+                        <td className="px-3 py-2 text-right text-slate-600">{benf > 0 ? fmtInt(benf) : "–"}</td>
+                        <td className="px-3 py-2 text-right">
                           <Link
                             href={`/clubs/${clubId}/vocational-service/${p.id}?yearId=${selectedYearId}`}
-                            className="row-icon-btn"
+                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
                             aria-label="View project"
                           >
                             <Eye size={13} />
                           </Link>
-                        </TableCell>
+                        </td>
                         {canManage && (
-                          <TableCell className="text-right">
+                          <td className="px-3 py-2 text-right">
                             <Link
                               href={`/clubs/${clubId}/vocational-service/v2/${p.id}/edit?returnTo=${returnTo}&yearId=${selectedYearId}`}
-                              className="row-icon-btn"
+                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
                               aria-label="Edit project"
                             >
                               <Edit3 size={13} />
                             </Link>
-                          </TableCell>
+                          </td>
                         )}
                         {canManage && (
-                          <TableCell className="text-right">
-                            <IconButton
+                          <td className="px-3 py-2 text-right">
+                            <button
                               type="button"
                               onClick={() => setDeleteTarget(p)}
-                              className="hover:text-red-700"
+                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
                               aria-label="Delete project"
                             >
                               <Trash2 size={13} />
-                            </IconButton>
-                          </TableCell>
+                            </button>
+                          </td>
                         )}
                         {isBotEnabled && installed === true && (
-                          <TableCell className="text-right">
+                          <td className="px-3 py-2 text-right">
                             {canSync && (
-                              <IconButton
+                              <button
                                 type="button"
                                 onClick={() => setSyncTarget(p)}
-                                
+                                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-blue-700 hover:bg-blue-50"
                                 aria-label="Add to Rotary Org"
                                 title="Add to Rotary Org"
                               >
                                 <Puzzle size={13} />
-                              </IconButton>
+                              </button>
                             )}
-                          </TableCell>
+                          </td>
                         )}
-                      </TableRow>
+                      </tr>
                     );
                   })}
                   {filtered.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={(canManage ? 8 : 6) + 1 + (isBotEnabled && installed === true ? 1 : 0)} className="py-10 text-center text-muted-foreground">
+                    <tr>
+                      <td colSpan={(canManage ? 8 : 6) + 1 + (isBotEnabled && installed === true ? 1 : 0)} className="px-4 py-10 text-center text-slate-400">
                         {search ? "No projects match your search." : "No projects in this section."}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   )}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             )}
           </div>
 
           <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
             {totalCount} project{totalCount === 1 ? "" : "s"} · {yearLabel}
           </div>
-        </Card>
+        </div>
 
         {!loading && totalPages > 1 && (
           <Pagination

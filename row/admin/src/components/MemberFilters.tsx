@@ -38,14 +38,14 @@ export default function MemberFilters({
   const hasFilters = search || bloodGroup || gender;
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-primary/5 p-4 rounded-lg border border-primary/20">
       <div className="relative flex-1">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
         <Input
           placeholder="Search members..."
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-9"
+          className="pl-9 border-primary/30 focus:border-primary text-base"
         />
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -96,7 +96,7 @@ export default function MemberFilters({
           <Button
             variant={viewMode === "grid" ? "default" : "ghost"} aria-pressed={viewMode === "grid"} aria-label="Grid view"
             size="icon"
-            className="rounded-r-none"
+            className="h-9 w-9 rounded-r-none"
             onClick={() => onViewModeChange("grid")}
           >
             <LayoutGrid className="h-4 w-4" />
@@ -104,7 +104,7 @@ export default function MemberFilters({
           <Button
             variant={viewMode === "table" ? "default" : "ghost"} aria-pressed={viewMode === "table"} aria-label="Table view"
             size="icon"
-            className="rounded-l-none"
+            className="h-9 w-9 rounded-l-none"
             onClick={() => onViewModeChange("table")}
           >
             <List className="h-4 w-4" />

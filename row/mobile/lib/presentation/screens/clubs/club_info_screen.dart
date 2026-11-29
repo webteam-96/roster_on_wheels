@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/constants/api_constants.dart';
 import '../../../core/network/api_client.dart';
@@ -22,6 +21,7 @@ import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/core/utils/date_formatter.dart';
 
 bool _asBool(dynamic v) {
   if (v is bool) return v;
@@ -478,9 +478,8 @@ class _ClubInfoHeaderState extends State<_ClubInfoHeader> {
   }
 
   Widget _buildMetaGrid(_ClubDetail c) {
-    final df = DateFormat('dd MMM yyyy');
     final meetingText = _buildMeetingText(c);
-    final charterText = c.charterDate != null ? df.format(c.charterDate!) : '-';
+    final charterText = c.charterDate != null ? DateFormatter.toDisplay(c.charterDate) : '-';
     final venueText = _buildVenueText(c);
 
     return Column(
@@ -1670,7 +1669,6 @@ class _EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final df = DateFormat('dd MMM yyyy');
     return _TappableCard(
       onTap: onTap,
       child: Container(
@@ -1712,7 +1710,7 @@ class _EventCard extends StatelessWidget {
                             size: 12, color: AppColors.textSecondary),
                         const SizedBox(width: 4),
                         Text(
-                          df.format(item.eventDate!),
+                          DateFormatter.toDisplay(item.eventDate),
                           style: AppTextStyles.caption,
                         ),
                       ],
@@ -1754,7 +1752,6 @@ class _AnnouncementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final df = DateFormat('dd MMM yyyy');
     return _TappableCard(
       onTap: onTap,
       child: Container(
@@ -1796,7 +1793,7 @@ class _AnnouncementCard extends StatelessWidget {
                             size: 12, color: AppColors.textSecondary),
                         const SizedBox(width: 4),
                         Text(
-                          df.format(item.publishDate!),
+                          DateFormatter.toDisplay(item.publishDate),
                           style: AppTextStyles.caption,
                         ),
                       ],
@@ -2269,7 +2266,7 @@ class _ProjectCard extends StatelessWidget {
                     _MetaRow(
                       icon: Icons.calendar_today_outlined,
                       text:
-                          DateFormat('dd MMM yyyy').format(item.projectDate!),
+                          DateFormatter.toDisplay(item.projectDate),
                     ),
                 ],
               ),
@@ -2702,14 +2699,13 @@ class _EventDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final df = DateFormat('dd MMM yyyy');
     final imageUrl = detailMediaUrl(item.imagePath);
     final status = (item.status ?? '').trim();
     final venue = (item.eventVenue ?? '').trim();
 
     final rows = <Widget>[
       if (item.eventDate != null)
-        DetailRow(label: 'Date', value: df.format(item.eventDate!)),
+        DetailRow(label: 'Date', value: DateFormatter.toDisplay(item.eventDate)),
       if (venue.isNotEmpty) DetailRow(label: 'Venue', value: venue),
       if (status.isNotEmpty) DetailRow(label: 'Status', value: status),
     ];
@@ -2726,7 +2722,7 @@ class _EventDetailPage extends StatelessWidget {
             title: item.title,
             imageUrl: imageUrl,
             status: status.isNotEmpty ? status : null,
-            meta: item.eventDate != null ? df.format(item.eventDate!) : null,
+            meta: item.eventDate != null ? DateFormatter.toDisplay(item.eventDate) : null,
             icon: Icons.event,
           ),
           if (rows.isNotEmpty) ...[
@@ -2751,13 +2747,12 @@ class _AnnouncementDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final df = DateFormat('dd MMM yyyy');
     final imageUrl = detailMediaUrl(item.imagePath);
     final status = (item.status ?? '').trim();
 
     final rows = <Widget>[
       if (item.publishDate != null)
-        DetailRow(label: 'Published', value: df.format(item.publishDate!)),
+        DetailRow(label: 'Published', value: DateFormatter.toDisplay(item.publishDate)),
       if (status.isNotEmpty) DetailRow(label: 'Status', value: status),
     ];
 
@@ -2773,7 +2768,7 @@ class _AnnouncementDetailPage extends StatelessWidget {
             title: item.title,
             imageUrl: imageUrl,
             status: status.isNotEmpty ? status : null,
-            meta: item.publishDate != null ? df.format(item.publishDate!) : null,
+            meta: item.publishDate != null ? DateFormatter.toDisplay(item.publishDate) : null,
             icon: Icons.campaign_outlined,
           ),
           if (rows.isNotEmpty) ...[
@@ -3036,7 +3031,7 @@ class _ProjectDetailPageState extends State<_ProjectDetailPage> {
     final chips = <Widget>[
       if (dt != null)
         _chip(Icons.calendar_today_outlined,
-            DateFormat('dd MMM yyyy').format(dt)),
+            DateFormatter.toDisplay(dt)),
       if ((p['location']?.toString() ?? '').isNotEmpty)
         _chip(Icons.location_on_outlined, p['location'].toString()),
       if ((p['moduleName']?.toString() ?? '').isNotEmpty)

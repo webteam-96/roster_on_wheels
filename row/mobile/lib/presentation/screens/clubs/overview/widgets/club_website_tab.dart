@@ -16,6 +16,7 @@ import 'club_dashboard_async.dart';
 import 'package:rotary_flutter_app/core/brand/brand.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/core/utils/date_formatter.dart';
 
 /// Pushes the self-service Buy / Renew (Razorpay) screen and, on a confirmed
 /// purchase (`pop(true)`), invokes [onPurchased] so the tab refreshes its
@@ -122,7 +123,7 @@ class _ClubWebsiteTabState extends State<ClubWebsiteTab>
               _Header(
                 clubName: web.clubName,
                 yearLabel: web.yearLabel,
-                statusText: web.yesNoStatus,
+                statusText: web.statusLabel,
                 statusColor: _websiteStatusColor(web),
               ),
               const SizedBox(height: 12),
@@ -291,7 +292,13 @@ class _ManageTile extends StatelessWidget {
 
 // ── Header ───────────────────────────────────────────────────────────────────
 
-/// Accent for the 3-state website status (Yes / Expired / No).
+/// The API's ISO expiry date in the app's date style; the raw text if it does not parse.
+String _expiry(String raw) {
+  final d = DateTime.tryParse(raw);
+  return d == null ? raw : DateFormatter.toDisplay(d);
+}
+
+/// Accent for the website status chip.
 Color _websiteStatusColor(ClubAdminWebsite w) {
   if (w.isExpired) return AppColors.statusNone;
   if (!w.configured) return AppColors.slate500;
@@ -350,7 +357,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Small pill showing the website's Yes / Expired / No status in the header.
+/// Small pill showing the website's status (Live / Trial / Expired / Not Set Up) in the header.
 class _StatusChip extends StatelessWidget {
   final String text;
   final Color color;
@@ -519,9 +526,9 @@ class _ConfiguredView extends StatelessWidget {
     final statusSub = !web.configured
         ? 'No website set up'
         : web.isExpired
-            ? (web.expiryDate != null ? 'Expired ${web.expiryDate}' : 'Expired')
+            ? (web.expiryDate != null ? 'Expired ${_expiry(web.expiryDate!)}' : 'Expired')
             : (web.expiryDate != null
-                ? 'Expiry ${web.expiryDate}'
+                ? 'Expiry ${_expiry(web.expiryDate!)}'
                 : 'No expiry on file');
     // 2 KPIs: Website Status (Yes/Live/Expired + expiry sub) paired with Last
     // Updated. The old "Subscription" card was dropped — it echoed the same
@@ -869,7 +876,7 @@ class _ExpiredBanner extends StatelessWidget {
                 ),
                 Text(
                   expiryDate != null
-                      ? 'Expired on $expiryDate. Renew to restore your website.'
+                      ? 'Expired on ${_expiry(expiryDate!)}. Renew to restore your website.'
                       : 'Renew to restore your website.',
                   style: AppFonts.body(
                     fontSize: 13,

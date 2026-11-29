@@ -13,19 +13,11 @@
  * v2 reads ONLY `?returnTo=` — no `returnUrl`, no `backUrl`.
  */
 
-import PublicImagePhotosSection from "./PublicImagePhotosSection";
-import AgreeDialog from "@/app/clubs/[id]/_project-form/AgreeDialog";
-import RadioPill from "@/components/form/RadioPill";
-import FieldLabel from "@/components/form/FieldLabel";
-import { NativeSelect } from "@/components/ui/native-select";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import SectionCard from "@/components/form/SectionCard";
 import { useEffect, useRef, useState } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams } from "next/navigation";
 import {
-  Info, FileText, MapPin, Target, IndianRupee, Coins, DollarSign, Search,
+  Upload, X, Star, Info, FileText, MapPin, Target, IndianRupee, Coins, DollarSign, Camera, Search,
 } from "@/components/icons";
 import {
   getClub,
@@ -45,12 +37,13 @@ import {
 } from "@/types/project";
 import { currencyOptions, getCurrencySymbol, resolveClubDefaultCurrency, moneyIconName } from "@/lib/currency";
 import V2FormShell, { useV2ReturnTo } from "@/components/v2/V2FormShell";
+import RotaryLoader from "@/components/RotaryLoader";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import AlertModal from "@/components/AlertModal";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { useExtensionStatus } from "@/hooks/useExtensionStatus";
@@ -60,7 +53,7 @@ import { useImageCropQueue } from "@/hooks/useImageCropQueue";
 
 import { defaultCurrency } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-import { ClearButton, MenuItemButton } from "@/components/ui/text-buttons"
+import AgreeText from "@/components/AgreeText";
 // Project photos are shown 16:9 on the public site (components/pages/projects/shared.tsx),
 // so the crop is locked to that shape. 1600×900 keeps the widest card retina-sharp.
 const PROJECT_PHOTO_ASPECT = 16 / 9;
@@ -97,6 +90,55 @@ type PhotoItem = {
   uploading: boolean;
   previewUrl?: string;
 };
+
+function FieldLabel({ children, hint, dot, required = true }: {
+  children: React.ReactNode; hint?: string; dot: string; required?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-1.5 mb-1">
+      {/* The coloured bullet means "you must fill this" - an optional field gets none
+          (user 2026-10-05). */}
+      {required && <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />}
+      <label className="text-xs font-semibold text-slate-700">
+        {children}{required && <span className="text-rose-600 ml-0.5">*</span>}
+        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+      </label>
+    </div>
+  );
+}
+
+function SectionCard({
+  number, icon: Icon, title, dot, children,
+}: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
+        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
+        <Icon className="h-4 w-4 text-slate-500" />
+        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+      </div>
+      <div className="p-4">{children}</div>
+    </div>
+  );
+}
+
+function RadioPill({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
+  return (
+    <label
+      className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 cursor-pointer transition-all text-sm font-medium
+        ${checked
+          ? "border-blue-500 bg-blue-50 text-blue-700"
+          : "border-slate-200 text-slate-600 hover:border-blue-300 hover:text-slate-800"
+        }`}
+    >
+      <input type="radio" checked={checked} onChange={onChange} className="sr-only" />
+      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${checked ? "border-blue-500" : "border-slate-400"}`}>
+        {checked && <div className="h-2 w-2 rounded-full bg-blue-500" />}
+      </div>
+      {label}
+    </label>
+  );
+}
 
 // Dollar currencies get a dollar sign, every other currency a neutral coin.
 function moneyIcon(code?: string | null) {
@@ -531,8 +573,8 @@ export default function PublicImageInitiativeV2AddPage() {
         }
       >
         {/* 1. Project Type */}
-        <SectionCard number={1} icon={FileText} title="Project Type">
-          <FieldLabel required>Select Project Type</FieldLabel>
+        <SectionCard number={1} icon={FileText} title="Project Type" dot="bg-[#17458F]">
+          <FieldLabel dot="bg-[#17458F]">Select Project Type</FieldLabel>
           <div className="flex flex-wrap gap-2 mt-1">
             <RadioPill checked={projectType === "one_time"} onChange={() => handleProjectTypeChange("one_time")} label="One Time Project" />
             <RadioPill checked={projectType === "ongoing_repeat"} onChange={() => handleProjectTypeChange("ongoing_repeat")} label="Ongoing / Repeat Project" />
@@ -541,7 +583,7 @@ export default function PublicImageInitiativeV2AddPage() {
           {projectType === "ongoing_repeat" && (
             <div className="space-y-4 mt-4 pl-5 border-l-2 border-blue-200 ml-2">
               <div>
-                <FieldLabel required>Ongoing/Repeat Type</FieldLabel>
+                <FieldLabel dot="bg-[#17458F]">Ongoing/Repeat Type</FieldLabel>
                 <div className="flex flex-wrap gap-2 mt-1">
                   <RadioPill checked={ongoingSubType === "new"} onChange={() => { setOngoingSubType("new"); setIsJointProject(null); setClubRole(""); }} label="Create New" />
                   <RadioPill checked={ongoingSubType === "existing"} onChange={() => { setOngoingSubType("existing"); setIsJointProject(null); setClubRole(""); }} label="Select Existing" />
@@ -550,43 +592,46 @@ export default function PublicImageInitiativeV2AddPage() {
 
               {ongoingSubType === "new" && (
                 <div>
-                  <FieldLabel required>Title of Ongoing/Repeat Project</FieldLabel>
-                  <Input
+                  <FieldLabel dot="bg-[#17458F]">Title of Ongoing/Repeat Project</FieldLabel>
+                  <input
                     type="text"
                     value={ongoingGroupTitle}
                     onChange={(e) => setOngoingGroupTitle(e.target.value)}
                     placeholder="Enter ongoing/repeat project title"
-                    
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 </div>
               )}
 
               {ongoingSubType === "existing" && (
                 <div>
-                  <FieldLabel required>Search Existing Project</FieldLabel>
+                  <FieldLabel dot="bg-[#17458F]">Search Existing Project</FieldLabel>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                    <Input
+                    <input
                       type="text"
                       value={ongoingSearch}
                       onChange={(e) => { setOngoingSearch(e.target.value); setSelectedParentId(null); }}
                       placeholder="Type to search existing projects..."
-                      className="pl-9 pr-3"
+                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                     />
                     {ongoingSearch && (
-                      <ClearButton type="button" onClick={() => { setOngoingSearch(""); setSelectedParentId(null); }} aria-label="Clear search" />
+                      <button aria-label="Clear search" type="button" onClick={() => { setOngoingSearch(""); setSelectedParentId(null); }} className="absolute right-3 top-1/2 -translate-y-1/2">
+                        <X className="h-4 w-4 text-slate-400 hover:text-slate-700" />
+                      </button>
                     )}
                   </div>
                   {ongoingSearch && ongoingProjects.length > 0 && !selectedParentId && (
                     <div className="border border-slate-200 rounded-lg max-h-48 overflow-y-auto shadow-sm mt-1">
                       {ongoingProjects.map((p) => (
-                        <MenuItemButton
+                        <button
                           key={p.id}
                           type="button"
                           onClick={() => { setSelectedParentId(p.id); setOngoingSearch(p.title); }}
-                          className="border-b last:border-b-0">
+                          className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 border-b last:border-b-0 border-slate-100"
+                        >
                           {p.title}
-                        </MenuItemButton>
+                        </button>
                       ))}
                     </div>
                   )}
@@ -606,7 +651,7 @@ export default function PublicImageInitiativeV2AddPage() {
 
           {(projectType === "one_time" || (projectType === "ongoing_repeat" && ongoingSubType)) && (
             <div className="mt-4 pt-4 border-t border-dashed border-slate-200">
-              <FieldLabel required>Is this a joint project with any other Rotary Club / Organisation?</FieldLabel>
+              <FieldLabel dot="bg-[#17458F]">Is this a joint project with any other Rotary Club / Organisation?</FieldLabel>
               <div className="flex flex-wrap gap-2 mt-1">
                 <RadioPill checked={isJointProject === true} onChange={() => setIsJointProject(true)} label="Yes" />
                 <RadioPill checked={isJointProject === false} onChange={() => setIsJointProject(false)} label="No" />
@@ -619,17 +664,17 @@ export default function PublicImageInitiativeV2AddPage() {
                     <p>Project uploaded by co-host Rotary club will be displayed only in the club monthly report &amp; club website (If subscribed through ROW)</p>
                   </div>
                   <div>
-                    <FieldLabel required>Name of Co-host Rotary Club / Partner Organisation</FieldLabel>
-                    <Input
+                    <FieldLabel dot="bg-[#17458F]">Name of Co-host Rotary Club / Partner Organisation</FieldLabel>
+                    <input
                       type="text"
                       value={coHostName}
                       onChange={(e) => setCoHostName(e.target.value)}
                       placeholder="Enter co-host name"
-                      
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                     />
                   </div>
                   <div>
-                    <FieldLabel required>Your Club Role</FieldLabel>
+                    <FieldLabel dot="bg-[#17458F]">Your Club Role</FieldLabel>
                     <div className="flex flex-wrap gap-2 mt-1">
                       <RadioPill checked={clubRole === "lead"} onChange={() => setClubRole("lead")} label="Lead Club" />
                       <RadioPill checked={clubRole === "co_host"} onChange={() => setClubRole("co_host")} label="Co-Host Club" />
@@ -642,51 +687,51 @@ export default function PublicImageInitiativeV2AddPage() {
         </SectionCard>
 
         {/* 2. Project Details */}
-        <SectionCard number={2} icon={MapPin} title="Project Details">
+        <SectionCard number={2} icon={MapPin} title="Project Details" dot="bg-[#17458F]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <FieldLabel required hint="(max 50 chars)">Title</FieldLabel>
-              <Input
+              <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]">Title</FieldLabel>
+              <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Project title"
                 maxLength={50}
-                
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
               <p className="text-xs text-slate-400 text-right mt-0.5">{title.length}/50</p>
             </div>
             <div className="sm:col-span-2">
-              <FieldLabel required hint="(max 1000 chars)">Description</FieldLabel>
-              <Textarea
+              <FieldLabel hint="(max 1000 chars)" dot="bg-[#17458F]">Description</FieldLabel>
+              <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe the project, its objectives, and impact…"
                 rows={4}
                 maxLength={1000}
-                
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
               <p className="text-xs text-slate-400 text-right mt-0.5">{description.length}/1000</p>
             </div>
             <div>
-              <FieldLabel required>Location of Project</FieldLabel>
-              <Input
+              <FieldLabel dot="bg-[#17458F]">Location of Project</FieldLabel>
+              <input
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="City, Venue, etc."
-                
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
             </div>
             <div>
-              <FieldLabel required>Date of Project</FieldLabel>
-              <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : todayStr} min={frozenMonth ? frozenDateMin : undefined} className="row-field w-full" />
+              <FieldLabel dot="bg-[#17458F]">Date of Project</FieldLabel>
+              <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : todayStr} min={frozenMonth ? frozenDateMin : undefined} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
             </div>
           </div>
         </SectionCard>
 
         {/* 3. Classification */}
-        <SectionCard number={3} icon={Target} title="Category">
+        <SectionCard number={3} icon={Target} title="Category" dot="bg-[#17458F]">
           <ClassificationAssist
             clubId={clubId}
             moduleId={moduleId}
@@ -702,11 +747,11 @@ export default function PublicImageInitiativeV2AddPage() {
           />
           <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${classUnlocked ? "" : "opacity-50 pointer-events-none select-none"}`}>
             <div>
-              <FieldLabel required>Category</FieldLabel>
-              <NativeSelect
+              <FieldLabel dot="bg-[#17458F]">Category</FieldLabel>
+              <select
                 value={selectedAofId}
                 onChange={(e) => setSelectedAofId(e.target.value)}
-                
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               >
                 <option value="">Select</option>
                 {areasOfFocus.map((a) => (
@@ -715,14 +760,14 @@ export default function PublicImageInitiativeV2AddPage() {
                 {!areasOfFocus.some((a) => (a.name || "").trim().toLowerCase() === "others") && (
                   <option value="others">Others</option>
                 )}
-              </NativeSelect>
+              </select>
               {isOthersAof && (
-                <Input
+                <input
                   type="text"
                   value={otherAreaOfFocus}
                   onChange={(e) => setOtherAreaOfFocus(e.target.value)}
                   placeholder="Specify category"
-                  className="mt-2"
+                  className="w-full mt-2 px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
               )}
             </div>
@@ -730,84 +775,84 @@ export default function PublicImageInitiativeV2AddPage() {
         </SectionCard>
 
         {/* 4. Financial & Impact */}
-        <SectionCard number={4} icon={moneyIcon(currency)} title="Financial & Impact">
+        <SectionCard number={4} icon={moneyIcon(currency)} title="Financial & Impact" dot="bg-[#17458F]">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <FieldLabel required={false}>Currency</FieldLabel>
-              <NativeSelect
+              <FieldLabel dot="bg-[#17458F]" required={false}>Currency</FieldLabel>
+              <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               >
                 {currencyOptions().map((c) => (
                   <option key={c.code} value={c.code}>{c.label}</option>
                 ))}
-              </NativeSelect>
+              </select>
             </div>
             <div>
-              <FieldLabel required={false}>Project Cost ({getCurrencySymbol(currency)})</FieldLabel>
-              <Input
+              <FieldLabel dot="bg-[#17458F]" required={false}>Project Cost ({getCurrencySymbol(currency)})</FieldLabel>
+              <input
                 type="number"
                 value={projectCost}
                 onChange={(e) => setProjectCost(e.target.value)}
                 placeholder="0"
                 min={0}
-                
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
             </div>
             <div>
-              <FieldLabel required={false}>Funding</FieldLabel>
-              <NativeSelect
+              <FieldLabel dot="bg-[#17458F]" required={false}>Funding</FieldLabel>
+              <select
                 value={selectedFundingId}
                 onChange={(e) => handleFundingChange(e.target.value)}
-                
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               >
                 <option value="">Select</option>
                 {fundingList.map((f) => (
                   <option key={f.id} value={String(f.id)}>{f.name}</option>
                 ))}
-              </NativeSelect>
+              </select>
             </div>
 
             {showGlobalGrantBlock && (
               <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-emerald-200 bg-emerald-50/40 rounded-md p-4">
-                <h4 className="row-h3 text-emerald-700">Global Grant Details</h4>
+                <h4 className="text-sm font-semibold text-emerald-700">Global Grant Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <FieldLabel required={false}>Global Grant Number</FieldLabel>
-                    <Input inputMode="numeric" pattern="[0-9]*" value={globalGrantNumber}
+                    <FieldLabel dot="bg-[#17458F]" required={false}>Global Grant Number</FieldLabel>
+                    <input inputMode="numeric" pattern="[0-9]*" value={globalGrantNumber}
                       onChange={(e) => setGlobalGrantNumber(onlyDigits(e.target.value))} placeholder="e.g., 2434521"
-                       />
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
                   </div>
                   <div>
-                    <FieldLabel required={false}>Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
-                    <Input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
+                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
+                    <input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
                       onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0"
-                       />
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
                   </div>
                   <div>
-                    <FieldLabel required={false}>Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
-                    <Input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
+                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
+                    <input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
                       onChange={(e) => setAmountReceived(onlyDigits(e.target.value))} placeholder="0"
-                       />
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
                   </div>
                   <div>
-                    <FieldLabel required={false}>Amount spent till date ({getCurrencySymbol(currency)})</FieldLabel>
-                    <Input inputMode="numeric" pattern="[0-9]*" value={amountSpent}
+                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount spent till date ({getCurrencySymbol(currency)})</FieldLabel>
+                    <input inputMode="numeric" pattern="[0-9]*" value={amountSpent}
                       onChange={(e) => setAmountSpent(onlyDigits(e.target.value))} placeholder="0"
-                       />
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
                   </div>
                   <div className="md:col-span-2">
-                    <FieldLabel required={false}>Host Clubs/Districts</FieldLabel>
-                    <Input type="text" value={hostClubsDistricts}
+                    <FieldLabel dot="bg-[#17458F]" required={false}>Host Clubs/Districts</FieldLabel>
+                    <input type="text" value={hostClubsDistricts}
                       onChange={(e) => setHostClubsDistricts(e.target.value)} placeholder="e.g., RC Chicago, RC Paris"
-                       />
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
                   </div>
                   <div className="md:col-span-2">
-                    <FieldLabel required={false}>Global Partner Clubs/Districts</FieldLabel>
-                    <Input type="text" value={globalPartnerClubsDistricts}
+                    <FieldLabel dot="bg-[#17458F]" required={false}>Global Partner Clubs/Districts</FieldLabel>
+                    <input type="text" value={globalPartnerClubsDistricts}
                       onChange={(e) => setGlobalPartnerClubsDistricts(e.target.value)} placeholder="e.g., RC Tokyo"
-                       />
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
                   </div>
                 </div>
               </div>
@@ -815,58 +860,123 @@ export default function PublicImageInitiativeV2AddPage() {
 
             {showCsrBlock && (
               <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-emerald-200 bg-emerald-50/40 rounded-md p-4">
-                <h4 className="row-h3 text-emerald-700">CSR Details</h4>
+                <h4 className="text-sm font-semibold text-emerald-700">CSR Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="md:col-span-2">
-                    <FieldLabel required={false}>Name of the CSR Company</FieldLabel>
-                    <Input type="text" value={csrCompanyName}
+                    <FieldLabel dot="bg-[#17458F]" required={false}>Name of the CSR Company</FieldLabel>
+                    <input type="text" value={csrCompanyName}
                       onChange={(e) => setCsrCompanyName(e.target.value)} placeholder="e.g., ABC Industries Ltd"
-                       />
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
                   </div>
                   <div>
-                    <FieldLabel required={false}>Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
-                    <Input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
+                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
+                    <input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
                       onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0"
-                       />
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
                   </div>
                   <div>
-                    <FieldLabel required={false}>Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
-                    <Input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
+                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
+                    <input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
                       onChange={(e) => setAmountReceived(onlyDigits(e.target.value))} placeholder="0"
-                       />
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
                   </div>
                 </div>
               </div>
             )}
 
             <div>
-              <FieldLabel hint="(Rotarians x Hours)" required={false}>Man Hours</FieldLabel>
-              <Input type="number" value={manHours} onChange={(e) => setManHours(e.target.value)} placeholder="0" min={0}
-                 />
+              <FieldLabel hint="(Rotarians x Hours)" dot="bg-[#17458F]" required={false}>Man Hours</FieldLabel>
+              <input type="number" value={manHours} onChange={(e) => setManHours(e.target.value)} placeholder="0" min={0}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
             </div>
             <div>
-              <FieldLabel required={false}>Rotarians Involved</FieldLabel>
-              <Input type="number" value={rotariansInvolved} onChange={(e) => setRotariansInvolved(e.target.value)} placeholder="0" min={0}
-                 />
+              <FieldLabel dot="bg-[#17458F]" required={false}>Rotarians Involved</FieldLabel>
+              <input type="number" value={rotariansInvolved} onChange={(e) => setRotariansInvolved(e.target.value)} placeholder="0" min={0}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
             </div>
             <div>
-              <FieldLabel required={false}>Rotaractors Involved</FieldLabel>
-              <Input type="number" value={rotaractorsInvolved} onChange={(e) => setRotaractorsInvolved(e.target.value)} placeholder="0" min={0}
-                 />
+              <FieldLabel dot="bg-[#17458F]" required={false}>Rotaractors Involved</FieldLabel>
+              <input type="number" value={rotaractorsInvolved} onChange={(e) => setRotaractorsInvolved(e.target.value)} placeholder="0" min={0}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
             </div>
             <div>
-              <FieldLabel required={false}>RCC Involved</FieldLabel>
-              <Input type="number" value={rccInvolved} onChange={(e) => setRccInvolved(e.target.value)} placeholder="0" min={0}
-                 />
+              <FieldLabel dot="bg-[#17458F]" required={false}>RCC Involved</FieldLabel>
+              <input type="number" value={rccInvolved} onChange={(e) => setRccInvolved(e.target.value)} placeholder="0" min={0}
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
             </div>
           </div>
         </SectionCard>
 
-        <PublicImagePhotosSection
-          photos={photos} fileInputRef={fileInputRef} onPhotoSelect={handlePhotoSelect}
-          setPrimaryPhoto={setPrimaryPhoto} removePhoto={removePhoto} updatePhotoDescription={updatePhotoDescription}
-          sendEmail={sendEmail} setSendEmail={setSendEmail}
-        />
+        {/* 5. Photos */}
+        <SectionCard number={5} icon={Camera} title="Photos" dot="bg-[#17458F]">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <FieldLabel dot="bg-[#17458F]">Upload Photos (1 mandatory, max 5)</FieldLabel>
+              <span className="text-xs text-slate-500">{photos.length}/5</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+              {photos.map((photo) => (
+                <div key={photo.id} className="relative group rounded-lg overflow-hidden border border-slate-200">
+                  <div className="aspect-square">
+                    {photo.previewUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={photo.previewUrl} alt="" className="w-full h-full object-contain" />
+                    )}
+                    {photo.uploading && (
+                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                        <RotaryLoader size="sm" />
+                      </div>
+                    )}
+                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button aria-label="Set as primary photo" aria-pressed={photo.isPrimary} type="button" onClick={() => setPrimaryPhoto(photo.id)}
+                        className={`p-1 rounded-full ${photo.isPrimary ? "bg-amber-400 text-amber-900" : "bg-black/50 text-white hover:bg-amber-400 hover:text-amber-900"}`}>
+                        <Star className="h-3 w-3" />
+                      </button>
+                      <button aria-label="Remove photo" type="button" onClick={() => removePhoto(photo.id)} className="p-1 rounded-full bg-black/50 text-white hover:bg-rose-500">
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                    {photo.isPrimary && (
+                      <div className="absolute bottom-0 left-0 right-0 bg-amber-400/90 text-amber-900 text-[10px] font-bold text-center py-0.5">PRIMARY</div>
+                    )}
+                  </div>
+                  <textarea
+                    value={photo.description}
+                    onChange={(e) => { if (e.target.value.length <= 500) updatePhotoDescription(photo.id, e.target.value); }}
+                    placeholder="Photo description (max 500 chars)"
+                    rows={2}
+                    maxLength={500}
+                    className="w-full px-2 py-1.5 text-xs border-t border-slate-200 resize-none focus:outline-none"
+                  />
+                </div>
+              ))}
+              {photos.length < 5 && (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="border-2 border-dashed border-slate-200 rounded-lg aspect-square flex flex-col items-center justify-center gap-1 text-slate-500 hover:border-rose-300 hover:text-rose-700"
+                >
+                  <Upload className="h-5 w-5" />
+                  <span className="text-xs">Add Photo</span>
+                </button>
+              )}
+            </div>
+            <input ref={fileInputRef} type="file" className="hidden" accept=".jpg,.jpeg,.png,.gif,.webp" multiple onChange={handlePhotoSelect} />
+            <p className="text-xs text-slate-400">JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-slate-100">
+            <label className="flex items-center gap-2 cursor-pointer select-none mt-2">
+              <input
+                type="checkbox"
+                checked={sendEmail}
+                onChange={(e) => setSendEmail(e.target.checked)}
+                className="accent-blue-600 h-4 w-4"
+              />
+              <span className="text-sm font-medium text-slate-700">Send Email notification</span>
+            </label>
+          </div>
+        </SectionCard>
 
         {/* Ongoing info dialog */}
         <AlertModal
@@ -923,7 +1033,24 @@ export default function PublicImageInitiativeV2AddPage() {
 
       </V2FormShell>
 
-      <AgreeDialog open={agreementOpen} text={AGREE_MESSAGE} onCancel={handleAgreeCancel} onAgree={handleAgree} />
+      {/* Page-load "I Agree" disclaimer (ported from v1 listing page) */}
+      <Dialog open={agreementOpen} onOpenChange={(o) => !o && handleAgreeCancel()}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex flex-wrap items-center gap-2">
+              <Info className="text-blue-600" size={20} />
+              I Agree
+            </DialogTitle>
+          </DialogHeader>
+          <div className="whitespace-pre-line text-sm text-slate-700">
+            <AgreeText text={AGREE_MESSAGE} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={handleAgreeCancel}>Cancel</Button>
+            <Button onClick={handleAgree}>I Agree & Continue</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       </ClubAdminShell>
     </ProtectedRoute>
   );

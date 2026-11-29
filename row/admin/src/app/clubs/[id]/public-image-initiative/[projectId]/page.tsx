@@ -1,8 +1,5 @@
 "use client";
 
-import DetailRow from "@/components/DetailRow";
-import SectionCard from "@/components/form/SectionCard";
-import { Card } from "@/components/ui/card";
 import { useState, useEffect } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ProjectDetail } from "@/types/project";
@@ -13,14 +10,45 @@ import ErrorAlert from "@/components/ErrorAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Link from "next/link";
-import { ArrowLeft, Pencil, FileText, MapPin, Target, IndianRupee, Camera, Star } from "@/components/icons";
+import {
+  ArrowLeft, Pencil, FileText, MapPin, Target,
+  IndianRupee, Camera, Star,
+} from "@/components/icons";
 import { getCurrencySymbol } from "@/lib/currency";
 
 import { appLocale } from "@/lib/appFormat";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 /* -- Section wrapper with icon + title -- */
+function Section({ icon: Icon, title, children, number }: {
+  icon: React.ElementType;
+  title: string;
+  children: React.ReactNode;
+  number: number;
+}) {
+  return (
+    <div className="relative bg-card rounded-[20px] border shadow-sm overflow-hidden">
+      <div className="flex items-center gap-3 px-5 py-3.5 bg-primary/5 border-b">
+        <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground text-sm font-bold shrink-0">
+          {number}
+        </div>
+        <Icon className="h-5 w-5 text-primary shrink-0" />
+        <h3 className="text-base font-semibold text-foreground">{title}</h3>
+      </div>
+      <div className="p-5">{children}</div>
+    </div>
+  );
+}
 
 /* -- Detail row: label + value -- */
+function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
+  if (!value || value === "-") return null;
+  return (
+    <div className="space-y-0.5">
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label}</p>
+      <p className="text-sm font-medium">{value}</p>
+    </div>
+  );
+}
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString(appLocale(), {
@@ -97,13 +125,23 @@ export default function PublicImageInitiativeViewPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-5 max-w-4xl">
+      <div className="space-y-5 max-w-4xl mx-auto pb-10">
         {/* -- Header -- */}
-        <PageHeader
-          title={clubName ? `${clubName} - Public Image Initiative` : "Public Image Initiative"}
-          description="Project Details"
-          back={`/clubs/${clubId}/public-image-initiative`}
-          actions={canManage && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" asChild>
+              <Link aria-label="Back" href={`/clubs/${clubId}/public-image-initiative`}>
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">
+                {clubName ? `${clubName} - Public Image Initiative` : "Public Image Initiative"}
+              </h2>
+              <p className="text-muted-foreground text-base">Project Details</p>
+            </div>
+          </div>
+          {canManage && (
             <Button
               variant="outline"
               size="sm"
@@ -112,10 +150,10 @@ export default function PublicImageInitiativeViewPage() {
               <Pencil className="mr-2 h-4 w-4" />Edit
             </Button>
           )}
-        />
+        </div>
 
         {/* -- 1. Project Type -- */}
-        <SectionCard icon={FileText} title="Project Type" number={1}>
+        <Section icon={FileText} title="Project Type" number={1}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <DetailRow label="Project Type" value={projectTypeLabel} />
             {project.ongoingGroupTitle && (
@@ -135,10 +173,10 @@ export default function PublicImageInitiativeViewPage() {
               />
             )}
           </div>
-        </SectionCard>
+        </Section>
 
         {/* -- 2. Project Details -- */}
-        <SectionCard icon={MapPin} title="Project Details" number={2}>
+        <Section icon={MapPin} title="Project Details" number={2}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <DetailRow label="Title" value={project.title} />
             {project.projectDate && (
@@ -153,10 +191,10 @@ export default function PublicImageInitiativeViewPage() {
               <DetailRow label="Location" value={project.location} />
             )}
           </div>
-        </SectionCard>
+        </Section>
 
         {/* -- 3. Classification -- */}
-        <SectionCard icon={Target} title="Category" number={3}>
+        <Section icon={Target} title="Category" number={3}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <DetailRow
               label="Category"
@@ -167,10 +205,10 @@ export default function PublicImageInitiativeViewPage() {
               }
             />
           </div>
-        </SectionCard>
+        </Section>
 
         {/* -- 4. Financial & Impact -- */}
-        <SectionCard icon={IndianRupee} title="Financial & Impact" number={4}>
+        <Section icon={IndianRupee} title="Financial & Impact" number={4}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {project.projectCost != null && (
               <DetailRow label="Project Cost" value={formatCost(project.projectCost, project.currency)} />
@@ -197,11 +235,11 @@ export default function PublicImageInitiativeViewPage() {
               <DetailRow label="Rotaractors Involved" value={project.rotaractorsInvolved.toLocaleString(appLocale())} />
             )}
           </div>
-        </SectionCard>
+        </Section>
 
         {/* -- 5. Photos -- */}
         {project.photos && project.photos.length > 0 && (
-          <SectionCard icon={Camera} title="Photos" number={5}>
+          <Section icon={Camera} title="Photos" number={5}>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {project.photos.map((photo) => (
                 <div key={photo.id} className="relative rounded-xl border overflow-hidden bg-muted/30">
@@ -212,7 +250,7 @@ export default function PublicImageInitiativeViewPage() {
                       className="h-48 w-full object-contain"
                     />
                     {photo.isPrimary && (
-                      <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500 text-white text-xs font-medium shadow">
+                      <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-medium shadow">
                         <Star className="h-3 w-3 fill-white" />Primary
                       </div>
                     )}
@@ -225,7 +263,7 @@ export default function PublicImageInitiativeViewPage() {
                 </div>
               ))}
             </div>
-          </SectionCard>
+          </Section>
         )}
 
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />

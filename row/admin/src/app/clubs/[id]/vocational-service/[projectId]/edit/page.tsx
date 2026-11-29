@@ -1,8 +1,5 @@
 "use client";
 
-import SectionCard from "@/components/form/SectionCard";
-import FieldLabel from "@/components/form/FieldLabel";
-import { Card } from "@/components/ui/card";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -29,7 +26,10 @@ import {
 } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Upload, X, Star, Info, MapPin, Target, IndianRupee, Camera, Send } from "@/components/icons";
+import {
+  ArrowLeft, Upload, X, Star, Info,
+  MapPin, Target, IndianRupee, Camera, Send,
+} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -38,8 +38,7 @@ import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropQueue } from "@/hooks/useImageCropQueue";
 
 import { currencySymbol } from "@/lib/appFormat";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
-import { LinkButton, RemoveBadgeButton } from "@/components/ui/text-buttons"
+import { ListPageSkeleton } from "@/components/row/AppKit";
 // Project photos are shown 16:9 on the public site (components/pages/projects/shared.tsx),
 // so the crop is locked to that shape. 1600×900 keeps the widest card retina-sharp.
 const PROJECT_PHOTO_ASPECT = 16 / 9;
@@ -53,6 +52,31 @@ interface PhotoItem {
   description: string;
   isPrimary: boolean;
   uploading?: boolean;
+}
+
+function Section({ icon: Icon, title, children, number }: {
+  icon: React.ElementType; title: string; children: React.ReactNode; number: number;
+}) {
+  return (
+    <div className="relative bg-card rounded-[20px] border shadow-sm overflow-hidden">
+      <div className="flex items-center gap-3 px-5 py-3.5 bg-primary/5 border-b">
+        <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground text-sm font-bold shrink-0">{number}</div>
+        <Icon className="h-5 w-5 text-primary shrink-0" />
+        <h3 className="text-base font-semibold text-foreground">{title}</h3>
+      </div>
+      <div className="p-5">{children}</div>
+    </div>
+  );
+}
+
+function Req({ children, hint, optional }: { children: React.ReactNode; hint?: string; optional?: boolean }) {
+  return (
+    <Label className="text-sm font-medium">
+      {children}{!optional && <span className="text-destructive ml-0.5">*</span>}
+      {optional && <span className="text-xs text-muted-foreground font-normal ml-1">(optional)</span>}
+      {hint && <span className="text-xs text-muted-foreground ml-1.5">{hint}</span>}
+    </Label>
+  );
 }
 
 export default function VocationalServiceEditPage() {
@@ -257,6 +281,8 @@ export default function VocationalServiceEditPage() {
     setPhotos(prev => prev.map((p, i) => i === index ? { ...p, description: desc } : p));
   };
 
+
+
   const handleSave = async () => {
     if (!title.trim()) { setErrorMessage("Title is required."); return; }
     if (title.trim().length > 50) { setErrorMessage("Title must be 50 characters or less."); return; }
@@ -349,20 +375,24 @@ export default function VocationalServiceEditPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-5 max-w-4xl">
+      <div className="space-y-5 max-w-4xl mx-auto pb-10">
         {/* Header */}
-        <PageHeader
-          title={clubName ? `${clubName} - Vocational Service` : "Vocational Service"}
-          description="Edit project"
-          back={returnUrl || `/clubs/${clubId}/vocational-service`}
-          actions={
-            <>
-<Button onClick={handleSave} disabled={saving} size="lg">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" asChild>
+              <Link aria-label="Back" href={returnUrl || `/clubs/${clubId}/vocational-service`}><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">
+                {clubName ? `${clubName} - Vocational Service` : "Vocational Service"}
+              </h2>
+              <p className="text-muted-foreground text-base">Edit project</p>
+            </div>
+          </div>
+          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
             <Send className="mr-2 h-4 w-4" />{saving ? "Saving..." : "Save Project"}
           </Button>
-            </>
-          }
-        />
+        </div>
 
         {/* Top message */}
         <div className="flex gap-3 rounded-xl border border-blue-200 bg-blue-50/80 p-4 text-sm text-blue-800">
@@ -371,34 +401,34 @@ export default function VocationalServiceEditPage() {
         </div>
 
         {/* 1. Project Details */}
-        <SectionCard icon={MapPin} title="Project Details" number={1}>
+        <Section icon={MapPin} title="Project Details" number={1}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
-              <FieldLabel required hint="(max 50 chars)">Title</FieldLabel>
+              <Req hint="(max 50 chars)">Title</Req>
               <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Project title" maxLength={50} />
               <p className="text-xs text-muted-foreground text-right">{title.length}/50</p>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <FieldLabel required hint="(max 1000 chars)">Description</FieldLabel>
+              <Req hint="(max 1000 chars)">Description</Req>
               <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the project..." rows={4} maxLength={1000} />
               <p className="text-xs text-muted-foreground text-right">{description.length}/1000</p>
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Location of Project</FieldLabel>
+              <Req>Location of Project</Req>
               <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, Venue, etc." />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Date of Project</FieldLabel>
+              <Req>Date of Project</Req>
               <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : todayStr} min={frozenMonth ? frozenDateMin : undefined} />
             </div>
           </div>
-        </SectionCard>
+        </Section>
 
         {/* 2. Classification */}
-        <SectionCard icon={Target} title="Category" number={2}>
+        <Section icon={Target} title="Category" number={2}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <FieldLabel required>Category</FieldLabel>
+              <Req>Category</Req>
               <Select value={selectedAofId} onValueChange={setSelectedAofId}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>
@@ -411,17 +441,17 @@ export default function VocationalServiceEditPage() {
               {isOthersAof && <Input value={otherAreaOfFocus} onChange={(e) => setOtherAreaOfFocus(e.target.value)} placeholder="Specify category" className="mt-2" />}
             </div>
           </div>
-        </SectionCard>
+        </Section>
 
         {/* 3. Financial & Impact */}
-        <SectionCard icon={IndianRupee} title="Financial & Impact" number={3}>
+        <Section icon={IndianRupee} title="Financial & Impact" number={3}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <FieldLabel required>Project Cost ({currencySymbol()})</FieldLabel>
+              <Req>Project Cost ({currencySymbol()})</Req>
               <Input type="number" value={projectCost} onChange={(e) => setProjectCost(e.target.value)} placeholder="0" min="0" />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Funding</FieldLabel>
+              <Req>Funding</Req>
               <Select value={selectedFundingId} onValueChange={handleFundingChange}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>{fundingList.map(f => (<SelectItem key={f.id} value={String(f.id)}>{f.name}</SelectItem>))}</SelectContent>
@@ -431,7 +461,7 @@ export default function VocationalServiceEditPage() {
             {/* Funding-conditional: Global Grant fields */}
             {showGlobalGrantBlock && (
               <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-primary/30 bg-primary/5 rounded-md p-4 mt-1">
-                <h4 className="row-h3">Global Grant Details</h4>
+                <h4 className="text-sm font-semibold text-primary">Global Grant Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label>Global Grant Number</Label>
@@ -454,12 +484,12 @@ export default function VocationalServiceEditPage() {
                       onChange={(e) => setAmountSpent(onlyDigits(e.target.value))} placeholder="0" />
                   </div>
                   <div className="space-y-1.5 md:col-span-2">
-                    <FieldLabel required>Host Clubs/Districts</FieldLabel>
+                    <Req>Host Clubs/Districts</Req>
                     <Input type="text" value={hostClubsDistricts}
                       onChange={(e) => setHostClubsDistricts(e.target.value)} placeholder="e.g., RC Chicago, RC Paris" />
                   </div>
                   <div className="space-y-1.5 md:col-span-2">
-                    <FieldLabel required>Global Partner Clubs/Districts</FieldLabel>
+                    <Req>Global Partner Clubs/Districts</Req>
                     <Input type="text" value={globalPartnerClubsDistricts}
                       onChange={(e) => setGlobalPartnerClubsDistricts(e.target.value)} placeholder="e.g., RC Tokyo" />
                   </div>
@@ -470,20 +500,20 @@ export default function VocationalServiceEditPage() {
             {/* Funding-conditional: CSR fields */}
             {showCsrBlock && (
               <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-primary/30 bg-primary/5 rounded-md p-4 mt-1">
-                <h4 className="row-h3">CSR Details</h4>
+                <h4 className="text-sm font-semibold text-primary">CSR Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5 md:col-span-2">
-                    <FieldLabel required>Name of the CSR Company</FieldLabel>
+                    <Req>Name of the CSR Company</Req>
                     <Input type="text" value={csrCompanyName}
                       onChange={(e) => setCsrCompanyName(e.target.value)} placeholder="e.g., ABC Industries Ltd" />
                   </div>
                   <div className="space-y-1.5">
-                    <FieldLabel required>Amount Sanctioned ({currencySymbol()})</FieldLabel>
+                    <Req>Amount Sanctioned ({currencySymbol()})</Req>
                     <Input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
                       onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0" />
                   </div>
                   <div className="space-y-1.5">
-                    <FieldLabel required>Amount Received ({currencySymbol()})</FieldLabel>
+                    <Req>Amount Received ({currencySymbol()})</Req>
                     <Input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
                       onChange={(e) => setAmountReceived(onlyDigits(e.target.value))} placeholder="0" />
                   </div>
@@ -491,30 +521,30 @@ export default function VocationalServiceEditPage() {
               </div>
             )}
             <div className="space-y-1.5">
-              <FieldLabel required>Direct Beneficiaries</FieldLabel>
+              <Req>Direct Beneficiaries</Req>
               <Input type="number" value={directBeneficiaries} onChange={(e) => setDirectBeneficiaries(e.target.value)} placeholder="0" min="0" />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required hint="(Rotarians x Hours)">Man Hours</FieldLabel>
+              <Req hint="(Rotarians x Hours)">Man Hours</Req>
               <Input type="number" value={manHours} onChange={(e) => setManHours(e.target.value)} placeholder="0" min="0" />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Rotarians Involved</FieldLabel>
+              <Req>Rotarians Involved</Req>
               <Input type="number" value={rotariansInvolved} onChange={(e) => setRotariansInvolved(e.target.value)} placeholder="0" min="0" />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required optional>Rotaractors Involved</FieldLabel>
+              <Req optional>Rotaractors Involved</Req>
               <Input type="number" value={rotaractorsInvolved} onChange={(e) => setRotaractorsInvolved(e.target.value)} placeholder="0" min="0" />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required optional>RCC Involved</FieldLabel>
+              <Req optional>RCC Involved</Req>
               <Input type="number" value={rccInvolved} onChange={(e) => setRccInvolved(e.target.value)} placeholder="0" min="0" />
             </div>
           </div>
-        </SectionCard>
+        </Section>
 
         {/* 5. Photos */}
-        <SectionCard icon={Camera} title="Photos" number={4}>
+        <Section icon={Camera} title="Photos" number={4}>
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">Upload 1-5 photos. First photo is set as primary by default.</p>
@@ -545,20 +575,22 @@ export default function VocationalServiceEditPage() {
                       <div className="relative">
                         <img src={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${photo.imagePath}`} alt={`Photo ${index + 1}`} className="h-36 w-full object-contain" />
                         {photo.isPrimary && (
-                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500 text-white text-xs font-medium shadow">
+                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-medium shadow">
                             <Star className="h-3 w-3 fill-white" />Primary
                           </div>
                         )}
-                        <RemoveBadgeButton onClick={() => removePhoto(index)} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label="Remove photo" />
+                        <button aria-label="Remove photo" onClick={() => removePhoto(index)} className="absolute top-2 right-2 h-6 w-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <X className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     )}
                     <div className="p-3 space-y-2">
-                      <Textarea value={photo.description} onChange={(e) => { if (e.target.value.length <= 500) updatePhotoDescription(index, e.target.value); }} placeholder="Photo description (max 500 chars)" rows={3} maxLength={500} className="resize-none" />
+                      <Textarea value={photo.description} onChange={(e) => { if (e.target.value.length <= 500) updatePhotoDescription(index, e.target.value); }} placeholder="Photo description (max 500 chars)" rows={3} maxLength={500} className="text-sm resize-none" />
                       <p className="text-xs text-muted-foreground text-right">{photo.description.length}/500</p>
                       {!photo.isPrimary && (
-                        <LinkButton onClick={() => setPrimaryPhoto(index)} tone="muted" size="sm">
+                        <button onClick={() => setPrimaryPhoto(index)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-amber-500 transition-colors">
                           <Star className="h-3 w-3" />Set as primary
-                        </LinkButton>
+                        </button>
                       )}
                     </div>
                   </div>
@@ -566,7 +598,7 @@ export default function VocationalServiceEditPage() {
               </div>
             )}
           </div>
-        </SectionCard>
+        </Section>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
@@ -578,7 +610,7 @@ export default function VocationalServiceEditPage() {
             <Button variant="outline" asChild>
               <Link href={returnUrl || `/clubs/${clubId}/vocational-service`}>Cancel</Link>
             </Button>
-            <Button onClick={handleSave} disabled={saving} size="lg">
+            <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
               <Send className="mr-2 h-4 w-4" />{saving ? "Saving..." : "Save Project"}
             </Button>
           </div>

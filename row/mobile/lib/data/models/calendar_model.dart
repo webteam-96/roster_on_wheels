@@ -30,6 +30,9 @@ class CalendarDistrict {
     this.zoneName,
   });
 
+  /// "District 5656" for a numbered district; a named one ("IFRM India") stays as it is.
+  String get title => int.tryParse(districtNumber.trim()) == null ? districtNumber : 'District ${districtNumber.trim()}';
+
   factory CalendarDistrict.fromJson(Map<String, dynamic> j) => CalendarDistrict(
         districtId: _toInt(j['districtId']),
         districtNumber: j['districtNumber']?.toString() ?? '',

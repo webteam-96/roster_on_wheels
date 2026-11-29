@@ -21,12 +21,13 @@ import {
 import Pagination from "@/components/Pagination";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Search, User, Users, MoreVertical, MoreHorizontal, ShieldCheck, ShieldOff, Mail, Phone, IdCard, Calendar, LayoutGrid, List, X, Building2, CalendarDays } from "@/components/icons";
+import { ArrowLeft, Search, User, Users, MoreVertical, MoreHorizontal, ShieldCheck, ShieldOff, Mail, Phone, IdCard, Calendar, LayoutGrid, List, X, Eye, Building2, CalendarDays } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import MemberDetailDialog from "@/components/MemberDetailDialog";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 
 export default function DistrictMembersPage() {
   const params = useParams();
@@ -168,19 +169,30 @@ export default function DistrictMembersPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         {/* Header */}
-        <PageHeader title={<>District {districtNumber} - Members</>} description={<>Search by member name, email, or Rotary ID {data && (data.memberCount != null || data.honoraryCount != null) && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" asChild>
+              <Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">District {districtNumber} - Members</h2>
+              <p className="text-muted-foreground text-base">Search by member name, email, or Rotary ID</p>
+              {data && (data.memberCount != null || data.honoraryCount != null) && (
                 <div className="mt-1 flex flex-wrap items-center gap-3 text-sm">
                   <span className="font-medium text-slate-700">Total: {data.totalCount}</span>
                   <span className="text-emerald-700">Paid: {data.memberCount ?? 0}</span>
                   <span className="text-amber-600">Honorary: {data.honoraryCount ?? 0}</span>
                 </div>
-              )}</>} back={`/districts/${districtId}/dashboard`} />
+              )}
+            </div>
+          </div>
+        </div>
 
         {/* Search bar + View toggle */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-primary/5 p-4 rounded-lg border border-primary/20">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
-            <Input placeholder="Search by member name, email, or Rotary ID..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={handleKeyDown} className="pl-9" />
+            <Input placeholder="Search by member name, email, or Rotary ID..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={handleKeyDown} className="pl-9 border-primary/30 focus:border-primary text-base" />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={handleSearch} size="sm">
@@ -195,10 +207,10 @@ export default function DistrictMembersPage() {
             )}
 
             <div className="flex items-center rounded-md border ml-auto">
-              <Button variant={viewMode === "grid" ? "default" : "ghost"} aria-label="Grid view" aria-pressed={viewMode === "grid"} size="icon" className="rounded-r-none" onClick={() => setViewMode("grid")}>
+              <Button aria-label="Grid view" aria-pressed={viewMode === "grid"} variant={viewMode === "grid" ? "default" : "ghost"} size="icon" className="h-9 w-9 rounded-r-none" onClick={() => setViewMode("grid")}>
                 <LayoutGrid className="h-4 w-4" />
               </Button>
-              <Button variant={viewMode === "table" ? "default" : "ghost"} aria-label="Table view" aria-pressed={viewMode === "table"} size="icon" className="rounded-l-none" onClick={() => setViewMode("table")}>
+              <Button aria-label="Table view" aria-pressed={viewMode === "table"} variant={viewMode === "table" ? "default" : "ghost"} size="icon" className="h-9 w-9 rounded-l-none" onClick={() => setViewMode("table")}>
                 <List className="h-4 w-4" />
               </Button>
             </div>
@@ -211,7 +223,7 @@ export default function DistrictMembersPage() {
         {!loading && data && data.items.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Users className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="row-h2">No members found</h3>
+            <h3 className="text-lg font-semibold">No members found</h3>
             <p className="text-muted-foreground mt-2">Try a different search term.</p>
           </div>
         )}
@@ -250,7 +262,7 @@ export default function DistrictMembersPage() {
                                     return displayRoles && displayRoles.length > 0 ? displayRoles.map((role) => (
                                       <Badge key={role} className="text-xs bg-white/20 text-white border-white/30">{role}</Badge>
                                     )) : (
-                                      <Badge className="bg-white/20 text-white border-white/30">Member</Badge>
+                                      <Badge className="text-xs bg-white/20 text-white border-white/30">Member</Badge>
                                     );
                                   })()}
                                 </div>
@@ -259,7 +271,7 @@ export default function DistrictMembersPage() {
                                 <div onClick={(e) => e.stopPropagation()}>
                                   <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                      <Button aria-label="More actions" variant="ghost" size="icon" className="row-btn-sm">
+                                      <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-white hover:bg-white/20">
                                         <MoreVertical className="h-4 w-4" />
                                       </Button>
                                     </DropdownMenuTrigger>
@@ -336,17 +348,17 @@ export default function DistrictMembersPage() {
               </div>
             ) : (
               /* Table view */
-              <Card className="overflow-hidden">
+              <div className="rounded-md border">
                 <Table>
                   <TableHeader>
-                    <TableRow>
+                    <TableRow className="bg-primary hover:bg-primary">
                       <TableHead className="w-12"></TableHead>
-                      <TableHead>Member Name</TableHead>
-                      <TableHead className="hidden md:table-cell">Rotary ID</TableHead>
-                      <TableHead className="hidden md:table-cell">Email</TableHead>
-                      <TableHead className="hidden lg:table-cell">Phone</TableHead>
-                      <TableHead className="hidden lg:table-cell">Club</TableHead>
-                      <TableHead>Roles</TableHead>
+                      <TableHead className="text-base font-semibold">Member Name</TableHead>
+                      <TableHead className="hidden md:table-cell text-base font-semibold">Rotary ID</TableHead>
+                      <TableHead className="hidden md:table-cell text-base font-semibold">Email</TableHead>
+                      <TableHead className="hidden lg:table-cell text-base font-semibold">Phone</TableHead>
+                      <TableHead className="hidden lg:table-cell text-base font-semibold">Club</TableHead>
+                      <TableHead className="text-base font-semibold">Roles</TableHead>
                       <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -378,7 +390,7 @@ export default function DistrictMembersPage() {
                                 return displayRoles && displayRoles.length > 0 ? displayRoles.map((role) => (
                                   <Badge key={role} variant="secondary" className="text-xs">{role}</Badge>
                                 )) : (
-                                  <Badge variant="secondary">Member</Badge>
+                                  <Badge variant="secondary" className="text-xs">Member</Badge>
                                 );
                               })()}
                             </div>
@@ -387,7 +399,7 @@ export default function DistrictMembersPage() {
                             {isSuperAdmin && (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button aria-label="More actions" variant="ghost" size="icon" className="row-btn-sm">
+                                  <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
                                     <MoreHorizontal className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -427,7 +439,7 @@ export default function DistrictMembersPage() {
                     })}
                   </TableBody>
                 </Table>
-              </Card>
+              </div>
             )}
             <Pagination page={data.page} totalPages={data.totalPages} totalCount={data.totalCount} pageSize={data.pageSize} onPageChange={handlePageChange} />
           </>

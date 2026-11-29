@@ -1324,15 +1324,6 @@ class ClubAdminWebsite {
     }
   }
 
-  /// 3-state status surfaced on the dashboard (matches the web my-club-website
-  /// chip): `No` when the site isn't configured, `Expired` when past expiry,
-  /// else `Yes`.
-  String get yesNoStatus {
-    if (!configured) return 'No';
-    if (isExpired) return 'Expired';
-    return 'Yes';
-  }
-
   /// Treat year<=1 ("0001-01-01") or empty as no-date → null.
   static String? _date(dynamic v) {
     final s = _sn(v);

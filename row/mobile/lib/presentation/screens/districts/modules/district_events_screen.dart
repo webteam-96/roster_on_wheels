@@ -27,6 +27,7 @@ import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/form_action_bar.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/core/utils/date_formatter.dart';
 
 // District events mirror the web add/edit form: Title (English, ≤50),
 // Description (English, ≤1000), Date, and 1-5 photos (each with an optional
@@ -154,7 +155,6 @@ class DistrictEventsScreen extends StatefulWidget {
 
 class _DistrictEventsScreenState extends State<DistrictEventsScreen> {
   final _api = ApiClient();
-  final _df = DateFormat('dd MMM yyyy');
 
   // Title search (embedded Foundation layout only) — sent to the list endpoint
   // as `search`, mirroring the web card header.
@@ -399,8 +399,7 @@ class _DistrictEventsScreenState extends State<DistrictEventsScreen> {
                                 final item = _items[i];
                                 return _EventCard(
                                   item: item,
-                                  df: _df,
-                                  canManage: canManage,
+                                                                    canManage: canManage,
                                   onTap: () => _openDetail(item),
                                   onEdit: () => _showForm(existing: item),
                                   onDelete: () async {
@@ -500,8 +499,7 @@ class _DistrictEventsScreenState extends State<DistrictEventsScreen> {
                           bottom: i == _items.length - 1 ? 0 : 10),
                       child: _EventCard(
                         item: item,
-                        df: _df,
-                        canManage: canManage,
+                                                canManage: canManage,
                         onTap: () => _openDetail(item),
                         onEdit: () => _showForm(existing: item),
                         onDelete: () async {
@@ -553,7 +551,6 @@ class _DistrictEventsScreenState extends State<DistrictEventsScreen> {
 // ---------------------------------------------------------------------------
 class _EventCard extends StatelessWidget {
   final _DistrictEvent item;
-  final DateFormat df;
   final bool canManage;
   final VoidCallback? onTap;
   final VoidCallback onEdit;
@@ -561,7 +558,6 @@ class _EventCard extends StatelessWidget {
 
   const _EventCard({
     required this.item,
-    required this.df,
     required this.canManage,
     this.onTap,
     required this.onEdit,
@@ -639,7 +635,7 @@ class _EventCard extends StatelessWidget {
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.calendar_today_outlined, size: 12, color: AppColors.textSecondary),
                     const SizedBox(width: 4),
-                    Text(df.format(item.eventDate!), style: AppTextStyles.caption),
+                    Text(DateFormatter.toDisplay(item.eventDate), style: AppTextStyles.caption),
                   ]),
                 if (item.eventTime != null)
                   Row(mainAxisSize: MainAxisSize.min, children: [
@@ -679,7 +675,6 @@ class _EventFormPage extends StatefulWidget {
 class _EventFormPageState extends State<_EventFormPage> {
   final _api = ApiClient();
   final _formKey = GlobalKey<FormState>();
-  final _displayDf = DateFormat('dd MMM yyyy');
   final _isoFmt = DateFormat('yyyy-MM-dd');
 
   final _titleCtrl = TextEditingController();
@@ -1048,7 +1043,7 @@ class _EventFormPageState extends State<_EventFormPage> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    _eventDate != null ? _displayDf.format(_eventDate!) : 'Select',
+                    _eventDate != null ? DateFormatter.toDisplay(_eventDate) : 'Select',
                     style: _eventDate != null
                         ? AppTextStyles.body
                         : AppTextStyles.body.copyWith(color: AppColors.textMuted),
@@ -1284,7 +1279,6 @@ class _EventDetailScreen extends StatefulWidget {
 
 class _EventDetailScreenState extends State<_EventDetailScreen> {
   final _api = ApiClient();
-  final _df = DateFormat('dd MMM yyyy');
 
   List<String> _photoUrls = const [];
   // Per-photo captions, index-aligned with _photoUrls (shown under each slide).
@@ -1333,7 +1327,7 @@ class _EventDetailScreenState extends State<_EventDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final e = widget.fallback;
-    final date = e.eventDate != null ? _df.format(e.eventDate!) : null;
+    final date = e.eventDate != null ? DateFormatter.toDisplay(e.eventDate) : null;
     return DetailScaffold(
       title: 'District Event',
       // Core fields are always seeded — never block on loading.

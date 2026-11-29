@@ -1,5 +1,4 @@
 "use client";
-import { RemoveBadgeButton, UploadZone } from "@/components/ui/text-buttons";
 
 /**
  * District Projects V2 — Edit Project.
@@ -21,11 +20,7 @@ import { RemoveBadgeButton, UploadZone } from "@/components/ui/text-buttons";
  * in sync — mirrors useSyncClubIdFromUrl's pattern.
  */
 
-import FieldLabel from "@/components/form/FieldLabel";
-import { NativeSelect } from "@/components/ui/native-select";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import SectionCard from "@/components/form/SectionCard";
+import { useYearIdParam } from "@/lib/useYearIdParam";
 import { useEffect, useRef, useState } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams } from "next/navigation";
@@ -44,6 +39,7 @@ import {
 } from "@/services/api";
 import V2FormShell, { useV2ReturnTo } from "@/components/v2/V2FormShell";
 import DistrictAdminShell from "@/components/v2/DistrictAdminShell";
+import DistrictFoundationTabBar from "@/components/dashboard/DistrictFoundationTabBar";
 import RotaryLoader from "@/components/RotaryLoader";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -55,11 +51,44 @@ import { useAuth } from "@/contexts/AuthContext";
 import { currencySymbol } from "@/lib/appFormat";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-import { useYearIdParam } from "@/lib/useYearIdParam";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const TOP_MESSAGE =
   "Please post all the Projects executed by your District. The content posted here will be displayed on the District website.";
+
+function FieldLabel({
+  children, hint, dot, required = true,
+}: {
+  children: React.ReactNode; hint?: string; dot: string; required?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-1.5 mb-1">
+      {/* The coloured bullet means "you must fill this" - an optional field gets none
+          (user 2026-10-05). */}
+      {required && <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />}
+      <label className="text-xs font-semibold text-slate-700">
+        {children}
+        {required && <span className="text-rose-600 ml-0.5">*</span>}
+        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+      </label>
+    </div>
+  );
+}
+
+function SectionCard({
+  number, icon: Icon, title, dot, children,
+}: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
+        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
+        <Icon className="h-4 w-4 text-slate-500" />
+        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+      </div>
+      <div className="p-4">{children}</div>
+    </div>
+  );
+}
 
 // Inline mirror of useSyncClubIdFromUrl for district scope.
 function useSyncDistrictIdFromUrl(): void {
@@ -353,6 +382,9 @@ export default function DistrictProjectsV2EditPage() {
         pageTitle="Edit District Project"
         activeNavHref="/district-admin-dashboard/foundation"
       >
+        <div className="mb-4">
+          <DistrictFoundationTabBar />
+        </div>
         <V2FormShell
           title="Edit District Project"
           subtitle={districtName}
@@ -369,80 +401,80 @@ export default function DistrictProjectsV2EditPage() {
           }
         >
           {/* 1. Project Details */}
-          <SectionCard number={1} icon={FileText} title="Project Details">
+          <SectionCard number={1} icon={FileText} title="Project Details" dot="bg-[#17458F]">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <FieldLabel required hint="(max 50 chars)">Title</FieldLabel>
-                <Input
+                <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]">Title</FieldLabel>
+                <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={50}
-                  
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
                 <p className="text-xs text-slate-400 text-right mt-0.5">{title.length}/50</p>
               </div>
               <div className="sm:col-span-2">
-                <FieldLabel hint="(max 1000 chars)" required={false}>Description</FieldLabel>
-                <Textarea
+                <FieldLabel hint="(max 1000 chars)" dot="bg-[#17458F]" required={false}>Description</FieldLabel>
+                <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={4}
                   maxLength={1000}
-                  className="resize-y"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] resize-y"
                 />
                 <p className="text-xs text-slate-400 text-right mt-0.5">{description.length}/1000</p>
               </div>
               <div className="sm:col-span-2">
-                <FieldLabel required={false}>Location</FieldLabel>
-                <Input
+                <FieldLabel dot="bg-[#17458F]" required={false}>Location</FieldLabel>
+                <input
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
               </div>
               <div>
-                <FieldLabel required>Area of Focus</FieldLabel>
-                <NativeSelect
+                <FieldLabel dot="bg-[#17458F]">Area of Focus</FieldLabel>
+                <select
                   value={areaOfFocusId}
                   onChange={(e) => setAreaOfFocusId(e.target.value)}
-                  
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 >
                   <option value="">Select</option>
                   {areasOfFocus.map((a) => (
                     <option key={a.id} value={String(a.id)}>{a.name}</option>
                   ))}
-                </NativeSelect>
+                </select>
                 {isOthersAof && (
-                  <Input
+                  <input
                     type="text"
                     value={otherAreaOfFocus}
                     onChange={(e) => setOtherAreaOfFocus(e.target.value)}
                     placeholder="Specify Area of Focus"
-                    className="mt-2"
+                    className="mt-2 w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 )}
               </div>
               <div>
-                <FieldLabel required>Date</FieldLabel>
-                <DateField value={projectDate} onChange={setProjectDate} className="row-field w-full" />
+                <FieldLabel dot="bg-[#17458F]">Date</FieldLabel>
+                <DateField value={projectDate} onChange={setProjectDate} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
               </div>
               <div>
-                <FieldLabel required={false}>Project Cost ({currencySymbol()})</FieldLabel>
-                <Input
+                <FieldLabel dot="bg-[#17458F]" required={false}>Project Cost ({currencySymbol()})</FieldLabel>
+                <input
                   type="number"
                   value={projectCost}
                   onChange={(e) => setProjectCost(e.target.value)}
-                  
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <FieldLabel required={false}>Funding</FieldLabel>
-                <NativeSelect
+                <FieldLabel dot="bg-[#17458F]" required={false}>Funding</FieldLabel>
+                <select
                   value={fundingId}
                   onChange={(e) => handleFundingChange(e.target.value)}
-                  
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 >
                   <option value="">Select</option>
                   {fundings
@@ -450,77 +482,77 @@ export default function DistrictProjectsV2EditPage() {
                     .map((f) => (
                       <option key={f.id} value={String(f.id)}>{f.name}</option>
                     ))}
-                </NativeSelect>
+                </select>
               </div>
             </div>
           </SectionCard>
 
           {/* 2. Funding-conditional: Global Grant */}
           {showGlobalGrantBlock && (
-            <SectionCard number={2} icon={Landmark} title="Global Grant Details">
+            <SectionCard number={2} icon={Landmark} title="Global Grant Details" dot="bg-[#17458F]">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <FieldLabel required>Global Grant Number</FieldLabel>
-                  <Input
+                  <FieldLabel dot="bg-[#17458F]">Global Grant Number</FieldLabel>
+                  <input
                     inputMode="numeric"
                     pattern="[0-9]*"
                     value={globalGrantNumber}
                     onChange={(e) => setGlobalGrantNumber(onlyDigits(e.target.value))}
                     placeholder="e.g., 2434521"
-                    
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 </div>
                 <div>
-                  <FieldLabel required>Amount Sanctioned ({currencySymbol()})</FieldLabel>
-                  <Input
+                  <FieldLabel dot="bg-[#17458F]">Amount Sanctioned ({currencySymbol()})</FieldLabel>
+                  <input
                     inputMode="numeric"
                     pattern="[0-9]*"
                     value={amountSanctioned}
                     onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))}
                     placeholder="0"
-                    
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 </div>
                 <div>
-                  <FieldLabel required>Amount Received ({currencySymbol()})</FieldLabel>
-                  <Input
+                  <FieldLabel dot="bg-[#17458F]">Amount Received ({currencySymbol()})</FieldLabel>
+                  <input
                     inputMode="numeric"
                     pattern="[0-9]*"
                     value={amountReceived}
                     onChange={(e) => setAmountReceived(onlyDigits(e.target.value))}
                     placeholder="0"
-                    
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 </div>
                 <div>
-                  <FieldLabel required>Amount spent till date ({currencySymbol()})</FieldLabel>
-                  <Input
+                  <FieldLabel dot="bg-[#17458F]">Amount spent till date ({currencySymbol()})</FieldLabel>
+                  <input
                     inputMode="numeric"
                     pattern="[0-9]*"
                     value={amountSpent}
                     onChange={(e) => setAmountSpent(onlyDigits(e.target.value))}
                     placeholder="0"
-                    
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <FieldLabel required>Host Clubs/Districts</FieldLabel>
-                  <Input
+                  <FieldLabel dot="bg-[#17458F]">Host Clubs/Districts</FieldLabel>
+                  <input
                     type="text"
                     value={hostClubsDistricts}
                     onChange={(e) => setHostClubsDistricts(e.target.value)}
                     placeholder="e.g., RC Chicago, RC Paris"
-                    
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <FieldLabel required>Global Partner Clubs/Districts</FieldLabel>
-                  <Input
+                  <FieldLabel dot="bg-[#17458F]">Global Partner Clubs/Districts</FieldLabel>
+                  <input
                     type="text"
                     value={globalPartnerClubsDistricts}
                     onChange={(e) => setGlobalPartnerClubsDistricts(e.target.value)}
                     placeholder="e.g., RC Tokyo"
-                    
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 </div>
               </div>
@@ -529,38 +561,38 @@ export default function DistrictProjectsV2EditPage() {
 
           {/* 2. Funding-conditional: CSR */}
           {showCsrBlock && (
-            <SectionCard number={2} icon={IndianRupee} title="CSR Details">
+            <SectionCard number={2} icon={IndianRupee} title="CSR Details" dot="bg-[#17458F]">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <FieldLabel required>Name of the CSR Company</FieldLabel>
-                  <Input
+                  <FieldLabel dot="bg-[#17458F]">Name of the CSR Company</FieldLabel>
+                  <input
                     type="text"
                     value={csrCompanyName}
                     onChange={(e) => setCsrCompanyName(e.target.value)}
                     placeholder="e.g., ABC Industries Ltd"
-                    
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 </div>
                 <div>
-                  <FieldLabel required>Amount Sanctioned ({currencySymbol()})</FieldLabel>
-                  <Input
+                  <FieldLabel dot="bg-[#17458F]">Amount Sanctioned ({currencySymbol()})</FieldLabel>
+                  <input
                     inputMode="numeric"
                     pattern="[0-9]*"
                     value={amountSanctioned}
                     onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))}
                     placeholder="0"
-                    
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 </div>
                 <div>
-                  <FieldLabel required>Amount Received ({currencySymbol()})</FieldLabel>
-                  <Input
+                  <FieldLabel dot="bg-[#17458F]">Amount Received ({currencySymbol()})</FieldLabel>
+                  <input
                     inputMode="numeric"
                     pattern="[0-9]*"
                     value={amountReceived}
                     onChange={(e) => setAmountReceived(onlyDigits(e.target.value))}
                     placeholder="0"
-                    
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                   />
                 </div>
               </div>
@@ -572,51 +604,52 @@ export default function DistrictProjectsV2EditPage() {
             number={showGlobalGrantBlock || showCsrBlock ? 3 : 2}
             icon={Users}
             title="Impact"
+            dot="bg-[#17458F]"
           >
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div>
-                <FieldLabel required={false}>Direct Beneficiaries</FieldLabel>
-                <Input
+                <FieldLabel dot="bg-[#17458F]" required={false}>Direct Beneficiaries</FieldLabel>
+                <input
                   type="number"
                   value={directBeneficiaries}
                   onChange={(e) => setDirectBeneficiaries(e.target.value)}
-                  
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
               </div>
               <div>
-                <FieldLabel required={false}>Man Hours</FieldLabel>
-                <Input
+                <FieldLabel dot="bg-[#17458F]" required={false}>Man Hours</FieldLabel>
+                <input
                   type="number"
                   value={manHours}
                   onChange={(e) => setManHours(e.target.value)}
-                  
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
               </div>
               <div>
-                <FieldLabel required={false}>Rotarians Involved</FieldLabel>
-                <Input
+                <FieldLabel dot="bg-[#17458F]" required={false}>Rotarians Involved</FieldLabel>
+                <input
                   type="number"
                   value={rotariansInvolved}
                   onChange={(e) => setRotariansInvolved(e.target.value)}
-                  
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
               </div>
               <div>
-                <FieldLabel required={false}>Rotaractors Involved</FieldLabel>
-                <Input
+                <FieldLabel dot="bg-[#17458F]" required={false}>Rotaractors Involved</FieldLabel>
+                <input
                   type="number"
                   value={rotaractorsInvolved}
                   onChange={(e) => setRotaractorsInvolved(e.target.value)}
-                  
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
               </div>
               <div>
-                <FieldLabel required={false}>RCC Involved</FieldLabel>
-                <Input
+                <FieldLabel dot="bg-[#17458F]" required={false}>RCC Involved</FieldLabel>
+                <input
                   type="number"
                   value={rccInvolved}
                   onChange={(e) => setRccInvolved(e.target.value)}
-                  
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
               </div>
             </div>
@@ -627,6 +660,7 @@ export default function DistrictProjectsV2EditPage() {
             number={showGlobalGrantBlock || showCsrBlock ? 4 : 3}
             icon={ImageIcon}
             title="Photos (max 5, at least 1 required)"
+            dot="bg-[#17458F]"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {photos.map((photo, idx) => (
@@ -638,10 +672,17 @@ export default function DistrictProjectsV2EditPage() {
                       alt=""
                       className="w-full h-full object-contain"
                     />
-                    <RemoveBadgeButton onClick={() => removePhoto(idx)} aria-label="Remove photo" />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(idx)}
+                      className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-600"
+                      aria-label="Remove photo"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
                   </div>
                   <div className="p-3 space-y-2">
-                    <Textarea
+                    <textarea
                       value={photo.description}
                       onChange={(e) => {
                         if (e.target.value.length <= 500) updatePhotoDescription(idx, e.target.value);
@@ -649,17 +690,18 @@ export default function DistrictProjectsV2EditPage() {
                       placeholder="Photo description (max 500 chars)"
                       rows={3}
                       maxLength={500}
-                      className="resize-none"
+                      className="w-full px-2 h-10 py-0 text-xs border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] resize-none"
                     />
                     <p className="text-[10px] text-slate-400 text-right">{photo.description.length}/500</p>
                   </div>
                 </div>
               ))}
               {photos.length < 5 && (
-                <UploadZone shape="box"
+                <button
+                  type="button"
                   onClick={() => photoInputRef.current?.click()}
                   disabled={uploading}
-                  className="w-full h-40"
+                  className="border-2 border-dashed border-slate-200 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-rose-300 hover:bg-slate-50 transition-colors h-40 text-slate-500"
                 >
                   {uploading ? (
                     <RotaryLoader size="sm" />
@@ -669,7 +711,7 @@ export default function DistrictProjectsV2EditPage() {
                       <span className="text-xs mt-1">Upload</span>
                     </>
                   )}
-                </UploadZone>
+                </button>
               )}
               <input
                 ref={photoInputRef}

@@ -1,7 +1,5 @@
 "use client";
 
-import { MenuItemButton } from "@/components/ui/text-buttons";
-import { Button } from "@/components/ui/button"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -378,20 +376,23 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
                   const display = isMultiScope ? scopeOnlyLabel(entry) : friendlyLabel(entry);
                   return (
                     <li key={key}>
-                      <MenuItemButton
+                      <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSelect(entry);
                         }}
-                        tone="dark"
-                        selected={isCurrent}
-                        className={`justify-between gap-2 rounded-none px-3 py-2 text-xs ${isMultiScope ? "pl-6" : ""} ${
-                          isCurrent ? "text-amber-300 cursor-default" : ""
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left transition-colors ${
+                          isMultiScope ? "pl-6" : ""
+                        } ${
+                          isCurrent
+                            ? "text-amber-300 bg-white/5 cursor-default"
+                            : "text-slate-200 hover:text-white hover:bg-white/10"
                         }`}
                       >
                         <span className="truncate">{display}</span>
                         {isCurrent && <Check size={12} className="text-amber-300 flex-shrink-0" />}
-                      </MenuItemButton>
+                      </button>
                     </li>
                   );
                 })}
@@ -426,14 +427,14 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
               <>
                 {daClubsVisible.map((c) => (
                   <li key={c.clubId}>
-                    <MenuItemButton
+                    <button
+                      type="button"
                       title={c.clubName}
                       onClick={(e) => { e.stopPropagation(); handleSelectClub(c); }}
-                      tone="dark"
-                      className="block truncate rounded-none px-3 py-2 text-xs"
+                      className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:text-white hover:bg-white/10 truncate transition-colors"
                     >
                       {c.clubName}
-                    </MenuItemButton>
+                    </button>
                   </li>
                 ))}
                 {daHidden > 0 && (
@@ -457,20 +458,21 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
           <p className="text-sm font-medium text-slate-200">Opening club dashboard…</p>
         </div>
       )}
-      <Button variant="outline" className="w-full justify-between gap-2"
+      <button
         ref={triggerRef}
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           setOpen((v) => !v);
         }}
+        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted transition-colors border border-border"
       >
         <span className="flex items-center gap-2 min-w-0">
           <ArrowLeftRight size={13} className="flex-shrink-0" />
           <span className="truncate">{triggerLabel}</span>
         </span>
         <ChevronUp size={12} className={`flex-shrink-0 transition-transform ${open ? "" : "rotate-180"}`} />
-      </Button>
+      </button>
 
       {open && mounted && portalPos &&
         createPortal(

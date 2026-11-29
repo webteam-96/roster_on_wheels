@@ -1,9 +1,5 @@
 "use client";
 
-import SectionCard from "@/components/form/SectionCard";
-import RadioPill from "@/components/form/RadioPill";
-import FieldLabel from "@/components/form/FieldLabel";
-import { Card } from "@/components/ui/card";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
@@ -29,7 +25,10 @@ import {
 } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Upload, X, Star, Info, Search, FileText, MapPin, Target, IndianRupee, Camera, Send } from "@/components/icons";
+import {
+  ArrowLeft, Upload, X, Star, Info, Search,
+  FileText, MapPin, Target, IndianRupee, Camera, Send,
+} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -41,8 +40,7 @@ import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropQueue } from "@/hooks/useImageCropQueue";
 
 import { currencySymbol } from "@/lib/appFormat";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
-import { ClearButton, LinkButton, MenuItemButton, RemoveBadgeButton } from "@/components/ui/text-buttons"
+import { ListPageSkeleton } from "@/components/row/AppKit";
 // Project photos are shown 16:9 on the public site (components/pages/projects/shared.tsx),
 // so the crop is locked to that shape. 1600×900 keeps the widest card retina-sharp.
 const PROJECT_PHOTO_ASPECT = 16 / 9;
@@ -93,10 +91,58 @@ interface PhotoItem {
 }
 
 /* ── Section wrapper with icon + title ── */
+function Section({ icon: Icon, title, children, number }: {
+  icon: React.ElementType;
+  title: string;
+  children: React.ReactNode;
+  number: number;
+}) {
+  return (
+    <div className="relative bg-card rounded-[20px] border shadow-sm overflow-hidden">
+      <div className="flex items-center gap-3 px-5 py-3.5 bg-primary/5 border-b">
+        <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground text-sm font-bold shrink-0">
+          {number}
+        </div>
+        <Icon className="h-5 w-5 text-primary shrink-0" />
+        <h3 className="text-base font-semibold text-foreground">{title}</h3>
+      </div>
+      <div className="p-5">{children}</div>
+    </div>
+  );
+}
 
 /* ── Radio pill component ── */
+function RadioPill({ name, checked, onChange, label }: {
+  name: string; value?: string; checked: boolean; onChange: () => void; label: string;
+}) {
+  return (
+    <label
+      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 cursor-pointer transition-all text-sm font-medium
+        ${checked
+          ? "border-primary bg-primary/5 text-primary ring-1 ring-primary/20"
+          : "border-muted-foreground/20 hover:border-primary/40 text-muted-foreground hover:text-foreground"
+        }`}
+    >
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
+      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center transition-all
+        ${checked ? "border-primary" : "border-muted-foreground/40"}`}>
+        {checked && <div className="h-2 w-2 rounded-full bg-primary" />}
+      </div>
+      {label}
+    </label>
+  );
+}
 
 /* ── Required label helper ── */
+function Req({ children, hint, optional }: { children: React.ReactNode; hint?: string; optional?: boolean }) {
+  return (
+    <Label className="text-sm font-medium">
+      {children}{!optional && <span className="text-destructive ml-0.5">*</span>}
+      {optional && <span className="text-xs text-muted-foreground font-normal ml-1">(optional)</span>}
+      {hint && <span className="text-xs text-muted-foreground ml-1.5">{hint}</span>}
+    </Label>
+  );
+}
 
 export default function AddProjectPage() {
   const params = useParams();
@@ -506,21 +552,25 @@ export default function AddProjectPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-5 max-w-4xl">
+      <div className="space-y-5 max-w-4xl mx-auto pb-10">
         {/* ── Header ── */}
-        <PageHeader
-          title={clubName ? `${clubName} - ${moduleLabel}` : moduleLabel}
-          description="Add new project"
-          back={returnUrl || `/clubs/${clubId}/projects?module=${moduleKey}`}
-          actions={
-            <>
-<Button onClick={handleSave} disabled={saving} size="lg">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" asChild>
+              <Link aria-label="Back" href={returnUrl || `/clubs/${clubId}/projects?module=${moduleKey}`}><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">
+                {clubName ? `${clubName} - ${moduleLabel}` : moduleLabel}
+              </h2>
+              <p className="text-muted-foreground text-base">Add new project</p>
+            </div>
+          </div>
+          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
             <Send className="mr-2 h-4 w-4" />
             {saving ? "Saving..." : "Save Project"}
           </Button>
-            </>
-          }
-        />
+        </div>
 
         {/* ── Top message ── */}
         {topMessage && (
@@ -531,10 +581,10 @@ export default function AddProjectPage() {
         )}
 
         {/* ── 1. Project Type ── */}
-        <SectionCard icon={FileText} title="Project Type" number={1}>
+        <Section icon={FileText} title="Project Type" number={1}>
           <div className="space-y-5">
             <div>
-              <FieldLabel required>Select Project Type</FieldLabel>
+              <Req>Select Project Type</Req>
               <div className="flex flex-wrap gap-3 mt-2">
                 <RadioPill name="projectType" value="one_time" checked={projectType === "one_time"} onChange={() => handleProjectTypeChange("one_time")} label="One Time Project" />
                 <RadioPill name="projectType" value="ongoing_repeat" checked={projectType === "ongoing_repeat"} onChange={() => handleProjectTypeChange("ongoing_repeat")} label="Ongoing / Repeat Project" />
@@ -545,7 +595,7 @@ export default function AddProjectPage() {
             {projectType === "ongoing_repeat" && (
               <div className="space-y-4 pl-5 border-l-2 border-primary/30 ml-2">
                 <div>
-                  <FieldLabel required>Ongoing/Repeat Type</FieldLabel>
+                  <Req>Ongoing/Repeat Type</Req>
                   <div className="flex flex-wrap gap-3 mt-2">
                     <RadioPill name="ongoingSubType" value="new" checked={ongoingSubType === "new"} onChange={() => { setOngoingSubType("new"); setIsJointProject(null); setClubRole(""); }} label="Create New" />
                     <RadioPill name="ongoingSubType" value="existing" checked={ongoingSubType === "existing"} onChange={() => { setOngoingSubType("existing"); setIsJointProject(null); setClubRole(""); }} label="Select Existing" />
@@ -554,7 +604,7 @@ export default function AddProjectPage() {
 
                 {ongoingSubType === "new" && (
                   <div className="space-y-1.5">
-                    <FieldLabel required>Title of Ongoing/Repeat Project</FieldLabel>
+                    <Req>Title of Ongoing/Repeat Project</Req>
                     <Input
                       value={ongoingGroupTitle}
                       onChange={(e) => setOngoingGroupTitle(e.target.value)}
@@ -565,7 +615,7 @@ export default function AddProjectPage() {
 
                 {ongoingSubType === "existing" && (
                   <div className="space-y-2">
-                    <FieldLabel required>Search Existing Project</FieldLabel>
+                    <Req>Search Existing Project</Req>
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -575,18 +625,21 @@ export default function AddProjectPage() {
                         className="pl-9"
                       />
                       {ongoingSearch && (
-                        <ClearButton onClick={() => { setOngoingSearch(""); setSelectedParentId(null); }} aria-label="Clear search" />
+                        <button aria-label="Clear search" onClick={() => { setOngoingSearch(""); setSelectedParentId(null); }} className="absolute right-3 top-1/2 -translate-y-1/2">
+                          <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                        </button>
                       )}
                     </div>
                     {ongoingSearch && ongoingProjects.length > 0 && !selectedParentId && (
                       <div className="border rounded-lg max-h-48 overflow-y-auto shadow-sm">
                         {ongoingProjects.map((p) => (
-                          <MenuItemButton
+                          <button
                             key={p.id}
                             onClick={() => { setSelectedParentId(p.id); setOngoingSearch(p.title); }}
-                            className="border-b last:border-b-0">
+                            className="w-full text-left px-3 py-2.5 text-sm hover:bg-primary/5 transition-colors border-b last:border-b-0"
+                          >
                             {p.title}
-                          </MenuItemButton>
+                          </button>
                         ))}
                       </div>
                     )}
@@ -608,7 +661,7 @@ export default function AddProjectPage() {
             {(projectType === "one_time" || (projectType === "ongoing_repeat" && ongoingSubType)) && (
               <div className="space-y-4 pt-4 border-t border-dashed">
                 <div>
-                  <FieldLabel required>Is this a joint project with any other Rotary Club / Organisation?</FieldLabel>
+                  <Req>Is this a joint project with any other Rotary Club / Organisation?</Req>
                   <div className="flex flex-wrap gap-3 mt-2">
                     <RadioPill name="jointProject" value="yes" checked={isJointProject === true} onChange={() => setIsJointProject(true)} label="Yes" />
                     <RadioPill name="jointProject" value="no" checked={isJointProject === false} onChange={() => setIsJointProject(false)} label="No" />
@@ -622,11 +675,11 @@ export default function AddProjectPage() {
                       <p>Project uploaded by co-host Rotary club will be displayed only in the club monthly report & club website (If subscribed through ROW)</p>
                     </div>
                     <div className="space-y-1.5">
-                      <FieldLabel required>Name of Co-host Rotary Club / Partner Organisation</FieldLabel>
+                      <Req>Name of Co-host Rotary Club / Partner Organisation</Req>
                       <Input value={coHostName} onChange={(e) => setCoHostName(e.target.value)} placeholder="Enter co-host name" />
                     </div>
                     <div>
-                      <FieldLabel required>Your Club Role</FieldLabel>
+                      <Req>Your Club Role</Req>
                       <div className="flex flex-wrap gap-3 mt-2">
                         <RadioPill name="clubRole" value="lead" checked={clubRole === "lead"} onChange={() => setClubRole("lead")} label="Lead Club" />
                         <RadioPill name="clubRole" value="co_host" checked={clubRole === "co_host"} onChange={() => setClubRole("co_host")} label="Co-Host Club" />
@@ -637,41 +690,41 @@ export default function AddProjectPage() {
               </div>
             )}
           </div>
-        </SectionCard>
+        </Section>
 
         {/* ── 2. Project Details ── */}
-        <SectionCard icon={MapPin} title="Project Details" number={2}>
+        <Section icon={MapPin} title="Project Details" number={2}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
-              <FieldLabel required hint="(max 50 chars)">Title</FieldLabel>
+              <Req hint="(max 50 chars)">Title</Req>
               <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Project title" maxLength={50} />
               <p className="text-xs text-muted-foreground text-right">{title.length}/50</p>
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
-              <FieldLabel required hint="(max 1000 chars)">Description</FieldLabel>
+              <Req hint="(max 1000 chars)">Description</Req>
               <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the project, its objectives, and impact..." rows={4} maxLength={1000} />
               <p className="text-xs text-muted-foreground text-right">{description.length}/1000</p>
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel required>Location of Project</FieldLabel>
+              <Req>Location of Project</Req>
               <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, Venue, etc." />
             </div>
 
             <div className="space-y-1.5">
-              <FieldLabel required>Date of Project</FieldLabel>
+              <Req>Date of Project</Req>
               <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : todayStr} min={frozenMonth ? frozenDateMin : undefined} />
             </div>
           </div>
-        </SectionCard>
+        </Section>
 
         {/* ── 3. Classification (hidden for Club Service) ── */}
         {!isClubService && (
-        <SectionCard icon={Target} title="Area of Focus" number={3}>
+        <Section icon={Target} title="Area of Focus" number={3}>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <FieldLabel required>Area of Focus</FieldLabel>
+              <Req>Area of Focus</Req>
               <Select value={selectedAofId} onValueChange={setSelectedAofId}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>
@@ -688,18 +741,18 @@ export default function AddProjectPage() {
               )}
             </div>
           </div>
-        </SectionCard>
+        </Section>
         )}
 
         {/* ── 4. Financial & Impact ── */}
-        <SectionCard icon={IndianRupee} title="Financial & Impact" number={isClubService ? 3 : 4}>
+        <Section icon={IndianRupee} title="Financial & Impact" number={isClubService ? 3 : 4}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <FieldLabel required>Project Cost ({currencySymbol()})</FieldLabel>
+              <Req>Project Cost ({currencySymbol()})</Req>
               <Input type="number" value={projectCost} onChange={(e) => setProjectCost(e.target.value)} placeholder="0" min="0" />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Funding</FieldLabel>
+              <Req>Funding</Req>
               <Select value={selectedFundingId} onValueChange={handleFundingChange}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>
@@ -713,7 +766,7 @@ export default function AddProjectPage() {
             {/* Funding-conditional: Global Grant fields */}
             {showGlobalGrantBlock && (
               <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-primary/30 bg-primary/5 rounded-md p-4 mt-1">
-                <h4 className="row-h3">Global Grant Details</h4>
+                <h4 className="text-sm font-semibold text-primary">Global Grant Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <Label>Global Grant Number</Label>
@@ -736,12 +789,12 @@ export default function AddProjectPage() {
                       onChange={(e) => setAmountSpent(onlyDigits(e.target.value))} placeholder="0" />
                   </div>
                   <div className="space-y-1.5 md:col-span-2">
-                    <FieldLabel required>Host Clubs/Districts</FieldLabel>
+                    <Req>Host Clubs/Districts</Req>
                     <Input type="text" value={hostClubsDistricts}
                       onChange={(e) => setHostClubsDistricts(e.target.value)} placeholder="e.g., RC Chicago, RC Paris" />
                   </div>
                   <div className="space-y-1.5 md:col-span-2">
-                    <FieldLabel required>Global Partner Clubs/Districts</FieldLabel>
+                    <Req>Global Partner Clubs/Districts</Req>
                     <Input type="text" value={globalPartnerClubsDistricts}
                       onChange={(e) => setGlobalPartnerClubsDistricts(e.target.value)} placeholder="e.g., RC Tokyo" />
                   </div>
@@ -752,20 +805,20 @@ export default function AddProjectPage() {
             {/* Funding-conditional: CSR fields */}
             {showCsrBlock && (
               <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-primary/30 bg-primary/5 rounded-md p-4 mt-1">
-                <h4 className="row-h3">CSR Details</h4>
+                <h4 className="text-sm font-semibold text-primary">CSR Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5 md:col-span-2">
-                    <FieldLabel required>Name of the CSR Company</FieldLabel>
+                    <Req>Name of the CSR Company</Req>
                     <Input type="text" value={csrCompanyName}
                       onChange={(e) => setCsrCompanyName(e.target.value)} placeholder="e.g., ABC Industries Ltd" />
                   </div>
                   <div className="space-y-1.5">
-                    <FieldLabel required>Amount Sanctioned ({currencySymbol()})</FieldLabel>
+                    <Req>Amount Sanctioned ({currencySymbol()})</Req>
                     <Input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
                       onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0" />
                   </div>
                   <div className="space-y-1.5">
-                    <FieldLabel required>Amount Received ({currencySymbol()})</FieldLabel>
+                    <Req>Amount Received ({currencySymbol()})</Req>
                     <Input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
                       onChange={(e) => setAmountReceived(onlyDigits(e.target.value))} placeholder="0" />
                   </div>
@@ -773,30 +826,30 @@ export default function AddProjectPage() {
               </div>
             )}
             <div className="space-y-1.5">
-              <FieldLabel required>Direct Beneficiaries</FieldLabel>
+              <Req>Direct Beneficiaries</Req>
               <Input type="number" value={directBeneficiaries} onChange={(e) => setDirectBeneficiaries(e.target.value)} placeholder="0" min="0" />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required hint="(Rotarians x Hours)">Man Hours</FieldLabel>
+              <Req hint="(Rotarians x Hours)">Man Hours</Req>
               <Input type="number" value={manHours} onChange={(e) => setManHours(e.target.value)} placeholder="0" min="0" />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Rotarians Involved</FieldLabel>
+              <Req>Rotarians Involved</Req>
               <Input type="number" value={rotariansInvolved} onChange={(e) => setRotariansInvolved(e.target.value)} placeholder="0" min="0" />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required optional>Rotaractors Involved</FieldLabel>
+              <Req optional>Rotaractors Involved</Req>
               <Input type="number" value={rotaractorsInvolved} onChange={(e) => setRotaractorsInvolved(e.target.value)} placeholder="0" min="0" />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required optional>RCC Involved</FieldLabel>
+              <Req optional>RCC Involved</Req>
               <Input type="number" value={rccInvolved} onChange={(e) => setRccInvolved(e.target.value)} placeholder="0" min="0" />
             </div>
           </div>
-        </SectionCard>
+        </Section>
 
         {/* ── 5. Photos ── */}
-        <SectionCard icon={Camera} title="Photos" number={isClubService ? 4 : 5}>
+        <Section icon={Camera} title="Photos" number={isClubService ? 4 : 5}>
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">Upload 1-5 photos. First photo is set as primary by default.</p>
@@ -845,13 +898,16 @@ export default function AddProjectPage() {
                           className="h-36 w-full object-contain"
                         />
                         {photo.isPrimary && (
-                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500 text-white text-xs font-medium shadow">
+                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-medium shadow">
                             <Star className="h-3 w-3 fill-white" />Primary
                           </div>
                         )}
-                        <RemoveBadgeButton
+                        <button aria-label="Remove photo"
                           onClick={() => removePhoto(index)}
-                          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label="Remove photo" />
+                          className="absolute top-2 right-2 h-6 w-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     )}
                     <div className="p-3 space-y-2">
@@ -861,15 +917,16 @@ export default function AddProjectPage() {
                         placeholder="Photo description (max 500 chars)"
                         rows={3}
                         maxLength={500}
-                        className="resize-none"
+                        className="text-sm resize-none"
                       />
                       <p className="text-xs text-muted-foreground text-right">{photo.description.length}/500</p>
                       {!photo.isPrimary && (
-                        <LinkButton
+                        <button
                           onClick={() => setPrimaryPhoto(index)}
-                          tone="muted" size="sm">
+                          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-amber-500 transition-colors"
+                        >
                           <Star className="h-3 w-3" />Set as primary
-                        </LinkButton>
+                        </button>
                       )}
                     </div>
                   </div>
@@ -877,7 +934,7 @@ export default function AddProjectPage() {
               </div>
             )}
           </div>
-        </SectionCard>
+        </Section>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
@@ -913,7 +970,7 @@ export default function AddProjectPage() {
                 Submit &amp; Add to Org
               </Button>
             )}
-            <Button onClick={handleSave} disabled={saving} size="lg">
+            <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
               <Send className="mr-2 h-4 w-4" />
               {saving ? "Saving..." : "Save Project"}
             </Button>

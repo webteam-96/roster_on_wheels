@@ -1,4 +1,5 @@
 "use client";
+import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
@@ -34,13 +35,16 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle, Eye, EyeOff, ExternalLink, Share2, GripVertical } from "@/components/icons";
+import {
+  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal,
+  AlertTriangle, Eye, EyeOff, ExternalLink, Share2, GripVertical,
+} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 
-import { LinkButton } from "@/components/ui/text-buttons"
 function getPlatformLabel(value: string): string {
   return SOCIAL_PLATFORMS.find((p) => p.value === value)?.label || value;
 }
@@ -231,16 +235,24 @@ export default function SocialLinksPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         {/* Header */}
-        <PageHeader
-          title={clubName ? `${clubName} - Social Media Links` : "Social Media Links"}
-          description="Manage club social media links"
-          back={`/clubs/${clubId}/website-data`}
-          actions={canManage && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" asChild>
+              <Link aria-label="Back" href={`/clubs/${clubId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">
+                {clubName ? `${clubName} - Social Media Links` : "Social Media Links"}
+              </h2>
+              <p className="text-muted-foreground text-base">Manage club social media links</p>
+            </div>
+          </div>
+          {canManage && (
             <Button onClick={openAddDialog}>
               <Plus className="mr-2 h-4 w-4" />Add Link
             </Button>
           )}
-        />
+        </div>
 
         {loading && (
           <div className="flex items-center justify-center py-20">
@@ -266,7 +278,7 @@ export default function SocialLinksPage() {
         {!loading && !loadingLinks && links.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Share2 className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="row-h2">No social media links yet</h3>
+            <h3 className="text-lg font-semibold">No social media links yet</h3>
             <p className="text-muted-foreground mt-2">
               {canManage ? 'Click "Add Link" to add your first social media link.' : "No social media links have been added yet."}
             </p>
@@ -288,7 +300,7 @@ export default function SocialLinksPage() {
             {/* Mobile card view */}
             <div className="block sm:hidden space-y-3">
               {filteredLinks.map((link, idx) => (
-                <Card key={link.id}>
+                <Card key={link.id} className="border-primary/20">
                   <CardContent className="p-4">
                     <div className="flex items-center gap-3">
                       {canManage && !isSearching && (
@@ -307,7 +319,7 @@ export default function SocialLinksPage() {
                       {canManage && (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="row-btn-sm" aria-label="More actions">
+                            <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -338,16 +350,16 @@ export default function SocialLinksPage() {
             </div>
 
             {/* Desktop table view */}
-            <Card className="hidden sm:block overflow-hidden">
+            <div className="hidden sm:block rounded-md border">
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="bg-primary hover:bg-primary">
                     <TableHead className="w-12"></TableHead>
-                    <TableHead>Platform</TableHead>
-                    <TableHead>Link URL</TableHead>
-                    <TableHead className="w-24">Status</TableHead>
+                    <TableHead className="text-base font-semibold">Platform</TableHead>
+                    <TableHead className="text-base font-semibold">Link URL</TableHead>
+                    <TableHead className="w-24 text-base font-semibold">Status</TableHead>
                     {canManage && <TableHead className="w-12"></TableHead>}
-                    {canManage && <TableHead className="w-20 text-center">Sorting</TableHead>}
+                    {canManage && <TableHead className="w-20 text-base font-semibold text-center">Sorting</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -356,11 +368,12 @@ export default function SocialLinksPage() {
                       <TableCell>{getPlatformIcon(link.platform)}</TableCell>
                       <TableCell className="font-medium">{getPlatformLabel(link.platform)}</TableCell>
                       <TableCell>
-                        <LinkButton
+                        <button
                           onClick={() => handleOpenLink(link.linkUrl)}
-                          className="truncate block max-w-xs">
+                          className="text-primary hover:underline text-sm truncate block max-w-xs text-left"
+                        >
                           {link.linkUrl}
-                        </LinkButton>
+                        </button>
                       </TableCell>
                       <TableCell>
                         <Badge variant={link.isActive ? "default" : "secondary"}>
@@ -371,7 +384,7 @@ export default function SocialLinksPage() {
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="row-btn-sm" aria-label="More actions">
+                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -409,7 +422,7 @@ export default function SocialLinksPage() {
                   ))}
                 </TableBody>
               </Table>
-            </Card>
+            </div>
             </>
             )}
           </>
@@ -467,6 +480,7 @@ export default function SocialLinksPage() {
               </div>
 
             </div>
+            <RequiredNote missing={[!formPlatform && "Social Media Platform", !formLinkUrl.trim() && "Link URL"]} />
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
                 Cancel

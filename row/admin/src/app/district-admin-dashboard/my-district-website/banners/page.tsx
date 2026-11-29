@@ -1,4 +1,5 @@
 "use client";
+import RequiredNote from "@/components/form/RequiredNote";
 
 /**
  * District Admin Dashboard — Banner Photos (V2)
@@ -65,14 +66,17 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, MoreHorizontal, ImageIcon, AlertTriangle, Upload, X, Eye, EyeOff, GripVertical, Search } from "@/components/icons";
+import {
+  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, ImageIcon,
+  AlertTriangle, Upload, X, Eye, EyeOff, GripVertical, Search,
+} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import DocumentOrLinkField from "@/components/website-data/DocumentOrLinkField";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const BANNER_ASPECT = 16 / 5;
 const BANNER_MAX_WIDTH = 1920;
@@ -360,20 +364,35 @@ export default function DistrictAdminBannerPhotosPage() {
 
       <div className="space-y-6">
         {/* ── Header ─────────────────────────────────────────────── */}
-        <PageHeader
-          title={districtNumber ? `District ${districtNumber} · Banner Photos` : "Banner Photos"}
-          description="Manage district website banner photos by year"
-          back={() => goBack()}
-          actions={canManage && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={goBack}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-card text-slate-600 hover:bg-slate-50 hover:text-slate-800"
+              aria-label="Back"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-ink">
+                {districtNumber ? `District ${districtNumber} · Banner Photos` : "Banner Photos"}
+              </h2>
+              <p className="text-slate-500 text-sm mt-0.5">
+                Manage district website banner photos by year
+              </p>
+            </div>
+          </div>
+          {canManage && (
             <Button
               onClick={openAddDialog}
               disabled={!selectedYearId}
-             
+              className="bg-azure hover:bg-mint-ink text-white"
             >
               <Plus className="mr-2 h-4 w-4" />Add Banner
             </Button>
           )}
-        />
+        </div>
 
         {loading && (
           <div className="flex items-center justify-center py-20">
@@ -383,7 +402,7 @@ export default function DistrictAdminBannerPhotosPage() {
 
         {/* ── Active-count badge (year picker removed — top-bar owns year) ── */}
         {!loading && (
-          <Card className="flex items-center gap-4 flex-wrap p-5">
+          <div className="flex items-center gap-4 flex-wrap bg-card rounded-2xl border border-slate-200 shadow-sm p-4">
             {selectedYearId && !loadingBanners && (
               <Badge
                 variant={activeCount >= maxActive ? "destructive" : "secondary"}
@@ -394,7 +413,7 @@ export default function DistrictAdminBannerPhotosPage() {
                 {activeCount}/{maxActive} Active
               </Badge>
             )}
-          </Card>
+          </div>
         )}
 
         {/* Only show this secondary loader once the initial fetch is done,
@@ -407,13 +426,13 @@ export default function DistrictAdminBannerPhotosPage() {
 
         {/* ── Empty state ────────────────────────────────────────── */}
         {!loading && !loadingBanners && selectedYearId && banners.length === 0 && (
-          <Card className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="flex flex-col items-center justify-center py-20 text-center bg-card rounded-2xl border border-slate-200 shadow-sm">
             <ImageIcon className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="row-h2">No banners yet</h3>
+            <h3 className="text-lg font-semibold text-slate-800">No banners yet</h3>
             <p className="text-slate-500 mt-2">
               {canManage ? 'Click "Add Banner" to upload your first banner photo.' : "No banners have been added yet."}
             </p>
-          </Card>
+          </div>
         )}
 
         {/* ── Search + list ──────────────────────────────────────── */}
@@ -427,13 +446,13 @@ export default function DistrictAdminBannerPhotosPage() {
                   placeholder="Search banners..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 pr-8"
+                  className="pl-9 pr-8 border-slate-200 bg-card focus:border-azure focus:ring-azure/20 text-sm"
                 />
                 {searchQuery && (
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute right-1 top-1/2 -translate-y-1/2 w-6 w-6 w-6 h-6 w-6"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-500 hover:text-slate-800"
                     onClick={() => setSearchQuery("")}
                   >
                     <X className="h-3 w-3" />
@@ -451,7 +470,7 @@ export default function DistrictAdminBannerPhotosPage() {
               {filteredBanners.map((banner, idx) => {
                 const photoUrl = getPhotoUrl(banner.bannerImagePath);
                 return (
-                  <Card key={banner.id} className="row-rise relative">
+                  <Card key={banner.id} className="rounded-2xl border border-slate-200 shadow-sm bg-card relative">
                     {canManage && !isSearching && (
                       <div
                         {...dragProps(idx)}
@@ -486,7 +505,7 @@ export default function DistrictAdminBannerPhotosPage() {
                         {canManage && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button aria-label="More actions" variant="ghost" size="icon" className="row-btn-sm">
+                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-800 hover:bg-slate-100">
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -511,18 +530,18 @@ export default function DistrictAdminBannerPhotosPage() {
             </div>
 
             {/* ── Desktop: table ─────────────────────────────────── */}
-            <Card className="hidden sm:block overflow-hidden">
+            <div className="hidden sm:block rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
               <Table>
                 <TableHeader>
                   <TableRow
                     className="hover:opacity-100 border-b-2 border-marigold"
                     style={{ backgroundColor: "#17458f" }}
                   >
-                    <TableHead className="w-24">Thumbnail</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="w-24">Status</TableHead>
+                    <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide">Thumbnail</TableHead>
+                    <TableHead className="text-xs font-semibold uppercase tracking-wide">Description</TableHead>
+                    <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide">Status</TableHead>
                     {canManage && <TableHead className="w-12/90"></TableHead>}
-                    {canManage && <TableHead className="w-20 text-center">Sorting</TableHead>}
+                    {canManage && <TableHead className="w-20 text-xs font-semibold uppercase tracking-wide text-center">Sorting</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -556,7 +575,7 @@ export default function DistrictAdminBannerPhotosPage() {
                           <TableCell>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button aria-label="More actions" variant="ghost" size="icon" className="row-btn-sm">
+                                <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-800 hover:bg-slate-100">
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
@@ -588,7 +607,7 @@ export default function DistrictAdminBannerPhotosPage() {
                   })}
                 </TableBody>
               </Table>
-            </Card>
+            </div>
             </>
             )}
           </>
@@ -617,7 +636,7 @@ export default function DistrictAdminBannerPhotosPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="w-full h-24"
+                      className="w-full h-24 border-dashed border-slate-300 text-slate-600 hover:bg-slate-50"
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <div className="flex flex-col items-center gap-1">
@@ -647,14 +666,14 @@ export default function DistrictAdminBannerPhotosPage() {
                   onChange={(e) => setFormDescription(e.target.value.slice(0, 500))}
                   rows={2}
                   maxLength={500}
-                 
+                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
                 />
                 <p className="text-xs text-slate-400 text-right">{formDescription.length}/500</p>
               </div>
               <div className="space-y-2">
                 <Label className="text-slate-600 text-sm">Status</Label>
                 <Select value={formIsActive} onValueChange={setFormIsActive}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="1">Active</SelectItem>
                     <SelectItem value="0">Inactive</SelectItem>
@@ -665,7 +684,7 @@ export default function DistrictAdminBannerPhotosPage() {
                 <div className="space-y-2">
                   <Label className="text-slate-600 text-sm">Rotary Year</Label>
                   <Select value={formYearId} onValueChange={setFormYearId}>
-                    <SelectTrigger><SelectValue placeholder="Select a year" /></SelectTrigger>
+                    <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"><SelectValue placeholder="Select a year" /></SelectTrigger>
                     <SelectContent>
                       {allRotaryYears.map((y) => (
                         <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>
@@ -675,19 +694,20 @@ export default function DistrictAdminBannerPhotosPage() {
                 </div>
               )}
             </div>
+            <RequiredNote missing={[!formImagePath && "Banner Image"]} />
             <DialogFooter>
               <Button
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
                 disabled={saving}
-               
+                className="border-slate-200 text-slate-700 hover:bg-slate-50"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleSave}
                 disabled={saving || !formImagePath}
-               
+                className="bg-azure hover:bg-mint-ink text-white"
               >
                 {saving ? "Saving..." : editingBanner ? "Update" : "Add"}
               </Button>

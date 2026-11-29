@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'package:intl/intl.dart';
-import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../network/api_client.dart';
+import 'package:rotary_flutter_app/core/utils/file_download_utils.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Native PDF generator for the Club Monthly Report.
@@ -91,7 +91,7 @@ class MonthlyReportPdfService {
   }
 
   Future<void> openFile(String path) async {
-    await OpenFilex.open(path);
+    await openSavedFile(path);
   }
 
   Future<List<int>> _buildPdf(Map<String, dynamic> r) async {

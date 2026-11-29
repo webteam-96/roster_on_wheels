@@ -1,4 +1,5 @@
 "use client";
+import RequiredNote from "@/components/form/RequiredNote";
 
 /**
  * District Committee — Members V2 (dashboard palette).
@@ -14,7 +15,6 @@
  * back to the V2 landing.
  */
 
-import { Card } from "@/components/ui/card";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { RotaryYear } from "@/types/rotaryYear";
@@ -36,14 +36,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, AlertTriangle, Users, Search, X, Upload } from "@/components/icons";
+import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Users, Search, X, Upload } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Pagination from "@/components/Pagination";
 import NonSyncRemovedCommitteeMembers from "@/components/dashboard/NonSyncRemovedCommitteeMembers";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const PAGE_SIZE = 20;
 
@@ -56,14 +56,14 @@ const PHOTO_MAX_OUTPUT = 500;
 // (green for member, slate for non-member).
 function MemberChip() {
   return (
-    <span className="inline-flex items-center rounded border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
+    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
       Member
     </span>
   );
 }
 function NonMemberChip() {
   return (
-    <span className="inline-flex items-center rounded border border-slate-300 bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
+    <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
       Non-Member
     </span>
   );
@@ -332,27 +332,40 @@ export default function DistrictCommitteeMembersV2Page() {
   return (
     <ProtectedRoute>
       <div className="space-y-6">
-        <PageHeader
-          title={districtName ? `${districtName} - District Committee` : "District Committee"}
-          description="Manage committee members"
-          back={() => goBack()}
-          actions={canManage && !loading && selectedYearId && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={goBack}
+              className="border-slate-200 bg-card hover:bg-slate-50 text-slate-700"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-ink">
+                {districtName ? `${districtName} - District Committee` : "District Committee"}
+              </h2>
+              <p className="text-slate-600 text-base">Manage committee members</p>
+            </div>
+          </div>
+          {canManage && !loading && selectedYearId && (
             <Button
               onClick={openAddDialog}
-             
+              className="bg-azure hover:bg-mint-ink text-white"
             >
               <Plus className="mr-2 h-4 w-4" />Add Member
             </Button>
           )}
-        />
+        </div>
 
         {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
 
         {!loading && allYears.length > 0 && (
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
             <div className="w-full sm:w-48">
               <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-                <SelectTrigger>
+                <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
                   <SelectValue placeholder="Select year" />
                 </SelectTrigger>
                 <SelectContent>
@@ -365,14 +378,14 @@ export default function DistrictCommitteeMembersV2Page() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <Input
-                className="pl-9 pr-8"
+                className="pl-9 pr-8 border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
                 placeholder="Search by name, mobile, email, club..."
                 value={searchDraft}
                 onChange={(e) => setSearchDraft(e.target.value)}
                 onKeyDown={handleSearchKey}
               />
               {searchTerm && (
-                <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 w-6 w-6 w-6 h-6 w-6" onClick={clearSearch} type="button" aria-label="Clear search">
+                <Button aria-label="Clear search" variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-500 hover:text-slate-800" onClick={clearSearch} type="button">
                   <X className="h-4 w-4" />
                 </Button>
               )}
@@ -382,7 +395,7 @@ export default function DistrictCommitteeMembersV2Page() {
                 size="sm"
                 onClick={handleSearch}
                 type="button"
-               
+                className="bg-azure hover:bg-mint-ink text-white"
               >
                 <Search className="mr-2 h-4 w-4" />Search
               </Button>
@@ -391,7 +404,7 @@ export default function DistrictCommitteeMembersV2Page() {
                   variant="ghost"
                   size="sm"
                   onClick={clearSearch}
-                 
+                  className="text-slate-600 hover:text-slate-800"
                 >
                   <X className="mr-1 h-4 w-4" />Clear
                 </Button>
@@ -403,34 +416,34 @@ export default function DistrictCommitteeMembersV2Page() {
         {loadingMembers && <div className="flex items-center justify-center py-12"><ListPageSkeleton /></div>}
 
         {!loading && !loadingMembers && selectedYearId && members.length === 0 && (
-          <Card className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
             <Users className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="row-h2">{searchTerm ? "No matches found" : "No committee members yet"}</h3>
+            <h3 className="text-lg font-semibold text-slate-800">{searchTerm ? "No matches found" : "No committee members yet"}</h3>
             <p className="text-slate-600 mt-2">
               {searchTerm ? `No members match "${searchTerm}". Try a different search.` : (canManage ? 'Click "Add Member" to add committee members.' : "No committee members added yet.")}
             </p>
-          </Card>
+          </div>
         )}
 
         {!loading && !loadingMembers && members.length > 0 && (
           <>
-          <Card className="overflow-hidden">
+          <div className="rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
             <Table>
               <TableHeader>
                 <TableRow
                   className="hover:opacity-100 border-b-2 border-marigold"
                   style={{ backgroundColor: "#17458f" }}
                 >
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Photo</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Mobile</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Designation</TableHead>
-                  <TableHead>Club</TableHead>
-                  <TableHead>Remark</TableHead>
-                  {canManage && <TableHead className="text-right">Actions</TableHead>}
-                  {canManage && <TableHead className="text-center w-14">Sort</TableHead>}
+                  <TableHead className="w-12 text-xs font-semibold uppercase tracking-wide">#</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Photo</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Name</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Mobile</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Email</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Designation</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Club</TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Remark</TableHead>
+                  {canManage && <TableHead className="text-right text-xs font-semibold uppercase tracking-wide">Actions</TableHead>}
+                  {canManage && <TableHead className="text-center w-14 text-xs font-semibold uppercase tracking-wide">Sort</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -461,8 +474,8 @@ export default function DistrictCommitteeMembersV2Page() {
                     {canManage && (
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="icon" aria-label="Edit committee member" className="row-btn-sm" onClick={() => openEditDialog(m)}><Pencil className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" aria-label="Delete committee member" className="text-red-600 row-btn-sm" onClick={() => setDeleteTarget(m)}><Trash2 className="h-4 w-4" /></Button>
+                          <Button aria-label="Edit committee member" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-ink hover:bg-slate-100" onClick={() => openEditDialog(m)}><Pencil className="h-4 w-4" /></Button>
+                          <Button aria-label="Delete committee member" variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setDeleteTarget(m)}><Trash2 className="h-4 w-4" /></Button>
                         </div>
                       </TableCell>
                     )}
@@ -475,7 +488,7 @@ export default function DistrictCommitteeMembersV2Page() {
                 ))}
               </TableBody>
             </Table>
-          </Card>
+          </div>
           <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={handlePageChange} />
           {canManage && (
             <NonSyncRemovedCommitteeMembers districtId={districtId} level="committee" yearId={selectedYearId ? Number(selectedYearId) : undefined} onAdded={() => fetchMembers(Number(selectedYearId), page)} />
@@ -495,7 +508,7 @@ export default function DistrictCommitteeMembersV2Page() {
               <div className="space-y-2">
                 <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Rotary Year *</Label>
                 <Select value={formYearId} onValueChange={setFormYearId}>
-                  <SelectTrigger>
+                  <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
                     <SelectValue placeholder="Select year" />
                   </SelectTrigger>
                   <SelectContent>
@@ -515,7 +528,7 @@ export default function DistrictCommitteeMembersV2Page() {
                       <div className="relative flex-1">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                         <Input
-                          className="pl-9"
+                          className="pl-9 border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
                           placeholder="Search by name, mobile, email..."
                           value={memberSearch}
                           onChange={(e) => handleMemberSearch(e.target.value)}
@@ -523,7 +536,7 @@ export default function DistrictCommitteeMembersV2Page() {
                         />
                       </div>
                       {formIsMember && formMemberId && (
-                        <Button variant="outline" size="sm" onClick={clearMember} type="button">
+                        <Button variant="outline" size="sm" onClick={clearMember} type="button" className="border-slate-200 text-slate-700 hover:bg-slate-50">
                           <X className="h-4 w-4 mr-1" />Clear
                         </Button>
                       )}
@@ -562,7 +575,7 @@ export default function DistrictCommitteeMembersV2Page() {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   disabled={formIsMember && !!formMemberId}
-                 
+                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
 
@@ -573,7 +586,7 @@ export default function DistrictCommitteeMembersV2Page() {
                   value={formMobile}
                   onChange={(e) => setFormMobile(e.target.value)}
                   disabled={formIsMember && !!formMemberId}
-                 
+                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
 
@@ -585,7 +598,7 @@ export default function DistrictCommitteeMembersV2Page() {
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
                   disabled={formIsMember && !!formMemberId}
-                 
+                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
 
@@ -595,7 +608,7 @@ export default function DistrictCommitteeMembersV2Page() {
                 <Input
                   value={formDesignation}
                   onChange={(e) => setFormDesignation(e.target.value)}
-                 
+                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
 
@@ -607,7 +620,7 @@ export default function DistrictCommitteeMembersV2Page() {
                     <Input
                       value={formClubName}
                       disabled
-                     
+                      className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
                     />
                   </div>
                 ) : null
@@ -618,7 +631,7 @@ export default function DistrictCommitteeMembersV2Page() {
                     value={formClubName}
                     onChange={(e) => setFormClubName(e.target.value)}
                     placeholder="Enter club name"
-                   
+                    className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
                   />
                 </div>
               )}
@@ -629,7 +642,7 @@ export default function DistrictCommitteeMembersV2Page() {
                 <Input
                   value={formRemark}
                   onChange={(e) => setFormRemark(e.target.value)}
-                 
+                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
 
@@ -647,7 +660,7 @@ export default function DistrictCommitteeMembersV2Page() {
                       variant="outline"
                       size="sm"
                       onClick={() => fileInputRef.current?.click()}
-                     
+                      className="border-slate-200 text-slate-700 hover:bg-slate-50"
                     >
                       <Upload className="h-4 w-4 mr-1" />Upload Photo
                     </Button>
@@ -657,19 +670,20 @@ export default function DistrictCommitteeMembersV2Page() {
                 </div>
               )}
             </div>
+            <RequiredNote missing={[!formName.trim() && "Name", !formYearId && "Rotary Year"]} />
             <DialogFooter>
               <Button
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
                 disabled={saving}
-               
+                className="border-slate-200 text-slate-700 hover:bg-slate-50"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleSave}
                 disabled={saving || !formName.trim() || !formYearId}
-               
+                className="bg-azure hover:bg-mint-ink text-white"
               >
                 {saving ? "Saving..." : editing ? "Update" : "Add"}
               </Button>

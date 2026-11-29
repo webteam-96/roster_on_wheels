@@ -11,6 +11,7 @@ import 'calendar_detail_screens.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
+import 'package:rotary_flutter_app/core/utils/date_formatter.dart';
 
 /// The kinds of things a calendar day can be marked with. Each gets its own
 /// colour dot in the month picker.
@@ -101,7 +102,7 @@ class DayPicker extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          DateFormat('d MMMM yyyy').format(date),
+                          DateFormatter.toDisplay(date),
                           style: AppFonts.display(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
@@ -1441,8 +1442,7 @@ class CalendarAnnouncementTile extends StatelessWidget {
                     if (announcement.publishDate != null) ...[
                       const SizedBox(height: 2),
                       Text(
-                        DateFormat('d MMM yyyy')
-                            .format(announcement.publishDate!),
+                        DateFormatter.toDisplay(announcement.publishDate),
                         style: AppFonts.body(
                           fontSize: 13,
                           color: AppColors.textSecondary,

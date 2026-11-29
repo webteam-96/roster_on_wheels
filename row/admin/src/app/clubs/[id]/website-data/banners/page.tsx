@@ -1,4 +1,5 @@
 "use client";
+import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
@@ -41,15 +42,19 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, MoreHorizontal, ImageIcon, AlertTriangle, Upload, X, Eye, EyeOff, GripVertical } from "@/components/icons";
+import {
+  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, ImageIcon,
+  AlertTriangle, Upload, X, Eye, EyeOff, GripVertical,
+} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import DocumentOrLinkField from "@/components/website-data/DocumentOrLinkField";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const BANNER_ASPECT = 16 / 5;
 const BANNER_MAX_WIDTH = 1920;
@@ -314,16 +319,24 @@ export default function BannerPhotosPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         {/* Header */}
-        <PageHeader
-          title={clubName ? `${clubName} - Banner Photos` : "Banner Photos"}
-          description="Manage club website banner photos by year"
-          back={`/clubs/${clubId}/website-data`}
-          actions={canManage && (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" asChild>
+              <Link aria-label="Back" href={`/clubs/${clubId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">
+                {clubName ? `${clubName} - Banner Photos` : "Banner Photos"}
+              </h2>
+              <p className="text-muted-foreground text-base">Manage club website banner photos by year</p>
+            </div>
+          </div>
+          {canManage && (
             <Button onClick={openAddDialog} disabled={allYears.length === 0}>
               <Plus className="mr-2 h-4 w-4" />Add Banner
             </Button>
           )}
-        />
+        </div>
 
         {loading && (
           <div className="flex items-center justify-center py-20">
@@ -366,7 +379,7 @@ export default function BannerPhotosPage() {
         {!loading && !loadingBanners && selectedYearId && banners.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <ImageIcon className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="row-h2">No banners yet</h3>
+            <h3 className="text-lg font-semibold">No banners yet</h3>
             <p className="text-muted-foreground mt-2">
               {canManage ? 'Click "Add Banner" to upload your first banner photo.' : "No banners have been added yet."}
             </p>
@@ -390,7 +403,7 @@ export default function BannerPhotosPage() {
               {filteredBanners.map((banner, idx) => {
                 const photoUrl = getPhotoUrl(banner.bannerImagePath);
                 return (
-                  <Card key={banner.id} className="relative">
+                  <Card key={banner.id} className="border-primary/20 relative">
                     {canManage && !isSearching && (
                       <div
                         {...dragProps(idx)}
@@ -420,7 +433,7 @@ export default function BannerPhotosPage() {
                         {canManage && (
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button aria-label="More actions" variant="ghost" size="icon" className="row-btn-sm">
+                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -449,15 +462,15 @@ export default function BannerPhotosPage() {
             </div>
 
             {/* Desktop table view */}
-            <Card className="hidden sm:block overflow-hidden">
+            <div className="hidden sm:block rounded-md border">
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="bg-primary hover:bg-primary">
                     <TableHead className="w-24">Thumbnail</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="w-24">Status</TableHead>
+                    <TableHead className="text-base font-semibold">Description</TableHead>
+                    <TableHead className="w-24 text-base font-semibold">Status</TableHead>
                     {canManage && <TableHead className="w-12"></TableHead>}
-                    {canManage && <TableHead className="w-20 text-center">Sorting</TableHead>}
+                    {canManage && <TableHead className="w-20 text-base font-semibold text-center">Sorting</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -486,7 +499,7 @@ export default function BannerPhotosPage() {
                           <TableCell>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button aria-label="More actions" variant="ghost" size="icon" className="row-btn-sm">
+                                <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
                                   <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
@@ -522,7 +535,7 @@ export default function BannerPhotosPage() {
                   })}
                 </TableBody>
               </Table>
-            </Card>
+            </div>
             </>
             )}
           </>
@@ -544,10 +557,9 @@ export default function BannerPhotosPage() {
                 {formImagePath ? (
                   <div className="relative aspect-video w-full overflow-hidden rounded-md border bg-muted">
                     <Image src={getPhotoUrl(formImagePath)} alt="Banner preview" fill className="object-cover" unoptimized />
-                    <Button
+                    <Button aria-label="Remove banner image"
                       variant="destructive"
                       size="icon"
-                      aria-label="Remove banner image"
                       className="absolute top-2 right-2 h-7 w-7"
                       onClick={() => setFormImagePath("")}
                     >
@@ -566,7 +578,7 @@ export default function BannerPhotosPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="w-full h-24"
+                      className="w-full h-24 border-dashed"
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <div className="flex flex-col items-center gap-1">
@@ -637,6 +649,7 @@ export default function BannerPhotosPage() {
                 </div>
               )}
             </div>
+            <RequiredNote missing={[!formImagePath && "Banner Image"]} />
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
                 Cancel

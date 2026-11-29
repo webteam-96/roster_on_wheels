@@ -1,5 +1,4 @@
 "use client";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 /**
  * District Admin Dashboard: meeting compliance (N8 Meetings, build spec B.1 #31).
@@ -8,10 +7,6 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
  * shows the same status in its "Meetings" column. Off until Settings > Features turns on "meetings".
  */
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/row/AppKit";
 import { useCallback, useEffect, useState } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
@@ -75,17 +70,21 @@ export default function MeetingCompliancePage() {
   return (
     <ProtectedRoute>
       <div className="space-y-4">
-        <PageHeader title="Meeting compliance" description="Meetings held by each club against the number required per month. A meeting counts once its attendance is marked." />
-        <Card className="p-5">
+        <div className="rounded-2xl border border-slate-200 bg-card p-5">
+          <h1 className="text-lg font-semibold text-slate-800">Meeting compliance</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Meetings held by each club against the number required per month. A meeting counts once its attendance is
+            marked.
+          </p>
           <div className="mt-4 flex flex-wrap items-end gap-4">
             <div>
               <label htmlFor="mc-month" className="mb-1 block text-sm font-medium text-slate-700">Month</label>
-              <Input
+              <input
                 id="mc-month"
                 type="month"
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
-                className="w-auto"
+                className="rounded-[12px] border border-slate-200 px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
             </div>
             <div>
@@ -93,23 +92,23 @@ export default function MeetingCompliancePage() {
                 District rule: meetings per month
               </label>
               <div className="flex flex-wrap gap-2">
-                <Input
+                <input
                   id="mc-default"
                   type="number"
                   min={0}
                   max={31}
                   value={defaultInput}
                   onChange={(e) => setDefaultInput(e.target.value)}
-                  className="w-20"
+                  className="w-20 rounded-[12px] border border-slate-200 px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
-                <Button
+                <button
                   type="button"
                   onClick={() => save(parseMeetingCount(defaultInput))}
                   disabled={busy || !data}
-                  size="sm"
+                  className="rounded-full bg-azure px-3 py-1.5 text-sm font-semibold text-cream hover:bg-mint-ink disabled:opacity-60"
                 >
                   Save
-                </Button>
+                </button>
               </div>
             </div>
           </div>
@@ -118,45 +117,45 @@ export default function MeetingCompliancePage() {
           )}
           {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
           {notice && <p role="status" className="mt-3 text-sm text-emerald-700">{notice}</p>}
-        </Card>
+        </div>
 
         {!data ? (
           <TableSkeleton rows={8} />
         ) : data.clubs.length === 0 ? (
-          <Card className="p-5 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-slate-200 bg-card p-8 text-center text-sm text-slate-500">
             No active clubs in this district.
-          </Card>
+          </div>
         ) : (
-          <Card className="overflow-x-auto">
-            <Table className="w-full text-sm">
-              <TableHeader className="border-b border-slate-200 text-left">
-                <TableRow>
-                  <TableHead className="px-4">Club</TableHead>
-                  <TableHead className="px-4">Held in {monthLabel(data.month)}</TableHead>
-                  <TableHead className="px-4">Required</TableHead>
-                  <TableHead className="px-4">Status</TableHead>
-                  <TableHead className="px-4">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-card">
+            <table className="w-full text-sm">
+              <thead className="border-b border-slate-200 bg-[#EDF4FB] text-left text-xs font-semibold text-slate-600">
+                <tr>
+                  <th className="px-4 py-2.5">Club</th>
+                  <th className="px-4 py-2.5">Held in {monthLabel(data.month)}</th>
+                  <th className="px-4 py-2.5">Required</th>
+                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5">
                     Club rule <span className="font-normal normal-case">(empty: district rule)</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-slate-100">
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
                 {data.clubs.map((c) => (
-                  <TableRow key={c.clubId}>
-                    <TableCell className="px-4 py-2.5 font-medium text-slate-800">{c.clubName}</TableCell>
-                    <TableCell className="px-4 py-2.5 tabular-nums text-slate-700">{c.held}</TableCell>
-                    <TableCell className="px-4 py-2.5 tabular-nums text-slate-700">
+                  <tr key={c.clubId}>
+                    <td className="px-4 py-2.5 font-medium text-slate-800">{c.clubName}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-slate-700">{c.held}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-slate-700">
                       {c.required}
                       {c.isOverride && <span className="ml-1 text-xs text-slate-500">(club rule)</span>}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-medium ${MEETING_STATUS[c.status].cls}`}>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${MEETING_STATUS[c.status].cls}`}>
                         {MEETING_STATUS[c.status].label}
                       </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">
+                    </td>
+                    <td className="px-4 py-2.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Input
+                        <input
                           type="number"
                           min={0}
                           max={31}
@@ -164,23 +163,23 @@ export default function MeetingCompliancePage() {
                           placeholder={String(data.districtDefault)}
                           value={overrides[c.clubId] ?? ""}
                           onChange={(e) => setOverrides((o) => ({ ...o, [c.clubId]: e.target.value }))}
-                          className="row-field-sm w-16"
+                          className="w-16 rounded-[12px] border border-slate-200 px-2 py-1 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                         />
-                        <Button
+                        <button
                           type="button"
                           onClick={() => save(parseMeetingCount(overrides[c.clubId] ?? ""), c.clubId)}
                           disabled={busy}
-                          variant="outline" size="sm"
+                          className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                         >
                           Save
-                        </Button>
+                        </button>
                       </div>
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          </Card>
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </ProtectedRoute>

@@ -1,9 +1,5 @@
 "use client";
-import { IconButton } from "@/components/ui/icon-button";
-import { LinkButton } from "@/components/ui/text-buttons";
 
-import { Card } from "@/components/ui/card";
-import { NativeSelect } from "@/components/ui/native-select";
 import { useState, useCallback, useEffect } from "react";
 import { eventPayPath, getEventPaymentLinks, deleteEventPaymentLink, toggleEventPaymentLinkActive, exportEventMembers, createGoogleSheetForLink, deleteGoogleSheetForLink, refreshEventSettlements, getEventSettlementReport } from "@/services/api";
 import { fileTimestamp } from "@/lib/dateUtils";
@@ -15,7 +11,7 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, Users, AlertTriangle, FileSpreadsheet, RefreshCw, BarChart3 } from "@/components/icons";
+import { ArrowLeft, Plus, Pencil, Trash2, Users, AlertTriangle, FileSpreadsheet, Download, RefreshCw, BarChart3 } from "@/components/icons";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -26,7 +22,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 import { withBase, BASE_PATH } from "@/lib/basePath";
 interface PaymentLink {
   id: number;
@@ -148,7 +144,7 @@ export default function EventPaymentLinksPage() {
   });
 
   if (!isSuperAdmin) {
-    return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="row-h2">Access Denied</h3></div></ProtectedRoute>);
+    return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3></div></ProtectedRoute>);
   }
 
   return (
@@ -157,37 +153,37 @@ export default function EventPaymentLinksPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <PageHeader
-          title="Event Payment Links"
-          back="/settings/payments-and-dues"
-          actions={
-            <>
-<NativeSelect
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button variant="outline" size="icon" asChild>
+            <Link href="/settings/payments-and-dues"><ArrowLeft className="h-4 w-4" /></Link>
+          </Button>
+          <div className="flex-1">
+            <h2 className="text-2xl font-bold tracking-tight text-primary">Event Payment Links</h2>
+          </div>
+          <select
             value={districtNumberFilter}
             onChange={(e) => setDistrictNumberFilter(e.target.value)}
-            className="w-auto"
+            className="h-10 rounded-md border border-input bg-background px-3 text-sm"
             aria-label="Filter by district number"
           >
             <option value="all">All Districts</option>
             {districtNumberOptions.map((d) => (
               <option key={d} value={d}>District {d}</option>
             ))}
-          </NativeSelect>
-<SearchBox value={search} onChange={setSearch} placeholder="Search..." className="w-64" />
-<Button asChild>
+          </select>
+          <SearchBox value={search} onChange={setSearch} placeholder="Search..." className="w-64" />
+          <Button asChild>
             <Link href="/settings/event-payment-links/create"><Plus className="h-4 w-4 mr-2" />Add</Link>
           </Button>
-            </>
-          }
-        />
+        </div>
 
         {loading ? (
           <div className="flex justify-center py-10"><ListPageSkeleton /></div>
         ) : (
-          <Card className="overflow-x-auto">
+          <div className="overflow-x-auto border rounded-lg">
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="bg-primary text-primary-foreground hover:bg-primary">
                   <TableHead className="w-[50px]">Sr. No.</TableHead>
                   <TableHead>Form Type</TableHead>
                   <TableHead>District Number</TableHead>
@@ -227,70 +223,77 @@ export default function EventPaymentLinksPage() {
 
                     {/* Edit */}
                     <TableCell className="text-center">
-                      <IconButton aria-label="Edit" onClick={() => router.push(`/settings/event-payment-links/create?editId=${item.id}`)}>
+                      <button aria-label="Edit" onClick={() => router.push(`/settings/event-payment-links/create?editId=${item.id}`)}
+                        className="inline-flex items-center justify-center">
                         <Pencil className="h-5 w-5 text-blue-500 hover:text-blue-700 cursor-pointer" />
-                      </IconButton>
+                      </button>
                     </TableCell>
 
                     {/* Member Details */}
                     <TableCell className="text-center">
-                      <IconButton aria-label="Members" onClick={() => router.push(`/settings/event-payment-links/${item.id}/members`)}>
+                      <button aria-label="Members" onClick={() => router.push(`/settings/event-payment-links/${item.id}/members`)}
+                        className="inline-flex items-center justify-center">
                         <Users className="h-5 w-5 text-teal-600 hover:text-teal-800 cursor-pointer" />
-                      </IconButton>
+                      </button>
                     </TableCell>
 
                     {/* View | Copy URL */}
                     <TableCell className="text-center">
                       <div className="flex items-center justify-center gap-1 text-sm">
-                        <LinkButton onClick={() => window.open(withBase(eventPayPath(item)), "_blank")}>View</LinkButton>
+                        <button onClick={() => window.open(withBase(eventPayPath(item)), "_blank")}
+                          className="text-blue-600 hover:text-blue-800 hover:underline">View</button>
                         <span className="text-muted-foreground">|</span>
-                        <LinkButton onClick={() => handleCopyUrl(item)}>Copy URL</LinkButton>
+                        <button onClick={() => handleCopyUrl(item)}
+                          className="text-blue-600 hover:text-blue-800 hover:underline">Copy URL</button>
                       </div>
                     </TableCell>
 
                     {/* Delete */}
                     <TableCell className="text-center">
-                      <IconButton onClick={() => !item.isActive && setDeleteItem(item)}
-                        aria-label="Delete"
+                      <button aria-label="Delete" onClick={() => !item.isActive && setDeleteItem(item)}
+                        className={`inline-flex items-center justify-center ${item.isActive ? "opacity-30 cursor-not-allowed" : ""}`}
                         disabled={item.isActive}
                         title={item.isActive ? "Deactivate link first to delete" : "Delete"}>
                         <Trash2 className="h-5 w-5 text-red-500 hover:text-red-700 cursor-pointer" />
-                      </IconButton>
+                      </button>
                     </TableCell>
 
                     {/* Report */}
                     <TableCell className="text-center">
-                      <IconButton aria-label="Download report" onClick={() => handleDownloadReport(item.id)}>
+                      <button aria-label="Download report" onClick={() => handleDownloadReport(item.id)}
+                        className="inline-flex items-center justify-center">
                         <FileSpreadsheet className="h-5 w-5 text-red-600 hover:text-red-800 cursor-pointer" />
-                      </IconButton>
+                      </button>
                     </TableCell>
 
                     {/* Report Link */}
                     <TableCell className="text-center">
-                      <LinkButton onClick={() => {
+                      <button onClick={() => {
                         const url = `${window.location.origin}${BASE_PATH}/report/${item.id}`;
                         navigator.clipboard.writeText(url);
                         setSuccessMessage("Report link copied.");
-                      }}>
+                      }} className="text-sm text-blue-600 hover:text-blue-800 hover:underline">
                         Copy URL
-                      </LinkButton>
+                      </button>
                     </TableCell>
 
                     {/* Disable Link */}
                     <TableCell className="text-center">
-                      <LinkButton onClick={() => handleToggle(item)}
-                        tone={item.isActive ? "primary" : "danger"}>
+                      <button onClick={() => handleToggle(item)}
+                        className={`text-sm font-medium ${item.isActive ? "text-green-600 hover:text-green-800" : "text-red-600 hover:text-red-800"} hover:underline`}>
                         {item.isActive ? "Activate" : "Deactivate"}
-                      </LinkButton>
+                      </button>
                     </TableCell>
 
                     {/* GoogleSheet */}
                     <TableCell className="text-center">
                       {item.googleSheetId ? (
                         <div className="flex flex-col items-center gap-0.5 text-sm">
-                          <LinkButton onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`, "_blank")}>Open</LinkButton>
-                          <LinkButton onClick={() => { navigator.clipboard.writeText(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`); setSuccessMessage("Google Sheet URL copied."); }}>Copy URL</LinkButton>
-                          <LinkButton tone="danger" onClick={async () => {
+                          <button onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`, "_blank")}
+                            className="text-blue-600 hover:text-blue-800 hover:underline">Open</button>
+                          <button onClick={() => { navigator.clipboard.writeText(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`); setSuccessMessage("Google Sheet URL copied."); }}
+                            className="text-blue-600 hover:text-blue-800 hover:underline">Copy URL</button>
+                          <button onClick={async () => {
                             if (!confirm("Delete this Google Sheet from Drive?")) return;
                             try {
                               setCreatingSheetId(item.id);
@@ -300,12 +303,12 @@ export default function EventPaymentLinksPage() {
                             } catch (err: any) {
                               setErrorMessage(err?.response?.data?.message || "Failed to delete Google Sheet.");
                             } finally { setCreatingSheetId(null); }
-                          }}>Delete</LinkButton>
+                          }} className="text-red-600 hover:text-red-800 hover:underline">Delete</button>
                         </div>
                       ) : creatingSheetId === item.id ? (
                         <div className="flex justify-center"><RotaryLoader size="sm" /></div>
                       ) : (
-                        <IconButton aria-label="Create Google Sheet" onClick={async () => {
+                        <button onClick={async () => {
                           try {
                             setCreatingSheetId(item.id);
                             const res = await createGoogleSheetForLink(item.id);
@@ -317,18 +320,18 @@ export default function EventPaymentLinksPage() {
                           } finally {
                             setCreatingSheetId(null);
                           }
-                        }} title="Create Google Sheet">
-                          <FileSpreadsheet className="h-5 w-5 text-green-600" />
-                        </IconButton>
+                        }} className="text-green-600 hover:text-green-800" title="Create Google Sheet">
+                          <FileSpreadsheet className="h-5 w-5 mx-auto" />
+                        </button>
                       )}
                     </TableCell>
 
                     {/* Settlement Refresh */}
                     <TableCell className="text-center">
-                      <IconButton
+                      <button
                         onClick={() => handleRefreshSettlements(item.id)}
                         disabled={refreshingSettlementId === item.id}
-                        aria-label="Refresh Settlements"
+                        className="inline-flex items-center justify-center"
                         title="Refresh Settlements"
                       >
                         {refreshingSettlementId === item.id ? (
@@ -336,24 +339,24 @@ export default function EventPaymentLinksPage() {
                         ) : (
                           <RefreshCw className="h-5 w-5 text-blue-500 hover:text-blue-700 cursor-pointer" />
                         )}
-                      </IconButton>
+                      </button>
                     </TableCell>
 
                     {/* Settlement Report */}
                     <TableCell className="text-center">
-                      <IconButton
+                      <button
                         onClick={() => handleViewSettlementReport(item.id)}
-                        aria-label="View Settlement Report"
+                        className="inline-flex items-center justify-center"
                         title="View Settlement Report"
                       >
                         <BarChart3 className="h-5 w-5 text-slate-600 hover:text-slate-800 cursor-pointer" />
-                      </IconButton>
+                      </button>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </Card>
+          </div>
         )}
 
         {/* Settlement Report Dialog */}
@@ -367,10 +370,10 @@ export default function EventPaymentLinksPage() {
             ) : settlementReportData.length === 0 ? (
               <p className="text-center text-muted-foreground py-8">No settlement data found.</p>
             ) : (
-              <Card className="overflow-x-auto">
+              <div className="overflow-x-auto border rounded-lg">
                 <Table>
                   <TableHeader>
-                    <TableRow>
+                    <TableRow className="bg-muted">
                       <TableHead>Member</TableHead>
                       <TableHead>Order ID</TableHead>
                       <TableHead>Vendor</TableHead>
@@ -410,7 +413,7 @@ export default function EventPaymentLinksPage() {
                     ))}
                   </TableBody>
                 </Table>
-              </Card>
+              </div>
             )}
           </DialogContent>
         </Dialog>

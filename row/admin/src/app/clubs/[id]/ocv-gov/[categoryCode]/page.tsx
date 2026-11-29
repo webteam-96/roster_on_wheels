@@ -37,15 +37,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Upload, Pencil, Trash2, Download, Eye } from "@/components/icons";
+import { ArrowLeft, Upload, Pencil, Trash2, Download, Eye } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import ErrorAlert from "@/components/ErrorAlert";
+import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 
 import { appLocale } from "@/lib/appFormat";
 import { formatMoney } from "@/lib/currency";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default function OcvCategoryPage() {
@@ -311,7 +312,21 @@ export default function OcvCategoryPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         {/* Header */}
-        <PageHeader title={category?.categoryName || "Loading..."} description="Upload and manage documents" back={`/clubs/${clubId}/ocv-gov`} />
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="icon" asChild>
+            <Link aria-label="Back" href={`/clubs/${clubId}/ocv-gov`}>
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-primary">
+              {category?.categoryName || "Loading..."}
+            </h2>
+            <p className="text-muted-foreground text-base">
+              Upload and manage documents
+            </p>
+          </div>
+        </div>
 
         {/* Loading */}
         {loading && (
@@ -324,7 +339,7 @@ export default function OcvCategoryPage() {
         {!loading && category && (
           <Card>
             <CardContent className="p-6">
-              <h3 className="row-h2 mb-4">Upload Document</h3>
+              <h3 className="text-lg font-semibold mb-4">Upload Document</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                 {/* Document Type */}
                 <div className="space-y-2">
@@ -447,7 +462,7 @@ export default function OcvCategoryPage() {
               {documents.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <Upload className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="row-h2">No documents uploaded</h3>
+                  <h3 className="text-lg font-semibold">No documents uploaded</h3>
                   <p className="text-muted-foreground mt-2">
                     Upload your first document using the form above.
                   </p>
@@ -455,39 +470,39 @@ export default function OcvCategoryPage() {
               ) : filteredDocs.length === 0 && searchQuery ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center">
                   <Upload className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="row-h2">No results found</h3>
+                  <h3 className="text-lg font-semibold">No results found</h3>
                   <p className="text-muted-foreground mt-2">No documents match your filter. Try a different term.</p>
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-12">
+                    <TableRow className="bg-primary hover:bg-primary">
+                      <TableHead className="w-12 text-base font-semibold">
                         S.No
                       </TableHead>
-                      <TableHead>
+                      <TableHead className="text-base font-semibold">
                         Doc Type
                       </TableHead>
-                      <TableHead>
+                      <TableHead className="text-base font-semibold">
                         File Name
                       </TableHead>
-                      <TableHead>
+                      <TableHead className="text-base font-semibold">
                         Size
                       </TableHead>
                       {isDuesCategory && (
                         <>
-                          <TableHead>
+                          <TableHead className="text-base font-semibold">
                             Amount
                           </TableHead>
-                          <TableHead>
+                          <TableHead className="text-base font-semibold">
                             Paid On
                           </TableHead>
                         </>
                       )}
-                      <TableHead>
+                      <TableHead className="text-base font-semibold">
                         Date & Time
                       </TableHead>
-                      <TableHead className="text-center">
+                      <TableHead className="text-base font-semibold text-center">
                         Actions
                       </TableHead>
                     </TableRow>
@@ -522,7 +537,7 @@ export default function OcvCategoryPage() {
                         <TableCell>{formatDateTime(doc.createdDate)}</TableCell>
                         <TableCell>
                           <div className="flex items-center justify-center gap-1 flex-wrap">
-                            <Button
+                            <Button aria-label="View"
                               variant="ghost"
                               size="sm"
                               onClick={() => handleView(doc.filePath)}
@@ -530,7 +545,7 @@ export default function OcvCategoryPage() {
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button aria-label="Download"
                               variant="ghost"
                               size="sm"
                               onClick={() => handleDownload(doc.id, doc.filePath, doc.originalFileName)}
@@ -538,7 +553,7 @@ export default function OcvCategoryPage() {
                             >
                               <Download className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button aria-label="Edit"
                               variant="ghost"
                               size="sm"
                               onClick={() => handleEditOpen(doc)}
@@ -546,7 +561,7 @@ export default function OcvCategoryPage() {
                             >
                               <Pencil className="h-4 w-4" />
                             </Button>
-                            <Button
+                            <Button aria-label="Delete"
                               variant="ghost"
                               size="sm"
                               onClick={() => {
@@ -554,7 +569,7 @@ export default function OcvCategoryPage() {
                                 setDeleteDialogOpen(true);
                               }}
                               title="Delete"
-                              className="text-destructive"
+                              className="text-destructive hover:text-destructive"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>

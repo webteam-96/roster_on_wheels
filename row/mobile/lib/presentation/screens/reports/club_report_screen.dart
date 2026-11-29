@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
-import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/constants/api_constants.dart';
@@ -19,6 +18,8 @@ import 'package:rotary_flutter_app/core/brand/brand.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/core/utils/date_formatter.dart';
+import 'package:rotary_flutter_app/core/utils/file_download_utils.dart';
 
 /// Club Report — mobile port of the web "Section Exports" page.
 ///
@@ -137,7 +138,7 @@ class _ClubReportScreenState extends State<ClubReportScreen> {
     final d = DateTime.tryParse(s);
     if (d == null) return s;
     if (d.year <= 1) return '';
-    return DateFormat(withYear ? 'dd MMM yyyy' : 'dd MMM').format(d.toLocal());
+    return withYear ? DateFormatter.toDisplay(d) : DateFormat.MMMd().format(d.toLocal());
   }
 
   String _yn(dynamic v) {
@@ -214,7 +215,7 @@ class _ClubReportScreenState extends State<ClubReportScreen> {
           action: SnackBarAction(
             label: 'OPEN',
             textColor: Colors.white,
-            onPressed: () => OpenFilex.open(result.file.path),
+            onPressed: () => openSavedFileOrNotify(messenger, result.file.path),
           ),
           duration: const Duration(seconds: 6),
         ),

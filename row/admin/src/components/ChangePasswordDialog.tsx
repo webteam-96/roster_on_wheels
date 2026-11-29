@@ -1,6 +1,5 @@
 "use client";
 
-import { IconButton } from "@/components/ui/icon-button"
 import { useState } from "react";
 import { Eye, EyeOff, Check, X } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
@@ -138,8 +137,10 @@ export default function ChangePasswordDialog({ open, onClose, required = false }
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 required
               />
-              <IconButton aria-label={showCurrentPassword ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 -translate-y-1/2"
+              <button
                 type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label={showCurrentPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                 tabIndex={-1}
               >
@@ -148,7 +149,7 @@ export default function ChangePasswordDialog({ open, onClose, required = false }
                 ) : (
                   <Eye className="h-4 w-4" />
                 )}
-              </IconButton>
+              </button>
             </div>
           </div>
 
@@ -163,8 +164,10 @@ export default function ChangePasswordDialog({ open, onClose, required = false }
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
               />
-              <IconButton aria-label={showNewPassword ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 -translate-y-1/2"
+              <button
                 type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label={showNewPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowNewPassword(!showNewPassword)}
                 tabIndex={-1}
               >
@@ -173,7 +176,7 @@ export default function ChangePasswordDialog({ open, onClose, required = false }
                 ) : (
                   <Eye className="h-4 w-4" />
                 )}
-              </IconButton>
+              </button>
             </div>
           </div>
 
@@ -209,8 +212,10 @@ export default function ChangePasswordDialog({ open, onClose, required = false }
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
               />
-              <IconButton aria-label={showConfirmPassword ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 -translate-y-1/2"
+              <button
                 type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 tabIndex={-1}
               >
@@ -219,7 +224,7 @@ export default function ChangePasswordDialog({ open, onClose, required = false }
                 ) : (
                   <Eye className="h-4 w-4" />
                 )}
-              </IconButton>
+              </button>
             </div>
             {confirmPassword && !passwordsMatch && (
               <p className="text-xs text-destructive">Passwords do not match</p>

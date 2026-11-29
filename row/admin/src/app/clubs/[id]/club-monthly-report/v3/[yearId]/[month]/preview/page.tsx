@@ -15,8 +15,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams, useRouter, usePathname } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { ToggleButton } from "@/components/ui/text-buttons";
 import { ArrowLeft, CheckCircle2, Download, FileText, Loader2, Upload } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
@@ -50,11 +48,12 @@ const MONTHS = ["", "January", "February", "March", "April", "May", "June", "Jul
 
 function DesignSwitch({ value, onChange }: { value: Design; onChange: (v: Design) => void }) {
   return (
-    <div role="group" aria-label="Report design" className="inline-flex flex-wrap gap-2">
+    <div role="group" aria-label="Report design" className="inline-flex flex-wrap rounded-xl bg-slate-100 p-1">
       {DESIGNS.map((d) => (
-        <ToggleButton key={d} pressed={value === d} onClick={() => onChange(d)} title={DESIGN_NAMES[d]}>
+        <button key={d} type="button" aria-pressed={value === d} onClick={() => onChange(d)} title={DESIGN_NAMES[d]}
+          className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${value === d ? "bg-white text-navy-950 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
           Design {d.toUpperCase()} <span className="font-normal opacity-70">· {DESIGN_NAMES[d]}</span>
-        </ToggleButton>
+        </button>
       ))}
     </div>
   );
@@ -209,15 +208,18 @@ function PreviewInner() {
         </LoadingLink>
         <div className="flex flex-wrap items-center gap-2">
           {SHOW_DESIGN_SWITCH && <DesignSwitch value={design} onChange={setDesign} />}
-          <Button id="cmr-download-pdf" type="button" onClick={download} disabled={!ready || downloading}>
+          <button id="cmr-download-pdf" type="button" onClick={download} disabled={!ready || downloading}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-marigold px-4 text-sm font-bold text-navy-950 hover:bg-gold-light disabled:opacity-60">
             {downloading ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Download PDF
-          </Button>
-          <Button id="cmr-download-word" type="button" variant="outline" onClick={downloadWord} disabled={!ready || downloadingWord}>
+          </button>
+          <button id="cmr-download-word" type="button" onClick={downloadWord} disabled={!ready || downloadingWord}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-navy-950 hover:bg-slate-50 disabled:opacity-60">
             {downloadingWord ? <Loader2 size={15} className="animate-spin" /> : <FileText size={15} />} Download Word
-          </Button>
-          {!viewOnly && <Button type="button" variant="outline" onClick={upload} disabled={!ready || uploading}>
+          </button>
+          {!viewOnly && <button type="button" onClick={upload} disabled={!ready || uploading}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-navy-950 px-4 text-sm font-bold text-white hover:bg-navy-900 disabled:opacity-60">
             {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />} {report.isUploadedToDistrict ? "Upload again" : "Upload to District"}
-          </Button>}
+          </button>}
         </div>
       </div>
       {success && (

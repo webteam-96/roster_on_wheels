@@ -390,13 +390,13 @@ class _DistrictCalendarScreenState extends State<DistrictCalendarScreen> {
       itemBuilder: (_, i) {
         final d = _districts[i];
         return CalendarChoiceTile(
-          label: d.districtNumber,
+          label: d.title,
           icon: Icons.date_range_rounded,
           subtitle: 'District calendar',
           onTap: () => Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => DistrictCalendarScreen(
               onlyDistrictId: d.districtId,
-              titleOverride: d.districtNumber,
+              titleOverride: d.title,
             ),
           )),
         );

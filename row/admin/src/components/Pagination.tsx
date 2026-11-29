@@ -59,7 +59,7 @@ export default function Pagination({
           <Button
             variant="outline"
             size="icon"
-            className="row-btn-sm"
+            className="h-8 w-8"
             onClick={() => onPageChange(page - 1)}
             aria-label="Previous page"
             disabled={page <= 1}
@@ -76,7 +76,7 @@ export default function Pagination({
                 key={p}
                 variant={p === page ? "default" : "outline"}
                 size="icon"
-                className="row-btn-sm"
+                className="h-8 w-8"
                 onClick={() => onPageChange(p)}
               >
                 {p}
@@ -86,7 +86,7 @@ export default function Pagination({
           <Button
             variant="outline"
             size="icon"
-            className="row-btn-sm"
+            className="h-8 w-8"
             onClick={() => onPageChange(page + 1)}
             aria-label="Next page"
             disabled={page >= totalPages}

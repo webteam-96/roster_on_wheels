@@ -1,7 +1,5 @@
 "use client";
 
-import { IconButton } from "@/components/ui/icon-button";
-import { Card } from "@/components/ui/card";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { ArrowLeft } from "@/components/icons";
@@ -54,18 +52,18 @@ export default function DistrictAdminGoalClubDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Card className="p-5 flex items-center gap-3">
-        <IconButton
+      <div className="bg-card rounded-2xl border border-slate-200 p-4 flex items-center gap-3">
+        <button
           onClick={goBack}
-          
+          className="inline-flex items-center justify-center h-9 w-9 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100"
         >
           <ArrowLeft size={16} />
-        </IconButton>
+        </button>
         <div>
-          <h2 className="row-h2">Club Goals</h2>
+          <h2 className="text-sm font-semibold text-slate-800">Club Goals</h2>
           <p className="text-xs text-slate-500">View and edit this club&apos;s goals for the year.</p>
         </div>
-      </Card>
+      </div>
 
       <GoalSettingPanel
         title="Club Goals"

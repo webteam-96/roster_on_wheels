@@ -1,6 +1,5 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Theme } from "@/types/theme";
 import {
@@ -27,11 +26,12 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, MoreHorizontal, Palette, AlertTriangle, Upload, X } from "@/components/icons";
+import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, Palette, AlertTriangle, Upload, X } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -150,7 +150,7 @@ export default function ThemesPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="row-h2">Access Denied</h3>
+          <h3 className="text-lg font-semibold">Access Denied</h3>
           <p className="text-muted-foreground mt-2">Only SuperAdmin can manage themes.</p>
         </div>
       </ProtectedRoute>
@@ -161,18 +161,20 @@ export default function ThemesPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         {/* Header */}
-        <PageHeader
-          title="Themes"
-          description="Manage website themes and images"
-          back="/settings"
-          actions={
-            <>
-<Button onClick={openAddDialog}>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="icon" asChild>
+              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-primary">Themes</h2>
+              <p className="text-muted-foreground text-base">Manage website themes and images</p>
+            </div>
+          </div>
+          <Button onClick={openAddDialog}>
             <Plus className="mr-2 h-4 w-4" />Add Theme
           </Button>
-            </>
-          }
-        />
+        </div>
 
         {loading && (
           <div className="flex items-center justify-center py-20">
@@ -183,7 +185,7 @@ export default function ThemesPage() {
         {!loading && themes.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Palette className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="row-h2">No themes found</h3>
+            <h3 className="text-lg font-semibold">No themes found</h3>
             <p className="text-muted-foreground mt-2">Click &quot;Add Theme&quot; to create your first one.</p>
           </div>
         )}
@@ -222,7 +224,7 @@ export default function ThemesPage() {
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button aria-label="More actions" variant="ghost" size="icon" className="row-btn-sm"><MoreHorizontal className="h-4 w-4" /></Button>
+                      <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => openEditDialog(theme)}>
@@ -238,14 +240,14 @@ export default function ThemesPage() {
             </div>
 
             {/* Desktop table view */}
-            <Card className="hidden sm:block overflow-hidden">
+            <div className="hidden sm:block rounded-md border">
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="bg-primary hover:bg-primary">
                     <TableHead className="w-12">#</TableHead>
-                    <TableHead>Theme Name</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Image</TableHead>
+                    <TableHead className="text-base font-semibold">Theme Name</TableHead>
+                    <TableHead className="text-base font-semibold">Description</TableHead>
+                    <TableHead className="text-base font-semibold">Image</TableHead>
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -275,7 +277,7 @@ export default function ThemesPage() {
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button aria-label="More actions" variant="ghost" size="icon" className="row-btn-sm"><MoreHorizontal className="h-4 w-4" /></Button>
+                            <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => openEditDialog(theme)}>
@@ -291,7 +293,7 @@ export default function ThemesPage() {
                   ))}
                 </TableBody>
               </Table>
-            </Card>
+            </div>
             </>
             )}
           </>
@@ -334,7 +336,7 @@ export default function ThemesPage() {
                     <Button
                       variant="destructive"
                       size="icon"
-                      className="absolute -top-2 -right-2 w-6 w-6 w-6 h-6 w-6"
+                      className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
                       onClick={() => setThemeImagePath(null)}
                     >
                       <X className="h-3 w-3" />

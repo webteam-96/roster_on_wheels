@@ -1,7 +1,5 @@
 "use client";
-import { Table, TableHeader, TableBody, TableFooter, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
-import { Card } from "@/components/ui/card";
 import { useEffect, useMemo, useState } from "react";
 import {
   Heart, DollarSign, TrendingUp, Award, BarChart2, Trophy, PieChart,
@@ -194,10 +192,10 @@ export default function AgTrfPage() {
 
       {/* ── Stacked bar chart + Top Giving Clubs leaderboard ─────────── */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <Card className="xl:col-span-2 p-5">
+        <div className="xl:col-span-2 bg-card rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="row-h2">TRF Giving Breakdown by Club</h3>
+              <h3 className="text-base font-semibold text-slate-800">TRF Giving Breakdown by Club</h3>
               <p className="text-xs text-slate-400 mt-0.5">Stacked by fund type · clubs with giving only</p>
             </div>
             <BarChart2 size={18} className="text-slate-300" />
@@ -237,15 +235,15 @@ export default function AgTrfPage() {
               </BarChart>
             </ResponsiveContainer>
           )}
-        </Card>
+        </div>
 
-        <Card className="p-5">
+        <div className="bg-card rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div className="flex flex-wrap items-center gap-2">
               <Trophy size={16} className="text-amber-500" />
-              <h3 className="row-h2">Top Giving Clubs</h3>
+              <h3 className="text-base font-semibold text-slate-800">Top Giving Clubs</h3>
             </div>
-            <span className="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded">My Clubs</span>
+            <span className="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">My Clubs</span>
           </div>
           {top4.length === 0 ? (
             <p className="text-xs text-slate-400">No giving yet.</p>
@@ -268,15 +266,15 @@ export default function AgTrfPage() {
               ))}
             </ol>
           )}
-        </Card>
+        </div>
       </div>
 
       {/* ── MY CLUBS TRF SUMMARY · Per-club contribution bars ────────── */}
-      <Card className="overflow-hidden">
+      <div className="bg-card rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex flex-wrap items-center gap-2">
             <PieChart size={18} className="text-blue-700" />
-            <h3 className="row-h2">
+            <h3 className="text-base font-semibold text-slate-800 tracking-wide">
               MY CLUBS TRF SUMMARY <span className="text-slate-400 font-normal">,  Per-club contribution</span>
             </h3>
           </div>
@@ -329,7 +327,7 @@ export default function AgTrfPage() {
               </div>
               <div className="relative h-3 w-full rounded-full bg-slate-100 overflow-hidden">
                 <div
-                  className="row-grow h-full rounded-full"
+                  className="h-full rounded-full"
                   style={{
                     width: "100%",
                     background: ROTARY_GOLD,
@@ -347,18 +345,18 @@ export default function AgTrfPage() {
             </div>
           </div>
         )}
-      </Card>
+      </div>
 
       {/* ── Detailed TRF Giving Table ────────────────────────────────── */}
-      <Card className="overflow-hidden">
+      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
         <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-          <h3 className="row-h2">Detailed TRF Giving Table</h3>
+          <h3 className="text-base font-semibold text-slate-800">Detailed TRF Giving Table</h3>
           <span className="text-xs text-slate-400">Click column headers to sort</span>
         </div>
         <div className="overflow-x-auto">
-          <Table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <TableHeader className="border-b border-slate-200">
-              <TableRow>
+          <table className="w-full min-w-[640px] md:min-w-full text-sm">
+            <thead className="bg-[#EDF4FB] border-b border-slate-200">
+              <tr>
                 {([
                   ["Club Name", "name"],
                   ["Annual Fund", "annual"],
@@ -367,65 +365,65 @@ export default function AgTrfPage() {
                   ["Other Funds", "other"],
                   ["Total", "total"],
                 ] as Array<[string, SortField]>).map(([label, field], i) => (
-                  <TableHead
+                  <th
                     key={field}
                     onClick={() => handleSort(field)}
                     className={`px-3 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider cursor-pointer select-none whitespace-nowrap hover:bg-slate-100 ${i > 0 ? "text-right" : "text-left"}`}
                   >
                     {label}<SortIcon field={field} />
-                  </TableHead>
+                  </th>
                 ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
               {sorted.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="px-3 py-8 text-center text-slate-400 text-sm">
+                <tr>
+                  <td colSpan={6} className="px-3 py-8 text-center text-slate-400 text-sm">
                     No clubs found.
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ) : (
                 sorted.map((club) => (
-                  <TableRow key={club.clubId} className="hover:bg-blue-50/40">
-                    <TableCell className="px-3 py-2.5 font-medium text-slate-800">{club.clubName}</TableCell>
-                    <TableCell className="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                  <tr key={club.clubId} className="hover:bg-blue-50/40">
+                    <td className="px-3 py-2.5 font-medium text-slate-800">{club.clubName}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
                       {club.trf.annualInr > 0 ? fmtUsd(club.trf.annualInr) : <span className="text-slate-300">–</span>}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
                       {club.trf.polioInr > 0 ? fmtUsd(club.trf.polioInr) : <span className="text-slate-300">–</span>}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
                       {club.trf.endowment > 0 ? fmtUsd(club.trf.endowment) : <span className="text-slate-300">–</span>}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
                       {club.trf.others > 0 ? fmtUsd(club.trf.others) : <span className="text-slate-300">–</span>}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-right tabular-nums font-semibold text-blue-700">
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-blue-700">
                       {fmtUsd(club.trf.totalInr)}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))
               )}
-            </TableBody>
-            <TableFooter className="bg-slate-800 text-white">
-              <TableRow>
-                <TableCell className="px-3 py-3 font-bold text-sm">AG Total</TableCell>
-                <TableCell className="px-3 py-3 text-right font-bold tabular-nums">{fmtUsd(data.totals.annualInr)}</TableCell>
-                <TableCell className="px-3 py-3 text-right font-bold tabular-nums">{fmtUsd(data.totals.polioInr)}</TableCell>
-                <TableCell className="px-3 py-3 text-right font-bold tabular-nums">
+            </tbody>
+            <tfoot className="bg-slate-800 text-white">
+              <tr>
+                <td className="px-3 py-3 font-bold text-sm">AG Total</td>
+                <td className="px-3 py-3 text-right font-bold tabular-nums">{fmtUsd(data.totals.annualInr)}</td>
+                <td className="px-3 py-3 text-right font-bold tabular-nums">{fmtUsd(data.totals.polioInr)}</td>
+                <td className="px-3 py-3 text-right font-bold tabular-nums">
                   {data.totals.endowment > 0 ? fmtUsd(data.totals.endowment) : <span className="text-slate-400">–</span>}
-                </TableCell>
-                <TableCell className="px-3 py-3 text-right font-bold tabular-nums">
+                </td>
+                <td className="px-3 py-3 text-right font-bold tabular-nums">
                   {data.totals.others > 0 ? fmtUsd(data.totals.others) : <span className="text-slate-400">–</span>}
-                </TableCell>
-                <TableCell className="px-3 py-3 text-right font-bold tabular-nums" style={{ color: ROTARY_GOLD }}>
+                </td>
+                <td className="px-3 py-3 text-right font-bold tabular-nums" style={{ color: ROTARY_GOLD }}>
                   {fmtUsd(data.totals.totalInr)}
-                </TableCell>
-              </TableRow>
-            </TableFooter>
-          </Table>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
-      </Card>
+      </div>
     </div>
   );
 }

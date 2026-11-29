@@ -138,7 +138,7 @@ export default function DistrictSetGoalsPanel({ districtId, yearId }: { district
       </Dialog>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="inline-flex rounded-xl bg-slate-100 p-1">
+      <div className="inline-flex max-w-full flex-wrap rounded-xl bg-slate-100 p-1">
         {tabs.map((t) => (
           <ToggleButton pressed={tab === t.id} key={t.id} type="button" onClick={() => { if (tab === "questions" && t.id !== "questions") { loadGoals(); loadClubs(); } setPicked(null); setTab(t.id); }}>
             <t.icon size={15} /> {t.label}

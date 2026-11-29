@@ -5,18 +5,16 @@
  * chosen designation and the date it was reached. Choosing a level lists members at that level or higher.
  */
 
-import { Card } from "@/components/ui/card";
 import { useEffect, useState } from "react";
 import { Award } from "@/components/icons";
 import SectionHeader from "@/components/dashboard/SectionHeader";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { fmtDate } from "@/components/dashboard/formatters";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DESIGNATION_OPTIONS } from "@/lib/foundationDesignations";
 import { getClubMembers, getDesignationReport, type DesignationReportRow } from "@/services/api";
 import { Button } from "@/components/ui/button";
-import FoundationDesignationsCard, { apiMessage } from "./FoundationDesignationsCard";
-import { NativeSelect } from "@/components/ui/native-select";
+import FoundationDesignationsCard, { apiMessage, selectCls } from "./FoundationDesignationsCard";
 
 export default function FoundationDesignationsReport({ scope, scopeId }: { scope: "clubs" | "districts"; scopeId: number }) {
   const [choice, setChoice] = useState(DESIGNATION_OPTIONS[0].value);
@@ -58,26 +56,26 @@ export default function FoundationDesignationsReport({ scope, scopeId }: { scope
 
       <label className="block max-w-sm space-y-1 text-xs font-semibold text-slate-700">
         <span>Members with at least</span>
-        <NativeSelect value={choice} onChange={(e) => setChoice(e.target.value)}>
+        <select className={selectCls} value={choice} onChange={(e) => setChoice(e.target.value)}>
           {DESIGNATION_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
-        </NativeSelect>
+        </select>
       </label>
 
       {scope === "clubs" && (
-        <Card className="p-4 space-y-3">
+        <div className="rounded-[20px] border border-slate-200 bg-card p-4 space-y-3">
           <label className="block max-w-sm space-y-1 text-xs font-semibold text-slate-700">
             <span>Assign or remove a designation for</span>
-            <NativeSelect value={managed} onChange={(e) => setManaged(Number(e.target.value))}>
+            <select className={selectCls} value={managed} onChange={(e) => setManaged(Number(e.target.value))}>
               <option value={0}>Choose a member</option>
               {members.map((m) => (
                 <option key={m.id} value={m.id}>{m.memberName}</option>
               ))}
-            </NativeSelect>
+            </select>
           </label>
           {managed > 0 && <FoundationDesignationsCard key={managed} memberId={managed} onChange={() => setReload((n) => n + 1)} />}
-        </Card>
+        </div>
       )}
 
       {error ? (
@@ -85,7 +83,7 @@ export default function FoundationDesignationsReport({ scope, scopeId }: { scope
       ) : rows === null ? (
         <TableSkeleton rows={5} />
       ) : (
-        <Card className="overflow-hidden">
+        <div className="rounded-[20px] border border-slate-200 bg-card overflow-hidden">
           <p className="px-4 py-3 text-xs text-slate-500 border-b border-slate-100">
             {rows.length} {rows.length === 1 ? "member" : "members"}
           </p>
@@ -122,7 +120,7 @@ export default function FoundationDesignationsReport({ scope, scopeId }: { scope
               )}
             </TableBody>
           </Table>
-        </Card>
+        </div>
       )}
     </div>
   );

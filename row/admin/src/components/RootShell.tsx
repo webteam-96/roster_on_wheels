@@ -1,15 +1,15 @@
 "use client";
 
 import { useSelectedLayoutSegments } from "next/navigation";
-import AppFrame from "@/components/dashboard/AppFrame";
+import AppHeader from "@/components/AppHeader";
 import FeatureGate from "@/components/FeatureGate";
 import RoleGate from "@/components/RoleGate";
 
 /**
  * Chooses the chrome for the current route. Public-website routes (the (site)
  * route group) render bare — the (site) layout provides their own header,
- * footer and full-bleed padding. Dashboards and V2 pages carry their own shell; every other
- * signed-in page gets AppFrame (same sidebar and top bar).
+ * footer and full-bleed padding. Every other route keeps the admin chrome
+ * (AppHeader + padded main) exactly as before.
  */
 const SITE_PREFIXES = [
   "/about-us",
@@ -39,14 +39,8 @@ function isBareRoute(pathname: string): boolean {
   return BARE_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
-// Pages shown without signing in: no frame.
-const PUBLIC_PREFIXES = [
-  "/login", "/forgot-password", "/exec-signin", "/reset-password", "/terms-and-conditions", "/refunds-and-cancellations",
-  "/privacy-policy", "/cookies", "/data-processing-agreement", "/admin/about-us", "/admin/contact-us", "/admin/tutorial",
-  "/report/", "/public/", "/unsubscribe/", "/sso", "/dues-approval/", "/club-dues-approval/", "/planning/accept/",
-];
-// Dashboards, V2 pages and greetings render a shell of their own, except these older district V2 lists.
-const FRAMED_V2 = /^\/districts\/\d+\/(ag|citation|clubs|district-committee)\/v2(\/|$)/;
+// Dashboards, V2 pages and greetings render their own shell, which has the page's <main>; these older district V2 lists do not.
+const NO_SHELL_V2 = /^\/districts\/\d+\/(ag|citation|clubs|district-committee)\/v2(\/|$)/;
 const OWN_SHELL = /^\/(club-admin|ag|district-admin)-dashboard(\/|$)|^\/goal-overviews(\/|$)|\/v2(\/|$)|^\/(clubs|districts)\/\d+\/greetings(\/|$)/;
 
 export default function RootShell({ children }: { children: React.ReactNode }) {
@@ -54,19 +48,18 @@ export default function RootShell({ children }: { children: React.ReactNode }) {
   // pathname on the server and in the browser (the prefix is removed twice), which breaks hydration.
   const pathname = "/" + useSelectedLayoutSegments().filter((s) => !s.startsWith("(")).join("/");
   if (isSiteRoute(pathname) || isBareRoute(pathname)) return <>{children}</>;
-  const isFramed = !PUBLIC_PREFIXES.some((p) => pathname.startsWith(p)) && (!OWN_SHELL.test(pathname) || FRAMED_V2.test(pathname));
   return (
-    <FeatureGate>
-      <RoleGate>
-        {isFramed ? (
-          <AppFrame path={pathname}>{children}</AppFrame>
-        ) : OWN_SHELL.test(pathname) ? (
-          // The dashboard shell (ShellFrame) has the page's <main>; a second one around it nested two landmarks.
-          <div className="row-main px-4 py-4 md:px-8">{children}</div>
-        ) : (
-          <main className="row-main px-4 py-4 md:px-8">{children}</main>
-        )}
-      </RoleGate>
-    </FeatureGate>
+    <>
+      <AppHeader />
+      {OWN_SHELL.test(pathname) && !NO_SHELL_V2.test(pathname) ? (
+        // A second <main> around the shell's own nested two landmarks.
+        <div className="px-8 py-4"><FeatureGate><RoleGate>{children}</RoleGate></FeatureGate></div>
+      ) : (
+        <main className="px-8 py-4"><FeatureGate><RoleGate>{children}</RoleGate></FeatureGate></main>
+      )}
+      {/* The floating bottom-left role switcher was REMOVED (user 2026-09-29): the dashboards already
+          carry the switcher in their sidebar, so a second list of every role on the SuperAdmin portal
+          pages was just confusing. The header "Back to <dashboard>" button is the way back. */}
+    </>
   );
 }

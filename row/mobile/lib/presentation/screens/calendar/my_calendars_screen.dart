@@ -100,11 +100,11 @@ class _MyCalendarsScreenState extends State<MyCalendarsScreen> {
                 onlyClubId: c.clubId, titleOverride: c.clubName),
           );
       _CalendarChoice districtChoice(CalendarDistrict d) => _CalendarChoice(
-            label: d.districtNumber,
+            label: d.title,
             subtitle: 'District calendar',
             icon: Icons.date_range_rounded,
             open: () => DistrictCalendarScreen(
-                onlyDistrictId: d.districtId, titleOverride: d.districtNumber),
+                onlyDistrictId: d.districtId, titleOverride: d.title),
           );
 
       final visDistricts =

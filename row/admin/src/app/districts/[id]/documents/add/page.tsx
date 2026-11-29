@@ -1,10 +1,5 @@
 "use client";
 
-import { UploadZone } from "@/components/ui/text-buttons";
-import SectionCard from "@/components/form/SectionCard";
-import FieldLabel from "@/components/form/FieldLabel";
-import { IconButton } from "@/components/ui/icon-button";
-import { Card } from "@/components/ui/card";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter } from "next/navigation";
@@ -16,13 +11,42 @@ import {
 import { documentUploadHint, validateDocumentFile, describeUploadError, DOC_EXTENSIONS } from "@/lib/uploadValidate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Upload, X, FileText, Send, FileUp } from "@/components/icons";
+import {
+  ArrowLeft, Upload, X,
+  FileText, Send, FileUp,
+} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
+import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
-import { PageHeader, ListPageSkeleton } from "@/components/row/AppKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
+
+function Req({ children, hint }: { children: React.ReactNode; hint?: string }) {
+  return (
+    <Label className="text-sm font-semibold text-foreground">
+      {children}<span className="text-destructive ml-0.5">*</span>
+      {hint && <span className="text-muted-foreground font-normal ml-1">{hint}</span>}
+    </Label>
+  );
+}
+
+function Section({ icon: Icon, title, number, children }: {
+  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
+}) {
+  return (
+    <div className="bg-card rounded-[20px] border shadow-sm overflow-hidden">
+      <div className="flex items-center gap-3 px-5 py-3.5 bg-muted/40 border-b">
+        <div className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</div>
+        <Icon className="h-4 w-4 text-primary" />
+        <h3 className="font-semibold text-base">{title}</h3>
+      </div>
+      <div className="p-5">{children}</div>
+    </div>
+  );
+}
 
 export default function DistrictDocumentsAddPage() {
   const params = useParams();
@@ -154,18 +178,26 @@ export default function DistrictDocumentsAddPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-4xl">
-        <PageHeader title="Add Document" description={districtName} back={`/districts/${districtId}/documents`} />
+      <div className="space-y-6 max-w-3xl mx-auto">
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="icon" asChild>
+            <Link href={`/districts/${districtId}/documents`}><ArrowLeft className="h-4 w-4" /></Link>
+          </Button>
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-primary">Add Document</h2>
+            <p className="text-muted-foreground text-base">{districtName}</p>
+          </div>
+        </div>
 
-        <SectionCard icon={FileText} title="Document Details" number={1}>
+        <Section icon={FileText} title="Document Details" number={1}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
-              <FieldLabel required hint="(max 50 chars)">Title</FieldLabel>
+              <Req hint="(max 50 chars)">Title</Req>
               <Input value={title} onChange={handleTitleChange} placeholder="Document title" maxLength={50} />
               <p className="text-xs text-muted-foreground text-right">{title.length}/50</p>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <FieldLabel required>Access Type</FieldLabel>
+              <Req>Access Type</Req>
               <div className="flex gap-6">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="radio" name="accessType" checked={accessType === "view_only"} onChange={() => setAccessType("view_only")} className="h-4 w-4 text-primary focus:ring-primary" />
@@ -178,53 +210,53 @@ export default function DistrictDocumentsAddPage() {
               </div>
             </div>
           </div>
-        </SectionCard>
+        </Section>
 
-        <SectionCard icon={FileUp} title="Attachment" number={2}>
+        <Section icon={FileUp} title="Attachment" number={2}>
           <div className="space-y-2">
-            <FieldLabel required>File</FieldLabel>
+            <Req>File</Req>
             {fileName ? (
               <div className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30">
                 <FileUp className="h-5 w-5 text-primary shrink-0" />
                 <span className="text-sm font-medium flex-1 truncate">{fileName}</span>
                 {fileUploading && <RotaryLoader size="sm" />}
-                <IconButton aria-label="Remove file" onClick={removeFile} className="hover:text-red-700"><X className="h-4 w-4" /></IconButton>
+                <button aria-label="Remove file" onClick={removeFile} className="p-1 rounded-full hover:bg-destructive/10 text-destructive"><X className="h-4 w-4" /></button>
               </div>
             ) : (
               <div>
-                <UploadZone onClick={() => fileInputRef.current?.click()}>
+                <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg hover:border-primary/40 transition-colors text-muted-foreground">
                   <Upload className="h-4 w-4" /><span className="text-sm">Upload file</span>
-                </UploadZone>
+                </button>
                 <p className="text-xs text-muted-foreground mt-1.5">{documentUploadHint(DOC_EXTENSIONS)}</p>
               </div>
             )}
             <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={handleFileSelect} />
           </div>
-        </SectionCard>
+        </Section>
 
-        <SectionCard icon={FileText} title="Schedule" number={3}>
+        <Section icon={FileText} title="Schedule" number={3}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <FieldLabel required>Publish Date</FieldLabel>
+              <Req>Publish Date</Req>
               <DateField value={publishDate} onChange={setPublishDate} min={today} />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Publish Time</FieldLabel>
+              <Req>Publish Time</Req>
               <Input type="time" value={publishTime} onChange={(e) => setPublishTime(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Expiry Date</FieldLabel>
+              <Req>Expiry Date</Req>
               <DateField value={expiryDate} onChange={setExpiryDate} min={today} />
             </div>
             <div className="space-y-1.5">
-              <FieldLabel required>Expiry Time</FieldLabel>
+              <Req>Expiry Time</Req>
               <Input type="time" value={expiryTime} onChange={(e) => setExpiryTime(e.target.value)} />
             </div>
           </div>
-        </SectionCard>
+        </Section>
 
         <div className="flex justify-end pb-8">
-          <Button onClick={handleSave} disabled={saving} size="lg">
+          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
             {saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Save Document</>}
           </Button>
         </div>

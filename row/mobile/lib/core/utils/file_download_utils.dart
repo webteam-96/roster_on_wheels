@@ -28,6 +28,21 @@ String? openFailureMessage(ResultType type) => switch (type) {
         'The file could not be opened on this phone.',
     };
 
+/// Opens a saved file with the phone's default app. Throws [FileOpenException] when no app opens it.
+Future<void> openSavedFile(String path) async {
+  final failure = openFailureMessage((await OpenFilex.open(path)).type);
+  if (failure != null) throw FileOpenException(failure);
+}
+
+/// [openSavedFile] for a snackbar's OPEN button: a failure is shown on [messenger].
+Future<void> openSavedFileOrNotify(ScaffoldMessengerState messenger, String path) async {
+  try {
+    await openSavedFile(path);
+  } on FileOpenException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+  }
+}
+
 /// Writes [bytes] to the temp directory under [filename] and opens it via
 /// the platform's default handler. Used for Excel/PDF report downloads.
 /// Throws [FileOpenException] when no app opens it.
@@ -35,8 +50,7 @@ Future<void> saveAndOpenBytes(Uint8List bytes, String filename) async {
   final dir = await getTemporaryDirectory();
   final file = File('${dir.path}/$filename');
   await file.writeAsBytes(bytes, flush: true);
-  final failure = openFailureMessage((await OpenFilex.open(file.path)).type);
-  if (failure != null) throw FileOpenException(failure);
+  await openSavedFile(file.path);
 }
 
 /// Downloads a server-hosted file (a relative media path like

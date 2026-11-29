@@ -1,5 +1,4 @@
 "use client";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 /**
  * SuperAdmin › Club Websites › Pricing & Reminders (per Rotary year).
@@ -13,7 +12,6 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
  * and on the server). The reminder link's amount is always re-resolved server-side.
  */
 
-import { Card } from "@/components/ui/card";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import DateField from "@/components/DateField";
 import { RefreshCw, Loader2, Send, Pencil, Layers, Copy, Check, Wallet, Download } from "@/components/icons";
@@ -395,7 +393,7 @@ export default function PricingRemindersTab() {
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="row-h2">Club Wallet</h2>
+          <h2 className="text-lg font-semibold text-slate-800">Club Wallet</h2>
           <p className="text-sm text-slate-500">Club-website pricing &amp; pay-link reminders, plus shareable email credit top-up links.</p>
         </div>
         <Button variant="outline" onClick={openDefaultEdit} className="shrink-0">
@@ -406,7 +404,7 @@ export default function PricingRemindersTab() {
 
       {/* Common (pick-a-club) shareable links — open a search, payer picks their club, sees status, pays. */}
       {commonLinks && (
-        <Card className="p-5">
+        <div className="rounded-[20px] border border-slate-200 bg-card p-4">
           <div className="text-sm font-medium text-slate-700">Shareable links: any club</div>
           <p className="text-[11px] text-slate-400 mt-0.5 mb-3">Each opens a search: the club leader picks their club, sees its status, and pays. Copy &amp; share. These links have no expiry.</p>
           <div className="flex flex-wrap gap-2">
@@ -420,11 +418,11 @@ export default function PricingRemindersTab() {
               );
             })}
           </div>
-        </Card>
+        </div>
       )}
 
       {/* One global Route account for ALL club-website Route payments */}
-      <Card className="hidden p-5">
+      <div className="hidden rounded-[20px] border border-slate-200 bg-card p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <Label className="text-xs text-slate-500">Club-website Route account</Label>
@@ -450,7 +448,7 @@ export default function PricingRemindersTab() {
             : <>Only clubs whose gateway is <span className="font-medium">Route</span> settle to this one linked account.</>}
           {routeAccounts.length === 0 && <> No active accounts yet: add one in Settings → Razorpay Route Accounts.</>}
         </p>
-      </Card>
+      </div>
 
       {/* Filters */}
       <div className="flex flex-wrap items-end gap-3">
@@ -517,73 +515,73 @@ export default function PricingRemindersTab() {
       </div>
 
       {/* Table */}
-      <Card className="overflow-x-auto">
-        <Table className="w-full text-sm">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="px-3 w-8"><Checkbox checked={allChecked} onCheckedChange={toggleAll} /></TableHead>
-              <TableHead className="text-left px-3">Club</TableHead>
-              <TableHead className="text-left px-3">Type</TableHead>
-              <TableHead className="text-right px-3">Amount</TableHead>
-              <TableHead className="text-right px-3">Tax %</TableHead>
-              <TableHead className="text-right px-3">Total</TableHead>
-              <TableHead className="hidden text-left px-3">Gateway</TableHead>
-              <TableHead className="text-left px-3">President / Secretary</TableHead>
-              <TableHead className="text-right px-3">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-card">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-slate-600">
+            <tr>
+              <th className="px-3 py-2.5 w-8"><Checkbox checked={allChecked} onCheckedChange={toggleAll} /></th>
+              <th className="text-left px-3 py-2.5 font-medium">Club</th>
+              <th className="text-left px-3 py-2.5 font-medium">Type</th>
+              <th className="text-right px-3 py-2.5 font-medium">Amount</th>
+              <th className="text-right px-3 py-2.5 font-medium">Tax %</th>
+              <th className="text-right px-3 py-2.5 font-medium">Total</th>
+              <th className="hidden text-left px-3 py-2.5 font-medium">Gateway</th>
+              <th className="text-left px-3 py-2.5 font-medium">President / Secretary</th>
+              <th className="text-right px-3 py-2.5 font-medium">
                 Copy links
                 <div className="text-[10px] font-normal text-slate-400">Valid for 30 days</div>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
             {loading ? (
-              <TableRow><TableCell colSpan={9} className="px-4 py-3"><SkeletonRows /></TableCell></TableRow>
+              <tr><td colSpan={9} className="px-4 py-3"><SkeletonRows /></td></tr>
             ) : rows.length === 0 ? (
-              <TableRow><TableCell colSpan={9} className="px-3 py-10 text-center text-slate-400">Pick a district, search, or set an “expiring within” filter to list clubs.</TableCell></TableRow>
+              <tr><td colSpan={9} className="px-3 py-10 text-center text-slate-400">Pick a district, search, or set an “expiring within” filter to list clubs.</td></tr>
             ) : rows.map((r) => (
-              <TableRow key={r.clubId} className="border-t border-slate-100 hover:bg-slate-50/60">
-                <TableCell className="px-3 py-2 align-top"><Checkbox checked={selected.has(r.clubId)} onCheckedChange={() => toggleOne(r.clubId)} /></TableCell>
-                <TableCell className="px-3 py-2">
+              <tr key={r.clubId} className="border-t border-slate-100 hover:bg-slate-50/60">
+                <td className="px-3 py-2 align-top"><Checkbox checked={selected.has(r.clubId)} onCheckedChange={() => toggleOne(r.clubId)} /></td>
+                <td className="px-3 py-2">
                   <div className="font-medium text-slate-800">{r.clubName}</div>
                   <div className="text-xs text-slate-400">D{r.districtNumber} · {r.clubRotaryId || "–"}</div>
-                </TableCell>
-                <TableCell className="px-3 py-2">
+                </td>
+                <td className="px-3 py-2">
                   <span className={`inline-block rounded px-1.5 py-0.5 text-xs ${r.orderType === "Renewal" ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>{r.orderType}</span>
                   {r.orderType === "Renewal" && r.endDate && <div className="text-xs text-slate-400 mt-0.5">exp {fmtDate(r.endDate)}</div>}
-                </TableCell>
-                <TableCell className="px-3 py-2 text-right whitespace-nowrap">
+                </td>
+                <td className="px-3 py-2 text-right whitespace-nowrap">
                   {inr(r.orderType === "Renewal" ? r.renewalAmount : r.baseAmount)}
                   {!r.isCustom && <span className="text-[10px] text-slate-400 ml-1">(default)</span>}
-                </TableCell>
-                <TableCell className="px-3 py-2 text-right">{Number(r.gstPercent)}%</TableCell>
-                <TableCell className="px-3 py-2 text-right font-medium whitespace-nowrap">
+                </td>
+                <td className="px-3 py-2 text-right">{Number(r.gstPercent)}%</td>
+                <td className="px-3 py-2 text-right font-medium whitespace-nowrap">
                   {inr(r.orderType === "Renewal" ? r.renewalTotalAmount : r.totalAmount)}
-                </TableCell>
-                <TableCell className="hidden px-3 py-2">
+                </td>
+                <td className="hidden px-3 py-2">
                   <span className={`text-xs ${(routeAll || r.gatewayType === "route") ? "text-slate-700" : "text-slate-600"}`}>{gatewayLabel(r)}</span>
-                </TableCell>
-                <TableCell className="px-3 py-2 text-xs text-slate-600">
+                </td>
+                <td className="px-3 py-2 text-xs text-slate-600">
                   <div>{r.presidentName || "–"} {r.presidentMobile ? `· ${r.presidentMobile}` : ""}</div>
                   <div className="text-slate-400">{r.secretaryName || "–"} {r.secretaryMobile ? `· ${r.secretaryMobile}` : ""}</div>
-                </TableCell>
-                <TableCell className="px-3 py-2 text-right whitespace-nowrap">
+                </td>
+                <td className="px-3 py-2 text-right whitespace-nowrap">
                   <div className="inline-flex items-center gap-0.5">
                     {([["Web", "website", r.payLink], ["Email", "email", r.emailPayLink]] as const).map(([lbl, kind, url]) => {
                       const key = `row:${r.clubId}:${kind}`;
                       return (
-                        <Button key={kind} variant="ghost" size="sm" className="row-btn-sm" title={`Copy ${lbl} link`} onClick={() => copyText(key, url)}>
+                        <Button key={kind} variant="ghost" size="sm" className="h-7 px-2 text-xs" title={`Copy ${lbl} link`} onClick={() => copyText(key, url)}>
                           {copiedKey === key ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <><Copy className="h-3.5 w-3.5 mr-1" />{lbl}</>}
                         </Button>
                       );
                     })}
-                    <Button variant="ghost" size="sm" className="row-btn-sm" title="Edit price" onClick={() => openSingle(r)}><Pencil className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="sm" className="h-7 px-2" title="Edit price" onClick={() => openSingle(r)}><Pencil className="h-4 w-4" /></Button>
                   </div>
-                </TableCell>
-              </TableRow>
+                </td>
+              </tr>
             ))}
-          </TableBody>
-        </Table>
-      </Card>
+          </tbody>
+        </table>
+      </div>
 
       {/* Edit / batch dialog */}
       <Dialog open={edit.open} onOpenChange={(o) => !o && setEdit(emptyEdit)}>
@@ -745,43 +743,43 @@ export default function PricingRemindersTab() {
               <Download className="h-4 w-4 mr-1.5" /> Download CSV
             </Button>
           </div>
-          <Card className="[&>div]:max-h-[60vh]">
-            <Table className="w-full text-sm">
-              <TableHeader className="sticky top-0">
-                <TableRow>
-                  <TableHead className="text-left px-3">Club</TableHead>
-                  <TableHead className="text-right px-3">Email</TableHead>
-                  <TableHead className="text-left px-3">President</TableHead>
-                  <TableHead className="text-left px-3">Secretary</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+          <div className="max-h-[60vh] overflow-auto rounded-lg border border-slate-200">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-slate-600 sticky top-0">
+                <tr>
+                  <th className="text-left px-3 py-2 font-medium">Club</th>
+                  <th className="text-right px-3 py-2 font-medium">Email</th>
+                  <th className="text-left px-3 py-2 font-medium">President</th>
+                  <th className="text-left px-3 py-2 font-medium">Secretary</th>
+                </tr>
+              </thead>
+              <tbody>
                 {balanceLoading ? (
-                  <TableRow><TableCell colSpan={4} className="px-4 py-3"><SkeletonRows /></TableCell></TableRow>
+                  <tr><td colSpan={4} className="px-4 py-3"><SkeletonRows /></td></tr>
                 ) : balanceRows.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} className="px-3 py-10 text-center text-slate-400">No clubs with a credit balance.</TableCell></TableRow>
+                  <tr><td colSpan={4} className="px-3 py-10 text-center text-slate-400">No clubs with a credit balance.</td></tr>
                 ) : balanceRows.map((r) => (
-                  <TableRow key={r.clubId} className="border-t border-slate-100 align-top">
-                    <TableCell className="px-3 py-2">
+                  <tr key={r.clubId} className="border-t border-slate-100 align-top">
+                    <td className="px-3 py-2">
                       <div className="font-medium text-slate-800">{r.clubName}</div>
                       <div className="text-xs text-slate-400">D{r.districtNumber}</div>
-                    </TableCell>
-                    <TableCell className="px-3 py-2 text-right whitespace-nowrap">{r.emailBalance.toLocaleString(appLocale())}</TableCell>
-                    <TableCell className="px-3 py-2 text-xs text-slate-600">
+                    </td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap">{r.emailBalance.toLocaleString(appLocale())}</td>
+                    <td className="px-3 py-2 text-xs text-slate-600">
                       <div className="font-medium text-slate-700">{r.presidentName || "–"}</div>
                       <div>{r.presidentMobile || ""}</div>
                       <div className="text-slate-400 break-all">{r.presidentEmail || ""}</div>
-                    </TableCell>
-                    <TableCell className="px-3 py-2 text-xs text-slate-600">
+                    </td>
+                    <td className="px-3 py-2 text-xs text-slate-600">
                       <div className="font-medium text-slate-700">{r.secretaryName || "–"}</div>
                       <div>{r.secretaryMobile || ""}</div>
                       <div className="text-slate-400 break-all">{r.secretaryEmail || ""}</div>
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          </Card>
+              </tbody>
+            </table>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

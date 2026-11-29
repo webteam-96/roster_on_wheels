@@ -18,6 +18,7 @@ import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/form_action_bar.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/core/utils/member_count_label.dart';
 
 bool _asBool(dynamic v) {
   if (v is bool) return v;
@@ -389,7 +390,7 @@ class _SubGroupsScreenState extends State<SubGroupsScreen> {
                     children: [
                       const Icon(Icons.people, size: 14, color: Colors.grey),
                       const SizedBox(width: 4),
-                      Text('$memberCount members',
+                      Text(memberCountLabel(total: memberCount),
                           style: AppTextStyles.caption.copyWith(color: Colors.grey[600])),
                     ],
                   ),

@@ -6,8 +6,6 @@
 // nightly auto-sync, remove). Same "as on" line is used on View Club Goals (RotaryOrgAsOn).
 // CLUB mode (user 2026-11-10): clubId > 0 = that club's own sync by its Club Admin / President / Secretary
 // with THEIR OWN Rotary.org login (Club Goals, new CMR). tone "light" = for white pages.
-import { LinkButton } from "@/components/ui/text-buttons";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, XCircle } from "@/components/icons";
@@ -135,11 +133,11 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
   return (
     <div className="flex flex-col items-start gap-1.5">
       <div className="flex flex-wrap items-center gap-2.5">
-        <Button type="button" onClick={onSyncClick} disabled={!!run || busy || st.configured === false}
-          variant="outline"
+        <button type="button" onClick={onSyncClick} disabled={!!run || busy || st.configured === false}
+          className={`inline-flex items-center gap-2 text-sm font-bold min-h-11 px-4 rounded-xl border ${c.btn} disabled:opacity-60`}
           title={st.configured === false ? "Rotary.org sync is not set up on the server yet" : `Fetch this ${isClub ? "club" : "district"}'s goals from Rotary.org (about ${st.estimateMinutes ?? 5} min)`}>
           {run || busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Sync from Rotary.org
-        </Button>
+        </button>
         <span className={`text-xs ${c.muted}`}>{asOn ? `Synced from Rotary.org as on ${asOn}` : "Not synced from Rotary.org yet"}</span>
       </div>
       {yearKind !== "current" && !run && (
@@ -173,7 +171,7 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
       {!run && login?.status === "EXPIRED" && (
         <p className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs ${c.bad}`}>
           <AlertTriangle size={13} /> Your Rotary.org password has changed. Please enter the new one to resume syncing.
-          <LinkButton type="button" onClick={() => { setEmail(""); setOpen(true); }}>Update password</LinkButton>
+          <button type="button" onClick={() => { setEmail(""); setOpen(true); }} className="font-bold underline">Update password</button>
         </p>
       )}
       {!run && login?.status === "MFA" && (
@@ -200,7 +198,7 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
             <input type="checkbox" checked={login.allowNightly} onChange={async (e) => { try { await setRotaryOrgSyncNightly(dId, e.target.checked, cId); await load(); } catch { /* ignore */ } }} />
             Auto-sync every week
           </label>
-          <LinkButton type="button" onClick={async () => { try { await removeRotaryOrgSyncLogin(dId, cId); await load(); } catch { /* ignore */ } }}>Remove saved login</LinkButton>
+          <button type="button" className="underline" onClick={async () => { try { await removeRotaryOrgSyncLogin(dId, cId); await load(); } catch { /* ignore */ } }}>Remove saved login</button>
         </div>
       )}
       {err && !open && <p className={`rounded-lg px-3 py-1.5 text-xs ${c.bad}`}>{err}</p>}
@@ -234,11 +232,11 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
             ? <p className="text-sm text-slate-600">Sign in with <strong>your own My Rotary (Rotary.org) login</strong> - a login of a member of this club. A login of another club is refused. We fetch this club&apos;s goals for this Rotary year in the background (about {st.estimateMinutes ?? 2} min); this month&apos;s Foundation figure is updated, earlier months are never changed.</p>
             : <p className="text-sm text-slate-600">Sign in with <strong>this district&apos;s District Governor My Rotary (Rotary.org) login</strong>. A login from another district is refused. We fetch the district&apos;s and all its clubs&apos; goals for this Rotary year in the background (about {st.estimateMinutes ?? 5} min).</p>}
           <label className="mt-3 block text-sm font-medium text-slate-800" htmlFor="ro-email">Rotary.org email</label>
-          <Input id="ro-email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)}
-            className="mt-1" />
+          <input id="ro-email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none" />
           <label className="mt-3 block text-sm font-medium text-slate-800" htmlFor="ro-pass">Rotary.org password</label>
-          <Input id="ro-pass" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
-            className="mt-1" />
+          <input id="ro-pass" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none" />
           <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
             <input type="checkbox" className="mt-0.5" checked={save} onChange={(e) => setSave(e.target.checked)} />
             <span>Save this login (stored encrypted) - saved only after the sync succeeds</span>
@@ -252,11 +250,11 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
           <p className="mt-2 text-xs text-slate-500">If you change your Rotary.org password later, syncing stops and we ask you for the new one. We never try a wrong password twice.</p>
           {err && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
           <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" onClick={() => setOpen(false)} variant="outline">Cancel</Button>
-            <Button type="button" onClick={() => start(true)} disabled={busy || !email.trim() || !password}
-              >
+            <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">Cancel</button>
+            <button type="button" onClick={() => start(true)} disabled={busy || !email.trim() || !password}
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
               {busy && <Loader2 size={14} className="animate-spin" />} Start sync
-            </Button>
+            </button>
           </div>
         </DialogContent>
       </Dialog>

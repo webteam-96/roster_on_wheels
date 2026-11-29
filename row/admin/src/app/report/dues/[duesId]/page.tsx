@@ -1,8 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Download } from "@/components/icons";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { getMembershipDuesReport, exportMembershipDuesReport } from "@/services/api";
@@ -56,11 +53,11 @@ function fmtAmt(val: number, currency?: string | null): string {
 function NaCells() {
   return (
     <>
-      <TableCell className="px-3 py-2.5 whitespace-nowrap text-right text-gray-400">N/A</TableCell>
-      <TableCell className="px-3 py-2.5 whitespace-nowrap text-right text-gray-400">N/A</TableCell>
-      <TableCell className="px-3 py-2.5 whitespace-nowrap text-gray-400">N/A</TableCell>
-      <TableCell className="px-3 py-2.5 whitespace-nowrap text-gray-400">N/A</TableCell>
-      <TableCell className="px-3 py-2.5 whitespace-nowrap text-center text-gray-400">N/A</TableCell>
+      <td className="px-3 py-2.5 whitespace-nowrap text-right text-gray-400">N/A</td>
+      <td className="px-3 py-2.5 whitespace-nowrap text-right text-gray-400">N/A</td>
+      <td className="px-3 py-2.5 whitespace-nowrap text-gray-400">N/A</td>
+      <td className="px-3 py-2.5 whitespace-nowrap text-gray-400">N/A</td>
+      <td className="px-3 py-2.5 whitespace-nowrap text-center text-gray-400">N/A</td>
     </>
   );
 }
@@ -198,62 +195,66 @@ export default function PublicDuesReportPage() {
 
       {/* Actions */}
       <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col items-end gap-2">
-        <Button
+        <button
           onClick={handleDownload}
           disabled={downloading}
-          type="button"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-azure text-white rounded-full hover:bg-mint-ink transition-colors text-sm font-medium disabled:opacity-60"
         >
-          <Download className="h-4 w-4" aria-hidden />
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
           {downloading ? "Downloading..." : "Download Report"}
-        </Button>
+        </button>
         {downloadError && <p className="text-sm text-red-600">{downloadError}</p>}
       </div>
 
       {/* Table */}
       <div className="max-w-7xl mx-auto px-4 pb-8">
         <div className="bg-card rounded-lg shadow overflow-x-auto">
-          <Table bare className="min-w-[640px] md:min-w-full">
-            <TableHeader className="bg-muted text-[13px] text-muted-foreground">
-              <TableRow>
-                <TableHead className="px-3 py-3 text-left font-medium whitespace-nowrap">Sr.No</TableHead>
-                <TableHead className="px-3 py-3 text-left font-medium whitespace-nowrap">Member Name</TableHead>
-                <TableHead className="px-3 py-3 text-left font-medium whitespace-nowrap">Category</TableHead>
+          <table className="w-full min-w-[640px] md:min-w-full text-sm">
+            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <tr className="bg-azure text-white">
+                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Sr.No</th>
+                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Member Name</th>
+                <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Category</th>
                 {data.isFees1 && (
                   <>
-                    <TableHead className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees1Label} Amt</TableHead>
-                    <TableHead className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees1Label} Settled</TableHead>
-                    <TableHead className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees1Label} Mode</TableHead>
-                    <TableHead className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees1Label} Date</TableHead>
-                    <TableHead className="px-3 py-3 text-center font-medium whitespace-nowrap">{fees1Label} Status</TableHead>
+                    <th className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees1Label} Amt</th>
+                    <th className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees1Label} Settled</th>
+                    <th className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees1Label} Mode</th>
+                    <th className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees1Label} Date</th>
+                    <th className="px-3 py-3 text-center font-medium whitespace-nowrap">{fees1Label} Status</th>
                   </>
                 )}
                 {data.isFees2 && (
                   <>
-                    <TableHead className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees2Label} Amt</TableHead>
-                    <TableHead className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees2Label} Settled</TableHead>
-                    <TableHead className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees2Label} Mode</TableHead>
-                    <TableHead className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees2Label} Date</TableHead>
-                    <TableHead className="px-3 py-3 text-center font-medium whitespace-nowrap">{fees2Label} Status</TableHead>
+                    <th className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees2Label} Amt</th>
+                    <th className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees2Label} Settled</th>
+                    <th className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees2Label} Mode</th>
+                    <th className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees2Label} Date</th>
+                    <th className="px-3 py-3 text-center font-medium whitespace-nowrap">{fees2Label} Status</th>
                   </>
                 )}
                 {data.isFees3 && (
                   <>
-                    <TableHead className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees3Label} Amt</TableHead>
-                    <TableHead className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees3Label} Settled</TableHead>
-                    <TableHead className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees3Label} Mode</TableHead>
-                    <TableHead className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees3Label} Date</TableHead>
-                    <TableHead className="px-3 py-3 text-center font-medium whitespace-nowrap">{fees3Label} Status</TableHead>
+                    <th className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees3Label} Amt</th>
+                    <th className="px-3 py-3 text-right font-medium whitespace-nowrap">{fees3Label} Settled</th>
+                    <th className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees3Label} Mode</th>
+                    <th className="px-3 py-3 text-left font-medium whitespace-nowrap">{fees3Label} Date</th>
+                    <th className="px-3 py-3 text-center font-medium whitespace-nowrap">{fees3Label} Status</th>
                   </>
                 )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+              </tr>
+            </thead>
+            <tbody>
               {members.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={20} className="px-3 py-8 text-center text-gray-500">
+                <tr>
+                  <td colSpan={20} className="px-3 py-8 text-center text-gray-500">
                     No members found.
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ) : (
                 members.map((m, idx) => {
                   const annualBal = m.annualAmount - m.annualPaid;
@@ -268,61 +269,61 @@ export default function PublicDuesReportPage() {
                   const blankAnnual = isSemi1Paid && !isAnnualPaid;
                   const blankSemis = isAnnualPaid;
                   return (
-                    <TableRow key={idx}>
-                      <TableCell className="px-3 py-2.5 whitespace-nowrap">{idx + 1}</TableCell>
-                      <TableCell className="px-3 py-2.5 whitespace-nowrap font-medium">{m.memberName || "-"}</TableCell>
-                      <TableCell className="px-3 py-2.5 whitespace-nowrap">{m.categoryType || "-"}</TableCell>
+                    <tr key={idx} className="border-b border-gray-100 hover:bg-gray-50">
+                      <td className="px-3 py-2.5 whitespace-nowrap">{idx + 1}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap font-medium">{m.memberName || "-"}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">{m.categoryType || "-"}</td>
                       {data.isFees1 && (
                         blankAnnual ? <NaCells /> : (
                         <>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap text-right">{money(m.annualAmount)}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap text-right">{m.annualSettled != null ? money(m.annualSettled) : "-"}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap">{m.annualPaymentMode || "-"}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap">{fmtDate(m.annualPaymentDate) || "-"}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap text-center">
+                          <td className="px-3 py-2.5 whitespace-nowrap text-right">{money(m.annualAmount)}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap text-right">{m.annualSettled != null ? money(m.annualSettled) : "-"}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">{m.annualPaymentMode || "-"}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">{fmtDate(m.annualPaymentDate) || "-"}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap text-center">
                             <span className={`text-xs font-medium px-2 py-0.5 rounded ${m.annualPaid > 0 && annualBal <= 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
                               {m.annualPaid > 0 && annualBal <= 0 ? "Paid" : "Unpaid"}
                             </span>
-                          </TableCell>
+                          </td>
                         </>
                         )
                       )}
                       {data.isFees2 && (
                         blankSemis ? <NaCells /> : (
                         <>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap text-right">{money(m.semi1Amount)}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap text-right">{m.semi1Settled != null ? money(m.semi1Settled) : "-"}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap">{m.semi1PaymentMode || "-"}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap">{fmtDate(m.semi1PaymentDate) || "-"}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap text-center">
+                          <td className="px-3 py-2.5 whitespace-nowrap text-right">{money(m.semi1Amount)}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap text-right">{m.semi1Settled != null ? money(m.semi1Settled) : "-"}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">{m.semi1PaymentMode || "-"}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">{fmtDate(m.semi1PaymentDate) || "-"}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap text-center">
                             <span className={`text-xs font-medium px-2 py-0.5 rounded ${m.semi1Paid > 0 && semi1Bal <= 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
                               {m.semi1Paid > 0 && semi1Bal <= 0 ? "Paid" : "Unpaid"}
                             </span>
-                          </TableCell>
+                          </td>
                         </>
                         )
                       )}
                       {data.isFees3 && (
                         blankSemis ? <NaCells /> : (
                         <>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap text-right">{money(m.semi2Amount)}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap text-right">{m.semi2Settled != null ? money(m.semi2Settled) : "-"}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap">{m.semi2PaymentMode || "-"}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap">{fmtDate(m.semi2PaymentDate) || "-"}</TableCell>
-                          <TableCell className="px-3 py-2.5 whitespace-nowrap text-center">
+                          <td className="px-3 py-2.5 whitespace-nowrap text-right">{money(m.semi2Amount)}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap text-right">{m.semi2Settled != null ? money(m.semi2Settled) : "-"}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">{m.semi2PaymentMode || "-"}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap">{fmtDate(m.semi2PaymentDate) || "-"}</td>
+                          <td className="px-3 py-2.5 whitespace-nowrap text-center">
                             <span className={`text-xs font-medium px-2 py-0.5 rounded ${m.semi2Paid > 0 && semi2Bal <= 0 ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
                               {m.semi2Paid > 0 && semi2Bal <= 0 ? "Paid" : "Unpaid"}
                             </span>
-                          </TableCell>
+                          </td>
                         </>
                         )
                       )}
-                    </TableRow>
+                    </tr>
                   );
                 })
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </div>
 
         {members.length > 0 && (

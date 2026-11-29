@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:intl/intl.dart';
-import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../network/api_client.dart';
+import 'package:rotary_flutter_app/core/utils/file_download_utils.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Native Word (.docx) generator for the Club Monthly Report.
@@ -104,7 +104,7 @@ class MonthlyReportWordService {
   }
 
   Future<void> openFile(String path) async {
-    await OpenFilex.open(path);
+    await openSavedFile(path);
   }
 
   // ── Zip wrapper ─────────────────────────────────────────────

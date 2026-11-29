@@ -4,6 +4,14 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-11-28/29 (branch `fix/admin-design-revert`; 29 Nov: 17 pages compared signed in as Super Admin against a `dcfbb8fa` build on `row_local`, same look, no console errors):** admin design revert done by
+agents per `docs/plans/2026-11-27-admin-design-revert.md` (about 780 admin files; `tsc` 0, vitest 222 passed, login page
+pixel-identical to `dcfbb8fa`), admin web items 1-2 and mobile items 1-7 of that plan's "Other open items" fixed
+(`flutter test` 106 passed). Still to do before merge: signed-in screenshot comparison against `dcfbb8fa`, the page crawl and
+form checks (the `_local/qa` tools are not on this machine), `website/design.md` 8.7-8.9 "withdrawn" note, ROW-CHANGES entry.
+Open questions: delete the now-unused frame parts (`ShellFrame`, `TopBar`, `AppFrame`, `ClubTopbarStatus`...)? Rebuild the few
+settings pages left on the AppKit header? Kept goal-flow / RCC / Disha pages still use the new parts.
+
 **NEXT (owner, 27 Nov evening): revert the ADMIN design to 24 Nov (`dcfbb8fa`) and keep every feature, following
 `docs/plans/2026-11-27-admin-design-revert.md`. The mobile app design stays. Everything up to here is committed and on `main` (`d8220f89`).**
 

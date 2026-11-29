@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/network/api_client.dart';
@@ -19,6 +18,7 @@ import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/core/utils/date_formatter.dart';
 
 class ClubFinderDetailScreen extends StatefulWidget {
   final int clubId;
@@ -1622,7 +1622,7 @@ class _ActivityTabState extends State<_ActivityTab>
                     Align(
                       alignment: Alignment.centerRight,
                       child: Text(
-                        DateFormat('dd-MMM-yyyy').format(dt),
+                        _fmtDate(dt),
                         style: AppFonts.body(
                           fontSize: 13,
                           color: AppColors.primaryPrime,
@@ -1735,7 +1735,7 @@ DateTime? _parseDate(String? v) {
   return (d == null || d.year <= 1) ? null : d;
 }
 
-String _fmtDate(DateTime d) => DateFormat('dd MMM yyyy').format(d);
+String _fmtDate(DateTime d) => DateFormatter.toDisplay(d);
 
 String? _photoUrl(String? path) {
   if (path == null || path.isEmpty) return null;

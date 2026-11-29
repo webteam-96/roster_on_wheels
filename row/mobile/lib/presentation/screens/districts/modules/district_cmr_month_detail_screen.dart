@@ -14,6 +14,7 @@ import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/core/utils/file_download_utils.dart';
 
 // ── Models ────────────────────────────────────────────────────────────────────
 
@@ -222,9 +223,11 @@ class _DistrictCmrMonthDetailScreenState
       }
     } catch (e) {
       if (mounted) {
-        final msg = e is ApiException && e.message.isNotEmpty
-            ? 'Failed to generate report: ${e.message}'
-            : 'Failed to generate report';
+        final msg = e is FileOpenException
+            ? e.message
+            : e is ApiException && e.message.isNotEmpty
+                ? 'Failed to generate report: ${e.message}'
+                : 'Failed to generate report';
         SnackbarUtils.showError(context, msg);
       }
     } finally {

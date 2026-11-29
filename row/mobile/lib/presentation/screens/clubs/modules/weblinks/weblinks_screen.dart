@@ -263,7 +263,7 @@ class _WeblinksScreenState extends State<WeblinksScreen> {
     final link = item as Map<String, dynamic>;
     final isActive = link['isActive'] as bool? ?? true;
     final linkType = link['linkType']?.toString() ?? 'None';
-    final childCount = link['childCount'] ?? 0;
+    final childCount = (link['childCount'] as num?)?.toInt() ?? 0;
     final level = link['level'] as int? ?? _currentLevel;
     final logoPath = link['logoPath']?.toString();
 
@@ -318,8 +318,9 @@ class _WeblinksScreenState extends State<WeblinksScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
                         // Child count badge
+                        if (childCount > 0) ...[
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
@@ -327,13 +328,14 @@ class _WeblinksScreenState extends State<WeblinksScreen> {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            '$childCount',
+                            '$childCount ${childCount == 1 ? 'child' : 'children'}',
                             style: AppTextStyles.caption.copyWith(
                               fontSize: 13,
                               color: Colors.grey[700],
                             ),
                           ),
                         ),
+                        ],
                       ],
                     ),
                   ],
@@ -343,7 +345,7 @@ class _WeblinksScreenState extends State<WeblinksScreen> {
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: Text(
-                    '#${link['sortOrder']}',
+                    'Sort ${link['sortOrder']}',
                     style: AppTextStyles.caption.copyWith(color: Colors.grey),
                   ),
                 ),

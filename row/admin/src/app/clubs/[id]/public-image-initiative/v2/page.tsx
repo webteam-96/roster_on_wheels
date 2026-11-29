@@ -17,15 +17,14 @@
  * v2 reads ONLY `?returnTo=` — never any other param name.
  */
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
-import { Card } from "@/components/ui/card";
-import { IconButton } from "@/components/ui/icon-button";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Briefcase, Users, IndianRupee, Clock4, Search, Plus, Edit3, Trash2, Download, AlertTriangle, Info, ChevronDown, ChevronRight, Eye, X, Puzzle } from "@/components/icons";
+import {
+  Briefcase, Users, IndianRupee, Clock4, Loader2, Search, Plus, Edit3, Trash2,
+  Download, ArrowLeft, AlertTriangle, Info, ChevronDown, ChevronRight,
+  Eye, X, Puzzle,
+} from "@/components/icons";
 import {
   getClub,
   getModules,
@@ -52,10 +51,8 @@ import { isFlowBotEnabled, AVENUE_LABELS, buildOrgExportFromDetail, triggerAddTo
 import AddToOrgConfirmDialog from "@/components/AddToOrgConfirmDialog";
 
 import { currencySymbol } from "@/lib/appFormat";
-import { PageHeader, SkeletonRows } from "@/components/row/AppKit";
+import { SkeletonRows } from "@/components/row/AppKit";
 import AgreeText from "@/components/AgreeText";
-import { ClearButton, ToggleButton } from "@/components/ui/text-buttons"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 const SYNC_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const MODULE_KEY = "public_image_initiative";
@@ -315,23 +312,24 @@ export default function PublicImageInitiativeV2Page() {
     const isOngoingParent = !isChild && project.projectType === "ongoing_repeat";
     const isExpanded = expandedParents.has(project.id);
     const typeChip = isChild
-      ? <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded border ${projectTypeChipStyle("child")}`}>Child</span>
+      ? <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${projectTypeChipStyle("child")}`}>Child</span>
       : project.projectType === "one_time"
-        ? <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded border ${projectTypeChipStyle("one_time")}`}>One Time</span>
+        ? <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${projectTypeChipStyle("one_time")}`}>One Time</span>
         : (
-          <Button
+          <button
             type="button"
             onClick={() => childCount > 0 && toggleExpand(project.id)}
             disabled={childCount === 0}
-            className={`${projectTypeChipStyle("ongoing_repeat")} ${childCount > 0 ? "hover:brightness-95" : "cursor-default"}`} variant="outline" size="sm">
+            className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border ${projectTypeChipStyle("ongoing_repeat")} ${childCount > 0 ? "hover:brightness-95" : "cursor-default"}`}
+          >
             Ongoing
             {childCount > 0 && (
               <>
-                <span className="bg-[#17458F] text-white rounded px-1.5 py-0 text-[10px] ml-0.5">{childCount}</span>
+                <span className="bg-[#17458F] text-white rounded-full px-1.5 py-0 text-[10px] ml-0.5">{childCount}</span>
                 {isExpanded ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
               </>
             )}
-          </Button>
+          </button>
         );
 
     return (
@@ -352,7 +350,7 @@ export default function PublicImageInitiativeV2Page() {
           <td className="px-3 py-2 text-right">
             <Link
               href={`/clubs/${clubId}/public-image-initiative/${project.id}?yearId=${selectedYearId}`}
-              className="row-icon-btn"
+              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
               aria-label="View project"
               title="View"
             >
@@ -364,7 +362,7 @@ export default function PublicImageInitiativeV2Page() {
           <td className="px-3 py-2 text-right">
             <Link
               href={`/clubs/${clubId}/public-image-initiative/v2/${project.id}/edit?returnTo=${returnTo}&yearId=${selectedYearId}`}
-              className="row-icon-btn"
+              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
               aria-label="Edit project"
               title="Edit"
             >
@@ -374,27 +372,28 @@ export default function PublicImageInitiativeV2Page() {
         )}
         {canManage && (
           <td className="px-3 py-2 text-right">
-            <IconButton
+            <button
               type="button"
               onClick={() => setDeleteTarget(project)}
-              className="hover:text-red-700"
+              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
               aria-label="Delete project"
             >
               <Trash2 size={13} />
-            </IconButton>
+            </button>
           </td>
         )}
         {isBotEnabled && installed === true && (
           <td className="px-3 py-2 text-right">
             {canSync && (
-              <IconButton
+              <button
                 type="button"
                 onClick={() => setSyncTarget(project)}
-                 aria-label="Add to Rotary Org"
+                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-blue-700 hover:bg-blue-50"
+                aria-label="Add to Rotary Org"
                 title="Add to Rotary Org"
               >
                 <Puzzle size={13} />
-              </IconButton>
+              </button>
             )}
           </td>
         )}
@@ -413,7 +412,23 @@ export default function PublicImageInitiativeV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <PageHeader title="Public Image Initiative" description={<>RY {yearLabel} &middot; {clubName || "–"}</>} back={`/clubs/${clubId}/dashboard`} />
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2">
+            <Link
+              href={`/clubs/${clubId}/dashboard`}
+              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+              aria-label="Back"
+            >
+              <ArrowLeft size={15} />
+            </Link>
+            <div>
+              <h1 className="text-lg font-semibold text-slate-800">Public Image Initiative</h1>
+              <p className="text-xs text-slate-500 mt-0.5">
+                RY {yearLabel} &middot; {clubName || "–"}
+              </p>
+            </div>
+          </div>
+        </div>
 
         {/* KPI row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -426,42 +441,46 @@ export default function PublicImageInitiativeV2Page() {
         </div>
 
         {/* Table card */}
-        <Card className="overflow-hidden">
+        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
           <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h3 className="row-h3">Project Records</h3>
+              <h3 className="text-sm font-semibold text-slate-800">Project Records</h3>
               <p className="text-xs text-slate-500 mt-0.5">Hoardings, marathons, press, social posts &amp; more &middot; {yearLabel}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {/* Sub-tabs (one-time / ongoing-repeat) */}
-              <div role="group" aria-label="Project type" className="flex flex-wrap gap-2">
-                <ToggleButton
+              <div role="group" aria-label="Project type" className="inline-flex rounded-lg border border-slate-200 overflow-hidden text-xs">
+                <button
                   type="button"
+                  aria-pressed={subTab === "one_time"}
                   onClick={() => { setSubTab("one_time"); setPage(1); }}
-                  pressed={subTab === "one_time"}>
+                  className={`px-3 py-1.5 ${subTab === "one_time" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}
+                >
                   One-time
-                </ToggleButton>
-                <ToggleButton
+                </button>
+                <button
                   type="button"
+                  aria-pressed={subTab === "ongoing"}
                   onClick={() => { setSubTab("ongoing"); setPage(1); }}
-                  pressed={subTab === "ongoing"}>
+                  className={`px-3 py-1.5 border-l border-slate-200 ${subTab === "ongoing" ? "bg-[#17458F] text-white" : "text-slate-600 hover:bg-slate-50"}`}
+                >
                   Ongoing-Repeat
-                </ToggleButton>
+                </button>
               </div>
               {/* Project type filter (preserved from v1 — chip-style tab strip) */}
-              <NativeSelect
+              <select
                 value={projectTypeFilter}
                 onChange={(e) => { setProjectTypeFilter(e.target.value as "all" | "one_time" | "ongoing_repeat"); setPage(1); }}
-                className="w-auto"
+                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               >
                 <option value="all">All Types</option>
                 <option value="one_time">One Time</option>
                 <option value="ongoing_repeat">Ongoing / Repeat</option>
-              </NativeSelect>
-              <NativeSelect
+              </select>
+              <select
                 value={selectedYearId ?? ""}
                 onChange={(e) => { setSelectedYearId(e.target.value ? Number(e.target.value) : null); setPage(1); }}
-                className="w-auto"
+                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               >
                 {years.length === 0 && <option value="">No years</option>}
                 {years.map((y) => (
@@ -469,46 +488,50 @@ export default function PublicImageInitiativeV2Page() {
                     {y.yearLabel}{y.isCurrent ? " · current" : ""}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
               <div className="relative w-full sm:w-auto">
                 <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-                <Input
+                <input
                   type="text"
                   placeholder="Search…"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleSearchSubmit(); }}
-                  className="pl-7 pr-7 sm:w-48"
+                  className="pl-7 pr-7 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
                 {searchInput && (
-                  <ClearButton
+                  <button
                     type="button"
                     onClick={clearSearch}
-                     aria-label="Clear search" />
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    aria-label="Clear search"
+                  >
+                    <X size={13} />
+                  </button>
                 )}
               </div>
-              <Button
+              <button
                 type="button"
                 onClick={handleSearchSubmit}
-                variant="outline" size="sm"
+                className="inline-flex items-center text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
               >
                 Search
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
                 onClick={() => exportToCsv(visible, yearLabel, clubName || "club")}
-                variant="outline" size="sm"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
               >
                 <Download size={13} /> Export CSV
-              </Button>
+              </button>
               {canManage && (
-                <Button
+                <button
                   type="button"
                   onClick={handleAddClick}
-                  
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
                 >
                   <Plus size={13} /> Add Project
-                </Button>
+                </button>
               )}
             </div>
           </div>
@@ -518,23 +541,23 @@ export default function PublicImageInitiativeV2Page() {
             {loading ? (
               <SkeletonRows />
             ) : (
-              <Table className="min-w-[640px] md:min-w-full">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-left w-10">Sr</TableHead>
-                    <TableHead className="text-left">Date</TableHead>
-                    <TableHead className="text-left">Title</TableHead>
-                    <TableHead className="text-left">Type</TableHead>
-                    <TableHead className="text-left">Category</TableHead>
-                    <TableHead className="text-left">Location</TableHead>
-                    <TableHead className="text-right">Cost</TableHead>
-                    {canManage && <TableHead className="text-right w-16">View</TableHead>}
-                    {canManage && <TableHead className="text-right w-16">Edit</TableHead>}
-                    {canManage && <TableHead className="text-right w-16">Delete</TableHead>}
-                    {isBotEnabled && installed === true && <TableHead className="text-right w-16">Rotary.org</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <table className="w-full min-w-[640px] md:min-w-full text-sm">
+                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                  <tr>
+                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
+                    <th className="px-3 py-2.5 text-left">Date</th>
+                    <th className="px-3 py-2.5 text-left">Title</th>
+                    <th className="px-3 py-2.5 text-left">Type</th>
+                    <th className="px-3 py-2.5 text-left">Category</th>
+                    <th className="px-3 py-2.5 text-left">Location</th>
+                    <th className="px-3 py-2.5 text-right">Cost</th>
+                    {canManage && <th className="px-3 py-2.5 text-right w-16">View</th>}
+                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
+                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
+                    {isBotEnabled && installed === true && <th className="px-3 py-2.5 text-right w-16">Rotary.org</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
                   {visible.map((parent, i) => (
                     <Fragment key={parent.id}>
                       {renderRow(parent, i, false)}
@@ -544,21 +567,21 @@ export default function PublicImageInitiativeV2Page() {
                     </Fragment>
                   ))}
                   {visible.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={colCount} className="py-10 text-center text-muted-foreground">
+                    <tr>
+                      <td colSpan={colCount} className="px-4 py-10 text-center text-slate-400">
                         {search ? "No projects match your search." : "No projects in this section."}
-                      </TableCell>
-                    </TableRow>
+                      </td>
+                    </tr>
                   )}
-                </TableBody>
-              </Table>
+                </tbody>
+              </table>
             )}
           </div>
 
           <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
             {visible.length} {subTab === "one_time" ? "one-time" : "ongoing"} project{visible.length === 1 ? "" : "s"} &middot; {yearLabel}
           </div>
-        </Card>
+        </div>
 
         {/* Server-side pagination (parity with v1) */}
         {!loading && totalPages > 1 && (
