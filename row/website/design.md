@@ -301,6 +301,8 @@ The first app pass changed the look; these rules fix the layout. Every screen fo
 
 ### 8.7 Admin surfaces and motion (2026-11-25, owner: white is too much for the eyes, add smooth transitions)
 
+> **Withdrawn for the admin on 2026-11-28 (owner, 27 Nov: revert the admin design).** The admin looks as at `dcfbb8fa` (24 Nov) again; see `docs/plans/2026-11-27-admin-design-revert.md`. Kept for history only.
+
 Admin only; the public site, the app and paper keep the §1 whites.
 
 | Surface | Hex | Text on it |
@@ -325,6 +327,8 @@ never text smaller than 24px, never a fill. Values live in `admin/src/app/global
   the PDF copy of a page (`.row-paper`) are white and still.
 
 ### 8.9 Admin: fixed parts (2026-11-25, owner: no fixed layout, different headers, too round buttons, no card design)
+
+> **Withdrawn for the admin on 2026-11-28 (owner, 27 Nov: revert the admin design).** The admin looks as at `dcfbb8fa` (24 Nov) again; see `docs/plans/2026-11-27-admin-design-revert.md`. Kept for history only.
 
 These win over 8.1 to 8.3 and 8.7 for the admin. A page is put together from these components and styles none of them.
 `src/lib/designParts.test.ts` fails when a page builds its own.

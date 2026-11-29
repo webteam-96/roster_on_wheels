@@ -4,6 +4,17 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-11-28: admin design reverted to 24 Nov, features kept (owner, 27 Nov; branch `fix/admin-design-revert`)
+
+- Plan: `docs/plans/2026-11-27-admin-design-revert.md`. Reason: the owner does not want the admin redesign; the app redesign stays.
+- `row/admin`: tokens, shared parts, shells, menus and pages back on the `dcfbb8fa` markup. Features and fixes since 24 Nov re-applied on the old markup. New goal-flow, RCC, Disha and QR Attendance pages keep the new parts.
+- Pages split into pieces on 27 Nov are single files again; the merged `_project-form` is back to one form per avenue.
+- Removed as unused: `components/dashboard/` `ShellFrame`, `TopBar`, `TopBarAccount`, `AppFrame`, `ClubTopbarStatus`, `ClubStatusChips`, `navMatch`, `superAdminNav`; `lib/designParts.test.ts`.
+- Gone with the redesign: Super Admin sidebar on non-dashboard pages, club name and email credits in the top bar of non-dashboard club pages, pressed states that came with the new toggle parts.
+- Admin web open items 1-2 (27 Nov plan): 375 px overflow on About us, Contact us, District Set Goals; dialogs name the required field (`RequiredNote.tsx`).
+- App open items 1-7 (27 Nov plan): dues description HTML, sub-group counts, website data badge and date, shared date format, weblinks labels, district calendar title, file-open messages.
+- `website/design.md` 8.7 and 8.9 marked withdrawn for the admin.
+
 ## 2026-11-27: district websites on the club-site wildcard (owner; not committed)
 
 - Address rule: `d<district number>.test.rosteronwheels.com`. Reason: same as club sites, one wildcard, nothing to set up per district.
