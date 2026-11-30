@@ -810,7 +810,7 @@ class _DocumentEditorPageState extends State<_DocumentEditorPage> {
         title: _isEdit ? 'Edit Document' : 'Add Document',
         leading: IconButton(
           tooltip: 'Close',
-          icon: const Icon(Icons.close, color: Colors.white),
+          icon: const Icon(Icons.close),
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
         ),
         actions: [

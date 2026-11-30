@@ -121,7 +121,7 @@ class _WebLinksSectionState extends State<WebLinksSection> {
         Padding(
           padding: const EdgeInsets.only(left: 4, top: 8, bottom: 8),
           child: Text(
-            'Web links',
+            'Web Links',
             style: AppFonts.body(
               fontSize: 14,
               fontWeight: FontWeight.w700,

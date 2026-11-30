@@ -286,6 +286,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       detail = null;
     }
     if (!mounted) return;
+    // QA F2: an edit form without the saved attendees would save an empty list over them, so never open one.
+    if (detail == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not load this meeting. Try again.'), backgroundColor: AppColors.error),
+      );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => _CreateAttendanceScreen(
@@ -614,6 +621,21 @@ class _AttendanceCard extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Create Attendance Sheet
 // ---------------------------------------------------------------------------
+/// The present members of a meeting from GET /api/clubs/{clubId}/attendance/{id}: its `members` rows
+/// ({id, memberId, memberName}); `memberIds` / `attendees` are older shapes. QA F2: only those were read, so
+/// the edit form ticked nobody and saving wiped the attendance.
+@visibleForTesting
+Set<int> attendanceMemberIds(Map<String, dynamic> detail) {
+  final ids = <int>{};
+  for (final id in (detail['memberIds'] as List<dynamic>? ?? const [])) {
+    if (id is num) ids.add(id.toInt());
+  }
+  for (final row in [...(detail['members'] as List<dynamic>? ?? const []), ...(detail['attendees'] as List<dynamic>? ?? const [])]) {
+    if (row is Map && row['memberId'] is num) ids.add((row['memberId'] as num).toInt());
+  }
+  return ids;
+}
+
 class _CreateAttendanceScreen extends StatefulWidget {
   final int clubId;
   final int yearId;
@@ -696,15 +718,7 @@ class _CreateAttendanceScreenState extends State<_CreateAttendanceScreen> {
       }
     }
 
-    // Pre-select member IDs
-    final memberIds = data['memberIds'] as List<dynamic>? ??
-        (data['attendees'] as List<dynamic>?)
-            ?.map((e) => (e as Map<String, dynamic>)['memberId'] ?? e['id'])
-            .toList() ??
-        [];
-    for (final id in memberIds) {
-      if (id is num) _selectedMemberIds.add(id.toInt());
-    }
+    _selectedMemberIds.addAll(attendanceMemberIds(data));
 
     // Pre-fill guest rows
     for (final g in (data['anns'] as List<dynamic>? ?? [])) {
@@ -833,6 +847,14 @@ class _CreateAttendanceScreenState extends State<_CreateAttendanceScreen> {
         ),
       );
       if (mounted) firstEmptyFocus?.requestFocus();
+      return;
+    }
+
+    // QA F2: the save replaces every attendee list, so an edit must start from the loaded meeting.
+    if (widget.isEdit && widget.existingData == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not load this meeting. Try again.'), backgroundColor: AppColors.error),
+      );
       return;
     }
 

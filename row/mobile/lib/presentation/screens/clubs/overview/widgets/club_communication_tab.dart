@@ -13,6 +13,7 @@ import '../../../../widgets/common/dashboard_refresh.dart';
 import 'club_dashboard_async.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/presentation/widgets/row/word_fit_text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 
 /// "Communication" hub — mirrors the web Communication landing and the District
@@ -36,7 +37,11 @@ class ClubCommunicationTab extends StatefulWidget {
 class _ClubCommunicationTabState extends State<ClubCommunicationTab>
     with AutomaticKeepAliveClientMixin<ClubCommunicationTab> {
   final ClubAdminDashboardApi _api = ClubAdminDashboardApi();
-  late Future<ClubAdminCommunication> _future;
+  late Future<_CommData> _future;
+
+  /// Latest data from a refresh after an add / edit / delete. Kept beside the
+  /// FutureBuilder so the embedded list keeps its state (no loader swap).
+  _CommData? _fresh;
 
   @override
   bool get wantKeepAlive => true;
@@ -44,35 +49,53 @@ class _ClubCommunicationTabState extends State<ClubCommunicationTab>
   @override
   void initState() {
     super.initState();
-    _future = _api.getCommunication(widget.clubId, yearId: widget.yearId);
+    _future = _load();
   }
 
-  void _reload() => setState(() =>
-      _future = _api.getCommunication(widget.clubId, yearId: widget.yearId));
+  Future<_CommData> _load() async {
+    final r = await Future.wait<Object>([
+      _api.getCommunication(widget.clubId, yearId: widget.yearId),
+      _api.getUpcomingEvents(widget.clubId),
+    ]);
+    return (
+      data: r[0] as ClubAdminCommunication,
+      upcoming: (r[1] as List).length,
+    );
+  }
 
-  /// Pull-to-refresh: fetch first, then swap so content doesn't flash a loader.
+  void _reload() => setState(() {
+        _fresh = null;
+        _future = _load();
+      });
+
+  /// Pull-to-refresh and after a change in an embedded list: fetch, then
+  /// swap the counts in place so content doesn't flash a loader.
   Future<void> _refresh() async {
-    final f = _api.getCommunication(widget.clubId, yearId: widget.yearId);
-    await f.then((_) {}, onError: (_) {});
-    if (!mounted) return;
-    setState(() => _future = f);
+    try {
+      final d = await _load();
+      if (mounted) setState(() => _fresh = d);
+    } catch (_) {
+      // Keep the counts already shown; the list itself reports its own errors.
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return FutureBuilder<ClubAdminCommunication>(
+    return FutureBuilder<_CommData>(
       future: _future,
       builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) {
+        final d = _fresh ?? snap.data;
+        if (d == null && snap.connectionState != ConnectionState.done) {
           return const ClubDashboardLoading();
         }
-        if (snap.hasError || !snap.hasData) {
+        if (d == null) {
           return ClubDashboardError(
               error: snap.error ?? 'No data', onRetry: _reload);
         }
         return _CommunicationBody(
-          data: snap.data!,
+          data: d.data,
+          upcomingEvents: d.upcoming,
           clubId: widget.clubId,
           onRefresh: _refresh,
         );
@@ -80,6 +103,8 @@ class _ClubCommunicationTabState extends State<ClubCommunicationTab>
     );
   }
 }
+
+typedef _CommData = ({ClubAdminCommunication data, int upcoming});
 
 // ─────────────────────────────────────────────────────────────────────────
 // Body
@@ -97,10 +122,12 @@ const List<({String key, String label})> _kCommSubTabs = [
 
 class _CommunicationBody extends StatefulWidget {
   final ClubAdminCommunication data;
+  final int upcomingEvents;
   final int clubId;
   final Future<void> Function() onRefresh;
   const _CommunicationBody({
     required this.data,
+    required this.upcomingEvents,
     required this.clubId,
     required this.onRefresh,
   });
@@ -125,7 +152,7 @@ class _CommunicationBodyState extends State<_CommunicationBody> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
             child: _KpiStrip(
-              upcomingEvents: c.upcomingEventCount,
+              upcomingEvents: widget.upcomingEvents,
               announcements: c.announcementCount,
               newsletters: c.newsletterCount,
               documents: c.documentCount,
@@ -152,7 +179,8 @@ class _CommunicationBodyState extends State<_CommunicationBody> {
         return AnnouncementsScreen(
             key: const ValueKey('comm-announcements'),
             clubId: id,
-            embedded: true);
+            embedded: true,
+            onChanged: widget.onRefresh);
       case 'greetings':
         return DashboardRefresh(
           onRefresh: widget.onRefresh,
@@ -164,12 +192,14 @@ class _CommunicationBodyState extends State<_CommunicationBody> {
         );
       case 'documents':
         return DocumentsScreen(
-            key: const ValueKey('comm-documents'), clubId: id, embedded: true);
+            key: const ValueKey('comm-documents'), clubId: id, embedded: true,
+            onChanged: widget.onRefresh);
       case 'newsletters':
         return NewslettersScreen(
             key: const ValueKey('comm-newsletters'),
             clubId: id,
-            embedded: true);
+            embedded: true,
+            onChanged: widget.onRefresh);
       case 'stories':
         return ClubStoriesScreen(
             key: const ValueKey('comm-stories'), clubId: id, embedded: true);
@@ -179,7 +209,10 @@ class _CommunicationBodyState extends State<_CommunicationBody> {
       case 'events':
       default:
         return UpcomingEventsScreen(
-            key: const ValueKey('comm-events'), clubId: id, embedded: true);
+            key: const ValueKey('comm-events'),
+            clubId: id,
+            embedded: true,
+            onChanged: widget.onRefresh);
     }
   }
 }
@@ -359,7 +392,8 @@ class _MiniKpi extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                RowCountUp(value,
+                RowCountUp(
+                  value,
                   style: AppFonts.body(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -369,10 +403,8 @@ class _MiniKpi extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                RowWordFitText(
                   label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: AppFonts.body(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -454,8 +486,7 @@ class _GreetingsCardState extends State<_GreetingsCard> {
                       color: AppColors.textPrimary)),
               const SizedBox(width: 6),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                 decoration: BoxDecoration(
                   color: AppColors.slate100,
                   borderRadius: BorderRadius.circular(999),
@@ -484,8 +515,7 @@ class _GreetingsCardState extends State<_GreetingsCard> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         decoration: BoxDecoration(
-                          color:
-                              _seg == i ? Colors.white : Colors.transparent,
+                          color: _seg == i ? Colors.white : Colors.transparent,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -515,8 +545,8 @@ class _GreetingsCardState extends State<_GreetingsCard> {
               children: [
                 _greetLegend(
                     AppColors.accentBlue, Icons.cake_rounded, 'Birthday'),
-                _greetLegend(AppColors.accentBlue,
-                    Icons.favorite_rounded, 'Anniversary'),
+                _greetLegend(AppColors.accentBlue, Icons.favorite_rounded,
+                    'Anniversary'),
               ],
             ),
           ),
@@ -530,8 +560,7 @@ class _GreetingsCardState extends State<_GreetingsCard> {
                       : _seg == 1
                           ? 'No greetings this week'
                           : 'No greetings this month',
-                  style: AppFonts.body(
-                      fontSize: 13, color: AppColors.slate400),
+                  style: AppFonts.body(fontSize: 13, color: AppColors.slate400),
                 ),
               ),
             )
@@ -555,8 +584,7 @@ class _GreetingsCardState extends State<_GreetingsCard> {
           Icon(icon, size: 12, color: c),
           const SizedBox(width: 4),
           Text(t,
-              style: AppFonts.body(
-                  fontSize: 13, color: AppColors.slate500)),
+              style: AppFonts.body(fontSize: 13, color: AppColors.slate500)),
         ],
       );
 }

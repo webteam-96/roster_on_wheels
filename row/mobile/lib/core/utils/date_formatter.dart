@@ -122,17 +122,34 @@ class DateFormatter {
     return DateFormat.yMMM(_locale).format(date!.toLocal());
   }
 
-  static DateTime? fromApiString(String? dateStr) {
+  /// An API date-time as the viewer's wall-clock, for display and for prefilling date/time pickers (QA F1: a "…Z"
+  /// value read without converting showed UTC hours in edit forms and drifted on every save). A zone-less value is
+  /// already wall-clock (a date or midnight). [zone] stands in for the device zone in tests.
+  static DateTime? fromApiString(String? dateStr, {tz.Location? zone}) {
     if (dateStr == null || dateStr.isEmpty) return null;
-    try {
-      final parsed = DateTime.parse(dateStr).toLocal();
-      // A backend zero date (`0001-01-01…`) means "no value" — surface it as
-      // null so callers don't have to special-case the sentinel themselves.
-      if (parsed.year <= 1) return null;
-      return parsed;
-    } catch (_) {
-      return null;
-    }
+    final raw = DateTime.tryParse(dateStr);
+    // A backend zero date (`0001-01-01…`) means "no value": null, so callers need not special-case it.
+    if (raw == null || raw.year <= 1) return null;
+    if (zone == null) return raw.toLocal();
+    return raw.isUtc
+        ? tz.TZDateTime.from(raw, zone)
+        : tz.TZDateTime(zone, raw.year, raw.month, raw.day, raw.hour, raw.minute, raw.second);
+  }
+
+  /// A date and time the viewer picked (wall-clock in the device zone, or [zone] in tests) as the UTC instant the
+  /// API stores ("2026-11-30T11:08:00.000Z"), so the server never guesses the sender's zone.
+  static String toApiDateTime(DateTime wallClock, {tz.Location? zone}) {
+    final utc = (zone == null
+            ? DateTime(wallClock.year, wallClock.month, wallClock.day, wallClock.hour, wallClock.minute, wallClock.second)
+            : tz.TZDateTime(zone, wallClock.year, wallClock.month, wallClock.day, wallClock.hour, wallClock.minute,
+                wallClock.second))
+        .toUtc();
+    // The API writes any 00:00:00 back as a zone-less date, so a time landing exactly on UTC midnight
+    // (7:00 PM US Eastern, 5:30 AM India) would return as "midnight, next day". One second later stays a time.
+    final safe = utc.hour == 0 && utc.minute == 0 && utc.second == 0 && utc.millisecond == 0
+        ? utc.add(const Duration(seconds: 1))
+        : utc;
+    return safe.toIso8601String();
   }
 
   static String relativeTime(DateTime? date) {

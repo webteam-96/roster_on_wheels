@@ -9,6 +9,7 @@ import '../../../../../core/network/api_client.dart';
 import '../../../../../core/network/api_exceptions.dart';
 import '../../../../../core/network/api_response.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/date_formatter.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/file_download_utils.dart';
 import '../../../../widgets/common/custom_app_bar.dart';
@@ -109,10 +110,7 @@ class _Newsletter {
   });
 
   factory _Newsletter.fromJson(Map<String, dynamic> j) {
-    DateTime? _parse(dynamic v) {
-      final d = v == null ? null : DateTime.tryParse(v.toString());
-      return (d == null || d.year <= 1) ? null : d; // `0001-01-01` => no value
-    }
+    DateTime? _parse(dynamic v) => DateFormatter.fromApiString(v?.toString());
     return _Newsletter(
       id: j['id'] as int? ?? 0,
       title: (j['title'] ?? '').toString(),
@@ -141,12 +139,16 @@ class NewslettersScreen extends StatefulWidget {
   /// When set (via a push-notification deep-link), the matching newsletter's
   /// detail page is auto-opened once the list mounts.
   final int? autoOpenDetailId;
+
+  /// Called after an add, edit or delete, so a host (the Communication tab) can refresh its counts.
+  final VoidCallback? onChanged;
   const NewslettersScreen({
     super.key,
     required this.clubId,
     this.embedded = false,
     this.viewOnly = false,
     this.autoOpenDetailId,
+    this.onChanged,
   });
 
   @override
@@ -308,6 +310,7 @@ class _NewslettersScreenState extends State<NewslettersScreen> {
     try {
       await _api.delete('/api/clubs/${widget.clubId}/newsletters/$id');
       setState(() => _items.removeWhere((n) => n.id == id));
+      widget.onChanged?.call();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Newsletter deleted'), backgroundColor: AppColors.success),
@@ -332,7 +335,7 @@ class _NewslettersScreenState extends State<NewslettersScreen> {
         ),
       ),
     ).then((changed) {
-      if (changed == true) _fetch(reset: true);
+      if (changed == true) { _fetch(reset: true); widget.onChanged?.call(); }
     });
   }
 
@@ -354,7 +357,7 @@ class _NewslettersScreenState extends State<NewslettersScreen> {
           clubId: widget.clubId,
           yearId: _selectedYearId ?? 0,
           existing: detailed,
-          onSaved: () => _fetch(reset: true),
+          onSaved: () { _fetch(reset: true); widget.onChanged?.call(); },
         ),
       ),
     );
@@ -984,10 +987,10 @@ class _NewsletterFormScreenState extends State<_NewsletterFormScreen> {
     String? publishIso;
     if (_publishDate != null) {
       final pubTime = _publishTime ?? const TimeOfDay(hour: 0, minute: 0);
-      publishIso = DateTime(
+      publishIso = DateFormatter.toApiDateTime(DateTime(
         _publishDate!.year, _publishDate!.month, _publishDate!.day,
         pubTime.hour, pubTime.minute,
-      ).toIso8601String();
+      ));
     }
 
     // Expiry was removed from the form; the backend field is non-nullable, so

@@ -333,8 +333,8 @@ class _AllView extends StatelessWidget {
         _KpiGrid(cards: [
           StatCard(
             label: 'Total Projects',
-            value: fmtInt(ov.totalProjects),
-            sub: 'Across all avenues',
+            value: fmtInt(ov.serviceProjects),
+            sub: 'Service avenues',
             accent: AppColors.primaryDeep,
           ),
           StatCard(

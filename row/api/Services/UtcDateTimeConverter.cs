@@ -19,12 +19,18 @@ public sealed class UtcDateTimeConverter : JsonConverter<DateTime>
     {
         if (!Emit) return reader.GetDateTime();
         var text = reader.GetString() ?? "";
-        if (HasOffset(text)) return reader.GetDateTimeOffset().UtcDateTime;   // "…Z" / "…+01:00": an instant
+        // "…Z" / "…+01:00": an instant, kept exact (web date fields send "YYYY-MM-DDT00:00:00Z" for a plain date).
+        if (HasOffset(text)) return reader.GetDateTimeOffset().UtcDateTime;
         var value = reader.GetDateTime();
         // Zone-less midnight is a date (date pickers send "2026-07-01T00:00:00"), as Write treats it; never shift it.
         if (value.TimeOfDay == TimeSpan.Zero) return value;
-        return ViewerZone.ToUtc(value);                                       // typed wall-clock: the viewer's zone
+        return NotMidnight(ViewerZone.ToUtc(value));                          // typed wall-clock: the viewer's zone
     }
+
+    /// shortcut: Write sends any 00:00:00 as a zone-less date, so a real time that lands exactly on UTC midnight
+    /// (7:00 PM US Eastern, 5:30 AM India) would come back as "midnight, next day". Stored one second later it stays
+    /// an instant; nobody sees seconds. Upgrade when DATE and DATETIME columns get distinct CLR types (DateOnly).
+    public static DateTime NotMidnight(DateTime utc) => utc.TimeOfDay == TimeSpan.Zero ? utc.AddSeconds(1) : utc;
 
     private static bool HasOffset(string text) =>
         text.EndsWith('Z') || text.EndsWith('z')

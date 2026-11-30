@@ -33,7 +33,7 @@ class _ClubEgovernanceTabState extends State<ClubEgovernanceTab>
   // E-Governance data + the Overview (for the TRF / District-Citation KPI cards,
   // which the egovernance endpoint doesn't carry). Overview is best-effort —
   // those two cards fall back to "—" if it fails.
-  late Future<(ClubAdminEGovernance, ClubAdminOverview?)> _future;
+  late Future<(ClubAdminEGovernance, ClubAdminOverview?, int?)> _future;
   String _active = 'monthly';
 
   static const _tabs = <({String id, String label})>[
@@ -50,12 +50,15 @@ class _ClubEgovernanceTabState extends State<ClubEgovernanceTab>
     _future = _load();
   }
 
-  Future<(ClubAdminEGovernance, ClubAdminOverview?)> _load() async {
+  Future<(ClubAdminEGovernance, ClubAdminOverview?, int?)> _load() async {
     final egovFuture = _api.getEGovernance(widget.clubId, yearId: widget.yearId);
     final overviewFuture = _api
         .getOverview(widget.clubId, yearId: widget.yearId)
         .then<ClubAdminOverview?>((o) => o, onError: (_) => null);
-    return (await egovFuture, await overviewFuture);
+    final docsFuture = _api
+        .getDocumentCount(widget.clubId)
+        .then<int?>((n) => n, onError: (_) => null);
+    return (await egovFuture, await overviewFuture, await docsFuture);
   }
 
   void _reload() => setState(() => _future = _load());
@@ -71,7 +74,7 @@ class _ClubEgovernanceTabState extends State<ClubEgovernanceTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return FutureBuilder<(ClubAdminEGovernance, ClubAdminOverview?)>(
+    return FutureBuilder<(ClubAdminEGovernance, ClubAdminOverview?, int?)>(
       future: _future,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
@@ -80,14 +83,15 @@ class _ClubEgovernanceTabState extends State<ClubEgovernanceTab>
         if (snap.hasError) {
           return ClubDashboardError(error: snap.error!, onRetry: _reload);
         }
-        final (data, overview) = snap.data!;
+        final (data, overview, documents) = snap.data!;
         return DashboardRefresh(
           onRefresh: _refresh,
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _EgovKpiStrip(data: data, overview: overview),
+              _EgovKpiStrip(
+                  data: data, overview: overview, documents: documents),
               const SizedBox(height: 14),
               _EgovManagementGrid(clubId: widget.clubId),
               const SizedBox(height: 14),
@@ -280,7 +284,9 @@ class _EgovTile extends StatelessWidget {
 class _EgovKpiStrip extends StatelessWidget {
   final ClubAdminEGovernance data;
   final ClubAdminOverview? overview;
-  const _EgovKpiStrip({required this.data, required this.overview});
+  final int? documents;
+  const _EgovKpiStrip(
+      {required this.data, required this.overview, required this.documents});
 
   // TRF is served in USD (backend USD_INR = 1). Short USD, mirrors web
   // `fmtUsdShort`.
@@ -300,7 +306,7 @@ class _EgovKpiStrip extends StatelessWidget {
     final cmrColor =
         data.cmrPct >= 80 ? AppColors.success : AppColors.rotaryGold;
     // 5 KPI cards (web parity): CMR · Avg Attendance · TRF · District Awards ·
-    // Documents. Documents has no egovernance source (web renders "—" too).
+    // Documents (count from the club's Documents list; "–" if that fails).
     final cards = <Widget>[
       StatCard(
         label: 'CMR Submission',
@@ -326,9 +332,9 @@ class _EgovKpiStrip extends StatelessWidget {
         sub: 'Earned this RY',
         accent: AppColors.avenuePublicImage,
       ),
-      const StatCard(
+      StatCard(
         label: 'Documents',
-        value: '–',
+        value: documents?.toString() ?? '–',
         sub: 'Repository items',
         accent: AppColors.avenueInternational,
       ),

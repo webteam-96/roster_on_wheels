@@ -1713,22 +1713,43 @@ class CalendarChoiceTile extends StatelessWidget {
 class CalendarTabLabel extends StatelessWidget {
   final String label;
   final int? count;
-  const CalendarTabLabel(this.label, this.count, {super.key});
+
+  /// Every label of the tab row. Each tab sizes itself for the widest of them,
+  /// so when large text has to shrink, all tabs shrink by the same amount
+  /// (QA 30 Nov F17: "Anniversaries" alone came out smaller).
+  final List<String> siblings;
+  const CalendarTabLabel(this.label, this.count,
+      {super.key, this.siblings = const []});
 
   @override
   Widget build(BuildContext context) {
     final n = count ?? 0;
     return Tab(
-      child: Row(
+      // Large text sizes: "Anniversaries" is wider than a third of a phone; shrink into the tab.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            for (final s in siblings)
+              Visibility(
+                visible: false,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: _row(s, 99),
+              ),
+            _row(label, n),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(String text, int n) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Large text sizes: "Anniversaries" is wider than a third of a phone; shrink it into its tab.
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(label, maxLines: 1),
-            ),
-          ),
+          Text(text, maxLines: 1),
           if (n > 0) ...[
             const SizedBox(width: 6),
             Container(
@@ -1744,9 +1765,7 @@ class CalendarTabLabel extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
+      );
 }
 
 /// Nothing on the selected day: one quiet line, not a big illustration.

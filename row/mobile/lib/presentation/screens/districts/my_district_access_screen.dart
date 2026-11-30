@@ -87,7 +87,7 @@ class _MyDistrictAccessScreenState extends State<MyDistrictAccessScreen> {
       ('Announcements', Icons.campaign_outlined, RouteNames.districtAnnouncements(id)),
       ('Events', Icons.event_outlined, RouteNames.districtUpcomingEvents(id)),
       ('Documents', Icons.description_outlined, RouteNames.districtDocuments(id)),
-      ('Weblinks', Icons.link, RouteNames.districtWeblinks(id)),
+      ('Web Links', Icons.link, RouteNames.districtWeblinks(id)),
     ];
     return Card(
       margin: const EdgeInsets.only(bottom: 12),

@@ -8,6 +8,7 @@ import '../../../../../core/utils/file_download_utils.dart';
 import '../../../../../core/network/api_exceptions.dart';
 import '../../../../../core/network/api_response.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/date_formatter.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/snackbar_utils.dart';
 import '../../../../widgets/common/custom_app_bar.dart';
@@ -59,10 +60,7 @@ class _Document {
   String? get fileUrl => filePath;
 
   factory _Document.fromJson(Map<String, dynamic> j) {
-    DateTime? _parse(dynamic v) {
-      final d = v == null ? null : DateTime.tryParse(v.toString());
-      return (d == null || d.year <= 1) ? null : d; // `0001-01-01` => no value
-    }
+    DateTime? _parse(dynamic v) => DateFormatter.fromApiString(v?.toString());
     return _Document(
       id: j['id'] as int? ?? 0,
       title: (j['title'] ?? j['originalFileName'] ?? '').toString(),
@@ -85,11 +83,15 @@ class DocumentsScreen extends StatefulWidget {
   /// Forces read-only rendering — used by the unified flow when the viewer
   /// isn't admin of this club.
   final bool viewOnly;
+
+  /// Called after an add, edit or delete, so a host (the Communication tab) can refresh its counts.
+  final VoidCallback? onChanged;
   const DocumentsScreen({
     super.key,
     required this.clubId,
     this.embedded = false,
     this.viewOnly = false,
+    this.onChanged,
   });
 
   @override
@@ -191,7 +193,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         builder: (_) => _DocumentFormScreen(
           clubId: widget.clubId,
           existing: detailed,
-          onSaved: () => _fetch(reset: true),
+          onSaved: () { _fetch(reset: true); widget.onChanged?.call(); },
         ),
       ),
     );
@@ -201,6 +203,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     try {
       await _api.delete('/api/clubs/${widget.clubId}/documents/$id');
       setState(() => _items.removeWhere((d) => d.id == id));
+      widget.onChanged?.call();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Document deleted'), backgroundColor: AppColors.success),
@@ -224,7 +227,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
         ),
       ),
     ).then((changed) {
-      if (changed == true) _fetch(reset: true);
+      if (changed == true) { _fetch(reset: true); widget.onChanged?.call(); }
     });
   }
 
@@ -716,10 +719,10 @@ class _DocumentFormScreenState extends State<_DocumentFormScreen> {
   }
 
   String _combineDateTime(DateTime? date, TimeOfDay? time) {
-    if (date == null) return DateTime.now().toIso8601String();
+    if (date == null) return DateTime.now().toUtc().toIso8601String();
     final d = date;
     final t = time ?? const TimeOfDay(hour: 0, minute: 0);
-    return DateTime(d.year, d.month, d.day, t.hour, t.minute).toIso8601String();
+    return DateFormatter.toApiDateTime(DateTime(d.year, d.month, d.day, t.hour, t.minute));
   }
 
   Future<void> _save() async {

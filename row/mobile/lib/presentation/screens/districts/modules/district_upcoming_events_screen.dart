@@ -887,7 +887,7 @@ class _UpcomingEventEditorPageState extends State<_UpcomingEventEditorPage> {
         title: _isEdit ? 'Edit Event' : 'Add Event',
         leading: IconButton(
           tooltip: 'Close',
-          icon: const Icon(Icons.close, color: Colors.white),
+          icon: const Icon(Icons.close),
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
         ),
         actions: [

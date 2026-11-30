@@ -7,27 +7,14 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../../providers/auth_provider.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 
-/// Centered loading spinner used while a dashboard tab fetches.
+/// Skeleton placeholder shown while a dashboard tab fetches (design rule 25: no lone spinner).
 class ClubDashboardLoading extends StatelessWidget {
   const ClubDashboardLoading({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 64),
-      child: Center(
-        child: SizedBox(
-          width: 28,
-          height: 28,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.6,
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.rotaryBlue),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const RowSkeletonList(rows: 5);
 }
 
 /// Error / empty state for a dashboard tab.

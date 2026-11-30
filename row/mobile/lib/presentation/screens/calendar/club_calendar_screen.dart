@@ -25,6 +25,8 @@ class ClubCalendarScreen extends StatefulWidget {
 }
 
 class _ClubCalendarScreenState extends State<ClubCalendarScreen> {
+  static const _tabLabels = ['Birthdays', 'Anniversaries', 'Events'];
+
   final _api = ApiClient();
 
   List<CalendarClub> _clubs = [];
@@ -279,11 +281,14 @@ class _ClubCalendarScreenState extends State<ClubCalendarScreen> {
           labelStyle: AppFonts.body(fontSize: 13, fontWeight: FontWeight.w700),
           tabs: [
             CalendarTabLabel(
-                'Birthdays', _data == null ? null : _birthdaysToday.length),
+                'Birthdays', _data == null ? null : _birthdaysToday.length,
+                siblings: _tabLabels),
             CalendarTabLabel('Anniversaries',
-                _data == null ? null : _anniversariesToday.length),
+                _data == null ? null : _anniversariesToday.length,
+                siblings: _tabLabels),
             CalendarTabLabel(
-                'Events', _data == null ? null : _eventsToday.length),
+                'Events', _data == null ? null : _eventsToday.length,
+                siblings: _tabLabels),
           ],
         ),
         Expanded(child: _buildTabViews()),

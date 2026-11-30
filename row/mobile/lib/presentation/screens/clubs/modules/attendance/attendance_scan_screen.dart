@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../../core/constants/api_constants.dart';
 import '../../../../../core/network/api_client.dart';
@@ -12,6 +13,7 @@ import '../../../../../core/utils/event_zone.dart';
 import '../../../../widgets/common/custom_app_bar.dart';
 import '../../../../widgets/common/empty_state_widget.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/presentation/widgets/row/pill_button.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 
 /// Admin: scan members' living attendance QRs. Marker: QR-ATTENDANCE
@@ -406,16 +408,7 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
             MobileScanner(
               controller: _scanner,
               onDetect: _onDetect,
-              errorBuilder: (context, error) => Container(
-                color: Colors.black,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.all(20),
-                child: const Text(
-                  'Camera not available. Allow camera access in Settings to scan.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white),
-                ),
-              ),
+              errorBuilder: (context, error) => _cameraOff(error),
             ),
             if (_busy)
               Container(
@@ -423,21 +416,72 @@ class _AttendanceScanScreenState extends State<AttendanceScanScreen> {
                 alignment: Alignment.center,
                 child: const CircularProgressIndicator(color: Colors.white),
               ),
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 10,
-              child: Text(
-                'Hold the member\'s live QR in view for a second',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    shadows: [Shadow(blurRadius: 4)]),
-              ),
+            // The hint only while the camera runs (QA F14: it sat over the error).
+            ValueListenableBuilder<MobileScannerState>(
+              valueListenable: _scanner,
+              builder: (context, state, _) => state.error != null
+                  ? const SizedBox.shrink()
+                  : const Positioned(
+                      left: 16,
+                      right: 16,
+                      bottom: 10,
+                      child: Text(
+                        'Hold the member\'s live QR in view for a second',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            shadows: [Shadow(blurRadius: 4)]),
+                      ),
+                    ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Camera refused or missing: say so and offer a way out (QA F15).
+  Widget _cameraOff(MobileScannerException error) {
+    final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
+    return Container(
+      color: AppColors.lightBg,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.no_photography_outlined,
+              size: 36, color: AppColors.textPrimary),
+          const SizedBox(height: 10),
+          Text(
+            denied ? 'Camera access is off' : 'Camera not available',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Allow the camera in Settings to scan member QR codes.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: [
+              const PillButton(
+                  label: 'Open settings', onPressed: openAppSettings),
+              PillButton(
+                label: 'Back',
+                variant: PillVariant.ghost,
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

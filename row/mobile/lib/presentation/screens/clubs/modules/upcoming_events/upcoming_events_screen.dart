@@ -67,18 +67,12 @@ class _UpcomingEvent {
         id: j['id'] as int? ?? 0,
         title: (j['title'] ?? '').toString(),
         description: j['description']?.toString(),
-        eventDate: j['eventDate'] != null
-            ? DateTime.tryParse(j['eventDate'].toString())
-            : null,
+        eventDate: DateFormatter.fromApiString(j['eventDate']?.toString()),
         eventRaw: j['eventDate']?.toString(),
         eventVenue: j['eventVenue']?.toString(),
         imagePath: j['imagePath']?.toString(),
-        publishDate: j['publishDate'] != null
-            ? DateTime.tryParse(j['publishDate'].toString())
-            : null,
-        expiryDate: j['expiryDate'] != null
-            ? DateTime.tryParse(j['expiryDate'].toString())
-            : null,
+        publishDate: DateFormatter.fromApiString(j['publishDate']?.toString()),
+        expiryDate: DateFormatter.fromApiString(j['expiryDate']?.toString()),
         registrationLink: j['registrationLink']?.toString(),
         isSendEmail: j['isSendEmail'] as bool? ?? false,
         isRepeatNotification: j['isRepeatNotification'] as bool? ?? false,
@@ -101,12 +95,17 @@ class UpcomingEventsScreen extends StatefulWidget {
   /// When set (via a push-notification deep-link), the matching event's detail
   /// page is auto-opened once the list mounts.
   final int? autoOpenDetailId;
+
+  /// Called after an add, edit or delete, so a host (the Communication tab)
+  /// can refresh its counts.
+  final VoidCallback? onChanged;
   const UpcomingEventsScreen({
     super.key,
     required this.clubId,
     this.embedded = false,
     this.viewOnly = false,
     this.autoOpenDetailId,
+    this.onChanged,
   });
 
   @override
@@ -178,7 +177,7 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
         ),
       ),
     ).then((changed) {
-      if (changed == true) _fetch(reset: true);
+      if (changed == true) _changed();
     });
   }
 
@@ -221,10 +220,16 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
     }
   }
 
+  void _changed() {
+    _fetch(reset: true);
+    widget.onChanged?.call();
+  }
+
   Future<void> _delete(int id) async {
     try {
       await _api.delete('/api/clubs/${widget.clubId}/upcoming-events/$id');
       setState(() => _items.removeWhere((e) => e.id == id));
+      widget.onChanged?.call();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Event deleted'), backgroundColor: AppColors.success),
@@ -248,7 +253,7 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
         ),
       ),
     ).then((changed) {
-      if (changed == true) _fetch(reset: true);
+      if (changed == true) _changed();
     });
   }
 
@@ -270,7 +275,7 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
         builder: (_) => _EventFormScreen(
           clubId: widget.clubId,
           existing: detailed,
-          onSaved: () => _fetch(reset: true),
+          onSaved: _changed,
         ),
       ),
     );
@@ -637,7 +642,7 @@ class _EventFormScreenState extends State<_EventFormScreen> {
         for (final r in e.reminders!) {
           if (r is Map<String, dynamic>) {
             final dtStr = (r['reminderDateTime'] ?? '').toString();
-            final dt = DateTime.tryParse(dtStr);
+            final dt = DateFormatter.fromApiString(dtStr);
             if (dt != null) {
               _reminders.add(_ReminderRow(
                 date: DateTime(dt.year, dt.month, dt.day),
@@ -799,8 +804,7 @@ class _EventFormScreenState extends State<_EventFormScreen> {
           .map((r) {
         final d = r.date!;
         final t = r.time!;
-        final dt = DateTime(d.year, d.month, d.day, t.hour, t.minute);
-        return '${DateFormat('yyyy-MM-dd').format(dt)}T${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:00';
+        return DateFormatter.toApiDateTime(DateTime(d.year, d.month, d.day, t.hour, t.minute));
       }).toList();
       if (valid.isNotEmpty) remindersList = valid;
     }
@@ -809,13 +813,15 @@ class _EventFormScreenState extends State<_EventFormScreen> {
     final venueText = _locationCtrl.text.trim();
     final regLinkText = _registrationLinkCtrl.text.trim();
 
+    // A picked time is sent as a UTC instant; a date with no time stays a zone-less date the server never shifts.
+    String api(DateTime d, TimeOfDay? t) => t != null ? DateFormatter.toApiDateTime(d) : d.toIso8601String();
     final body = {
       'title': _titleCtrl.text.trim(),
       'description': descText.isEmpty ? null : descText,
       'imagePath': (_imagePath != null && _imagePath!.isNotEmpty) ? _imagePath : null,
-      if (combinedEventDate != null) 'eventDate': combinedEventDate.toIso8601String(),
-      if (combinedPublishDate != null) 'publishDate': combinedPublishDate.toIso8601String(),
-      if (combinedExpiryDate != null) 'expiryDate': combinedExpiryDate.toIso8601String(),
+      if (combinedEventDate != null) 'eventDate': api(combinedEventDate, _eventTime),
+      if (combinedPublishDate != null) 'publishDate': api(combinedPublishDate, _publishTime),
+      if (combinedExpiryDate != null) 'expiryDate': api(combinedExpiryDate, _expiryTime),
       'eventVenue': venueText.isEmpty ? null : venueText,
       'registrationLink': regLinkText.isEmpty ? null : regLinkText,
       'isSendEmail': _isSendEmail,
@@ -858,7 +864,7 @@ class _EventFormScreenState extends State<_EventFormScreen> {
         title: _isEditing ? 'Edit Event' : 'New Event',
         leading: IconButton(
           tooltip: 'Close',
-          icon: const Icon(Icons.close, color: Colors.white),
+          icon: const Icon(Icons.close),
           onPressed: _saving ? null : () => Navigator.pop(context),
         ),
       ),

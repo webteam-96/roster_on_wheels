@@ -16,6 +16,8 @@ import '../../modules/website_purchase/website_purchase_screen.dart';
 import 'membership_summary_card.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/presentation/widgets/row/word_fit_text.dart';
+import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 
 /// The club "Dashboard" tab — mirrors the web Club Dashboard's five sub-tabs
 /// (Overview · Directory · Board of Directors · Rotary Network).
@@ -48,8 +50,7 @@ class _ClubOverviewTabState extends State<ClubOverviewTab>
         return DashboardDirectorySubtab(
             clubId: widget.clubId, yearId: widget.yearId);
       case 2:
-        return DashboardBodSubtab(
-            clubId: widget.clubId, yearId: widget.yearId);
+        return DashboardBodSubtab(clubId: widget.clubId, yearId: widget.yearId);
       case 3:
         return DashboardRotaryNetworkSubtab(
             clubId: widget.clubId, yearId: widget.yearId);
@@ -103,7 +104,8 @@ class _DashboardSubTabBar extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 4),
                 child: Material(
-                  color: i == active ? AppColors.rotaryBlue : Colors.transparent,
+                  color:
+                      i == active ? AppColors.rotaryBlue : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                   child: InkWell(
                     onTap: () => onSelect(i),
@@ -117,7 +119,8 @@ class _DashboardSubTabBar extends StatelessWidget {
                           fontSize: 13,
                           fontWeight:
                               i == active ? FontWeight.w800 : FontWeight.w600,
-                          color: i == active ? Colors.white : AppColors.slate500,
+                          color:
+                              i == active ? Colors.white : AppColors.slate500,
                         ),
                       ),
                     ),
@@ -157,8 +160,7 @@ class _OverviewScope extends InheritedWidget {
   const _OverviewScope({required this.data, required super.child});
 
   static ClubAdminOverview of(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<_OverviewScope>();
+    final scope = context.dependOnInheritedWidgetOfExactType<_OverviewScope>();
     assert(scope != null, 'No _OverviewScope found in context');
     return scope!.data;
   }
@@ -171,6 +173,7 @@ class _OverviewSubTabState extends State<_OverviewSubTab>
     with AutomaticKeepAliveClientMixin<_OverviewSubTab> {
   final ClubAdminDashboardApi _api = ClubAdminDashboardApi();
   late Future<ClubAdminOverview> _future;
+  late Future<List<ClubEvent>> _events;
   _ActiveCard _active = _ActiveCard.membership;
   final GlobalKey _activeCardKey = GlobalKey();
 
@@ -178,17 +181,24 @@ class _OverviewSubTabState extends State<_OverviewSubTab>
   void initState() {
     super.initState();
     _future = _api.getOverview(widget.clubId, yearId: widget.yearId);
+    _events = _api.getUpcomingEvents(widget.clubId);
   }
 
-  void _reload() =>
-      setState(() => _future = _api.getOverview(widget.clubId, yearId: widget.yearId));
+  void _reload() => setState(() {
+        _future = _api.getOverview(widget.clubId, yearId: widget.yearId);
+        _events = _api.getUpcomingEvents(widget.clubId);
+      });
 
   /// Pull-to-refresh: fetch first, then swap so content doesn't flash a loader.
   Future<void> _refresh() async {
     final f = _api.getOverview(widget.clubId, yearId: widget.yearId);
-    await f.then((_) {}, onError: (_) {});
+    final e = _api.getUpcomingEvents(widget.clubId);
+    await Future.wait([f, e]).then((_) {}, onError: (_) {});
     if (!mounted) return;
-    setState(() => _future = f);
+    setState(() {
+      _future = f;
+      _events = e;
+    });
   }
 
   void _setActive(_ActiveCard c) {
@@ -239,7 +249,7 @@ class _OverviewSubTabState extends State<_OverviewSubTab>
                   activeCardKey: _activeCardKey,
                 ),
                 const SizedBox(height: 14),
-                const _EventsCard(),
+                _EventsCard(events: _events),
               ],
             ),
           ),
@@ -257,8 +267,7 @@ class _StatusAlerts extends StatelessWidget {
   final int clubId;
   const _StatusAlerts({required this.clubId});
 
-  static String _fmtExpiry(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/'
+  static String _fmtExpiry(DateTime d) => '${d.day.toString().padLeft(2, '0')}/'
       '${d.month.toString().padLeft(2, '0')}/${d.year}';
 
   @override
@@ -455,12 +464,10 @@ class _HowToEnableButton extends StatelessWidget {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(16)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-            20, 16, 20, 28),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -691,40 +698,36 @@ class _PerformanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _KpiSurface(
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: _MetricCell(
+      // A Table, not IntrinsicHeight + Row: the word-fit labels measure their
+      // width, which intrinsic sizing cannot ask for. One row height for all.
+      child: Table(
+        border: const TableBorder(
+            verticalInside: BorderSide(color: AppColors.slate200)),
+        defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+        children: [
+          TableRow(
+            children: [
+              _MetricCell(
                 value: attendance,
                 label: 'Avg Attendance',
                 sub: 'Meeting records',
                 accent: AppColors.avenueVocational,
               ),
-            ),
-            const VerticalDivider(
-                width: 1, thickness: 1, color: AppColors.slate200),
-            Expanded(
-              child: _MetricCell(
+              _MetricCell(
                 value: trf,
                 label: 'TRF Raised',
                 sub: trfSub,
                 accent: AppColors.avenuePublicImage,
               ),
-            ),
-            const VerticalDivider(
-                width: 1, thickness: 1, color: AppColors.slate200),
-            Expanded(
-              child: _MetricCell(
+              _MetricCell(
                 value: awards,
                 label: 'Awards Score',
                 sub: 'District',
                 accent: AppColors.avenueClubService,
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -753,7 +756,8 @@ class _MetricCell extends StatelessWidget {
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: RowCountUp(value,
+            child: RowCountUp(
+              value,
               maxLines: 1,
               style: AppFonts.body(
                 fontSize: 19,
@@ -765,11 +769,9 @@ class _MetricCell extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 5),
-          Text(
+          RowWordFitText(
             label,
             textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: AppFonts.body(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -778,11 +780,9 @@ class _MetricCell extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
+          RowWordFitText(
             sub,
             textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: AppFonts.body(
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -859,10 +859,14 @@ class _CardBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     switch (id) {
-      case _ActiveCard.membership: return _MembershipBody(collapsed: collapsed);
-      case _ActiveCard.trf:        return _TrfBody(collapsed: collapsed);
-      case _ActiveCard.avenue:     return _AvenueBody(collapsed: collapsed);
-      case _ActiveCard.citation:   return _CitationBody(collapsed: collapsed);
+      case _ActiveCard.membership:
+        return _MembershipBody(collapsed: collapsed);
+      case _ActiveCard.trf:
+        return _TrfBody(collapsed: collapsed);
+      case _ActiveCard.avenue:
+        return _AvenueBody(collapsed: collapsed);
+      case _ActiveCard.citation:
+        return _CitationBody(collapsed: collapsed);
     }
   }
 }
@@ -957,7 +961,8 @@ class _MembershipBody extends StatelessWidget {
       return _CollapsedRow(
         title: 'Membership',
         value: '${kClubStats.totalMembers}',
-        sub: '+${kClubStats.newMembersThisYear} new · ${kClubStats.activeMembers} active',
+        sub:
+            '+${kClubStats.newMembersThisYear} new · ${kClubStats.activeMembers} active',
         accent: AppColors.rotaryBlue,
       );
     }
@@ -971,12 +976,23 @@ class _MembershipBody extends StatelessWidget {
             honorary: d.honoraryMembers,
           );
     final segs = <({String label, int value, Color color})>[
-      (label: 'Active',   value: kClubStats.activeMembers,                   color: AppColors.rotaryBlue),
-      (label: 'Male',     value: last.male,                                  color: AppColors.avenueInternational),
-      (label: 'Female',   value: last.female,                                color: AppColors.avenueClubService),
-      (label: 'Honorary', value: kClubStats.honoraryMembers,                 color: AppColors.avenueNewGen),
-      (label: 'Inactive', value: kClubStats.totalMembers -
-          kClubStats.activeMembers,                                          color: AppColors.slate400),
+      (
+        label: 'Active',
+        value: kClubStats.activeMembers,
+        color: AppColors.rotaryBlue
+      ),
+      (label: 'Male', value: last.male, color: AppColors.avenueInternational),
+      (label: 'Female', value: last.female, color: AppColors.avenueClubService),
+      (
+        label: 'Honorary',
+        value: kClubStats.honoraryMembers,
+        color: AppColors.avenueNewGen
+      ),
+      (
+        label: 'Inactive',
+        value: kClubStats.totalMembers - kClubStats.activeMembers,
+        color: AppColors.slate400
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.all(14),
@@ -1010,8 +1026,7 @@ class _MembershipBody extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppColors.successLight,
                   borderRadius: BorderRadius.circular(999),
@@ -1127,12 +1142,43 @@ class _TrfBody extends StatelessWidget {
       kClubStats.trfMajorDonors,
       kClubStats.phfContributors,
     ].fold<num>(1, (m, v) => v > m ? v : m);
-    final lines = <({String label, num value, num max, Color color, String display})>[
-      (label: 'Annual Fund',      value: d.trfAnnualFundInr,         max: fundPeak,  color: AppColors.rotaryBlue,        display: shortMoney(d.trfAnnualFundInr, 'USD')),
-      (label: 'Polio Fund',       value: d.trfPolioFundInr,          max: fundPeak,  color: AppColors.avenueNewGen,      display: shortMoney(d.trfPolioFundInr, 'USD')),
-      (label: 'Endowment',        value: d.trfEndowmentInr,          max: fundPeak,  color: AppColors.avenueClubService, display: shortMoney(d.trfEndowmentInr, 'USD')),
-      (label: 'Major Donors',     value: kClubStats.trfMajorDonors,  max: donorPeak, color: AppColors.avenuePublicImage, display: '${kClubStats.trfMajorDonors}'),
-      (label: 'PHF Contributors', value: kClubStats.phfContributors, max: donorPeak, color: AppColors.avenueVocational,  display: '${kClubStats.phfContributors} members'),
+    final lines =
+        <({String label, num value, num max, Color color, String display})>[
+      (
+        label: 'Annual Fund',
+        value: d.trfAnnualFundInr,
+        max: fundPeak,
+        color: AppColors.rotaryBlue,
+        display: shortMoney(d.trfAnnualFundInr, 'USD')
+      ),
+      (
+        label: 'Polio Fund',
+        value: d.trfPolioFundInr,
+        max: fundPeak,
+        color: AppColors.avenueNewGen,
+        display: shortMoney(d.trfPolioFundInr, 'USD')
+      ),
+      (
+        label: 'Endowment',
+        value: d.trfEndowmentInr,
+        max: fundPeak,
+        color: AppColors.avenueClubService,
+        display: shortMoney(d.trfEndowmentInr, 'USD')
+      ),
+      (
+        label: 'Major Donors',
+        value: kClubStats.trfMajorDonors,
+        max: donorPeak,
+        color: AppColors.avenuePublicImage,
+        display: '${kClubStats.trfMajorDonors}'
+      ),
+      (
+        label: 'PHF Contributors',
+        value: kClubStats.phfContributors,
+        max: donorPeak,
+        color: AppColors.avenueVocational,
+        display: '${kClubStats.phfContributors} members'
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.all(14),
@@ -1236,9 +1282,7 @@ class _TrfBody extends StatelessWidget {
                 ),
               ),
               Text(
-                d.hasTrfGoal
-                    ? shortMoney(d.trfRemaining, 'USD')
-                    : '–',
+                d.hasTrfGoal ? shortMoney(d.trfRemaining, 'USD') : '–',
                 style: AppFonts.body(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
@@ -1351,9 +1395,12 @@ class _CitationBody extends StatelessWidget {
 
   Color _statusColor(CitationStatus s) {
     switch (s) {
-      case CitationStatus.done:       return AppColors.statusDone;
-      case CitationStatus.partial:    return AppColors.statusPart;
-      case CitationStatus.incomplete: return AppColors.statusNone;
+      case CitationStatus.done:
+        return AppColors.statusDone;
+      case CitationStatus.partial:
+        return AppColors.statusPart;
+      case CitationStatus.incomplete:
+        return AppColors.statusNone;
     }
   }
 
@@ -1558,19 +1605,27 @@ class _CardChart extends StatelessWidget {
 
   String get _title {
     switch (id) {
-      case _ActiveCard.membership: return 'Membership: Growth Trend';
-      case _ActiveCard.trf:        return 'TRF: Fund Breakdown';
-      case _ActiveCard.avenue:     return 'Service Projects: By Avenue';
-      case _ActiveCard.citation:   return 'District Awards: Per Criterion';
+      case _ActiveCard.membership:
+        return 'Membership: Growth Trend';
+      case _ActiveCard.trf:
+        return 'TRF: Fund Breakdown';
+      case _ActiveCard.avenue:
+        return 'Service Projects: By Avenue';
+      case _ActiveCard.citation:
+        return 'District Awards: Per Criterion';
     }
   }
 
   String get _subtitle {
     switch (id) {
-      case _ActiveCard.membership: return 'New joiners by month · Male / Female / Honorary';
-      case _ActiveCard.trf:        return 'Contribution per fund';
-      case _ActiveCard.avenue:     return 'Completed vs target';
-      case _ActiveCard.citation:   return 'Earned points / max';
+      case _ActiveCard.membership:
+        return 'New joiners by month · Male / Female / Honorary';
+      case _ActiveCard.trf:
+        return 'Contribution per fund';
+      case _ActiveCard.avenue:
+        return 'Completed vs target';
+      case _ActiveCard.citation:
+        return 'Earned points / max';
     }
   }
 
@@ -1625,11 +1680,24 @@ class _CardChart extends StatelessWidget {
         // Real fund contributions (USD — TRF is served in USD), scaled relative
         // to the largest fund.
         final rows = <({String name, num value, Color color})>[
-          (name: 'Annual Fund', value: d.trfAnnualFundInr, color: AppColors.rotaryBlue),
-          (name: 'Polio Fund',  value: d.trfPolioFundInr,  color: AppColors.avenueNewGen),
-          (name: 'Endowment',   value: d.trfEndowmentInr,  color: AppColors.avenueClubService),
+          (
+            name: 'Annual Fund',
+            value: d.trfAnnualFundInr,
+            color: AppColors.rotaryBlue
+          ),
+          (
+            name: 'Polio Fund',
+            value: d.trfPolioFundInr,
+            color: AppColors.avenueNewGen
+          ),
+          (
+            name: 'Endowment',
+            value: d.trfEndowmentInr,
+            color: AppColors.avenueClubService
+          ),
         ];
-        final peak = rows.map((r) => r.value).fold<num>(1, (a, b) => b > a ? b : a);
+        final peak =
+            rows.map((r) => r.value).fold<num>(1, (a, b) => b > a ? b : a);
         return Column(
           children: [
             for (var i = 0; i < rows.length; i++) ...[
@@ -1646,8 +1714,9 @@ class _CardChart extends StatelessWidget {
       case _ActiveCard.avenue:
         final avenues = d.avenues;
         if (avenues.isEmpty) return _emptyChart('No projects recorded');
-        final peak =
-            avenues.map((a) => a.completed).fold<int>(1, (x, y) => y > x ? y : x);
+        final peak = avenues
+            .map((a) => a.completed)
+            .fold<int>(1, (x, y) => y > x ? y : x);
         return Column(
           children: [
             for (var i = 0; i < avenues.length; i++) ...[
@@ -1666,9 +1735,12 @@ class _CardChart extends StatelessWidget {
         if (items.isEmpty) return _emptyChart('No awards criteria');
         Color color(CitationStatus s) {
           switch (s) {
-            case CitationStatus.done:       return AppColors.statusDone;
-            case CitationStatus.partial:    return AppColors.statusPart;
-            case CitationStatus.incomplete: return AppColors.statusNone;
+            case CitationStatus.done:
+              return AppColors.statusDone;
+            case CitationStatus.partial:
+              return AppColors.statusPart;
+            case CitationStatus.incomplete:
+              return AppColors.statusNone;
           }
         }
         return Column(
@@ -1752,19 +1824,31 @@ class _HorizBarRow extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────
 
 class _EventsCard extends StatelessWidget {
-  const _EventsCard();
+  final Future<List<ClubEvent>> events;
+  const _EventsCard({required this.events});
 
   static const _eventColors = <String, ({Color bg, Color text})>{
-    'Meeting':  (bg: AppColors.muted, text: AppColors.accentBlue),
-    'Service':  (bg: AppColors.errorTint, text: AppColors.errorDark),
-    'TRF':      (bg: AppColors.background, text: AppColors.warningInk),
-    'New Gen':  (bg: AppColors.background, text: AppColors.primaryPrime),
+    'Meeting': (bg: AppColors.muted, text: AppColors.accentBlue),
+    'Service': (bg: AppColors.errorTint, text: AppColors.errorDark),
+    'TRF': (bg: AppColors.background, text: AppColors.warningInk),
+    'New Gen': (bg: AppColors.background, text: AppColors.primaryPrime),
     'District': (bg: AppColors.muted, text: AppColors.slate700),
   };
 
   @override
   Widget build(BuildContext context) {
-    final kClubEvents = _OverviewScope.of(context).events;
+    return FutureBuilder<List<ClubEvent>>(
+      future: events,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const RowSkeletonList(rows: 2);
+        }
+        return _card(snap.data ?? const [], failed: snap.hasError);
+      },
+    );
+  }
+
+  Widget _card(List<ClubEvent> kClubEvents, {bool failed = false}) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -1788,7 +1872,9 @@ class _EventsCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Text(
-                'No upcoming events',
+                failed
+                    ? 'Could not load upcoming events'
+                    : 'No upcoming events',
                 style: AppFonts.body(
                   fontSize: 13,
                   color: AppColors.slate400,
@@ -1799,8 +1885,8 @@ class _EventsCard extends StatelessWidget {
             _EventRow(
               event: kClubEvents[i],
               isLast: i == kClubEvents.length - 1,
-              palette:
-                  _eventColors[kClubEvents[i].type] ?? _eventColors['District']!,
+              palette: _eventColors[kClubEvents[i].type] ??
+                  _eventColors['District']!,
             ),
         ],
       ),
@@ -1830,7 +1916,18 @@ class _EventRow extends StatelessWidget {
     final m = int.tryParse(parts[1]);
     if (m == null || m < 1 || m > 12) return '';
     return const [
-      'Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
     ][m - 1];
   }
 
@@ -1901,8 +1998,7 @@ class _EventRow extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: palette.bg,
                   borderRadius: BorderRadius.circular(6),

@@ -390,7 +390,7 @@ class _AboutEditorPageState extends State<_AboutEditorPage> {
         title: isEdit ? 'Edit About' : 'Add About',
         leading: IconButton(
           tooltip: 'Close',
-          icon: const Icon(Icons.close, color: Colors.white),
+          icon: const Icon(Icons.close),
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
         ),
         actions: [

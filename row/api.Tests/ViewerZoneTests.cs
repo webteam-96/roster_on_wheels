@@ -27,6 +27,17 @@ public class ViewerZoneTests
     }
 
     [Fact]
+    public void SevenPmNewYork_IsNotMistakenForADate()
+    {
+        // 19:00 in New York in November (UTC-5) is exactly 00:00 UTC: stored one second later so it is written as an instant.
+        var v = ReadAs("\"2026-11-30T19:00\"", "X-Time-Zone", "America/New_York");
+        Assert.Equal(new DateTime(2026, 12, 1, 0, 0, 1), v);
+        Assert.EndsWith("Z\"", JsonSerializer.Serialize(DateTime.SpecifyKind(v, DateTimeKind.Unspecified), Json));
+        // A "Z" midnight stays exact: the web sends plain dates that way (toISOString of "YYYY-MM-DD").
+        Assert.Equal(new DateTime(2026, 12, 1, 0, 0, 0), ReadAs("\"2026-12-01T00:00:00Z\"", "X-Time-Zone", "UTC"));
+    }
+
+    [Fact]
     public void ZonelessTime_FromTheApp_UsesTheOffsetHeader()
     {
         var v = ReadAs("\"2026-11-20T18:00:00\"", "X-Time-Zone-Offset", "-300"); // UTC-5

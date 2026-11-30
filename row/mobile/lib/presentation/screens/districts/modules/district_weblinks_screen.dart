@@ -222,7 +222,7 @@ class _DistrictWeblinksScreenState extends State<DistrictWeblinksScreen> {
   Future<void> _delete(_Weblink item) async {
     final ok = await ConfirmationDialog.show(
       context,
-      title: 'Delete Weblink',
+      title: 'Delete Web Link',
       message: 'Delete "${item.title}"?',
     );
     if (ok != true) return;
@@ -233,7 +233,7 @@ class _DistrictWeblinksScreenState extends State<DistrictWeblinksScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Weblink deleted'),
+          content: Text('Web link deleted'),
           backgroundColor: AppColors.success,
         ),
       );
@@ -310,12 +310,12 @@ class _DistrictWeblinksScreenState extends State<DistrictWeblinksScreen> {
       appBar: widget.embedded
           ? null
           : CustomAppBar(
-              title: 'Weblinks',
+              title: 'Web Links',
               actions: [
                 if (canManage)
                   IconButton(
                     icon: const Icon(Icons.add),
-                    tooltip: 'Add Weblink',
+                    tooltip: 'Add Web Link',
                     onPressed: () => _openForm(),
                   ),
               ],
@@ -333,9 +333,9 @@ class _DistrictWeblinksScreenState extends State<DistrictWeblinksScreen> {
                     ? ErrorStateWidget(message: _error!, onRetry: _fetch)
                     : _items.isEmpty
                         ? EmptyStateWidget(
-                            title: 'No weblinks at this level.',
+                            title: 'No web links at this level.',
                             subtitle: canManage
-                                ? 'Tap + to add a weblink.'
+                                ? 'Tap + to add a web link.'
                                 : null,
                             icon: Icons.link_outlined,
                           )
@@ -796,7 +796,7 @@ class _WeblinkFormPageState extends State<_WeblinkFormPage> {
       Navigator.of(context).pop(true);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_isEditing ? 'Weblink updated' : 'Weblink created'),
+          content: Text(_isEditing ? 'Web link updated' : 'Web link created'),
           backgroundColor: AppColors.success,
         ),
       );
@@ -818,7 +818,7 @@ class _WeblinkFormPageState extends State<_WeblinkFormPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: CustomAppBar(
-        title: _isEditing ? 'Edit Weblink' : 'New Weblink',
+        title: _isEditing ? 'Edit Web Link' : 'New Web Link',
       ),
       body: SafeArea(
         child: Form(
@@ -832,7 +832,7 @@ class _WeblinkFormPageState extends State<_WeblinkFormPage> {
               CustomTextField(
                 label: 'Title *',
                 controller: _titleCtrl,
-                hint: 'Enter weblink title',
+                hint: 'Enter web link title',
                 validator: (v) => (v == null || v.trim().isEmpty)
                     ? 'Title is required'
                     : null,

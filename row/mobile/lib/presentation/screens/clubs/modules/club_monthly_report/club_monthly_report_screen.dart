@@ -292,13 +292,23 @@ class _ClubMonthlyReportScreenState extends State<ClubMonthlyReportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title = _clubName.isNotEmpty
-        ? '$_clubName - Club Monthly Reports'
-        : 'Club Monthly Reports';
+    // Club name on its own line, not in the one-line app bar title (QA F16: cut off).
     return Scaffold(
-      appBar: widget.embedded ? null : CustomAppBar(title: title),
+      appBar: widget.embedded
+          ? null
+          : const CustomAppBar(title: 'Club Monthly Reports'),
       body: Column(
         children: [
+          if (!widget.embedded && _clubName.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(_clubName,
+                    style: AppTextStyles.bodyMedium
+                        .copyWith(fontWeight: FontWeight.w700)),
+              ),
+            ),
           _buildYearBar(),
           Expanded(
             child: _loadingYears

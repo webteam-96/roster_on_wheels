@@ -81,7 +81,7 @@ class _WeblinksScreenState extends State<WeblinksScreen> {
         setState(() => _weblinks = items);
       }
     } catch (e) {
-      if (mounted) SnackbarUtils.showError(context, 'Failed to load weblinks');
+      if (mounted) SnackbarUtils.showError(context, 'Failed to load web links');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -92,7 +92,7 @@ class _WeblinksScreenState extends State<WeblinksScreen> {
       await _api.put('/api/clubs/${widget.clubId}/weblinks/${link['id']}/toggle-active');
       if (mounted) {
         final wasActive = link['isActive'] as bool? ?? true;
-        SnackbarUtils.showSuccess(context, wasActive ? 'Weblink deactivated' : 'Weblink activated');
+        SnackbarUtils.showSuccess(context, wasActive ? 'Web link deactivated' : 'Web link activated');
         _loadWeblinks();
       }
     } catch (e) {
@@ -103,13 +103,13 @@ class _WeblinksScreenState extends State<WeblinksScreen> {
   Future<void> _delete(int id) async {
     final confirmed = await ConfirmationDialog.show(
       context,
-      title: 'Delete Weblink',
-      message: 'This will also delete all child weblinks. This action cannot be undone.',
+      title: 'Delete Web Link',
+      message: 'This will also delete all child web links. This action cannot be undone.',
     );
     if (confirmed != true) return;
     try {
       await _api.delete('/api/clubs/${widget.clubId}/weblinks/$id');
-      if (mounted) SnackbarUtils.showSuccess(context, 'Weblink deleted');
+      if (mounted) SnackbarUtils.showSuccess(context, 'Web link deleted');
       _loadWeblinks();
     } catch (e) {
       if (mounted) SnackbarUtils.showError(context, 'Failed to delete');
@@ -183,7 +183,7 @@ class _WeblinksScreenState extends State<WeblinksScreen> {
       return WebLinksViewerScreen(baseEndpoint: '/api/mobile/clubs/${widget.clubId}/weblinks', title: 'Web Links');
     }
     return Scaffold(
-      appBar: widget.embedded ? null : const CustomAppBar(title: 'Weblinks'),
+      appBar: widget.embedded ? null : const CustomAppBar(title: 'Web Links'),
       floatingActionButton: !canManage
           ? null
           : FloatingActionButton(
@@ -243,7 +243,7 @@ class _WeblinksScreenState extends State<WeblinksScreen> {
             child: _loading
                 ? const LoadingWidget()
                 : _weblinks.isEmpty
-                    ? const EmptyStateWidget(title: 'No weblinks added')
+                    ? const EmptyStateWidget(title: 'No web links added')
                     : RowRefresh(
                         onRefresh: _loadWeblinks,
                         child: RowListView.separated(
@@ -667,14 +667,14 @@ class _WeblinkFormScreenState extends State<_WeblinkFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: RowFormActionBar(child: CustomButton(
-                label: _isEdit ? 'Update Weblink' : 'Add Weblink',
+                label: _isEdit ? 'Update Web Link' : 'Add Web Link',
                 onPressed: _saving ? null : _save,
                 isLoading: _saving,
                 fullWidth: true,
               )),
       backgroundColor: AppColors.background,
       appBar: CustomAppBar(
-        title: _isEdit ? 'Edit Weblink' : 'Add Weblink',
+        title: _isEdit ? 'Edit Web Link' : 'Add Web Link',
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -698,7 +698,7 @@ class _WeblinkFormScreenState extends State<_WeblinkFormScreen> {
                   ),
                   CustomTextField(
                     controller: _writeupCtrl,
-                    label: _level == 1 ? 'Writeup / About' : 'About Weblink',
+                    label: _level == 1 ? 'Writeup / About' : 'About Web Link',
                     maxLines: 4,
                   ),
                   CustomTextField(

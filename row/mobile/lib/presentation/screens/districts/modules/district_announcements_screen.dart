@@ -806,7 +806,7 @@ class _AnnouncementEditorPageState extends State<_AnnouncementEditorPage> {
         title: _isEdit ? 'Edit Announcement' : 'Add Announcement',
         leading: IconButton(
           tooltip: 'Close',
-          icon: const Icon(Icons.close, color: Colors.white),
+          icon: const Icon(Icons.close),
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
         ),
         actions: [

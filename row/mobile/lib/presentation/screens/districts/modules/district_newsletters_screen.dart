@@ -952,7 +952,7 @@ class _NewsletterEditorPageState extends State<_NewsletterEditorPage> {
         title: _isEdit ? 'Edit Newsletter' : 'Add Newsletter',
         leading: IconButton(
           tooltip: 'Close',
-          icon: const Icon(Icons.close, color: Colors.white),
+          icon: const Icon(Icons.close),
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
         ),
         actions: [

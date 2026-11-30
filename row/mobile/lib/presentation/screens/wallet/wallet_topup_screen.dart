@@ -70,7 +70,7 @@ class _WalletTopupScreenState extends State<WalletTopupScreen> {
   @override
   void initState() {
     super.initState();
-    _amountCtrl.text = _defaultFor(_creditType).toStringAsFixed(0);
+    // No amount pre-filled: the admin picks one (QA F8: a silent default).
     _loadBalance();
     _fetchQuote();
   }
@@ -78,10 +78,6 @@ class _WalletTopupScreenState extends State<WalletTopupScreen> {
   // Product minimums (business rule; the server's technical floor is lower, so
   // we do not use the quote's minAmount for this).
   double _minFor(String type) => type == WalletCreditType.email ? 10 : 1000;
-
-  // Amount the field is pre-filled with (the "default selected" quick chip).
-  double _defaultFor(String type) =>
-      type == WalletCreditType.email ? 1000 : 5000;
 
   // Quick-select amount chips shown above the field, per credit type.
   List<int> _quickAmountsFor(String type) => type == WalletCreditType.email
@@ -450,7 +446,7 @@ class _WalletTopupScreenState extends State<WalletTopupScreen> {
                     )
                   : Text(
                       (!belowMin && q != null && !q.hasError && q.totalAmount > 0)
-                          ? 'Pay ${_inr(q.totalAmount)} with Razorpay'
+                          ? 'Pay ${_inr(q.totalAmount)}'
                           : 'Pay online',
                       style: _jk(13.5, FontWeight.w800, Colors.white),
                     ),

@@ -843,6 +843,21 @@ class ServiceProjectsOverview {
   final String targetCurrency;
   final List<SpAvenueSummary> avenues;
 
+  /// The avenues the Overview counts as service projects (server, owner
+  /// 2026-06-12): not Club Service (meetings) nor Public Image.
+  static const serviceAvenueKeys = {
+    'community_service',
+    'vocational_service',
+    'international_service',
+    'new_generation_service',
+  };
+
+  /// Projects in the four service avenues: the same number as the Overview's
+  /// "Service Projects" card (QA F7: 10 here vs 9 there, Public Image counted).
+  int get serviceProjects => avenues
+      .where((a) => serviceAvenueKeys.contains(a.avenueKey))
+      .fold(0, (n, a) => n + a.projects);
+
   const ServiceProjectsOverview({
     required this.selectedYearLabel,
     required this.selectedYearId,

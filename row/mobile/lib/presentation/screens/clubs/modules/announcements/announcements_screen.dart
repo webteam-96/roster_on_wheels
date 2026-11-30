@@ -8,6 +8,7 @@ import '../../../../../core/utils/image_crop.dart';
 import '../../../../../core/network/api_client.dart';
 import '../../../../../core/network/api_response.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/date_formatter.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../widgets/common/custom_app_bar.dart';
 import '../../../../widgets/common/custom_button.dart';
@@ -54,10 +55,7 @@ class _Announcement {
   });
 
   factory _Announcement.fromJson(Map<String, dynamic> j) {
-    DateTime? _parseDt(dynamic v) {
-      final d = v == null ? null : DateTime.tryParse(v.toString());
-      return (d == null || d.year <= 1) ? null : d; // `0001-01-01` => no value
-    }
+    DateTime? _parseDt(dynamic v) => DateFormatter.fromApiString(v?.toString());
     List<String> _parseReminders(dynamic v) {
       if (v is List) {
         return v.map((e) {
@@ -97,12 +95,17 @@ class AnnouncementsScreen extends StatefulWidget {
   /// When set (via a push-notification deep-link), the matching announcement's
   /// detail page is auto-opened once the list mounts.
   final int? autoOpenDetailId;
+
+  /// Called after an add, edit or delete, so a host (the Communication tab)
+  /// can refresh its counts.
+  final VoidCallback? onChanged;
   const AnnouncementsScreen({
     super.key,
     required this.clubId,
     this.embedded = false,
     this.viewOnly = false,
     this.autoOpenDetailId,
+    this.onChanged,
   });
 
   @override
@@ -171,7 +174,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         ),
       ),
     ).then((changed) {
-      if (changed == true) _fetch(reset: true);
+      if (changed == true) _changed();
     });
   }
 
@@ -217,10 +220,16 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
 
   // Removed _toggleActive: backend announcements have no isActive field.
 
+  void _changed() {
+    _fetch(reset: true);
+    widget.onChanged?.call();
+  }
+
   Future<void> _delete(int id) async {
     try {
       await _api.delete('/api/clubs/${widget.clubId}/announcements/$id');
       setState(() => _items.removeWhere((a) => a.id == id));
+      widget.onChanged?.call();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Announcement deleted'), backgroundColor: AppColors.success),
@@ -244,7 +253,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         ),
       ),
     ).then((changed) {
-      if (changed == true) _fetch(reset: true);
+      if (changed == true) _changed();
     });
   }
 
@@ -267,7 +276,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
         builder: (_) => _AnnouncementFormScreen(
           clubId: widget.clubId,
           existing: detailed,
-          onSaved: () => _fetch(reset: true),
+          onSaved: _changed,
         ),
       ),
     );
@@ -611,7 +620,7 @@ class _AnnouncementFormScreenState extends State<_AnnouncementFormScreen> {
       _imagePath = e.imagePath;
       // Parse existing reminders
       for (final r in e.reminders) {
-        final dt = DateTime.tryParse(r);
+        final dt = DateFormatter.fromApiString(r);
         if (dt != null) {
           _reminders.add({'date': dt, 'time': TimeOfDay.fromDateTime(dt)});
         }
@@ -733,7 +742,7 @@ class _AnnouncementFormScreenState extends State<_AnnouncementFormScreen> {
     String? combineDateTimeIso(DateTime? date, TimeOfDay? time) {
       if (date == null) return null;
       final t = time ?? const TimeOfDay(hour: 0, minute: 0);
-      return DateTime(date.year, date.month, date.day, t.hour, t.minute).toIso8601String();
+      return DateFormatter.toApiDateTime(DateTime(date.year, date.month, date.day, t.hour, t.minute));
     }
 
     // Build reminders list
@@ -744,8 +753,7 @@ class _AnnouncementFormScreenState extends State<_AnnouncementFormScreen> {
         final t = r['time'] as TimeOfDay?;
         if (d == null) return '';
         final tt = t ?? const TimeOfDay(hour: 0, minute: 0);
-        return DateTime(d.year, d.month, d.day, tt.hour, tt.minute)
-            .toIso8601String();
+        return DateFormatter.toApiDateTime(DateTime(d.year, d.month, d.day, tt.hour, tt.minute));
       }).where((s) => s.isNotEmpty).toList();
     }
 
