@@ -10,6 +10,7 @@ import 'widgets/ag_format.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
+import 'package:rotary_flutter_app/core/utils/project_type_label.dart';
 
 /// AG project detail — full detail + photos for one project, fetched on demand
 /// from `GET /api/mobile/ag-dashboard/projects/{projectId}`. Mirrors the web
@@ -158,7 +159,7 @@ class _Body extends StatelessWidget {
                   detail.rotariansInvolved > 0 ? agFmtInt(detail.rotariansInvolved) : null),
               _F('Rotaractors',
                   detail.rotaractorsInvolved > 0 ? agFmtInt(detail.rotaractorsInvolved) : null),
-              _F('Project Type', detail.projectType),
+              _F('Project Type', projectTypeLabel(detail.projectType)),
               _F('Joint Project', _jointProject),
             ]),
           ),

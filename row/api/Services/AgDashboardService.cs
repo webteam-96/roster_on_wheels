@@ -741,6 +741,8 @@ public class AgDashboardService : IAgDashboardService
         var members = await GetMemberCountsAsync(conn, clubIds);
         // Club Service, not club_attendance (user 2026-09-29) - see AgClubSummaryDto.ClubService.
         var clubService = await GetClubServiceCountsAsync(conn, clubIds, resolvedYearId);
+        // Meetings held this year (club_attendance): the same helper the District view's "Most Meetings" uses.
+        var meetings = await GetMeetingCountsAsync(conn, clubIds, resolvedYearId);
         var officers = await GetOfficerNamesAsync(conn, clubIds, resolvedYearId);
         var projectCounts = await GetProjectCountsAsync(conn, clubIds, resolvedYearId);
         var ranks = await GetProjectRanksAsync(conn, clubIds, resolvedYearId);
@@ -762,6 +764,7 @@ public class AgDashboardService : IAgDashboardService
                 ClubWebsiteSubdomain = c.websiteSubdomain,
                 Members = members.GetValueOrDefault(c.clubId, 0),
                 ClubService = clubService.GetValueOrDefault(c.clubId, 0),
+                Meetings = meetings.GetValueOrDefault(c.clubId, 0),
                 TotalProjects = projectCounts.GetValueOrDefault(c.clubId, 0),
                 ProjectRank = ranks.GetValueOrDefault(c.clubId, 0),
                 TrfTotalInr = trf.TryGetValue(c.clubId, out var t) ? t.TotalInr : 0,
@@ -769,6 +772,8 @@ public class AgDashboardService : IAgDashboardService
                 Ocv = ocv.GetValueOrDefault(c.clubId, 0),
             });
         }
+
+        var memberTotals = await DistrictMemberCounts.LoadForClubsAsync(conn, clubIds);
 
         int totalClubsInDistrict = 0;
         if (clubIds.Count > 0)
@@ -788,8 +793,11 @@ public class AgDashboardService : IAgDashboardService
         {
             Ag = identity,
             Clubs = clubs,
-            TotalMembers = clubs.Sum(c => c.Members),
+            // Distinct people (DistrictMemberCounts rule), not the sum of club rows: a member of two AG clubs counts once.
+            TotalMembers = memberTotals.Members,
+            TotalHonorary = memberTotals.Honorary,
             TotalClubService = clubs.Sum(c => c.ClubService),
+            TotalMeetings = clubs.Sum(c => c.Meetings),
             TotalProjects = clubs.Sum(c => c.TotalProjects),
             TotalTrfInr = clubs.Sum(c => c.TrfTotalInr),
             TotalClubsInDistrict = totalClubsInDistrict,
@@ -814,7 +822,7 @@ public class AgDashboardService : IAgDashboardService
 
         var only = new List<int> { clubId };
         var members = await GetMemberCountsAsync(conn, only);
-        var meetings = await GetMeetingCountsAsync(conn, only, resolvedYearId);   // monthly trend only
+        var meetings = await GetMeetingCountsAsync(conn, only, resolvedYearId);
         var clubServiceOne = await GetClubServiceCountsAsync(conn, only, resolvedYearId);
         var officers = await GetOfficerNamesAsync(conn, only, resolvedYearId);
         var projectCounts = await GetProjectCountsAsync(conn, only, resolvedYearId);
@@ -831,6 +839,7 @@ public class AgDashboardService : IAgDashboardService
             SecretaryName = officers.GetValueOrDefault(clubId).Secretary ?? "",
             Members = members.GetValueOrDefault(clubId, 0),
             ClubService = clubServiceOne.GetValueOrDefault(clubId, 0),
+            Meetings = meetings.GetValueOrDefault(clubId, 0),
             TotalProjects = projectCounts.GetValueOrDefault(clubId, 0),
             ProjectRank = ranks.GetValueOrDefault(clubId, 0),
             TrfTotalInr = trf[clubId].TotalInr,
@@ -970,6 +979,7 @@ public class AgDashboardService : IAgDashboardService
             ClubName = c.ClubName,
             Members = c.Members,
             ClubService = c.ClubService,
+            Meetings = c.Meetings,
             TotalProjects = c.TotalProjects,
             ProjectRank = c.ProjectRank,
             Trf = c.TrfTotalInr,
@@ -983,7 +993,9 @@ public class AgDashboardService : IAgDashboardService
             Ag = clubs.Ag,
             Clubs = rows,
             TotalMembers = clubs.TotalMembers,
+            TotalHonorary = clubs.TotalHonorary,
             TotalClubService = clubs.TotalClubService,
+            TotalMeetings = clubs.TotalMeetings,
             TotalProjects = clubs.TotalProjects,
             TotalTrfInr = clubs.TotalTrfInr,
             TotalOcv = rows.Sum(r => r.Ocv),
@@ -1437,10 +1449,14 @@ public class AgDashboardService : IAgDashboardService
             // Wave 12A: TotalManHours sums real values when the column exists;
             // 0 when no year table has the column yet.
             TotalManHours = anyManHoursColumn ? projects.Sum(p => p.ManHours) : 0,
-            TotalCost = projects.Sum(p => CurrencyHelper.Convert(p.Cost, p.Currency, targetCurrency, fxRates)),
+            TotalCost = TotalCostIn(projects, targetCurrency, fxRates),
             TargetCurrency = targetCurrency,
         };
     }
+
+    // Each project's cost converted into the district currency before adding: never sums raw $ and rupees.
+    public static decimal TotalCostIn(IEnumerable<AgProjectRowDto> projects, string targetCurrency, IReadOnlyDictionary<string, decimal> rates)
+        => projects.Sum(p => CurrencyHelper.Convert(p.Cost, p.Currency, targetCurrency, rates));
 
     // ─── 8. GetDistrict (comparison view) ───────────────────────────────
 
@@ -1456,6 +1472,8 @@ public class AgDashboardService : IAgDashboardService
             ClubName = c.ClubName,
             Members = c.Members,
             ClubService = c.ClubService,
+            // Same figure as My Clubs and Membership (one GetMeetingCountsAsync call in GetClubsAsync).
+            Meetings = c.Meetings,
             TotalProjects = c.TotalProjects,
             TrfTotalInr = c.Trf,
             Ocv = c.Ocv,
@@ -1471,11 +1489,6 @@ public class AgDashboardService : IAgDashboardService
         await conn.OpenAsync();
         var resolvedYearId = await ResolveYearIdAsync(conn, yearId);
         var clubIds = rows.Select(r => r.ClubId).ToList();
-        // Club Service filed by each club (user 2026-09-24) - what the District view shows in place
-        // of the old attendance-based "Meetings". Club Service now arrives on the membership row, so
-        // only the legacy Meetings figure still needs its own attendance lookup here.
-        var meetingCounts = await GetMeetingCountsAsync(conn, clubIds, resolvedYearId);
-        foreach (var row in rows) row.Meetings = meetingCounts.GetValueOrDefault(row.ClubId, 0);
         var citationTotalsMap = new Dictionary<int, decimal>();
         if (clubIds.Count > 0)
         {

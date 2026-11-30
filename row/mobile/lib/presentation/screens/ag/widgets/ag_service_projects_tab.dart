@@ -9,6 +9,7 @@ import 'ag_async.dart';
 import 'ag_format.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/presentation/widgets/row/word_fit_text.dart';
 
 /// "Service Projects" tab — wired to `GET /api/mobile/ag-dashboard/projects`.
 ///
@@ -111,8 +112,7 @@ class _AgServiceProjectsTabState extends State<AgServiceProjectsTab>
         final data = snap.data!;
 
         // Distinct clubs across all project rows.
-        final distinctClubs =
-            data.projects.map((p) => p.clubId).toSet().length;
+        final distinctClubs = data.projects.map((p) => p.clubId).toSet().length;
 
         // Avenue options are DERIVED from the on-screen data (sorted), plus a
         // "(No avenue set)" bucket when any row has a blank avenue.
@@ -139,7 +139,8 @@ class _AgServiceProjectsTabState extends State<AgServiceProjectsTab>
         final end = (start + _pageSize) > filtered.length
             ? filtered.length
             : (start + _pageSize);
-        final pageRows = filtered.isEmpty ? <AgProjectRow>[] : filtered.sublist(start, end);
+        final pageRows =
+            filtered.isEmpty ? <AgProjectRow>[] : filtered.sublist(start, end);
 
         // Stable per-club index for color chips (by first appearance order).
         final clubIndex = <int, int>{};
@@ -184,7 +185,8 @@ class _AgServiceProjectsTabState extends State<AgServiceProjectsTab>
                 fallbackYearId: widget.yearId,
                 page: page,
                 pageCount: pageCount,
-                onPrev: page > 0 ? () => setState(() => _page = page - 1) : null,
+                onPrev:
+                    page > 0 ? () => setState(() => _page = page - 1) : null,
                 onNext: page < pageCount - 1
                     ? () => setState(() => _page = page + 1)
                     : null,
@@ -292,7 +294,8 @@ class _KpiStrip extends StatelessWidget {
               child: _KpiTile(
                 icon: Icons.access_time_rounded,
                 label: 'Total Man Hours',
-                value: manHoursPending ? 'Pending' : agFmtInt(data.totalManHours),
+                value:
+                    manHoursPending ? 'Pending' : agFmtInt(data.totalManHours),
                 sub: manHoursPending
                     ? 'Awaiting data column'
                     : 'Volunteer time logged',
@@ -306,7 +309,7 @@ class _KpiStrip extends StatelessWidget {
                 icon: Icons.payments_rounded,
                 label: 'Total Cost (${data.targetCurrency})',
                 value: formatMoney(data.totalCost, data.targetCurrency),
-                sub: 'Combined project spend',
+                sub: 'All projects in ${data.targetCurrency}',
                 color: AppColors.goldPrime,
               ),
             ),
@@ -359,7 +362,7 @@ class _KpiTile extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
+                child: RowWordFitText(
                   label,
                   style: AppFonts.body(
                     fontSize: 13,
@@ -367,30 +370,33 @@ class _KpiTile extends StatelessWidget {
                     color: AppColors.slate500,
                     letterSpacing: 0.4,
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          RowCountUp(value,
-            style: AppFonts.body(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: muted ? AppColors.slate400 : AppColors.textPrimary,
-              height: 1.0,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          // Big amounts shrink to fit the tile instead of wrapping mid-number.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: RowCountUp(
+              value,
+              style: AppFonts.body(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: muted ? AppColors.slate400 : AppColors.textPrimary,
+                height: 1.0,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          RowWordFitText(
             sub,
             style: AppFonts.body(
               fontSize: 13,
               color: AppColors.slate400,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -467,8 +473,9 @@ class _ImpactBanner extends StatelessWidget {
               Expanded(
                 child: _ImpactTile(
                   icon: Icons.access_time_rounded,
-                  value:
-                      manHoursPending ? 'Pending' : agFmtInt(data.totalManHours),
+                  value: manHoursPending
+                      ? 'Pending'
+                      : agFmtInt(data.totalManHours),
                   label: 'Man Hours',
                 ),
               ),
@@ -515,17 +522,20 @@ class _ImpactTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  value,
-                  style: AppFonts.body(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    height: 1.0,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: AppFonts.body(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1.0,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                    maxLines: 1,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 Text(
                   label,
@@ -616,45 +626,48 @@ class _ClubBarRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final pct = peak == 0 ? 0.0 : value / peak;
     final color = isTop ? AppColors.goldPrime : AppColors.rotaryBlue;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    // Club name on its own line: a fixed 96px column cut every long name.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: 96,
-          child: Text(
-            clubName,
-            style: AppFonts.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.slate700,
-            ),
-            overflow: TextOverflow.ellipsis,
+        Text(
+          clubName,
+          style: AppFonts.body(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.slate700,
           ),
         ),
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: RowProgressBar(
-              value: pct,
-              minHeight: 10,
-              backgroundColor: AppColors.slate100,
-              valueColor: AlwaysStoppedAnimation<Color>(color),
+        const SizedBox(height: 4),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: RowProgressBar(
+                  value: pct,
+                  minHeight: 10,
+                  backgroundColor: AppColors.slate100,
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                ),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        SizedBox(
-          width: 36,
-          child: Text(
-            agFmtInt(value),
-            textAlign: TextAlign.right,
-            style: AppFonts.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: color,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 36,
+              child: Text(
+                agFmtInt(value),
+                textAlign: TextAlign.right,
+                style: AppFonts.body(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ],
     );
@@ -670,8 +683,18 @@ class _MonthlyTrendCard extends StatelessWidget {
   const _MonthlyTrendCard({required this.counts});
 
   static const _monthOrder = {
-    'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6,
-    'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12,
+    'Jan': 1,
+    'Feb': 2,
+    'Mar': 3,
+    'Apr': 4,
+    'May': 5,
+    'Jun': 6,
+    'Jul': 7,
+    'Aug': 8,
+    'Sep': 9,
+    'Oct': 10,
+    'Nov': 11,
+    'Dec': 12,
   };
 
   /// Parse "Jul 2025" -> a sortable integer (year*100 + month). Falls back to 0.
@@ -690,8 +713,7 @@ class _MonthlyTrendCard extends StatelessWidget {
     final peak = entries.isEmpty
         ? 0
         : entries.map((e) => e.value).reduce((a, b) => a > b ? a : b);
-    final peakIdx =
-        entries.indexWhere((e) => e.value == peak);
+    final peakIdx = entries.indexWhere((e) => e.value == peak);
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -1075,8 +1097,8 @@ class _AvenueDropdown extends StatelessWidget {
                 isExpanded: true,
                 icon: const Icon(Icons.keyboard_arrow_down_rounded,
                     size: 18, color: AppColors.slate400),
-                style: AppFonts.body(
-                    fontSize: 13, color: AppColors.textPrimary),
+                style:
+                    AppFonts.body(fontSize: 13, color: AppColors.textPrimary),
                 borderRadius: BorderRadius.circular(12),
                 items: [
                   DropdownMenuItem(
@@ -1204,8 +1226,7 @@ class _ProjectRow extends StatelessWidget {
     }
   }
 
-  String _truncTitle(String t) =>
-      t.length <= 56 ? t : '${t.substring(0, 55)}…';
+  String _truncTitle(String t) => t.length <= 56 ? t : '${t.substring(0, 55)}…';
 
   @override
   Widget build(BuildContext context) {
@@ -1224,8 +1245,7 @@ class _ProjectRow extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: clubColor,
                   borderRadius: BorderRadius.circular(999),
@@ -1294,8 +1314,7 @@ class _ProjectRow extends StatelessWidget {
                   value: '${agFmtInt(project.rotarians)} Rotarians',
                 ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: fs.bg,
                   borderRadius: BorderRadius.circular(999),

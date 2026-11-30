@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/api_constants.dart';
@@ -24,6 +25,7 @@ import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
 import 'package:rotary_flutter_app/core/utils/date_formatter.dart';
+import 'package:rotary_flutter_app/core/utils/project_type_label.dart';
 
 bool _asBool(dynamic v) {
   if (v is bool) return v;
@@ -124,16 +126,20 @@ class _ClubInfoScreenState extends State<ClubInfoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 4,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        body: Builder(
-          builder: (ctx) => _loading
-              ? _buildHeaderPlusLoading()
-              : _error != null
-                  ? _buildHeaderPlusError()
-                  : _buildContent(ctx),
+    // Light status-bar icons: the club header behind the status bar is dark blue.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: DefaultTabController(
+        length: 4,
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: Builder(
+            builder: (ctx) => _loading
+                ? _buildHeaderPlusLoading()
+                : _error != null
+                    ? _buildHeaderPlusError()
+                    : _buildContent(ctx),
+          ),
         ),
       ),
     );
@@ -3115,7 +3121,7 @@ class _ProjectDetailPageState extends State<_ProjectDetailPage> {
       _KV('Man Hours', count(p['manHours'])),
       _KV('Rotarians Involved', count(p['rotariansInvolved'])),
       _KV('Rotaractors Involved', count(p['rotaractorsInvolved'])),
-      _KV('Project Type', text(p['projectType'])),
+      _KV('Project Type', projectTypeLabel(p['projectType'])),
       _KV('Joint Project',
           (p['isJointProject'] == true || p['isJointProject'] == 1)
               ? 'Yes'

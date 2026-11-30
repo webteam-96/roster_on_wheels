@@ -1,4 +1,4 @@
-using Dapper;
+﻿using Dapper;
 using MySqlConnector;
 
 namespace RotaryApi.Services;
@@ -42,5 +42,20 @@ public static class DistrictMemberCounts
             .ToDictionary(g => g.Key, g => Tally(g.Select(r => ((int)r.MemberId, r.Honorary != 0))));
         foreach (var id in ids) byDistrict.TryAdd(id, new Totals(0, 0));
         return byDistrict;
+    }
+
+    /// <summary>The same once-per-person definition over a set of clubs (an AG's clubs): someone in two of the
+    /// clubs counts once, so the AG total matches the district card instead of adding up per-club rows.</summary>
+    public static async Task<Totals> LoadForClubsAsync(MySqlConnection conn, IEnumerable<int> clubIds)
+    {
+        var ids = clubIds.Distinct().ToList();
+        if (ids.Count == 0) return new Totals(0, 0);
+        var rows = await conn.QueryAsync<(long MemberId, long Honorary)>(@"
+            SELECT DISTINCT CAST(cm.fk_member_master_profile_id AS SIGNED), CAST(COALESCE(cm.IsHonoraryMember, 0) AS SIGNED)
+            FROM club_members cm
+            JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
+            WHERE cm.fk_club_id IN @Ids AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0",
+            new { Ids = ids });
+        return Tally(rows.Select(r => ((int)r.MemberId, r.Honorary != 0)));
     }
 }

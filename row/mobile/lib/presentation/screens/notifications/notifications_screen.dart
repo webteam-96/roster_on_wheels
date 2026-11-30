@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/routing/route_names.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/notifications/deep_link_service.dart';
@@ -17,6 +16,7 @@ import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/presentation/widgets/detail/detail_widgets.dart';
 
 /// One entry in the merged notifications feed served by
 /// `GET /api/mobile/notifications`. The feed spans every club/district the
@@ -124,6 +124,19 @@ const Map<String, String> _kTypeRoutes = {
   'profile_update': RouteNames.profileEdit,
   'prospect_task': RouteNames.prospectTasks,
 };
+
+enum NotificationGroup { today, thisWeek, earlier }
+
+/// Today / This Week (the calendar week, Monday to yesterday) / Earlier. "This Week" was the last 7 days, so on
+/// Monday 30 Nov an item of Monday 23 Nov (last week) showed under This Week.
+NotificationGroup notificationGroup(DateTime? date, DateTime now) {
+  if (date == null) return NotificationGroup.earlier;
+  final todayStart = DateTime(now.year, now.month, now.day);
+  final weekStart = DateTime(now.year, now.month, now.day - (now.weekday - DateTime.monday));
+  if (!date.isBefore(todayStart)) return NotificationGroup.today;
+  if (!date.isBefore(weekStart)) return NotificationGroup.thisWeek;
+  return NotificationGroup.earlier;
+}
 
 _TypeSpec _specFor(String type) => _kTypes.firstWhere(
       (t) => t.key == type,
@@ -300,20 +313,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   // order within each bucket.
   Map<String, List<_NotifItem>> _grouped() {
     final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
-    final weekStart = todayStart.subtract(const Duration(days: 7));
-
     final today = <_NotifItem>[];
     final week = <_NotifItem>[];
     final older = <_NotifItem>[];
 
     for (final item in _items) {
-      if (item.date == null || item.date!.isBefore(weekStart)) {
-        older.add(item);
-      } else if (item.date!.isBefore(todayStart)) {
-        week.add(item);
-      } else {
-        today.add(item);
+      switch (notificationGroup(item.date, now)) {
+        case NotificationGroup.today:
+          today.add(item);
+        case NotificationGroup.thisWeek:
+          week.add(item);
+        case NotificationGroup.earlier:
+          older.add(item);
       }
     }
 
@@ -742,7 +753,7 @@ class _DetailSheet extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: const StadiumBorder(),
                         ),
-                        onPressed: () => _openLink(item.linkUrl!),
+                        onPressed: () => _openLink(context, item.linkUrl!),
                         icon: const Icon(Icons.open_in_new_rounded, size: 18),
                         label: const Text('Open'),
                       ),
@@ -758,11 +769,10 @@ class _DetailSheet extends StatelessWidget {
     );
   }
 
-  Future<void> _openLink(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+  // Newsletter and document links arrive as server paths ("/Documents/ebulletin/..."), which
+  // canLaunchUrl rejected, so "Open" did nothing: make them absolute on the media host first.
+  Future<void> _openLink(BuildContext context, String url) async {
+    final href = url.trim().startsWith('/') ? detailMediaUrl(url) : url;
+    if (href != null) await openDetailLink(context, href);
   }
 }

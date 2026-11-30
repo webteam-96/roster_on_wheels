@@ -5,6 +5,13 @@ import '../../../../core/utils/money_format.dart';
 /// Integer in the brand locale's grouping (1,234,567).
 String agFmtInt(num v) => fmtInt(v.round());
 
+/// Count with its noun in the right number: (1, 'project') -> "1 project",
+/// (3, 'project') -> "3 projects". [plural] for irregular nouns.
+String agCount(num n, String singular, [String? plural]) {
+  final v = n.round();
+  return '${fmtInt(v)} ${v == 1 ? singular : (plural ?? '${singular}s')}';
+}
+
 /// Whole-number money in the brand currency.
 String agFmtInr(num v) => formatMoney(v.round(), null);
 

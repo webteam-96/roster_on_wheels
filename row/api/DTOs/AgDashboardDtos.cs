@@ -22,6 +22,9 @@ public class AgClubSummaryDto
     // club_attendance - the attendance register, not what a club files under Club Service. Same source
     // as the District view and the Club Monthly Report, so every screen agrees.
     public int ClubService { get; set; }
+    // Meetings held in the selected year (club_attendance rows): what the app shows as "Meetings",
+    // same helper (GetMeetingCountsAsync) as the District view, so My Clubs, Membership and District agree.
+    public int Meetings { get; set; }
     public int TotalProjects { get; set; }
     public int ProjectRank { get; set; }
     public decimal TrfTotalInr { get; set; }
@@ -46,7 +49,10 @@ public class AgClubsResponse
     public AgIdentityDto Ag { get; set; } = new();
     public List<AgClubSummaryDto> Clubs { get; set; } = new();
     public int TotalMembers { get; set; }
+    // Distinct regular members across the AG clubs (DistrictMemberCounts rule); club rows stay per club.
+    public int TotalHonorary { get; set; }   // distinct honorary-only people in the AG clubs
     public int TotalClubService { get; set; }
+    public int TotalMeetings { get; set; }
     public int TotalProjects { get; set; }
     public decimal TotalTrfInr { get; set; }
     public int TotalClubsInDistrict { get; set; }
@@ -105,6 +111,7 @@ public class AgMembershipClubRowDto
     public string ClubName { get; set; } = "";
     public int Members { get; set; }
     public int ClubService { get; set; }   // was Meetings (club_attendance) - user 2026-09-29
+    public int Meetings { get; set; }      // club_attendance rows this year, as AgClubSummaryDto.Meetings
     public int TotalProjects { get; set; }
     public int ProjectRank { get; set; }
     public decimal Trf { get; set; }
@@ -120,7 +127,9 @@ public class AgMembershipResponse
     public AgIdentityDto Ag { get; set; } = new();
     public List<AgMembershipClubRowDto> Clubs { get; set; } = new();
     public int TotalMembers { get; set; }
+    public int TotalHonorary { get; set; }   // distinct honorary-only people in the AG clubs
     public int TotalClubService { get; set; }
+    public int TotalMeetings { get; set; }
     public int TotalProjects { get; set; }
     public decimal TotalTrfInr { get; set; }
     public int TotalOcv { get; set; }

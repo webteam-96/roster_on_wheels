@@ -8,6 +8,7 @@ import 'ag_async.dart';
 import 'ag_format.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/presentation/widgets/row/word_fit_text.dart';
 
 /// "Membership" tab — wired to `GET /api/mobile/ag-dashboard/membership`.
 ///
@@ -36,8 +37,9 @@ class _AgMembershipTabState extends State<AgMembershipTab>
   final AgDashboardApi _api = AgDashboardApi();
   late Future<AgMembershipResponse> _future;
 
-  _SortKey _sortKey = _SortKey.members;
-  _SortDir _sortDir = _SortDir.desc;
+  // Default: district rank, #1 first (the badges read #1, #2, #3, #4).
+  _SortKey _sortKey = _SortKey.rank;
+  _SortDir _sortDir = _SortDir.asc;
 
   @override
   bool get wantKeepAlive => true;
@@ -65,7 +67,10 @@ class _AgMembershipTabState extends State<AgMembershipTab>
         _sortDir = _sortDir == _SortDir.asc ? _SortDir.desc : _SortDir.asc;
       } else {
         _sortKey = k;
-        _sortDir = _SortDir.desc;
+        // Rank and name read best from the top (#1, A); counts from the largest.
+        _sortDir = k == _SortKey.rank || k == _SortKey.name
+            ? _SortDir.asc
+            : _SortDir.desc;
       }
     });
   }
@@ -96,8 +101,13 @@ class _AgMembershipTabState extends State<AgMembershipTab>
         break;
     }
     final list = [...clubs]..sort(compare);
-    if (_sortDir == _SortDir.desc) return list.reversed.toList();
-    return list;
+    final sorted = _sortDir == _SortDir.desc ? list.reversed.toList() : list;
+    if (_sortKey != _SortKey.rank) return sorted;
+    // Unranked clubs (rank 0, "Pending") go last in either direction.
+    return [
+      ...sorted.where((c) => c.projectRank > 0),
+      ...sorted.where((c) => c.projectRank <= 0),
+    ];
   }
 
   @override
@@ -411,7 +421,7 @@ class _KpiCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Text(
+                child: RowWordFitText(
                   title,
                   style: AppFonts.body(
                     fontSize: 13,
@@ -419,7 +429,6 @@ class _KpiCard extends StatelessWidget {
                     color: AppColors.slate500,
                     letterSpacing: 0.4,
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -630,9 +639,10 @@ class _MetricBar extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 64,
-            child: Text(
+            width: 72,
+            child: RowWordFitText(
               label,
+              maxLines: 1,
               style: AppFonts.body(
                 fontSize: 13,
                 color: AppColors.slate500,
@@ -806,7 +816,9 @@ class _StackedBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       child: SizedBox(
         height: 10,
+        // stretch: the ColoredBoxes have no child, so a loose Row gave them 0 height (no bars drawn).
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (mFlex > 0)
               Expanded(
@@ -1116,7 +1128,9 @@ class _DetailTable extends StatelessWidget {
                       _StatChip(label: 'Meetings', value: agFmtInt(data.totalMeetings)),
                       _StatChip(label: 'Projects', value: agFmtInt(data.totalProjects)),
                       _StatChip(label: 'TRF', value: agFmtInr(data.totalTrfInr)),
-                      _StatChip(label: 'OCV', value: agFmtInt(data.totalOcv)),
+                      _GcsChip(
+                        value: rows.fold<int>(0, (s, r) => s + r.goalsCitations),
+                      ),
                     ],
                   ),
                 ],
@@ -1383,6 +1397,11 @@ class _Footnote extends StatelessWidget {
     final district =
         data.ag.districtNumber.isEmpty ? '–' : data.ag.districtNumber;
     final inDistrict = data.totalClubsInDistrict;
+    final style = AppFonts.body(
+      fontSize: 13,
+      color: AppColors.slate500,
+      height: 1.4,
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
@@ -1390,16 +1409,22 @@ class _Footnote extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.slate200),
       ),
-      child: Text(
-        'Notes: Members = active members in club_members · '
-        'Meetings = club_attendance rows in this year · '
-        'GCs = goals/citations earned (district_citation_club_entry, points > 0) · '
-        'District rank based on total projects among $inDistrict clubs in $district.',
-        style: AppFonts.body(
-          fontSize: 13,
-          color: AppColors.slate500,
-          height: 1.4,
-        ),
+      // Fixed sentences in their own Text so they are translated; the rank line carries numbers.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Notes: Members are the active members on each club roster, honorary members not included. '
+            'The AG total counts a person in two clubs once. '
+            'Meetings come from the club attendance records for this Rotary year. '
+            'GCs are the district goals and citations the club has earned points for.',
+            style: style,
+          ),
+          Text(
+            'District rank is by total projects among $inDistrict clubs in District $district.',
+            style: style,
+          ),
+        ],
       ),
     );
   }

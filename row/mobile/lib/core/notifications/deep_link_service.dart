@@ -85,7 +85,11 @@ class DeepLinkService {
             ? RouteNames.clubUpcomingEvents(clubId)
             : '${RouteNames.clubUpcomingEvents(clubId)}?openId=$e';
       case 'club_newsletter':
-        if (clubId == null) return null;
+        // The feed sends district newsletters with this type too: open that district's list.
+        if (clubId == null) {
+          final d = id('districtId');
+          return d == null ? null : RouteNames.districtNewsletters(d);
+        }
         final n = id('newsletterId');
         return n == null
             ? RouteNames.clubNewsletters(clubId)

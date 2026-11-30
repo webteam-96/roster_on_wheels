@@ -184,41 +184,50 @@ class _AgYearPicker extends StatelessWidget {
     }
 
     final locked = years.years.length <= 1;
+    final label = _label.isEmpty ? 'Year' : _label;
+
+    // One year only: plain text, so it does not look like a control that does nothing.
+    if (locked) {
+      return Center(
+        child: Text(
+          'RY $label',
+          style: AppFonts.body(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.slate500,
+          ),
+        ),
+      );
+    }
+
+    // The app bar is light, so the chip uses the brand blue (was white on white).
     final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
+        color: AppColors.rotaryBlue.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        border: Border.all(color: AppColors.rotaryBlue.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Icon(Icons.calendar_today_rounded,
-              size: 12, color: Colors.white),
+              size: 12, color: AppColors.rotaryBlue),
           const SizedBox(width: 5),
           Text(
-            _label.isEmpty ? 'Year' : _label,
+            label,
             style: AppFonts.body(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: AppColors.rotaryBlue,
             ),
           ),
-          if (!locked) ...[
-            const SizedBox(width: 2),
-            const Icon(Icons.keyboard_arrow_down_rounded,
-                size: 15, color: Colors.white),
-          ],
+          const SizedBox(width: 2),
+          const Icon(Icons.keyboard_arrow_down_rounded,
+              size: 15, color: AppColors.rotaryBlue),
         ],
       ),
     );
-
-    if (locked) {
-      return Center(
-        child: Tooltip(message: 'Rotary Year $_label', child: pill),
-      );
-    }
 
     return Center(
       child: PopupMenuButton<int>(

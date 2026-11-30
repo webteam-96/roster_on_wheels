@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -81,7 +82,10 @@ class CustomDrawer extends StatelessWidget {
   }
 
   Widget _drawer(BuildContext context, AuthProvider auth, FeatureController features, String currentRoute) {
-    return Drawer(
+    // Light status-bar icons over the dark blue profile header.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: Drawer(
       backgroundColor: AppColors.white,
       surfaceTintColor: AppColors.white,
       shape: const RoundedRectangleBorder(
@@ -267,6 +271,7 @@ class CustomDrawer extends StatelessWidget {
           const _VersionFooter(),
           const SizedBox(height: AppSpacing.sm),
         ],
+      ),
       ),
     );
   }
@@ -482,7 +487,8 @@ class _ScrollHintListState extends State<_ScrollHintList> {
             left: 0,
             right: 0,
             bottom: 0,
-            height: 40,
+            // Short: a 40px fade washed out the last visible item (Surveys) so it looked disabled.
+            height: 14,
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(

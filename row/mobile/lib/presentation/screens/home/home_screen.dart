@@ -1890,7 +1890,7 @@ class _RoleBasedConnectionsState extends State<_RoleBasedConnections> {
       secondary.add((
         title: 'AG Dashboard',
         badge: 'AG',
-        stats: 'Clubs · Goals · TRF',
+        stats: 'Clubs · Membership · Projects',
         onTap: () => context.push(RouteNames.agDashboard)
       ));
     }

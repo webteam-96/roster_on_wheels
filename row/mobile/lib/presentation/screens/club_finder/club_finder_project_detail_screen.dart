@@ -13,6 +13,7 @@ import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/core/utils/project_type_label.dart';
 
 /// Read-only detail page for a single Club-Finder project. Reached by tapping a
 /// row in the Projects tab of [ClubFinderDetailScreen].
@@ -331,7 +332,7 @@ class _ClubFinderProjectDetailScreenState
       _KV('Man Hours', count(p['manHours'])),
       _KV('Rotarians Involved', count(p['rotariansInvolved'])),
       _KV('Rotaractors Involved', count(p['rotaractorsInvolved'])),
-      _KV('Project Type', text(p['projectType'])),
+      _KV('Project Type', projectTypeLabel(p['projectType'])),
       _KV('Joint Project',
           (p['isJointProject'] == true || p['isJointProject'] == 1) ? 'Yes' : null),
       _KV('Co-Host', text(p['coHostName'])),

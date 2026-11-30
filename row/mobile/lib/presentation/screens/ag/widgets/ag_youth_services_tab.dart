@@ -1030,7 +1030,7 @@ class _ClubDetailCard extends StatelessWidget {
                 Container(height: 1, color: AppColors.slate100),
                 const SizedBox(height: 6),
                 Text(
-                  '${agFmtInt(club.members)} members · ${agFmtInt(club.meetings)} meetings',
+                  '${agCount(club.members, 'member')} · ${agCount(club.meetings, 'meeting')}',
                   style: AppFonts.body(
                     fontSize: 13,
                     color: AppColors.slate400,

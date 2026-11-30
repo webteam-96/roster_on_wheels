@@ -175,7 +175,7 @@ class _LeaderboardsSection extends StatelessWidget {
           icon: Icons.work_outline_rounded,
           title: 'Most Projects',
           accessor: (c) => c.totalProjects.toDouble(),
-          formatter: (v) => '${v.round()} projects',
+          formatter: (v) => agCount(v, 'project'),
         ),
         const SizedBox(height: 10),
         _LeaderCard(
@@ -183,7 +183,7 @@ class _LeaderboardsSection extends StatelessWidget {
           icon: Icons.groups_rounded,
           title: 'Largest Club',
           accessor: (c) => c.members.toDouble(),
-          formatter: (v) => '${v.round()} members',
+          formatter: (v) => agCount(v, 'member'),
         ),
         const SizedBox(height: 10),
         _LeaderCard(
@@ -191,7 +191,7 @@ class _LeaderboardsSection extends StatelessWidget {
           icon: Icons.event_rounded,
           title: 'Most Active',
           accessor: (c) => c.meetings.toDouble(),
-          formatter: (v) => '${v.round()} meetings',
+          formatter: (v) => agCount(v, 'meeting'),
         ),
       ],
     );

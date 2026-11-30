@@ -31,6 +31,7 @@ import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/form_action_bar.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/core/utils/project_type_label.dart';
 
 // ---------------------------------------------------------------------------
 // Form constants — mirror the web district-project add page exactly.
@@ -2163,7 +2164,7 @@ class _ProjectDetailScreenState extends State<_ProjectDetailScreen> {
         final date = _date(p['projectDate']);
         final location = _text(p['location']);
         final description = _text(p['description']);
-        final projectType = _text(p['projectType']);
+        final projectType = projectTypeLabel(p['projectType']);
         final isJoint = _bool(p['isJointProject']);
         final coHost = _text(p['coHostName']);
 

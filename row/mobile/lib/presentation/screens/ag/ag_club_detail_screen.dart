@@ -379,14 +379,22 @@ class _MonthlyCard extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              _bar(p.projects / scale, AppColors.rotaryBlue),
-                              const SizedBox(width: 2),
-                              _bar(p.meetings / scale, AppColors.goldPrime),
-                            ],
+                          // Bars fill what the label leaves: a fixed 98px bar pushed the
+                          // tallest month's label ("Jul") below the others.
+                          Expanded(
+                            child: LayoutBuilder(
+                              builder: (_, c) => Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  _bar(p.projects / scale, AppColors.rotaryBlue,
+                                      c.maxHeight),
+                                  const SizedBox(width: 2),
+                                  _bar(p.meetings / scale, AppColors.goldPrime,
+                                      c.maxHeight),
+                                ],
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -411,9 +419,9 @@ class _MonthlyCard extends StatelessWidget {
   static String _shortMonth(String m) =>
       m.isEmpty ? '' : m.split(' ').first;
 
-  Widget _bar(double frac, Color c) => Container(
+  Widget _bar(double frac, Color c, double maxHeight) => Container(
         width: 7,
-        height: (frac.clamp(0.0, 1.0)) * 96 + 2,
+        height: (frac.clamp(0.0, 1.0)) * (maxHeight - 2) + 2,
         decoration: BoxDecoration(
             color: c, borderRadius: BorderRadius.circular(3)),
       );
