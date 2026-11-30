@@ -16,6 +16,7 @@ import { ChevronsUpDown, Check } from "@/components/icons";
  * numbers, ~50 Rotary years).
  */
 export default function SearchableCombo({
+  id,
   value,
   onChange,
   options,
@@ -26,6 +27,8 @@ export default function SearchableCombo({
   disabled = false,
   className = "",
 }: {
+  /** Ties the trigger to a <Label htmlFor>. */
+  id?: string;
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
@@ -48,6 +51,7 @@ export default function SearchableCombo({
     <Popover open={disabled ? false : open} onOpenChange={disabled ? () => {} : setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           type="button"
           variant="outline"
           role="combobox"

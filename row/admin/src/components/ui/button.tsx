@@ -4,6 +4,10 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { Button as AstryxButton } from "@astryxdesign/core/Button"
 
 import { cn } from "@/lib/utils"
+import {
+  ArrowLeft, ChevronLeft, Copy, Download, Edit, ExternalLink, Eye, Info, Mail, MoreHorizontal, MoreVertical, Pencil,
+  Plus, Printer, RefreshCw, Search, Send, Share2, Trash2, Upload, X,
+} from "@/components/icons"
 
 // Legacy Tailwind styles: still used for the `link` variant, for asChild on non-link children, and by
 // alert-dialog's buttonVariants() calls.
@@ -72,6 +76,19 @@ function textOf(node: React.ReactNode): string {
   return ""
 }
 
+// Names for icon-only buttons nobody labelled (the ~200 back arrows, row menus, edit / delete / download icons).
+const ICON_LABELS = new Map<unknown, string>([
+  [ArrowLeft, "Back"], [ChevronLeft, "Back"], [MoreHorizontal, "More actions"], [MoreVertical, "More actions"],
+  [Pencil, "Edit"], [Edit, "Edit"], [Trash2, "Delete"], [Download, "Download"], [Upload, "Upload"], [Eye, "View"],
+  [Plus, "Add"], [X, "Close"], [Copy, "Copy"], [ExternalLink, "Open"], [RefreshCw, "Refresh"], [Send, "Send"],
+  [Search, "Search"], [Printer, "Print"], [Share2, "Share"], [Mail, "Email"], [Info, "Details"],
+])
+
+function iconLabel(content: React.ReactNode): string {
+  const only = React.Children.toArray(content)[0]
+  return (React.isValidElement(only) && ICON_LABELS.get(only.type)) || "Button"
+}
+
 /** A leading icon becomes Astryx's icon slot and a trailing one (dropdown chevron) its endContent; inside the
  *  content they wrapped onto a second line ("Tools" / "Export" menus). The rest stays the visible content. */
 function splitIcon(children: React.ReactNode): { icon?: React.ReactNode; rest: React.ReactNode; end?: React.ReactNode } {
@@ -129,7 +146,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const nativeDisabled = { disabled } as Record<string, unknown>
     const content = linkChild ? linkChild.props.children : children
     const label =
-      textOf(content).trim() || (props["aria-label"] as string | undefined) || title || "Button"
+      textOf(content).trim() || (props["aria-label"] as string | undefined) || title || iconLabel(content)
     // Phosphor icons default to 24px app-wide; inside buttons they stay at the old 16px.
     const cls = cn("rounded-go-md whitespace-nowrap font-semibold [&_svg]:size-4 [&_svg]:shrink-0", ROW_SIZE[s as keyof typeof ROW_SIZE], className)
 

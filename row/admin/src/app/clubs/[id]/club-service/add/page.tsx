@@ -340,6 +340,7 @@ export default function ClubServiceAddPage() {
     // Agenda + Minutes of Meeting are optional per user request — for ALL users
     // including SuperAdmin. Backend DTOs are nullable, server accepts empty.
     if (!attendance) { setErrorMessage("Attendance is required."); return; }
+    if (effectiveTotal > 0 && Number(attendance) > effectiveTotal) { setErrorMessage(`Attendance cannot be more than the ${effectiveLabel.toLowerCase()} (${effectiveTotal}).`); return; }
     if (photos.length === 0) { setErrorMessage("At least 1 photo is required."); return; }
     if (photos.some(p => p.uploading)) { setErrorMessage("Please wait for photos to finish uploading."); return; }
     if (!moduleId) { setErrorMessage("Module not found."); return; }

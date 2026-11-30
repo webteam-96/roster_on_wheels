@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 /**
  * V2 — Mass Email detail (read-only preview) under the District Admin shell.
  * ---------------------------------------------------------------------------
@@ -231,7 +233,7 @@ export default function DistrictAdminMassEmailDetailPage() {
                     "[overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:h-auto " +
                     "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:break-all"
                   }
-                  dangerouslySetInnerHTML={{ __html: detail.emailBody }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(detail.emailBody) }}
                 />
               </div>
             )}

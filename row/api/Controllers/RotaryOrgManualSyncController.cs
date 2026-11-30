@@ -248,16 +248,11 @@ public class RotaryOrgManualSyncController : ControllerBase
               AND (z.ZoneName IS NULL OR z.ZoneName <> @Zone0)",
             new { Exempt = ExemptDistrictNumbers, Zone0 = PlaceholderZoneName });
 
-        // Per-country-group sync / non-sync club counts. India / Nepal / Sri Lanka get their own row;
-        // everything else is "Other Zones". Same exclusions apply everywhere (3 exempt districts + Zone 0).
-        var breakdownRows = (await conn.QueryAsync<dynamic>(@"
+        // Sync / non-sync club counts per country: the 10 countries with the most clubs, the rest summed as
+        // "Other countries". Same exclusions as the totals (exempt districts + Zone 0).
+        var breakdownRows = (await conn.QueryAsync<(string Country, int SyncClubs, int NonSyncClubs)>(@"
             SELECT
-              CASE
-                WHEN LOWER(TRIM(c.Country)) = 'india' THEN 'India'
-                WHEN LOWER(TRIM(c.Country)) = 'nepal' THEN 'Nepal'
-                WHEN LOWER(TRIM(c.Country)) = 'sri lanka' THEN 'Sri Lanka'
-                ELSE 'Other'
-              END AS CountryGroup,
+              COALESCE(NULLIF(TRIM(c.Country), ''), 'Unknown') AS Country,
               CAST(SUM(c.IsSyncedFromRotaryOrg = 1) AS SIGNED) AS SyncClubs,
               CAST(SUM(c.IsSyncedFromRotaryOrg = 0 OR c.IsSyncedFromRotaryOrg IS NULL) AS SIGNED) AS NonSyncClubs
             FROM club_master c
@@ -266,22 +261,23 @@ public class RotaryOrgManualSyncController : ControllerBase
             WHERE c.isdeleted = 0
               AND d.DistrictNumber NOT IN @Exempt
               AND (z.ZoneName IS NULL OR z.ZoneName <> @Zone0)
-            GROUP BY CountryGroup",
+            GROUP BY COALESCE(NULLIF(TRIM(c.Country), ''), 'Unknown')",
             new { Exempt = ExemptDistrictNumbers, Zone0 = PlaceholderZoneName })).ToList();
 
-        var order = new[] { "India", "Nepal", "Sri Lanka", "Other" };
-        var countryBreakdown = order.Select(name =>
-        {
-            var r = breakdownRows.FirstOrDefault(x => string.Equals((string)x.CountryGroup, name, StringComparison.OrdinalIgnoreCase));
-            return new
-            {
-                country = name == "Other" ? "Other Zones" : name,
-                syncClubs = r == null ? 0 : Convert.ToInt32(r.SyncClubs),
-                nonSyncClubs = r == null ? 0 : Convert.ToInt32(r.NonSyncClubs),
-            };
-        }).ToList();
+        var countryBreakdown = CountryBreakdown(breakdownRows).Select(r => new { r.country, r.syncClubs, r.nonSyncClubs });
 
         return Ok(new { syncClubs, nonSyncClubs, totalMembers, countryBreakdown });
+    }
+
+    /// <summary>The 10 countries with the most clubs, then the rest as one "Other countries" row.</summary>
+    public static List<(string country, int syncClubs, int nonSyncClubs)> CountryBreakdown(
+        IEnumerable<(string Country, int SyncClubs, int NonSyncClubs)> rows)
+    {
+        var sorted = rows.OrderByDescending(r => r.SyncClubs + r.NonSyncClubs).ThenBy(r => r.Country).ToList();
+        var top = sorted.Take(10).Select(r => (r.Country, r.SyncClubs, r.NonSyncClubs)).ToList();
+        var rest = sorted.Skip(10).ToList();
+        if (rest.Count > 0) top.Add(("Other countries", rest.Sum(r => r.SyncClubs), rest.Sum(r => r.NonSyncClubs)));
+        return top;
     }
 
     private class SyncSummaryRow

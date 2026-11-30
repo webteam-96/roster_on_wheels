@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 /**
  * About Us — v2 single-record page.
  *
@@ -417,7 +419,7 @@ export default function AboutV2Page() {
               <div className="p-5">
                 <div
                   className="prose prose-sm max-w-none dark:prose-invert break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_a]:break-all"
-                  dangerouslySetInnerHTML={{ __html: about.content }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(about.content) }}
                 />
               </div>
             </div>

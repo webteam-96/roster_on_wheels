@@ -187,7 +187,7 @@ export default function ClubServiceV2Page() {
   // Aggregate KPIs from the current page's meetings.
   const meetingsHeld = projects.length;
   const avgAttPct = meetingsHeld > 0
-    ? Math.round(projects.reduce((sum, p) => sum + (p.attendancePercentage ?? 0), 0) / meetingsHeld)
+    ? Math.round(projects.reduce((sum, p) => sum + Math.min(100, p.attendancePercentage ?? 0), 0) / meetingsHeld)
     : 0;
 
   const router = useRouter();
@@ -326,7 +326,7 @@ export default function ClubServiceV2Page() {
                 <tbody className="divide-y divide-slate-100">
                   {projects.map((m, i) => {
                     const meetingLabel = MEETING_TYPE_LABELS[m.meetingType || ""] || m.meetingType || "–";
-                    const pct = Number(m.attendancePercentage ?? 0);
+                    const pct = Math.min(100, Number(m.attendancePercentage ?? 0)); // rows saved before the roll check can be above 100
                     return (
                       <tr key={m.id} className="hover:bg-blue-50/40">
                         <td className="px-3 py-2 text-slate-500">{(page - 1) * pageSize + i + 1}</td>

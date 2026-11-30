@@ -537,7 +537,7 @@ public class ClubMonthlyReportService : IClubMonthlyReportService
             else if (meetings.Count > 0 && meetings.Any(m => m.AttendancePercentage.HasValue))
             {
                 avgAttendance = meetings.Where(m => m.AttendancePercentage.HasValue)
-                    .Average(m => m.AttendancePercentage!.Value);
+                    .Average(m => Math.Min(100m, m.AttendancePercentage!.Value)); // old rows can be above 100
             }
         }
         catch (Exception ex)

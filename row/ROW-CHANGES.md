@@ -4,6 +4,39 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-11-30: Super Admin live test fixes (owner; not deployed)
+
+Live test of test.rosteronwheels.com as Super Admin: 425 pages crawled (no script errors, no 5xx), 282 at 375 px (no overflow),
+44/46 report exports, settings pages exercised. Fixes (api 670 passed, admin vitest 220, tsc 0, `next build` ok):
+- Attendance above the roll refused: `ProjectNumbers.ValidateAttendance` (> 100%) on project create/update/move; the four
+  club-service forms refuse attendance above members on roll / BOD count; old rows show at most 100% (lists, KPI, CMR average).
+- Times shown in the viewer's zone: `useFormat` used the brand zone (UTC) while input uses the browser zone (a grant for
+  "30 Nov" showed "Nov 29, 6:30 PM"). Zone-less dates still print as written.
+- XSS: every `dangerouslySetInnerHTML` in the admin now goes through DOMPurify (added, 3.4.18 as club-website). Worst case was
+  the public dues pay page: a club admin's description ran on the admin origin.
+- Accessible names: unlabelled icon buttons are named from their icon (Back, Edit, Delete, Download, More actions, ...);
+  Link Type labels; report download buttons; `AlertModal` shows Cancel whenever `cancelLabel` is given (4 pages had none).
+- Cross-district Access: searchable district picker (483-item list before). `SearchableCombo` takes an `id`.
+- Rotary.org page: "Club Sync by Region" (India / Nepal / Sri Lanka, RIZones) is now by country, top 10 + "Other countries".
+- Super Admin list shows each person once (member 1 holds two active SuperAdmin rows).
+- Pay pages: a missing uploaded logo falls back to the ROW mark. Dues pay page: offline form fields labelled, modes read
+  "Bank transfer" / "Mobile payment (UPI)" (stored values unchanged), the online-payment error no longer follows to the
+  offline form.
+- Settings > Club Dues > members: the list loaded in parallel with the automatic allocation (showed "No members found" right
+  after allocating), and the page read old field names (`fees1Amount`, `id`) so every amount showed "-" and all rows counted
+  as Paid; fee edits sent `fees1Amount` / `offlineFees1`, which `UpdateMemberFeeDto` ignores, and vendor splits in a shape the
+  API never read (now `annualAmount` / `semi1Amount` / `semi2Amount` + `vendorsJson`; the dead "Offline" amount inputs removed).
+  Dues detail now returns `DistrictNumber` / `ClubName` (header showed "District: - Club: -").
+- Live test, payments: online payment answers "Online payments are not available yet" (simulator off on live, gateway waits
+  for Stripe). Offline path tested on dues 8 as Club Tester: submitted, approved, reverted to unpaid.
+- Member counts are three definitions, not a bug: district dashboard 38 = club memberships without honorary; app home 30 =
+  distinct people; app directory 42 = all memberships with honorary. They differ in 5656 because test accounts sit in
+  several clubs.
+- Server settings missing on live (owner): `SuperAdminApproval:OtpEmail` (no SuperAdmin can be added/removed),
+  `DailyStatsReport:Recipients`, translation provider ("No translation provider is set"), test email recipients for the
+  Performance Report. Club/district sites on https serve the `*.rotaryindia.org` certificate: bind a
+  `*.test.rosteronwheels.com` certificate to the club-site IIS site. 156 uploaded files 404 (mostly on the 18 Nov list).
+
 ## 2026-11-28: admin design reverted to 24 Nov, features kept (owner, 27 Nov; branch `fix/admin-design-revert`)
 
 - Plan: `docs/plans/2026-11-27-admin-design-revert.md`. Reason: the owner does not want the admin redesign; the app redesign stays.

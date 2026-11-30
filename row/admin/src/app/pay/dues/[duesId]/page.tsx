@@ -19,6 +19,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { AlertCircle, CheckCircle2, Loader2, Upload, Clock, XCircle } from "@/components/icons";
+import DOMPurify from "dompurify";
 import { withBase, BASE_PATH } from "@/lib/basePath";
 import { sessionFrom, startCheckout } from "@/lib/checkout";
 import { SkeletonRows } from "@/components/row/AppKit";
@@ -447,13 +448,16 @@ export default function MembershipDuesPaymentPage() {
             purposeDescription is HTML produced by the admin's ReactQuill
             editor on the v2 edit page (bold/italic/lists/colors/etc).
             Render with dangerouslySetInnerHTML + Tailwind `prose` styles so
-            formatting comes through. Admin-only input, no XSS sanitiser. */}
+            formatting comes through. Sanitised: any club admin writes it, and this public page shares the
+            admin origin (a script here could read a signed-in Super Admin's token). */}
         <Card className="mb-6">
           <CardContent className="pt-6">
             <div className="flex flex-col items-center text-center mb-4">
               <img
                 src={duesInfo.purposeLogo ? `${API_BASE_URL}${duesInfo.purposeLogo}` : withBase("/brand/row-mark.png")}
                 alt="Logo"
+                // An uploaded logo whose file is gone shows the ROW mark, not a broken image.
+                onError={(e) => { const fallback = withBase("/brand/row-mark.png"); if (!e.currentTarget.src.endsWith(fallback)) e.currentTarget.src = fallback; }}
                 className="h-40 sm:h-56 w-auto max-w-full object-contain rounded mb-2"
               />
               <h1 className="text-2xl font-bold text-primary">{duesInfo.purpose || "Club Dues"}</h1>
@@ -485,7 +489,7 @@ export default function MembershipDuesPaymentPage() {
                     "[&_pre]:whitespace-pre-wrap [&_pre]:break-words",
                     "[&_*]:max-w-full",
                   ].join(" ")}
-                  dangerouslySetInnerHTML={{ __html: duesInfo.purposeDescription }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(duesInfo.purposeDescription) }}
                 />
               )}
             </div>
@@ -708,7 +712,7 @@ export default function MembershipDuesPaymentPage() {
                                       if (fee.prevGivenTo) setGivenTo(fee.prevGivenTo);
                                       if (fee.prevPaymentDate) setTxnDate(fee.prevPaymentDate);
                                       if (fee.prevRemark) setOfflineRemark(fee.prevRemark);
-                                      setStep("offline");
+                                      setSubmitError(null); setStep("offline");
                                     }}>
                                     Resubmit Offline
                                   </Button>
@@ -742,7 +746,7 @@ export default function MembershipDuesPaymentPage() {
                       )}
                       {showOffline && (
                         <Button
-                          onClick={() => setStep("offline")}
+                          onClick={() => { setSubmitError(null); setStep("offline"); }}
                           variant={showOnline ? "outline" : "default"}
                           className="w-full"
                           size="lg"
@@ -790,14 +794,14 @@ export default function MembershipDuesPaymentPage() {
               )}
 
               <div>
-                <Label>Payment Mode *</Label>
+                <Label htmlFor="off-mode">Payment Mode *</Label>
                 <Select value={txnType} onValueChange={setTxnType}>
-                  <SelectTrigger><SelectValue placeholder="Select payment mode" /></SelectTrigger>
+                  <SelectTrigger id="off-mode"><SelectValue placeholder="Select payment mode" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="NEFT/IMPS/RTGS">NEFT / IMPS / RTGS</SelectItem>
+                    <SelectItem value="NEFT/IMPS/RTGS">Bank transfer</SelectItem>
                     <SelectItem value="Cash">Cash</SelectItem>
                     <SelectItem value="Cheque">Cheque</SelectItem>
-                    <SelectItem value="UPI">UPI</SelectItem>
+                    <SelectItem value="UPI">Mobile payment (UPI)</SelectItem>
                     <SelectItem value="Other">Other</SelectItem>
                   </SelectContent>
                 </Select>
@@ -805,27 +809,27 @@ export default function MembershipDuesPaymentPage() {
 
               {(txnType === "Cash" || txnType === "Cheque") && (
                 <div>
-                  <Label>Given To *</Label>
-                  <Input value={givenTo} onChange={e => setGivenTo(e.target.value)} placeholder="Name of person who received payment" />
+                  <Label htmlFor="off-given">Given To *</Label>
+                  <Input id="off-given" value={givenTo} onChange={e => setGivenTo(e.target.value)} placeholder="Name of person who received payment" />
                 </div>
               )}
 
               {(txnType === "NEFT/IMPS/RTGS" || txnType === "UPI") && (
                 <div>
-                  <Label>Transaction ID</Label>
-                  <Input value={txnId} onChange={e => setTxnId(e.target.value)} placeholder="Transaction reference number" />
+                  <Label htmlFor="off-txn">Transaction ID</Label>
+                  <Input id="off-txn" value={txnId} onChange={e => setTxnId(e.target.value)} placeholder="Transaction reference number" />
                 </div>
               )}
 
               {txnType === "Cheque" && (
                 <>
                   <div>
-                    <Label>Cheque Number</Label>
-                    <Input value={chequeNo} onChange={e => setChequeNo(e.target.value)} placeholder="Cheque number" />
+                    <Label htmlFor="off-cheque">Cheque Number</Label>
+                    <Input id="off-cheque" value={chequeNo} onChange={e => setChequeNo(e.target.value)} placeholder="Cheque number" />
                   </div>
                   <div>
-                    <Label>Bank Name</Label>
-                    <Input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="Bank name" />
+                    <Label htmlFor="off-bank">Bank Name</Label>
+                    <Input id="off-bank" value={bankName} onChange={e => setBankName(e.target.value)} placeholder="Bank name" />
                   </div>
                 </>
               )}
@@ -836,9 +840,10 @@ export default function MembershipDuesPaymentPage() {
               </div>
 
               <div>
-                <Label>Attachment (Receipt/Proof)</Label>
+                <Label htmlFor="off-attach">Attachment (Receipt/Proof)</Label>
                 <div className="flex flex-wrap items-center gap-2">
                   <Input
+                    id="off-attach"
                     type="file"
                     accept="image/*,.pdf"
                     onChange={e => {
@@ -862,8 +867,8 @@ export default function MembershipDuesPaymentPage() {
               </div>
 
               <div>
-                <Label>Remark</Label>
-                <Textarea value={offlineRemark} onChange={e => setOfflineRemark(e.target.value)} placeholder="Any additional notes" rows={3} />
+                <Label htmlFor="off-remark">Remark</Label>
+                <Textarea id="off-remark" value={offlineRemark} onChange={e => setOfflineRemark(e.target.value)} placeholder="Any additional notes" rows={3} />
               </div>
 
               {submitError && <p className="text-sm text-destructive">{submitError}</p>}

@@ -28,6 +28,8 @@ public class MembershipDuesDetailDto
     public int Id { get; set; }
     public int FkDistrictId { get; set; }
     public int FkClubId { get; set; }
+    public string? DistrictNumber { get; set; }
+    public string? ClubName { get; set; }
     public string RotaryYear { get; set; } = "";
     public string? Purpose { get; set; }
     public string? PurposeDescription { get; set; }

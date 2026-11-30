@@ -13,3 +13,15 @@ public class ProjectNumbersTests
         Assert.NotNull(ProjectNumbers.Validate(null, beneficiaries));
     }
 }
+
+public class ProjectAttendanceTests
+{
+    [Fact]
+    public void Attendance_above_the_roll_is_refused()
+    {
+        Assert.Null(ProjectNumbers.ValidateAttendance(null));
+        Assert.Null(ProjectNumbers.ValidateAttendance(100m));
+        Assert.NotNull(ProjectNumbers.ValidateAttendance(100.01m));
+        Assert.NotNull(ProjectNumbers.ValidateAttendance(473.68m));
+    }
+}

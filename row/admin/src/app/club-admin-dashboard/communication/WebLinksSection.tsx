@@ -431,9 +431,9 @@ export default function WebLinksSection({ clubId }: { clubId: number }) {
 
             {formLevel <= 2 && (
               <div className="space-y-2">
-                <Label>Link Type</Label>
+                <Label htmlFor="wl-link-type">Link Type</Label>
                 <Select value={formLinkType} onValueChange={setFormLinkType}>
-                  <SelectTrigger><SelectValue placeholder="Select link type" /></SelectTrigger>
+                  <SelectTrigger id="wl-link-type"><SelectValue placeholder="Select link type" /></SelectTrigger>
                   <SelectContent>
                     {getLinkTypeOptions().map((opt) => <SelectItem key={opt} value={opt}>{opt}</SelectItem>)}
                   </SelectContent>

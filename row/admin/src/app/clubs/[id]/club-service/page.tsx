@@ -313,7 +313,7 @@ export default function ClubServicePage() {
                       </TableCell>
                       <TableCell>{formatDate(project.projectDate)}</TableCell>
                       <TableCell className="text-center">{project.attendance ?? "-"}</TableCell>
-                      <TableCell className="text-center">{project.attendancePercentage != null ? `${project.attendancePercentage}%` : "-"}</TableCell>
+                      <TableCell className="text-center">{project.attendancePercentage != null ? `${Math.min(100, project.attendancePercentage)}%` : "-"}</TableCell>
                       {canView && (
                         <TableCell>
                           <DropdownMenu>

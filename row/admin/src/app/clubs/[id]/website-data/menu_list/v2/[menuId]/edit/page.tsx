@@ -1,4 +1,6 @@
 "use client";
+
+import DOMPurify from "dompurify";
 import RequiredNote from "@/components/form/RequiredNote";
 
 /**
@@ -646,7 +648,7 @@ export default function MenuListV2EditPage() {
               {isDefault ? (
                 <div
                   className="prose prose-sm max-w-none border border-slate-200 rounded-lg p-3 bg-slate-50"
-                  dangerouslySetInnerHTML={{ __html: formContentHtml || "<p class='text-slate-400'>(empty)</p>" }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(formContentHtml || "<p class='text-slate-400'>(empty)</p>") }}
                 />
               ) : (
                 <>

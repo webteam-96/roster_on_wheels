@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 import { useState, useEffect, useCallback, useRef, type ChangeEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -618,7 +620,7 @@ export default function LoginAnnouncementPage() {
                         </div>
                       )}
                     </div>
-                    <div className="border rounded-lg p-4 bg-muted/30 prose prose-sm max-w-none [&_img]:max-w-full [&_img]:h-auto" dangerouslySetInnerHTML={{ __html: item.content }} />
+                    <div className="border rounded-lg p-4 bg-muted/30 prose prose-sm max-w-none [&_img]:max-w-full [&_img]:h-auto" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(item.content) }} />
                     <p className="text-xs text-muted-foreground mt-2">
                       Created: {new Date(item.createdDate).toLocaleString(appLocale(), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                       {item.modifiedDate && ` · Modified: ${new Date(item.modifiedDate).toLocaleString(appLocale(), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}`}

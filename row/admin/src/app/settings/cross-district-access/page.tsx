@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import ErrorAlert from "@/components/ErrorAlert";
+import SearchableCombo from "@/components/SearchableCombo";
 import { ArrowLeft } from "@/components/icons";
 import { useFormat } from "@/hooks/useFormat";
 import {
@@ -143,12 +144,15 @@ export default function CrossDistrictAccessPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="cda-district">District to open</Label>
-              <Select value={form.districtId} onValueChange={(v) => setForm({ ...form, districtId: v })}>
-                <SelectTrigger id="cda-district"><SelectValue placeholder="Choose a district" /></SelectTrigger>
-                <SelectContent>
-                  {districts.map((d) => <SelectItem key={d.id} value={String(d.id)}>District {d.districtNumber}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <SearchableCombo
+                id="cda-district"
+                value={form.districtId}
+                onChange={(v) => setForm({ ...form, districtId: v })}
+                options={districts.map((d) => ({ value: String(d.id), label: `District ${d.districtNumber}` }))}
+                placeholder="Choose a district"
+                searchPlaceholder="District number"
+                emptyText="No district matches."
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="cda-purpose">Purpose</Label>

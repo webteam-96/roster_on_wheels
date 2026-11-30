@@ -1739,6 +1739,8 @@ public class ClubAdminDashboardService : IClubAdminDashboardService
             if (m.MembersOnRoll > 0 && m.Attendance > 0)
                 m.AttendancePercent = Math.Round((decimal)m.Attendance / m.MembersOnRoll * 100, 2);
 
+            // Rows saved before the roll check (ProjectNumbers.ValidateAttendance) can be above 100.
+            m.AttendancePercent = Math.Min(100m, m.AttendancePercent);
             // The Avg Attendance tile averages what the rows actually show.
             if (m.AttendancePercent > 0) { sumPct += m.AttendancePercent; withPct++; }
         }

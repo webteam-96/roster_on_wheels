@@ -4,6 +4,10 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-11-30, Super Admin live test (not deployed):** fixes and the server settings the owner must add are in
+`ROW-CHANGES.md` 2026-11-30 "Super Admin live test fixes". Not tested: online payment (off on live until Stripe), push
+(announcements go to the whole club), SuperAdmin OTP (approver email not set on the server).
+
 **2026-11-28/29 (branch `fix/admin-design-revert`; 29 Nov: 17 pages compared signed in as Super Admin against a `dcfbb8fa` build on `row_local`, same look, no console errors):** admin design revert done by
 agents per `docs/plans/2026-11-27-admin-design-revert.md` (about 780 admin files; `tsc` 0, vitest 222 passed, login page
 pixel-identical to `dcfbb8fa`), admin web items 1-2 and mobile items 1-7 of that plan's "Other open items" fixed

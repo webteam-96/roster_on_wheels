@@ -129,9 +129,6 @@ interface DuesMember {
   fees3Amount?: number;
   fees3Paid?: number;
   fees3Balance?: number;
-  offlineFees1?: number;
-  offlineFees2?: number;
-  offlineFees3?: number;
   pendingPaymentId?: number;
   fkMemberProfileId?: number;
   // pk_id of the latest Approved (Paid) OFFLINE payment per fee type, if any.
@@ -208,11 +205,8 @@ export default function MembershipDuesMembersPage() {
   const [editMember, setEditMember] = useState<DuesMember | null>(null);
   const [editCategoryType, setEditCategoryType] = useState("");
   const [editFees1Amount, setEditFees1Amount] = useState("");
-  const [editOfflineFees1, setEditOfflineFees1] = useState("");
   const [editFees2Amount, setEditFees2Amount] = useState("");
-  const [editOfflineFees2, setEditOfflineFees2] = useState("");
   const [editFees3Amount, setEditFees3Amount] = useState("");
-  const [editOfflineFees3, setEditOfflineFees3] = useState("");
   const [editVendorAmounts, setEditVendorAmounts] = useState<Record<string, Record<string, string>>>({});
 
   // Approve/Reject dialog
@@ -245,6 +239,7 @@ export default function MembershipDuesMembersPage() {
   const fees2Label = duesDetail?.fees2Text || "Semi1";
   const fees3Label = duesDetail?.fees3Text || "Semi2";
 
+  const [allocated, setAllocated] = useState(0);
   // Fetch dues detail + auto-allocate new club members
   useEffect(() => {
     (async () => {
@@ -254,6 +249,7 @@ export default function MembershipDuesMembersPage() {
         setDuesDetail(detail);
         // Auto-allocate any new club members with default fees
         try { await allocateMembershipDuesFees(duesId); } catch { /* no new members */ }
+        setAllocated((n) => n + 1); // the list loaded in parallel misses members allocated just now
       } catch (err: any) {
         setErrorMessage(err?.response?.data?.message || err?.response?.data || "Failed to load dues details.");
       } finally {
@@ -271,13 +267,21 @@ export default function MembershipDuesMembersPage() {
         search: search || undefined,
         filter,
       });
-      setMembers(Array.isArray(data) ? data : data.members || data.Members || []);
+      const rows: any[] = Array.isArray(data) ? data : data.members || data.Members || [];
+      // The API names fees annual / semi1 / semi2 and the row id memberFeeId; this page reads fees1-3 and id.
+      setMembers(rows.map((m) => ({
+        ...m,
+        id: m.id ?? m.memberFeeId,
+        fees1Amount: m.fees1Amount ?? m.annualAmount, fees1Paid: m.fees1Paid ?? m.annualPaid, fees1Balance: m.fees1Balance ?? m.annualBalance,
+        fees2Amount: m.fees2Amount ?? m.semi1Amount, fees2Paid: m.fees2Paid ?? m.semi1Paid, fees2Balance: m.fees2Balance ?? m.semi1Balance,
+        fees3Amount: m.fees3Amount ?? m.semi2Amount, fees3Paid: m.fees3Paid ?? m.semi2Paid, fees3Balance: m.fees3Balance ?? m.semi2Balance,
+      })));
     } catch (err: any) {
       setErrorMessage(err?.response?.data?.message || err?.response?.data || "Failed to load members.");
     } finally {
       setLoading(false);
     }
-  }, [duesId, search, activeTab]);
+  }, [duesId, search, activeTab, allocated]);
 
   useEffect(() => {
     fetchMembers();
@@ -646,11 +650,8 @@ export default function MembershipDuesMembersPage() {
     setEditMember(member);
     setEditCategoryType(member.categoryType || "");
     setEditFees1Amount(String(member.fees1Amount ?? ""));
-    setEditOfflineFees1(String(member.offlineFees1 ?? ""));
     setEditFees2Amount(String(member.fees2Amount ?? ""));
-    setEditOfflineFees2(String(member.offlineFees2 ?? ""));
     setEditFees3Amount(String(member.fees3Amount ?? ""));
-    setEditOfflineFees3(String(member.offlineFees3 ?? ""));
 
     // Initialize vendor amounts for editing
     const vendorAmts: Record<string, Record<string, string>> = {};
@@ -675,16 +676,13 @@ export default function MembershipDuesMembersPage() {
     try {
       const data: any = { categoryType: editCategoryType };
       if (duesDetail?.isFees1) {
-        data.fees1Amount = parseFloat(editFees1Amount) || 0;
-        data.offlineFees1 = parseFloat(editOfflineFees1) || 0;
+        data.annualAmount = parseFloat(editFees1Amount) || 0; // UpdateMemberFeeDto
       }
       if (duesDetail?.isFees2) {
-        data.fees2Amount = parseFloat(editFees2Amount) || 0;
-        data.offlineFees2 = parseFloat(editOfflineFees2) || 0;
+        data.semi1Amount = parseFloat(editFees2Amount) || 0; // UpdateMemberFeeDto
       }
       if (duesDetail?.isFees3) {
-        data.fees3Amount = parseFloat(editFees3Amount) || 0;
-        data.offlineFees3 = parseFloat(editOfflineFees3) || 0;
+        data.semi2Amount = parseFloat(editFees3Amount) || 0; // UpdateMemberFeeDto
       }
       // Include vendor amounts (non-default only; default is auto-calculated server-side)
       const buildVendorData = (key: string, vendors?: VendorSplit[]) => {
@@ -696,9 +694,10 @@ export default function MembershipDuesMembersPage() {
             amount: parseFloat(editVendorAmounts[key]?.[v.vendorId] || "0") || 0,
           }));
       };
-      data.annualVendorAmounts = buildVendorData("annual", editMember.annualVendors);
-      data.semi1VendorAmounts = buildVendorData("semi1", editMember.semi1Vendors);
-      data.semi2VendorAmounts = buildVendorData("semi2", editMember.semi2Vendors);
+      // UpdateMemberFeeDto.VendorsJson: [{ vendorId, feeType (1 annual, 2 semi1, 3 semi2), amount }]
+      const splits = ([["annual", 1, editMember.annualVendors], ["semi1", 2, editMember.semi1Vendors], ["semi2", 3, editMember.semi2Vendors]] as const)
+        .flatMap(([key, feeType, vendors]) => (buildVendorData(key, vendors) ?? []).map((v) => ({ ...v, feeType })));
+      if (splits.length > 0) data.vendorsJson = JSON.stringify(splits);
       await updateMembershipDuesMemberFee(duesId, editMember.id, data);
       setSuccessMessage("Member fee updated successfully.");
       setEditDialogOpen(false);
@@ -1358,15 +1357,9 @@ export default function MembershipDuesMembersPage() {
               </div>
               {duesDetail?.isFees1 && (
                 <>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label>{fees1Label} Amount</Label>
-                      <Input type="number" value={editFees1Amount} onChange={e => setEditFees1Amount(e.target.value)} />
-                    </div>
-                    <div>
-                      <Label>Offline {fees1Label}</Label>
-                      <Input type="number" value={editOfflineFees1} onChange={e => setEditOfflineFees1(e.target.value)} />
-                    </div>
+                  <div>
+                    <Label>{fees1Label} Amount</Label>
+                    <Input type="number" value={editFees1Amount} onChange={e => setEditFees1Amount(e.target.value)} />
                   </div>
                   {!offlineOnly && editMember?.annualVendors && editMember.annualVendors.length > 0 && (
                     <div className="border rounded-md p-3 bg-muted/30 space-y-2">
@@ -1398,15 +1391,9 @@ export default function MembershipDuesMembersPage() {
               )}
               {duesDetail?.isFees2 && (
                 <>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label>{fees2Label} Amount</Label>
-                      <Input type="number" value={editFees2Amount} onChange={e => setEditFees2Amount(e.target.value)} />
-                    </div>
-                    <div>
-                      <Label>Offline {fees2Label}</Label>
-                      <Input type="number" value={editOfflineFees2} onChange={e => setEditOfflineFees2(e.target.value)} />
-                    </div>
+                  <div>
+                    <Label>{fees2Label} Amount</Label>
+                    <Input type="number" value={editFees2Amount} onChange={e => setEditFees2Amount(e.target.value)} />
                   </div>
                   {!offlineOnly && editMember?.semi1Vendors && editMember.semi1Vendors.length > 0 && (
                     <div className="border rounded-md p-3 bg-muted/30 space-y-2">
@@ -1438,15 +1425,9 @@ export default function MembershipDuesMembersPage() {
               )}
               {duesDetail?.isFees3 && (
                 <>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label>{fees3Label} Amount</Label>
-                      <Input type="number" value={editFees3Amount} onChange={e => setEditFees3Amount(e.target.value)} />
-                    </div>
-                    <div>
-                      <Label>Offline {fees3Label}</Label>
-                      <Input type="number" value={editOfflineFees3} onChange={e => setEditOfflineFees3(e.target.value)} />
-                    </div>
+                  <div>
+                    <Label>{fees3Label} Amount</Label>
+                    <Input type="number" value={editFees3Amount} onChange={e => setEditFees3Amount(e.target.value)} />
                   </div>
                   {!offlineOnly && editMember?.semi2Vendors && editMember.semi2Vendors.length > 0 && (
                     <div className="border rounded-md p-3 bg-muted/30 space-y-2">

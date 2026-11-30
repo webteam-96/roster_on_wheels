@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { getClub, getClubCitation, saveClubManualEntries, refreshClubAutoPoints } from "@/services/api";
@@ -191,7 +193,7 @@ export default function ClubCitationPage() {
         {/* Description */}
         {citationData?.descriptionHtml && (
           <Card><CardContent className="p-4">
-            <div dangerouslySetInnerHTML={{ __html: citationData.descriptionHtml }} />
+            <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(citationData.descriptionHtml) }} />
           </CardContent></Card>
         )}
 

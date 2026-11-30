@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 /**
  * District Admin Dashboard → My District Website → About (V2).
  * ---------------------------------------------------------------------------
@@ -418,7 +420,7 @@ export default function DistrictAdminAboutPage() {
                     "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 " +
                     "[&_li]:my-1 [&_ul_ul]:list-[circle] [&_ul_ul_ul]:list-[square]"
                   }
-                  dangerouslySetInnerHTML={{ __html: about.content }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(about.content) }}
                 />
               </div>
             </div>

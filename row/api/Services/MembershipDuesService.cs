@@ -149,7 +149,9 @@ public class MembershipDuesService : IMembershipDuesService
                    OfflineBankName, OfflineAccountNumber, OfflineIfscCode,
                    EmailHeaderLogo, EmailCC, EmailSubject, EmailBody,
                    EmailReminderSubject, EmailReminderBody,
-                   GoogleSheetId, GoogleSheetEmail, NotifyEmail, Currency
+                   GoogleSheetId, GoogleSheetEmail, NotifyEmail, Currency,
+                   (SELECT d.DistrictNumber FROM district_master d WHERE d.pk_district_id = membership_dues.fk_district_id) AS DistrictNumber,
+                   (SELECT c.ClubName FROM club_master c WHERE c.pk_club_id = membership_dues.fk_club_id) AS ClubName
             FROM membership_dues WHERE pk_membership_dues_id=@Id AND isdeleted=0", new { Id = duesId });
 
         if (dues == null) return null;

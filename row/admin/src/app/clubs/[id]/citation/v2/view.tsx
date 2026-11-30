@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 /**
  * District Citation v2 — club-side single-page module.
  *
@@ -422,7 +424,7 @@ export function ClubCitationV2View({ clubId: propClubId, embedded = false, readO
             </div>
             <div
               className="px-5 py-4 text-sm text-slate-700 leading-relaxed prose prose-sm max-w-none"
-              dangerouslySetInnerHTML={{ __html: citationData.descriptionHtml }}
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(citationData.descriptionHtml) }}
             />
           </div>
         )}

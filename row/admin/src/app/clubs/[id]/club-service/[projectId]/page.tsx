@@ -218,7 +218,7 @@ export default function ClubServiceViewPage() {
               <DetailRow label="Attendance" value={project.attendance} />
             )}
             {project.attendancePercentage != null && (
-              <DetailRow label="Attendance (%)" value={`${project.attendancePercentage}%`} />
+              <DetailRow label="Attendance (%)" value={`${Math.min(100, project.attendancePercentage)}%`} />
             )}
           </div>
         </Section>

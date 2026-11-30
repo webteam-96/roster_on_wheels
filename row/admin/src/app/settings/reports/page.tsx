@@ -765,7 +765,7 @@ export default function ReportsPage() {
                       {selectedYearId !== "all" ? ` · ${selectedYearLabel}` : " · Current year"}
                     </p>
                   </div>
-                  <Button size="sm" variant="outline" onClick={downloadClubAnalytics} disabled={dl.busy}>
+                  <Button size="sm" variant="outline" onClick={downloadClubAnalytics} disabled={dl.busy} aria-label="Download Club Analytics">
                     {dl.is("club-analytics") ? dl.bar("club-analytics") : <Download className="h-3 w-3" />}
                   </Button>
                 </div>
@@ -801,7 +801,7 @@ export default function ReportsPage() {
                                 {scopeLabel}{yearInfo}{districtInfo}
                               </p>
                             </div>
-                            <Button size="sm" variant="outline" onClick={() => downloadReport(section, item)} disabled={dl.busy}>
+                            <Button size="sm" variant="outline" onClick={() => downloadReport(section, item)} disabled={dl.busy} aria-label={`Download ${item.title}`}>
                               {dl.is(dlKey) ? dl.bar(dlKey) : <Download className="h-3 w-3" />}
                             </Button>
                           </div>

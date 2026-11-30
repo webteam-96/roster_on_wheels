@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import DOMPurify from "dompurify";
+
 import React, { useState, useEffect, Suspense, useRef } from "react";
 import DateField from "@/components/DateField";
 import dynamic from "next/dynamic";
@@ -2539,7 +2541,7 @@ function CreateEditMembershipDuesPage() {
             <div className="border rounded p-4 space-y-2">
               <p className="text-sm text-muted-foreground"><strong>Subject:</strong> {emailSubject}</p>
               <hr />
-              <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: getReceiptPreviewHtml() }} />
+              <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(getReceiptPreviewHtml()) }} />
             </div>
           </DialogContent>
         </Dialog>
@@ -2550,7 +2552,7 @@ function CreateEditMembershipDuesPage() {
             <div className="border rounded p-4 space-y-2">
               <p className="text-sm text-muted-foreground"><strong>Subject:</strong> {emailReminderSubject}</p>
               <hr />
-              <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: getReminderPreviewHtml() }} />
+              <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(getReminderPreviewHtml()) }} />
             </div>
           </DialogContent>
         </Dialog>

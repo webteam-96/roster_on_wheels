@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 /**
  * Club Admin · Communication → Mass Email → View (V2, inside the club-admin shell).
  * clubId from useAuth().selectedClubId; emailId from the route; Back returns to ?returnTo=.
@@ -135,7 +137,7 @@ export default function ClubAdminMassEmailViewPage() {
                 <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center"><p className="text-2xl font-bold text-orange-700">{Math.max(0, detail.totalRecipients - detail.sentCount - detail.failedCount)}</p><p className="text-xs text-orange-600">Not Delivered</p></div>
               </div>
             )}
-            {detail.emailBody && (<div className="border-t pt-4"><p className="text-sm text-muted-foreground mb-2">Email Body:</p><div className="bg-muted/50 rounded-md p-4 prose prose-sm max-w-none break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:h-auto [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:break-all" dangerouslySetInnerHTML={{ __html: detail.emailBody }} /></div>)}
+            {detail.emailBody && (<div className="border-t pt-4"><p className="text-sm text-muted-foreground mb-2">Email Body:</p><div className="bg-muted/50 rounded-md p-4 prose prose-sm max-w-none break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:h-auto [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:break-all" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(detail.emailBody) }} /></div>)}
           </CardContent>
         </Card>
 

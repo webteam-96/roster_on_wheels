@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import { Button } from "./button"
 import { Badge } from "./badge"
+import { ArrowLeft, Trash2 } from "@/components/icons"
 
 const Lead = () => h("svg", { "data-icon": "lead" })
 const Chevron = () => h("svg", { "data-icon": "chevron" })
@@ -28,5 +29,14 @@ describe("Button / Badge icon slots", () => {
   it("badge: the icon sits before the text span, not inside it", () => {
     const html = renderToStaticMarkup(h(Badge, null, h(Lead), " Year rule ON"))
     expect(html).toMatch(/<svg data-icon="lead"><\/svg><span[^>]*> Year rule ON<\/span>/)
+  })
+})
+
+describe("Button accessible name", () => {
+  it("an unlabelled back-arrow icon button is named Back, other icons keep the fallback", () => {
+    const back = renderToStaticMarkup(h(Button, { size: "icon", asChild: true }, h("a", { href: "/admin/settings" }, h(ArrowLeft))))
+    expect(back).toMatch(/aria-label="Back"/)
+    expect(renderToStaticMarkup(h(Button, { size: "icon" }, h(Trash2)))).toMatch(/aria-label="Delete"/)
+    expect(renderToStaticMarkup(h(Button, { size: "icon" }, h(Lead)))).toMatch(/aria-label="Button"/)
   })
 })

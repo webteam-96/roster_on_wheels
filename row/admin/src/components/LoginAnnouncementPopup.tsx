@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { getActiveLoginAnnouncement, acknowledgeLoginAnnouncements } from "@/services/api";
@@ -145,7 +147,7 @@ export default function LoginAnnouncementPopup() {
           <div
             key={current.id}
             className="prose prose-sm max-w-none [&_img]:max-w-full [&_img]:h-auto"
-            dangerouslySetInnerHTML={{ __html: current.content }}
+            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(current.content) }}
           />
         </div>
 

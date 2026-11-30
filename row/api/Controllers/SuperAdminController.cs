@@ -73,7 +73,9 @@ public class SuperAdminController : ControllerBase
             ORDER BY mr.created_date DESC",
             new { Role = ROLE_SUPERADMIN });
 
-        var shaped = rows.Select(r => new
+        // A member can hold more than one active SuperAdmin row (promoted twice); add / remove act on all of
+        // them, so list the person once, with the first promotion.
+        var shaped = rows.GroupBy(r => Convert.ToInt64(r.memberId)).Select(g => g.Last()).Select(r => new
         {
             memberId = r.memberId,
             memberName = r.memberName,

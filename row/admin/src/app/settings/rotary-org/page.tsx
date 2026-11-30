@@ -177,17 +177,16 @@ export default function RotaryOrgPage() {
           </Link>
         </div>
 
-        {/* Club Sync by region — India / Nepal / Sri Lanka / Other Zones (excludes the 3 special
-            districts + Zone 0, same as the totals above). */}
+        {/* Club Sync by country: the 10 with the most clubs, then the rest (same exclusions as the totals above). */}
         <Card className="max-w-3xl">
           <CardContent className="p-6">
-            <h3 className="text-base font-semibold text-primary mb-1">Club Sync by Region</h3>
-            <p className="text-xs text-muted-foreground mb-4">Synced vs non-synced clubs per region (excludes the 3 manually-managed districts and Zone 0).</p>
+            <h3 className="text-base font-semibold text-primary mb-1">Club Sync by Country</h3>
+            <p className="text-xs text-muted-foreground mb-4">Synced vs non-synced clubs in the 10 countries with the most clubs (test districts and Zone 0 left out).</p>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
                   <tr className="border-b text-left text-muted-foreground">
-                    <th className="py-2 pr-4 font-medium">Region</th>
+                    <th className="py-2 pr-4 font-medium">Country</th>
                     <th className="py-2 px-4 font-medium text-right">Synced Clubs</th>
                     <th className="py-2 pl-4 font-medium text-right">Non-Sync Clubs</th>
                   </tr>

@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 /**
  * Grants extras on the district grants page (api/Services/GrantService.Extras.cs): qualified clubs per Rotary year,
  * the monthly cash flow with recorded receipts and its Excel export, and the editable notification email templates.
@@ -489,7 +491,7 @@ function TemplateEditor({ districtId, template, onSaved, onError }: {
           <div className="space-y-1 rounded-md border p-3">
             <p className="text-sm font-medium">{preview.subject}</p>
             {/* Server-rendered: the template text and every value are HTML-encoded (GrantService.RenderTemplate). */}
-            <div className="text-sm" dangerouslySetInnerHTML={{ __html: preview.html }} />
+            <div className="text-sm" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(preview.html) }} />
           </div>
         )}
       </CardContent>

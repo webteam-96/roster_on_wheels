@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -213,7 +215,7 @@ export default function DistrictAboutPage() {
               </div>
               <div
                 className="prose prose-sm max-w-none dark:prose-invert break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_a]:break-all"
-                dangerouslySetInnerHTML={{ __html: about.content }}
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(about.content) }}
               />
             </CardContent>
           </Card>

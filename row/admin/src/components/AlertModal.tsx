@@ -62,7 +62,8 @@ export default function AlertModal({
           )}
         </AlertDialogHeader>
         <AlertDialogFooter className={MODAL_FOOTER}>
-          {cancelLabel && onCancel && (
+          {/* A cancelLabel alone shows the button: it closes through onOpenChange (QR Attendance "Remove club"). */}
+          {cancelLabel && (
             <AlertDialogCancel onClick={onCancel} className={MODAL_BUTTON}>
               {cancelLabel}
             </AlertDialogCancel>

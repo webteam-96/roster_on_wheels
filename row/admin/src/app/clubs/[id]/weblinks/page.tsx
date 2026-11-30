@@ -711,12 +711,12 @@ export default function WeblinksPage() {
               {/* Link Type — Level 1 and 2 */}
               {formLevel <= 2 && (
                 <div className="space-y-2">
-                  <Label>Link Type</Label>
+                  <Label htmlFor="wl-link-type">Link Type</Label>
                   <Select
                     value={formLinkType}
                     onValueChange={setFormLinkType}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="wl-link-type">
                       <SelectValue placeholder="Select link type" />
                     </SelectTrigger>
                     <SelectContent>

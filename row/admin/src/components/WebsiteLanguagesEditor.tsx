@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -314,7 +316,7 @@ export default function WebsiteLanguagesEditor({ scope, ownerId, fallbackBack }:
                             {f.title && i.sourceTitle && <p className="mt-1 font-medium">{i.sourceTitle}</p>}
                             {f.body && (i.sourceBody
                               // sanitised by the API (PublicHtml.Clean)
-                              ? <div className="mt-2 max-h-48 space-y-2 overflow-y-auto" dangerouslySetInnerHTML={{ __html: i.sourceBody }} />
+                              ? <div className="mt-2 max-h-48 space-y-2 overflow-y-auto" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(i.sourceBody) }} />
                               : <p className="mt-1 text-muted-foreground">No text in the default language yet.</p>)}
                           </div>
                         )}

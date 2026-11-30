@@ -1,5 +1,7 @@
 "use client";
 
+import DOMPurify from "dompurify";
+
 import { useState, useEffect, useCallback, memo } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -465,7 +467,7 @@ export default function DistrictCitationPage() {
               ) : (
                 <div
                   className="prose prose-sm max-w-none break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_a]:break-all border rounded-md p-4 min-h-[200px]"
-                  dangerouslySetInnerHTML={{ __html: descHtml || "<p class='text-muted-foreground'>No description.</p>" }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(descHtml || "<p class='text-muted-foreground'>No description.</p>") }}
                 />
               )}
             </CardContent></Card>
