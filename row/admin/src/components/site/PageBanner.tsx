@@ -18,6 +18,7 @@ export function PageBanner({
   tone = "navy",
   tabs,
   rightSlot,
+  compact = false,
   children,
 }: {
   eyebrow?: string;
@@ -28,6 +29,8 @@ export function PageBanner({
   tabs?: React.ReactNode;
   /** Rendered in the right 40% column at lg+ (hidden on mobile). */
   rightSlot?: React.ReactNode;
+  /** Less vertical padding, for pages whose content (not the banner) is the point. Opt-in: other pages keep the full banner. */
+  compact?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -39,7 +42,7 @@ export function PageBanner({
         (tone === "royal" ? " bg-glow-royal" : "")
       }
     >
-      <div className="container-rotary relative py-10 lg:py-16">
+      <div className={"container-rotary relative " + (compact ? "py-6 lg:py-9" : "py-10 lg:py-16")}>
         <div
           className={cn(
             "grid items-center gap-10",

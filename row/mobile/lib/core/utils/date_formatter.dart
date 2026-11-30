@@ -26,14 +26,23 @@ class DateFormatter {
   /// year <= 1 as empty everywhere — never render "01 Jan 0001".
   static bool isZeroDate(DateTime? date) => date == null || date.year <= 1;
 
+  /// The app's one date style (QA F18): day, month, year ("12 Nov 2026"). English locales get it from a fixed
+  /// pattern (en_US would say "Nov 12, 2026"); other languages use their own medium date, which already reads
+  /// day-month-year (fr "12 nov. 2026") or their native order (ja, ko).
+  static DateFormat _date(String locale) =>
+      locale.startsWith('en') ? DateFormat('d MMM y', locale) : DateFormat.yMMMd(locale);
+
+  /// Date and time in the app's style: "12 Nov 2026, 3:07 PM" (the time in the locale's own clock).
+  static String _dateTime(DateTime d, String locale) => '${_date(locale).format(d)}, ${DateFormat.jm(locale).format(d)}';
+
   static String toDisplay(DateTime? date) {
     if (isZeroDate(date)) return '-';
-    return DateFormat.yMMMd(_locale).format(date!.toLocal());
+    return _date(_locale).format(date!.toLocal());
   }
 
   static String toDisplayWithTime(DateTime? date) {
     if (isZeroDate(date)) return '-';
-    return DateFormat.yMMMd(_locale).add_jm().format(date!.toLocal());
+    return _dateTime(date!.toLocal(), _locale);
   }
 
   static bool _zonesLoaded = false;
@@ -46,7 +55,22 @@ class DateFormatter {
     if (raw == null || raw.isEmpty) return '-';
     final parsed = DateTime.tryParse(raw);
     if (parsed == null || parsed.year <= 1) return '-';
-    if (zone == null || zone.isEmpty) return toDisplayWithTime(parsed);
+    final at = _inZone(parsed, zone);
+    if (at == null) return toDisplayWithTime(parsed);
+    final l = locale ?? _locale;
+    final shown = '${_dateTime(at, l)} ${at.timeZoneName}';
+    // Not at.toLocal(): on a TZDateTime that is the timezone package's own default zone, which is UTC.
+    final DateTime mine = viewer != null
+        ? tz.TZDateTime.from(at, viewer)
+        : DateTime.fromMillisecondsSinceEpoch(at.millisecondsSinceEpoch);
+    if (mine.timeZoneOffset == at.timeZoneOffset) return shown;
+    final sameDay = mine.year == at.year && mine.month == at.month && mine.day == at.day;
+    return '$shown (${sameDay ? DateFormat.jm(l).format(mine) : _dateTime(mine, l)} your time)';
+  }
+
+  /// [parsed] as a moment in [zone] (see [eventDateTime] for how [raw] values read); null without a known zone.
+  static tz.TZDateTime? _inZone(DateTime parsed, String? zone) {
+    if (zone == null || zone.isEmpty) return null;
     if (!_zonesLoaded) {
       tzdata.initializeTimeZones();
       _zonesLoaded = true;
@@ -55,22 +79,25 @@ class DateFormatter {
     try {
       loc = tz.getLocation(zone);
     } catch (_) {
-      return toDisplayWithTime(parsed);
+      return null;
     }
-    final at = parsed.isUtc
+    return parsed.isUtc
         ? tz.TZDateTime.from(parsed, loc)
         : tz.TZDateTime(loc, parsed.year, parsed.month, parsed.day, parsed.hour, parsed.minute, parsed.second);
-    final l = locale ?? _locale;
-    final full = DateFormat.yMMMd(l).add_jm();
-    final shown = '${full.format(at)} ${at.timeZoneName}';
-    // Not at.toLocal(): on a TZDateTime that is the timezone package's own default zone, which is UTC.
-    final DateTime mine = viewer != null
-        ? tz.TZDateTime.from(at, viewer)
-        : DateTime.fromMillisecondsSinceEpoch(at.millisecondsSinceEpoch);
-    if (mine.timeZoneOffset == at.timeZoneOffset) return shown;
-    final sameDay = mine.year == at.year && mine.month == at.month && mine.day == at.day;
-    return '$shown (${(sameDay ? DateFormat.jm(l) : full).format(mine)} your time)';
   }
+
+  /// True once an event has started: the API gives no end time, so the start is the cut-off for registering.
+  /// [raw] and [zone] as for [eventDateTime]; without a zone a wall-clock value is read as device time.
+  static bool isPastEvent(String? raw, String? zone, {DateTime? now}) {
+    final parsed = raw == null ? null : DateTime.tryParse(raw);
+    if (parsed == null || parsed.year <= 1) return false;
+    final DateTime at = _inZone(parsed, zone) ?? parsed;
+    return at.isBefore(now ?? DateTime.now());
+  }
+
+  /// The events that have not started yet, for "upcoming" lists (QA N18: a past event was listed).
+  static List<T> upcomingOnly<T>(Iterable<T> items, String? Function(T) raw, String? zone, {DateTime? now}) =>
+      items.where((e) => !isPastEvent(raw(e), zone, now: now)).toList();
 
   static String toApiFormat(DateTime? date) {
     if (isZeroDate(date)) return '';

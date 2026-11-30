@@ -6,6 +6,7 @@
  * uploadPendingAttachments once it has the email id.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getMassEmailTemplates, createMassEmailTemplate, updateMassEmailTemplate, deleteMassEmailTemplate,
@@ -87,10 +88,10 @@ export default function ComposeTools({ scope, ownerId, emailId, subject, body, o
     setBusy(false);
   };
 
-  const useTemplate = () => {
+  const useTemplate = async () => {
     if (!current) return;
     const hasText = subject.trim() !== "" || body.replace(/<[^>]*>/g, "").trim() !== "";
-    if (hasText && !window.confirm("Replace the subject and body you have typed with this template?")) return;
+    if (hasText && !(await confirmDialog({ message: "Replace the subject and body you have typed with this template?" }))) return;
     onApply(current.subject, current.bodyHtml);
     setNote({ ok: true, text: `Template "${current.name}" applied. Edit it as you like before sending.` });
   };
@@ -108,7 +109,7 @@ export default function ComposeTools({ scope, ownerId, emailId, subject, body, o
     return `Template "${current.name}" updated with this subject and body.`;
   });
 
-  const remove = () => current && !current.isStarter && window.confirm(`Delete the template "${current.name}"?`) && run(async () => {
+  const remove = async () => current && !current.isStarter && (await confirmDialog({ message: `Delete the template "${current.name}"?`, destructive: true })) && run(async () => {
     await deleteMassEmailTemplate(scope, ownerId, current.id);
     setPicked(""); loadLibrary();
     return "Template deleted.";

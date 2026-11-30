@@ -64,11 +64,15 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         <header data-pdf-block className="flex flex-wrap items-start justify-between gap-6">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-slate-500">Club Monthly Report</p>
-            <h1 className="mt-2 font-serif text-6xl font-bold leading-none text-[#0B2A5E]">
+            {/* Line heights set explicitly (user 2026-11-19): with leading-none the month's descenders ("g") ran into the
+                club name in the PDF picture. */}
+            <h1 className="mt-2 pb-2 font-serif text-6xl font-bold leading-[1.15] text-[#0B2A5E]">
               {monthName}<span className="ml-3 text-[#F7A81B]">{calendarYear ?? ""}</span>
             </h1>
-            <p className="mt-3 text-lg font-semibold text-slate-800">{report.clubName}</p>
-            <p className="text-sm text-slate-500">Rotary Year {report.yearLabel} · Assistant Governor {report.assistantGovernor || "N/A"}</p>
+            <p className="mt-3 text-lg font-semibold leading-7 text-slate-800">{report.clubName}</p>
+            <p className="mt-1 text-sm leading-5 text-slate-500">Rotary Year {report.yearLabel} · Assistant Governor {report.assistantGovernor || "N/A"}</p>
+            {/* Prepared by in the header too (user 2026-11-19) - also stays at the end. Name only (no designation). */}
+            {report.preparedBy && <p className="mt-1 text-sm leading-5 text-slate-500">Prepared by {report.preparedBy}</p>}
           </div>
           <div className={`flex h-28 w-28 shrink-0 rotate-[-8deg] flex-col items-center justify-center rounded-full border-[3px] text-center ${uploadedLabel ? "border-emerald-600 text-emerald-700" : "border-slate-400 text-slate-500"}`}>
             <span className="text-[10px] font-bold uppercase tracking-widest">{uploadedLabel ? "Uploaded" : "Draft"}</span>
@@ -221,7 +225,7 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         </p>
 
         <footer data-pdf-block className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500">
-          <span>{report.preparedBy ? `Prepared by ${report.preparedBy}${report.designation ? `, ${report.designation}` : ""}` : ""}</span>
+          <span>{report.preparedBy ? `Prepared by ${report.preparedBy}` : ""}</span>
           <span>{uploadedLabel ? `Uploaded to District: ${uploadedLabel}` : "Preview - not submitted to the district"}</span>
         </footer>
       </div>

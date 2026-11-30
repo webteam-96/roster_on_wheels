@@ -7,6 +7,7 @@ import '../../../core/services/project_share_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/common/custom_app_bar.dart';
 import '../../widgets/common/loading_widget.dart';
+import 'package:rotary_flutter_app/core/utils/display_case.dart';
 import 'package:rotary_flutter_app/core/utils/money_format.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
@@ -253,7 +254,7 @@ class _ClubFinderProjectDetailScreenState
       if ((p['moduleName']?.toString() ?? '').isNotEmpty)
         _chip(Icons.category_outlined, p['moduleName'].toString()),
       if ((p['areaOfFocus']?.toString() ?? '').isNotEmpty)
-        _chip(Icons.track_changes_outlined, p['areaOfFocus'].toString()),
+        _chip(Icons.track_changes_outlined, sentenceCaseIfAllCaps(p['areaOfFocus'].toString())),
     ];
     if (chips.isEmpty) return const SizedBox.shrink();
     return Padding(

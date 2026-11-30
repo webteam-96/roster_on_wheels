@@ -6,6 +6,7 @@
  * the volunteer list, archiving, and copying the sheet as a new one.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, Copy, Loader2, Mail, Plus, RotateCcw, Save, Trash2 } from "@/components/icons";
@@ -107,8 +108,8 @@ export default function VolunteerSheetExtras({ clubId, sheetId, onNotice, onErro
     onNotice(`The volunteer list went to ${r.sent} coordinator${r.sent === 1 ? "" : "s"}.`);
   }, "Could not email the list.");
 
-  const archive = (archived: boolean) => {
-    if (archived && !window.confirm("Archive this sheet? It closes to new sign-ups and moves to the archived list.")) return;
+  const archive = async (archived: boolean) => {
+    if (archived && !(await confirmDialog({ message: "Archive this sheet? It closes to new sign-ups and moves to the archived list." }))) return;
     act(async () => {
       await archiveVolunteerSheet(clubId, sheetId, archived);
       setExtras({ ...extras, archivedAt: archived ? new Date().toISOString() : null });

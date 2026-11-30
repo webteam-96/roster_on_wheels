@@ -62,8 +62,28 @@ class PayloadTooLargeException extends ApiException {
 class ValidationException extends ApiException {
   final Map<String, List<String>>? fieldErrors;
 
-  const ValidationException(String message, {this.fieldErrors})
-      : super(message, statusCode: 422);
+  const ValidationException(String message, {this.fieldErrors, int statusCode = 422})
+      : super(message, statusCode: statusCode);
+}
+
+/// Plain words for ASP.NET's `errors` map ({"Addresses[0].Country": ["The Country field is required."]}), shown
+/// instead of its title "One or more validation errors occurred.". One readable server message is kept as is;
+/// otherwise the failing fields are named. Keys like "dto" (the whole body) are skipped.
+String validationMessage(Map<String, List<String>> errors) {
+  bool technical(String m) =>
+      m.contains('JSON') || m.contains('Path:') || m.contains('System.') || m.contains(r'$.');
+  final plain = errors.values.expand((v) => v).where((m) => m.trim().isNotEmpty && !technical(m)).toSet();
+  if (errors.length == 1 && plain.length == 1) return plain.first;
+  final labels = <String>{};
+  for (final key in errors.keys) {
+    var name = key.split('.').last.replaceAll(RegExp(r'\[\d+\]'), '').replaceAll(r'$', '');
+    if (name.isEmpty || name.toLowerCase() == 'dto') continue;
+    name = name.replaceFirst(RegExp(r'^[Ff]k(?=[A-Z])'), '').replaceFirst(RegExp(r'(?<=[a-z])Id$'), '');
+    final words = name.replaceAllMapped(RegExp(r'(?<=[a-z0-9])([A-Z])'), (m) => ' ${m[1]}').toLowerCase();
+    labels.add(words[0].toUpperCase() + words.substring(1));
+  }
+  if (labels.isEmpty) return 'Please check your input and try again.';
+  return 'Please check these fields: ${labels.join(', ')}.';
 }
 
 class TooManyRequestsException extends ApiException {

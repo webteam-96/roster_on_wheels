@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
 import DateField from "@/components/DateField";
 import Link from "next/link";
@@ -398,7 +399,7 @@ export default function ClubWebsitesPage() {
   };
 
   const doDelete = async (id: number) => {
-    if (!confirm("Delete this website record?\n\nThis will:\n• Remove the subdomain from Plesk (server)\n• Soft-delete the record from the portal\n\nClub members will no longer be able to access the website. This cannot be undone.")) return;
+    if (!(await confirmDialog({ message: "Delete this website record?\n\nThis will:\n• Remove the subdomain from Plesk (server)\n• Soft-delete the record from the portal\n\nClub members will no longer be able to access the website. This cannot be undone.", destructive: true }))) return;
     setBusyId(`${id}-del`);
     try {
       const res = await deleteClubWebsite(id);
@@ -410,7 +411,7 @@ export default function ClubWebsitesPage() {
   };
 
   const doDeleteDbOnly = async (id: number) => {
-    if (!confirm("Delete only the portal record (keep Plesk subdomain intact)?\n\nUse this only if Plesk delete is failing or you've already cleaned up in Plesk manually.")) return;
+    if (!(await confirmDialog({ message: "Delete only the portal record (keep Plesk subdomain intact)?\n\nUse this only if Plesk delete is failing or you've already cleaned up in Plesk manually.", destructive: true }))) return;
     setBusyId(`${id}-del`);
     try {
       await deleteClubWebsite(id, true);
@@ -448,7 +449,7 @@ export default function ClubWebsitesPage() {
     }
     const ids = Array.from(selectedIds);
     if (ids.length === 0) { setErrorMessage("Select at least one club."); return; }
-    if (!confirm(`Start a ${days}-day trial for ${ids.length} club(s)?\n\n• Purchased clubs will be skipped.\n• Notification email will be sent to Club President + Secretary.\n• This overrides any existing trial period on the selected clubs.`)) return;
+    if (!(await confirmDialog({ message: `Start a ${days}-day trial for ${ids.length} club(s)?\n\n• Purchased clubs will be skipped.\n• Notification email will be sent to Club President + Secretary.\n• This overrides any existing trial period on the selected clubs.` }))) return;
 
     setBulkBusy(true);
     try {
@@ -489,7 +490,7 @@ export default function ClubWebsitesPage() {
   };
 
   const doForceActivate = async (id: number) => {
-    if (!confirm("Activate without Plesk provisioning? Use this only if Plesk is unavailable.")) return;
+    if (!(await confirmDialog({ message: "Activate without Plesk provisioning? Use this only if Plesk is unavailable." }))) return;
     setBusyId(`${id}-force`);
     try {
       await activateClubWebsite(id, true);
@@ -514,13 +515,11 @@ export default function ClubWebsitesPage() {
   // Per-save changes (theme/banners/etc.) DON'T need this — purge-on-save handles those.
   const [recyclingPools, setRecyclingPools] = useState(false);
   const doRecycleAllPools = async () => {
-    if (!confirm(
-      "Recycle all club website IIS app pools?\n\n" +
+    if (!(await confirmDialog({ message: "Recycle all club website IIS app pools?\n\n" +
       "Use this ONLY after deploying new club-website code so every pool picks up the new build.\n" +
       "Public club sites will be briefly slow (cold start) during recycle.\n\n" +
       "DO NOT use this for normal theme/banner/project changes: those auto-refresh without recycling.\n\n" +
-      "Continue?"
-    )) return;
+      "Continue?" }))) return;
     setRecyclingPools(true);
     try {
       const res = await recycleAllClubWebsitePools();
@@ -551,7 +550,7 @@ export default function ClubWebsitesPage() {
   const doForceCleanPlesk = async () => {
     const label = prompt("Enter subdomain label or full FQDN to force-delete from Plesk\n(examples: 'rcc2' or 'club.example.org')\n\nThis removes from Plesk only. Our DB is not touched.\nYour shared ClubWebsite folder is protected.");
     if (!label?.trim()) return;
-    if (!confirm(`Force-delete '${label.trim()}' from Plesk?\n\nOnly removes from Plesk/IIS: ClubWebsite folder is protected.`)) return;
+    if (!(await confirmDialog({ message: `Force-delete '${label.trim()}' from Plesk?\n\nOnly removes from Plesk/IIS: ClubWebsite folder is protected.`, destructive: true }))) return;
     try {
       const res = await forceDeletePleskSubdomain(label.trim());
       setSuccessMessage(res?.message || "Done.");

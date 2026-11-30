@@ -146,12 +146,11 @@ class CustomDrawer extends StatelessWidget {
 
                               ),
                               child: Text(
-                                'VIEW PROFILE',
+                                'View profile',
                                 style: AppFonts.body(
                                   color: AppColors.darkBg,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -196,9 +195,7 @@ class CustomDrawer extends StatelessWidget {
 
           // ── Menu items ─────────────────────────────────────────────────
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(
-                  vertical: AppSpacing.md, horizontal: AppSpacing.sm),
+            child: _ScrollHintList(
               children: revealAll(axis: Axis.horizontal, [
                 _buildSectionLabel('Preferences'),
                 ..._settingsItems
@@ -424,6 +421,81 @@ class CustomDrawer extends StatelessWidget {
           item.push ? context.push(item.route) : context.go(item.route);
         },
       ),
+    );
+  }
+}
+
+/// The menu list with a visible scrollbar and a fade at the bottom while more items are below, so a long menu
+/// reads as scrollable (QA 30 Nov: most items sat below the fold with no hint).
+class _ScrollHintList extends StatefulWidget {
+  const _ScrollHintList({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  State<_ScrollHintList> createState() => _ScrollHintListState();
+}
+
+class _ScrollHintListState extends State<_ScrollHintList> {
+  final _controller = ScrollController();
+  bool _more = false;
+
+  void _update() {
+    final more = _controller.hasClients && _controller.position.extentAfter > 1;
+    if (more != _more) setState(() => _more = more);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_update);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (_) {
+            _update();
+            return false;
+          },
+          child: Scrollbar(
+            controller: _controller,
+            thumbVisibility: true,
+            child: ListView(
+              controller: _controller,
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md, horizontal: AppSpacing.sm),
+              children: widget.children,
+            ),
+          ),
+        ),
+        if (_more)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 40,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.white.withValues(alpha: 0), AppColors.white],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

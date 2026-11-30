@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -201,7 +202,7 @@ export default function DistrictWebsitesPage() {
   };
 
   const doDelete = async (id: number) => {
-    if (!confirm("Delete this district website? This removes the subdomain from Plesk + portal.")) return;
+    if (!(await confirmDialog({ message: "Delete this district website? This removes the subdomain from Plesk + portal.", destructive: true }))) return;
     setBusyId(`${id}-del`);
     try {
       const res = await deleteDistrictWebsite(id, false);
@@ -213,7 +214,7 @@ export default function DistrictWebsitesPage() {
   };
 
   const doDeleteDbOnly = async (id: number) => {
-    if (!confirm("Delete the portal record only (keep Plesk subdomain intact)? Use this only if Plesk is already clean.")) return;
+    if (!(await confirmDialog({ message: "Delete the portal record only (keep Plesk subdomain intact)? Use this only if Plesk is already clean.", destructive: true }))) return;
     setBusyId(`${id}-del`);
     try {
       await deleteDistrictWebsite(id, true);
@@ -264,7 +265,7 @@ export default function DistrictWebsitesPage() {
   };
 
   const doForceActivate = async (id: number) => {
-    if (!confirm("Activate without Plesk provisioning? Use this only if Plesk is unavailable.")) return;
+    if (!(await confirmDialog({ message: "Activate without Plesk provisioning? Use this only if Plesk is unavailable." }))) return;
     setBusyId(`${id}-force`);
     try {
       await activateDistrictWebsite(id, true);
@@ -299,7 +300,7 @@ export default function DistrictWebsitesPage() {
   const doForceCleanPlesk = async () => {
     const label = prompt(`Enter subdomain label or full FQDN to force-delete from Plesk\n(examples: 'd3131' or 'd3131.${PARENT_DOMAIN}')\n\nThis removes from Plesk only. DB not touched.\nShared DistrictWebsite folder is protected.`);
     if (!label?.trim()) return;
-    if (!confirm(`Force-delete '${label.trim()}' from Plesk?\n\nOnly removes from Plesk/IIS: DistrictWebsite folder is protected.`)) return;
+    if (!(await confirmDialog({ message: `Force-delete '${label.trim()}' from Plesk?\n\nOnly removes from Plesk/IIS: DistrictWebsite folder is protected.`, destructive: true }))) return;
     try {
       const res = await forceDeleteDistrictPleskSubdomain(label.trim());
       setSuccessMessage(res?.message || "Done.");

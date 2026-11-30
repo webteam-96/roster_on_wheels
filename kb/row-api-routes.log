@@ -552,6 +552,8 @@ Mapped {api/district-admin-dashboard/membership-goal, Get}
 Mapped {api/district-admin-dashboard/membership-goal, Post}
 Mapped {api/district-admin-dashboard/foundation-goal, Get}
 Mapped {api/district-admin-dashboard/foundation-goal, Post}
+Mapped {api/district-admin-dashboard/membership-goal, Delete}
+Mapped {api/district-admin-dashboard/foundation-goal, Delete}
 Mapped {api/district-admin-dashboard/project-targets, Get}
 Mapped {api/district-admin-dashboard/project-targets, Post}
 Mapped {api/club-award-status, Get}
@@ -1266,6 +1268,8 @@ Mapped {api/mobile/district-admin-dashboard/membership-goal, Get}
 Mapped {api/mobile/district-admin-dashboard/membership-goal, Post}
 Mapped {api/mobile/district-admin-dashboard/foundation-goal, Get}
 Mapped {api/mobile/district-admin-dashboard/foundation-goal, Post}
+Mapped {api/mobile/district-admin-dashboard/membership-goal, Delete}
+Mapped {api/mobile/district-admin-dashboard/foundation-goal, Delete}
 Mapped {api/mobile/district-admin-dashboard/project-targets, Get}
 Mapped {api/mobile/district-admin-dashboard/project-targets, Post}
 Mapped {api/mobile/club-award-status, Get}
@@ -1500,6 +1504,7 @@ Mapped {api/public/project-stats/clubs/{clubId:int}/areas, Get}
 Mapped {api/public/project-stats/areas, Get}
 Mapped {api/public/project-stats/summary, Get}
 Mapped {api/public/project-stats/projects, Get}
+Mapped {api/public/project-stats/facets, Get}
 Mapped {api/public/wallet/{token}, Get}
 Mapped {api/public/wallet/{token}/search, Get}
 Mapped {api/public/wallet/{token}/entity/{entityId:int}, Get}

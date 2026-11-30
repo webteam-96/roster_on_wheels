@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useState, useCallback, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
@@ -502,7 +503,7 @@ export default function ClubMembershipDuesMembersPage() {
   // against the wrong member). Server also enforces the role check.
   const handleRemovePayment = async () => {
     if (!offlineUpdatePaymentId) return;
-    if (!window.confirm("Remove this payment entry? The member will go back to Unpaid for this fee type.")) return;
+    if (!(await confirmDialog({ message: "Remove this payment entry? The member will go back to Unpaid for this fee type.", destructive: true }))) return;
     setRemovingPayment(true);
     try {
       await deleteMembershipDuesPayment(offlineUpdatePaymentId);

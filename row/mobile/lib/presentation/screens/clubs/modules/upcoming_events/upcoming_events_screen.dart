@@ -277,6 +277,10 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
   }
 
   /// Per-level gating: only club admins of THIS club can manage.
+  // Members see only events still to come; managers keep past ones to edit or unpublish them.
+  List<_UpcomingEvent> get _shown =>
+      canManage ? _items : DateFormatter.upcomingOnly(_items, (e) => e.eventRaw, _zone);
+
   bool get canManage =>
       !widget.viewOnly &&
       Provider.of<AuthProvider>(context, listen: false)
@@ -345,7 +349,7 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
                 ? const ShimmerList(itemCount: 6, itemHeight: 100)
                 : _error != null
                     ? ErrorStateWidget(message: _error!, onRetry: () => _fetch(reset: true))
-                    : _items.isEmpty
+                    : _shown.isEmpty
                         ? EmptyStateWidget(
                             title: 'No Upcoming Events',
                             subtitle: !canManage
@@ -360,10 +364,10 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
                             onRefresh: () => _fetch(reset: true),
                             child: RowListView.separated(
                               padding: (const EdgeInsets.all(16)).add(const EdgeInsets.only(bottom: 88)),
-                              itemCount: _items.length + 1,
+                              itemCount: _shown.length + 1,
                               separatorBuilder: (_, __) => const SizedBox(height: 10),
                               itemBuilder: (ctx, i) {
-                                if (i == _items.length) {
+                                if (i == _shown.length) {
                                   return PaginationWidget(
                                     currentPage: _page,
                                     totalPages: _totalPages,
@@ -374,7 +378,7 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
                                     },
                                   );
                                 }
-                                final item = _items[i];
+                                final item = _shown[i];
                                 return _EventCard(
                                   item: item,
                                   df: _df,
@@ -572,7 +576,6 @@ class _EventFormScreen extends StatefulWidget {
 class _EventFormScreenState extends State<_EventFormScreen> {
   final _api = ApiClient();
   final _formKey = GlobalKey<FormState>();
-  final _displayDf = DateFormat('dd MMM yyyy');
 
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
@@ -1043,7 +1046,7 @@ class _EventFormScreenState extends State<_EventFormScreen> {
                                 contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                               ),
                               child: Text(
-                                r.date != null ? _displayDf.format(r.date!) : 'Select',
+                                r.date != null ? DateFormatter.toDisplay(r.date) : 'Select',
                                 style: r.date != null ? AppTextStyles.body : AppTextStyles.body.copyWith(color: AppColors.textMuted),
                               ),
                             ),
@@ -1119,7 +1122,7 @@ class _EventFormScreenState extends State<_EventFormScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    _eventDate != null ? _displayDf.format(_eventDate!) : 'Select',
+                    _eventDate != null ? DateFormatter.toDisplay(_eventDate) : 'Select',
                     style: _eventDate != null ? AppTextStyles.body : AppTextStyles.body.copyWith(color: AppColors.textMuted),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1251,7 +1254,7 @@ class _EventFormScreenState extends State<_EventFormScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    _publishDate != null ? _displayDf.format(_publishDate!) : 'Select',
+                    _publishDate != null ? DateFormatter.toDisplay(_publishDate) : 'Select',
                     style: _publishDate != null ? AppTextStyles.body : AppTextStyles.body.copyWith(color: AppColors.textMuted),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1281,7 +1284,7 @@ class _EventFormScreenState extends State<_EventFormScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    _expiryDate != null ? _displayDf.format(_expiryDate!) : 'Select',
+                    _expiryDate != null ? DateFormatter.toDisplay(_expiryDate) : 'Select',
                     style: _expiryDate != null ? AppTextStyles.body : AppTextStyles.body.copyWith(color: AppColors.textMuted),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1516,11 +1519,13 @@ class _UpcomingEventDetailScreenState
         detailInfoChip(
             Icons.event_outlined, DateFormatter.eventDateTime(e.eventRaw, _zone)),
       if (e.eventVenue != null && e.eventVenue!.trim().isNotEmpty)
-        detailInfoChip(Icons.location_on_outlined, e.eventVenue!.trim()),
+        detailVenueChip(context, e.eventVenue!.trim()),
     ];
 
-    final hasReg =
-        e.registrationLink != null && e.registrationLink!.trim().isNotEmpty;
+    // No registering for an event that has already started.
+    final hasReg = e.registrationLink != null &&
+        e.registrationLink!.trim().isNotEmpty &&
+        !DateFormatter.isPastEvent(e.eventRaw, _zone);
     // Event date & venue live in the chips row above. Publish/Expiry and
     // notification settings are intentionally NOT shown on the detail page.
     final rows = <DetailKV>[

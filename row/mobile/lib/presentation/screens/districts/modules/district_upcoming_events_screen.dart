@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -374,6 +373,8 @@ class _DistrictUpcomingEventsScreenState
   }
 
   Widget _buildBody(bool canManage) {
+    // Members see only events still to come; managers keep past ones to edit or unpublish them.
+    final items = canManage ? _items : DateFormatter.upcomingOnly(_items, (e) => e.eventDateTime, _zone);
     if (_loading) {
       return const ShimmerList(itemCount: 6, itemHeight: 130);
     }
@@ -383,7 +384,7 @@ class _DistrictUpcomingEventsScreenState
         onRetry: () => _fetch(reset: true),
       );
     }
-    if (_items.isEmpty) {
+    if (items.isEmpty) {
       return EmptyStateWidget(
         title: 'No upcoming events',
         subtitle: canManage
@@ -400,10 +401,10 @@ class _DistrictUpcomingEventsScreenState
       onRefresh: () => _fetch(reset: true),
       child: RowListView.separated(
         padding: (const EdgeInsets.fromLTRB(16, 8, 16, 16)).add(const EdgeInsets.only(bottom: 88)),
-        itemCount: _items.length + 1,
+        itemCount: items.length + 1,
         separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (ctx, i) {
-          if (i == _items.length) {
+          if (i == items.length) {
             return PaginationWidget(
               currentPage: _page,
               totalPages: _totalPages,
@@ -417,7 +418,7 @@ class _DistrictUpcomingEventsScreenState
               },
             );
           }
-          final item = _items[i];
+          final item = items[i];
           return _UpcomingEventCard(
             item: item,
             zone: _zone,
@@ -1078,7 +1079,7 @@ class _UpcomingEventEditorPageState extends State<_UpcomingEventEditorPage> {
                             icon: Icons.calendar_today,
                             label: r.date == null
                                 ? 'Reminder date'
-                                : DateFormat('dd MMM yyyy').format(r.date!),
+                                : DateFormatter.toDisplay(r.date),
                             onTap: () => _pickDate(
                               r.date,
                               (d) => setState(() => r.date = d),
@@ -1152,7 +1153,7 @@ class _UpcomingEventEditorPageState extends State<_UpcomingEventEditorPage> {
                 icon: Icons.calendar_today,
                 label: date == null
                     ? 'Pick date'
-                    : DateFormat('dd MMM yyyy').format(date),
+                    : DateFormatter.toDisplay(date),
                 onTap: onDate,
               ),
             ),
@@ -1287,8 +1288,10 @@ class _UpcomingEventDetailScreenState
             .canEditDistrict(widget.districtId);
         final imageUrl = detailMediaUrl(e.imagePath);
         final eventDate = DateFormatter.eventDateTime(e.eventDateTime, _zone);
+        // No registering for an event that has already started.
         final hasReg = e.registrationLink != null &&
-            e.registrationLink!.trim().isNotEmpty;
+            e.registrationLink!.trim().isNotEmpty &&
+            !DateFormatter.isPastEvent(e.eventDateTime, _zone);
         return ListView(
           padding: (EdgeInsets.zero).add(const EdgeInsets.only(bottom: 88)),
           children: [
@@ -1304,8 +1307,7 @@ class _UpcomingEventDetailScreenState
                     if (eventDate != '-')
                       detailInfoChip(Icons.event_outlined, eventDate),
                     if (e.eventVenue != null && e.eventVenue!.trim().isNotEmpty)
-                      detailInfoChip(
-                          Icons.location_on_outlined, e.eventVenue!.trim()),
+                      detailVenueChip(context, e.eventVenue!.trim()),
                   ]),
                   DetailHeroParagraph(text: e.description ?? ''),
                   DetailHeroInfoCard(rows: [

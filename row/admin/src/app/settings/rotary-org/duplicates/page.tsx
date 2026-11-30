@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -80,7 +82,7 @@ export default function DuplicatesPage() {
         { key: "remark", label: "Remark" },
       ], { title: "Duplicate Mobile / Email", subtitle: `${rows.length} pair(s)` });
     } catch {
-      window.alert("Export failed. Please try again.");
+      toast({ variant: "destructive", title: "Export failed. Please try again." });
     } finally {
       setExporting(false);
     }
@@ -98,7 +100,7 @@ export default function DuplicatesPage() {
           ? { ...x, remark: saved.remark } : x));
       setRemarkTarget(null);
     } catch {
-      window.alert("Failed to save remark. Please try again.");
+      toast({ variant: "destructive", title: "Failed to save remark. Please try again." });
     } finally {
       setRemarkSaving(false);
     }
@@ -122,17 +124,15 @@ export default function DuplicatesPage() {
   }, [page, filter, search, merged]);
 
   const handleRevert = async (h: MergeHistoryRow) => {
-    if (!window.confirm(
-      `Revert this merge?\n\nRestore "${h.deletedName || "–"}" (RID ${h.deletedRid || "–"}) as a separate member. ` +
-      `Its profile, clubs and family are restored from the backup. Continue?`
-    )) return;
+    if (!(await confirmDialog({ message: `Revert this merge?\n\nRestore "${h.deletedName || "–"}" (RID ${h.deletedRid || "–"}) as a separate member. ` +
+      `Its profile, clubs and family are restored from the backup. Continue?` }))) return;
     setReverting(h.id);
     try {
       const r = await revertMerge(h.keptId, h.deletedId);
       await load();
-      window.alert(r.rolesNote ? `Reverted: member restored.\n\nNote: ${r.rolesNote}` : "Reverted: member restored.");
+      toast({ title: "Reverted: member restored.", description: r.rolesNote ? `Note: ${r.rolesNote}` : undefined });
     } catch {
-      window.alert("Revert failed. Please try again.");
+      toast({ variant: "destructive", title: "Revert failed. Please try again." });
     } finally {
       setReverting(null);
     }

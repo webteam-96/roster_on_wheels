@@ -324,7 +324,33 @@ public class ProjectService : IProjectService
 
         var photos = (await multi.ReadAsync<ProjectPhotoDto>()).ToList();
         project.Photos = photos;
+        multi.Dispose(); // the connection can run one reader at a time
+        if (project.Attendance > 0)
+            project.AttendancePercentage = ProjectNumbers.AttendancePercent(project.Attendance,
+                await AttendanceBaseAsync(conn, clubId, project.YearId, project.MeetingType), project.AttendancePercentage);
         return project;
+    }
+
+    // N10: the detail shows attendance against the same base the club dashboard uses (ClubAdminDashboardService):
+    // the board of that year for a BOD meeting, otherwise the active, non-honorary members on roll.
+    private static async Task<int> AttendanceBaseAsync(MySqlConnection conn, int clubId, int yearId, string? meetingType)
+    {
+        if (string.Equals(meetingType, "bod", StringComparison.OrdinalIgnoreCase) && yearId > 0)
+        {
+            var board = await conn.ExecuteScalarAsync<int>(@"
+                SELECT COUNT(*) FROM board_of_directors bd
+                LEFT JOIN member_master_profile m ON m.pk_member_master_profile_id = bd.fk_member_master_profile_id
+                WHERE bd.fk_club_id = @ClubId AND bd.fk_year_id = @YearId AND bd.isdeleted = 0
+                  AND (bd.fk_member_master_profile_id IS NULL OR m.pk_member_master_profile_id IS NOT NULL)",
+                new { ClubId = clubId, YearId = yearId });
+            if (board > 0) return board;
+        }
+        return await conn.ExecuteScalarAsync<int>(@"
+            SELECT COUNT(*) FROM club_members cm
+            INNER JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
+            WHERE cm.fk_club_id = @ClubId AND cm.IsActive = 1 AND cm.isdeleted = 0
+              AND cm.IsHonoraryMember = 0 AND m.isdeleted = 0",
+            new { ClubId = clubId });
     }
 
     // ── Create (year is derived from project_date) ─────────────────

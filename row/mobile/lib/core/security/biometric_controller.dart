@@ -57,7 +57,10 @@ class BiometricController extends ChangeNotifier {
 
   /// Best-effort label for the available biometric.
   String get prettyLabel {
-    if (_availableTypes.contains(BiometricType.face)) return 'Face ID';
+    // "Face ID" is Apple's name; Android calls it face unlock.
+    if (_availableTypes.contains(BiometricType.face)) {
+      return defaultTargetPlatform == TargetPlatform.iOS ? 'Face ID' : 'Face unlock';
+    }
     if (_availableTypes.contains(BiometricType.fingerprint)) {
       return 'Fingerprint';
     }

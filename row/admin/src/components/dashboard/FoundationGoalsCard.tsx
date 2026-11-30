@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useMemo, useState } from "react";
 import {
   Target, Save, Trash2, Lock, Loader2, Pencil, Plus, CheckCircle2,
@@ -141,7 +142,7 @@ export default function FoundationGoalsCard() {
 
   async function handleDelete() {
     if (selectedYearId == null) return;
-    if (!confirm(`Delete the Foundation goal for ${yearLabel}?`)) return;
+    if (!(await confirmDialog({ message: `Delete the Foundation goal for ${yearLabel}?`, destructive: true }))) return;
     setSaving(true); setError(null); setSuccess(null);
     try {
       await deleteFoundationGoal(selectedYearId);

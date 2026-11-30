@@ -800,8 +800,11 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
 
   List<Widget> _officeBearerSection(List<_Member> members, bool canManage) {
     if (members.isEmpty) return const [];
+    // Managers edit each record on its own; everyone else sees a person once, with all their roles (QA N20).
+    final shown = canManage ? members : _onePerPerson(members);
     return [
-      for (final m in members) ...[
+      _sectionHeading('Office bearers'),
+      for (final m in shown) ...[
         _MemberRow(
           member: m,
           canManage: canManage,
@@ -818,6 +821,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
   List<Widget> _groupSection(List<_Group> groups, bool canManage) {
     if (groups.isEmpty) return const [];
     return [
+      _sectionHeading('Committees'),
       for (final g in groups) ...[
         _GroupRow(
           group: g,
@@ -1248,4 +1252,37 @@ class _RowMenu extends StatelessWidget {
       ],
     );
   }
+}
+
+Widget _sectionHeading(String text) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+      child: Text(text, style: AppTextStyles.h3),
+    );
+
+/// One row per person (linked member id, else name + mobile), their designations joined in list order.
+List<_Member> _onePerPerson(List<_Member> members) {
+  final byKey = <String, _Member>{};
+  for (final m in members) {
+    final key = (m.memberId ?? 0) > 0 ? 'm${m.memberId}' : '${m.name.trim().toLowerCase()}|${m.mobile.trim()}';
+    final seen = byKey[key];
+    if (seen == null) {
+      byKey[key] = m;
+      continue;
+    }
+    final roles = [seen.designation, m.designation].where((d) => d.trim().isNotEmpty).toSet().join(', ');
+    byKey[key] = _Member(
+      id: seen.id,
+      isMember: seen.isMember,
+      memberId: seen.memberId,
+      name: seen.name,
+      mobile: seen.mobile,
+      email: seen.email,
+      designation: roles,
+      clubName: seen.clubName.isNotEmpty ? seen.clubName : m.clubName,
+      remark: seen.remark,
+      profilePhoto: seen.profilePhoto.isNotEmpty ? seen.profilePhoto : m.profilePhoto,
+      yearId: seen.yearId,
+    );
+  }
+  return byKey.values.toList();
 }

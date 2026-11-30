@@ -1,11 +1,13 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/maps_utils.dart';
 import '../common/aspect_ratio_network_image.dart';
 import '../common/full_screen_image_view.dart';
 import 'detail_widgets.dart' show openDetailLink;
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 
 /// Shared "club-finder style" detail layout used by Project and Upcoming-Event
 /// detail pages. The design language mirrors
@@ -252,7 +254,7 @@ class DetailHeroTitle extends StatelessWidget {
 }
 
 // ── Info chip (icon + text pill) ────────────────────────────────────────────
-Widget detailInfoChip(IconData icon, String text) {
+Widget detailInfoChip(IconData icon, String text, {int maxLines = 1}) {
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
@@ -269,7 +271,7 @@ Widget detailInfoChip(IconData icon, String text) {
         Flexible(
           child: Text(
             text,
-            maxLines: 1,
+            maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
             style: AppFonts.body(
               fontSize: 12,
@@ -279,6 +281,23 @@ Widget detailInfoChip(IconData icon, String text) {
           ),
         ),
       ],
+    ),
+  );
+}
+
+/// A venue chip: the whole venue (up to three lines) and a tap that opens it in Maps, as address taps do
+/// elsewhere in the app ([googleMapsSearchUrl]).
+Widget detailVenueChip(BuildContext context, String venue) {
+  final url = googleMapsSearchUrl(venue);
+  final chip = detailInfoChip(Icons.location_on_outlined, venue, maxLines: 3);
+  if (url == null) return chip;
+  return Semantics(
+    button: true,
+    hint: TranslationScope.of(context, 'Open in Maps'),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => openDetailLink(context, url),
+      child: chip,
     ),
   );
 }

@@ -5,6 +5,7 @@
  * results with a chart per question and a CSV download (api/Controllers/SurveysController.cs).
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -172,7 +173,7 @@ export default function SurveyEditor({ scope, scopeId, param, basePath }: Props)
 
   const publish = () =>
     run(async () => {
-      if (!window.confirm("Publish this survey? Its questions can no longer change, and the audience is notified when it opens.")) return;
+      if (!(await confirmDialog({ message: "Publish this survey? Its questions can no longer change, and the audience is notified when it opens." }))) return;
       show(await updateSurvey(scope, scopeId, id, toBody(form)));
       show(await publishSurvey(scope, scopeId, id));
       setNotice("Published.");
@@ -180,14 +181,14 @@ export default function SurveyEditor({ scope, scopeId, param, basePath }: Props)
 
   const close = () =>
     run(async () => {
-      if (!window.confirm("Close this survey now? Members can no longer answer.")) return;
+      if (!(await confirmDialog({ message: "Close this survey now? Members can no longer answer." }))) return;
       show(await closeSurvey(scope, scopeId, id));
       setNotice("Closed.");
     });
 
   const remove = () =>
     run(async () => {
-      if (!window.confirm("Delete this survey and all its answers? This cannot be undone.")) return;
+      if (!(await confirmDialog({ message: "Delete this survey and all its answers? This cannot be undone.", destructive: true }))) return;
       await deleteSurvey(scope, scopeId, id);
       router.replace(basePath);
     });

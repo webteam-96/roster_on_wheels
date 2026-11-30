@@ -5,6 +5,7 @@
  * each slot's sign-ups and the hours recorded afterwards. Flagged module "volunteers".
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -155,13 +156,13 @@ export default function VolunteerSheetPage() {
     }
   };
 
-  const removeSignup = (signupId: number) => {
-    if (!window.confirm("Remove this sign-up? The place frees up and any hours come off the totals.")) return;
+  const removeSignup = async (signupId: number) => {
+    if (!(await confirmDialog({ message: "Remove this sign-up? The place frees up and any hours come off the totals.", destructive: true }))) return;
     run(() => removeVolunteerSignup(clubId, id, signupId), "Sign-up removed.");
   };
 
   const removeSheet = async () => {
-    if (!window.confirm("Delete this sheet with its slots and sign-ups? Its hours come off the project's man-hours.")) return;
+    if (!(await confirmDialog({ message: "Delete this sheet with its slots and sign-ups? Its hours come off the project's man-hours.", destructive: true }))) return;
     setBusy(true);
     try {
       await deleteVolunteerSheet(clubId, id);

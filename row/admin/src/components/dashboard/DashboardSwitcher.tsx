@@ -120,7 +120,12 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
     // Remember the opened club (id + name). A district-access club isn't in
     // accessibleClubs, so the club-admin header reads its name from here instead
     // of falling back to the DA's own admin club.
-    try { localStorage.setItem("da_active_club", JSON.stringify({ id: club.clubId, name: club.clubName })); } catch { /* ignore */ }
+    // districtId is stored too: it is the ONLY record of which all-clubs district
+    // this club was reached through, and AuthContext needs it to work out which
+    // district's Rotary years apply here. Without it the club-admin screens find
+    // no club-scoped Admin row and hide every button.
+    // Marker: YWAR-ALL-CLUBS-ADMIN-YEARS
+    try { localStorage.setItem("da_active_club", JSON.stringify({ id: club.clubId, name: club.clubName, districtId: daDistrictId })); } catch { /* ignore */ }
     auth.selectScope({ clubId: club.clubId });
     // Hard-navigate — crossing into the club-admin dashboard needs a fresh mount.
     window.location.assign(withBase("/club-admin-dashboard"));

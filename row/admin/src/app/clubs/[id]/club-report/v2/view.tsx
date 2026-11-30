@@ -12,6 +12,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useFeature } from "@/contexts/BrandContext";
+import { useFeatureOn } from "@/components/FeatureGate";
 import ClubGoalComingSoon from "@/components/ClubGoalComingSoon";
 import { CLUB_GOAL_SETTING_COMING_SOON } from "@/lib/clubGoalSetting";
 import { useParams, useSearchParams } from "next/navigation";
@@ -150,6 +151,8 @@ import KpiCard from "@/components/dashboard/KpiCard";
 import SectionHeader from "@/components/dashboard/SectionHeader";
 import LoadingButton from "@/components/v2/LoadingButton";
 import { useDownloadProgress } from "@/lib/downloadProgress";
+import { downloadClubSetGoalsReport } from "@/services/dishaApi";
+import { downloadRotaryClubReport } from "@/services/goalFlowApi";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -182,6 +185,7 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
   const searchParams = useSearchParams();
   const clubId = propClubId ?? Number(params.id);
   const showBloodGroup = useFeature("member.bloodGroup");
+  const rccOn = useFeatureOn("goal_setting_rotary");   // RCC Goals report: flagged module in ROW
   const showFamily = useFeature("member.familyDetails");
   // Report downloads: progress inside the clicked button, one at a time on this page.
   const dl = useDownloadProgress();
@@ -705,8 +709,9 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                   }}
                 />
 
-                {/* Goal Setting — this club's Month wise & Till date goals (all categories, 2 sheets). */}
-                <SectionRow
+                {/* Goal Setting — this club's Month wise & Till date goals (all categories, 2 sheets).
+                    HIDDEN (user 2026-11-19): replaced by RCC Goals + District Set Goals below; kept for later. */}
+                {false && <SectionRow
                   title="Goal Setting (Month wise & Till date)"
                   icon={BarChart3}
                   count={1}
@@ -716,6 +721,30 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                   onExport={async () => {
                     const blob = await downloadClubGoalExcel(Number(selectedYearId) || undefined, clubId);
                     saveAs(blob, `Goal_Setting_${(clubName || "club").replace(/\s+/g, "-")}_${fileTimestamp()}.xlsx`);
+                  }}
+                />}
+                {/* RCC Goals + District Set Goals (user 2026-11-19): the same reports as the club's own pages and the
+                    District Reports tab - this club, tabular · YTD (Till Date) · Quarter · Month wise. */}
+                {rccOn && <SectionRow
+                  title="RCC Goals"
+                  icon={BarChart3}
+                  count={1}
+                  dl={dl}
+                  dlKey="club-rcc-goals"
+                  onExport={async () => {
+                    const blob = await downloadRotaryClubReport(clubId, Number(selectedYearId) || undefined, true);
+                    saveAs(blob, `RCC_Goals_${(clubName || "club").replace(/\s+/g, "-")}_${fileTimestamp()}.xlsx`);
+                  }}
+                />}
+                <SectionRow
+                  title="District Set Goals"
+                  icon={BarChart3}
+                  count={1}
+                  dl={dl}
+                  dlKey="club-dsg"
+                  onExport={async () => {
+                    const blob = await downloadClubSetGoalsReport(clubId, Number(selectedYearId) || undefined);
+                    saveAs(blob, `District_Set_Goals_${(clubName || "club").replace(/\s+/g, "-")}_${fileTimestamp()}.xlsx`);
                   }}
                 />
 

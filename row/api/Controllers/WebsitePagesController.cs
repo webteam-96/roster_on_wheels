@@ -279,7 +279,9 @@ public class WebsitePagesController : ControllerBase
         try { clean = WebsitePageRules.Slug(slug); }
         catch (ArgumentException) { return NotFound(); }
         var page = await _pages.GetPublishedAsync(owner, ownerId, clean);
-        if (page == null) return NotFound(new { message = "Page not found." });
+        // No published page with this slug is the normal case (the site shows its built-in page): 204, not 404,
+        // so a visitor's browser logs no error for it. A malformed slug above stays 404.
+        if (page == null) return NoContent();
 
         // The member is looked up only when something members-only is on the page. District sites have no member sign-in.
         int? member = null;

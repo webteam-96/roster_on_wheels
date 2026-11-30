@@ -1,3 +1,5 @@
+import '../../core/utils/date_formatter.dart';
+
 class CalendarClub {
   final int clubId;
   final String clubName;
@@ -342,6 +344,10 @@ class CalendarEvent {
         publishDate: _parseDate(j['publishDate']),
         expiryDate: _parseDate(j['expiryDate']),
       );
+
+  /// A registration link to offer: only while the event has not started (the API sends no end time).
+  bool get canRegister =>
+      (registrationLink ?? '').trim().isNotEmpty && !DateFormatter.isPastEvent(eventRaw, timeZone);
 }
 
 class CalendarAnnouncement {

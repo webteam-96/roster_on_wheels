@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:rotary_flutter_app/core/utils/caption_repeat.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -1312,7 +1313,14 @@ class _EventDetailScreenState extends State<_EventDetailScreen> {
             (p['imagePath'] ?? p['path'] ?? p['url'])?.toString());
         if (u == null) continue;
         urls.add(u);
-        captions.add((p['description'] ?? '').toString());
+        // A caption that only repeats the title or description shows it twice (QA N18): drop it.
+        final cap = (p['description'] ?? '').toString().trim();
+        final title = widget.fallback.title;
+        final repeats = isRepeatCaption(cap,
+                title: title, description: widget.fallback.description) ||
+            isRepeatCaption(cap,
+                title: title, description: (root['description'] ?? '').toString());
+        captions.add(repeats ? '' : cap);
       }
       setState(() {
         _photoUrls = urls;
@@ -1356,8 +1364,7 @@ class _EventDetailScreenState extends State<_EventDetailScreen> {
                       detailInfoChip(
                           Icons.schedule_outlined, e.eventTime!.trim()),
                     if (e.location != null && e.location!.isNotEmpty)
-                      detailInfoChip(
-                          Icons.location_on_outlined, e.location!.trim()),
+                      detailVenueChip(context, e.location!.trim()),
                     if (e.category != null && e.category!.isNotEmpty)
                       detailInfoChip(Icons.category_outlined, e.category!.trim()),
                   ]),

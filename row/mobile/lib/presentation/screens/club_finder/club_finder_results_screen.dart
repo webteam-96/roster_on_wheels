@@ -13,6 +13,7 @@ import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
+import 'package:rotary_flutter_app/core/utils/club_ids.dart';
 
 enum ClubFinderMode { anyClub, nearMe }
 
@@ -251,10 +252,10 @@ class _ClubCard extends StatelessWidget {
                         ],
                       ],
                     ),
-                    if (item.clubRotaryId.isNotEmpty) ...[
+                    if (realClubRotaryId(item.clubRotaryId) case final rotaryId?) ...[
                       const SizedBox(height: 2),
                       Text(
-                        'Rotary ID: ${item.clubRotaryId}',
+                        'Rotary ID: $rotaryId',
                         style: AppFonts.body(
                           fontSize: 13,
                           color: AppColors.textSecondary,
@@ -270,7 +271,7 @@ class _ClubCard extends StatelessWidget {
                         // everywhere — drop the district chip for COG rows.
                         if (item.clubName.trim().toLowerCase() != 'cog')
                           _chip(item.districtNumber),
-                        if (item.zoneName != null) _chip(item.zoneName!),
+                        if (realZoneName(item.zoneName) case final zone?) _chip(zone),
                         if ((item.city ?? '').isNotEmpty)
                           _chip(_join([item.city, item.state])),
                         if (item.distanceKm != null)

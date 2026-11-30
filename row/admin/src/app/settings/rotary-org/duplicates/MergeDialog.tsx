@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useMemo, useState } from "react";
 import { useFeature } from "@/contexts/BrandContext";
 import DateField from "@/components/DateField";
@@ -287,13 +288,11 @@ export default function MergeDialog({ pair, onClose, onResolved }: { pair: DupPa
     const keepProf = keepSide === "A" ? profA : profB;
     const delProf = keepSide === "A" ? profB : profA;
     // HIGH-ALERT confirmation — merge permanently soft-deletes one member.
-    const confirmed = window.confirm(
-      `HIGH ALERT: MERGE & DELETE\n\n` +
+    const confirmed = (await confirmDialog({ message: `HIGH ALERT: MERGE & DELETE\n\n` +
       `KEEP:   ${keepProf.memberName || "–"} (RID ${keepProf.rotaryId || "–"})\n` +
       `DELETE: ${delProf.memberName || "–"} (RID ${delProf.rotaryId || "–"})\n\n` +
       `The DELETE member will be removed and its clubs, roles & family moved to the KEEP member. ` +
-      `This can be undone later from "Merged (Undo)", but please confirm.\n\nProceed with the merge?`
-    );
+      `This can be undone later from "Merged (Undo)", but please confirm.\n\nProceed with the merge?`, destructive: true }));
     if (!confirmed) return;
     setSaving(true); setError(null);
     try {
@@ -320,10 +319,8 @@ export default function MergeDialog({ pair, onClose, onResolved }: { pair: DupPa
       return;
     }
     // Confirmation — Save & Keep Both writes each member's edits and keeps both records.
-    const confirmed = window.confirm(
-      `Save & Keep BOTH records as separate members?\n\n` +
-      `Any fields you edited are saved to each member's own record. Nothing is deleted or merged.\n\nProceed?`
-    );
+    const confirmed = (await confirmDialog({ message: `Save & Keep BOTH records as separate members?\n\n` +
+      `Any fields you edited are saved to each member's own record. Nothing is deleted or merged.\n\nProceed?` }));
     if (!confirmed) return;
     setSaving(true); setError(null);
     try {

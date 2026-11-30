@@ -79,6 +79,11 @@ public class ScopeWriteGuardMiddleware
                 ? await AllowedAsync(_connectionString, memberId, isClub, scopeId)
                   || await PlanningAccess.ElectMayWriteAsync(ctx, _connectionString, memberId, isClub, scopeId)
                 : await ReadAllowedCoreAsync(_connectionString, memberId, isClub, scopeId, true));
+            // N02 (QA 2026-11-30): District > Clubs opens a sister club's public page; Club Finder already shows the
+            // same data to any signed-in user. Members of the club's district may read those few paths only.
+            if (!allowed && !write && memberId > 0 && isClub && IsPublicClubRead(path.Substring(m.Length))
+                && !await ClosedBySubscriptionAsync(_connectionString, memberId, scopeId))
+                allowed = await MemberOfClubDistrictAsync(_connectionString, memberId, scopeId);
             // A live cross-district grant (time-limited, audited). Writes only on its allow-listed district paths.
             if (!allowed && memberId > 0 && !(isClub && await ClosedBySubscriptionAsync(_connectionString, memberId, scopeId)))
                 allowed = await CrossDistrictAccess.TryUseAsync(_connectionString, memberId, isClub, scopeId, write, ctx, path);
@@ -96,6 +101,27 @@ public class ScopeWriteGuardMiddleware
             }
         }
         await _next(ctx);
+    }
+
+    private static readonly Regex PublicClubPath = new(@"^(members|board-of-directors|board-of-directors/years|upcoming-events(/\d+)?)?$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>The part after api/clubs/{id}/ names club data that Club Finder shows to any signed-in user: the club
+    /// itself, its member list (privacy flags applied in ClubService), board (non-member contacts stripped in
+    /// BoardOfDirectorsController) and upcoming events. Exports, prints, reports and admin data are not in it.</summary>
+    public static bool IsPublicClubRead(string rest) => PublicClubPath.IsMatch(rest.Trim('/'));
+
+    private static async Task<bool> MemberOfClubDistrictAsync(string connectionString, int memberId, int clubId)
+    {
+        await using var conn = RowDb.Connect(connectionString);
+        await conn.OpenAsync();
+        return await conn.ExecuteScalarAsync<int>(@"
+            SELECT COUNT(*) FROM club_master target
+            JOIN club_master mine ON mine.fk_district_id = target.fk_district_id AND mine.isdeleted = 0
+            JOIN club_members cm ON cm.fk_club_id = mine.pk_club_id
+            WHERE target.pk_club_id = @C AND target.fk_district_id > 0
+              AND cm.fk_member_master_profile_id = @M AND cm.IsActive = 1 AND IFNULL(cm.isdeleted, 0) = 0",
+            new { C = clubId, M = memberId }) > 0;
     }
 
     private async Task<bool> HasAnyRoleAsync(int memberId, int[] roles)

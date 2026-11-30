@@ -37,6 +37,59 @@ Live test of test.rosteronwheels.com as Super Admin: 425 pages crawled (no scrip
   Performance Report. Club/district sites on https serve the `*.rotaryindia.org` certificate: bind a
   `*.test.rosteronwheels.com` certificate to the club-site IIS site. 156 uploaded files 404 (mostly on the 18 Nov list).
 
+## 2026-11-30: strict live testing of web + app, and the fixes (owner)
+
+Plan: `docs/plans/2026-11-30-strict-live-testing.md`. Live site, production data; writes only in ROW Test Club (31753), test
+records removed after. Results and screenshots: `_local/qa/live-2026-11-30/`.
+- **Deploy + DB:** package from main uploaded by the owner; backups before scripts and before testing; scripts run (catch-up,
+  app labels, member modules, QR attendance, goal flow). Website `web.config` gets `ROW_API_URL` (help centre was failing on live).
+- **Web QA bugs ROW-48..69, 93..97:** all 24 re-tested on live as Super Admin: pass (comments in OMS).
+- **Public sites (58 pages):** district Admin Login link, footer (no WhatsApp/Google+, own icon per network, Terms/Privacy links,
+  no "0 visitors"), club home 404 -> 204, meta descriptions, admin sign-in h1 + translated labels (SQL
+  `2026-11-30-admin-signin-labels.sql`), contact-form honeypot label; district themes: social icons in a row in the theme
+  colour, "Rotary Club of Rotary Club of" fixed once in the data layer, ether club finder overflow on phones.
+- **Admin:** Global Search no longer dims after browser Back (bfcache) and hides "Zone 0"; all 87 native `confirm()` -> app
+  dialog (`lib/confirm.ts`, `ConfirmHost`); all 26 native `alert()` -> toasts.
+- **App (member QA, 41 findings):** calendar badge overflow, past events not registrable/listed, venue chip, notifications,
+  one date format, empty states, Edit Profile save (DTO Country nullable + readable 400s), QR mobile message, directory counts,
+  member detail parity, phone code, Terms/Privacy/About in Settings, French gaps (SQL `2026-11-30-app-qa-labels.sql`), menu
+  scroll hint, back-to-exit, Club Finder ids/zones, attendance wording, chat back, makeup form, service hours, settings pages,
+  Rotary News skeleton, agenda viewer, committee list, **delete my account** (`POST/GET api/privacy/me/erase-request`, Play).
+- **API:** district members may read sister clubs' public pages (N02); one privacy rule for contact details on every member
+  list (`MemberPrivacyHelper.Contact`); project number limits on all 6 save paths; district project currency = district
+  currency; distinct district member counts; attendance % from roster; committee club names from club_master.
+- Not code (owner): wildcard certificate for `*.test` (club/district sites https); internal email on district About page;
+  test junk in club 1 data; old rotaryindia.org links in newsletters/web links; inherited media files missing (pre-ROW).
+
+## 2026-11-30: RIZones 17-20 Nov gap ported (owner; not committed)
+
+The 9-17 Nov port ended at upstream `be034332` and the 27 Nov port started at 21 Nov; four upstream API/web commits in
+between were missing. All four ported now (`git merge-file` per file, helper `_local/qa/briefs/port-rizones-commit.sh`).
+- **`1bc145a7` Year-wise admin rights:** Make Admin no longer adds (and then refuses) the current year for a past-year admin:
+  the server defaults to a year the caller can grant and refuses only years the client named (club + district); the year
+  dialog ticks a grantable year and never submits a locked one. An all-clubs District Admin gets the district's years in
+  the club they open (synthesised client-side for that one club, never persisted). Markers `YWAR-MAKE-ADMIN-GRANTABLE-DEFAULT`,
+  `YWAR-ALL-CLUBS-ADMIN-YEARS`. Mobile unchanged (as upstream).
+- **`0a20da3a` Public projects page:** `GET api/project-stats/facets` (filter counts follow the search), photos looked up
+  after paging, stable sort + `sort` (newest/oldest/cost/beneficiaries), URL keeps q/area/year/state/district/club/page/sort/view,
+  search rules (3 chars, highlights, suggestions), facet rail, list view. ROW: state codes fold to names ONLY for clubs with
+  Country India/IN/IND (production: US 6,946 clubs, India 3; upstream would turn US "GA" into Goa); no client copy of the
+  codes; `/site-data/project-facets` is a validated proxy (no RIZones default URL, no page-walk fallback); no category;
+  one currency via `defaultCurrency()` / `appLocale()`.
+- **`293358fe` Share cards, CMR, reports:** project share image designs A/B/C (`?design=b|c`), labels via `DbStringLocalizer`
+  in the club's language, footer `Brand.ProductName`, project currency, no category facts, cache key v3. CMR download
+  progress bar (4 places), "Prepared by" name only. District Reports tab: RCC Goals / District Set Goals / Disha reports
+  (Disha behind `disha_goals`, RCC behind `goal_setting_rotary`), old Goal Setting reports hidden as upstream. Worker email
+  renamed "Nightly District Set Goals / Disha auto points". Data source rules were already in ROW.
+- **`f77e4fd8` Goal table design:** already in ROW via 2400a794 (ROW's own components kept). `RotaryOrgSync` now shows the
+  alert/lead/actions the RCC pages pass. Skipped: RI Director / zone overview pages (ROW removed those roles); the sync
+  dialog keeps "Save this login" / "Auto-sync every week" as opt-in (upstream forced them on).
+- Also: `RotaryOrgSync` dates use `appLocale()` (were `en-IN`); website `web.config` sets `ROW_API_URL` (help centre on live).
+- Checks: api.Tests 668 passed / 0 failed (3 new share card tests), API + AwardsAutoCalcWorker build 0 errors, admin tsc 0,
+  vitest 219 passed, eslint 0 errors, projects `*.check.mjs` pass. Not tried in a browser; share cards not looked at.
+- Owner decides: RCC report cards behind `goal_setting_rotary`? hide old Goal Setting reports (as upstream)? Existing dead
+  link `/goal-overviews-rotary` on the Disha page (behind the flag).
+
 ## 2026-11-28: admin design reverted to 24 Nov, features kept (owner, 27 Nov; branch `fix/admin-design-revert`)
 
 - Plan: `docs/plans/2026-11-27-admin-design-revert.md`. Reason: the owner does not want the admin redesign; the app redesign stays.

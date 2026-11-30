@@ -71,10 +71,38 @@ export default function AdminYearsDialog({
         // Pre-tick what they already hold. For someone who holds nothing yet,
         // fall back to the current year — that is the common case and the same
         // default the server applies when no years are sent.
+        //
+        // ⚠️ The fallback must respect WHAT THE CALLER CAN GRANT. It used to
+        // tick the current year unconditionally, while `checked` (from
+        // `selected`) and `disabled` (from canGrant) were computed from
+        // different sources and never reconciled. A past-year admin therefore
+        // got the current year ticked AND locked, could not untick it, and
+        // every submit came back "You can only grant Rotary years you hold
+        // yourself." No sequence of clicks saved, so they could not appoint
+        // anyone — not even for the year they still hold, which is exactly
+        // what AssignDistrictAdmin's comment says must stay possible.
+        //
+        // Do NOT "fix" this by unlocking the checkbox: the lock is correct,
+        // the tick was not. Marker: YWAR-MAKE-ADMIN-GRANTABLE-DEFAULT
         const held = new Set(data.heldYearIds);
         if (held.size === 0 && !data.heldAllYears) {
+          // null ⇒ every year is grantable (a Super Admin).
+          const grantable = data.grantableYearIds;
+          const canGrantYear = (id: number) =>
+            grantable === null || grantable.includes(id);
+
           const current = data.years.find((y) => y.isCurrent);
-          if (current) held.add(current.id);
+          if (current && canGrantYear(current.id)) {
+            held.add(current.id);
+          } else if (grantable !== null && grantable.length > 0) {
+            // `years` arrives ordered StartDate DESC, so the first grantable
+            // row is the most recent year this caller holds. Opening on it
+            // leaves the dialog in a state that can actually be saved.
+            const mostRecent = data.years.find((y) => grantable.includes(y.id));
+            if (mostRecent) held.add(mostRecent.id);
+          }
+          // Neither ⇒ tick nothing. handleConfirm blocks the empty submit with
+          // a clear message, which is the honest outcome.
         }
         setSelected(held);
       })
@@ -110,10 +138,20 @@ export default function AdminYearsDialog({
       setError("Pick at least one Rotary year, or the new admin will not be able to open anything.");
       return;
     }
+    // Belt and braces to the grantable-aware default above: never submit a year
+    // the caller cannot grant, even if one reached `selected` another way (a
+    // stale response, a re-render mid-dialog). The server refuses the WHOLE
+    // request for a single bad year, so one stray id costs the entire grant.
+    const grantableSelected = [...selected].filter(canGrant);
+    if (!allYears && grantableSelected.length === 0) {
+      setError("None of the selected years are yours to grant. Pick one that is not locked.");
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
-      await onConfirm({ yearIds: allYears ? [] : [...selected], allYears });
+      await onConfirm({ yearIds: allYears ? [] : grantableSelected, allYears });
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } | string } };
       const msg = typeof err?.response?.data === "string"

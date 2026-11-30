@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import DuesDraftsCard from "@/components/dues/DuesDraftsCard";
 import Link from "next/link";
@@ -67,7 +68,7 @@ export default function ClubDuesListPage() {
       setError("Deactivate this district dues campaign before deleting it.");
       return;
     }
-    if (!confirm("Delete this district dues campaign?")) return;
+    if (!(await confirmDialog({ message: "Delete this district dues campaign?", destructive: true }))) return;
     try { await deleteClubDues(row.id); setSuccess("Deleted."); load(); } catch { setError("Failed to delete."); }
   };
 
@@ -139,7 +140,7 @@ export default function ClubDuesListPage() {
                             <FileSpreadsheet className="h-4 w-4" />
                           </button>
                           <button aria-label="Delete Google Sheet" onClick={async () => {
-                            if (!confirm("Delete this Google Sheet from Drive?")) return;
+                            if (!(await confirmDialog({ message: "Delete this Google Sheet from Drive?", destructive: true }))) return;
                             try {
                               setCreatingSheetId(r.id);
                               await deleteClubDuesGoogleSheet(r.id);

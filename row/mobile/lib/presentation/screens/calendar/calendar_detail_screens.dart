@@ -1,6 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/utils/date_formatter.dart';
@@ -19,7 +18,7 @@ class CalendarEventDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final imgUrl = _mediaUrl(event.imagePath);
-    final hasLink = (event.registrationLink ?? '').trim().isNotEmpty;
+    final hasLink = event.canRegister;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: const CustomAppBar(title: 'Event'),
@@ -126,15 +125,13 @@ class CalendarAnnouncementDetailScreen extends StatelessWidget {
             _InfoRow(
               icon: Icons.calendar_today_rounded,
               label: 'Published',
-              value: DateFormat('EEE, d MMM yyyy')
-                  .format(announcement.publishDate!),
+              value: DateFormatter.toDisplay(announcement.publishDate),
             ),
           if (announcement.expiryDate != null)
             _InfoRow(
               icon: Icons.event_busy_rounded,
               label: 'Expires',
-              value: DateFormat('EEE, d MMM yyyy')
-                  .format(announcement.expiryDate!),
+              value: DateFormatter.toDisplay(announcement.expiryDate),
             ),
           if ((announcement.description ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -243,9 +240,7 @@ class _InfoRow extends StatelessWidget {
 
 String _formatDateTime(DateTime d) {
   final hasTime = d.hour != 0 || d.minute != 0;
-  return hasTime
-      ? DateFormat('EEE, d MMM yyyy · h:mm a').format(d)
-      : DateFormat('EEE, d MMM yyyy').format(d);
+  return hasTime ? DateFormatter.toDisplayWithTime(d) : DateFormatter.toDisplay(d);
 }
 
 String? _mediaUrl(String? path) {

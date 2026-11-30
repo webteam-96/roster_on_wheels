@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -281,7 +282,7 @@ export default function AttendanceStandingPage() {
                                       }}>Reject</Button>
                                     </>}
                                     <Button size="sm" variant="outline" disabled={busy}
-                                      onClick={() => window.confirm("Delete this makeup?") && run(() => deleteAttendanceMakeup(clubId, m.id), "Makeup deleted.")}>Delete</Button>
+                                      onClick={async () => (await confirmDialog({ message: "Delete this makeup?", destructive: true })) && run(() => deleteAttendanceMakeup(clubId, m.id), "Makeup deleted.")}>Delete</Button>
                                   </div>
                                 </td>
                               )}
@@ -325,7 +326,7 @@ export default function AttendanceStandingPage() {
                               <td className={rowTable.tdMuted}>{l.toDate}</td><td className={rowTable.tdMuted}>{l.reason ?? ""}</td>
                               {canManage && <td className={rowTable.td}>
                                 <Button size="sm" variant="outline" disabled={busy}
-                                  onClick={() => window.confirm("Delete this leave of absence?") && run(() => deleteAttendanceLeave(clubId, l.id), "Leave deleted.")}>Delete</Button>
+                                  onClick={async () => (await confirmDialog({ message: "Delete this leave of absence?", destructive: true })) && run(() => deleteAttendanceLeave(clubId, l.id), "Leave deleted.")}>Delete</Button>
                               </td>}
                             </tr>
                           ))}
@@ -366,7 +367,7 @@ export default function AttendanceStandingPage() {
                               <td className={rowTable.tdMuted}>{x.endDate ?? "No end"}</td>
                               {canManage && <td className={rowTable.td}>
                                 <Button size="sm" variant="outline" disabled={busy}
-                                  onClick={() => window.confirm("Remove this exemption?") && run(() => deleteAttendanceExemption(clubId, x.id), "Exemption removed.")}>Remove</Button>
+                                  onClick={async () => (await confirmDialog({ message: "Remove this exemption?", destructive: true })) && run(() => deleteAttendanceExemption(clubId, x.id), "Exemption removed.")}>Remove</Button>
                               </td>}
                             </tr>
                           ))}
@@ -403,10 +404,10 @@ export default function AttendanceStandingPage() {
                                   )}
                                   {canManage && (m.closed ? (
                                     <Button size="sm" variant="outline" disabled={busy}
-                                      onClick={() => window.confirm("Reopen this meeting? Its attendance and makeups can then be changed.") && run(() => setAttendanceMeetingClosed(clubId, m.id, false), "Meeting reopened.")}>Reopen</Button>
+                                      onClick={async () => (await confirmDialog({ message: "Reopen this meeting? Its attendance and makeups can then be changed." })) && run(() => setAttendanceMeetingClosed(clubId, m.id, false), "Meeting reopened.")}>Reopen</Button>
                                   ) : (
                                     <Button size="sm" disabled={busy}
-                                      onClick={() => window.confirm("Close this meeting? Its attendance and makeups will be locked.") && run(() => setAttendanceMeetingClosed(clubId, m.id, true), "Meeting closed.")}>Close</Button>
+                                      onClick={async () => (await confirmDialog({ message: "Close this meeting? Its attendance and makeups will be locked." })) && run(() => setAttendanceMeetingClosed(clubId, m.id, true), "Meeting closed.")}>Close</Button>
                                   ))}
                                 </div>
                               </td>

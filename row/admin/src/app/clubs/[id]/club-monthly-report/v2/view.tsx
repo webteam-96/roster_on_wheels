@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import {
   ArrowLeft, Calendar, ClipboardList, CheckCircle2, Clock, AlertCircle,
-  Plus, Pencil, FileText, FileSpreadsheet, Loader2, BarChart3,
+  Plus, Pencil, FileText, FileSpreadsheet, BarChart3,
 } from "@/components/icons";
 import {
   getMonthlyReportYears,
@@ -41,6 +41,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { Eye, Upload } from "@/components/icons";
+import CmrDownloadProgress from "@/components/cmr/CmrDownloadProgress";
 
 // The old CMR wizard (v2) is hidden from the list since the new CMR saves + uploads (RIZones 2026-11-13). Kept, not removed.
 const SHOW_OLD_CMR = false;
@@ -461,9 +462,8 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                                     className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
                                   >
                                     {pdfMonth === item.month && pdfKind === "pdf"
-                                      ? <Loader2 className="animate-spin" size={12} />
-                                      : <FileText size={12} className="text-rose-500" />}
-                                    PDF
+                                      ? <CmrDownloadProgress />
+                                      : <><FileText size={12} className="text-rose-500" /> PDF</>}
                                   </button>
                                   <button
                                     type="button"
@@ -473,12 +473,9 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                                     disabled={busy}
                                     className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
                                   >
-                                    {(pdfMonth === item.month && pdfKind === "word") || (isDownloading && downloadFormat === "word") ? (
-                                      <Loader2 className="animate-spin" size={12} />
-                                    ) : (
-                                      <FileSpreadsheet size={12} className="text-blue-500" />
-                                    )}
-                                    Word
+                                    {(pdfMonth === item.month && pdfKind === "word") || (isDownloading && downloadFormat === "word")
+                                      ? <CmrDownloadProgress />
+                                      : <><FileSpreadsheet size={12} className="text-blue-500" /> Word</>}
                                   </button>
                                 </>
                               )}

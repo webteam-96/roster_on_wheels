@@ -60,7 +60,9 @@
 }
 .submit { margin-top: 6px; }
 .submit :global(.btn:disabled) { opacity: .6; cursor: progress; }
-.trap { display: none; } /* never shown or focusable; bots that fill every field in the HTML still fill it */
+/* honeypot: off-screen rather than display:none (some bots skip hidden fields); not in the tab order or the
+   accessibility tree, so people never meet it, and bots that fill every field still fill it */
+.trap { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .error { margin: 0; padding: 14px 18px; border-radius: 16px; background: #FDE7B8; font-weight: 600; line-height: 1.4; }
 /* sent: the form gives way to a short confirmation */
 .done { justify-items: center; align-content: center; min-height: 360px; text-align: center; }

@@ -77,6 +77,45 @@ public class PublicProjectStatsController : ControllerBase
         return yearId is > 0 ? all.Where(x => x.YearId == yearId.Value).ToList() : all;
     }
 
+    // Some clubs store their state as a code ("MH", "KA") instead of the name, which split
+    // one state into two entries ("Maharashtra" and "MH") everywhere states are listed,
+    // and a filter on one missed the other. Codes fold to the name at read time; the data
+    // itself is untouched. Keys are the official Indian state/UT codes, so they fold ONLY
+    // for clubs whose country is India: ROW has clubs elsewhere, where "GA", "CH" or "UK"
+    // mean something else entirely.
+    private static readonly Dictionary<string, string> StateCodes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["AN"] = "Andaman and Nicobar Islands", ["AP"] = "Andhra Pradesh", ["AR"] = "Arunachal Pradesh",
+        ["AS"] = "Assam", ["BR"] = "Bihar", ["CH"] = "Chandigarh", ["CG"] = "Chhattisgarh",
+        ["DD"] = "Daman and Diu", ["DL"] = "Delhi", ["GA"] = "Goa", ["GJ"] = "Gujarat", ["HR"] = "Haryana",
+        ["HP"] = "Himachal Pradesh", ["JK"] = "Jammu and Kashmir", ["JH"] = "Jharkhand", ["KA"] = "Karnataka",
+        ["KL"] = "Kerala", ["LA"] = "Ladakh", ["LD"] = "Lakshadweep", ["MP"] = "Madhya Pradesh",
+        ["MH"] = "Maharashtra", ["MN"] = "Manipur", ["ML"] = "Meghalaya", ["MZ"] = "Mizoram",
+        ["NL"] = "Nagaland", ["OD"] = "Odisha", ["OR"] = "Odisha", ["PY"] = "Puducherry", ["PB"] = "Punjab",
+        ["RJ"] = "Rajasthan", ["SK"] = "Sikkim", ["TN"] = "Tamil Nadu", ["TS"] = "Telangana", ["TG"] = "Telangana",
+        ["TR"] = "Tripura", ["UP"] = "Uttar Pradesh", ["UK"] = "Uttarakhand", ["UA"] = "Uttarakhand",
+        ["WB"] = "West Bengal",
+    };
+
+    /// <summary>The club's state with codes folded to names (Indian clubs only), trimmed. Literals only (no user input).</summary>
+    private static string StateExpr(string club = "c") =>
+        "(CASE WHEN UPPER(TRIM(COALESCE(" + club + ".Country, ''))) IN ('INDIA', 'IN', 'IND') THEN (CASE UPPER(TRIM(" + club + ".State)) "
+        + string.Join(" ", StateCodes.Select(kv => $"WHEN '{kv.Key}' THEN '{kv.Value.Replace("'", "''")}'"))
+        + " ELSE TRIM(" + club + ".State) END) ELSE TRIM(" + club + ".State) END)";
+
+    /// <summary>
+    /// " AND state = filter" for a state filter value. The value matches as given AND as the
+    /// Indian name its code stands for ("MH" also finds "Maharashtra"), since a code alone
+    /// cannot say which country it belongs to.
+    /// </summary>
+    private static string StateFilterSql(string state, DynamicParameters p)
+    {
+        var v = state.Trim();
+        p.Add("State", v);
+        p.Add("StateName", StateCodes.TryGetValue(v, out var name) ? name : v);
+        return $" AND {StateExpr()} IN (@State, @StateName)";
+    }
+
     // Free-text predicate, built ONCE and referenced by every union leg (the @Qn / @Rn
     // parameters are shared). It sits INSIDE each leg rather than on the finished union.
     //
@@ -135,10 +174,10 @@ public class PublicProjectStatsController : ControllerBase
             async Task<string> Ids(string sql) =>
                 string.Join(",", await conn.QueryAsync<long>(sql, lp)) is { Length: > 0 } list ? list : "NULL";
             var areas = await Ids("SELECT pk_area_of_focus_id FROM area_of_focus_master WHERE name REGEXP @R");
-            var clubs = await Ids(@"SELECT sc.pk_club_id FROM club_master sc
+            var clubs = await Ids($@"SELECT sc.pk_club_id FROM club_master sc
                 JOIN district_master sd ON sd.pk_district_id = sc.fk_district_id
                 WHERE sc.isdeleted = 0 AND sc.IsActive = 1
-                  AND (sc.ClubName REGEXP @R OR sc.State REGEXP @R OR sd.DistrictNumber = @W)");
+                  AND (sc.ClubName REGEXP @R OR {StateExpr("sc")} REGEXP @R OR sd.DistrictNumber = @W)");
             sb.Append($@"
               AND ({title}
                 OR p.fk_area_of_focus_id IN ({areas})
@@ -161,15 +200,21 @@ public class PublicProjectStatsController : ControllerBase
     }
 
     // One UNION-ALL leg per year table (public filter + avenue set baked in).
-    private static string Leg(ProjectCountFilter f, YearTableInfo t, bool withPhoto, string search = "")
+    // First photo's public path for project row `p` of year table `t`.
+    private static string PhotoExpr(YearTableInfo t)
     {
         var suffix = t.YearLabel.Replace("-", "_");
-        var photo = withPhoto ? $@",
-               CONVERT((SELECT CONCAT('/Documents/gallery/Group', p.fk_club_id, '/',
+        return $@"CONVERT((SELECT CONCAT('/Documents/gallery/Group', p.fk_club_id, '/',
                         CASE WHEN p.old_pk IS NOT NULL THEN CONCAT('Album', p.old_pk)
                              ELSE CONCAT('{suffix}/Album', p.pk_project_id) END, '/', ph.image_path)
                 FROM `{t.PhotosTable}` ph WHERE ph.fk_project_id = p.pk_project_id
-                ORDER BY ph.is_primary DESC, ph.sort_order, ph.pk_photo_id LIMIT 1) USING utf8mb4) AS PrimaryPhoto" : "";
+                ORDER BY ph.is_primary DESC, ph.sort_order, ph.pk_photo_id LIMIT 1) USING utf8mb4)";
+    }
+
+    private static string Leg(ProjectCountFilter f, YearTableInfo t, bool withPhoto, string search = "")
+    {
+        var photo = withPhoto ? $@",
+               {PhotoExpr(t)} AS PrimaryPhoto" : "";
         return $@"
             SELECT p.pk_project_id AS Id, p.fk_year_id AS YearId, '{t.YearLabel}' AS YearLabel,
                    CONVERT(p.title USING utf8mb4) AS Title, p.project_date AS ProjectDate,
@@ -211,7 +256,7 @@ public class PublicProjectStatsController : ControllerBase
         DynamicParameters p)
     {
         var sb = new System.Text.StringBuilder();
-        if (!string.IsNullOrWhiteSpace(state)) { sb.Append(" AND c.State = @State"); p.Add("State", state.Trim()); }
+        if (!string.IsNullOrWhiteSpace(state)) sb.Append(StateFilterSql(state, p));
         if (districtId is > 0) { sb.Append(" AND c.fk_district_id = @DistrictId"); p.Add("DistrictId", districtId.Value); }
         if (clubId is > 0) { sb.Append(" AND u.ClubId = @ClubId"); p.Add("ClubId", clubId.Value); }
         if (areaOfFocusId.HasValue) { sb.Append(" AND u.AreaId = @AreaId"); p.Add("AreaId", areaOfFocusId.Value); }
@@ -353,10 +398,10 @@ public class PublicProjectStatsController : ControllerBase
         var tables = await YearTablesAsync(conn, yearId);
         if (tables.Count == 0) return Ok(Array.Empty<object>());
         var rows = await conn.QueryAsync($@"
-            SELECT CONVERT(c.State USING utf8mb4) AS state, COUNT(*) AS projects, COUNT(DISTINCT u.ClubId) AS clubs
+            SELECT CONVERT({StateExpr()} USING utf8mb4) AS state, COUNT(*) AS projects, COUNT(DISTINCT u.ClubId) AS clubs
             FROM {Union(f, tables, false)} {Geo}
-            WHERE c.State IS NOT NULL AND c.State <> ''
-            GROUP BY c.State ORDER BY c.State");
+            WHERE c.State IS NOT NULL AND TRIM(c.State) <> ''
+            GROUP BY CONVERT({StateExpr()} USING utf8mb4) ORDER BY 1");
         return Ok(rows);
     }
 
@@ -370,13 +415,15 @@ public class PublicProjectStatsController : ControllerBase
         var f = await _rules.GetFilterAsync(conn);
         var tables = await YearTablesAsync(conn, yearId);
         if (tables.Count == 0) return Ok(Array.Empty<object>());
+        var p = new DynamicParameters();
+        var filter = StateFilterSql(state, p);
         var rows = await conn.QueryAsync($@"
             SELECT c.fk_district_id AS districtId, CONVERT(d.DistrictNumber USING utf8mb4) AS districtNumber,
                    COUNT(*) AS projects, COUNT(DISTINCT u.ClubId) AS clubs
             FROM {Union(f, tables, false)} {Geo}
-            WHERE c.State = @State
+            WHERE 1=1 {filter}
             GROUP BY c.fk_district_id, d.DistrictNumber
-            ORDER BY d.DistrictNumber", new { State = state });
+            ORDER BY d.DistrictNumber", p);
         return Ok(rows);
     }
 
@@ -391,8 +438,7 @@ public class PublicProjectStatsController : ControllerBase
         var tables = await YearTablesAsync(conn, yearId);
         if (tables.Count == 0) return Ok(Array.Empty<object>());
         var p = new DynamicParameters();
-        var filter = string.IsNullOrWhiteSpace(state) ? "" : " AND c.State = @State";
-        if (!string.IsNullOrWhiteSpace(state)) p.Add("State", state.Trim());
+        var filter = string.IsNullOrWhiteSpace(state) ? "" : StateFilterSql(state, p);
         var rows = await conn.QueryAsync($@"
             SELECT c.fk_district_id AS districtId, CONVERT(d.DistrictNumber USING utf8mb4) AS districtNumber,
                    COUNT(*) AS projects, COUNT(DISTINCT u.ClubId) AS clubs
@@ -494,7 +540,8 @@ public class PublicProjectStatsController : ControllerBase
     [ResponseCache(Duration = 120, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "*" })]
     public async Task<ActionResult> GetProjects([FromQuery] int? yearId, [FromQuery] string? state,
         [FromQuery] int? districtId, [FromQuery] int? clubId, [FromQuery] int? areaOfFocusId,
-        [FromQuery] string? q = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 24)
+        [FromQuery] string? q = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 24,
+        [FromQuery] string? sort = null)
     {
         page = page < 1 ? 1 : page;
         pageSize = pageSize < 1 ? 24 : Math.Min(pageSize, 48);
@@ -525,15 +572,114 @@ public class PublicProjectStatsController : ControllerBase
             SELECT u.Id AS id, u.YearId AS yearId, u.Title AS title, u.ProjectDate AS projectDate,
                    u.ProjectCost AS projectCost, u.Currency AS currency, u.DirectBeneficiaries AS directBeneficiaries,
                    u.AreaName AS areaOfFocus, u.ClubId AS clubId, CONVERT(c.ClubName USING utf8mb4) AS clubName,
-                   CONVERT(c.City USING utf8mb4) AS city, CONVERT(c.State USING utf8mb4) AS state,
+                   CONVERT(c.City USING utf8mb4) AS city, CONVERT({StateExpr()} USING utf8mb4) AS state,
                    CONVERT(d.DistrictNumber USING utf8mb4) AS districtNumber,
-                   CONVERT(z.ZoneName USING utf8mb4) AS zoneName, u.PrimaryPhoto AS primaryPhoto
-            FROM {Union(f, tables, true, search)} {Geo} WHERE 1=1 {filter}
-            ORDER BY {SearchRankSql(q, p)}u.ProjectDate DESC, u.Id DESC LIMIT @Offset, @PageSize", p);
+                   CONVERT(z.ZoneName USING utf8mb4) AS zoneName, u.YearLabel AS yearLabel,
+                   CAST(NULL AS CHAR) AS primaryPhoto
+            FROM {Union(f, tables, false, search)} {Geo} WHERE 1=1 {filter}
+            ORDER BY {OrderSql(sort, q, p)} LIMIT @Offset, @PageSize", p);
+        // YearLabel breaks date ties BEFORE Id: ids restart in every year table, so Id
+        // alone let the same card repeat (or be skipped) across page boundaries.
 
         await Task.WhenAll(totalTask, itemsTask);
         var total = totalTask.Result;
-        var items = itemsTask.Result;
+        var items = itemsTask.Result.ToList();
+        await AttachPhotosAsync(conn, tables, items);
         return Ok(new { items, totalCount = total, page, pageSize, totalPages = (int)Math.Ceiling((double)total / pageSize) });
     }
+
+    // Listing order. Default: best match first under a search, then newest. Every
+    // order ends in date, YearLabel, Id so pages never repeat or skip a card.
+    // shortcut: "cost" sorts the raw amount, so a USD project ranks by its dollar figure
+    // among rupee ones; almost every project is INR. Convert in SQL if that starts to matter.
+    private static string OrderSql(string? sort, string? q, DynamicParameters p)
+    {
+        const string newest = "u.ProjectDate DESC, u.YearLabel DESC, u.Id DESC";
+        return (sort ?? "").Trim().ToLowerInvariant() switch
+        {
+            "newest" => newest,
+            "oldest" => "u.ProjectDate ASC, u.YearLabel ASC, u.Id ASC",
+            "cost" => "u.ProjectCost DESC, " + newest,
+            "beneficiaries" => "u.DirectBeneficiaries DESC, " + newest,
+            _ => SearchRankSql(q, p) + newest,
+        };
+    }
+
+    // Photos for ONE page of cards. Inside the union the photo sub-query ran for every
+    // matching row before LIMIT (the whole zone on an unfiltered listing); here it runs
+    // for at most PageSize rows, one small query per year table on the page.
+    private static async Task AttachPhotosAsync(MySqlConnection conn, List<YearTableInfo> tables, List<dynamic> items)
+    {
+        foreach (var group in items.GroupBy(r => (string)r.yearLabel))
+        {
+            var t = tables.FirstOrDefault(x => x.YearLabel == group.Key);
+            if (t == null) continue;
+            var ids = group.Select(r => Convert.ToInt64(r.id)).Distinct().ToArray();
+            var photos = new Dictionary<long, string?>();
+            foreach (var row in await conn.QueryAsync($@"
+                SELECT p.pk_project_id AS id, {PhotoExpr(t)} AS photo
+                FROM `{t.ProjectsTable}` p WHERE p.pk_project_id IN @Ids", new { Ids = ids }))
+                photos[Convert.ToInt64(row.id)] = (string?)row.photo;
+            foreach (var r in group)
+            {
+                long id = Convert.ToInt64(r.id);
+                ((IDictionary<string, object?>)r)["primaryPhoto"] = photos.GetValueOrDefault(id);
+            }
+        }
+    }
+
+    // ── Filter counts for a search / filter set (areas, states, districts, clubs) ─
+    // Same filter + search SQL as /summary and /projects, so the counts describe exactly
+    // the listed projects. ONE union scan grouped at club x area grain (a club has one
+    // state and district), folded into the four lists here instead of four scans.
+    [HttpGet("facets")]
+    [ResponseCache(Duration = 120, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "*" })]
+    public async Task<ActionResult> GetFacets([FromQuery] int? yearId, [FromQuery] string? state,
+        [FromQuery] int? districtId, [FromQuery] int? clubId, [FromQuery] int? areaOfFocusId,
+        [FromQuery] string? q = null)
+    {
+        using var conn = CreateConn();
+        await conn.OpenAsync();
+        var f = await _rules.GetFilterAsync(conn);
+        var tables = await YearTablesAsync(conn, yearId);
+        var rows = new List<FacetRow>();
+        if (tables.Count > 0)
+        {
+            var p = new DynamicParameters();
+            var filter = FilterSql(state, districtId, clubId, areaOfFocusId, p);
+            var search = await SearchSqlAsync(conn, q, p);
+            foreach (var r in await conn.QueryAsync($@"
+                SELECT u.AreaId AS areaId, u.AreaName AS areaName, CONVERT({StateExpr()} USING utf8mb4) AS state,
+                       c.fk_district_id AS districtId, CONVERT(d.DistrictNumber USING utf8mb4) AS districtNumber,
+                       u.ClubId AS clubId, CONVERT(c.ClubName USING utf8mb4) AS clubName, COUNT(*) AS n
+                FROM {Union(f, tables, false, search)} {Geo} WHERE 1=1 {filter}
+                GROUP BY u.AreaId, u.AreaName, CONVERT({StateExpr()} USING utf8mb4), c.fk_district_id, d.DistrictNumber, u.ClubId, c.ClubName", p))
+                rows.Add(new FacetRow(Convert.ToInt64(r.areaId), (string)r.areaName, ((string?)r.state)?.Trim() ?? "",
+                    Convert.ToInt64(r.districtId), (string?)r.districtNumber ?? "", Convert.ToInt64(r.clubId),
+                    (string?)r.clubName ?? "", Convert.ToInt64(r.n)));
+        }
+
+        var total = rows.Sum(r => r.N);
+        return Ok(new
+        {
+            total,
+            scanned = total,
+            complete = true,
+            areas = rows.GroupBy(r => (r.AreaId, r.AreaName))
+                .Select(g => new { areaOfFocusId = g.Key.AreaId, name = g.Key.AreaName, count = g.Sum(x => x.N) })
+                .OrderByDescending(x => x.count).ThenBy(x => x.name),
+            states = rows.Where(r => r.State != "").GroupBy(r => r.State)
+                .Select(g => new { name = g.Key, count = g.Sum(x => x.N) })
+                .OrderByDescending(x => x.count).ThenBy(x => x.name),
+            districts = rows.GroupBy(r => (r.DistrictId, r.DistrictNumber))
+                .Select(g => new { districtId = g.Key.DistrictId, name = g.Key.DistrictNumber, count = g.Sum(x => x.N) })
+                .OrderByDescending(x => x.count).ThenBy(x => x.name),
+            clubs = rows.GroupBy(r => (r.ClubId, r.ClubName, r.DistrictNumber))
+                .Select(g => new { clubId = g.Key.ClubId, clubName = g.Key.ClubName, districtNumber = g.Key.DistrictNumber, count = g.Sum(x => x.N) })
+                .OrderByDescending(x => x.count).ThenBy(x => x.clubName),
+        });
+    }
+
+    private sealed record FacetRow(long AreaId, string AreaName, string State, long DistrictId,
+        string DistrictNumber, long ClubId, string ClubName, long N);
 }

@@ -219,7 +219,15 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final me = widget.me;
-    return Scaffold(
+    // QA 30 Nov (F16): back while typing left the chat, and the next tap where Send was hit the list's New chat
+    // button. With the keyboard up, back only closes the keyboard; the chat and the typed message stay.
+    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return PopScope(
+      canPop: !keyboardUp,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) FocusScope.of(context).unfocus();
+      },
+      child: Scaffold(
       appBar: CustomAppBar(title: widget.title),
       body: Column(
         children: [
@@ -293,6 +301,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

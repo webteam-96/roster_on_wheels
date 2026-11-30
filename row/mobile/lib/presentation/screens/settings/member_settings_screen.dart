@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/constants/feature_flags.dart';
 import '../../../core/network/api_client.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../data/models/member_settings_model.dart';
 import '../../widgets/common/custom_app_bar.dart';
 import '../../widgets/common/empty_state_widget.dart';
 import '../../widgets/common/loading_widget.dart';
-import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 
 /// Member self-service "Privacy & Notifications" screen.
@@ -135,7 +132,6 @@ class _MemberSettingsScreenState extends State<MemberSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
       appBar: const CustomAppBar(
         title: kNotificationPrefsEnabled ? 'Privacy & Notifications' : 'Privacy',
       ),
@@ -148,171 +144,87 @@ class _MemberSettingsScreenState extends State<MemberSettingsScreen> {
     if (_error != null) return ErrorStateWidget(message: _error!, onRetry: _load);
 
     final s = _settings;
+    // Same plain list as Communication: section line, SwitchListTiles, dividers. The app bar holds the title.
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
-        // ── Privacy ───────────────────────────────────────────────────────
-        _sectionHeader(
-          icon: Icons.visibility_rounded,
-          color: AppColors.accentBlue,
-          title: 'Privacy',
-          subtitle:
-              'Choose who can see your phone number and email in the directory.',
+        const ListTile(
+          subtitle: Text('Choose who can see your phone number and email in the directory.'),
         ),
-        const SizedBox(height: 12),
-        _card(children: [
-          _switchRow(
-            label: 'Show phone in my club',
-            sublabel: 'Members who share a club with you',
-            value: s.showPhoneInMyClub,
-            enabled: !_savingPrivacy,
-            onChanged: (v) => _savePrivacy(s.copyWith(showPhoneInMyClub: v)),
-          ),
-          _divider(),
-          _switchRow(
-            label: 'Show phone in all clubs',
-            sublabel: 'Any member across the directory',
-            value: s.showPhoneInAllClubs,
-            enabled: !_savingPrivacy,
-            onChanged: (v) => _savePrivacy(s.copyWith(showPhoneInAllClubs: v)),
-          ),
-          _divider(),
-          _switchRow(
-            label: 'Show email in my club',
-            sublabel: 'Members who share a club with you',
-            value: s.showEmailInMyClub,
-            enabled: !_savingPrivacy,
-            onChanged: (v) => _savePrivacy(s.copyWith(showEmailInMyClub: v)),
-          ),
-          _divider(),
-          _switchRow(
-            label: 'Show email in all clubs',
-            sublabel: 'Any member across the directory',
-            value: s.showEmailInAllClubs,
-            enabled: !_savingPrivacy,
-            onChanged: (v) => _savePrivacy(s.copyWith(showEmailInAllClubs: v)),
-          ),
-        ]),
-        _note(
-          'These apply only when your profile\'s personal details are visible. '
-          'Turning a toggle off hides that detail from the chosen audience.',
+        _switchRow(
+          label: 'Show phone in my club',
+          sublabel: 'Members who share a club with you',
+          value: s.showPhoneInMyClub,
+          enabled: !_savingPrivacy,
+          onChanged: (v) => _savePrivacy(s.copyWith(showPhoneInMyClub: v)),
+        ),
+        _switchRow(
+          label: 'Show phone in all clubs',
+          sublabel: 'Any member across the directory',
+          value: s.showPhoneInAllClubs,
+          enabled: !_savingPrivacy,
+          onChanged: (v) => _savePrivacy(s.copyWith(showPhoneInAllClubs: v)),
+        ),
+        _switchRow(
+          label: 'Show email in my club',
+          sublabel: 'Members who share a club with you',
+          value: s.showEmailInMyClub,
+          enabled: !_savingPrivacy,
+          onChanged: (v) => _savePrivacy(s.copyWith(showEmailInMyClub: v)),
+        ),
+        _switchRow(
+          label: 'Show email in all clubs',
+          sublabel: 'Any member across the directory',
+          value: s.showEmailInAllClubs,
+          enabled: !_savingPrivacy,
+          onChanged: (v) => _savePrivacy(s.copyWith(showEmailInAllClubs: v)),
+        ),
+        const ListTile(
+          leading: Icon(Icons.info_outline),
+          subtitle: Text('These apply only when your profile\'s personal details are visible. '
+              'Turning a toggle off hides that detail from the chosen audience.'),
         ),
 
-        // ── Notifications ───────────────────────────────────────────────────
         // Hidden until backend push-suppression ships (kNotificationPrefsEnabled).
         // The section persists the 4 Notify* flags but no dispatcher honors them
         // yet, so it's gated out to avoid exposing toggles that suppress nothing.
         if (kNotificationPrefsEnabled) ...[
-          const SizedBox(height: 24),
-          _sectionHeader(
-            icon: Icons.notifications_active_rounded,
-            color: AppColors.accentBlue,
-            title: 'Notifications',
-            subtitle: 'Pick which updates you want pushed to this device.',
+          const Divider(),
+          const ListTile(
+            title: Text('Notifications'),
+            subtitle: Text('Pick which updates you want pushed to this device.'),
           ),
-          const SizedBox(height: 12),
-          _card(children: [
-            _switchRow(
-              label: 'Upcoming events',
-              sublabel: 'New events and reminders',
-              value: s.notifyUpcomingEvents,
-              enabled: !_savingNotifications,
-              onChanged: (v) =>
-                  _saveNotifications(s.copyWith(notifyUpcomingEvents: v)),
-            ),
-            _divider(),
-            _switchRow(
-              label: 'Announcements',
-              sublabel: 'Club and district announcements',
-              value: s.notifyAnnouncements,
-              enabled: !_savingNotifications,
-              onChanged: (v) =>
-                  _saveNotifications(s.copyWith(notifyAnnouncements: v)),
-            ),
-            _divider(),
-            _switchRow(
-              label: 'Newsletters',
-              sublabel: 'New bulletins and newsletters',
-              value: s.notifyNewsletters,
-              enabled: !_savingNotifications,
-              onChanged: (v) =>
-                  _saveNotifications(s.copyWith(notifyNewsletters: v)),
-            ),
-            _divider(),
-            _switchRow(
-              label: 'Documents',
-              sublabel: 'Newly shared documents',
-              value: s.notifyDocuments,
-              enabled: !_savingNotifications,
-              onChanged: (v) =>
-                  _saveNotifications(s.copyWith(notifyDocuments: v)),
-            ),
-          ]),
+          _switchRow(
+            label: 'Upcoming events',
+            sublabel: 'New events and reminders',
+            value: s.notifyUpcomingEvents,
+            enabled: !_savingNotifications,
+            onChanged: (v) => _saveNotifications(s.copyWith(notifyUpcomingEvents: v)),
+          ),
+          _switchRow(
+            label: 'Announcements',
+            sublabel: 'Club and district announcements',
+            value: s.notifyAnnouncements,
+            enabled: !_savingNotifications,
+            onChanged: (v) => _saveNotifications(s.copyWith(notifyAnnouncements: v)),
+          ),
+          _switchRow(
+            label: 'Newsletters',
+            sublabel: 'New bulletins and newsletters',
+            value: s.notifyNewsletters,
+            enabled: !_savingNotifications,
+            onChanged: (v) => _saveNotifications(s.copyWith(notifyNewsletters: v)),
+          ),
+          _switchRow(
+            label: 'Documents',
+            sublabel: 'Newly shared documents',
+            value: s.notifyDocuments,
+            enabled: !_savingNotifications,
+            onChanged: (v) => _saveNotifications(s.copyWith(notifyDocuments: v)),
+          ),
         ],
       ],
     );
   }
-
-  // ── Building blocks ─────────────────────────────────────────────────────
-  Widget _sectionHeader({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String subtitle,
-  }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, size: 20, color: color),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: AppFonts.body(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: AppFonts.body(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w500,
-                  height: 1.3,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _card({required List<Widget> children}) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.lightBorder),
-      ),
-      child: Column(children: children),
-    );
-  }
-
-  Widget _divider() => const Divider(height: 1, color: AppColors.lightBorder);
 
   Widget _switchRow({
     required String label,
@@ -320,65 +232,11 @@ class _MemberSettingsScreenState extends State<MemberSettingsScreen> {
     required bool value,
     required bool enabled,
     required ValueChanged<bool> onChanged,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: AppFonts.body(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  sublabel,
-                  style: AppFonts.body(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Switch.adaptive(
-            value: value,
-            onChanged: enabled ? onChanged : null,
-            activeColor: AppColors.primaryPrime,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _note(String text) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.info_outline_rounded, size: 15, color: AppColors.textMuted),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              text,
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textMuted,
-                height: 1.35,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  }) =>
+      SwitchListTile(
+        title: Text(label),
+        subtitle: Text(sublabel),
+        value: value,
+        onChanged: enabled ? onChanged : null,
+      );
 }

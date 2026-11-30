@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
 /**
  * Shared rich-text (WYSIWYG) editor built on react-quill-new.
  * Full toolbar: font family + size, bold/italic/underline/strike, text colour +
@@ -128,7 +129,7 @@ export default function RichTextEditor({ value, onChange, placeholder, height = 
         quill.insertEmbed(index, "image", url, "user");
         quill.setSelection(index + 1, 0);
       } catch {
-        alert("Image upload failed. Please try a smaller image or check your connection.");
+        toast({ variant: "destructive", title: "Image upload failed. Please try a smaller image or check your connection." });
       }
     };
     input.click();

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useState, useCallback, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams } from "next/navigation";
@@ -1081,8 +1082,8 @@ export default function MembershipDuesMembersPage() {
                                     {emailOn && getUnpaidFeeTypes(m).map(ft => (
                                       <DropdownMenuItem
                                         key={`email-${ft.value}`}
-                                        onClick={() => {
-                                          if (window.confirm(`Send email reminder to ${m.memberName || "this member"}?`)) {
+                                        onClick={async () => {
+                                          if ((await confirmDialog({ message: `Send email reminder to ${m.memberName || "this member"}?` }))) {
                                             openReminderEmailDialog(m.id, ft.value);
                                           }
                                         }}
@@ -1092,8 +1093,8 @@ export default function MembershipDuesMembersPage() {
                                     ))}
                                     {emailOn && isFullyPaid(m) && (
                                       <DropdownMenuItem
-                                        onClick={() => {
-                                          if (window.confirm(`Send receipt to ${m.memberName || "this member"}?`)) {
+                                        onClick={async () => {
+                                          if ((await confirmDialog({ message: `Send receipt to ${m.memberName || "this member"}?` }))) {
                                             handleSendReceipt(m.pendingPaymentId || m.id);
                                           }
                                         }}

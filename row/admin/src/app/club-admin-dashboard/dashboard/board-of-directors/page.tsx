@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -84,7 +85,7 @@ export default function DashboardBodPage() {
   const handleDeleteDirector = async (row: ClubAdminDashboardBodRow) => {
     if (!data) return;
     const name = row.name || "this board member";
-    if (!window.confirm(`Delete ${name}? This action cannot be undone.`)) return;
+    if (!(await confirmDialog({ message: `Delete ${name}? This action cannot be undone.`, destructive: true }))) return;
     try {
       setDeletingId(row.id);
       await deleteBoardDirector(data.club.clubId, row.id);

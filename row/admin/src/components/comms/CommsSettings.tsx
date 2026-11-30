@@ -7,6 +7,7 @@
  * "communication"; managers of the club or district only (the API checks it too).
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
 import { KpiTileSkeleton, TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
@@ -183,7 +184,7 @@ function BouncesSection({ scope, id }: { scope: CommsScope; id: number }) {
   useEffect(() => { load(); }, [load]);
 
   const lift = async (s: CommSuppression) => {
-    if (!window.confirm(`Send to ${s.email} again? Only do this when the address works again.`)) return;
+    if (!(await confirmDialog({ message: `Send to ${s.email} again? Only do this when the address works again.` }))) return;
     setError(null); setNotice(null);
     try {
       await deleteCommSuppression(scope, id, s.id);

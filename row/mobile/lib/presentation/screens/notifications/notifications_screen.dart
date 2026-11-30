@@ -7,6 +7,7 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/notifications/deep_link_service.dart';
 import '../../../core/notifications/notification_badge_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/date_formatter.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/common/empty_state_widget.dart';
@@ -709,7 +710,7 @@ class _DetailSheet extends StatelessWidget {
                             size: 14, color: AppColors.textMuted),
                         const SizedBox(width: 6),
                         Text(
-                          _formatFull(item.date!),
+                          DateFormatter.toDisplayWithTime(item.date),
                           style: AppFonts.body(
                             color: AppColors.textMuted,
                             fontSize: 13,
@@ -763,13 +764,5 @@ class _DetailSheet extends StatelessWidget {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
-  }
-
-  String _formatFull(DateTime dt) {
-    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-    final m = dt.minute.toString().padLeft(2, '0');
-    final ampm = dt.hour >= 12 ? 'PM' : 'AM';
-    return '${dt.day} ${months[dt.month - 1]} ${dt.year}, $h:$m $ampm';
   }
 }

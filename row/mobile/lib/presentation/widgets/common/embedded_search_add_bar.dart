@@ -56,7 +56,7 @@ class _EmbeddedSearchAddBarState extends State<EmbeddedSearchAddBar> {
   Widget build(BuildContext context) {
     final hasText = widget.controller.text.isNotEmpty;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

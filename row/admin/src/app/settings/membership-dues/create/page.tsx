@@ -1,3 +1,4 @@
+import { toast } from "@/hooks/use-toast";
 ﻿"use client";
 
 import DOMPurify from "dompurify";
@@ -2329,7 +2330,7 @@ function CreateEditMembershipDuesPage() {
                       onChange={e => {
                         const f = e.target.files?.[0] || null;
                         if (f && !(f.type.startsWith("image/") || f.type === "application/pdf")) {
-                          alert("Only image files or PDF are allowed.");
+                          toast({ variant: "destructive", title: "Only image files or PDF are allowed." });
                           e.target.value = "";
                           setOfflineAttachment(null);
                           return;

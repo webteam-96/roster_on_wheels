@@ -52,6 +52,22 @@ public static class MemberPrivacyHelper
     public static bool ShouldShowEmail(int? viewerMemberId, int rowMemberId, bool viewerSharesClub, Flags flags)
         => Decide(viewerMemberId, rowMemberId, viewerSharesClub, flags.ShowEmailInMyClub, flags.ShowEmailInAllClubs);
 
+    /// <summary>
+    /// The one rule for phone and email on every member-returning list (club list, district directory, Find a
+    /// Rotarian, Club Finder), the same one the detail endpoints apply with ShouldShow* + HidePrivateDetails:
+    /// your own row shows everything; otherwise the MyClub flag when the viewer shares a club with the row, the
+    /// AllClubs flag for everyone else, and nothing at all when the member turned personal details off.
+    /// </summary>
+    public static (bool Phone, bool Email) Contact(int? viewerMemberId, int rowMemberId, bool viewerSharesClub,
+        object? showPhoneInMyClub, object? showPhoneInAllClubs, object? showEmailInMyClub, object? showEmailInAllClubs,
+        object? isPersonalDetailsVisible)
+    {
+        if (viewerMemberId.HasValue && viewerMemberId.Value == rowMemberId) return (true, true);
+        var personal = ToFlag(isPersonalDetailsVisible);
+        return (personal && Decide(viewerMemberId, rowMemberId, viewerSharesClub, showPhoneInMyClub, showPhoneInAllClubs),
+                personal && Decide(viewerMemberId, rowMemberId, viewerSharesClub, showEmailInMyClub, showEmailInAllClubs));
+    }
+
     private static bool Decide(int? viewerMemberId, int rowMemberId, bool viewerSharesClub,
         object? myClubFlag, object? allClubsFlag)
     {
@@ -158,7 +174,13 @@ public static class MemberPrivacyHelper
     // same on the server; the member always sees their own. True when personal details were hidden.
     public static bool HidePrivateDetails(Dictionary<string, object?> m, int? viewerMemberId, int memberId)
     {
-        if (viewerMemberId == memberId) return false;
+        if (viewerMemberId == memberId)
+        {
+            // Your own card shows your own details; the app reads these flags to show "This member chose to hide...".
+            m["isPersonalDetailsVisible"] = true;
+            m["isFamilyDetailsVisible"] = true;
+            return false;
+        }
         if (!ToFlag(m.GetValueOrDefault("isFamilyDetailsVisible"))) m["familyPhoto"] = null;
         if (ToFlag(m.GetValueOrDefault("isPersonalDetailsVisible"))) return false;
         foreach (var k in new[] { "email", "primaryMobile", "secondaryMobile", "birthDate", "anniversaryDate" }) m[k] = null;

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
 import { useState, useCallback } from "react";
 import DateField from "@/components/DateField";
 import { useAuth } from "@/contexts/AuthContext";
@@ -63,7 +64,7 @@ export default function LoginLogsPage() {
 
   const handleSearch = () => {
     if (fromDate && toDate && new Date(fromDate) > new Date(toDate)) {
-      alert("From date cannot be after To date.");
+      toast({ variant: "destructive", title: "From date cannot be after To date." });
       return;
     }
     setPage(1);

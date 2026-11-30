@@ -104,7 +104,7 @@ public class PublicProjectShareController : ControllerBase
     // every recipient's client) is a plain file read.
     [HttpGet("api/public/projects/{id:int}/share-image.png")]
     [ResponseCache(Duration = 86400, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "*" })]
-    public async Task<ActionResult> GetShareImage(int id, [FromQuery] int? yearId = null)
+    public async Task<ActionResult> GetShareImage(int id, [FromQuery] int? yearId = null, [FromQuery] string? design = null)
     {
         using var conn = CreateConn();
         await conn.OpenAsync();
@@ -120,10 +120,12 @@ public class PublicProjectShareController : ControllerBase
 
         // Cache key covers everything the card draws, so an edited project (or a swapped primary
         // photo) yields a different filename and regenerates instead of serving a stale card.
-        // v2: the ROW palette (2026-10-24), so cards cached in the old colours are drawn again.
+        // v3: the detailed card designs (2026-11-20 port), so cards cached in the old layout are drawn again.
         // S5: the card's fixed labels in the club's language, so the language is part of the key too.
         var language = await CommsTemplates.DefaultLanguageAsync(conn, p.ClubId, 0);
-        var stamp = Hash($"{title}|{clubDisplay}|{p.DistrictNumber}|{p.AreaOfFocus}|{summary}|{p.PrimaryPhoto}|{HostOf(shareUrl)}|{language}|v2");
+        Details details;
+        using (RotaryApi.Services.Localization.MessageCulture.Use(language)) details = CardDetails(p);   // fact values in the club's language
+        var stamp = Hash($"{title}|{clubDisplay}|{p.DistrictNumber}|{p.AreaOfFocus}|{summary}|{p.PrimaryPhoto}|{HostOf(shareUrl)}|{details.Key}|{string.Join(",", p.Photos)}|{design}|{language}|v3");
         var cacheFile = CachePath(p.YearLabel, p.Id, stamp);
 
         if (cacheFile != null && System.IO.File.Exists(cacheFile))
@@ -133,6 +135,10 @@ public class PublicProjectShareController : ControllerBase
         }
 
         var photoBytes = await CmrMediaLoader.LoadBytesAsync(_env, _config["Media:RedirectBaseUrl"], p.PrimaryPhoto);
+        // The other photos (strip under the main photo), max 3.
+        var morePhotos = new List<byte[]>();
+        foreach (var path in p.Photos.Where(x => !string.Equals(x, p.PrimaryPhoto, StringComparison.Ordinal)).Take(3))
+            if (await CmrMediaLoader.LoadBytesAsync(_env, _config["Media:RedirectBaseUrl"], path) is { } b) morePhotos.Add(b);
 
         byte[] png;
         try
@@ -147,7 +153,13 @@ public class PublicProjectShareController : ControllerBase
                 Summary = summary,
                 FooterHost = HostOf(shareUrl),
                 PhotoBytes = photoBytes,
-            });
+                MorePhotos = morePhotos,
+                TypeLabel = details.Type,
+                DateText = details.Date,
+                Location = details.Location,
+                Stats = details.Stats,
+                Facts = details.Facts,
+            }, design);
         }
         catch (Exception ex)
         {
@@ -175,6 +187,32 @@ public class PublicProjectShareController : ControllerBase
         public string? ClubName { get; set; }
         public string? DistrictNumber { get; set; }
         public string? PrimaryPhoto { get; set; }
+        public string? ModuleKey { get; set; }
+        public DateTime? ProjectDate { get; set; }
+        public string? Location { get; set; }
+        public decimal? ProjectCost { get; set; }
+        public string? Currency { get; set; }
+        public decimal? Beneficiaries { get; set; }
+        public decimal? ManHours { get; set; }
+        public decimal? Rotarians { get; set; }
+        public decimal? Rotaractors { get; set; }
+        public decimal? Rcc { get; set; }
+        public string? MeetingType { get; set; }
+        public decimal? Attendance { get; set; }
+        public decimal? AttendancePct { get; set; }
+        public string? Funding { get; set; }
+        public bool? IsJoint { get; set; }
+        public string? CoHost { get; set; }
+        public string? GlobalGrant { get; set; }
+        public string? ProjectType { get; set; }
+        public long HasAgenda { get; set; }
+        public long HasMinutes { get; set; }
+        public List<string> Photos { get; set; } = new();   // every photo (primary first), max 4
+        public decimal? AmountSanctioned { get; set; }
+        public decimal? AmountSpent { get; set; }
+        public string? CsrCompany { get; set; }
+        public string? HostClubs { get; set; }
+        public string? PartnerClubs { get; set; }
     }
 
     // Public filter + active club->district->zone chain, in one query per candidate year table.
@@ -192,6 +230,32 @@ public class PublicProjectShareController : ControllerBase
                    p.fk_club_id AS ClubId,
                    CONVERT(c.ClubName USING utf8mb4)        AS ClubName,
                    CONVERT(d.DistrictNumber USING utf8mb4)  AS DistrictNumber,
+                   -- Details for the share card (user 2026-11-20): what belongs to the project's type is drawn.
+                   CONVERT(mm.ModuleKey USING utf8mb4) AS ModuleKey,
+                   p.project_date AS ProjectDate,
+                   CONVERT(p.location USING utf8mb4) AS Location,
+                   p.project_cost AS ProjectCost,
+                   CONVERT(p.Currency USING utf8mb4) AS Currency,
+                   p.direct_beneficiaries AS Beneficiaries,
+                   p.man_hours AS ManHours,
+                   p.rotarians_involved AS Rotarians,
+                   p.rotaractors_involved AS Rotaractors,
+                   p.rcc_involved AS Rcc,
+                   CONVERT(p.meeting_type USING utf8mb4) AS MeetingType,
+                   p.attendance AS Attendance,
+                   p.attendance_percentage AS AttendancePct,
+                   CONVERT(f.name USING utf8mb4) AS Funding,
+                   p.is_joint_project AS IsJoint,
+                   CONVERT(p.co_host_name USING utf8mb4) AS CoHost,
+                   CONVERT(p.global_grant_number USING utf8mb4) AS GlobalGrant,
+                   CONVERT(p.project_type USING utf8mb4) AS ProjectType,
+                   (p.agenda_document IS NOT NULL AND p.agenda_document <> '') AS HasAgenda,
+                   (p.minutes_document IS NOT NULL AND p.minutes_document <> '') AS HasMinutes,
+                   p.amount_sanctioned AS AmountSanctioned,
+                   p.amount_spent AS AmountSpent,
+                   CONVERT(p.csr_company_name USING utf8mb4) AS CsrCompany,
+                   CONVERT(p.host_clubs_districts USING utf8mb4) AS HostClubs,
+                   CONVERT(p.global_partner_clubs_districts USING utf8mb4) AS PartnerClubs,
                    CONVERT((SELECT CONCAT('/Documents/gallery/Group', p.fk_club_id, '/',
                                    CASE WHEN p.old_pk IS NOT NULL THEN CONCAT('Album', p.old_pk)
                                         ELSE CONCAT('{suffix}/Album', p.pk_project_id) END,
@@ -205,6 +269,8 @@ public class PublicProjectShareController : ControllerBase
             JOIN district_master d ON d.pk_district_id  = c.fk_district_id  AND d.isdeleted = 0 AND d.IsActive = 1
             JOIN zone_master z     ON z.pk_zone_id      = d.fk_zone_id      AND z.isdeleted = 0 AND z.IsActive = 1
             LEFT JOIN area_of_focus_master aof ON aof.pk_area_of_focus_id = p.fk_area_of_focus_id
+            LEFT JOIN module_master mm ON mm.pk_module_id = p.fk_module_id
+            LEFT JOIN funding_master f ON f.pk_funding_id = p.fk_funding_id
             WHERE p.pk_project_id = @Id
               AND p.isdeleted = 0 AND p.is_active = 1
             LIMIT 1";
@@ -242,6 +308,15 @@ public class PublicProjectShareController : ControllerBase
         {
             var row = await conn.QueryFirstOrDefaultAsync<ShareRow>(ShareSql(t), new { Id = id });
             if (row == null) return null;
+            // All the project's photos for the card (user 2026-11-20), primary first - same path rule as PrimaryPhoto.
+            var suffix = t.YearLabel.Replace("-", "_");
+            row.Photos = (await conn.QueryAsync<string>($@"
+                SELECT CONVERT(CONCAT('/Documents/gallery/Group', p.fk_club_id, '/',
+                        CASE WHEN p.old_pk IS NOT NULL THEN CONCAT('Album', p.old_pk) ELSE CONCAT('{suffix}/Album', p.pk_project_id) END,
+                        '/', ph.image_path) USING utf8mb4)
+                FROM `{t.PhotosTable}` ph JOIN `{t.ProjectsTable}` p ON p.pk_project_id = ph.fk_project_id
+                WHERE ph.fk_project_id = @Id AND ph.image_path IS NOT NULL AND ph.image_path <> ''
+                ORDER BY ph.is_primary DESC, ph.sort_order, ph.pk_photo_id LIMIT 4", new { Id = id })).ToList();
             row.YearLabel = t.YearLabel;
             // area_of_focus_master.name carries stored casing/padding ("COMMUNITY ECONOMIC DEVELOPMENT ").
             row.AreaOfFocus = string.IsNullOrWhiteSpace(row.AreaOfFocus) ? null : row.AreaOfFocus!.Trim();
@@ -327,6 +402,88 @@ public class PublicProjectShareController : ControllerBase
         if (!string.IsNullOrWhiteSpace(v)) return v!.TrimEnd('/');
         var pathBase = Request.PathBase.HasValue ? Request.PathBase.Value : "";
         return $"{Request.Scheme}://{Request.Host}{pathBase}".TrimEnd('/');
+    }
+
+    // ── the project's details on the card (user 2026-11-20) ─────────────────
+    // A Club Service MEETING shows only meeting fields (type, attendance) - never cost / beneficiaries / hours.
+    // Every other service project shows its figures: cost, people served, volunteer hours, Rotarians / Rotaractors /
+    // RCC involved, then funding, joint project (ROW: no project category, Area of Focus only). Empty and zero values
+    // are left out. Labels are English keys; the card builder translates them (S5). Numbers use ROW's number locale.
+    private static readonly System.Globalization.CultureInfo InCulture = CardCulture();
+    private static System.Globalization.CultureInfo CardCulture()
+    {
+        try { return new System.Globalization.CultureInfo(RotaryApi.Services.Brand.NumberLocale); }
+        catch (System.Globalization.CultureNotFoundException) { return System.Globalization.CultureInfo.InvariantCulture; }
+    }
+    private static string Num(decimal v) => Math.Round(v, 0).ToString("#,##0", InCulture);
+
+    private sealed record Details(string? Type, string? Date, string? Location, List<(string Value, string Label)> Stats,
+        List<(string Label, string Value)> Facts, string Key);
+
+    private static Details CardDetails(ShareRow p)
+    {
+        var mk = (p.ModuleKey ?? "").Trim().ToLowerInvariant();
+        var meeting = mk == "club_service";
+        string? type = mk switch
+        {
+            "club_service" => "Club Meeting",
+            "community_service" => "Community Service",
+            "vocational_service" => "Vocational Service",
+            "international_service" => "International Service",
+            "new_generation_service" => "New Generation Service",
+            "public_image_initiative" => "Public Image",
+            _ => null,
+        };
+        var date = p.ProjectDate is { } dt && dt.Year > 1900 ? dt.ToString("dd MMM yyyy", InCulture) : null;
+        var location = string.IsNullOrWhiteSpace(p.Location) ? null : Truncate(Normalise(p.Location), 60);
+        var stats = new List<(string Value, string Label)>();
+        var facts = new List<(string Label, string Value)>();
+        void Stat(decimal? v, string label, Func<decimal, string>? fmt = null) { if (v is > 0) stats.Add(((fmt ?? Num)(v.Value), label)); }
+        // Form figures shown even when 0 (user 2026-11-20: every field of the form) - only a missing value is left out.
+        void StatAll(decimal? v, string label, Func<decimal, string>? fmt = null) { if (v != null) stats.Add(((fmt ?? Num)(v.Value), label)); }
+        void Fact(string label, string? v) { if (!string.IsNullOrWhiteSpace(v)) facts.Add((label, Truncate(Normalise(v), 80))); }
+
+        if (meeting)
+        {
+            var mt = (p.MeetingType ?? "").Trim().ToLowerInvariant() switch
+            {
+                "regular" => "Regular Meeting", "fellowship" => "Fellowship Meeting", "bod" => "Board (BOD) Meeting",
+                "assembly" => "Club Assembly", "trust" => "Trust Meeting", "" => null, var x => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(x),
+            };
+            if (mt != null) type = mt;
+            StatAll(p.Attendance, "Attendance");
+            StatAll(p.AttendancePct, "Attendance %", v => $"{Math.Round(v, 0).ToString(InCulture)}%");
+            Fact("Agenda", p.HasAgenda == 1 ? ProjectShareCardBuilder.L("Attached") : null);
+            Fact("Minutes (MOM)", p.HasMinutes == 1 ? ProjectShareCardBuilder.L("Attached") : null);
+        }
+        else
+        {
+            // Every figure the project form has (user 2026-11-20: "show everything") - up to 8 tiles, 2 rows.
+            var cur = (p.Currency ?? "").Trim().ToUpperInvariant();
+            // The project's own currency code (districts are in some 90 countries), else the instance default.
+            if (cur.Length == 0) cur = RotaryApi.Services.Brand.DefaultCurrency;
+            string Money(decimal v) => $"{cur} {Num(v)}";
+            StatAll(p.ProjectCost, "Project cost", Money);
+            StatAll(p.Beneficiaries, "Direct beneficiaries");
+            StatAll(p.ManHours, "Man hours");
+            StatAll(p.Rotarians, "Rotarians involved");
+            StatAll(p.Rotaractors, "Rotaractors involved");
+            StatAll(p.Rcc, "RCC involved");
+            Stat(p.AmountSanctioned, "Grant sanctioned", Money);
+            Stat(p.AmountSpent, "Amount spent", Money);
+            Fact("Project type", (p.ProjectType ?? "").Trim().ToLowerInvariant() switch
+            {
+                "one_time" => "One Time Project", "ongoing_repeat" => "Ongoing / Repeat Project", _ => null,
+            });
+            Fact("Joint project", p.IsJoint == true ? (string.IsNullOrWhiteSpace(p.CoHost) ? ProjectShareCardBuilder.L("Yes") : ProjectShareCardBuilder.L("Yes, with {0}", p.CoHost!.Trim())) : ProjectShareCardBuilder.L("No"));
+            Fact("Funding", p.Funding);
+            Fact("Global grant", p.GlobalGrant);
+            Fact("CSR partner", p.CsrCompany);
+            Fact("Host clubs", p.HostClubs);
+            Fact("Partner clubs", p.PartnerClubs);
+        }
+        var key = $"{type}|{date}|{location}|{string.Join(",", stats.Select(s => s.Value))}|{string.Join(",", facts.Select(f => f.Value))}";
+        return new Details(type, date, location, stats, facts, key);
     }
 
     // ── text ────────────────────────────────────────────────────────────────

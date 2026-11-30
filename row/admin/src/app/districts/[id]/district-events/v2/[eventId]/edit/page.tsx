@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
 /**
  * District Events V2 — Edit Event.
  *
@@ -20,6 +21,7 @@
  * in sync — mirrors useSyncClubIdFromUrl's pattern.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useYearIdParam } from "@/lib/useYearIdParam";
 import { useEffect, useRef, useState } from "react";
 import DateField from "@/components/DateField";
@@ -231,9 +233,9 @@ export default function DistrictEventsV2EditPage() {
     try {
       const moveInfo = await updateDistrictEventItem(districtId, yearId, eventId, saveData);
       if (moveInfo) {
-        if (window.confirm(moveInfo.message)) {
+        if ((await confirmDialog({ message: moveInfo.message }))) {
           const moved = await moveDistrictEvent(districtId, moveInfo.fromYearId, eventId, saveData);
-          window.alert(`Event moved to ${moved.newYearLabel}.`);
+          toast({ title: `Event moved to ${moved.newYearLabel}.` });
           router.push(`/districts/${districtId}/district-events/v2`);
         }
         setSaving(false);

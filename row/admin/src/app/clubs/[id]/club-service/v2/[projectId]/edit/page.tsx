@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
 /**
  * Club Service v2 — Edit Meeting.
  *
@@ -12,6 +13,7 @@
  * a normal query param (?yearId=) since the API requires it.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useRef, useState } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -408,10 +410,10 @@ export default function ClubServiceV2EditPage() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const moveInfo = await updateProject(clubId, effectiveYearId || yearId, projectId, saveData as any);
       if (moveInfo) {
-        if (window.confirm(moveInfo.message)) {
+        if ((await confirmDialog({ message: moveInfo.message }))) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const moved = await moveProject(clubId, moveInfo.fromYearId, projectId, saveData as any);
-          window.alert(`Project moved to ${moved.newYearLabel}.`);
+          toast({ title: `Project moved to ${moved.newYearLabel}.` });
           router.push(`/clubs/${clubId}/club-service/v2`);
         }
         setSaving(false);

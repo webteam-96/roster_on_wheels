@@ -13,6 +13,7 @@
  * out with the reason — it is never hidden, so the club admin can see why a time is gone.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarX2, Clock, Loader2, Plus, Save, Trash2, X, AlertTriangle } from "@/components/icons";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -130,7 +131,7 @@ export default function TrainingAvailabilityTab() {
   }
 
   async function removeBlock(id: number, label: string) {
-    if (!window.confirm(`Remove the block on ${label}? That date goes back to the normal weekly hours.`)) return;
+    if (!(await confirmDialog({ message: `Remove the block on ${label}? That date goes back to the normal weekly hours.`, destructive: true }))) return;
     setSaving(true); setError(null); setSuccess(null);
     try {
       setData(await deleteTrainingDateOverride(id));

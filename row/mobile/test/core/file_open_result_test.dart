@@ -22,6 +22,14 @@ void main() {
     }
   });
 
+  test('only "no app to open" offers sharing the file instead', () {
+    expect(openFailure(ResultType.done), isNull);
+    expect(openFailure(ResultType.noAppToOpen)?.noApp, isTrue);
+    for (final t in [ResultType.fileNotFound, ResultType.permissionDenied, ResultType.error]) {
+      expect(openFailure(t)?.noApp, isFalse);
+    }
+  });
+
   test('the exception shows its message', () {
     expect(const FileOpenException('x').toString(), 'x');
   });

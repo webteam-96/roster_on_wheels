@@ -58,7 +58,7 @@ public class ProjectsController : ControllerBase
     {
         if (dto.Photos == null || dto.Photos.Count == 0)
             return BadRequest(new { message = "At least 1 photo is required to save this project." });
-        if (ProjectNumbers.Validate(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
+        if (ProjectNumbers.ValidateProject(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
             dto.RotariansInvolved, dto.RotaractorsInvolved, dto.RccInvolved) is { } numberError) return BadRequest(new { message = numberError });
         if (ProjectNumbers.ValidateAttendance(dto.AttendancePercentage) is { } attendanceError) return BadRequest(new { message = attendanceError });
 
@@ -88,7 +88,7 @@ public class ProjectsController : ControllerBase
         if (deniedYear != null) return deniedYear;
         if (dto.Photos == null || dto.Photos.Count == 0)
             return BadRequest(new { message = "At least 1 photo is required to save this project." });
-        if (ProjectNumbers.Validate(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
+        if (ProjectNumbers.ValidateProject(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
             dto.RotariansInvolved, dto.RotaractorsInvolved, dto.RccInvolved) is { } numberError) return BadRequest(new { message = numberError });
         if (ProjectNumbers.ValidateAttendance(dto.AttendancePercentage) is { } attendanceError) return BadRequest(new { message = attendanceError });
 
@@ -128,7 +128,7 @@ public class ProjectsController : ControllerBase
     {
         if (dto.Photos == null || dto.Photos.Count == 0)
             return BadRequest(new { message = "At least 1 photo is required to save this project." });
-        if (ProjectNumbers.Validate(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
+        if (ProjectNumbers.ValidateProject(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
             dto.RotariansInvolved, dto.RotaractorsInvolved, dto.RccInvolved) is { } numberError) return BadRequest(new { message = numberError });
         if (ProjectNumbers.ValidateAttendance(dto.AttendancePercentage) is { } attendanceError) return BadRequest(new { message = attendanceError });
 

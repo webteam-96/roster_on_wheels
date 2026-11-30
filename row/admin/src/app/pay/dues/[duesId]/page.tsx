@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
 import { currencySymbol } from "@/lib/appFormat";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
@@ -849,7 +850,7 @@ export default function MembershipDuesPaymentPage() {
                     onChange={e => {
                       const f = e.target.files?.[0] || null;
                       if (f && !(f.type.startsWith("image/") || f.type === "application/pdf")) {
-                        alert("Only image files or PDF are allowed.");
+                        toast({ variant: "destructive", title: "Only image files or PDF are allowed." });
                         e.target.value = "";
                         setAttachment(null);
                         return;

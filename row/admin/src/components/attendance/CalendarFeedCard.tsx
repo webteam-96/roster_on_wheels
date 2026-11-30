@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import { Copy, RefreshCw } from "@/components/icons";
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
@@ -26,7 +27,7 @@ export default function CalendarFeedCard({ clubId, canManage }: { clubId: number
   if (!on) return null;
 
   const issue = async () => {
-    if (url && !window.confirm("Calendars that use the current link will stop updating. Create a new link?")) return;
+    if (url && !(await confirmDialog({ message: "Calendars that use the current link will stop updating. Create a new link?" }))) return;
     setBusy(true);
     setMsg(null);
     try {

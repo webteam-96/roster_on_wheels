@@ -218,18 +218,42 @@ public class AdminController : ControllerBase
 
         // No years supplied (an older client) ⇒ the CURRENT year only.
         var requestedYears = request.YearIds?.Where(y => y > 0).Distinct().ToList() ?? new List<int>();
+
+        // ⚠️ Capture this BEFORE defaulting. Only years the CLIENT actually
+        // named may be refused below; a year WE chose must never come back at
+        // the caller as a 403. Marker: YWAR-MAKE-ADMIN-GRANTABLE-DEFAULT
+        var clientSuppliedYears = requestedYears.Count > 0;
+
         if (!wantsAllYears && requestedYears.Count == 0)
         {
             var current = await WithConnectionAsync(AdminYearService.GetCurrentYearIdAsync);
             if (current is not int cy)
                 return StatusCode(500, new { message = "No current Rotary year is configured." });
-            requestedYears.Add(cy);
+
+            // ⚠️ Default to the current year ONLY when this caller can grant it.
+            // It used to be added unconditionally and then refused below — the
+            // server inventing a year, rejecting its own invention, and telling
+            // a past-year admin they had tried to grant something they never
+            // asked for. Fall back to what they DO hold instead.
+            if (grantable.AllYears || grantable.Covers(cy))
+            {
+                requestedYears.Add(cy);
+            }
+            else
+            {
+                requestedYears = grantable.YearIds.ToList();
+                if (requestedYears.Count == 0)
+                    return StatusCode(403, new { message = "You hold no Rotary years in this club, so you cannot appoint an admin." });
+            }
         }
 
         // Every requested year must be one the caller actually holds.
         if (!wantsAllYears && !grantable.AllYears)
         {
-            var outside = requestedYears.Where(y => !grantable.Covers(y)).ToList();
+            var outside = clientSuppliedYears
+                ? requestedYears.Where(y => !grantable.Covers(y)).ToList()
+                : new List<int>();
+
             if (outside.Count > 0)
                 return StatusCode(403, new { message = "You can only grant years you hold yourself." });
         }

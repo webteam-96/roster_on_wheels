@@ -6,6 +6,7 @@
  * year's report (logged hours plus hours recorded on volunteer sheets) with an Excel export.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Download, Loader2, Plus, Trash2, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -354,7 +355,7 @@ function Contributions({ clubId, yearId, onChange, onError }: PartProps) {
   };
 
   const remove = async (c: Contribution) => {
-    if (!window.confirm("Remove this contribution?")) return;
+    if (!(await confirmDialog({ message: "Remove this contribution?", destructive: true }))) return;
     setDeleting(c.id);
     try {
       await deleteServiceContribution(clubId, c.id);

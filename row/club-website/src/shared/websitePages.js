@@ -59,7 +59,7 @@ export async function getClubWebsitePage(clubId, slug) {
   try {
     const res = await http.get('/public/website-pages/club/' + clubId + '/' + slug, {
       headers: s ? { 'X-Site-Session': s.token } : {},
-      validateStatus: (st) => st === 200 || st === 401 || st === 404,
+      validateStatus: (st) => st === 200 || st === 204 || st === 401 || st === 404, // 204: no custom page (normal)
     })
     if (res.status === 401) {
       if (s) forgetMemberSession(clubId) // expired or no longer a member: sign in again

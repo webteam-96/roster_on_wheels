@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TOTALS } from "@/components/pages/projects/data";
-import { ChoiceBrowser } from "@/components/pages/projects/ChoiceBrowser";
-import { UniversalSearch } from "@/components/pages/projects/UniversalSearch";
+import { ChoiceBrowser, type ChoiceItem } from "@/components/pages/projects/ChoiceBrowser";
+import { UniversalSearch, type SearchSuggestion } from "@/components/pages/projects/UniversalSearch";
 import RotaryLoader from "@/components/RotaryLoader";
 import {
   AREA_TABS,
+  searchHighlightWords,
   ChoiceCard,
   ChoiceCardGrid,
   EmptyState,
@@ -34,6 +35,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { photoUrl } from "@/lib/projectsApi";
+import { parseHubParams, type HubSort, type HubUrlState } from "@/lib/projectsUrl";
+import { FacetList } from "@/components/pages/projects/FacetRail";
+import { ProjectRows } from "@/components/pages/projects/ProjectRows";
 import {
   getAllDistricts,
   getAreas,
@@ -42,9 +46,11 @@ import {
   getOverview,
   getProjects,
   getScopeAreas,
+  getSearchFacets,
   getStates,
   getSummary,
   statsAvailable,
+  type SearchFacets,
   type AreaStat,
   type ClubStat,
   type DistrictStat,
@@ -66,6 +72,12 @@ const PAGE_SIZE = 50;
    table), both can come down. */
 const SEARCH_DEBOUNCE_MS = 500;
 const SEARCH_MIN_CHARS = 3;
+/** The API searches on the first 5 words only (PublicProjectStatsController.MaxSearchWords). */
+const SEARCH_MAX_WORDS = 5;
+/** Letters and digits only: what the server actually matches. "a b" or two emoji are
+ *  three characters but nothing searchable, and used to fire a "0 match" search. */
+const searchChars = (s: string) => (s.match(/[\p{L}\p{N}]/gu) ?? []).length;
+const searchWords = (s: string) => s.split(/[^\p{L}\p{N}]+/u).filter(Boolean).length;
 
 /** 0 = the title IS the query, 1 = it contains the query as a phrase, 2 = the rest. */
 function searchRank(query: string, title: string) {
@@ -177,7 +189,7 @@ function ListingHead() {
 
 function CardGrid({ cards }: { cards: CardData[] }) {
   return (
-    <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {cards.map((c) => (
         <ProjectCard key={c.key} p={c} />
       ))}
@@ -452,15 +464,21 @@ function SampleHub({
       projects: rows.length,
       inr: rows.reduce((s, p) => s + (p.projectCost ?? 0), 0),
       clubs: new Set(rows.map((p) => p.clubName).filter(Boolean)).size,
-      manHours: rows.reduce((s, p) => s + (p.manHours ?? 0), 0),
+      beneficiaries: rows.reduce((s, p) => s + (p.directBeneficiaries ?? 0), 0),
     };
   }, [filtered]);
+  /* TOTALS carries no zone-wide beneficiary figure, so the unfiltered tile sums the
+     bundled sample and keeps the "+" (a floor, like the other unfiltered tiles). */
+  const sampleBeneficiaries = useMemo(
+    () => projects.reduce((s, p) => s + (p.directBeneficiaries ?? 0), 0),
+    [projects]
+  );
 
   const hasSelection = Boolean(areaSel || stateSel || districtSel || clubSel || typed);
   const isScoped = hasSelection || yearSel !== "all";
   const shown = isScoped ? filteredStats : TOTALS;
   const cost = inrParts(shown.inr);
-  const hours = inrParts(shown.manHours);
+  const people = inrParts(isScoped ? filteredStats.beneficiaries : sampleBeneficiaries);
   const plus = isScoped ? "" : "+";
 
   /* Removable filter chips */
@@ -532,7 +550,7 @@ function SampleHub({
           <div
             role="group"
             aria-label="Choose what to browse by"
-            className="relative mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+            className="relative mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center"
           >
             <BrowseLink
               label="Area of Focus"
@@ -560,18 +578,20 @@ function SampleHub({
               onClick={() => setBrowseTab(browseTab === "clubs" ? "" : "clubs")}
             />
             {/* ONE search over every dimension — replaces the per-panel inputs. */}
-            <UniversalSearch
-              query={query}
-              onQueryChange={setQuery}
-              note={
-                <>
-                  <span className="figure">{fmt(filtered.length)}</span>{" "}
-                  {filtered.length === 1 ? "project matches" : "projects match"} &ldquo;{typed}&rdquo;
-                  {" "}&mdash; shown below.
-                </>
-              }
-            />
-            <div className="order-first sm:order-none sm:ml-auto">
+            <div className="order-first col-span-2 sm:contents">
+              <UniversalSearch
+                query={query}
+                onQueryChange={setQuery}
+                note={
+                  <>
+                    <span className="figure">{fmt(filtered.length)}</span>{" "}
+                    {filtered.length === 1 ? "project matches" : "projects match"} &ldquo;{typed}&rdquo;
+                    {" "}&mdash; shown below.
+                  </>
+                }
+              />
+            </div>
+            <div className="order-first col-span-2 sm:order-none sm:ml-auto">
               <Select value={yearSel} onValueChange={pickYear}>
                 <SelectTrigger
                   aria-label="Filter by Rotary year"
@@ -717,10 +737,10 @@ function SampleHub({
               suffix: plus,
             },
             {
-              label: "Volunteer man-hours",
-              target: hours.target,
-              decimals: hours.decimals,
-              suffix: hours.suffix + plus,
+              label: "Beneficiaries",
+              target: people.target,
+              decimals: people.decimals,
+              suffix: people.suffix + plus,
             },
           ]}
         />
@@ -812,25 +832,50 @@ function useFreshnessProbe(onChanged: () => void) {
 /* ——— Live hub — header totals from /overview, cascading filters and paged
        cards straight from the project-stats API. Same layout as SampleHub. ——— */
 
-function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: string }) {
+function LiveHub({
+  overview,
+  initialArea: serverArea,
+  initial: serverInitial = {},
+}: {
+  overview: Overview;
+  initialArea?: string;
+  initial?: HubUrlState;
+}) {
+  /* Start from the ADDRESS BAR when there is one. On the first load it holds exactly
+     what the server parsed (same render both sides); after Back from a project it holds
+     the filters this hub wrote with replaceState, which the server props never saw. */
+  const [initial] = useState<HubUrlState>(() =>
+    typeof window === "undefined"
+      ? serverInitial
+      : parseHubParams((k) => new URLSearchParams(window.location.search).get(k))
+  );
+  const initialArea = typeof window === "undefined" ? serverArea : initial.area;
   /* Cascading selections — null = not chosen (areaSel 0 = the uncategorised bucket) */
-  const [stateSel, setStateSel] = useState("");
-  const [districtSel, setDistrictSel] = useState<number | null>(null);
-  const [clubSel, setClubSel] = useState<number | null>(null);
+  const [stateSel, setStateSel] = useState(initial.state ?? "");
+  const [districtSel, setDistrictSel] = useState<number | null>(initial.district ?? null);
+  const [clubSel, setClubSel] = useState<number | null>(initial.club ?? null);
   // Cause tab: the selected canonical area key ("" = All) — the UI source of
   // truth; the API's areaOfFocusId is derived from it (see areaByKey below).
   const [areaKeySel, setAreaKeySel] = useState(() => {
     const m = AREA_TABS.find((t) => normArea(t.key) === normArea(initialArea ?? ""));
     return m?.key ?? "";
   });
-  const [yearSel, setYearSel] = useState<number | null>(null); // null = every year (API omits yearId)
-  const [page, setPage] = useState(1);
+  const [yearSel, setYearSel] = useState<number | null>(initial.year ?? null); // null = every year (API omits yearId)
+  const [page, setPage] = useState(initial.page ?? 1);
+  /* "" = default order (best match under a search, else newest). */
+  const [sortSel, setSortSel] = useState<HubSort | "">(initial.sort ?? "");
+  const [viewSel, setViewSel] = useState<"grid" | "list">(initial.view ?? "grid");
 
   /* Bumped when the freshness probe finds the current rotary year has moved. Listed in
      the deps of the two effects that show NUMBERS (summary) and CARDS (projects), so a
      change pulls exactly those back through the proxy — which by then is serving the
      snapshot the probe already corrected. The option lists are deliberately left alone. */
   const [freshNonce, setFreshNonce] = useState(0);
+  /* Bumped by the error box's Retry: refetches the cards and the totals. */
+  const [retryNonce, setRetryNonce] = useState(0);
+  /* The last listing request failed (getProjects resolved null). Without this the
+     grid showed skeletons forever and the search note "Searching…" forever. */
+  const [pageFailed, setPageFailed] = useState(false);
   useFreshnessProbe(() => setFreshNonce((n) => n + 1));
 
   /* Which browse dimension is open. "" = none, so the listing is what you see
@@ -840,9 +885,15 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
   /* The search box's raw text, and the debounced copy that actually filters the
      listing. Declared up here with the other filter state because searchSel is one
      of filterKey's inputs; the effects that maintain them sit further down. */
-  const [query, setQuery] = useState("");
-  const [searchSel, setSearchSel] = useState("");
+  const [query, setQuery] = useState(initial.q ?? "");
+  // Applied straight away (no debounce) when it arrives in the URL.
+  const [searchSel, setSearchSel] = useState(() =>
+    searchChars(initial.q?.trim() ?? "") >= SEARCH_MIN_CHARS ? initial.q!.trim() : ""
+  );
   const typed = query.trim();
+  /* The term the box is asking for: the typed text once it holds enough letters,
+     otherwise "" (= the full listing). The debounce below moves it into searchSel. */
+  const term = searchChars(typed) >= SEARCH_MIN_CHARS ? typed : "";
 
   /* Option lists + the current page of cards, all fetched from the API.
      null = NOT ANSWERED YET, the same convention pageData already uses. It has to
@@ -868,6 +919,12 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
      answer the strip would otherwise keep showing the PREVIOUS selection's
      totals — a wrong answer wearing the new filter's label. */
   const [summaryKey, setSummaryKey] = useState<string | null>(null);
+  /* Filter counts for the APPLIED SEARCH (area / state / district / club present in the
+     results), and the filterKey they were counted for — same staleness guard as
+     summaryKey. The zone-wide option lists can't answer this: the API's facet
+     endpoints take no search term. */
+  const [facets, setFacets] = useState<SearchFacets | null>(null);
+  const [facetsKey, setFacetsKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   /* Latest geo selections, readable inside fetch callbacks without re-running
@@ -892,7 +949,9 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
   const areaByKey = useMemo(() => {
     const m = new Map<string, AreaStat>();
     for (const t of AREA_TABS) {
-      const hit = (areaList ?? []).find((a) => normArea(a.name) === normArea(t.key));
+      // Id 0 is the uncategorised/free-text bucket: filtering on it lists every
+      // uncategorised project, never the tab's cause.
+      const hit = (areaList ?? []).find((a) => a.areaOfFocusId > 0 && normArea(a.name) === normArea(t.key));
       if (hit) m.set(t.key, hit);
     }
     return m;
@@ -964,12 +1023,16 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
      Page resets with it — a new search on page 7 would otherwise ask for a page the
      new result may not have. */
   useEffect(() => {
+    // Nothing to apply: on mount, or typing that doesn't change the term (a trailing
+    // space, a third emoji). Resetting the page here used to throw the reader back to
+    // page 1 for keystrokes that changed nothing.
+    if (term === searchSel) return;
     const t = setTimeout(() => {
-      setSearchSel(typed.length >= SEARCH_MIN_CHARS ? typed : "");
+      setSearchSel(term);
       setPage(1);
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(t);
-  }, [typed]);
+  }, [term, searchSel]);
 
   /* Top-level Area-of-Focus list, scoped to the current state/district — powers
      the cause TAB SECTION before a club is chosen. [] until the API ships it. */
@@ -994,7 +1057,9 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
       if (stale) return;
       setDistricts([...list].sort((a: any, b: any) => String(a.districtNumber).localeCompare(String(b.districtNumber), undefined, { numeric: true })));
       // A year change can drop the selected district — clear it and everything deeper.
-      if (districtRef.current !== null && !list.some((d) => d.districtId === districtRef.current)) {
+      // An empty list is also what a FAILED fetch returns, so only a non-empty list
+      // can prove the pick is gone; otherwise keep the user's selection.
+      if (list.length > 0 && districtRef.current !== null && !list.some((d) => d.districtId === districtRef.current)) {
         setDistrictSel(null);
         setClubSel(null);
         setPage(1);
@@ -1015,7 +1080,7 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
       if (stale) return;
       setClubs(list);
       // A year change can drop the selected club — clear it.
-      if (clubRef.current !== null && !list.some((c) => c.clubId === clubRef.current)) {
+      if (list.length > 0 && clubRef.current !== null && !list.some((c) => c.clubId === clubRef.current)) {
         setClubSel(null);
         setPage(1);
       }
@@ -1041,9 +1106,16 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
     };
   }, [clubSel, yearId]);
 
+  /* An area picked (or deep-linked) before the area list has answered can't be turned
+     into an id yet. Fetching anyway listed EVERY project first (a 25s query) and then
+     refetched the filtered set; wait for the list instead. */
+  const areaPending = areaKeySel !== "" && areaList === null;
+
   useEffect(() => {
+    if (areaPending) return;
     let stale = false;
     setLoading(true);
+    setPageFailed(false); // skeletons, not a blank grid, while a retry is in flight
     getProjects({
       yearId,
       state: stateSel || undefined,
@@ -1053,29 +1125,32 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
       q: searchSel || undefined,
       page,
       pageSize: PAGE_SIZE,
+      sort: sortSel || undefined,
     }).then((res) => {
       if (stale) return;
       // getProjects returns a real page for a genuinely empty result and null ONLY on
       // failure. Substituting an empty page for null turned "we couldn't ask" into
       // "this year has no projects" — same class of lie as the totals above.
       setPageData(res);
+      setPageFailed(res === null);
       // Which filter set + page these cards actually describe. Without it the
       // search dropdown reported the PREVIOUS query's totalCount under the new
       // query's name — 6,35,716 "match blood donations" while that fetch was
       // still in flight. Same class of wrong-answer-wearing-the-new-label the
       // stat strip guards against with summaryKey.
-      setPageKey(`${filterKey}|${page}`);
+      setPageKey(`${filterKey}|${page}|${sortSel}`);
       setLoading(false);
     });
     return () => {
       stale = true;
     };
-  }, [yearId, stateSel, districtSel, clubSel, resolvedAreaId, searchSel, page, freshNonce]);
+  }, [yearId, stateSel, districtSel, clubSel, resolvedAreaId, searchSel, page, sortSel, freshNonce, retryNonce, areaPending]);
 
   /* Totals for the current selection — the stat strip switches to these the moment
      any filter is on, so it never claims 5 lakh projects over a six-project listing.
      Page-independent, so it isn't refetched while paging. */
   useEffect(() => {
+    if (areaPending) return;
     let stale = false;
     getSummary({
       yearId,
@@ -1100,7 +1175,51 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
     };
     // filterKey is derived from exactly these — listing it too would be noise.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [yearId, stateSel, districtSel, clubSel, resolvedAreaId, searchSel, freshNonce]);
+  }, [yearId, stateSel, districtSel, clubSel, resolvedAreaId, searchSel, freshNonce, retryNonce, areaPending]);
+
+  /* Search-scoped filter counts. Only while a search is applied — without one the
+     regular option lists above already describe the listing. A failure stamps the
+     key with null so the pills read "unavailable", never a stale count. */
+  useEffect(() => {
+    if (!searchSel || areaPending) return;
+    let stale = false;
+    getSearchFacets({
+      yearId,
+      state: stateSel || undefined,
+      districtId: districtSel ?? undefined,
+      clubId: clubSel ?? undefined,
+      areaOfFocusId: resolvedAreaId,
+      q: searchSel,
+    }).then((res) => {
+      if (stale) return;
+      setFacets(res);
+      setFacetsKey(filterKey);
+    });
+    return () => {
+      stale = true;
+    };
+    // filterKey is derived from exactly these.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [yearId, stateSel, districtSel, clubSel, resolvedAreaId, searchSel, areaPending]);
+
+  /* Mirror the applied view into the address bar. replaceState, not push: filter
+     clicks and keystrokes shouldn't each become a Back step; the URL just has to be
+     right whenever the visitor refreshes, shares, or comes Back from a project. */
+  useEffect(() => {
+    const sp = new URLSearchParams();
+    if (searchSel) sp.set("q", searchSel);
+    if (areaKeySel) sp.set("area", areaKeySel);
+    if (yearSel !== null) sp.set("year", String(yearSel));
+    if (stateSel) sp.set("state", stateSel);
+    if (districtSel !== null) sp.set("district", String(districtSel));
+    if (clubSel !== null) sp.set("club", String(clubSel));
+    if (page > 1) sp.set("page", String(page));
+    if (sortSel) sp.set("sort", sortSel);
+    if (viewSel === "list") sp.set("view", "list");
+    const qs = sp.toString();
+    if (`?${qs}` === window.location.search || (!qs && !window.location.search)) return;
+    window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+  }, [searchSel, areaKeySel, yearSel, stateSel, districtSel, clubSel, page, sortSel, viewSel]);
 
   /* Selection handlers — geo pickers reset deeper GEO levels + page; the cause
      tab is orthogonal (top-level) and persists across geo changes. */
@@ -1152,15 +1271,62 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
 
   /* Causes with nothing behind them are dropped, so the grid never offers a
      choice that leads to an empty listing. null while the area list is unanswered. */
-  const areaChoices = useMemo(
-    () =>
-      areaList === null
+  /* While a search is applied every browse list comes from the search's own facets.
+     undefined = no search (use the zone lists); null = counts not answered yet. */
+  const searching = searchSel !== "";
+  const scopedFacets = !searching ? undefined : facetsKey === filterKey ? facets : null;
+
+  const areaChoices = useMemo(() => {
+    if (scopedFacets !== undefined) {
+      if (scopedFacets === null) return null;
+      // Data spellings vary ("ENVIRONMENT", "Peace building and conflict prevention"),
+      // so fold them onto the seven canonical tabs. Only tabs with an API id are
+      // offered: a cause that can't be resolved to an id can't filter the listing.
+      const counts = new Map<string, number>();
+      for (const a of scopedFacets.areas) {
+        const tab = AREA_TABS.find((t) => normArea(t.key) === normArea(a.name));
+        if (tab && areaByKey.has(tab.key)) counts.set(tab.key, (counts.get(tab.key) ?? 0) + a.count);
+      }
+      return AREA_TABS.filter((t) => counts.has(t.key))
+        .map((t) => ({ value: t.key, label: t.label, count: counts.get(t.key)! }))
+        .sort((a, b) => b.count - a.count);
+    }
+    return areaList === null
+      ? null
+      : AREA_TABS.map((t) => ({ value: t.key, label: t.label, count: areaCounts[t.key] ?? 0 }))
+          .filter((a) => a.count > 0)
+          .sort((a, b) => b.count - a.count);
+  }, [scopedFacets, areaByKey, areaCounts, areaList]);
+
+  /* Browse-list rows for the three geography grids: the search's facets while
+     searching, the zone/scope option lists otherwise. null = not answered yet. */
+  const stateItems: ChoiceItem[] | null =
+    scopedFacets !== undefined
+      ? scopedFacets?.states.map((s) => ({ value: s.name, label: s.name, count: s.count, active: s.name === stateSel })) ?? null
+      : states?.map((s) => ({ value: s.state, label: s.state, count: s.projects, active: s.state === stateSel })) ?? null;
+  const districtItems: ChoiceItem[] | null =
+    scopedFacets !== undefined
+      ? scopedFacets?.districts.flatMap((f) => {
+          // The API's /facets carries the id; the page-walk fallback only the RID number.
+          const id = f.districtId ?? allDistricts.find((x) => String(x.districtNumber) === f.name)?.districtId;
+          return id !== undefined
+            ? [{ value: String(id), label: `RID ${f.name}`, count: f.count, active: id === districtSel }]
+            : [];
+        }) ?? null
+      : districts === null
         ? null
-        : AREA_TABS.map((t) => ({ value: t.key, label: t.label, count: areaCounts[t.key] ?? 0 }))
-            .filter((a) => a.count > 0)
-            .sort((a, b) => b.count - a.count),
-    [areaCounts, areaList]
-  );
+        : [...districts]
+            .sort((a, b) => Number(a.districtNumber) - Number(b.districtNumber))
+            .map((d) => ({
+              value: String(d.districtId),
+              label: `RID ${d.districtNumber}`,
+              count: d.projects,
+              active: d.districtId === districtSel,
+            }));
+  const clubItems: ChoiceItem[] | null =
+    scopedFacets !== undefined
+      ? scopedFacets?.clubs.map((c) => ({ value: String(c.clubId), label: c.clubName, count: c.count, active: c.clubId === clubSel })) ?? null
+      : clubs?.map((c) => ({ value: String(c.clubId), label: c.clubName, count: c.projects, active: c.clubId === clubSel })) ?? null;
 
   const hasSelection = Boolean(
     areaKeySel || stateSel || districtSel !== null || clubSel !== null || searchSel
@@ -1176,10 +1342,14 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
      scoped by district without a backend change.
      A null count is "not answered yet" and renders as a placeholder, not a zero. */
   const geoPinned = districtSel !== null || clubSel !== null;
-  const stateCount = stateSel || geoPinned ? 1 : states === null ? null : states.length;
-  const districtCount = geoPinned ? 1 : districts === null ? null : districts.length;
+  const stateCount = stateSel || geoPinned ? 1 : stateItems === null ? null : stateItems.length;
+  const districtCount = geoPinned ? 1 : districtItems === null ? null : districtItems.length;
   const clubCount =
-    clubSel !== null ? 1 : clubs?.length || scopedSummary?.clubsInvolved || null;
+    clubSel !== null
+      ? 1
+      : searching
+        ? (clubItems?.length ?? null)
+        : clubs?.length || scopedSummary?.clubsInvolved || null;
 
   /* What the body shows: an explicitly-opened tab shows that grid; with no tab
      open but a filter chosen, the still-unpicked dimensions open up — except
@@ -1200,7 +1370,9 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
   };
   const showGrid = (key: Exclude<BrowseTab, "">) =>
     browseTab === key ||
-    (browseTab === "" && hasSelection && !selectedOf[key] && !impliedByDeeperPick[key]);
+    // Under a search the tabs already carry the result's counts; opening all four
+    // lists on their own pushed the results a full screen down.
+    (browseTab === "" && hasSelection && !searching && !selectedOf[key] && !impliedByDeeperPick[key]);
 
   /* Analytics numbers. Zone-wide cumulative truth from /overview until ANY filter
      is on, then the selection's own totals from /summary — otherwise the tiles
@@ -1216,7 +1388,7 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
     projects: scopedSummary?.totalProjects ?? overview.totalProjects,
     inr: scopedSummary?.valueInr ?? overview.totalCost,
     clubs: scopedSummary?.clubsInvolved ?? 0,
-    hours: scopedSummary?.manHours ?? overview.totalManHours,
+    people: scopedSummary?.beneficiaries ?? overview.totalBeneficiaries,
   };
   /* /overview is zone-wide, all-years — the right answer ONLY while nothing is
      filtered, which is why the first paint may use it. With a filter on it is a
@@ -1228,7 +1400,7 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
     ? scopedSummary === null
     : summaryKey !== null && summaryKey !== filterKey;
   const cost = inrParts(shown.inr);
-  const hours = inrParts(shown.hours);
+  const people = inrParts(shown.people);
 
   /* Removable filter chips — labels resolved from the fetched option lists */
   const districtNo = (
@@ -1239,7 +1411,11 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
   // first — so the name is always there by the time a chip needs it. (The old
   // fallback existed for clubs picked out of the search shortlist, before that
   // district's club list had loaded.)
-  const clubName = (clubs ?? []).find((c) => c.clubId === clubSel)?.clubName;
+  // Under a search the club can be picked straight from the search's facets, before
+  // (or without) its district's club list — fall back to the facet's name.
+  const clubName =
+    (clubs ?? []).find((c) => c.clubId === clubSel)?.clubName ??
+    scopedFacets?.clubs.find((c) => c.clubId === clubSel)?.clubName;
   const areaLabel = AREA_TABS.find((t) => t.key === areaKeySel)?.label;
   const chips: { label: string; onRemove: () => void }[] = [];
   if (stateSel) chips.push({ label: stateSel, onRemove: () => pickState("") });
@@ -1247,7 +1423,13 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
     chips.push({ label: `RID ${districtNo ?? districtSel}`, onRemove: () => pickDistrict("") });
   if (clubSel !== null) chips.push({ label: clubName ?? "Club", onRemove: () => pickClub("") });
   if (areaKeySel)
-    chips.push({ label: areaLabel ?? "Area of focus", onRemove: () => setAreaKeySel("") });
+    chips.push({
+      label: areaLabel ?? "Area of focus",
+      onRemove: () => {
+        setAreaKeySel("");
+        setPage(1);
+      },
+    });
   // The search term reads as a filter because that is exactly what it now is.
   if (searchSel) chips.push({ label: `“${searchSel}”`, onRemove: clearSearch });
 
@@ -1283,15 +1465,17 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
           full 350ms before the request was even sent.
 
      Comparing the debounced term against the typed one closes the second. */
-  const pageFresh = pageKey === `${filterKey}|${page}` && searchSel === typed;
+  const pageFresh = pageKey === `${filterKey}|${page}|${sortSel}` && searchSel === term;
   // The cards (and their count) are out of date: first load, a refetch, or a
   // search still in its debounce window.
-  const listingLoading =
-    pageData === null || loading || (typed.length >= SEARCH_MIN_CHARS && !pageFresh);
+  // Also stale while backspacing below the minimum: the old results would otherwise sit
+  // under "Keep typing" until the debounce restores the full listing.
+  const listingLoading = !pageFailed && (pageData === null || loading || !pageFresh);
   const totalCount = pageData?.totalCount ?? 0;
   const totalPages = pageData?.totalPages ?? 0;
   const safePage = Math.min(page, Math.max(totalPages, 1));
 
+  const highlightWords = searchSel ? searchHighlightWords(searchSel) : undefined;
   const cards: CardData[] = items.map((p) => ({
     key: `${p.yearId}-${p.clubId}-${p.id}`,
     href: `/projects/${p.id}?yearId=${p.yearId}`,
@@ -1306,27 +1490,134 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
       .join(" · "),
     date: niceDate(parseTime(p.projectDate)),
     cost: p.projectCost,
+    currency: p.currency,
     beneficiaries: p.directBeneficiaries,
     photo: p.primaryPhoto ? photoUrl(p.primaryPhoto) : null,
+    highlight: highlightWords,
   }));
+
+  /* Search → FILTER shortcuts, from lists already on the page (no requests): causes,
+     states, a district number, and clubs from the search's own counts. Picking one
+     swaps the word search for that exact filter. */
+  const suggestions: SearchSuggestion[] = [];
+  if (searchChars(typed) >= SEARCH_MIN_CHARS) {
+    const needle = typed.toLowerCase();
+    const has = (name: string) => name.toLowerCase().includes(needle);
+    for (const t of AREA_TABS)
+      if ((has(t.label) || has(t.key)) && areaByKey.has(t.key))
+        suggestions.push({
+          key: `a-${t.key}`,
+          kind: "Area",
+          label: t.label,
+          onPick: () => {
+            clearSearch();
+            setAreaKeySel(t.key);
+          },
+        });
+    for (const st of states ?? [])
+      if (has(st.state))
+        suggestions.push({
+          key: `s-${st.state}`,
+          kind: "State",
+          label: st.state,
+          onPick: () => {
+            clearSearch();
+            pickState(st.state);
+          },
+        });
+    if (/^\d{3,4}$/.test(typed))
+      for (const d of allDistricts)
+        if (String(d.districtNumber).startsWith(typed))
+          suggestions.push({
+            key: `d-${d.districtId}`,
+            kind: "District",
+            label: `RID ${d.districtNumber}`,
+            onPick: () => {
+              clearSearch();
+              setStateSel("");
+              pickDistrict(String(d.districtId));
+            },
+          });
+    for (const c of scopedFacets?.clubs ?? [])
+      if (has(c.clubName))
+        suggestions.push({
+          key: `c-${c.clubId}`,
+          kind: "Club",
+          label: c.clubName,
+          onPick: () => {
+            clearSearch();
+            setStateSel("");
+            setDistrictSel(allDistricts.find((x) => String(x.districtNumber) === c.districtNumber)?.districtId ?? null);
+            setClubSel(c.clubId);
+            setPage(1);
+          },
+        });
+  }
+
+  const pickSort = (v: string) => {
+    setSortSel(v as HubSort | "");
+    setPage(1);
+  };
+  const railAreas: ChoiceItem[] | null =
+    areaChoices?.map((a) => ({ ...a, active: a.value === areaKeySel })) ?? null;
 
   return (
     <section className="bg-paper pb-24 lg:pb-28">
       <div className="container-rotary">
+        {/* Desktop: filters live in a sticky left column with live counts; phones and
+            tablets keep the tab row + panel below. */}
+        <div className="lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-10">
+        <aside
+          aria-label="Filters"
+          className="hidden space-y-7 [scrollbar-width:thin] lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-6 lg:pr-2 lg:pt-14"
+        >
+          {searching && scopedFacets && !scopedFacets.complete && (
+            <p className="text-[12px] text-muted">
+              Counts from the first {fmt(scopedFacets.scanned)} of {fmt(scopedFacets.total)} matches.
+            </p>
+          )}
+          <FacetList
+            title="Area of focus"
+            items={railAreas}
+            onPick={(v, active) => {
+              setAreaKeySel(active ? "" : v);
+              setPage(1);
+            }}
+          />
+          <FacetList title="State" items={stateItems} onPick={(v, active) => pickState(active ? "" : v)} />
+          <FacetList title="District" items={districtItems} onPick={(v, active) => pickDistrict(active ? "" : v)} />
+          <FacetList
+            title="Club"
+            items={clubItems}
+            onPick={(v, active) => pickClub(active ? "" : v)}
+            empty="Pick a district, or search, to list clubs."
+          />
+          {hasSelection && (
+            <button
+              type="button"
+              onClick={clearAll}
+              className="text-[12px] font-semibold text-gold-deep hover:underline"
+            >
+              Clear all filters
+            </button>
+          )}
+        </aside>
+        <div className="min-w-0">
         {/* BROWSE — four dimension buttons + the year filter in one wrapping
             row. Each name carries its reachable count as a small badge: menu
             information, not a headline. Same shape as the bundled hub, but
             every list here is fetched live from the stats API. */}
         <div className="pt-12 lg:pt-14">
-          <p className="microlabel">Browse by</p>
+          <p className="microlabel lg:hidden">Browse by</p>
 
           {/* Four dimension BUTTONS + the year filter, one wrapping row — pills
               reflow cleanly on phones where attached tabs broke the layout. */}
           <div
             role="group"
             aria-label="Choose what to browse by"
-            className="relative mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+            className="relative mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center"
           >
+            <div className="contents lg:hidden">
             <BrowseLink
               label="Area of Focus"
               count={areaChoices === null ? null : areaChoices.length}
@@ -1352,27 +1643,38 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
               active={browseTab === "clubs"}
               onClick={() => setBrowseTab(browseTab === "clubs" ? "" : "clubs")}
             />
+            </div>
             {/* ONE search over every dimension — replaces the per-panel inputs.
                 Clubs come from the lazy zone-wide fan-out; until it lands the
                 clubs section reports itself as loading. */}
-            <UniversalSearch
-              query={query}
-              onQueryChange={setQuery}
-              note={
-                typed.length < SEARCH_MIN_CHARS ? (
-                  <>Keep typing &mdash; at least {SEARCH_MIN_CHARS} letters.</>
-                ) : !pageFresh || pageData === null ? (
-                  <RotaryLoader size="sm" label={`Searching projects for “${typed}”…`} />
-                ) : (
-                  <>
-                    <span className="figure">{fmt(totalCount)}</span>{" "}
-                    {totalCount === 1 ? "project matches" : "projects match"} &ldquo;{typed}&rdquo;
-                    {" "}&mdash; shown below.
-                  </>
-                )
-              }
-            />
-            <div className="order-first sm:order-none sm:ml-auto">
+            <div className="order-first col-span-2 sm:contents">
+              <UniversalSearch
+                query={query}
+                onQueryChange={setQuery}
+                suggestions={suggestions.slice(0, 6)}
+                note={
+                  searchChars(typed) < SEARCH_MIN_CHARS ? (
+                    <>Keep typing: at least {SEARCH_MIN_CHARS} letters or numbers.</>
+                  ) : pageFailed ? (
+                    <>Couldn&rsquo;t search right now. Use Retry below.</>
+                  ) : !pageFresh || pageData === null ? (
+                    <RotaryLoader size="sm" label={`Searching projects for “${typed}”…`} />
+                  ) : (
+                    <>
+                      <span className="figure">{fmt(totalCount)}</span>{" "}
+                      {totalCount === 1 ? "project matches" : "projects match"} &ldquo;{typed}&rdquo;, shown below.
+                      {scopedFacets && !scopedFacets.complete && (
+                        <> Tab counts are from the first {fmt(scopedFacets.scanned)}.</>
+                      )}
+                      {searchWords(typed) > SEARCH_MAX_WORDS && (
+                        <> Only the first {SEARCH_MAX_WORDS} words are searched.</>
+                      )}
+                    </>
+                  )
+                }
+              />
+            </div>
+            <div className="order-first col-span-2 sm:order-none sm:ml-auto">
               <Select
                 value={yearSel === null ? "all" : String(yearSel)}
                 onValueChange={(v) => pickYear(v === "all" ? "" : v)}
@@ -1403,8 +1705,28 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
 
           {/* PANEL — its own rounded surface beneath the button row. Hidden
               while a search query is live: the results box IS the panel then. */}
-          {!searchActive && (browseTab !== "" || hasSelection) && (
-            <div className="mt-4 rounded-xl border border-navy-950/[0.10] bg-porcelain px-6 py-7 lg:px-8">
+          {/* Also shown under an APPLIED search: its grids then list only what the
+              results contain. Hidden while a new term is still being typed. */}
+          {(!searchActive || (searching && searchSel === term)) && (browseTab !== "" || (hasSelection && !searching)) && (
+            <div className="mt-4 rounded-xl border border-navy-950/[0.10] bg-porcelain px-6 py-7 lg:hidden">
+              {searching && (
+                <p className="mb-5 text-[13px] text-muted" aria-live="polite">
+                  {scopedFacets === null ? (
+                    facetsKey === filterKey ? (
+                      <>Couldn&rsquo;t count the filters for this search. The results below are unaffected.</>
+                    ) : (
+                      <RotaryLoader size="sm" label={`Counting areas, states, districts and clubs for “${searchSel}”…`} />
+                    )
+                  ) : scopedFacets && !scopedFacets.complete ? (
+                    <>
+                      Counts below are from the first{" "}
+                      <span className="figure">{fmt(scopedFacets.scanned)}</span> of{" "}
+                      <span className="figure">{fmt(scopedFacets.total)}</span> matching projects. Pick one
+                      to see every match in it.
+                    </>
+                  ) : null}
+                </p>
+              )}
               {showGrid("areas") && (areaChoices?.length ?? 0) > 0 && (
                 <ChoiceCardGrid heading={`Areas of focus ${areaScopeNote}`.trim()}>
                   {(areaChoices ?? []).map((a) => (
@@ -1423,52 +1745,35 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
                 </ChoiceCardGrid>
               )}
 
-              {showGrid("states") && (states?.length ?? 0) > 0 && (
+              {showGrid("states") && (stateItems?.length ?? 0) > 0 && (
                 <ChoiceBrowser
                   heading={`States ${scopeNote}`.trim()}
-                  items={(states ?? []).map((s) => ({
-                    value: s.state,
-                    label: s.state,
-                    count: s.projects,
-                    active: s.state === stateSel,
-                  }))}
+                  items={stateItems ?? []}
                   onPick={(v, active) => pickBrowse(pickState, v, active)}
                   collapsible={browseTab !== "states"}
                 />
               )}
 
-              {showGrid("districts") && (districts?.length ?? 0) > 0 && (
+              {showGrid("districts") && (districtItems?.length ?? 0) > 0 && (
                 <ChoiceBrowser
                   heading={`Districts ${scopeNote}`.trim()}
-                  items={[...(districts ?? [])]
-                    .sort((a, b) => Number(a.districtNumber) - Number(b.districtNumber))
-                    .map((d) => ({
-                      value: String(d.districtId),
-                      label: `RID ${d.districtNumber}`,
-                      count: d.projects,
-                      active: d.districtId === districtSel,
-                    }))}
+                  items={districtItems ?? []}
                   onPick={(v, active) => pickBrowse(pickDistrict, v, active)}
                   collapsible={browseTab !== "districts"}
-                  keepOrder
+                  keepOrder={!searching}
                 />
               )}
 
               {showGrid("clubs") &&
-                ((clubs?.length ?? 0) > 0 ? (
+                ((clubItems?.length ?? 0) > 0 ? (
                   <ChoiceBrowser
                     heading={`Clubs ${scopeNote}`.trim()}
-                    items={(clubs ?? []).map((c) => ({
-                      value: String(c.clubId),
-                      label: c.clubName,
-                      count: c.projects,
-                      active: c.clubId === clubSel,
-                    }))}
+                    items={clubItems ?? []}
                     onPick={(v, active) => pickBrowse(pickClub, v, active)}
                     collapsible={browseTab !== "clubs"}
                   />
                 ) : (
-                  browseTab === "clubs" && (
+                  browseTab === "clubs" && !searching && (
                     <p className="text-[13px] text-muted">
                       There are thousands of clubs across the zones: type a club&rsquo;s name
                       into the search box above, or pick a district to list its clubs here.
@@ -1536,10 +1841,10 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
               target: shown.clubs,
             },
             {
-              label: "Volunteer man-hours",
-              target: hours.target,
-              decimals: hours.decimals,
-              suffix: hours.suffix,
+              label: "Beneficiaries",
+              target: people.target,
+              decimals: people.decimals,
+              suffix: people.suffix,
             },
           ]}
         />
@@ -1566,6 +1871,68 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
             filter, page), so stale cards are never shown under a new query. The
             pageFresh check also covers a search's debounce window, before
             `loading` is set. */}
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+          <Select value={sortSel || "default"} onValueChange={(v) => pickSort(v === "default" ? "" : v)}>
+            <SelectTrigger
+              aria-label="Sort projects"
+              className="min-h-9 w-auto gap-2 rounded-xl border-navy-950/15 bg-white px-3.5 text-[13px] font-semibold text-navy-950 shadow-none focus:ring-2 focus:ring-gold-dark"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="rounded-md border-navy-950/10">
+              <SelectItem value="default" className="text-[13px] font-medium">
+                {searching ? "Best match" : "Newest first"}
+              </SelectItem>
+              {searching && (
+                <SelectItem value="newest" className="text-[13px] font-medium">
+                  Newest first
+                </SelectItem>
+              )}
+              <SelectItem value="oldest" className="text-[13px] font-medium">
+                Oldest first
+              </SelectItem>
+              <SelectItem value="cost" className="text-[13px] font-medium">
+                Highest cost
+              </SelectItem>
+              <SelectItem value="beneficiaries" className="text-[13px] font-medium">
+                Most people served
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <div role="group" aria-label="Layout" className="inline-flex rounded-xl bg-white p-0.5 ring-1 ring-navy-950/15">
+            {(["grid", "list"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={viewSel === v}
+                onClick={() => setViewSel(v)}
+                className={
+                  "min-h-8 rounded-[10px] px-3 text-[12px] font-semibold capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark " +
+                  (viewSel === v ? "bg-navy-950 text-cream" : "text-navy-950 hover:bg-navy-950/[0.05]")
+                }
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {pageFailed && !loading && (
+          <div role="alert" className="mt-5 rounded-xl border border-navy-950/15 bg-porcelain px-6 py-5">
+            <p className="text-[14px] font-semibold text-navy-950">These projects couldn&rsquo;t be loaded.</p>
+            <p className="mt-1 text-[13px] text-muted">
+              The connection to the project records failed. Your filters are kept.
+            </p>
+            <button
+              type="button"
+              onClick={() => setRetryNonce((n) => n + 1)}
+              className="mt-3 rounded-lg border border-navy-950/25 px-4 py-2 text-[13px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {listingLoading ? (
           <div aria-busy className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 9 }, (_, i) => (
@@ -1586,7 +1953,7 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
             ))}
           </div>
         ) : (
-          <CardGrid cards={cards} />
+          viewSel === "list" ? <ProjectRows cards={cards} /> : <CardGrid cards={cards} />
         )}
 
         {!loading && pageData !== null && items.length === 0 && (
@@ -1599,6 +1966,8 @@ function LiveHub({ overview, initialArea }: { overview: Overview; initialArea?: 
         {totalPages > 1 && (
           <Pagination page={safePage} totalPages={totalPages} onPage={setPage} />
         )}
+        </div>
+        </div>
       </div>
     </section>
   );
@@ -1618,9 +1987,12 @@ export function ProjectsHub({
   projects,
   initialArea,
   initialOverview = null,
+  initialFilters,
 }: {
   projects: SampleProject[];
   initialArea?: string;
+  /** The rest of the URL view (see HubUrlState); the live hub only. */
+  initialFilters?: HubUrlState;
   /** The server's cached overview, rendered into the HTML by app/(site)/projects/page.tsx.
    *  When present the live hub is what paints FIRST — no probe, no sample-hub swap. Null
    *  means the snapshot was cold, and the client-probe path below still covers it. */
@@ -1675,6 +2047,7 @@ export function ProjectsHub({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (live && overview) return <LiveHub overview={overview} initialArea={initialArea} />;
+  if (live && overview)
+    return <LiveHub overview={overview} initialArea={initialArea} initial={initialFilters} />;
   return <SampleHub projects={projects} initialArea={initialArea} />;
 }

@@ -15,6 +15,7 @@
  * v2 reads ONLY `?returnTo=` — never any other param name.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
@@ -593,7 +594,7 @@ export default function ClubMembershipDuesV2MembersPage() {
   // against the wrong member). Server also enforces the role check.
   const handleRemovePayment = async () => {
     if (!offlineUpdatePaymentId) return;
-    if (!window.confirm("Remove this payment entry? The member will go back to Unpaid for this fee type.")) return;
+    if (!(await confirmDialog({ message: "Remove this payment entry? The member will go back to Unpaid for this fee type.", destructive: true }))) return;
     setRemovingPayment(true);
     try {
       await deleteMembershipDuesPayment(offlineUpdatePaymentId);
@@ -960,8 +961,8 @@ export default function ClubMembershipDuesV2MembersPage() {
                                   type="button"
                                   className="inline-flex items-center justify-center w-7 h-7 rounded-full text-amber-600 hover:bg-amber-50"
                                   title="Send Email Reminder"
-                                  onClick={() => {
-                                    if (window.confirm(`Send email reminder to ${m.memberName || "this member"}?`)) {
+                                  onClick={async () => {
+                                    if ((await confirmDialog({ message: `Send email reminder to ${m.memberName || "this member"}?` }))) {
                                       handleEmailReminder(m.memberFeeId, 0);
                                     }
                                   }}
@@ -983,8 +984,8 @@ export default function ClubMembershipDuesV2MembersPage() {
                                   type="button"
                                   disabled={receiptSendingId !== null}
                                   className="text-xs font-medium text-slate-600 hover:text-slate-800 hover:underline whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                                  onClick={() => {
-                                    if (window.confirm(`Send receipt to ${m.memberName || "this member"}?`)) {
+                                  onClick={async () => {
+                                    if ((await confirmDialog({ message: `Send receipt to ${m.memberName || "this member"}?` }))) {
                                       handleReceipt(m.memberFeeId);
                                     }
                                   }}

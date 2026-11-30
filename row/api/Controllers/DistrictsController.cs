@@ -96,7 +96,7 @@ public class DistrictsController : ControllerBase
         if (!await IsDistrictDrillReachableAsync(id))
             return StatusCode(403, new { message = "This district or its zone is inactive. Reactivate it first to access its members." });
 
-        var result = await _districtService.GetMembersAsync(id, page, pageSize, search);
+        var result = await _districtService.GetMembersAsync(id, page, pageSize, search, MemberPrivacyHelper.GetViewerMemberId(User));
         return Ok(result);
     }
 

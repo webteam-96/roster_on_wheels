@@ -7,6 +7,7 @@
 // CLUB mode (user 2026-11-10): clubId > 0 = that club's own sync by its Club Admin / President / Secretary
 // with THEIR OWN Rotary.org login (Club Goals, new CMR). tone "light" = for white pages.
 import { Button } from "@/components/ui/button";
+import { appLocale } from "@/lib/appFormat";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, XCircle } from "@/components/icons";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
@@ -22,7 +23,7 @@ import {
 const fmt = (iso: string | null | undefined) => {
   if (!iso) return null;
   const d = new Date(iso);
-  return isNaN(d.getTime()) ? null : d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+  return isNaN(d.getTime()) ? null : d.toLocaleString(appLocale(), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
 };
 const mins = (s: number) => (s < 60 ? "under a minute" : `about ${Math.round(s / 60)} min`);
 const errMsg = (e: unknown, f: string) => (e as { response?: { data?: { message?: string } } })?.response?.data?.message || f;
@@ -61,6 +62,7 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // ROW: saving the login and the weekly auto-sync stay an explicit opt-in (RIZones 2026-11-20 made both always on).
   const [save, setSave] = useState(true);
   const [nightly, setNightly] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -131,15 +133,20 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
 
   const pct = run && run.clubsTotal > 0 ? Math.min(100, Math.round((run.clubsDone / run.clubsTotal) * 100)) : 0;
   return (
-    <div className="flex flex-col items-start gap-1.5">
+    <div className={`flex flex-col ${alert ? "items-stretch gap-2" : "items-start gap-1.5"}`}>
       <div className="flex flex-wrap items-center gap-2.5">
+        {leadEl}
         <button type="button" onClick={onSyncClick} disabled={!!run || busy || st.configured === false}
           className={`inline-flex items-center gap-2 text-sm font-bold min-h-11 px-4 rounded-xl border ${c.btn} disabled:opacity-60`}
-          title={st.configured === false ? "Rotary.org sync is not set up on the server yet" : `Fetch this ${isClub ? "club" : "district"}'s goals from Rotary.org (about ${st.estimateMinutes ?? 5} min)`}>
+          title={st.configured === false ? "Rotary.org sync is not set up on the server yet" : `Fetch this ${isClub ? "club" : "district"}'s goals from Rotary.org (about ${st.estimateMinutes ?? (isClub ? 5 : 10)} min)`}>
           {run || busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Sync from Rotary.org
         </button>
-        <span className={`text-xs ${c.muted}`}>{asOn ? `Synced from Rotary.org as on ${asOn}` : "Not synced from Rotary.org yet"}</span>
+        {!alert && <span className={`text-xs ${c.muted}`}>{asOnText}</span>}
+        {actions}
       </div>
+      {/* alert: the status lines in one yellow box; otherwise "contents" keeps the old layout. */}
+      <div className={alert ? alertCls : "contents"}>
+      {alert && <p className="font-semibold">{asOnText}</p>}
       {yearKind !== "current" && !run && (
         <p className={`text-xs ${c.muted}`}>
           {yearKind === "past"
@@ -202,6 +209,7 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
         </div>
       )}
       {err && !open && <p className={`rounded-lg px-3 py-1.5 text-xs ${c.bad}`}>{err}</p>}
+      </div>
 
       {/* Saved login: confirm first (user 2026-11-23) - a click no longer starts a 5-10 min sync straight away. */}
       <Dialog open={confirmOpen} onOpenChange={(o) => !busy && setConfirmOpen(o)}>
@@ -229,12 +237,12 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Sync from Rotary.org</DialogTitle></DialogHeader>
           {isClub
-            ? <p className="text-sm text-slate-600">Sign in with <strong>your own My Rotary (Rotary.org) login</strong> - a login of a member of this club. A login of another club is refused. We fetch this club&apos;s goals for this Rotary year in the background (about {st.estimateMinutes ?? 2} min); this month&apos;s Foundation figure is updated, earlier months are never changed.</p>
-            : <p className="text-sm text-slate-600">Sign in with <strong>this district&apos;s District Governor My Rotary (Rotary.org) login</strong>. A login from another district is refused. We fetch the district&apos;s and all its clubs&apos; goals for this Rotary year in the background (about {st.estimateMinutes ?? 5} min).</p>}
-          <label className="mt-3 block text-sm font-medium text-slate-800" htmlFor="ro-email">Rotary.org email</label>
+            ? <p className="text-sm text-slate-600">Sign in with <strong>your own My Rotary (Rotary.org) login</strong> - a login of a member of this club. A login of another club is refused. We fetch this club&apos;s goals for this Rotary year in the background (about {st.estimateMinutes ?? 5} min); this month&apos;s Foundation figure is updated, earlier months are never changed.</p>
+            : <p className="text-sm text-slate-600">Sign in with <strong>this district&apos;s District Governor My Rotary (Rotary.org) login</strong>. A login from another district is refused. We fetch the district&apos;s and all its clubs&apos; goals for this Rotary year in the background (about {st.estimateMinutes ?? 10} min).</p>}
+          <label className="mt-3 block text-sm font-medium text-slate-800" htmlFor="ro-email">Login email address</label>
           <input id="ro-email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none" />
-          <label className="mt-3 block text-sm font-medium text-slate-800" htmlFor="ro-pass">Rotary.org password</label>
+          <label className="mt-3 block text-sm font-medium text-slate-800" htmlFor="ro-pass">Password</label>
           <input id="ro-pass" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none" />
           <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">

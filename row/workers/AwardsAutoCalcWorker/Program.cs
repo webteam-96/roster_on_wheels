@@ -116,7 +116,8 @@ static async Task SendCitationEmailAsync(IServiceProvider sp, string[] recipient
     var email = sp.GetRequiredService<BrevoEmailSender>();
     var duration = x.CompletedAt - s.RunStartedAt;
     bool failed = x.DishaError != null || x.RisaoError != null;
-    var subject = $"ROW - Nightly District Awards / District Set Goals auto points{(failed ? " (with errors)" : "")} - {x.CompletedAt:dd-MMM-yyyy hh:mm tt} UTC";
+    // Name (user 2026-11-20): what the run does - District Set Goals (= District Awards) and Disha auto points.
+    var subject = $"ROW - Nightly District Set Goals / Disha auto points{(failed ? " (with errors)" : "")} - {x.CompletedAt:dd-MMM-yyyy hh:mm tt} UTC";
     static string Row(string k, string v, string? color = null) =>
         $"<tr><td style='padding:8px 12px;border:1px solid #e2e8f0;background:#f8fafc;width:200px'>{k}</td><td style='padding:8px 12px;border:1px solid #e2e8f0{(color != null ? $";color:{color};font-weight:bold" : "")}'>{v}</td></tr>";
     var night = $@"
@@ -125,9 +126,10 @@ static async Task SendCitationEmailAsync(IServiceProvider sp, string[] recipient
     {Row("Whole run completed", x.CompletedAt.ToString("dd-MMM-yyyy hh:mm:ss tt") + " UTC")}";
     var body = $@"
 <div style='font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1f2937;line-height:1.6'>
-  <h2 style='color:#1e3a8a;margin:0 0 12px 0'>Auto Calculate District Awards Points</h2>
+  <h2 style='color:#1e3a8a;margin:0 0 12px 0'>Nightly District Set Goals / Disha auto points</h2>
   <p style='margin:0 0 16px 0;color:#475569'>The standalone worker (AwardsAutoCalcWorker --district-citation) has completed.</p>
-  <table style='border-collapse:collapse;width:100%;max-width:520px;border:1px solid #e2e8f0'>
+  <table style='border-collapse:collapse;width:100%;max-width:560px;border:1px solid #e2e8f0'>
+    <tr><td colspan='2' style='padding:8px 12px;border:1px solid #e2e8f0;background:#1e3a8a;color:#fcfdfe;font-weight:bold'>1. District Set Goals auto points (= District Awards)</td></tr>
     <tr><td style='padding:8px 12px;border:1px solid #e2e8f0;background:#f8fafc;width:200px'>Run started</td>
         <td style='padding:8px 12px;border:1px solid #e2e8f0'>{s.RunStartedAt:dd-MMM-yyyy hh:mm:ss tt} UTC</td></tr>
     <tr><td style='padding:8px 12px;border:1px solid #e2e8f0;background:#f8fafc'>Run completed</td>

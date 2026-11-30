@@ -2,6 +2,7 @@
 
 // WordPress connector (gap agent): read-only website API keys for a club or district, and the documents a
 // connected WordPress site may list. The plugin lives in row/integrations/wordpress/row-connector.
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Plus, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -83,7 +84,7 @@ export default function WordPressConnectorPanel({ scope, scopeId }: Props) {
   }
 
   async function revoke(k: WebsiteApiKey) {
-    if (!window.confirm(`Revoke "${k.label}"? Websites using it stop showing ROW content.`)) return;
+    if (!(await confirmDialog({ message: `Revoke "${k.label}"? Websites using it stop showing ROW content.`, destructive: true }))) return;
     setBusy(true);
     setActionError(null);
     try {

@@ -5,6 +5,7 @@
  * decides which transitions the viewer may make (app.actions); these components only render them.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useState, type ReactNode } from "react";
 import { Download, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -366,13 +367,12 @@ export function ActionPanel({ app, busy, onAct, onComment }: {
   const signs = app.actions.find((a) => SIGNATURE_LABEL[a.action]);
   const num = (v: string) => (v.trim() === "" ? null : Number(v));
 
-  const act = (a: GrantActionInfo) => {
+  const act = async (a: GrantActionInfo) => {
     if (a.commentRequired && !comment.trim()) {
       setError(a.action === "reject" ? "Give the reason for the rejection in the comment." : "Add a comment explaining what is needed.");
       return;
     }
-    // shortcut: the browser's own confirm box (LiveTranslate cannot reach it), use AlertModal when this page is localised.
-    if (a.action === "cancel" && !window.confirm("Cancel this application? This cannot be undone.")) return;
+    if (a.action === "cancel" && !(await confirmDialog({ message: "Cancel this application? This cannot be undone.", destructive: true }))) return;
     if (SIGNATURE_LABEL[a.action] && !signature.trim()) {
       setError("Type the full name to sign.");
       return;

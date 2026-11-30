@@ -505,6 +505,49 @@ public class PrivacyService
         return await LoadRequestAsync(conn, id);
     }
 
+    /// <summary>Statuses of an erasure that has not finished yet: a second request returns this one instead.</summary>
+    public static readonly string[] OpenErasureStatuses = { "awaiting_approval", "pending", "processing" };
+
+    private Task<RequestRow?> OpenSelfErasureAsync(MySqlConnection conn, int memberId, MySqlTransaction? tx = null) =>
+        conn.QueryFirstOrDefaultAsync<RequestRow?>(
+            RequestSelect + " WHERE r.fk_member_id = @Member AND r.request_type = 'erase' AND r.status IN @Open ORDER BY r.pk_request_id DESC LIMIT 1",
+            new { Member = memberId, Open = OpenErasureStatuses }, tx);
+
+    /// <summary>The signed-in member's open erasure request, or null.</summary>
+    public virtual async Task<PrivacyRequestDto?> MySelfErasureAsync(int memberId)
+    {
+        if (memberId <= 0) return null;
+        await using var conn = await OpenAsync();
+        return await OpenSelfErasureAsync(conn, memberId) is { } r ? ToDto(r) : null;
+    }
+
+    /// <summary>
+    /// A member asks for their own account to be erased (Google Play's in-app deletion request). It waits for the
+    /// district's admins in the existing privacy request list (approve / reject); it never erases at once. A second
+    /// call while one is open returns that one.
+    /// </summary>
+    public virtual async Task<PrivacyRequestDto> RequestSelfErasureAsync(int memberId)
+    {
+        if (memberId <= 0) throw new PrivacyException(403, "Not signed in as a member.");
+        await using var conn = await OpenAsync();
+        var m = await FactsAsync(conn, memberId);
+        if (m.AlreadyErased) throw new PrivacyException(400, "This account has already been erased.");
+        int id;
+        await using (var tx = await conn.BeginTransactionAsync())
+        {
+            // Locks the member row so two taps at once cannot create two requests.
+            await conn.ExecuteAsync("SELECT pk_member_master_profile_id FROM member_master_profile WHERE pk_member_master_profile_id = @Id FOR UPDATE", new { Id = memberId }, tx);
+            if (await OpenSelfErasureAsync(conn, memberId, tx) is { } open) return ToDto(open);
+            id = await conn.ExecuteScalarAsync<int>(
+                @"INSERT INTO privacy_requests (request_type, fk_member_id, fk_district_id, requested_by, reason, status, requested_at)
+                  VALUES ('erase', @Member, @District, @Member, @Reason, 'awaiting_approval', @Now); SELECT LAST_INSERT_ID();",
+                new { Member = m.Id, District = m.DistrictIds.Count > 0 ? m.DistrictIds[0] : (int?)null, Reason = "Requested by the member in the app.", Now = UtcNow }, tx);
+            await tx.CommitAsync();
+        }
+        await AuditAsync(conn, memberId, "PRIVACY_ERASE_REQUEST", memberId, $"request {id}; self-service");
+        return await LoadRequestAsync(conn, id);
+    }
+
     public async Task<PrivacyRequestDto> ApproveAsync(PrivacyCaller user, int requestId)
     {
         await using var conn = await OpenAsync();

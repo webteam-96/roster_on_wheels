@@ -152,6 +152,17 @@ export function avenueColor(moduleKey) {
 // PARENT effects, so a page always claims the title before App gets the chance
 // to apply the club-name default below.
 let titleClaimedFor = null
+let pageTitle = ''
+let siteName = ''
+
+/* <meta name="description"> for search results: the page's title and the club's name (both known only at run time) */
+function describePage() {
+  if (!siteName) return
+  let m = document.querySelector('meta[name="description"]')
+  if (!m) { m = document.createElement('meta'); m.name = 'description'; document.head.appendChild(m) }
+  const lead = pageTitle && pageTitle !== siteName ? pageTitle + ', ' + siteName : siteName
+  m.content = lead + '. The club’s projects, events, newsletters and leadership.'
+}
 
 /** RotaryPage.SetTitle — the document title for this page. */
 export function usePageTitle(title) {
@@ -160,6 +171,8 @@ export function usePageTitle(title) {
     if (!title) return
     document.title = title
     titleClaimedFor = pathname
+    pageTitle = title
+    describePage()
   }, [title, pathname])
 }
 
@@ -171,7 +184,9 @@ export function usePageTitle(title) {
 export function useDefaultPageTitle(clubName) {
   const { pathname } = useLocation()
   useEffect(() => {
-    if (clubName && titleClaimedFor !== pathname) document.title = clubName
+    if (clubName && titleClaimedFor !== pathname) { document.title = clubName; pageTitle = '' }
+    siteName = clubName || ''
+    describePage()
   }, [clubName, pathname])
 }
 

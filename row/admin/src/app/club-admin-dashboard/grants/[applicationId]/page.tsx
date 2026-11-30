@@ -5,6 +5,7 @@
  * (submit, send information, resubmit, final report, cancel) and the history. Flagged module "grants".
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -86,8 +87,8 @@ export default function ClubGrantApplicationPage() {
 
   const kind = app.attachmentKinds.includes(fileKind as never) ? fileKind : app.attachmentKinds[0] ?? "";
 
-  const remove = (attachmentId: number) => {
-    if (!window.confirm("Remove this file?")) return;
+  const remove = async (attachmentId: number) => {
+    if (!(await confirmDialog({ message: "Remove this file?", destructive: true }))) return;
     run(async () => {
       await deleteGrantAttachment(clubId, id, attachmentId);
       return getGrantApplication("club", clubId, id);

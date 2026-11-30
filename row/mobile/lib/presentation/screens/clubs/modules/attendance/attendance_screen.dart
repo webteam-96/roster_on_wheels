@@ -354,8 +354,22 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 ),
               ),
             ),
+          // Year first, then search: the same order as District Projects and Events (QA N19).
+          if (_years.isNotEmpty)
+            RotaryYearBar<int>(
+              value: _selectedYearId,
+              options: [
+                for (final y in _years)
+                  RotaryYearOption(
+                      value: y.id, label: y.yearLabel, isCurrent: y.isCurrent),
+              ],
+              onChanged: (v) {
+                setState(() => _selectedYearId = v);
+                _fetch(reset: true);
+              },
+            ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
@@ -375,19 +389,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               onChanged: (_) => setState(() {}),
             ),
           ),
-          if (_years.isNotEmpty)
-            RotaryYearBar<int>(
-              value: _selectedYearId,
-              options: [
-                for (final y in _years)
-                  RotaryYearOption(
-                      value: y.id, label: y.yearLabel, isCurrent: y.isCurrent),
-              ],
-              onChanged: (v) {
-                setState(() => _selectedYearId = v);
-                _fetch(reset: true);
-              },
-            ),
           if (_selectedYearId != null)
             Align(
               alignment: Alignment.centerLeft,

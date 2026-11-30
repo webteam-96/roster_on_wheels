@@ -6,6 +6,7 @@
  * rate the talk once it took place; propose a new speaker to the district.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -173,7 +174,7 @@ function BookingsSection({ clubId, today, bookings, onChanged, onError }: {
   const [busy, setBusy] = useState(false);
 
   const cancel = async (b: BureauBooking) => {
-    if (!window.confirm(`Cancel the booking of ${b.name}? They come off your club's speakers list too.`)) return;
+    if (!(await confirmDialog({ message: `Cancel the booking of ${b.name}? They come off your club's speakers list too.` }))) return;
     try {
       await cancelBureauBooking(clubId, b.id);
       onChanged();

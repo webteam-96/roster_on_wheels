@@ -92,17 +92,93 @@ const SELECTED_ZONE_ID_KEY = "auth_selectedZoneId";
 const ACTIVE_CLUB_KEY = "da_active_club";
 const ACTIVE_DISTRICT_KEY = "sa_active_district";
 
-function readBorrowedScope(key: string): { id: number; name: string } | null {
+function readBorrowedScope(key: string): { id: number; name: string; districtId?: number } | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { id?: unknown; name?: unknown };
+    const parsed = JSON.parse(raw) as { id?: unknown; name?: unknown; districtId?: unknown };
     if (typeof parsed?.id !== "number" || typeof parsed?.name !== "string" || !parsed.name) return null;
-    return { id: parsed.id, name: parsed.name };
+    // districtId is newer than the key itself — absent on anything stored before
+    // YWAR-ALL-CLUBS-ADMIN-YEARS, so it stays optional and callers must cope.
+    const districtId = typeof parsed?.districtId === "number" && parsed.districtId > 0
+      ? parsed.districtId
+      : undefined;
+    return { id: parsed.id, name: parsed.name, districtId };
   } catch {
     return null;
   }
+}
+
+/**
+ * Year-wise Admin Rights for a club opened through District-Admin all-clubs
+ * access. Marker: YWAR-ALL-CLUBS-ADMIN-YEARS
+ *
+ * The server already grants this: AdminYearService.ClubRightsCoreAsync step (3)
+ * gives an all-clubs District Admin, in every club of that district, the same
+ * years they hold on the district — "without this the flag would be a way
+ * around the year rule entirely".
+ *
+ * ⚠️ But the payload never said so. MemberScopesHelper.AttachAdminYearsAsync
+ * walks ROLE ROWS, and an all-clubs DA holds exactly one — district-scoped,
+ * with no club on it. So clubYearRights() found no Admin row for the club and
+ * returned NO_RIGHTS: the DA could open any club in their district and edit
+ * nothing in it. Writes would have been accepted; every button was hidden.
+ * That is the exact split the two implementations' shared header warns about.
+ *
+ * Rather than have the server emit one club row per club (a 100-club district
+ * would add 100 rows to every login and context refresh, which the mobile app
+ * pays for too), the row is synthesised here for the ONE club actually open.
+ * Every clubYearRights() call site then works untouched.
+ *
+ * ⚠️ Only ever ADDS a row, and only when the club has none of its own — a real
+ * club-scoped grant always wins, and nothing here can widen one.
+ */
+function withAllClubsAdminRow(
+  scopedRoles: RoleScopeDto[] | undefined,
+  districtClubAccess: DistrictScopeDto[] | undefined,
+): RoleScopeDto[] | undefined {
+  if (!scopedRoles?.length) return scopedRoles;
+  const access = districtClubAccess ?? [];
+  if (access.length === 0) return scopedRoles;
+
+  const borrowed = readBorrowedScope(ACTIVE_CLUB_KEY);
+  if (!borrowed) return scopedRoles;
+
+  // A club-scoped Admin row of their own outranks anything inherited.
+  if (scopedRoles.some((r) => r.roleName === "Admin" && r.clubId === borrowed.id)) {
+    return scopedRoles;
+  }
+
+  // Which all-clubs district did this club come through? Stored since
+  // YWAR-ALL-CLUBS-ADMIN-YEARS. For a club opened before that (or by the
+  // SuperAdmin global-search path, which writes the same key), fall back only
+  // when there is exactly ONE all-clubs district — with several we cannot tell
+  // which, and guessing could offer buttons the server will refuse.
+  const districtId = borrowed.districtId
+    ?? (access.length === 1 ? access[0].id : undefined);
+  if (!districtId || !access.some((d) => d.id === districtId)) return scopedRoles;
+
+  const districtRow = scopedRoles.find(
+    (r) => r.roleName === "Admin" && r.districtId === districtId && !r.clubId,
+  );
+  if (!districtRow) return scopedRoles;
+
+  return [
+    ...scopedRoles,
+    {
+      ...districtRow,
+      scope: "club",
+      clubId: borrowed.id,
+      clubName: borrowed.name,
+      // Years come from the district row unchanged — the same rule the server
+      // applies. yearRuleEnabled rides along with them: this club's own switch
+      // is not in the payload, and the district's state is the closest honest
+      // answer. The server decides either way, so a wrong guess here only shows
+      // or hides a button.
+      yearSources: ["District Admin (all clubs)"],
+    } as RoleScopeDto,
+  ];
 }
 
 interface PersistedScopeData {
@@ -210,7 +286,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!data) return;
 
       // /api/auth/my-context uses `roles` (not `scopedRoles`) — normalize into AuthUser shape.
-      const scopedRoles: RoleScopeDto[] | undefined = Array.isArray(data.roles)
+      const rawScopedRoles: RoleScopeDto[] | undefined = Array.isArray(data.roles)
         ? data.roles
         : Array.isArray(data.scopedRoles)
         ? data.scopedRoles
@@ -221,7 +297,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const accessibleClubs = Array.isArray(data.accessibleClubs) ? data.accessibleClubs : undefined;
       const districtClubAccess = Array.isArray(data.districtClubAccess) ? data.districtClubAccess : undefined;
 
-      writePersistedScopeData({ scopedRoles, accessibleZones, accessibleDistricts, accessibleClubs, districtClubAccess });
+      // YWAR-ALL-CLUBS-ADMIN-YEARS — give the club opened through all-clubs
+      // access the district's Rotary years, which the payload cannot carry.
+      // my-context runs on every page mount, and the switcher hard-navigates
+      // after storing da_active_club, so this always sees the open club.
+      const scopedRoles = withAllClubsAdminRow(rawScopedRoles, districtClubAccess);
+
+      // ⚠️ Persist the RAW rows, not the augmented ones. The synthetic all-clubs
+      // row belongs to whichever club is open right now; storing it would leave
+      // a stale row behind after switching clubs, and they would pile up. It is
+      // rebuilt on every my-context call anyway, which is every page mount.
+      writePersistedScopeData({ scopedRoles: rawScopedRoles, accessibleZones, accessibleDistricts, accessibleClubs, districtClubAccess });
 
       setUser((prev) => {
         if (!prev) return prev;

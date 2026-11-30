@@ -93,6 +93,10 @@ public class BoardOfDirectorsController : ControllerBase
     {
         if (!await RotaryApi.Services.KillSwitchHelper.IsClubDrillReachableAsync(_connectionString, clubId)) return StatusCode(403, new { message = "This club, its district, or its zone is inactive. Reactivate it first to access this data." });
         var result = await _boardDirectorService.GetByClubAsync(clubId, yearId);
+        // A member of a sister club in the district may read this board (N02); a non-member's own phone and email
+        // stay with the club's members and managers.
+        if (!await ScopeWriteGuardMiddleware.ReadAllowedAsync(_connectionString, GetUserId(), true, clubId))
+            foreach (var d in result) { d.NonMemberMobile = null; d.NonMemberEmail = null; }
         return Ok(result);
     }
 

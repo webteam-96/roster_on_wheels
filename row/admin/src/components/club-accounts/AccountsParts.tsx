@@ -2,6 +2,7 @@
 
 /** Parts of Club Admin Dashboard › Accounts (gap agent 2026-11-19). */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import { Download, FileText, Loader2, Plus, RotateCcw, Save } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -249,7 +250,7 @@ export function JournalTab({ clubId, accounts, onChanged, onError }: { clubId: n
   useEffect(load, [clubId, from, to, accountId]);
 
   const reverse = async (e: JournalEntry) => {
-    if (!window.confirm(`Reverse entry ${e.id} (${e.memo})? A mirror entry dated today cancels it.`)) return;
+    if (!(await confirmDialog({ message: `Reverse entry ${e.id} (${e.memo})? A mirror entry dated today cancels it.` }))) return;
     setReversing(e.id);
     try {
       await reverseJournalEntry(clubId, e.id, { entryDate: today });

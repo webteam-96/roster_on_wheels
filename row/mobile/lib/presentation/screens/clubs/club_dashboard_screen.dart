@@ -604,8 +604,9 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
       child: Column(
         children: [
           ...revealAll(groups.map(_buildListGroupSection).toList()),
-          WebLinksSection(
-              baseEndpoint: '/api/mobile/clubs/${widget.clubId}/weblinks'),
+          if (!_hasWeblinksTile(groups))
+            WebLinksSection(
+                baseEndpoint: '/api/mobile/clubs/${widget.clubId}/weblinks'),
         ],
       ),
     );
@@ -721,8 +722,9 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
       child: Column(
         children: [
           ...revealAll(groups.map(_buildFeaturedGroupSection).toList()),
-          WebLinksSection(
-              baseEndpoint: '/api/mobile/clubs/${widget.clubId}/weblinks'),
+          if (!_hasWeblinksTile(groups))
+            WebLinksSection(
+                baseEndpoint: '/api/mobile/clubs/${widget.clubId}/weblinks'),
         ],
       ),
     );
@@ -783,7 +785,8 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
     return Padding(
       padding: EdgeInsets.only(left: 4, bottom: bottomGap, top: 8),
       child: Text(
-        categoryName,
+        // The API's group name "Master Modules" is admin jargon; members see "Club modules".
+        categoryName == 'Master Modules' ? 'Club modules' : categoryName,
         style: AppFonts.display(
           fontSize: 18,
           fontWeight: FontWeight.w600,
@@ -803,6 +806,10 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
 /// underscores/dashes) so badge lookups match regardless of backend casing.
 String _normKey(String k) =>
     k.toLowerCase().replaceAll(' ', '').replaceAll('_', '').replaceAll('-', '');
+
+/// The Web Links tile already opens the links, so the list under the grid would show them twice.
+bool _hasWeblinksTile(List<DashboardModuleGroup> groups) =>
+    groups.any((g) => g.modules.any((m) => _normKey(m.moduleKey) == 'weblinks'));
 
 // One brand colour for every module group (design.md 1: no rainbow colouring).
 Color _categoryColor(String categoryName, int categoryId) => AppColors.primaryPrime;

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { TrfFund, TrfContribution } from "@/types/trfContribution";
@@ -356,7 +357,7 @@ export default function TrfContributionPage() {
   };
 
   const handleDelete = async (trfId: number) => {
-    if (!confirm("Are you sure you want to delete this TRF contribution?"))
+    if (!(await confirmDialog({ message: "Are you sure you want to delete this TRF contribution?", destructive: true })))
       return;
     try {
       setDeletingId(trfId);

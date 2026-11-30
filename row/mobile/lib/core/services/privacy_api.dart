@@ -1,4 +1,5 @@
 import '../network/api_client.dart';
+import '../network/api_exceptions.dart';
 
 /// Member privacy calls (ROW WS7, `api/privacy`), the app's twin of the web
 /// ConsentGate and member export. Inert unless the brand sets `privacy.enabled`.
@@ -29,5 +30,26 @@ class PrivacyApi {
         fromJson: (j) => j as Map<String, dynamic>);
     final url = res.data?['downloadUrl']?.toString() ?? '';
     return res.isSuccess && url.isNotEmpty ? url : null;
+  }
+
+  /// Asks the member's admins to delete their account (`POST api/privacy/me/erase-request`); a second call
+  /// returns the open request. Returns when it was asked for. Throws [ApiException] (404: the API is older
+  /// or privacy is off).
+  Future<DateTime?> requestAccountDeletion() async {
+    final res = await _api.post<Map<String, dynamic>>('/api/privacy/me/erase-request',
+        fromJson: (j) => j as Map<String, dynamic>);
+    return DateTime.tryParse(res.data?['requestedAt']?.toString() ?? '');
+  }
+
+  /// When the member's open deletion request was made, or null when there is none (or the API has no such route).
+  Future<DateTime?> pendingAccountDeletion() async {
+    try {
+      final res = await _api.get<Map<String, dynamic>>('/api/privacy/me/erase-request',
+          fromJson: (j) => j as Map<String, dynamic>);
+      final r = res.data?['request'];
+      return r is Map ? DateTime.tryParse(r['requestedAt']?.toString() ?? '') : null;
+    } on NotFoundException {
+      return null;
+    }
   }
 }

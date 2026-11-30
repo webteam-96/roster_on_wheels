@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Plus, Search, Trash2, X } from "@/components/icons";
 import { ErrorState, Panel, SkeletonRows } from "@/components/row/AppKit";
@@ -173,7 +174,7 @@ export default function OfficerProgressionPanel({ scope, scopeId, canManage }: P
             {canManage && (
               <button type="button" aria-label={`Remove the chain for ${c.memberName}`} title="Remove chain"
                 disabled={busy !== null}
-                onClick={() => { if (window.confirm(`Remove the chain for ${c.memberName}? Offices already confirmed stay where they are.`)) void run(`del-${c.progressionId}`, () => deleteOfficerProgression(c.progressionId)); }}
+                onClick={async () => { if (await confirmDialog({ message: `Remove the chain for ${c.memberName}? Offices already confirmed stay where they are.`, destructive: true })) void run(`del-${c.progressionId}`, () => deleteOfficerProgression(c.progressionId)); }}
                 className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-50">
                 <Trash2 size={14} />
               </button>

@@ -36,6 +36,7 @@
  * return the user to the tab they came from.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -389,7 +390,7 @@ function ClubMonthlyReportV2WizardInner() {
   };
 
   const handleDeleteMeeting = async (projectId: number) => {
-    if (!confirm("Are you sure you want to delete this meeting?")) return;
+    if (!(await confirmDialog({ message: "Are you sure you want to delete this meeting?", destructive: true }))) return;
     try {
       setDeletingId(projectId);
       await deleteProject(clubId, yearId, projectId);
@@ -404,7 +405,7 @@ function ClubMonthlyReportV2WizardInner() {
   };
 
   const handleDeleteProject = async (projectId: number, serviceType: string) => {
-    if (!confirm("Are you sure you want to delete this project?")) return;
+    if (!(await confirmDialog({ message: "Are you sure you want to delete this project?", destructive: true }))) return;
     try {
       setDeletingId(projectId);
       await deleteProject(clubId, yearId, projectId);

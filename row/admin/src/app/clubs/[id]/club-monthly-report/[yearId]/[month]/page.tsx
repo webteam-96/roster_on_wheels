@@ -1,4 +1,5 @@
 "use client";
+import { confirmDialog } from "@/lib/confirm";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -379,7 +380,7 @@ export default function ClubMonthlyReportWizardPage() {
 
   // TRF delete handler
   const handleDeleteTrf = async (trfId: number) => {
-    if (!confirm("Are you sure you want to delete this TRF contribution?")) return;
+    if (!(await confirmDialog({ message: "Are you sure you want to delete this TRF contribution?", destructive: true }))) return;
     try {
       setDeletingTrfId(trfId);
       await deleteTrfContribution(clubId, trfId);
@@ -395,7 +396,7 @@ export default function ClubMonthlyReportWizardPage() {
 
   // Delete meeting/project
   const handleDeleteMeeting = async (projectId: number) => {
-    if (!confirm("Are you sure you want to delete this meeting?")) return;
+    if (!(await confirmDialog({ message: "Are you sure you want to delete this meeting?", destructive: true }))) return;
     try {
       setDeletingId(projectId);
       await deleteProject(clubId, yearId, projectId);
@@ -410,7 +411,7 @@ export default function ClubMonthlyReportWizardPage() {
   };
 
   const handleDeleteProject = async (projectId: number, serviceType: string) => {
-    if (!confirm("Are you sure you want to delete this project?")) return;
+    if (!(await confirmDialog({ message: "Are you sure you want to delete this project?", destructive: true }))) return;
     try {
       setDeletingId(projectId);
       await deleteProject(clubId, yearId, projectId);

@@ -9,6 +9,8 @@ import '../../../../core/constants/api_constants.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_exceptions.dart';
 import '../../../../core/utils/maps_utils.dart';
+import '../../../../core/utils/phone_display.dart';
+import '../../find_rotarian/rotarian_contact_actions.dart';
 import '../../../../core/routing/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -646,8 +648,12 @@ class _DirectoryMemberDetailScreenState
         _ProfileHeroAppBar(
           member: m,
           club: primaryClub,
-          actions: canManageAdmin
-              ? [
+          actions: [
+            // Share / Save to contacts, as on Find a Rotarian (empty when details are hidden).
+            ...rotarianContactActions(context, m,
+                classification: (primaryClub?.classification ?? '').trim(),
+                clubName: (primaryClub?.clubName ?? '').trim()),
+            if (canManageAdmin)
                   // A narrow 3-dot overflow menu (not a wide text button) so it
                   // never collides with the centered member name once the hero
                   // collapses. Single item, label reflects current status.
@@ -725,8 +731,7 @@ class _DirectoryMemberDetailScreenState
                             ),
                           ],
                         ),
-                ]
-              : const [],
+          ],
         ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 108),
@@ -784,8 +789,7 @@ class _DirectoryMemberDetailScreenState
                     _InfoRow('Designation', primaryClub!.designation!),
                   if ((m.bloodGroup ?? '').isNotEmpty)
                     _InfoRow('Blood group', m.bloodGroup!),
-                  if ((m.rotaryId ?? '').isNotEmpty)
-                    _InfoRow('Rotary ID', m.rotaryId!),
+                  // Rotary ID shows once, as the badge in the hero header (QA 30 Nov).
                   // Joining date is PER-CLUB (RotarianClub.joinedDate) — shows
                   // the date this member joined the club this page is scoped to.
                   // Ungated like Rotary ID; full date incl. year.
@@ -1021,12 +1025,7 @@ class _DirectoryMemberDetailScreenState
   // Joining date is a real date — show the full day-month-year.
   String _formatFullDate(DateTime dt) => DateFormat('d MMM yyyy').format(dt);
 
-  String _formatPhone(String? code, String? number) {
-    final n = (number ?? '').trim();
-    if (n.isEmpty) return '';
-    final c = (code ?? '').trim();
-    return c.isEmpty ? n : '$c $n';
-  }
+  String _formatPhone(String? code, String? number) => phoneWithCode(code, number);
 
   String _digits(String input,
       {bool includeCountry = false, String? fallback}) {

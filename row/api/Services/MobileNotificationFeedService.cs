@@ -861,7 +861,8 @@ public class MobileNotificationFeedService : IMobileNotificationFeedService
             Type = r.Type,
             Id = r.Id,
             Title = r.Title ?? "",
-            Body = Trim(r.Body),
+            // Whole text: the list clamps it to two lines and the detail sheet shows it all (QA F17).
+            Body = string.IsNullOrWhiteSpace(r.Body) ? null : r.Body.Trim(),
             ImageUrl = r.ImageUrl,
             DateTime = r.SortAt,
             Scope = r.ScopeKind,
@@ -926,7 +927,11 @@ public class MobileNotificationFeedService : IMobileNotificationFeedService
             case "project":
                 // Extra holds the avenue's display name ("Community Service", ...).
                 if (!string.IsNullOrWhiteSpace(r.Extra))
-                    dto.Body = string.IsNullOrWhiteSpace(dto.Body) ? r.Extra : $"{r.Extra} · {dto.Body}";
+                    dto.Body = string.IsNullOrWhiteSpace(dto.Body) ? r.Extra
+                        // A body that opens with its own list bullet goes on the next line, not after a second separator.
+                        : dto.Body.StartsWith('•') || dto.Body.StartsWith('-') || dto.Body.StartsWith('·')
+                            ? $"{r.Extra}\n{dto.Body}"
+                            : $"{r.Extra} · {dto.Body}";
                 if (r.ClubId is int cid && photos.TryGetValue((r.YearId, r.Id), out var url))
                     dto.ImageUrl = url;
                 break;

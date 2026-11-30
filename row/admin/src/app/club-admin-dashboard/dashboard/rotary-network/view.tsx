@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
@@ -172,7 +173,7 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
   const handleDeletePotential = async (row: ClubAdminDashboardRotaryNetworkRow) => {
     if (!data) return;
     const name = `${row.firstName || ""} ${row.lastName || ""}`.trim() || "this potential member";
-    if (!window.confirm(`Delete ${name}? This action cannot be undone.`)) return;
+    if (!(await confirmDialog({ message: `Delete ${name}? This action cannot be undone.`, destructive: true }))) return;
     try {
       setDeletingId(row.id);
       await deletePotentialMember(data.club.clubId, row.id);

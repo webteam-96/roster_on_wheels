@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
 /**
  * District Projects V2 — Edit Project.
  *
@@ -20,6 +21,7 @@
  * in sync — mirrors useSyncClubIdFromUrl's pattern.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useYearIdParam } from "@/lib/useYearIdParam";
 import { useEffect, useRef, useState } from "react";
 import DateField from "@/components/DateField";
@@ -343,9 +345,9 @@ export default function DistrictProjectsV2EditPage() {
     try {
       const moveInfo = await updateDistrictProject(districtId, yearId, projectId, saveData);
       if (moveInfo) {
-        if (window.confirm(moveInfo.message)) {
+        if ((await confirmDialog({ message: moveInfo.message }))) {
           const moved = await moveDistrictProject(districtId, moveInfo.fromYearId, projectId, saveData);
-          window.alert(`Project moved to ${moved.newYearLabel}.`);
+          toast({ title: `Project moved to ${moved.newYearLabel}.` });
           navigateAfterSave();
         }
         setSaving(false);

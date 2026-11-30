@@ -52,7 +52,9 @@ public static partial class ClubMonthlyReportWordBuilder
                     Para(After: 40, runs: R("CLUB MONTHLY REPORT", 16, bold: true, color: Gold, spacing: 40)),
                     Para(After: 40, runs: new[] { R(s.MonthName + " ", 44, bold: true, color: "FFFFFF"), R(calendarYear?.ToString() ?? "", 44, bold: true, color: Gold) }),
                     Para(After: 20, runs: R(s.ClubName, 24, bold: true, color: "FFFFFF")),
-                    Para(After: 0, runs: R($"Rotary Year {s.YearLabel}  ·  Assistant Governor {Dash(s.AssistantGovernor)}", 18, color: "C9D6EE")),
+                    Para(After: string.IsNullOrWhiteSpace(s.PreparedBy) ? 0 : 20, runs: R($"Rotary Year {s.YearLabel}  ·  Assistant Governor {Dash(s.AssistantGovernor)}", 18, color: "C9D6EE")),
+                    // Prepared by in the header too, name only (user 2026-11-19, as the Design B PDF).
+                    string.IsNullOrWhiteSpace(s.PreparedBy) ? new Paragraph() : Para(After: 0, runs: R($"Prepared by {s.PreparedBy}", 18, color: "C9D6EE")),
                 }, pad: 220),
                 Cell(3146, Navy, new[]
                 {
@@ -82,8 +84,9 @@ public static partial class ClubMonthlyReportWordBuilder
             void Info(string l1, string v1, string l2, string v2) =>
                 info.Append(new TableRow(LabelCellV2(2200, l1), ValueCellV2(2673, v1), LabelCellV2(2200, l2), ValueCellV2(2673, v2)));
             Info("Club Name", s.ClubName, "Rotary Club ID", Dash(s.ClubCode));
-            Info("Prepared By", Dash(s.PreparedBy), "Designation", Dash(s.Designation));
-            Info("Assistant Governor", Dash(s.AssistantGovernor), "Rotary Year", s.YearLabel);
+            // Prepared By = name only, no Designation (user 2026-11-19).
+            Info("Prepared By", Dash(s.PreparedBy), "Rotary Year", s.YearLabel);
+            Info("Assistant Governor", Dash(s.AssistantGovernor), "", "");
             body.Append(info);
             Gap(body, 120);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -49,7 +50,7 @@ export default function ProjectCategorizationPage() {
         { key: "active", label: "Active" },
       ]);
     } catch {
-      alert("Failed to generate report.");
+      toast({ variant: "destructive", title: "Failed to generate report." });
     } finally {
       setExporting(false);
     }

@@ -158,7 +158,7 @@ export default function LoginPage() {
             <BrandLogo className="h-14" />
             <LanguagePicker />
           </div>
-          <CardTitle className="font-display text-3xl font-semibold tracking-tight text-foreground">
+          <CardTitle as="h1" className="font-display text-3xl font-semibold tracking-tight text-foreground">
             {mfa ? "Verify it is you" : mode === "password" ? "Sign In" : "Email sign-in link"}
           </CardTitle>
         </CardHeader>

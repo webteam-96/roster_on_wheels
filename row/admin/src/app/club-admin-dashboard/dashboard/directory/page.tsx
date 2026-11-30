@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -333,7 +335,7 @@ export default function DashboardDirectoryPage() {
   const handleRemoveAdmin = async (row: ClubAdminDashboardDirectoryMemberRow) => {
     const clubId = data?.club?.clubId;
     if (!clubId) return;
-    if (!window.confirm(`Remove Admin role from ${row.name} for ${data?.club?.clubName ?? "this club"}?\n\nThis only affects this club: admin access in other clubs (if any) is preserved.`)) return;
+    if (!(await confirmDialog({ message: `Remove Admin role from ${row.name} for ${data?.club?.clubName ?? "this club"}?\n\nThis only affects this club: admin access in other clubs (if any) is preserved.`, destructive: true }))) return;
     try {
       setMakeAdminId(row.memberId);
       await removeRole({ memberId: row.memberId, roleId: 2, clubId });
@@ -343,7 +345,7 @@ export default function DashboardDirectoryPage() {
       const msg = typeof err?.response?.data === "string"
         ? err.response.data
         : err?.response?.data?.message;
-      alert(msg || "Failed to remove Admin role.");
+      toast({ variant: "destructive", title: msg || "Failed to remove Admin role." });
     } finally {
       setMakeAdminId(null);
     }

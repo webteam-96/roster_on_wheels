@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/core/theme/app_colors.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
@@ -114,7 +115,8 @@ class RowBentoTile extends StatelessWidget {
     final ink = tone.onFill;
     final light = tone == RowTone.cream || tone == RowTone.cream2;
     final text = Text(
-      label.replaceAll('\n', ' '),
+      // Translate the label as written ("District\nWebsite" is the known string), then put it on one line.
+      TranslationScope.of(context, label).replaceAll('\n', ' '),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: AppFonts.body(fontSize: 14, fontWeight: FontWeight.w600, height: 1.2, color: ink),

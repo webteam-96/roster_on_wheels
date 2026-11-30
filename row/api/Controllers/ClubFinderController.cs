@@ -356,6 +356,7 @@ public class ClubFinderController : ControllerBase
                    m.ShowPhoneInAllClubs AS showPhoneInAllClubs,
                    m.ShowEmailInMyClub AS showEmailInMyClub,
                    m.ShowEmailInAllClubs AS showEmailInAllClubs,
+                   m.IsPersonalDetailsVisible AS isPersonalDetailsVisible,
                    " + CogDesignationHelper.JoinedDateExpr("cm") + @" AS joinedDate,
                    " + CogDesignationHelper.SelectColumns("cm") + @",
                    COALESCE(cm.IsHonoraryMember, 0) AS isHonorary,
@@ -378,10 +379,9 @@ public class ClubFinderController : ControllerBase
         var items = rawItems.Select(r =>
         {
             int rowMemberId = Convert.ToInt32(r.memberId);
-            bool showPhone = Services.MemberPrivacyHelper.ShouldShowPhone(viewerMemberId, rowMemberId, viewerSharesClub,
-                (object?)r.showPhoneInMyClub, (object?)r.showPhoneInAllClubs);
-            bool showEmail = Services.MemberPrivacyHelper.ShouldShowEmail(viewerMemberId, rowMemberId, viewerSharesClub,
-                (object?)r.showEmailInMyClub, (object?)r.showEmailInAllClubs);
+            var (showPhone, showEmail) = Services.MemberPrivacyHelper.Contact(viewerMemberId, rowMemberId, viewerSharesClub,
+                (object?)r.showPhoneInMyClub, (object?)r.showPhoneInAllClubs, (object?)r.showEmailInMyClub,
+                (object?)r.showEmailInAllClubs, (object?)r.isPersonalDetailsVisible);
             return new
             {
                 memberId = rowMemberId,

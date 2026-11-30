@@ -15,6 +15,9 @@ import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import '../../../core/i18n/live_translator.dart';
 import 'language_screen.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../core/utils/snackbar_utils.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 
 // ---------------------------------------------------------------------------
@@ -202,6 +205,28 @@ class SettingsScreen extends StatelessWidget {
                 onTap: () => context.push(RouteNames.memberSettings),
               ),
             if (canSeeUnifiedToggle) const _UnifiedTilesPreferenceTile(),
+            // Legal pages live on the ROW website (site root of the brand origin), opened in the app's web view.
+            _PreferenceTile(
+              icon: Icons.gavel_rounded,
+              color: AppColors.primaryPrime,
+              title: 'Terms of Service',
+              subtitle: 'The rules for using the app',
+              onTap: () => _openWebPage(context, 'Terms of Service', '/terms-of-service'),
+            ),
+            _PreferenceTile(
+              icon: Icons.policy_outlined,
+              color: AppColors.primaryPrime,
+              title: 'Privacy Policy',
+              subtitle: 'How we collect and use your data',
+              onTap: () => _openWebPage(context, 'Privacy Policy', '/privacy-policy'),
+            ),
+            _PreferenceTile(
+              icon: Icons.info_outline_rounded,
+              color: AppColors.primaryPrime,
+              title: 'About',
+              subtitle: 'App version and support contact',
+              onTap: () => showRowDialog<void>(context: context, builder: (_) => const _AboutDialog()),
+            ),
 
             // ── Configuration (admin only) ───────────────────────────────
             if (auth.canAccessSettings) ...[
@@ -419,6 +444,80 @@ class _SettingsTileCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A page of the ROW website (the brand origin) in the app's web view; a message when no origin is known.
+void _openWebPage(BuildContext context, String title, String path) {
+  final url = Brand.current.webUrl(path);
+  if (url.isEmpty) {
+    SnackbarUtils.showError(context, 'Could not open this page.');
+    return;
+  }
+  context.push(RouteNames.webView(TranslationScope.of(context, title), url));
+}
+
+/// App name, version and build, and the support contact from the brand.
+class _AboutDialog extends StatelessWidget {
+  const _AboutDialog();
+
+  Future<void> _open(Uri uri) async {
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on Exception {
+      // No app for mailto or tel: nothing else to offer.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = Brand.current;
+    final muted = AppTextStyles.body.copyWith(color: AppColors.textSecondary);
+    final linkStyle = TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft);
+    return AlertDialog(
+      title: Text(brand.productName),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FutureBuilder<PackageInfo>(
+            future: PackageInfo.fromPlatform(),
+            builder: (context, snap) => Text(
+              switch (snap.data) {
+                final PackageInfo info =>
+                  '${TranslationScope.of(context, 'Version')} ${info.version} (${info.buildNumber})',
+                null => TranslationScope.of(context,
+                    snap.connectionState == ConnectionState.done ? 'Version unavailable' : 'Loading version…'),
+              },
+              style: muted,
+            ),
+          ),
+          if (brand.legalName.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(brand.legalName, style: muted),
+          ],
+          if (brand.supportEmail.isNotEmpty || brand.supportPhones.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text('Support',
+                style: AppFonts.body(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+          ],
+          if (brand.supportEmail.isNotEmpty)
+            TextButton(
+              style: linkStyle,
+              onPressed: () => _open(Uri(scheme: 'mailto', path: brand.supportEmail)),
+              child: Text(brand.supportEmail),
+            ),
+          for (final phone in brand.supportPhones)
+            TextButton(
+              style: linkStyle,
+              onPressed: () => _open(Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[^0-9+]'), ''))),
+              child: Text(phone),
+            ),
+          if (brand.supportHours.isNotEmpty) Text(brand.supportHours, style: muted),
+        ],
+      ),
+      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
     );
   }
 }

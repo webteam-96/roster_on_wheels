@@ -15,6 +15,8 @@ import '../../widgets/common/empty_state_widget.dart';
 import '../../widgets/common/loading_widget.dart';
 import '../../widgets/detail/detail_widgets.dart';
 import '../find_rotarian/find_rotarian_detail_screen.dart';
+import 'package:rotary_flutter_app/core/utils/club_ids.dart';
+import 'package:rotary_flutter_app/core/utils/display_case.dart';
 import 'package:rotary_flutter_app/core/utils/money_format.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
@@ -460,8 +462,8 @@ class _ClubInfoHeaderState extends State<_ClubInfoHeader> {
     if (c.districtNumber != null && c.districtNumber!.isNotEmpty) {
       parts.add(c.districtNumber!);
     }
-    if (c.zoneName != null && c.zoneName!.isNotEmpty) {
-      parts.add('Zone ${c.zoneName}');
+    if (realZoneName(c.zoneName) case final zone?) {
+      parts.add(zone.toLowerCase().startsWith('zone') ? zone : 'Zone $zone');
     }
     return parts.join('  |  ');
   }
@@ -491,9 +493,7 @@ class _ClubInfoHeaderState extends State<_ClubInfoHeader> {
               child: _MetaCell(
                 icon: Icons.badge_outlined,
                 label: 'Rotary ID',
-                value: (c.clubRotaryId == null || c.clubRotaryId!.isEmpty)
-                    ? '-'
-                    : c.clubRotaryId!,
+                value: realClubRotaryId(c.clubRotaryId) ?? '-',
               ),
             ),
             const SizedBox(width: 8),
@@ -2192,7 +2192,7 @@ class _ProjectCard extends StatelessWidget {
         (item.otherAreaOfFocus != null && item.otherAreaOfFocus!.isNotEmpty);
     final focusLabel = (item.areaOfFocusName != null &&
             item.areaOfFocusName!.isNotEmpty)
-        ? item.areaOfFocusName!
+        ? sentenceCaseIfAllCaps(item.areaOfFocusName!)
         : (item.otherAreaOfFocus ?? '');
 
     return _TappableCard(
@@ -3036,7 +3036,7 @@ class _ProjectDetailPageState extends State<_ProjectDetailPage> {
         _chip(Icons.location_on_outlined, p['location'].toString()),
       if ((p['moduleName']?.toString() ?? '').isNotEmpty)
         _chip(Icons.category_outlined, p['moduleName'].toString()),
-      if (focus.isNotEmpty) _chip(Icons.track_changes_outlined, focus),
+      if (focus.isNotEmpty) _chip(Icons.track_changes_outlined, sentenceCaseIfAllCaps(focus)),
     ];
     if (chips.isEmpty) return const SizedBox.shrink();
     return Padding(

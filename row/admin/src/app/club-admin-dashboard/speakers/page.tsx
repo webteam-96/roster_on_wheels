@@ -6,6 +6,7 @@
  * Meeting duties go to members, who get a reminder two days before the meeting.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Pencil, Plus, Save, Trash2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -105,7 +106,7 @@ function SpeakersSection({ clubId, onError }: { clubId: number; onError: (m: str
   };
 
   const remove = async (s: Speaker) => {
-    if (!window.confirm(`Remove ${s.name} from the speakers?`)) return;
+    if (!(await confirmDialog({ message: `Remove ${s.name} from the speakers?`, destructive: true }))) return;
     try {
       await deleteSpeaker(clubId, s.id);
       if (editing === s.id) reset();
@@ -116,7 +117,7 @@ function SpeakersSection({ clubId, onError }: { clubId: number; onError: (m: str
   };
 
   const share = async (s: Speaker) => {
-    if (!window.confirm(`Propose ${s.name} to your district's speaker bureau?`)) return;
+    if (!(await confirmDialog({ message: `Propose ${s.name} to your district's speaker bureau?` }))) return;
     try {
       await shareSpeakerToBureau(clubId, s.id);
       setNotice(`${s.name} is proposed to the district's speaker bureau.`);
@@ -265,7 +266,7 @@ function DutiesSection({ clubId, onError }: { clubId: number; onError: (m: strin
   };
 
   const remove = async (d: MeetingDuty) => {
-    if (!window.confirm(`Remove ${d.memberName ?? "this member"} as ${d.duty}?`)) return;
+    if (!(await confirmDialog({ message: `Remove ${d.memberName ?? "this member"} as ${d.duty}?`, destructive: true }))) return;
     try {
       await deleteMeetingDuty(clubId, d.id);
       load();

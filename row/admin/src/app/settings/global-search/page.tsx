@@ -93,6 +93,14 @@ export default function GlobalSearchPage() {
   const [page, setPage] = useState(1);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Browser Back restores this page from the back/forward cache with navigatingKey still set,
+  // which dimmed every row and blocked clicks. Clear it whenever the page is shown again.
+  useEffect(() => {
+    const onShow = () => setNavigatingKey(null);
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
   const navigateTo = (row: ResultRow) => {
     const key = `${row.type}-${row.id}`;
     if (navigatingKey === key) return; // already going
@@ -319,7 +327,8 @@ export default function GlobalSearchPage() {
                       </div>
                       {(row.subLabel || row.type === "district") && (
                         <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
-                          {row.subLabel && <span>{row.subLabel}</span>}
+                          {/* "Zone 0" / "N/A" are placeholders for a district with no zone: show nothing */}
+                          {row.subLabel && !/^(zone\s*0|n\/a)$/i.test(row.subLabel.trim()) && <span>{row.subLabel}</span>}
                           {/* Districts have no detail line of their own, so their icon rides here. */}
                           {row.type === "district" && dashboardIcon}
                         </div>

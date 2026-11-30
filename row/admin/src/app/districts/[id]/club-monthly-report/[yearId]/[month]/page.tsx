@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { getDistrictReportMonthDetail, sendReportReminder, getDistrict, getRotaryYears, getDistrictCreditBalance, getMonthlyReportPreview, downloadClubMonthlyReportWord } from "@/services/api";
 import { downloadPDF } from "@/utils/reportDownload";
 import { downloadCmrFile } from "@/lib/cmrFileDownload";
+import CmrDownloadProgress from "@/components/cmr/CmrDownloadProgress";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,7 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, CheckCircle2, XCircle, Send, Mail, Building2, AlertTriangle, RefreshCw, FileText, FileSpreadsheet, Loader2 } from "@/components/icons";
+import { ArrowLeft, CheckCircle2, XCircle, Send, Mail, Building2, AlertTriangle, RefreshCw, FileText, FileSpreadsheet } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -405,9 +406,8 @@ export default function MonthDetailPage() {
                                   disabled={!!downloading || !!downloadingAll}
                                 >
                                   {downloading?.clubId === c.clubId && downloading?.format === "pdf"
-                                    ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
-                                    : <FileText className="h-3.5 w-3.5 mr-1 text-rose-500" />}
-                                  PDF
+                                    ? <CmrDownloadProgress />
+                                    : <><FileText className="h-3.5 w-3.5 mr-1 text-rose-500" />PDF</>}
                                 </Button>
                                 <Button
                                   variant="outline" size="sm"
@@ -415,9 +415,8 @@ export default function MonthDetailPage() {
                                   disabled={!!downloading || !!downloadingAll}
                                 >
                                   {downloading?.clubId === c.clubId && downloading?.format === "word"
-                                    ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
-                                    : <FileSpreadsheet className="h-3.5 w-3.5 mr-1 text-blue-500" />}
-                                  Word
+                                    ? <CmrDownloadProgress />
+                                    : <><FileSpreadsheet className="h-3.5 w-3.5 mr-1 text-blue-500" />Word</>}
                                 </Button>
                               </div>
                             </TableCell>

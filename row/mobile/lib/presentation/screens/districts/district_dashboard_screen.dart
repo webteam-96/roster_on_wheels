@@ -420,8 +420,9 @@ class _DistrictDashboardScreenState extends State<DistrictDashboardScreen> {
       child: Column(
         children: [
           ...revealAll(groups.map(_buildListGroupSection).toList()),
-          WebLinksSection(
-              baseEndpoint: '/api/mobile/districts/${widget.districtId}/weblinks'),
+          if (!_hasWeblinksTile(groups))
+            WebLinksSection(
+                baseEndpoint: '/api/mobile/districts/${widget.districtId}/weblinks'),
         ],
       ),
     );
@@ -556,8 +557,9 @@ class _DistrictDashboardScreenState extends State<DistrictDashboardScreen> {
       child: Column(
         children: [
           ...revealAll(groups.map(_buildFeaturedGroupSection).toList()),
-          WebLinksSection(
-              baseEndpoint: '/api/mobile/districts/${widget.districtId}/weblinks'),
+          if (!_hasWeblinksTile(groups))
+            WebLinksSection(
+                baseEndpoint: '/api/mobile/districts/${widget.districtId}/weblinks'),
         ],
       ),
     );
@@ -642,6 +644,10 @@ class _DistrictDashboardScreenState extends State<DistrictDashboardScreen> {
 /// lookups, matching [_routeFor]'s normalization.
 String _normKey(String k) =>
     k.toLowerCase().replaceAll(' ', '').replaceAll('_', '').replaceAll('-', '');
+
+/// The Web Links tile already opens the links, so the list under the grid would show them twice.
+bool _hasWeblinksTile(List<DashboardModuleGroup> groups) =>
+    groups.any((g) => g.modules.any((m) => _normKey(m.moduleKey) == 'weblinks'));
 
 // One brand colour for every module group (design.md 1: no rainbow colouring).
 Color _categoryColor(String categoryName, int categoryId) => AppColors.primaryPrime;

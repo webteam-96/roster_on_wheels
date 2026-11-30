@@ -71,7 +71,7 @@ export default function DemoForm() {
         <textarea className={`${s.input} ${s.area}`} name="Message" rows={5} defaultValue={v?.Message} />
       </label>
       {/* left empty by people; bots that fill it are ignored */}
-      <input className={s.trap} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      <input className={s.trap} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" aria-label="Leave this field empty" />
       {state.status === "error" ? (
         <p className={s.error} role="alert">Sorry, your request did not go through. Please try again, or call or email us.</p>
       ) : null}

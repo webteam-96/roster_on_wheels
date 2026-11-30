@@ -9,6 +9,7 @@ import '../../../../core/constants/api_constants.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/project_share_service.dart';
 import '../../../../core/utils/currency_symbol.dart';
+import '../../../../core/utils/display_case.dart';
 import '../../../../core/utils/image_crop.dart';
 import '../../../../core/network/api_exceptions.dart';
 import '../../../providers/auth_provider.dart';
@@ -2147,9 +2148,10 @@ class _ProjectDetailScreenState extends State<_ProjectDetailScreen> {
         final manHours = _count(p['manHours']);
         final rotarians = _count(p['rotariansInvolved']);
         final rotaractors = _count(p['rotaractorsInvolved']);
-        final aof = _text(p['areaOfFocusName']) ??
+        final aofRaw = _text(p['areaOfFocusName']) ??
             _text(p['areaOfFocus']) ??
             _text(p['otherAreaOfFocus']);
+        final aof = aofRaw == null ? null : sentenceCaseIfAllCaps(aofRaw);
         final funding = _text(p['fundingName']);
         final grantNo = _text(p['globalGrantNumber']);
         final amtSanctioned = _money(p['amountSanctioned'], symbol: sym);

@@ -6,6 +6,7 @@
  * the profile address once its domain passes all four, otherwise from the platform address.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import {
@@ -168,7 +169,7 @@ export default function SenderSection({ scope, id, settings, onSaved }: {
                         Check DNS
                       </button>
                       <button type="button" className={btnSecondary} disabled={busy}
-                        onClick={() => window.confirm(`Remove ${d.domain}?`) && run(async () => {
+                        onClick={async () => (await confirmDialog({ message: `Remove ${d.domain}?`, destructive: true })) && run(async () => {
                           await deleteSenderDomain(scope, id, d.id);
                           await load();
                         }, "Domain removed.", "The domain could not be removed.")}>

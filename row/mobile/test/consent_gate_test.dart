@@ -20,6 +20,10 @@ class _FakePrivacy implements PrivacyApi {
   Future<bool> withdrawConsent() async => true;
   @override
   Future<String?> exportMyData(int memberId) async => null;
+  @override
+  Future<DateTime?> requestAccountDeletion() async => null;
+  @override
+  Future<DateTime?> pendingAccountDeletion() async => null;
 }
 
 Future<void> _open(WidgetTester tester, PrivacyApi api) async {

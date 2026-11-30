@@ -11,14 +11,30 @@ import { Download, BarChart3 } from "@/components/icons";
 import { saveAs } from "file-saver";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import RotaryLoader from "@/components/RotaryLoader";
+import { useDownloadProgress } from "@/lib/downloadProgress";
 import { downloadDistrictGoalExcel, downloadClubGoalExcel, downloadAllClubsGoalExcel, getDistrictClubs } from "@/services/api";
+import { downloadRotaryClubReport, downloadRotaryAllClubsReport } from "@/services/goalFlowApi";
+import { downloadDistrictSetGoalsAllClubsReport, downloadClubSetGoalsReport } from "@/services/dishaApi";
+import { downloadDishaReport } from "@/lib/dishaReport";
 import { fileTimestamp } from "@/lib/dateUtils";
+import { useFeatureOn } from "@/components/FeatureGate";
+
+// The old Goal Setting reports (District / Club Goal Setting) - hidden (user 2026-11-19); true shows them again.
+const SHOW_OLD_GOAL_REPORTS = false;
 
 export default function DistrictGoalReports({ districtId, yearId, mode = "both" }: { districtId?: number | null; yearId?: number | null; mode?: "both" | "district" | "club" }) {
   const [clubs, setClubs] = useState<Array<{ clubId: number; clubName: string }>>([]);
   const [clubId, setClubId] = useState<number | null>(null); // null = All
-  const [busy, setBusy] = useState<"" | "district" | "club">("");
+  const dl = useDownloadProgress();
+  // Reports of the new goal flow (user 2026-11-19, live for everyone who opens this tab):
+  //   Club section     RCC Goals (the club admin's RCC report) + District Set Goals - one club = tabular,
+  //                    All clubs = clubs down the left, questions across. Sheets: YTD (Till Date) · Quarter · Month wise.
+  //   District section Disha Goals (the DG's Disha report). The old Goal Setting reports are hidden.
+  const [rClubId, setRClubId] = useState<number | null>(null);   // RCC Goals: null = All clubs
+  const [sClubId, setSClubId] = useState<number | null>(null);   // District Set Goals: null = All clubs
+  // ROW: Disha Goals (disha_goals) and RCC Goals (goal_setting_rotary) are flagged modules - no card while off.
+  const dishaOn = useFeatureOn("disha_goals");
+  const rccOn = useFeatureOn("goal_setting_rotary");
 
   useEffect(() => {
     if (mode === "district" || !districtId) { setClubs([]); return; }
@@ -31,27 +47,55 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
   }, [districtId, mode]);
 
   async function dlDistrict() {
-    if (busy) return; setBusy("district");
-    try {
-      const blob = await downloadDistrictGoalExcel(yearId, districtId);
-      saveAs(blob, `District_Goal_Setting_${fileTimestamp()}.xlsx`);
-    } finally { setBusy(""); }
+    const blob = await downloadDistrictGoalExcel(yearId, districtId);
+    saveAs(blob, `District_Goal_Setting_${fileTimestamp()}.xlsx`);
   }
   async function dlClub() {
-    if (busy) return; setBusy("club");
-    try {
-      // A specific club → that club's report. "All" → EVERY club in the district (not the
-      // district's own goals — that's the District Goal Setting card).
-      const blob = clubId ? await downloadClubGoalExcel(yearId, clubId) : await downloadAllClubsGoalExcel(yearId, districtId);
-      const name = clubId ? (clubs.find((c) => c.clubId === clubId)?.clubName ?? "club") : "All-Clubs";
-      saveAs(blob, `Club_Goal_Setting_${name.replace(/\s+/g, "-")}_${fileTimestamp()}.xlsx`);
-    } finally { setBusy(""); }
+    // A specific club → that club's report. "All" → EVERY club in the district (not the
+    // district's own goals — that's the District Goal Setting card).
+    const blob = clubId ? await downloadClubGoalExcel(yearId, clubId) : await downloadAllClubsGoalExcel(yearId, districtId);
+    const name = clubId ? (clubs.find((c) => c.clubId === clubId)?.clubName ?? "club") : "All-Clubs";
+    saveAs(blob, `Club_Goal_Setting_${name.replace(/\s+/g, "-")}_${fileTimestamp()}.xlsx`);
   }
 
-  const dlBtn = (label: string, on: () => void, isBusy: boolean, disabled = false) => (
-    <Button variant="outline" size="sm" onClick={on} disabled={isBusy || disabled}>
-      {isBusy ? <span className="inline-flex items-center gap-2"><RotaryLoader size="sm" />Loading…</span>
-              : <><Download className="mr-2 h-3 w-3" />Download</>}
+  // Disha Goals = the DG's Disha report (one district, with points).
+  async function dlDisha() {
+    if (!districtId || !yearId) return;
+    await downloadDishaReport({ yearId, yearLabel: null, districtId, dg: true });
+  }
+  // RCC Goals = the club admin's RCC report; All = every club down the left, the RCC goals across.
+  async function dlRcc() {
+    if (!districtId) return;
+    if (rClubId) {
+      const name = clubs.find((c) => c.clubId === rClubId)?.clubName ?? "club";
+      saveAs(await downloadRotaryClubReport(rClubId, yearId, true), `RCC_Goals_${name.replace(/\s+/g, "-")}_${fileTimestamp()}.xlsx`);
+    } else {
+      saveAs(await downloadRotaryAllClubsReport(districtId, yearId, false, true), `RCC_Goals_All-Clubs_${fileTimestamp()}.xlsx`);
+    }
+  }
+  // District Set Goals: one club = its report (tabular); All = every club down the left, the questions across.
+  async function dlDsg() {
+    if (!districtId) return;
+    if (sClubId) {
+      const name = clubs.find((c) => c.clubId === sClubId)?.clubName ?? "club";
+      saveAs(await downloadClubSetGoalsReport(sClubId, yearId), `District_Set_Goals_${name.replace(/\s+/g, "-")}_${fileTimestamp()}.xlsx`);
+    } else {
+      saveAs(await downloadDistrictSetGoalsAllClubsReport(districtId, yearId), `District_Set_Goals_All-Clubs_${fileTimestamp()}.xlsx`);
+    }
+  }
+  const clubPicker = (value: number | null, set: (v: number | null) => void) => (
+    <select
+      className="h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      value={value ?? ""} onChange={(e) => set(e.target.value ? Number(e.target.value) : null)}>
+      <option value="">All clubs</option>
+      {clubs.map((c) => <option key={c.clubId} value={c.clubId}>{c.clubName}</option>)}
+    </select>
+  );
+
+  // key = unique per button; only one report downloads at a time (all buttons disabled meanwhile).
+  const dlBtn = (key: string, on: () => Promise<void>, disabled = false) => (
+    <Button variant="outline" size="sm" onClick={() => { void dl.run(key, on); }} disabled={dl.busy || disabled}>
+      {dl.is(key) ? dl.bar(key) : <><Download className="mr-2 h-3 w-3" />Download</>}
     </Button>
   );
 
@@ -63,7 +107,8 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
 
   return (
     <>
-      {mode !== "club" && (
+      {/* Old District Goal Setting report - HIDDEN (user 2026-11-19), kept for later. */}
+      {mode !== "club" && SHOW_OLD_GOAL_REPORTS && (
         <Card>
           <CardContent className="p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -73,14 +118,61 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
                 <p className="text-xs text-muted-foreground">Month wise &amp; Till date · all categories</p>
               </div>
             </div>
-            {dlBtn("Download", dlDistrict, busy === "district")}
+            {dlBtn("district", dlDistrict)}
+          </CardContent>
+        </Card>
+      )}
+      {mode !== "club" && districtId && dishaOn && (
+        <Card>
+          <CardContent className="p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {iconBox}
+              <div className="min-w-0">
+                <p className="font-medium">Disha Goals</p>
+                <p className="text-xs text-muted-foreground">Your district · YTD (Till Date) · Quarter · Month wise</p>
+              </div>
+            </div>
+            {dlBtn("disha", dlDisha)}
+          </CardContent>
+        </Card>
+      )}
+      {mode !== "district" && districtId && rccOn && (
+        <Card>
+          <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {iconBox}
+              <div className="min-w-0">
+                <p className="font-medium">RCC Goals</p>
+                <p className="text-xs text-muted-foreground">One club (tabular), or All clubs (clubs down, goals across) · YTD (Till Date) · Quarter · Month wise</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {clubPicker(rClubId, setRClubId)}
+              {dlBtn("rcc", dlRcc)}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      {mode !== "district" && districtId && (
+        <Card>
+          <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {iconBox}
+              <div className="min-w-0">
+                <p className="font-medium">District Set Goals</p>
+                <p className="text-xs text-muted-foreground">One club (tabular), or All clubs (clubs down, questions across) · YTD (Till Date) · Quarter · Month wise</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {clubPicker(sClubId, setSClubId)}
+              {dlBtn("dsg", dlDsg)}
+            </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Club Goal Setting is parked (user 2026-10-01): the tile stays visible so nobody wonders where
-          the report went, but the club picker and the download are replaced by the placeholder. */}
-      {mode !== "district" && CLUB_GOAL_SETTING_COMING_SOON && (
+      {/* Old Club Goal Setting report - REMOVED from this tab (user 2026-11-19); the code is kept, switched off. */}
+      {mode !== "district" && SHOW_OLD_GOAL_REPORTS && CLUB_GOAL_SETTING_COMING_SOON && (
         <Card>
           <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -95,7 +187,7 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
         </Card>
       )}
 
-      {mode !== "district" && !CLUB_GOAL_SETTING_COMING_SOON && (
+      {mode !== "district" && SHOW_OLD_GOAL_REPORTS && !CLUB_GOAL_SETTING_COMING_SOON && (
         <Card>
           <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -105,14 +197,14 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
                 <p className="text-xs text-muted-foreground">Month wise &amp; Till date · all categories</p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <select
                 className="h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 value={clubId ?? ""} onChange={(e) => setClubId(e.target.value ? Number(e.target.value) : null)}>
                 <option value="">All</option>
                 {clubs.map((c) => <option key={c.clubId} value={c.clubId}>{c.clubName}</option>)}
               </select>
-              {dlBtn("Download", dlClub, busy === "club")}
+              {dlBtn("club", dlClub)}
             </div>
           </CardContent>
         </Card>

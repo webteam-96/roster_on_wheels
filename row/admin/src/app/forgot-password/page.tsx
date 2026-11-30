@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
         <CardHeader className="gap-6 px-7 pb-2 pt-7">
           <BrandLogo className="h-14 self-start" />
           <div>
-            <CardTitle className="font-display text-3xl font-semibold tracking-tight text-foreground">Forgot Password</CardTitle>
+            <CardTitle as="h1" className="font-display text-3xl font-semibold tracking-tight text-foreground">Forgot Password</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">Reset your account password</p>
           </div>
         </CardHeader>

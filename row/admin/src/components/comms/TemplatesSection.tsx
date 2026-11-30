@@ -6,6 +6,7 @@
  * district language). "Machine translate" fills a new version from an existing one; it stays beta until reviewed.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import RichTextEditor from "@/components/RichTextEditor";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
@@ -57,7 +58,7 @@ export default function TemplatesSection({ scope, id, defaultLanguage }: { scope
   };
 
   const remove = async (t: CommTemplate) => {
-    if (!window.confirm(`Delete the ${t.language} version of "${t.templateKey}"?`)) return;
+    if (!(await confirmDialog({ message: `Delete the ${t.language} version of "${t.templateKey}"?`, destructive: true }))) return;
     setBusy(true); setError(null); setNotice(null);
     try {
       await deleteCommTemplate(scope, id, t.id);

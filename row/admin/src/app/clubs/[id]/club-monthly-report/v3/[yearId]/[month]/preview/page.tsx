@@ -43,6 +43,7 @@ const FIXED_DESIGN: Design = "b";
 const SHOW_DESIGN_SWITCH = false;
 import { downloadReportPdf, reportPdfBase64 } from "@/components/cmr/cmrPdfFromPage";
 import { fileTimestamp } from "@/lib/dateUtils";
+import CmrDownloadProgress from "@/components/cmr/CmrDownloadProgress";
 
 const MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -210,11 +211,11 @@ function PreviewInner() {
           {SHOW_DESIGN_SWITCH && <DesignSwitch value={design} onChange={setDesign} />}
           <button id="cmr-download-pdf" type="button" onClick={download} disabled={!ready || downloading}
             className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-marigold px-4 text-sm font-bold text-navy-950 hover:bg-gold-light disabled:opacity-60">
-            {downloading ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Download PDF
+            {downloading ? <CmrDownloadProgress color="bg-navy-950" /> : <><Download size={15} /> Download PDF</>}
           </button>
           <button id="cmr-download-word" type="button" onClick={downloadWord} disabled={!ready || downloadingWord}
             className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-navy-950 hover:bg-slate-50 disabled:opacity-60">
-            {downloadingWord ? <Loader2 size={15} className="animate-spin" /> : <FileText size={15} />} Download Word
+            {downloadingWord ? <CmrDownloadProgress /> : <><FileText size={15} /> Download Word</>}
           </button>
           {!viewOnly && <button type="button" onClick={upload} disabled={!ready || uploading}
             className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-navy-950 px-4 text-sm font-bold text-white hover:bg-navy-900 disabled:opacity-60">

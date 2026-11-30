@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import DuesDraftsCard from "@/components/dues/DuesDraftsCard";
 import { duesPayPath, getMembershipDuesList, deleteMembershipDues, toggleMembershipDuesActive, createMembershipDuesGoogleSheet, deleteMembershipDuesGoogleSheet, refreshMembershipDuesSettlements, getMembershipDuesSettlementReport, bulkMembershipDuesReminderEmail } from "@/services/api";
@@ -353,7 +354,7 @@ export default function MembershipDuesPage() {
                           <button onClick={() => { navigator.clipboard.writeText(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`); setSuccessMessage("Google Sheet URL copied."); }}
                             className="text-blue-600 hover:text-blue-800 hover:underline">Copy URL</button>
                           <button onClick={async () => {
-                            if (!confirm("Delete this Google Sheet from Drive?")) return;
+                            if (!(await confirmDialog({ message: "Delete this Google Sheet from Drive?", destructive: true }))) return;
                             try {
                               setCreatingSheetId(item.id);
                               await deleteMembershipDuesGoogleSheet(item.id);

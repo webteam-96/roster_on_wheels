@@ -101,12 +101,20 @@ class DayPicker extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          DateFormatter.toDisplay(date),
-                          style: AppFonts.display(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                        // Large text sizes: shrink the date to the room left by Today / prev / next.
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              DateFormatter.toDisplay(date),
+                              maxLines: 1,
+                              style: AppFonts.display(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -1300,7 +1308,7 @@ class CalendarEventTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    if ((event.registrationLink ?? '').isNotEmpty) ...[
+                    if (event.canRegister) ...[
                       const SizedBox(height: 8),
                       TextButton.icon(
                         onPressed: () => _launch(event.registrationLink!),
@@ -1331,15 +1339,17 @@ class CalendarEventTile extends StatelessWidget {
     );
   }
 
+  // Grows with the text (min 44 x 52) so large font scales never overflow it (QA F01).
   Widget _dayBadge(DateTime d) {
     return Container(
-      width: 44,
-      height: 52,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 52),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: BoxDecoration(
         color: AppColors.primary,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
@@ -1712,7 +1722,13 @@ class CalendarTabLabel extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label),
+          // Large text sizes: "Anniversaries" is wider than a third of a phone; shrink it into its tab.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, maxLines: 1),
+            ),
+          ),
           if (n > 0) ...[
             const SizedBox(width: 6),
             Container(

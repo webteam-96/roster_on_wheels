@@ -259,7 +259,7 @@ public class MemberService : IMemberService
                 ra.City AS ResCity,
                 ra.State AS ResState
             FROM member_master_profile m
-            JOIN country_master pc ON pc.pk_country_id = m.fk_primary_country_id
+            LEFT JOIN country_master pc ON pc.pk_country_id = m.fk_primary_country_id
             -- One card per member (upstream 2026-11-02): the newest Business and the newest home row only,
             -- however many address rows the member has.
             LEFT JOIN member_address_details ba

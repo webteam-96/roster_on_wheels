@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getMonthlyReportYears, getMonthlyReportMonths, getClub, getMonthlyReportPreview } from "@/services/api";
 import { downloadCmrFile } from "@/lib/cmrFileDownload";
+import CmrDownloadProgress from "@/components/cmr/CmrDownloadProgress";
 
 const NEW_CMR_FILES = true;   // the new Design B PDF / Word (RIZones 2026-11-13)
 import { MonthlyReportListItem, ReportYear } from "@/types/clubMonthlyReport";
@@ -14,7 +15,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ArrowLeft, Plus, Pencil, BarChart3, Calendar, CheckCircle2, Clock, Download, FileText, FileSpreadsheet } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
 import ErrorAlert from "@/components/ErrorAlert";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -253,8 +253,7 @@ export default function ClubMonthlyReportPage() {
                                       size="sm"
                                       disabled={downloadingMonth === item.month}
                                     >
-                                      {downloadingMonth === item.month ? <RotaryLoader size="sm" /> : <Download className="mr-2 h-4 w-4" />}
-                                      {downloadingMonth === item.month ? "Downloading..." : "Download"}
+                                      {downloadingMonth === item.month ? <CmrDownloadProgress /> : <><Download className="mr-2 h-4 w-4" />Download</>}
                                     </Button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent>

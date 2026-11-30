@@ -229,7 +229,7 @@ class _ShareContactSheetState extends State<ShareContactSheet> {
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    'No mobile number on your profile.\nAdd one in "Edit Profile" to share your contact.',
+                    'No mobile number on your profile.\nAsk your club admin to add it, then you can share your contact.',
                     textAlign: TextAlign.center,
                     style: AppFonts.body(
                       color: AppColors.textSecondary,

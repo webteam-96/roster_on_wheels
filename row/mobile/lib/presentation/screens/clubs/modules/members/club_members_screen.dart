@@ -10,6 +10,7 @@ import '../../../../../core/utils/ri_codes.dart';
 import '../../../../../core/network/api_response.dart';
 import '../../../../../core/routing/route_names.dart';
 import '../../../../../core/utils/member_count_label.dart';
+import '../../../../../core/utils/phone_display.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../providers/auth_provider.dart';
@@ -34,6 +35,7 @@ class _ClubMember {
   final String memberName;
   final String? email;
   final String? phone;
+  final String? phoneCode;
   final String? designation;
   final bool isActive;
   final String? rotaryId;
@@ -49,6 +51,7 @@ class _ClubMember {
     required this.memberName,
     this.email,
     this.phone,
+    this.phoneCode,
     this.designation,
     this.isActive = true,
     this.rotaryId,
@@ -70,6 +73,7 @@ class _ClubMember {
       memberName: (j['memberName'] ?? j['name'] ?? '').toString(),
       email: (j['emailId'] ?? j['email'])?.toString(),
       phone: (j['primaryMobileNumber'] ?? j['phone'] ?? j['mobile'])?.toString(),
+      phoneCode: j['primaryCountryPhoneCode']?.toString(),
       designation: j['designation']?.toString(),
       isActive: (j['membershipActive'] ?? j['isActive']) as bool? ?? true,
       rotaryId: j['rotaryId']?.toString(),
@@ -489,12 +493,15 @@ class _ClubMembersScreenState extends State<ClubMembersScreen> {
                         ? () {
                             final total =
                                 _memberCount! + (_honoraryCount ?? 0);
-                            return '$total member${total == 1 ? '' : 's'}';
+                            return _search.isNotEmpty
+                                ? memberCountLabel(total: total, shown: _totalCount)
+                                : '$total member${total == 1 ? '' : 's'}';
                           }()
                         : memberCountLabel(
                             total: _memberCount!,
                             alreadyNet: true,
-                            honorary: _honoraryCount),
+                            honorary: _honoraryCount,
+                            shown: _search.isNotEmpty ? _totalCount : null),
                     style: AppTextStyles.caption
                         .copyWith(color: AppColors.textSecondary),
                   ),
@@ -699,7 +706,7 @@ class _MemberTile extends StatelessWidget {
                     if (!isCog &&
                         member.phone != null &&
                         member.phone!.isNotEmpty)
-                      Text(member.phone!,
+                      Text(phoneWithCode(member.phoneCode, member.phone),
                           style: AppTextStyles.caption
                               .copyWith(color: AppColors.textSecondary)),
                     // COG directory also hides the role chips (Member / Club

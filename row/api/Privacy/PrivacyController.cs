@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using MySqlConnector;
 using RotaryApi.Services;
 
@@ -71,6 +72,19 @@ public class PrivacyController : ControllerBase
     [HttpPost("members/{memberId:int}/erase")]
     public Task<IActionResult> Erase(int memberId, [FromBody] JsonElement? body) =>
         Guarded(async () => await _svc.RequestErasureAsync(Caller, memberId, Field(body, "reason") ?? "", Field(body, "confirm")));
+
+    /// <summary>The signed-in member asks for their own account to be deleted. The member id comes only from the token.</summary>
+    [HttpPost("me/erase-request")]
+    [EnableRateLimiting("auth")]
+    public Task<IActionResult> RequestMyErasure() =>
+        MemberId <= 0 ? Task.FromResult<IActionResult>(Unauthorized(new { message = "Not signed in as a member." }))
+        : Guarded(async () => await _svc.RequestSelfErasureAsync(MemberId));
+
+    /// <summary>The signed-in member's open deletion request: { request: null } when there is none.</summary>
+    [HttpGet("me/erase-request")]
+    public Task<IActionResult> MyErasure() =>
+        MemberId <= 0 ? Task.FromResult<IActionResult>(Unauthorized(new { message = "Not signed in as a member." }))
+        : Guarded(async () => new { request = await _svc.MySelfErasureAsync(MemberId) });
 
     /// <summary>What erasing this member would change, for the confirmation screen. Writes nothing.</summary>
     [HttpGet("members/{memberId:int}/erase-preview")]

@@ -1,12 +1,14 @@
 import 'dart:async';
+import 'package:rotary_flutter_app/core/utils/caption_repeat.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/constants/api_constants.dart';
+import '../../../../../core/utils/display_case.dart';
+import '../../../../../core/utils/file_download_utils.dart';
 import '../../../../../core/utils/image_crop.dart';
 import '../../../../../core/network/api_client.dart';
 import '../../../../../core/network/api_exceptions.dart';
@@ -1314,7 +1316,7 @@ class _ProjectCard extends StatelessWidget {
         if (project.location != null && project.location!.isNotEmpty)
           _MetaFact(icon: Icons.location_on_outlined, text: project.location!),
         if (project.areaOfFocusName != null && project.areaOfFocusName!.isNotEmpty)
-          _MetaFact(icon: Icons.category_outlined, text: project.areaOfFocusName!),
+          _MetaFact(icon: Icons.category_outlined, text: sentenceCaseIfAllCaps(project.areaOfFocusName!)),
       ],
     ];
 
@@ -1696,19 +1698,8 @@ class _ProjectDetailScreenState extends State<_ProjectDetailScreen> {
     );
   }
 
-  Future<void> _openDoc(String? path) async {
-    if (path == null || path.isEmpty) return;
-    final url = ApiConstants.mediaUrl(path);
-    if (url.isEmpty) return;
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open document')),
-      );
-    }
-  }
+  // Open inside the app, the way newsletters open their PDFs (QA N17: agendas used to leave for the browser).
+  Future<void> _openDoc(String? path) => downloadAndOpenServerFile(context, filePath: path);
 
   @override
   Widget build(BuildContext context) {
@@ -1773,7 +1764,7 @@ class _ProjectDetailScreenState extends State<_ProjectDetailScreen> {
     // Area of Focus value (respects caps + "Others:" fallback).
     final aofVal = (p.otherAreaOfFocus?.isNotEmpty ?? false)
         ? 'Others: ${p.otherAreaOfFocus}'
-        : ((p.areaOfFocusName?.isNotEmpty ?? false) ? p.areaOfFocusName : null);
+        : ((p.areaOfFocusName?.isNotEmpty ?? false) ? sentenceCaseIfAllCaps(p.areaOfFocusName!) : null);
 
     // Urls + per-photo captions built together so they stay index-aligned even
     // when a photo path is blank/unresolvable (mirrors District Events).
@@ -1784,7 +1775,10 @@ class _ProjectDetailScreenState extends State<_ProjectDetailScreen> {
       final url = detailMediaUrl(ph.path);
       if (url == null) continue;
       galleryUrls.add(url);
-      galleryCaptions.add(ph.description.trim());
+      // Drop a caption that only repeats the project name or description (QA 30 Nov finding 5).
+      final cap = ph.description.trim();
+      galleryCaptions.add(
+          isRepeatCaption(cap, title: p.title, description: p.description) ? '' : cap);
     }
 
     final meetingTypeLabel =

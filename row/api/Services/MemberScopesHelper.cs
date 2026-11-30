@@ -343,21 +343,10 @@ public static class MemberScopesHelper
                     accessibleDistricts[dId].IsSynced = Convert.ToInt64(dc.syncedClubs ?? 0L) > 0;
                 }
             }
-            var districtMemberCounts = await conn.QueryAsync<dynamic>($@"
-                SELECT c.fk_district_id AS districtId,
-                       COUNT(DISTINCT cm.fk_member_master_profile_id) AS totalMembers
-                FROM club_members cm
-                JOIN club_master c ON c.pk_club_id = cm.fk_club_id
-                JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
-                WHERE c.fk_district_id IN @Ids AND cm.IsActive = 1 AND cm.isdeleted = 0 AND c.isdeleted = 0 AND m.isdeleted = 0
-                  AND {HierarchyScopeSql.ClubLive("c")}
-                GROUP BY c.fk_district_id", new { Ids = districtIds });
-            foreach (var dm in districtMemberCounts)
-            {
-                int dId = (int)dm.districtId;
+            // N08: one district member definition everywhere (DistrictMemberCounts); honorary-only people are not in it.
+            foreach (var (dId, totals) in await DistrictMemberCounts.LoadAsync(conn, districtIds))
                 if (accessibleDistricts.ContainsKey(dId))
-                    accessibleDistricts[dId].TotalMembers = (int)(long)dm.totalMembers;
-            }
+                    accessibleDistricts[dId].TotalMembers = totals.Members;
         }
 
         // Counts + website URLs: clubs

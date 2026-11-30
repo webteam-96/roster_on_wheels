@@ -134,6 +134,7 @@ public class ClubMemberDto
     public string? ProfilePhotoPath { get; set; }
     public string? EmailId { get; set; }
     public string? PrimaryMobileNumber { get; set; }
+    public string? PrimaryCountryPhoneCode { get; set; }   // e.g. "+1", so the list shows the number as the detail does
     public string? RotaryId { get; set; }
     public DateTime? JoinedDate { get; set; }
     public int ClubMemberId { get; set; }

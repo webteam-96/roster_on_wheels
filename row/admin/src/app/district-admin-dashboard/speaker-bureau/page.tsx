@@ -6,6 +6,7 @@
  * ratings and hide an abusive comment (the score still counts).
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Pencil, Trash2, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -94,7 +95,7 @@ export default function DistrictSpeakerBureauPage() {
   };
 
   const remove = async (e: BureauEntry) => {
-    if (!window.confirm(`Remove ${e.name} from the speaker bureau? Their ratings go too.`)) return;
+    if (!(await confirmDialog({ message: `Remove ${e.name} from the speaker bureau? Their ratings go too.`, destructive: true }))) return;
     try {
       await deleteBureauEntry(districtId, e.id);
       if (editing === e.id) reset();

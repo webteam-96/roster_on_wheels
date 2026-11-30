@@ -23,6 +23,7 @@ import '../../providers/auth_provider.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../widgets/common/custom_app_bar.dart';
 import '../../widgets/common/custom_drawer.dart';
+import '../../widgets/common/double_back_to_exit.dart';
 import '../../widgets/common/dues_subscription_dialog.dart';
 import '../clubs/overview/widgets/club_website_tab.dart';
 import '../../widgets/login_announcement_popup.dart';
@@ -414,7 +415,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    return Scaffold(
+    return DoubleBackToExit(
+      ignore: () => _scaffoldKey.currentState?.isDrawerOpen ?? false,
+      child: Scaffold(
       key: _scaffoldKey,
       backgroundColor: AppColors.lightBg,
       drawer: const CustomDrawer(),
@@ -556,6 +559,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

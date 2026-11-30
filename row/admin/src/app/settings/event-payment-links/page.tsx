@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import { useState, useCallback, useEffect } from "react";
 import { eventPayPath, getEventPaymentLinks, deleteEventPaymentLink, toggleEventPaymentLinkActive, exportEventMembers, createGoogleSheetForLink, deleteGoogleSheetForLink, refreshEventSettlements, getEventSettlementReport } from "@/services/api";
 import { fileTimestamp } from "@/lib/dateUtils";
@@ -294,7 +295,7 @@ export default function EventPaymentLinksPage() {
                           <button onClick={() => { navigator.clipboard.writeText(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`); setSuccessMessage("Google Sheet URL copied."); }}
                             className="text-blue-600 hover:text-blue-800 hover:underline">Copy URL</button>
                           <button onClick={async () => {
-                            if (!confirm("Delete this Google Sheet from Drive?")) return;
+                            if (!(await confirmDialog({ message: "Delete this Google Sheet from Drive?", destructive: true }))) return;
                             try {
                               setCreatingSheetId(item.id);
                               await deleteGoogleSheetForLink(item.id);

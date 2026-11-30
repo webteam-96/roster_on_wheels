@@ -11,7 +11,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, X } from "@/components/icons";
 import { CardMedia } from "@/components/pages/projects/CardMedia";
 import type { Project } from "@/lib/projectsApi";
 
-import { appLocale, currencySymbol } from "@/lib/appFormat";
+import { appLocale, currencySymbol, defaultCurrency } from "@/lib/appFormat";
 /* ——— Formatting ——— */
 
 export const fmt = (n: number) => n.toLocaleString(appLocale());
@@ -28,6 +28,24 @@ export function inrParts(n: number): { target: number; decimals: number; suffix:
 export function inrCompact(n: number): string {
   const p = inrParts(n);
   return `${currencySymbol()}${p.target.toLocaleString(appLocale(), { maximumFractionDigits: p.decimals })}${p.suffix}`;
+}
+
+/** A project's cost in ITS OWN currency: the brand currency (or unknown) as above, else
+ *  compact Intl formatting ("$5K"). Showing a $5,000 project in the brand currency
+ *  misstated it by the exchange rate. */
+export function moneyCompact(n: number, currency?: string | null): string {
+  const cur = (currency ?? "").trim().toUpperCase();
+  if (!cur || cur === defaultCurrency().toUpperCase()) return inrCompact(n);
+  try {
+    return new Intl.NumberFormat(appLocale(), {
+      style: "currency",
+      currency: cur,
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(n);
+  } catch {
+    return `${cur} ${n.toLocaleString(appLocale())}`; // not an ISO code
+  }
 }
 
 /** Epoch millis for a project's done-date, or null when missing / unparseable. */
@@ -139,9 +157,48 @@ export type CardData = {
   where: string;
   date: string | null;
   cost: number | null;
+  /** ISO code of `cost`; null or the brand currency renders in the brand currency. */
+  currency?: string | null;
+  /** Searched words to mark in the title. */
+  highlight?: string[];
   beneficiaries: number | null;
   photo: string | null;
 };
+
+/* ——— Search highlight ——— */
+
+/** The words of a search the way the API matches them: letters/digits only, and one
+ *  plural "s" dropped (never from "ss"), so "donations" marks "Donation". */
+export function searchHighlightWords(q: string): string[] {
+  return q
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length > 1)
+    .slice(0, 5)
+    .map((w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
+}
+
+/** `text` with each whole-word match of `words` (plural "s" allowed) in a <mark>. */
+export function Highlight({ text, words }: { text: string; words?: string[] }) {
+  if (!words?.length) return <>{text}</>;
+  const esc = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${esc.join("|")})s?(?![\\p{L}\\p{N}])`, "giu");
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    const i = m.index ?? 0;
+    if (i > last) out.push(text.slice(last, i));
+    out.push(
+      <mark key={i} className="rounded-[3px] bg-gold/25 px-0.5 text-inherit">
+        {m[0]}
+      </mark>
+    );
+    last = i + m[0].length;
+  }
+  out.push(text.slice(last));
+  return <>{out}</>;
+}
 
 /* ——— Cards ——— */
 
@@ -168,12 +225,12 @@ export function ProjectCard({ p }: { p: CardData }) {
           )}
         </div>
         <h3 className="mt-3 font-display text-[1.15rem] font-[450] leading-snug tracking-[-0.01em] text-navy-950">
-          {titleCase(p.title)}
+          <Highlight text={titleCase(p.title)} words={p.highlight} />
         </h3>
         <p className="mt-2 truncate text-[13px] text-muted">{p.where}</p>
         <div className="mt-auto flex items-center gap-5 border-t border-navy-950/10 pt-4">
           {p.cost != null && p.cost > 0 && (
-            <span className="figure text-[15px] text-navy-950">{inrCompact(p.cost)}</span>
+            <span className="figure text-[15px] text-navy-950">{moneyCompact(p.cost, p.currency)}</span>
           )}
           {p.beneficiaries != null && p.beneficiaries > 0 && (
             <span className="text-[13px] text-muted">
@@ -227,7 +284,7 @@ export function StatStrip({
       data-animate="up"
       data-animate-duration="0.7"
       className={
-        `grid grid-cols-1 rounded-2xl bg-porcelain text-center ring-1 ring-navy-950/[0.06] sm:grid-cols-2 sm:text-left ${cols} ` +
+        `grid grid-cols-2 rounded-2xl bg-porcelain text-center ring-1 ring-navy-950/[0.06] sm:text-left ${cols} ` +
         (className ?? "")
       }
     >
@@ -237,13 +294,12 @@ export function StatStrip({
           s.target.toLocaleString(appLocale(), { maximumFractionDigits: s.decimals ?? 0 }) +
           (s.suffix ?? "");
         /* Hairline dividers that make each tile its own cell of the box:
-           stacked (1-col) = a line above every tile but the first; sm 2-col =
-           a vertical line before the second column and a horizontal one before
-           the second row; lg single row = vertical lines only. */
+           2-col (phones and tablets) = a vertical line before the second column
+           and a horizontal one before the second row; lg single row = vertical
+           lines only. Two columns on phones halve the strip's height. */
         const dividers =
-          (i > 0 ? "border-t " : "") +
-          (i === 1 ? "sm:border-t-0 " : "") +
-          (i % 2 === 1 ? "sm:border-l " : "") +
+          (i >= 2 ? "border-t " : "") +
+          (i % 2 === 1 ? "border-l " : "") +
           (i > 0 ? "lg:border-t-0 lg:border-l " : "");
         return (
           // Keyed by label ALONE, so a tile whose target changes keeps its node
@@ -254,7 +310,7 @@ export function StatStrip({
           <div
             key={s.label}
             className={
-              "border-navy-950/[0.08] px-6 py-7 sm:px-8 " +
+              "border-navy-950/[0.08] px-3 py-5 sm:px-8 sm:py-7 " +
               dividers +
               (s.wide ? "lg:col-span-2 lg:text-center" : "")
             }
@@ -271,12 +327,12 @@ export function StatStrip({
                 <span
                   aria-label="Loading totals"
                   role="status"
-                  className="my-[0.22em] block h-[1.9rem] w-28 animate-pulse rounded-md bg-navy-950/[0.09] sm:h-[2.2rem] sm:w-32"
+                  className="my-[0.22em] block h-[1.5rem] w-20 animate-pulse rounded-md bg-navy-950/[0.09] sm:h-[2.2rem] sm:w-32"
                 />
               ) : (
                 <>
                   <p
-                    className="figure text-[1.9rem] leading-none text-gold-deep sm:text-[2.2rem]"
+                    className="figure text-[1.5rem] leading-none text-gold-deep sm:text-[2.2rem]"
                     data-counter={s.target}
                     data-counter-prefix={s.prefix}
                     data-counter-suffix={s.suffix}
@@ -285,7 +341,7 @@ export function StatStrip({
                     {display}
                   </p>
                   {s.sub && (
-                    <p className="figure text-[1.9rem] leading-none text-gold-deep sm:text-[2.2rem]">
+                    <p className="figure text-[1.5rem] leading-none text-gold-deep sm:text-[2.2rem]">
                       <span aria-hidden className="text-navy-950/25">
                         /{" "}
                       </span>

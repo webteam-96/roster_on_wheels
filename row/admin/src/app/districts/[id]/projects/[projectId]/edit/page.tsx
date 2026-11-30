@@ -1,4 +1,6 @@
 "use client";
+import { toast } from "@/hooks/use-toast";
+import { confirmDialog } from "@/lib/confirm";
 import { useYearIdParam } from "@/lib/useYearIdParam";
 import { useState, useEffect } from "react";
 import DateField from "@/components/DateField";
@@ -197,9 +199,9 @@ export default function DistrictProjectEditPage() {
     try {
       const moveInfo = await updateDistrictProject(districtId, yearId, projectId, saveData);
       if (moveInfo) {
-        if (window.confirm(moveInfo.message)) {
+        if ((await confirmDialog({ message: moveInfo.message }))) {
           const moved = await moveDistrictProject(districtId, moveInfo.fromYearId, projectId, saveData);
-          window.alert(`Project moved to ${moved.newYearLabel}.`);
+          toast({ title: `Project moved to ${moved.newYearLabel}.` });
           router.push(`/districts/${districtId}/projects`);
         }
         setSaving(false);

@@ -10,6 +10,7 @@ import RootShell from "@/components/RootShell";
 import PasteLimitGuard from "@/components/PasteLimitGuard";
 import NetworkStatusBanner from "@/components/NetworkStatusBanner";
 import NavigationLoader from "@/components/NavigationLoader";
+import ConfirmHost from "@/components/ConfirmHost";
 
 // design.md §2: Figtree body, Bricolage Grotesque display. Tailwind's font-sans / font-display read these vars.
 const body = Figtree({ subsets: ["latin"], variable: "--font-body", display: "swap" });
@@ -46,6 +47,7 @@ export default function RootLayout({
             <NavigationLoader />
           </Suspense>
           <Toaster />
+          <ConfirmHost />
         </ClientProviders>
       </body>
     </html>

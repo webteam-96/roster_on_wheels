@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/utils/phone_display.dart';
 import 'package:rotary_flutter_app/data/models/member_model.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
@@ -409,12 +410,7 @@ class _BodMemberDetailScreenState extends State<BodMemberDetailScreen> {
   // Birthday/anniversary are day-month only (year is a 1900 placeholder).
   String _formatDayMonth(DateTime dt) => DateFormat('d MMM').format(dt);
 
-  String _formatPhone(String? code, String? number) {
-    final n = (number ?? '').trim();
-    if (n.isEmpty) return '';
-    final c = (code ?? '').trim();
-    return c.isEmpty ? n : '$c $n';
-  }
+  String _formatPhone(String? code, String? number) => phoneWithCode(code, number);
 
   String _digits(String input, {bool includeCountry = false, String? fallback}) {
     final stripped = input.replaceAll(RegExp(r'[^0-9+]'), '');

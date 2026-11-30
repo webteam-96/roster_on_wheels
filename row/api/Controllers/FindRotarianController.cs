@@ -136,6 +136,7 @@ public class FindRotarianController : ControllerBase
                    m.ShowPhoneInAllClubs AS showPhoneInAllClubs,
                    m.ShowEmailInMyClub AS showEmailInMyClub,
                    m.ShowEmailInAllClubs AS showEmailInAllClubs,
+                   m.IsPersonalDetailsVisible AS isPersonalDetailsVisible,
                    m.Gender AS gender,
                    c.ClubName AS clubName,
                    c.ClubRotaryId AS clubRotaryId,
@@ -154,10 +155,9 @@ public class FindRotarianController : ControllerBase
         {
             int rowMemberId = Convert.ToInt32(r.memberId);
             bool sharesClub = clubPeerMemberIds.Contains(rowMemberId);
-            bool showPhone = Services.MemberPrivacyHelper.ShouldShowPhone(viewerMemberId, rowMemberId, sharesClub,
-                (object?)r.showPhoneInMyClub, (object?)r.showPhoneInAllClubs);
-            bool showEmail = Services.MemberPrivacyHelper.ShouldShowEmail(viewerMemberId, rowMemberId, sharesClub,
-                (object?)r.showEmailInMyClub, (object?)r.showEmailInAllClubs);
+            var (showPhone, showEmail) = Services.MemberPrivacyHelper.Contact(viewerMemberId, rowMemberId, sharesClub,
+                (object?)r.showPhoneInMyClub, (object?)r.showPhoneInAllClubs, (object?)r.showEmailInMyClub,
+                (object?)r.showEmailInAllClubs, (object?)r.isPersonalDetailsVisible);
             return new
             {
                 memberId = rowMemberId,

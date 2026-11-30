@@ -91,11 +91,7 @@ public class DistrictService : IDistrictService
                 d.DefaultCurrency,
                 d.Timezone,
                 (SELECT COUNT(*) FROM club_master c WHERE c.fk_district_id = d.pk_district_id AND c.isdeleted = 0 AND COALESCE(c.ClubType,'') <> 'Rotaract Club') AS TotalClubs,
-                (SELECT COUNT(DISTINCT cm.fk_member_master_profile_id)
-                 FROM club_members cm
-                 JOIN club_master c2 ON c2.pk_club_id = cm.fk_club_id AND c2.isdeleted = 0
-                 JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
-                 WHERE c2.fk_district_id = d.pk_district_id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0) AS TotalMembers
+                0 AS TotalMembers -- filled below from DistrictMemberCounts (N08)
             FROM district_master d
             LEFT JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id AND z.isdeleted = 0
             WHERE d.isdeleted = 0
@@ -107,6 +103,8 @@ public class DistrictService : IDistrictService
 
         var items = (await connection.QueryAsync<DistrictListDto>(dataSql,
             new { Search = searchParam, IsActive = isActive, ZoneId = zoneId, PageSize = pageSize, Offset = offset })).ToList();
+        var memberTotals = await DistrictMemberCounts.LoadAsync(connection, items.Select(i => i.Id));
+        foreach (var i in items) i.TotalMembers = memberTotals[i.Id].Members;
 
         return new PagedResult<DistrictListDto>
         {
@@ -144,16 +142,14 @@ public class DistrictService : IDistrictService
                 d.DefaultCurrency,
                 d.Timezone,
                 (SELECT COUNT(*) FROM club_master c WHERE c.fk_district_id = d.pk_district_id AND c.isdeleted = 0 AND COALESCE(c.ClubType,'') <> 'Rotaract Club') AS TotalClubs,
-                (SELECT COUNT(DISTINCT cm.fk_member_master_profile_id)
-                 FROM club_members cm
-                 JOIN club_master c2 ON c2.pk_club_id = cm.fk_club_id AND c2.isdeleted = 0
-                 JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
-                 WHERE c2.fk_district_id = d.pk_district_id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0) AS TotalMembers
+                0 AS TotalMembers -- filled below from DistrictMemberCounts (N08)
             FROM district_master d
             LEFT JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id AND z.isdeleted = 0
             WHERE d.pk_district_id = @Id AND d.isdeleted = 0";
 
-        return await connection.QueryFirstOrDefaultAsync<DistrictDetailDto>(sql, new { Id = id });
+        var district = await connection.QueryFirstOrDefaultAsync<DistrictDetailDto>(sql, new { Id = id });
+        if (district != null) district.TotalMembers = (await DistrictMemberCounts.LoadAsync(connection, new[] { id }))[id].Members;
+        return district;
     }
 
     public async Task<int> CreateAsync(CreateDistrictDto dto, int createdBy)
@@ -353,7 +349,7 @@ public class DistrictService : IDistrictService
         return await connection.QueryAsync<ClubListDto>(allSql, new { DistrictId = districtId });
     }
 
-    public async Task<PagedResult<DistrictMemberDto>> GetMembersAsync(int districtId, int page, int pageSize, string? search)
+    public async Task<PagedResult<DistrictMemberDto>> GetMembersAsync(int districtId, int page, int pageSize, string? search, int? viewerMemberId = null)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
@@ -384,12 +380,6 @@ public class DistrictService : IDistrictService
         var totalCount = await connection.ExecuteScalarAsync<int>(countSql,
             new { DistrictId = districtId, Search = searchParam });
 
-        // Honorary split — same per-membership basis + same search filter as totalCount, so
-        // total = paid + honorary always holds. paid (regular) = totalCount - honoraryCount.
-        var honoraryCount = await connection.ExecuteScalarAsync<int>(
-            countSql + " AND COALESCE(cm.IsHonoraryMember, 0) = 1",
-            new { DistrictId = districtId, Search = searchParam });
-
         var dataSql = @"
             SELECT m.pk_member_master_profile_id AS Id, m.MemberName,
                    CASE
@@ -398,6 +388,8 @@ public class DistrictService : IDistrictService
                        ELSE CONCAT('/Documents/directory/', SUBSTRING_INDEX(m.ProfilePhotoPath, '/', -1))
                    END AS ProfilePhotoPath,
                    m.EmailId, m.PrimaryMobileNumber, m.RotaryId, cm.JoinedDate,
+                   m.ShowPhoneInMyClub, m.ShowPhoneInAllClubs, m.ShowEmailInMyClub, m.ShowEmailInAllClubs,
+                   m.IsPersonalDetailsVisible,
                    c.ClubName,
                    GROUP_CONCAT(DISTINCT
                      CASE
@@ -431,7 +423,9 @@ public class DistrictService : IDistrictService
                    OR m.PrimaryMobileNumber LIKE CONCAT('%', @Search, '%')
                    OR m.RotaryId LIKE CONCAT('%', @Search, '%'))
             GROUP BY m.pk_member_master_profile_id, m.MemberName, m.ProfilePhotoPath,
-                     m.EmailId, m.PrimaryMobileNumber, m.RotaryId, cm.JoinedDate, c.ClubName
+                     m.EmailId, m.PrimaryMobileNumber, m.RotaryId, cm.JoinedDate, c.ClubName,
+                     m.ShowPhoneInMyClub, m.ShowPhoneInAllClubs, m.ShowEmailInMyClub, m.ShowEmailInAllClubs,
+                     m.IsPersonalDetailsVisible
             -- 4-tier sort so the district-admin dashboard Directory tab
             -- surfaces admins and rows needing attention first:
             --   0 = District Admin, 1 = Club Admin,
@@ -450,13 +444,24 @@ public class DistrictService : IDistrictService
         var rawItems = await connection.QueryAsync<dynamic>(dataSql,
             new { DistrictId = districtId, Search = searchParam, PageSize = pageSize, Offset = offset });
 
-        var items = rawItems.Select(row => new DistrictMemberDto
+        // N04: a plain member sees other clubs' members through the AllClubs flags (MyClub for their own club
+        // peers) and nothing when personal details are off; the district's managers keep the full directory.
+        var viewerManages = viewerMemberId.HasValue
+            && await ScopeWriteGuardMiddleware.AllowedAsync(_connectionString, viewerMemberId.Value, false, districtId);
+        var peers = viewerManages ? new HashSet<int>() : await MemberPrivacyHelper.GetClubPeerMemberIdsAsync(connection, viewerMemberId);
+        var items = rawItems.Select(row =>
         {
-            Id = (int)row.Id,
+            int rowId = (int)row.Id;
+            var (showPhone, showEmail) = viewerManages ? (true, true) : MemberPrivacyHelper.Contact(viewerMemberId, rowId,
+                peers.Contains(rowId), (object?)row.ShowPhoneInMyClub, (object?)row.ShowPhoneInAllClubs,
+                (object?)row.ShowEmailInMyClub, (object?)row.ShowEmailInAllClubs, (object?)row.IsPersonalDetailsVisible);
+            return new DistrictMemberDto
+        {
+            Id = rowId,
             MemberName = (string)(row.MemberName ?? ""),
             ProfilePhotoPath = (string?)row.ProfilePhotoPath,
-            EmailId = (string)(row.EmailId ?? ""),
-            PrimaryMobileNumber = (string)(row.PrimaryMobileNumber ?? ""),
+            EmailId = showEmail ? (string)(row.EmailId ?? "") : "",
+            PrimaryMobileNumber = showPhone ? (string)(row.PrimaryMobileNumber ?? "") : "",
             RotaryId = (string)(row.RotaryId ?? ""),
             JoinedDate = row.JoinedDate as DateTime?,
             ClubName = (string)(row.ClubName ?? ""),
@@ -466,7 +471,11 @@ public class DistrictService : IDistrictService
             AllClubsAccess = ((long?)row.AllClubsAccess ?? 0) == 1,
             HasClubAdminRole = ((long?)row.HasClubAdminRole ?? 0) == 1,
             IsSuperAdmin = ((long?)row.IsSuperAdmin ?? 0) == 1
+        };
         }).ToList();
+        // Header counts (N08): distinct people of the whole district, same as the Home card. TotalCount stays the
+        // row count (one row per membership) because it drives paging.
+        var totals = (await DistrictMemberCounts.LoadAsync(connection, new[] { districtId }))[districtId];
 
         var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
 
@@ -476,8 +485,8 @@ public class DistrictService : IDistrictService
             TotalCount = totalCount,
             Page = page,
             PageSize = pageSize,
-            HonoraryCount = honoraryCount,
-            MemberCount = totalCount - honoraryCount
+            HonoraryCount = totals.Honorary,
+            MemberCount = totals.Members
         };
     }
 

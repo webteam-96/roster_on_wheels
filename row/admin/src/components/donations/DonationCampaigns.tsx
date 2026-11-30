@@ -5,6 +5,7 @@
  * the create / edit dialog. Used by the club and the district admin dashboards.
  */
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Edit, FileText, Loader2, Plus, Trash2 } from "@/components/icons";
@@ -103,7 +104,7 @@ export default function DonationCampaigns({ scope, scopeId, basePath }: { scope:
   };
 
   const remove = async (c: DonationCampaign) => {
-    if (!window.confirm(`Delete "${c.title}"? Donations already received stay in the records.`)) return;
+    if (!(await confirmDialog({ message: `Delete "${c.title}"? Donations already received stay in the records.`, destructive: true }))) return;
     try {
       await deleteDonationCampaign(scope, scopeId, c.id);
       load();

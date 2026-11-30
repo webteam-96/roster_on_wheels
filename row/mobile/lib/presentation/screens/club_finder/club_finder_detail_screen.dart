@@ -18,6 +18,7 @@ import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/core/utils/club_ids.dart';
 import 'package:rotary_flutter_app/core/utils/date_formatter.dart';
 
 class ClubFinderDetailScreen extends StatefulWidget {
@@ -296,7 +297,7 @@ class _InfoTabState extends State<_InfoTab> with AutomaticKeepAliveClientMixin {
   Widget _headerCard(ClubFinderDetail d) {
     final logoUrl = _photoUrl(d.clubLogoPath);
     final stats = <(String, String)>[
-      ('Club ID', d.clubRotaryId ?? '–'),
+      ('Club ID', realClubRotaryId(d.clubRotaryId) ?? '–'),
       ('District', d.districtNumber ?? '–'),
       if (_memberCount != null) ('Members', '$_memberCount'),
       if ((_honoraryCount ?? 0) > 0) ('Honorary', '$_honoraryCount'),
@@ -1167,7 +1168,7 @@ class _EventsTabState extends State<_EventsTab>
               : _error != null && _items.isEmpty
                   ? ErrorStateWidget(message: _error!, onRetry: _fetch)
                   : filtered.isEmpty
-                      ? const _NotFoundState()
+                      ? _NotFoundState(_searchCtrl.text.trim().isEmpty ? 'No upcoming events.' : 'No events match your search.')
                       : RowListView.separated(
                           controller: _scrollCtrl,
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -1649,13 +1650,15 @@ class _ActivityTabState extends State<_ActivityTab>
 // ============================================================================
 
 class _NotFoundState extends StatelessWidget {
-  const _NotFoundState();
+  final String message;
+  const _NotFoundState([this.message = 'Record Not Found']);
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Text(
-        'Record Not Found',
+        message,
+        textAlign: TextAlign.center,
         style: AppFonts.body(
           fontSize: 16,
           color: AppColors.textSecondary,

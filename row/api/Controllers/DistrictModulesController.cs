@@ -914,6 +914,11 @@ public class DistrictModulesController : ControllerBase
 
         var requested = request?.YearIds?.Where(y => y > 0).Distinct().ToList() ?? new List<int>();
 
+        // ⚠️ Capture this BEFORE defaulting. Only years the CLIENT actually
+        // named may be refused below; a year WE chose must never come back at
+        // the caller as a 403. Marker: YWAR-MAKE-ADMIN-GRANTABLE-DEFAULT
+        var clientSuppliedYears = requested.Count > 0;
+
         // An older client sends no years at all. Give the current year rather than
         // nothing — nothing would leave the new admin unable to open anything.
         if (!wantsAll && requested.Count == 0)
@@ -921,12 +926,32 @@ public class DistrictModulesController : ControllerBase
             var current = await AdminYearService.GetCurrentYearIdAsync(conn);
             if (current is not int cy)
                 return (StatusCode(500, new { message = "No current Rotary year is configured." }), new List<int>(), false);
-            requested = new List<int> { cy };
+
+            // ⚠️ Default to the current year ONLY when this caller can grant it.
+            // It used to be handed over unconditionally and then refused two
+            // lines later — the server inventing a year, rejecting its own
+            // invention, and telling a past-year admin they had tried to grant
+            // something they never asked for. Fall back to what they DO hold:
+            // a caller who named no years wants a sensible default, not a year
+            // that is not theirs to give.
+            if (grantable.Covers(cy))
+            {
+                requested = new List<int> { cy };
+            }
+            else
+            {
+                requested = grantable.YearIds.ToList();
+                if (requested.Count == 0)
+                    return (StatusCode(403, new { message = "You hold no Rotary years in this district, so you cannot appoint an admin." }), new List<int>(), false);
+            }
         }
 
         if (!wantsAll)
         {
-            var refused = requested.Where(y => !grantable.Covers(y)).ToList();
+            var refused = clientSuppliedYears
+                ? requested.Where(y => !grantable.Covers(y)).ToList()
+                : new List<int>();
+
             if (refused.Count > 0)
                 return (StatusCode(403, new { message = "You can only grant Rotary years you hold yourself." }), new List<int>(), false);
         }
@@ -1328,7 +1353,7 @@ public class DistrictModulesController : ControllerBase
             return $@"
                 SELECT p.pk_project_id AS id, p.title, p.description,
                        p.location, p.project_date AS projectDate, p.project_cost AS projectCost,
-                       COALESCE(p.Currency, '{RotaryApi.Services.Brand.SqlCurrency}') AS currency,
+                       @Currency AS currency,
                        p.direct_beneficiaries AS directBeneficiaries, p.man_hours AS manHours,
                        p.rotarians_involved AS rotariansInvolved, p.rotaractors_involved AS rotaractorsInvolved,
                        p.fk_year_id AS yearId,
@@ -1344,7 +1369,8 @@ public class DistrictModulesController : ControllerBase
         }));
         var itemsSql = $"SELECT * FROM ({itemsUnion}) u ORDER BY u.createdDate DESC LIMIT @PageSize OFFSET @Offset";
         var items = (await conn.QueryAsync<dynamic>(itemsSql,
-            new { DistrictId = districtId, Search = string.IsNullOrWhiteSpace(search) ? null : search, PageSize = pageSize, Offset = offset })).ToList();
+            new { DistrictId = districtId, Search = string.IsNullOrWhiteSpace(search) ? null : search, PageSize = pageSize, Offset = offset,
+                  Currency = await DistrictCurrencyAsync(conn, districtId) })).ToList();
 
         var countUnion = string.Join(" UNION ALL ", tables.Select(t =>
             $@"SELECT COUNT(*) AS c FROM `{t.ProjectsTable}` p
@@ -1356,6 +1382,16 @@ public class DistrictModulesController : ControllerBase
             new { DistrictId = districtId, Search = string.IsNullOrWhiteSpace(search) ? null : search });
 
         return Ok(new { items, totalCount, page, pageSize });
+    }
+
+    // N05: district projects have no currency field of their own; the year table's Currency column only holds the
+    // default it was created with (INR on some years, USD on others), so lists showed mixed symbols. Every district
+    // project is in the district's currency (district_master.DefaultCurrency, else the brand's).
+    private static async Task<string> DistrictCurrencyAsync(MySqlConnection conn, int districtId)
+    {
+        var row = await conn.QueryFirstOrDefaultAsync<(string? DefaultCurrency, string? Country)>(
+            "SELECT DefaultCurrency, Country FROM district_master WHERE pk_district_id = @D", new { D = districtId });
+        return RotaryApi.Services.CurrencyHelper.ResolveDefaultCurrency(row.DefaultCurrency, row.Country);
     }
 
     // A district project or event id from another district answers 404 (records live in year-wise tables).
@@ -1388,10 +1424,11 @@ public class DistrictModulesController : ControllerBase
                    p.csr_company_name AS csrCompanyName,
                    p.direct_beneficiaries AS directBeneficiaries,
                    p.man_hours AS manHours, p.rotarians_involved AS rotariansInvolved,
-                   p.rotaractors_involved AS rotaractorsInvolved
+                   p.rotaractors_involved AS rotaractorsInvolved, p.rcc_involved AS rccInvolved,
+                   @Currency AS currency
             FROM `{info.ProjectsTable}` p
             WHERE p.pk_project_id = @Id AND p.fk_district_id = @DistrictId AND p.isdeleted = 0",
-            new { Id = id, DistrictId = districtId });
+            new { Id = id, DistrictId = districtId, Currency = await DistrictCurrencyAsync(conn, districtId) });
         if (project == null) return NotFound();
 
         // Reconstruct full URL from filename. District uploads live under Documents/DistrictProject/<districtId>/.
@@ -1467,7 +1504,7 @@ public class DistrictModulesController : ControllerBase
 
         if (dto.Photos == null || dto.Photos.Count == 0)
             return BadRequest(new { message = "At least 1 photo is required to save this project." });
-        if (ProjectNumbers.Validate(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
+        if (ProjectNumbers.ValidateProject(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
             dto.RotariansInvolved, dto.RotaractorsInvolved, dto.RccInvolved) is { } numberError) return BadRequest(new { message = numberError });
         // project_date decides the year-partitioned table below, so a typo'd year creates a junk
         // rotary year that pollutes the public year filter. See Services/ProjectDateValidator.
@@ -1553,7 +1590,7 @@ public class DistrictModulesController : ControllerBase
         if (!await DistrictRecordInYearAsync(districtId, yearId, id)) return NotFound(new { message = "Not found." });
         if (dto.Photos == null || dto.Photos.Count == 0)
             return BadRequest(new { message = "At least 1 photo is required to save this project." });
-        if (ProjectNumbers.Validate(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
+        if (ProjectNumbers.ValidateProject(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
             dto.RotariansInvolved, dto.RotaractorsInvolved, dto.RccInvolved) is { } numberError) return BadRequest(new { message = numberError });
         // Same year-table guard as create. See Services/ProjectDateValidator.
         var dateError = ProjectDateValidator.ValidateText(dto.ProjectDate) ?? ProjectDateValidator.ValidateText(dto.EventDate);
@@ -1935,7 +1972,7 @@ public class DistrictModulesController : ControllerBase
         if (!await DistrictRecordInYearAsync(districtId, yearId, id)) return NotFound(new { message = "Not found." });
         if (dto.Photos == null || dto.Photos.Count == 0)
             return BadRequest(new { message = "At least 1 photo is required to save this project." });
-        if (ProjectNumbers.Validate(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
+        if (ProjectNumbers.ValidateProject(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
             dto.RotariansInvolved, dto.RotaractorsInvolved, dto.RccInvolved) is { } numberError) return BadRequest(new { message = numberError });
         if (string.IsNullOrWhiteSpace(dto.ProjectDate) || !DateTime.TryParse(dto.ProjectDate, out var parsed))
             return BadRequest(new { message = "A valid project date is required to move the project." });
@@ -5404,7 +5441,7 @@ public class DistrictModulesController : ControllerBase
         if (!string.IsNullOrWhiteSpace(search))
         {
             where += @" AND (dcm.name LIKE @Search OR dcm.mobile LIKE @Search OR m.PrimaryMobileNumber LIKE @Search OR dcm.email LIKE @Search OR m.EmailId LIKE @Search
-                         OR (CASE WHEN COALESCE(dcm.fk_member_id,0) > 0 THEN c.ClubName ELSE dcm.club_name END) LIKE @Search)";
+                         OR (COALESCE(NULLIF(c.ClubName, ''), dcm.club_name)) LIKE @Search)";
         }
 
         var countSql = @"SELECT COUNT(DISTINCT dcm.id)
@@ -5434,7 +5471,7 @@ public class DistrictModulesController : ControllerBase
                                     THEN m.EmailId ELSE dcm.email END AS email,
                                dcm.district_designation AS districtDesignation,
                                dcm.fk_club_id AS clubId,
-                               CASE WHEN COALESCE(dcm.fk_member_id,0) > 0 THEN c.ClubName ELSE dcm.club_name END AS clubName,
+                               COALESCE(NULLIF(c.ClubName, ''), dcm.club_name) AS clubName,
                                dcm.district_remark AS districtRemark,
                                CASE
                                    -- Member rows: prefer the LIVE member photo so a directory upload shows
@@ -5874,7 +5911,7 @@ public class DistrictModulesController : ControllerBase
         if (!string.IsNullOrWhiteSpace(search))
         {
             where += @" AND (gm.name LIKE @Search OR gm.mobile LIKE @Search OR m.PrimaryMobileNumber LIKE @Search OR gm.email LIKE @Search OR m.EmailId LIKE @Search
-                         OR (CASE WHEN COALESCE(gm.fk_member_id,0) > 0 THEN c.ClubName ELSE gm.club_name END) LIKE @Search)";
+                         OR (COALESCE(NULLIF(c.ClubName, ''), gm.club_name)) LIKE @Search)";
         }
 
         var parameters = new DynamicParameters();
@@ -5903,7 +5940,7 @@ public class DistrictModulesController : ControllerBase
                                     THEN m.EmailId ELSE gm.email END AS email,
                                gm.district_designation AS districtDesignation,
                                gm.fk_club_id AS clubId,
-                               CASE WHEN COALESCE(gm.fk_member_id,0) > 0 THEN c.ClubName ELSE gm.club_name END AS clubName,
+                               COALESCE(NULLIF(c.ClubName, ''), gm.club_name) AS clubName,
                                gm.district_remark AS districtRemark,
                                CASE
                                    -- Member rows: prefer the LIVE member photo (same fix as level-1 committee).
@@ -6114,7 +6151,7 @@ public class DistrictModulesController : ControllerBase
                         THEN m.EmailId ELSE sgm.email END AS email,
                    sgm.district_designation AS districtDesignation,
                    sgm.fk_club_id AS clubId,
-                   CASE WHEN COALESCE(sgm.fk_member_id,0) > 0 THEN c.ClubName ELSE sgm.club_name END AS clubName,
+                   COALESCE(NULLIF(c.ClubName, ''), sgm.club_name) AS clubName,
                    sgm.district_remark AS districtRemark,
                    -- Member rows: the member PROFILE photo only (same rule as level-1 and group), so an
                    -- upload or removal on the member add/edit page shows here.

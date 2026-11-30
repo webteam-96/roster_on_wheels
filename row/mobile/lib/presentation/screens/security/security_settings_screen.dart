@@ -7,7 +7,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../widgets/common/custom_app_bar.dart';
 import 'account_security_screens.dart';
-import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 
 class SecuritySettingsScreen extends StatelessWidget {
@@ -20,7 +19,7 @@ class SecuritySettingsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: CustomAppBar(
-        title: 'Security',
+        title: 'App Lock',
         onBack: () {
           if (context.canPop()) {
             context.pop();
@@ -32,8 +31,6 @@ class SecuritySettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _buildHeader(),
-          const SizedBox(height: 16),
           if (!controller.initialized)
             _statusCard(
               icon: Icons.hourglass_empty_rounded,
@@ -46,7 +43,7 @@ class SecuritySettingsScreen extends StatelessWidget {
               icon: Icons.no_encryption_rounded,
               title: 'Device authentication unavailable',
               subtitle:
-                  'Set a phone passcode (and optionally Face ID / fingerprint) in your phone Settings to enable App Lock.',
+                  'Set a phone passcode (and optionally biometrics) in your phone Settings to enable App Lock.',
               tint: AppColors.error.withValues(alpha: 0.08),
             )
           else
@@ -67,43 +64,6 @@ class SecuritySettingsScreen extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Widget _buildHeader() {
-    return Row(children: [
-      Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Icon(Icons.shield_outlined,
-            color: Colors.white, size: 26),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Security',
-              style: AppFonts.display(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Control how the app protects your account.',
-              style: AppTextStyles.caption
-                  .copyWith(color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-      ),
-    ]);
   }
 
   Widget _buildModeCard(
@@ -150,7 +110,7 @@ class SecuritySettingsScreen extends StatelessWidget {
                 : 'Biometric',
             subtitle: controller.biometricEnrolled
                 ? 'Use ${controller.prettyLabel}. Falls back to your phone passcode if biometric fails.'
-                : 'No biometric is enrolled on this device. Add Face ID / fingerprint in phone Settings to use this option.',
+                : 'No biometric is enrolled on this device. Add biometrics in phone Settings to use this option.',
             disabled: !controller.biometricEnrolled,
           ),
           _modeDivider(),
@@ -171,7 +131,7 @@ class SecuritySettingsScreen extends StatelessWidget {
 
   Widget _modeDivider() => const Padding(
         padding: EdgeInsets.symmetric(vertical: 4),
-        child: const Divider(height: 1, color: AppColors.border),
+        child: Divider(height: 1, color: AppColors.border),
       );
 
   Widget _modeRow({
@@ -328,7 +288,7 @@ class SecuritySettingsScreen extends StatelessWidget {
           _bullet(
               'Switching apps and coming back does not re-prompt: your session stays unlocked.'),
           _bullet(
-              'In Biometric mode, your phone passcode is the automatic fallback if Face ID / fingerprint fails.'),
+              'In Biometric mode, your phone passcode is the automatic fallback if biometrics fail.'),
           _bullet(
               'If everything fails, sign in again. Logging out turns App Lock off.'),
         ],

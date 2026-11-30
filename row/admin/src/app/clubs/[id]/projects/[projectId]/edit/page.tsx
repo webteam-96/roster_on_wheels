@@ -1,5 +1,7 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
+import { confirmDialog } from "@/lib/confirm";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
@@ -514,10 +516,10 @@ export default function EditProjectPage() {
 
       // Date crossed into another rotary year — confirm + move (project gets a new id there).
       if (moveInfo) {
-        if (window.confirm(moveInfo.message)) {
+        if ((await confirmDialog({ message: moveInfo.message }))) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const moved = await moveProject(clubId, moveInfo.fromYearId, projectId, saveData as any);
-          window.alert(`Project moved to ${moved.newYearLabel}.`);
+          toast({ title: `Project moved to ${moved.newYearLabel}.` });
           router.push(`/clubs/${clubId}/projects/${moved.newId}?module=${moduleKey}&yearId=${moved.newYearId}`);
         }
         setSaving(false);

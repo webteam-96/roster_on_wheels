@@ -460,7 +460,7 @@ public class DistrictWebsitePublicDataController : ControllerBase
             SELECT gm.fk_group_id,
                    CASE WHEN COALESCE(gm.fk_member_id, 0) > 0 THEN m.MemberName ELSE gm.name END,
                    gm.district_designation,
-                   CASE WHEN COALESCE(gm.fk_member_id, 0) > 0 THEN c.ClubName ELSE gm.club_name END,
+                   COALESCE(NULLIF(c.ClubName, ''), gm.club_name),
                    CASE
                        WHEN COALESCE(gm.fk_member_id, 0) > 0 AND m.ProfilePhotoPath IS NOT NULL AND m.ProfilePhotoPath <> '' THEN
                             CASE WHEN m.ProfilePhotoPath LIKE '/%' OR m.ProfilePhotoPath LIKE 'http%' THEN m.ProfilePhotoPath

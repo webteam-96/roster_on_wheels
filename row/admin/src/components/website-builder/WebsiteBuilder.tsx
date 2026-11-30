@@ -4,6 +4,7 @@
 // (rich text, picture, video or map, live ROW data widgets, contact form) with drag to reorder, draft and publish,
 // and the site's media library. Published custom pages show up in the menu builder's "Page" options as /p/<address>.
 
+import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import {
   createWebsitePage, deleteWebsiteMedia, deleteWebsitePage, getPhotoUrl, getWebsiteMedia, getWebsiteMediaLink, getWebsitePage,
@@ -71,7 +72,7 @@ export default function WebsiteBuilder({ scope, ownerId, ownerName, siteUrl }: P
   };
 
   const remove = async (p: WebsitePageSummary) => {
-    if (!window.confirm(`Delete "${p.title}"? Menu items that link to it will lead nowhere.`)) return;
+    if (!(await confirmDialog({ message: `Delete "${p.title}"? Menu items that link to it will lead nowhere.`, destructive: true }))) return;
     setBusyId(p.id);
     try { await deleteWebsitePage(scope, ownerId, p.id); setNotice(`"${p.title}" was deleted.`); await load(); }
     catch (e) { setNotice(errMessage(e, "Could not delete the page.")); }
@@ -421,7 +422,7 @@ function MediaLibrary({ scope, ownerId, embedded, onPick, pickInto }: {
   };
 
   const remove = async (m: WebsiteMedia) => {
-    if (!window.confirm(`Delete ${m.fileName}? Pages that show it will lose the picture.`)) return;
+    if (!(await confirmDialog({ message: `Delete ${m.fileName}? Pages that show it will lose the picture.`, destructive: true }))) return;
     try { await deleteWebsiteMedia(scope, ownerId, m.id); setItems((l) => (l ?? []).filter((x) => x.id !== m.id)); }
     catch (e) { setError(errMessage(e, "Could not delete the picture.")); }
   };

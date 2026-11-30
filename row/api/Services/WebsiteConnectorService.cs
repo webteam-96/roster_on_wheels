@@ -215,7 +215,7 @@ public class WebsiteConnectorService
         list.AddRange(await c.QueryAsync<OfficerItem>(@"
             SELECT CASE WHEN COALESCE(gm.fk_member_id, 0) > 0 THEN m.MemberName ELSE gm.name END AS Name,
                    gm.district_designation AS Designation, g.group_name AS `Group`,
-                   CASE WHEN COALESCE(gm.fk_member_id, 0) > 0 THEN cm.ClubName ELSE gm.club_name END AS ClubName,
+                   COALESCE(NULLIF(cm.ClubName, ''), gm.club_name) AS ClubName,
                    CASE WHEN COALESCE(gm.fk_member_id, 0) > 0 AND m.ProfilePhotoPath IS NOT NULL AND m.ProfilePhotoPath <> '' THEN
                              CASE WHEN m.ProfilePhotoPath LIKE '/%' OR m.ProfilePhotoPath LIKE 'http%' THEN m.ProfilePhotoPath
                                   ELSE CONCAT('/Documents/directory/', SUBSTRING_INDEX(m.ProfilePhotoPath, '/', -1)) END

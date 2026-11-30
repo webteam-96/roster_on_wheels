@@ -623,13 +623,16 @@ class ApiClient {
       throw PayloadTooLargeException(
           bodyMessage ?? 'File is too large. Please choose a smaller file.');
     }
-    if (statusCode == 422) {
-      final fieldErrors = _extractFieldErrors(decoded);
-      final msg = bodyMessage ??
-          (fieldErrors != null && fieldErrors.isNotEmpty
-              ? fieldErrors.values.first.first
-              : 'Please check your input and try again.');
-      throw ValidationException(msg, fieldErrors: fieldErrors);
+    // ASP.NET answers a model-validation failure with 400 and an `errors` map; its title ("One or more
+    // validation errors occurred.") is not for people, so the field errors are put in plain words.
+    final fieldErrors = _extractFieldErrors(decoded);
+    if (statusCode == 422 || (statusCode == 400 && fieldErrors != null)) {
+      final own = decoded is Map ? (decoded['message'] ?? decoded['error']) as String? : null;
+      final msg = own ??
+          (fieldErrors != null
+              ? validationMessage(fieldErrors)
+              : bodyMessage ?? 'Please check your input and try again.');
+      throw ValidationException(msg, fieldErrors: fieldErrors, statusCode: statusCode);
     }
     if (statusCode == 429) {
       throw TooManyRequestsException(

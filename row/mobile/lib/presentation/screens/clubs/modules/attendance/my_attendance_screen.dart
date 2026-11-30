@@ -37,6 +37,19 @@ const _makeupTypes = <String, String>{
   'other': 'Other',
 };
 
+/// The member's line under the headline: their counts, or why nothing is counted yet (meetings before the member
+/// joined, or none recorded) so "Present 0 of 0" never shows.
+@visibleForTesting
+String myAttendanceLine(Map<String, dynamic> me) => (me['counted'] as num? ?? 0) > 0
+    ? 'Present ${me['present']} of ${me['counted']} meetings. Made up ${me['madeUp']}. Excused ${me['excused']}.'
+    : 'No meetings have been counted for you this year.';
+
+/// The empty "Meetings you missed" text: "present at every meeting" only when at least one meeting counted.
+@visibleForTesting
+String noMissedSubtitle(Map<String, dynamic>? me) => (me?['counted'] as num? ?? 0) > 0
+    ? 'You were present at every meeting this year.'
+    : 'There are no meetings to show for you this year.';
+
 String _statusLabel(String s) => s == 'pending' ? 'Waiting for approval' : s == 'approved' ? 'Approved' : 'Rejected';
 
 class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
@@ -156,7 +169,7 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
                       ],
                       _heading('Meetings you missed'),
                       if (_missed.isEmpty)
-                        const EmptyStateWidget(title: 'No missed meetings', subtitle: 'You were present at every meeting this year.', icon: Icons.check_circle_outline)
+                        EmptyStateWidget(title: 'No missed meetings', subtitle: noMissedSubtitle(_me), icon: Icons.check_circle_outline)
                       else
                         for (final m in _missed) _missedTile(m),
                       _heading('My makeups'),
@@ -195,8 +208,7 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
           Text(headline, style: AppTextStyles.h1.copyWith(color: AppColors.primary)),
           if (me != null) ...[
             const SizedBox(height: 8),
-            Text('Present ${me['present']} of ${me['counted']} meetings. Made up ${me['madeUp']}. Excused ${me['excused']}.',
-                style: AppTextStyles.bodyMedium),
+            Text(myAttendanceLine(me), style: AppTextStyles.bodyMedium),
           ],
           if (me?['rule85'] == true && me?['exempt'] != true) ...[
             const SizedBox(height: 8),
@@ -277,8 +289,9 @@ class _LogMakeupSheet extends StatefulWidget {
 class _LogMakeupSheetState extends State<_LogMakeupSheet> {
   final _api = ApiClient();
   final _note = TextEditingController();
-  DateTime _date = DateTime.now();
-  String _type = 'other_club';
+  // Start empty: a prefilled form could be sent untouched as a real makeup (QA N09).
+  DateTime? _date;
+  String? _type;
   int? _missedId;
   bool _saving = false;
   String? _error;
@@ -297,16 +310,21 @@ class _LogMakeupSheetState extends State<_LogMakeupSheet> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(now.year - 1), lastDate: now);
+    final d = await showDatePicker(context: context, initialDate: _date ?? now, firstDate: DateTime(now.year - 1), lastDate: now);
     if (d != null) setState(() => _date = d);
   }
 
   Future<void> _save() async {
+    final invalid = makeupFormError(_date, _type);
+    if (invalid != null) {
+      setState(() => _error = invalid);
+      return;
+    }
     setState(() { _saving = true; _error = null; });
     try {
       await _api.post('/api/attendance/my-makeups', body: {
         'clubId': widget.clubId,
-        'makeupDate': DateFormat('yyyy-MM-dd').format(_date),
+        'makeupDate': DateFormat('yyyy-MM-dd').format(_date!),
         'makeupType': _type,
         if (_note.text.trim().isNotEmpty) 'note': _note.text.trim(),
         if (_missedId != null) 'missedAttendanceId': _missedId,
@@ -335,15 +353,21 @@ class _LogMakeupSheetState extends State<_LogMakeupSheet> {
           OutlinedButton.icon(
             onPressed: _pickDate,
             icon: const Icon(Icons.calendar_today_outlined, size: 18),
-            label: Text('Date: ${DateFormat('dd MMM yyyy').format(_date)}'),
+            label: Text(switch (_date) {
+              final d? => 'Date: ${DateFormat('dd MMM yyyy').format(d)}',
+              null => 'Pick the date you attended',
+            }),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _type,
             decoration: const InputDecoration(labelText: 'What did you attend?', border: OutlineInputBorder()),
             items: [for (final e in _makeupTypes.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-            onChanged: (v) => setState(() => _type = v ?? _type),
+            hint: const Text('Choose one'),
+            onChanged: (v) => setState(() => _type = v),
           ),
+          // Only offer a meeting to make up when there is one; the API picks the nearest when none is sent.
+          if (open.isNotEmpty) ...[
           const SizedBox(height: 12),
           DropdownButtonFormField<int?>(
             initialValue: _missedId,
@@ -355,6 +379,7 @@ class _LogMakeupSheetState extends State<_LogMakeupSheet> {
             ],
             onChanged: (v) => setState(() => _missedId = v),
           ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: _note,
@@ -373,4 +398,11 @@ class _LogMakeupSheetState extends State<_LogMakeupSheet> {
       ),
     );
   }
+}
+
+/// Why the makeup form cannot be sent yet, or null when the required fields are filled.
+String? makeupFormError(DateTime? date, String? type) {
+  if (date == null) return 'Pick the date you attended.';
+  if (type == null || type.isEmpty) return 'Choose what you attended.';
+  return null;
 }

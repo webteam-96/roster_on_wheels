@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import DOMPurify from "dompurify";
 
 /**
@@ -288,8 +289,8 @@ export function MonthlyCashFlow({ districtId, cycleId, yearLabel, onError }: {
       setAmount(""); setSource(""); setReference("");
     }, "Could not record the receipt.");
   };
-  const remove = (id: number) => {
-    if (!window.confirm("Delete this receipt?")) return;
+  const remove = async (id: number) => {
+    if (!(await confirmDialog({ message: "Delete this receipt?", destructive: true }))) return;
     work(async () => {
       await deleteGrantReceipt(districtId, cycleId, id);
       setFlow(await getGrantMonthlyCashFlow(districtId, cycleId));

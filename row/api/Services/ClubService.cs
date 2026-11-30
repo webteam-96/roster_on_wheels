@@ -402,6 +402,8 @@ public class ClubService : IClubService
         // Single-club scope: the viewer is a "MyClub" peer only if they hold an active
         // membership in THIS club; anyone else falls under the AllClubs flags.
         var viewerSharesClub = await MemberPrivacyHelper.ViewerSharesClubAsync(connection, viewerMemberId, clubId);
+        var viewerManagesClub = viewerMemberId.HasValue
+            && await ScopeWriteGuardMiddleware.AllowedAsync(_connectionString, viewerMemberId.Value, true, clubId);
 
         page = Math.Max(page, 1);
         pageSize = Math.Max(pageSize, 1);
@@ -498,10 +500,12 @@ public class ClubService : IClubService
                 END AS ProfilePhotoPath,
                 m.EmailId,
                 m.PrimaryMobileNumber,
+                (SELECT pc.PhoneCode FROM country_master pc WHERE pc.pk_country_id = m.fk_primary_country_id) AS PrimaryCountryPhoneCode,
                 m.ShowPhoneInMyClub,
                 m.ShowPhoneInAllClubs,
                 m.ShowEmailInMyClub,
                 m.ShowEmailInAllClubs,
+                m.IsPersonalDetailsVisible,
                 m.RotaryId,
                 cm.JoinedDate,
                 cm.pk_club_member_id AS ClubMemberId,
@@ -565,7 +569,7 @@ public class ClubService : IClubService
             GROUP BY m.pk_member_master_profile_id, m.MemberName, m.ProfilePhotoPath,
                      m.EmailId, m.PrimaryMobileNumber, m.RotaryId,
                      m.ShowPhoneInMyClub, m.ShowPhoneInAllClubs,
-                     m.ShowEmailInMyClub, m.ShowEmailInAllClubs,
+                     m.ShowEmailInMyClub, m.ShowEmailInAllClubs, m.IsPersonalDetailsVisible,
                      cm.JoinedDate, cm.pk_club_member_id, cm.IsActive, cm.IsHonoraryMember
             ORDER BY
                 CASE
@@ -594,10 +598,11 @@ public class ClubService : IClubService
         {
             var dict = (IDictionary<string, object>)row;
             int rowMemberId = Convert.ToInt32(row.Id);
-            bool showPhone = MemberPrivacyHelper.ShouldShowPhone(viewerMemberId, rowMemberId, viewerSharesClub,
-                (object?)row.ShowPhoneInMyClub, (object?)row.ShowPhoneInAllClubs);
-            bool showEmail = MemberPrivacyHelper.ShouldShowEmail(viewerMemberId, rowMemberId, viewerSharesClub,
-                (object?)row.ShowEmailInMyClub, (object?)row.ShowEmailInAllClubs);
+            // Same rule as the member detail (N04); the club's managers keep what they saw before (flags only).
+            var (showPhone, showEmail) = MemberPrivacyHelper.Contact(viewerMemberId, rowMemberId, viewerSharesClub,
+                (object?)row.ShowPhoneInMyClub, (object?)row.ShowPhoneInAllClubs,
+                (object?)row.ShowEmailInMyClub, (object?)row.ShowEmailInAllClubs,
+                viewerManagesClub ? null : (object?)row.IsPersonalDetailsVisible);
             return new ClubMemberDto
             {
                 Id = rowMemberId,
@@ -605,6 +610,7 @@ public class ClubService : IClubService
                 ProfilePhotoPath = (string?)row.ProfilePhotoPath,
                 EmailId = showEmail ? (string?)row.EmailId : null,
                 PrimaryMobileNumber = showPhone ? (string?)row.PrimaryMobileNumber : null,
+                PrimaryCountryPhoneCode = showPhone ? (string?)row.PrimaryCountryPhoneCode : null,
                 RotaryId = (string?)row.RotaryId,
                 // COG (club 31598) has no meaningful admission/joining date — it's a
                 // roster of past District Governors, not a club anyone "joins", and

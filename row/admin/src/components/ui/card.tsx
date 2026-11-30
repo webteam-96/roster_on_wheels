@@ -29,11 +29,12 @@ const CardHeader = React.forwardRef<
 ))
 CardHeader.displayName = "CardHeader"
 
+/* as="h1": the same look as a real page heading (sign-in pages, where the card title is the page's only heading) */
 const CardTitle = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
+  React.HTMLAttributes<HTMLDivElement> & { as?: "div" | "h1" }
+>(({ className, as: Tag = "div", ...props }, ref) => (
+  <Tag
     ref={ref}
     className={cn("font-display text-[18px] font-semibold leading-tight text-foreground", className)}
     {...props}

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
 import DateField from "@/components/DateField";
 import Link from "next/link";
@@ -202,7 +203,7 @@ export default function ClubLeadershipPage() {
     // Collapse any expanded log FIRST so user isn't seeing details next to the confirm/success dialogs
     setExpandedScheduleId(null);
     setExpandedLogs([]);
-    if (!confirm("Delete this scheduled email? This cannot be undone.")) return;
+    if (!(await confirmDialog({ message: "Delete this scheduled email? This cannot be undone.", destructive: true }))) return;
     try {
       await deleteClubLeadershipSchedule(scheduleId);
       if (allOpen) {

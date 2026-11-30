@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/i18n/live_translator.dart';
 import '../../../core/theme/app_colors.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 
@@ -50,7 +51,8 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
     return Focus(
       onFocusChange: (focused) => setState(() => _isFocused = focused),
       child: Container(
-        decoration: BoxDecoration(
+        decoration: BoxDecoration(
+
         ),
         child: TextField(
           controller: _controller,
@@ -60,7 +62,7 @@ class _SearchBarWidgetState extends State<SearchBarWidget> {
             color: AppColors.textPrimary,
           ),
           decoration: InputDecoration(
-            hintText: widget.hint,
+            hintText: TranslationScope.of(context, widget.hint),
             hintStyle: AppFonts.body(color: AppColors.textMuted, fontSize: 14),
             prefixIcon: Icon(
               Icons.search_rounded, 

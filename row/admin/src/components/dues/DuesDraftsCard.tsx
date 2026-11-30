@@ -2,6 +2,7 @@
 
 // Unsaved Club Dues / District Dues drafts kept in this browser (see lib/duesDraft.ts),
 // shown above the dues list with Continue / Discard. Renders nothing when there are none.
+import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -46,8 +47,8 @@ export default function DuesDraftsCard({ kind, stepLabels }: { kind: DuesDraftKi
               size="sm"
               variant="outline"
               className="text-red-600"
-              onClick={() => {
-                if (!window.confirm(`Discard the draft "${d.title || "Untitled"}"? This cannot be undone.`)) return;
+              onClick={async () => {
+                if (!(await confirmDialog({ message: `Discard the draft "${d.title || "Untitled"}"? This cannot be undone.`, destructive: true }))) return;
                 deleteDuesDraft(d.id);
                 setDrafts(listDuesDrafts(kind, user?.memberId));
               }}

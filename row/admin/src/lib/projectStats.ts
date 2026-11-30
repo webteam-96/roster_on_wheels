@@ -81,6 +81,8 @@ export type ProjectFilters = {
   q?: string;
   page?: number;
   pageSize?: number; // API clamps to 1..48
+  /** Listing order; omitted = best match under a search, else newest. */
+  sort?: "newest" | "oldest" | "cost" | "beneficiaries";
 };
 
 const BASE = "/site-data/rotary/project-stats";
@@ -261,8 +263,40 @@ export async function getProjects(
     q: filters.q,
     page: filters.page,
     pageSize: filters.pageSize,
+    sort: filters.sort,
   })}`;
   return getJson<ProjectPage>(url);
+}
+
+// ── Search-scoped filter counts ────────────────────────────────────
+// The API's one-scan /facets, through the Next route /site-data/project-facets.
+// `complete: false` = counted over the first `scanned` of `total` matches only (the
+// API always answers complete; the UI still says so if that ever changes).
+export type FacetCount = { name: string; count: number; districtId?: number; areaOfFocusId?: number };
+export type ClubFacet = { clubId: number; clubName: string; districtNumber: string | null; count: number };
+export type SearchFacets = {
+  total: number;
+  scanned: number;
+  complete: boolean;
+  areas: FacetCount[];
+  states: FacetCount[];
+  districts: FacetCount[];
+  clubs: ClubFacet[];
+};
+
+export async function getSearchFacets(
+  filters: Omit<ProjectFilters, "page" | "pageSize"> & { q: string }
+): Promise<SearchFacets | null> {
+  return getJson<SearchFacets>(
+    `/site-data/project-facets${qs({
+      q: filters.q,
+      yearId: filters.yearId,
+      state: filters.state,
+      districtId: filters.districtId,
+      clubId: filters.clubId,
+      areaOfFocusId: filters.areaOfFocusId,
+    })}`
+  );
 }
 
 // ── Availability probe ─────────────────────────────────────────────

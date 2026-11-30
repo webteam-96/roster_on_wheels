@@ -316,6 +316,7 @@ class _LogServiceHoursScreenState extends State<LogServiceHoursScreen> {
                             value: _projectId,
                             isExpanded: true,
                             decoration: const InputDecoration(labelText: 'Project'),
+                            hint: const Text('Choose a project or Other service'),
                             items: [
                               for (final p in _projects)
                                 DropdownMenuItem(value: p['id'] as int, child: Text(p['title'] as String? ?? '', overflow: TextOverflow.ellipsis)),
@@ -337,7 +338,7 @@ class _LogServiceHoursScreenState extends State<LogServiceHoursScreen> {
                           TextFormField(
                             controller: _hoursCtl,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: const InputDecoration(labelText: 'Hours', hintText: '2.5'),
+                            decoration: const InputDecoration(labelText: 'Hours', helperText: 'For example 2.5 for two and a half hours'),
                             validator: (v) {
                               final h = double.tryParse((v ?? '').trim().replaceAll(',', '.'));
                               return h == null || h <= 0 || h > 24 ? 'Enter hours between 0 and 24' : null;

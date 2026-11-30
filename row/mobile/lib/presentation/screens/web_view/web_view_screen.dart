@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/common/custom_app_bar.dart';
+import '../../widgets/common/empty_state_widget.dart';
 
 class WebViewScreen extends StatefulWidget {
   final String url;
@@ -20,6 +21,7 @@ class WebViewScreen extends StatefulWidget {
 class _WebViewScreenState extends State<WebViewScreen> {
   InAppWebViewController? _webViewController;
   bool _isLoading = true;
+  bool _failed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -59,17 +61,36 @@ class _WebViewScreenState extends State<WebViewScreen> {
               _webViewController = controller;
             },
             onLoadStart: (controller, url) {
-              if (mounted) setState(() => _isLoading = true);
+              if (mounted) setState(() { _isLoading = true; _failed = false; });
+            },
+            // Content is on screen well before every script and image has loaded (rotary.org took ~10 s).
+            onPageCommitVisible: (controller, url) {
+              if (mounted) setState(() => _isLoading = false);
             },
             onLoadStop: (controller, url) {
               if (mounted) setState(() => _isLoading = false);
             },
             onReceivedError: (controller, request, error) {
-              if (mounted) setState(() => _isLoading = false);
+              // A failed image or script must not replace a page that loaded.
+              if (request.isForMainFrame == false) return;
+              if (mounted) setState(() { _isLoading = false; _failed = true; });
             },
           ),
           if (_isLoading)
-            const Center(child: RowLoader(size: 56)),
+            const ColoredBox(color: AppColors.background, child: SizedBox.expand(child: RowSkeletonList(rows: 8))),
+          if (_failed)
+            ColoredBox(
+              color: AppColors.background,
+              child: SizedBox.expand(
+                child: ErrorStateWidget(
+                  message: 'Could not load this page. Check your connection and try again.',
+                  onRetry: () {
+                    setState(() { _failed = false; _isLoading = true; });
+                    _webViewController?.reload();
+                  },
+                ),
+              ),
+            ),
         ],
       ),
     );
