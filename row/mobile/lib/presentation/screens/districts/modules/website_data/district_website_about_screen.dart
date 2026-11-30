@@ -34,7 +34,9 @@ class _About {
 String _normalizeHtml(String html) {
   const base = ApiConstants.baseUrl;
   final srcReg = RegExp(r'''(src|href)=(["'])(/[^"']+)\2''');
-  return html.replaceAllMapped(srcReg, (m) {
+  // The web editor saves every space as &nbsp;, which leaves no break point, so Flutter broke words
+  // mid-way ("produc/tion", DA-09). Plain spaces let lines wrap between words.
+  return html.replaceAll(RegExp(r'&nbsp;| '), ' ').replaceAllMapped(srcReg, (m) {
     final attr = m.group(1);
     final quote = m.group(2);
     final path = m.group(3);

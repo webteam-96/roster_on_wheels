@@ -99,6 +99,27 @@ class DateFormatter {
   static List<T> upcomingOnly<T>(Iterable<T> items, String? Function(T) raw, String? zone, {DateTime? now}) =>
       items.where((e) => !isPastEvent(raw(e), zone, now: now)).toList();
 
+  /// Admin event lists (DA-08): events still to come first, soonest first, then past ones, latest first.
+  /// Undated events count as upcoming and go last among them.
+  static List<T> upcomingFirst<T>(Iterable<T> items, String? Function(T) raw, String? zone, {DateTime? now}) {
+    DateTime? at(T e) {
+      final p = DateTime.tryParse(raw(e) ?? '');
+      return p == null || p.year <= 1 ? null : p;
+    }
+
+    final upcoming = <T>[], past = <T>[];
+    for (final e in items) {
+      (isPastEvent(raw(e), zone, now: now) ? past : upcoming).add(e);
+    }
+    upcoming.sort((a, b) {
+      final x = at(a), y = at(b);
+      if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
+      return x.compareTo(y);
+    });
+    past.sort((a, b) => at(b)!.compareTo(at(a)!));
+    return [...upcoming, ...past];
+  }
+
   static String toApiFormat(DateTime? date) {
     if (isZeroDate(date)) return '';
     return _api.format(date!);

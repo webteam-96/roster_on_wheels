@@ -137,20 +137,29 @@ class _DistrictSubGroupsScreenState extends State<DistrictSubGroupsScreen> {
       } catch (_) {
         years = [];
       }
-      if (years.isEmpty) {
-        try {
-          final allResp = await _api.get<List<dynamic>>(
-            '/api/rotary-years',
-            fromJson: (j) => j as List<dynamic>,
-          );
-          final all = (allResp.data ?? [])
-              .map((e) => _RotaryYear.fromJson(e as Map<String, dynamic>))
-              .toList();
+      // available-years lists only years that have sub groups and carries no
+      // isCurrent flag, so it opened on the newest (2027-28). Mark the current
+      // year from the master list, adding it when it has no groups yet.
+      try {
+        final allResp = await _api.get<List<dynamic>>(
+          '/api/rotary-years',
+          fromJson: (j) => j as List<dynamic>,
+        );
+        final all = (allResp.data ?? [])
+            .map((e) => _RotaryYear.fromJson(e as Map<String, dynamic>))
+            .toList();
+        if (years.isEmpty) {
           years = all;
-        } catch (_) {
-          years = [];
+        } else {
+          final cur = all.where((y) => y.isCurrent).firstOrNull;
+          if (cur != null) {
+            years = [
+              cur,
+              ...years.where((y) => y.id != cur.id),
+            ]..sort((a, b) => b.yearLabel.compareTo(a.yearLabel));
+          }
         }
-      }
+      } catch (_) {}
       _RotaryYear current = years.firstWhere(
         (y) => y.isCurrent,
         orElse: () =>

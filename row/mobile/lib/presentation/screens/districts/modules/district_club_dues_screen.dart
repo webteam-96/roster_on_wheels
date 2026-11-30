@@ -201,8 +201,9 @@ class _DistrictClubDuesScreenState extends State<DistrictClubDuesScreen> {
   double get _onlineTotal => _clubs.fold(0.0, (s, c) => s + c.onlineAmount);
   double get _collectedAmount =>
       _clubs.fold(0.0, (s, c) => s + c.offlinePaid + c.onlinePaid);
-  double get _pendingOffline => _clubs.fold(
-      0.0, (s, c) => s + (c.offlineAmount - c.offlinePaid).clamp(0.0, double.infinity));
+  // Unpaid members at the offline rate, so a club paid online (or fully paid)
+  // never counts as pending.
+  double get _pendingOffline => _clubs.fold(0.0, (s, c) => s + c.amountOwed);
 
   List<_ClubRow> get _filtered {
     switch (_statusFilter) {

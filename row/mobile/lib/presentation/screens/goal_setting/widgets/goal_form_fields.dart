@@ -62,7 +62,10 @@ class GoalFieldBuffer {
 Map<int, GoalFieldBuffer> goalBuffersFromForm(GoalCategoryForm form) {
   final out = <int, GoalFieldBuffer>{};
   for (final f in form.fields) {
-    final text = f.isText ? (f.textValue ?? '') : goalNumToText(f.numericValue);
+    // A computed percentage with nothing to divide (base 0) reads "0 %", never a blank " %".
+    final text = f.isText
+        ? (f.textValue ?? '')
+        : goalNumToText(f.numericValue ?? (f.isComputed && f.isPercentage ? 0 : null));
     out[f.fieldId] = GoalFieldBuffer(text: text, bool_: f.boolValue ?? false);
   }
   return out;

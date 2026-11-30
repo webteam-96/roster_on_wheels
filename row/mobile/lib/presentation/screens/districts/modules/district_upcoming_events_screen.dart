@@ -374,7 +374,13 @@ class _DistrictUpcomingEventsScreenState
 
   Widget _buildBody(bool canManage) {
     // Members see only events still to come; managers keep past ones to edit or unpublish them.
-    final items = canManage ? _items : DateFormatter.upcomingOnly(_items, (e) => e.eventDateTime, _zone);
+    // Managers also see past ones (to edit or unpublish), after the upcoming ones.
+    final items = canManage
+        ? DateFormatter.upcomingFirst(_items, (e) => e.eventDateTime, _zone)
+        : DateFormatter.upcomingOnly(_items, (e) => e.eventDateTime, _zone);
+    final firstPast = canManage
+        ? items.indexWhere((e) => DateFormatter.isPastEvent(e.eventDateTime, _zone))
+        : -1;
     if (_loading) {
       return const ShimmerList(itemCount: 6, itemHeight: 130);
     }
@@ -419,7 +425,7 @@ class _DistrictUpcomingEventsScreenState
             );
           }
           final item = items[i];
-          return _UpcomingEventCard(
+          final card = _UpcomingEventCard(
             item: item,
             zone: _zone,
             canManage: canManage,
@@ -427,6 +433,20 @@ class _DistrictUpcomingEventsScreenState
             onTap: () => _openDetail(item),
             onEdit: () => _openEditor(existing: item),
             onDelete: () => _delete(item),
+          );
+          if (i != firstPast) return card;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(top: i == 0 ? 0 : 8, bottom: 10),
+                child: Text('Past events',
+                    style: AppTextStyles.caption.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textSecondary)),
+              ),
+              card,
+            ],
           );
         },
       ),

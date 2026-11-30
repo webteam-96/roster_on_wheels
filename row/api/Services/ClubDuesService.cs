@@ -513,6 +513,41 @@ public class ClubDuesService : IClubDuesService
             WHERE cc.fk_club_dues_id=@DuesId AND cc.isdeleted=0", new { DuesId = duesId });
     }
 
+    // Per-club money for the district dues list: rates, track amounts, paid amounts and Status.
+    // Status counts paid MEMBERS while the paid amounts sum PAYMENTS, so members flagged paid with
+    // no payment behind them (carried-over data, live campaign 5) showed "Fully Paid" next to
+    // "Paid $0". Those members are valued at the offline (base) rate and added to the offline
+    // track, so Paid / Collected / Pending agree with Status.
+    public static void ApplyTrackTotals(ClubDuesClubListDto r, bool independent, decimal surcharge)
+    {
+        r.UnpaidCount = r.MemberCount - r.PaidCount;
+        r.Status = r.MemberCount == 0 ? "No Members" : r.UnpaidCount == 0 ? "Fully Paid" : r.PaidCount == 0 ? "Unpaid" : "Partial";
+        r.HasPendingApproval = r.PendingPaymentId.HasValue;
+
+        // Effective rates for this club (per-club override else campaign default, already resolved
+        // into club_dues_clubs at sync time for independent campaigns).
+        decimal offlineRate = independent ? r.OfflinePerMemberRate : r.PerMemberRate;
+        decimal onlineRate = independent
+            ? r.OnlinePerMemberRate
+            : Math.Round(r.PerMemberRate * (1 + surcharge / 100m), 2, MidpointRounding.AwayFromZero);
+        r.OnlinePerMemberRate = onlineRate;
+        r.OfflinePerMemberRate = offlineRate;
+        r.OnlineAmount = r.MemberCount * onlineRate;
+        r.OfflineAmount = r.MemberCount * offlineRate;
+
+        // Online-paid: legacy backs the surcharge out (mirrors MembershipDuesService's Settled()
+        // convention so "Paid" never overstates collections); independent mode's raw sum is
+        // already apples-to-apples with OnlineAmount (no surcharge inflation to reverse).
+        decimal onlinePaidRaw = r.OnlinePaid;
+        r.OnlinePaid = independent
+            ? onlinePaidRaw
+            : (onlinePaidRaw > 0 ? Math.Round(surcharge > 0 ? onlinePaidRaw / (1 + surcharge / 100m) : onlinePaidRaw, 0, MidpointRounding.AwayFromZero) : 0);
+        r.OfflinePaid += r.UnrecordedPaidCount * offlineRate;
+        r.TotalPaid = r.OfflinePaid + r.OnlinePaid;
+
+        r.PaidOnline = r.HasOnlinePaid ? true : (r.OfflinePaid > 0 ? false : (bool?)null);
+    }
+
     public async Task<IEnumerable<ClubDuesClubListDto>> GetClubsAsync(int duesId, string? search, bool includeNonSynced)
     {
         using var conn = GetConnection();
@@ -537,7 +572,9 @@ public class ClubDuesService : IClubDuesService
                    (SELECT p.pk_club_dues_payment_id FROM club_dues_payments p WHERE p.fk_club_dues_id=cc.fk_club_dues_id AND p.fk_club_id=cc.fk_club_id AND p.IsPaid=1 AND p.isdeleted=0 ORDER BY p.pk_club_dues_payment_id DESC LIMIT 1) AS LastPaidPaymentId,
                    (SELECT p.pk_club_dues_payment_id FROM club_dues_payments p WHERE p.fk_club_dues_id=cc.fk_club_dues_id AND p.fk_club_id=cc.fk_club_id AND p.IsOnline=0 AND p.isdeleted=0 ORDER BY p.pk_club_dues_payment_id DESC LIMIT 1) AS LastOfflinePaymentId,
                    EXISTS(SELECT 1 FROM club_dues_club_vendors v WHERE v.fk_club_dues_id=cc.fk_club_dues_id AND v.fk_club_id=cc.fk_club_id AND v.isdeleted=0) AS HasClubVendorSplit,
-                   EXISTS(SELECT 1 FROM club_dues_payments p WHERE p.fk_club_dues_id=cc.fk_club_dues_id AND p.fk_club_id=cc.fk_club_id AND p.IsPaid=1 AND p.IsOnline=1 AND p.isdeleted=0) AS HasOnlinePaid
+                   EXISTS(SELECT 1 FROM club_dues_payments p WHERE p.fk_club_dues_id=cc.fk_club_dues_id AND p.fk_club_id=cc.fk_club_id AND p.IsPaid=1 AND p.IsOnline=1 AND p.isdeleted=0) AS HasOnlinePaid,
+                   (SELECT COUNT(*) FROM club_dues_members m WHERE m.fk_club_dues_id=cc.fk_club_dues_id AND m.fk_club_id=cc.fk_club_id AND m.isdeleted=0 AND m.IsHonorary=0 AND m.IsPaid=1
+                      AND NOT EXISTS(SELECT 1 FROM club_dues_member_account_payments ap WHERE ap.fk_club_dues_member_id=m.pk_club_dues_member_id AND ap.IsPaid=1 AND ap.isdeleted=0)) AS UnrecordedPaidCount
             FROM club_dues_clubs cc
             JOIN club_master c ON c.pk_club_id = cc.fk_club_id
             WHERE cc.fk_club_dues_id=@DuesId AND cc.isdeleted=0 AND " + HierarchyScopeSql.ClubLive("c") + @"
@@ -573,32 +610,8 @@ public class ClubDuesService : IClubDuesService
 
         foreach (var r in rows)
         {
-            r.UnpaidCount = r.MemberCount - r.PaidCount;
-            r.Status = r.MemberCount == 0 ? "No Members" : r.UnpaidCount == 0 ? "Fully Paid" : r.PaidCount == 0 ? "Unpaid" : "Partial";
-            r.HasPendingApproval = r.PendingPaymentId.HasValue;
-
-            // Effective rates for this club (per-club override else campaign default, already resolved
-            // into club_dues_clubs at sync time for independent campaigns).
-            decimal offlineRate = independent ? r.OfflinePerMemberRate : r.PerMemberRate;
-            decimal onlineRate = independent
-                ? r.OnlinePerMemberRate
-                : Math.Round(r.PerMemberRate * (1 + surcharge / 100m), 2, MidpointRounding.AwayFromZero);
-            r.OnlinePerMemberRate = onlineRate;
-            r.OfflinePerMemberRate = offlineRate;
-            r.OnlineAmount = r.MemberCount * onlineRate;
-            r.OfflineAmount = r.MemberCount * offlineRate;
-
-            // Online-paid: legacy backs the surcharge out (mirrors MembershipDuesService's Settled()
-            // convention so "Paid" never overstates collections); independent mode's raw sum is
-            // already apples-to-apples with OnlineAmount (no surcharge inflation to reverse).
-            decimal onlinePaidRaw = r.OnlinePaid;
-            r.OnlinePaid = independent
-                ? onlinePaidRaw
-                : (onlinePaidRaw > 0 ? Math.Round(surcharge > 0 ? onlinePaidRaw / (1 + surcharge / 100m) : onlinePaidRaw, 0, MidpointRounding.AwayFromZero) : 0);
-            r.TotalPaid = r.OfflinePaid + r.OnlinePaid;
-
+            ApplyTrackTotals(r, independent, surcharge);
             var hasOnline = r.HasOnlinePaid;
-            r.PaidOnline = hasOnline ? true : (r.OfflinePaid > 0 ? false : (bool?)null);
 
             // Online breakdown: this club's online-split rows (platform account excluded from display).
             var onlineRows = (await GetEffectiveVendorRowsAsync(conn, duesId, r.FkClubId, isOnline: true))
@@ -633,7 +646,7 @@ public class ClubDuesService : IClubDuesService
                     // Does NOT inherit hasOnline — the other channel settling doesn't mean this
                     // account was ever paid. DOES count a pre-split-tracking legacy payment, on
                     // the assumption its (unrecorded) split matched what's configured today.
-                    IsPaid = offlinePaidPairs.Contains((r.FkClubId, accountId)) || legacyOfflinePaidClubs.Contains(r.FkClubId)
+                    IsPaid = offlinePaidPairs.Contains((r.FkClubId, accountId)) || legacyOfflinePaidClubs.Contains(r.FkClubId) || r.UnrecordedPaidCount > 0
                 };
             }).ToList();
         }

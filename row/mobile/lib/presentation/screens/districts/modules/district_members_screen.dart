@@ -94,7 +94,10 @@ class _DistrictMembersScreenState extends State<DistrictMembersScreen> {
   String? _error;
   int _page = 1;
   int _totalPages = 1;
-  int _totalCount = 0;
+  int _totalCount = 0; // rows (one per club membership), drives paging only
+  // Distinct people of the district (API memberCount / honoraryCount), shown in the header.
+  int? _memberCount;
+  int _honoraryCount = 0;
   String _search = '';
   static const int _pageSize = 20;
 
@@ -125,6 +128,9 @@ class _DistrictMembersScreenState extends State<DistrictMembersScreen> {
         _items.addAll(paged.items);
         _totalPages = paged.totalCount == 0 ? 1 : ((paged.totalCount + _pageSize - 1) ~/ _pageSize);
         _totalCount = paged.totalCount;
+        final d = resp.data ?? const {};
+        _memberCount = (d['memberCount'] as num?)?.toInt();
+        _honoraryCount = (d['honoraryCount'] as num?)?.toInt() ?? 0;
         _loading = false;
         _loadingMore = false;
       });
@@ -211,7 +217,9 @@ class _DistrictMembersScreenState extends State<DistrictMembersScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Text(
-              '$_totalCount total',
+              _memberCount == null
+                  ? '$_totalCount total'
+                  : '$_memberCount members${_honoraryCount > 0 ? ' · $_honoraryCount honorary' : ''}',
               style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
             ),
           ),

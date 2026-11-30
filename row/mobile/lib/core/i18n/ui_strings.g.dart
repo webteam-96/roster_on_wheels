@@ -3038,6 +3038,7 @@ const uiStrings = <String>{
   'Password reset successfully.',
   'Passwords do not match.',
   'Past Presidents',
+  'Past events',
   'Past year · read only',
   'Past year · read-only',
   'Past years only: the current and future years are not allowed.',

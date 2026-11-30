@@ -221,6 +221,8 @@ public class ClubDuesClubListDto
     public bool HasClubVendorSplit { get; set; }       // has a per-club Razorpay split override (either track)
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasOnlinePaid { get; set; }            // internal input to PaidOnline/OnlineAccountBreakdown, not for display
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int UnrecordedPaidCount { get; set; }       // members flagged paid with no payment behind them; valued into OfflinePaid
 
     // ── Latest PAID payment ──
     public bool? PaidOnline { get; set; }              // true = Online, false = Offline, null = nothing paid yet

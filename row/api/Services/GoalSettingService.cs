@@ -398,7 +398,7 @@ public partial class GoalSettingService : IGoalSettingService
                 // Target 0 = "no target set" → 0% (nothing to measure, never 100%). Target = baseline
                 // (0 planned growth, but a real target) → 100% once you're at/above it.
                 pct = planned > 0m ? gained / planned * 100m : (tgt > 0m && ach >= tgt ? 100m : 0m);
-                pct = Math.Round(Math.Max(0m, pct), 0, MidpointRounding.AwayFromZero);   // no 100% cap (upstream 2026-10-16): 24 of 12 = 200%
+                pct = RoundPct(Math.Max(0m, pct));   // no 100% cap (upstream 2026-10-16): 24 of 12 = 200%
             }
             pctField.NumericValue = pct;
         }
@@ -421,9 +421,7 @@ public partial class GoalSettingService : IGoalSettingService
             var ach = list.FirstOrDefault(f => f.FieldKey == achKey)?.NumericValue ?? 0m;
             var exist = list.FirstOrDefault(f => f.FieldKey == existKey)?.NumericValue ?? 0m;
             var planned = list.FirstOrDefault(f => f.FieldKey == planKey)?.NumericValue ?? 0m;
-            pctField.NumericValue = planned > 0m
-                ? Math.Round(Math.Max(0m, (ach - exist) / planned * 100m), 0, MidpointRounding.AwayFromZero)
-                : 0m;
+            pctField.NumericValue = planned > 0m ? RoundPct(Math.Max(0m, (ach - exist) / planned * 100m)) : 0m;
         }
 
         // Membership Summary (all computed/injected — the compute engine can't subtract). These show what
@@ -870,6 +868,11 @@ public partial class GoalSettingService : IGoalSettingService
     // its fields are Currency, so 10,000 / 12 came out as 833.33 x 11 + 833.37. Rounding here, at
     // the point the numbers are produced, means no consumer can show a decimal - screens, Excel
     // and the mobile API all read these same DTOs.
+    // Membership / Youth "Percentage Achieved": one decimal below 10% so small progress is not
+    // rounded to 0 or 1 (DA-07: 1 of 118 planned read "1 %"), whole number from 10% up.
+    public static decimal RoundPct(decimal pct) =>
+        Math.Round(pct, pct < 10m ? 1 : 0, MidpointRounding.AwayFromZero);
+
     private static decimal Whole(decimal v) => Math.Round(v, 0, MidpointRounding.AwayFromZero);
     private static decimal? Whole(decimal? v) => v.HasValue ? Whole(v.Value) : (decimal?)null;
 

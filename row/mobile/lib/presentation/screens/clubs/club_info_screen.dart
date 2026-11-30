@@ -530,10 +530,10 @@ class _ClubInfoHeaderState extends State<_ClubInfoHeader> {
     if (c.meetingDay != null && c.meetingDay!.isNotEmpty) bits.add(c.meetingDay!);
     final time = <String>[];
     if (c.meetingStartTime != null && c.meetingStartTime!.isNotEmpty) {
-      time.add(c.meetingStartTime!);
+      time.add(DateFormatter.toTimeDisplay(c.meetingStartTime));
     }
     if (c.meetingEndTime != null && c.meetingEndTime!.isNotEmpty) {
-      time.add(c.meetingEndTime!);
+      time.add(DateFormatter.toTimeDisplay(c.meetingEndTime));
     }
     if (time.isNotEmpty) bits.add(time.join(' - '));
     return bits.join(', ');
