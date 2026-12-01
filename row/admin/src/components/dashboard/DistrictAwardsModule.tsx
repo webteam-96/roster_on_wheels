@@ -65,6 +65,9 @@ import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYear
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { Button } from "@/components/ui/button";
+import AllQuestionsTab, { type RccPointItem, type OrderItem, withPlain, RCC_CATEGORY_ORDER } from "@/components/goal-flow/AllQuestionsTab";
+import { RCC_SAME_ACTIVITY, sameRccGoal, sameText, DSG_ALL_QUESTIONS_ONLY } from "@/lib/dsgRccDuplicates";
+import { apiClient } from "@/services/goalFlowApi";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
@@ -77,7 +80,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, Save, AlertTriangle, FolderOpen, Download, Trophy, Eye, FileText, Sparkles, ClipboardList, ListChecks, ArrowLeft, RotateCcw } from "@/components/icons";
+import { Plus, Pencil, Trash2, Save, AlertTriangle, FolderOpen, Download, Trophy, Eye, FileText, Sparkles, ClipboardList, ListChecks, ArrowLeft, RotateCcw, GripVertical } from "@/components/icons";
 import { ClubCitationV2View } from "@/app/clubs/[id]/citation/v2/view";
 import RotaryLoader from "@/components/RotaryLoader";
 import KpiCard from "@/components/dashboard/KpiCard";
@@ -125,7 +128,10 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
     [user?.scopedRoles, districtId],
   );
   const editableYears = heldYearLabels(rights, rotaryYears.map((y) => ({ id: y.id, label: y.yearLabel })));
-  const initialTab = searchParams.get("tab") || "categories";
+  // District Set Goals with the single All Questions tab: it opens first; the hidden tabs fall back to it.
+  const dsgOneTab = !!rccPointsTab && DSG_ALL_QUESTIONS_ONLY;
+  const urlTab = searchParams.get("tab");
+  const initialTab = dsgOneTab && (!urlTab || ["rcc_points", "auto", "manual"].includes(urlTab)) ? "all_questions" : urlTab || "categories";
 
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -224,7 +230,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
   // Rotary.org sections the district has no category for yet (shown first in the Category dropdown).
   const missingSections = (rotarySections ?? []).filter(
     (n) => !categories.some((c: any) => (c.categoryName || "").trim().toLowerCase() === n.toLowerCase()));
-  const sectionItems = missingSections.map((n) => <SelectItem key={RCC_PREFIX + n} value={RCC_PREFIX + n}>{n}</SelectItem>);
+  const sectionItems = missingSections.map((n) => <SelectItem key={RCC_PREFIX + n} value={RCC_PREFIX + n}>{rccPointsTab ? withPlain(n) : n}</SelectItem>);
   // The chosen category id; a Rotary.org section not yet a category is created first.
   const resolveCategoryId = async (value: string): Promise<number> => {
     if (!value.startsWith(RCC_PREFIX)) return Number(value);
@@ -267,6 +273,25 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
     })();
   }, [districtId]);
 
+  // District Set Goals only (user 2026-11-26): the RCC questions of the year (built in for every district) - used by the
+  // "All Questions" tab and to stop duplicates of an RCC goal in Auto / Manual questions.
+  const [rccItems, setRccItems] = useState<RccPointItem[] | null>(null);
+  const [rccCanEdit, setRccCanEdit] = useState(false);
+  const fetchRccItems = async () => {
+    if (!rccPointsTab || !selectedYearId) return;
+    try {
+      const r = await apiClient.get(`/api/goal-flow/district-set-goals/district/${districtId}/rcc-points`, { params: { yearId: selectedYearId } });
+      setRccItems(r.data.items); setRccCanEdit(!!r.data.canEdit);
+    } catch { setRccItems([]); }
+  };
+  useEffect(() => { fetchRccItems(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [rccPointsTab, districtId, selectedYearId]);
+  const rccTitles = (rccItems ?? []).map((x) => x.title);
+  // Auto questions the same as an RCC goal are not offered in District Set Goals (the one being edited stays).
+  const autoActivities = rccPointsTab
+    ? activities.filter((a: any) => !(a.id in RCC_SAME_ACTIVITY) || String(a.id) === String(editingAuto?.activityId ?? ""))
+    : activities;
+  const showAllQuestions = !!rccPointsTab && (isSuperAdmin || DSG_ALL_QUESTIONS_ONLY);
+
   // Not offered (user 2026-11-18): Annual Fund (16) / PolioPlus (17) are RCC goals; CSR with RFI (22) / New Clubs (23) are district-only (Disha).
   useEffect(() => { getCitationActivities().then((a: any[]) => setActivities(plainActivities(a.filter((x) => ![16, 17, 22, 23].includes(x.id))))).catch(() => {}); getCitationMeetingTypes().then(setMeetingTypes).catch(() => {}); }, []);
 
@@ -284,6 +309,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
     if (activeTab === "auto") fetchAutoQuestions();
     if (activeTab === "manual") fetchManualCriteria();
     if (activeTab === "club_points") fetchClubPoints();
+    if (activeTab === "all_questions") { fetchCategories(); fetchAutoQuestions(); fetchManualCriteria(); fetchRccItems(); }
     // Always fetch all so KPI tile counts display real values.
     if (categories.length === 0) fetchCategories();
     if (autoQuestions.length === 0) fetchAutoQuestions();
@@ -373,9 +399,23 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
   const openEditCat = (c: any) => { setEditingCat(c); setCatName(c.categoryName); setCatSort(String(c.sortOrder)); setCatDialogOpen(true); };
   const handleSaveCat = async () => {
     if (!catName.trim()) { setErrorMessage("Category name is required."); return; }
+    // District Set Goals (user 2026-11-26): Membership / Foundation / Public Image / Youth Service are the RCC categories
+    // already in every district (merged on live 2026-11-26) - no second copy.
+    if (rccPointsTab) {
+      const n = catName.trim().toLowerCase().replace(/\s+/g, " ");
+      const same: Record<string, string> = {
+        "membership": "Expand Our Reach (Membership)", "membership development": "Expand Our Reach (Membership)",
+        "foundation": "Increase Our Impact (Foundation)", "rotary foundation": "Increase Our Impact (Foundation)",
+        "the rotary foundation": "Increase Our Impact (Foundation)", "trf": "Increase Our Impact (Foundation)",
+        "public image": "Increase Our Ability to Adapt (Public Image)", "public image initiative": "Increase Our Ability to Adapt (Public Image)",
+        "youth service": "Enhance Participant Engagement (Youth Service)", "new generation": "Enhance Participant Engagement (Youth Service)",
+        "new generation service": "Enhance Participant Engagement (Youth Service)",
+      };
+      if (same[n]) { setErrorMessage(`"${catName.trim()}" is already a category: ${same[n]}. Add the questions there instead.`); return; }
+    }
     setCatSaving(true);
     try {
-      if (editingCat) await updateCitationCategory(districtId, editingCat.id, { categoryName: catName, sortOrder: Number(catSort) });
+      if (editingCat) await updateCitationCategory(districtId, editingCat.id, { yearId: selectedYearId, categoryName: catName, sortOrder: Number(catSort) });
       else await createCitationCategory(districtId, { yearId: selectedYearId, categoryName: catName, sortOrder: Number(catSort) });
       setCatDialogOpen(false); fetchCategories(); setSuccessMessage(editingCat ? "Updated." : "Created.");
     } catch (e: any) { setErrorMessage(e?.response?.data?.message || "Failed."); }
@@ -430,6 +470,16 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
   };
   const handleSaveAuto = async () => {
     if (!autoForm.categoryId || !autoForm.activityId) { setErrorMessage("Category and Activity required."); return; }
+    // District Set Goals (user 2026-11-26): no duplicates - not an RCC goal, not a question already added.
+    if (rccPointsTab) {
+      const actId = Number(autoForm.activityId);
+      if (actId in RCC_SAME_ACTIVITY && actId !== Number(editingAuto?.activityId)) {
+        setErrorMessage(`This question is the same as the RCC goal "${RCC_SAME_ACTIVITY[actId]}". RCC questions are already in every district - set its points in "Points for RCC".`); return;
+      }
+      const subKey = (subs: any[]) => (subs || []).map((x: any) => `${x.subItemType}:${x.subItemId ?? x.subItemName ?? ""}`).sort().join("|");
+      const dup = autoQuestions.find((q: any) => q.id !== editingAuto?.id && Number(q.activityId) === actId && subKey(q.subItems) === subKey(autoForm.subItems));
+      if (dup) { setErrorMessage(`"${dup.activityName}" is already added${dup.categoryName ? ` in ${dup.categoryName}` : ""}. Edit that question instead of adding it again.`); return; }
+    }
     for (let i = 0; i < autoForm.subItems.length; i++) {
       const s = autoForm.subItems[i];
       if (!s.subItemId && s.subItemType !== "meeting_type") { setErrorMessage(`Sub Item #${i + 1}: Please select a value.`); return; }
@@ -524,6 +574,25 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
   };
   const handleSaveManual = async () => {
     if (!manualForm.categoryId) { setErrorMessage("Category is required."); return; }
+    // District Set Goals (user 2026-11-26): no duplicates - not the same as an RCC goal, not a question already added
+    // (in this form or in another category). Questions already saved before this rule are not checked again.
+    if (rccPointsTab) {
+      const savedTitles = new Map<number, string>();
+      (editingManual?.subCriteria || []).forEach((x: any) => { if (x.id) savedTitles.set(x.id, x.subCriteriaTitle || ""); });
+      const others = manualCriteria.filter((m: any) => m.id !== editingManual?.id)
+        .flatMap((m: any) => (m.subCriteria || []).map((x: any) => ({ title: x.subCriteriaTitle || "", cat: m.categoryName || "" })));
+      const subs = manualForm.subCriteria as any[];
+      for (let i = 0; i < subs.length; i++) {
+        const t = subs[i].subCriteriaTitle || "";
+        if (subs[i].id && sameText(savedTitles.get(subs[i].id) || "", t)) continue;   // unchanged saved question
+        const rcc = sameRccGoal(t, rccTitles);
+        if (rcc) { setErrorMessage(`"${t}" is the same as the RCC goal "${rcc}". RCC questions are already in every district - set its points in "Points for RCC".`); return; }
+        const inForm = subs.findIndex((x, j) => j !== i && sameText(x.subCriteriaTitle || "", t));
+        if (inForm >= 0) { setErrorMessage(`"${t}" is added twice in this form.`); return; }
+        const o = others.find((x: any) => sameText(x.title, t));
+        if (o) { setErrorMessage(`"${t}" is already added${o.cat ? ` in ${o.cat}` : ""}.`); return; }
+      }
+    }
     for (let i = 0; i < manualForm.subCriteria.length; i++) {
       const sc = manualForm.subCriteria[i];
       if (!sc.subCriteriaTitle?.trim()) { setErrorMessage(`Sub Criteria #${i + 1}: Title is required.`); return; }
@@ -557,6 +626,81 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
     try { await deleteCitationManualCriteria(districtId, deleteManual.id); fetchManualCriteria(); setSuccessMessage("Deleted."); }
     catch (e: any) { setErrorMessage(e?.response?.data?.message || "Failed."); }
     setDeleteManual(null);
+  };
+
+  // "All Questions" tab (District Set Goals, user 2026-11-26): "+ Add question" inside a category - the same Add dialogs,
+  // with the category already chosen. A Manual question joins the category's existing criteria (one per category).
+  // A new question goes at the END of its category (then it can be dragged to its place).
+  const nextSortIn = (categoryId: number) => 1 + Math.max(0,
+    ...autoQuestions.filter((q: any) => Number(q.categoryId) === categoryId).map((q: any) => Number(q.sortOrder) || 0),
+    ...manualCriteria.filter((m: any) => Number(m.categoryId) === categoryId).flatMap((m: any) => (m.subCriteria || []).map((sc: any) => Number(sc.sortOrder) || 0)));
+  const addAutoIn = (categoryId: number) => { openAddAuto(); setAutoForm((p: any) => ({ ...p, categoryId: String(categoryId), sortOrder: String(nextSortIn(categoryId)) })); };
+  const addManualIn = (categoryId: number) => {
+    const existing = manualCriteria.find((m: any) => Number(m.categoryId) === categoryId);
+    const blank = { ...newBlankSub(), sortOrder: String(nextSortIn(categoryId)) };
+    if (existing) { openEditManual(existing); setManualForm((p: any) => ({ ...p, subCriteria: [...p.subCriteria, blank] })); }
+    else { openAddManual(); setManualForm((p: any) => ({ ...p, categoryId: String(categoryId), subCriteria: [blank] })); }
+  };
+
+  // Drag and drop order (District Set Goals, user 2026-11-26). Only sort orders change; every DSG screen and report
+  // follows them (the API puts the RCC categories / RCC questions first).
+  const reorderQuestions = async (items: OrderItem[]) => {
+    try {
+      await apiClient.put(`/api/goal-flow/district-set-goals/district/${districtId}/question-order`, { yearId: selectedYearId, items });
+      await Promise.all([fetchAutoQuestions(), fetchManualCriteria()]);
+    } catch (e: any) { setErrorMessage(e?.response?.data?.message || "Failed to save the order."); }
+  };
+  const [catDrag, setCatDrag] = useState<number | null>(null);
+  const [catOver, setCatOver] = useState<number | null>(null);
+  const [catOrdering, setCatOrdering] = useState(false);
+  // Categories tab in District Set Goals: the 4 RCC categories always 1-4 (fixed), then the district's own (5, 6...).
+  const rccCatRank = (name: string) => RCC_CATEGORY_ORDER.findIndex((n) => n.toLowerCase() === (name || "").trim().toLowerCase());
+  const orderedCategories = rccPointsTab
+    ? [...categories].sort((a: any, b: any) => {
+        const ra = rccCatRank(a.categoryName), rb = rccCatRank(b.categoryName);
+        if (ra >= 0 || rb >= 0) return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb);
+        return (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) || Number(a.id) - Number(b.id);
+      })
+    : categories;
+  const dropCategory = async (targetId: number) => {
+    const from = orderedCategories.findIndex((c: any) => c.id === catDrag), to = orderedCategories.findIndex((c: any) => c.id === targetId);
+    setCatDrag(null); setCatOver(null);
+    if (from < 0 || to < 0 || from === to || rccCatRank(orderedCategories[to].categoryName) >= 0) return;
+    const rcc = orderedCategories.filter((c: any) => rccCatRank(c.categoryName) >= 0);
+    const own = orderedCategories.filter((c: any) => rccCatRank(c.categoryName) < 0);
+    const f = own.findIndex((c: any) => c.id === catDrag), t = own.findIndex((c: any) => c.id === targetId);
+    const [moved] = own.splice(f, 1); own.splice(t, 0, moved);
+    const items = [
+      ...rcc.map((c: any) => ({ kind: "category", id: c.id, sortOrder: rccCatRank(c.categoryName) + 1 })),
+      ...own.map((c: any, i: number) => ({ kind: "category", id: c.id, sortOrder: RCC_CATEGORY_ORDER.length + 1 + i })),
+    ];
+    setCatOrdering(true);
+    try {
+      await apiClient.put(`/api/goal-flow/district-set-goals/district/${districtId}/category-order`, { yearId: selectedYearId, items });
+      await fetchCategories();
+    } catch (e: any) { setErrorMessage(e?.response?.data?.message || "Failed to save the order."); }
+    finally { setCatOrdering(false); }
+  };
+
+  // Deletes ONE manual question (sub-criteria) - the criteria is saved without it; the last one deletes the criteria.
+  const deleteManualSub = async (mc: any, subId: number) => {
+    const rest = (mc.subCriteria || []).filter((x: any) => x.id !== subId);
+    try {
+      if (rest.length === 0) await deleteCitationManualCriteria(districtId, mc.id);
+      else await updateCitationManualCriteria(districtId, mc.id, {
+        yearId: selectedYearId, criteriaName: mc.criteriaName, categoryId: Number(mc.categoryId), sortOrder: Number(mc.sortOrder) || 0,
+        subCriteria: rest.map((sc: any) => {
+          const type = normalizeManualAnswerType(sc.answerType, Array.isArray(sc.options) && sc.options.length > 0);
+          return {
+            id: sc.id || 0, subCriteriaTitle: sc.subCriteriaTitle, answerType: type,
+            points: Number(sc.points) || 0, isBonus: !!sc.isBonus, bonusPoints: Number(sc.bonusPoints) || 0, minBonus: Number(sc.minBonus) || 0, maxBonus: Number(sc.maxBonus) || 0,
+            remark: sc.remark || "", sortOrder: Number(sc.sortOrder) || 0,
+            options: type === "choose_one" ? (sc.options || []).map((o: any) => ({ id: o.id || 0, optionText: o.optionText, optionPoints: Number(o.optionPoints) || 0, sortOrder: Number(o.sortOrder) || 0 })) : [],
+          };
+        }),
+      });
+      fetchManualCriteria(); setSuccessMessage("Deleted.");
+    } catch (e: any) { setErrorMessage(e?.response?.data?.message || "Failed."); }
   };
 
   const newBlankSub = () => ({ subCriteriaTitle: "", answerType: "number", points: "", isBonus: false, bonusPoints: "", minBonus: "", maxBonus: "", remark: "", sortOrder: "0", options: [] });
@@ -664,14 +808,25 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <div className="px-5 pt-3">
+            {dsgOneTab ? (
+              // District Set Goals (user 2026-11-26): Description, Categories, All Questions, Club Points.
+              <TabsList className="h-auto w-full justify-start sm:w-auto p-1.5 gap-1">
+                <TabsTrigger value="description">Description</TabsTrigger>
+                <TabsTrigger value="categories">Categories</TabsTrigger>
+                <TabsTrigger value="all_questions">All Questions<span className="ml-1 text-[10px] font-normal opacity-70">(RCC, Auto &amp; Manual)</span></TabsTrigger>
+                <TabsTrigger value="club_points">Club Points</TabsTrigger>
+              </TabsList>
+            ) : (
             <TabsList className="h-auto w-full justify-start sm:w-auto p-1.5 gap-1">
               <TabsTrigger value="categories">Categories</TabsTrigger>
               <TabsTrigger value="description">Description</TabsTrigger>
-              {rccPointsTab && <TabsTrigger value="rcc_points">RCC Set Points</TabsTrigger>}
+              {rccPointsTab && <TabsTrigger value="rcc_points">Points for RCC</TabsTrigger>}
               <TabsTrigger value="auto">{fe ? "Auto Fetch Question" : "Auto Questions"}</TabsTrigger>
               <TabsTrigger value="manual">{fe ? "Manual Entry Question" : "Manual Questions"}</TabsTrigger>
               <TabsTrigger value="club_points">Club Points</TabsTrigger>
+              {showAllQuestions && <TabsTrigger value="all_questions">All Questions<span className="ml-1 text-[10px] font-normal opacity-70">(RCC, Auto &amp; Manual)</span></TabsTrigger>}
             </TabsList>
+            )}
           </div>
 
           {/* Categories Tab */}
@@ -689,28 +844,45 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
                 </div>
               ) : (
                 <ul className="rounded-[20px] border border-slate-200 bg-card divide-y divide-slate-100 overflow-hidden">
-                  {categories.map((c: any) => (
-                    <li key={c.id} className="px-5 py-3 flex items-center justify-between hover:bg-blue-50/40 transition">
+                  {rccPointsTab && canEdit && (
+                    <li className="px-5 py-2 text-[11px] text-slate-500 bg-slate-50">
+                      The 4 Rotary.org (RCC) categories are always first. Drag <GripVertical className="inline h-3 w-3" /> your own categories to change their order - every screen and report follows it.
+                      {catOrdering && <span className="ml-2 font-semibold text-slate-600">Saving order…</span>}
+                    </li>
+                  )}
+                  {orderedCategories.map((c: any) => {
+                    const dsgDrag = !!rccPointsTab && canEdit && rccCatRank(c.categoryName) < 0 && !catOrdering;
+                    return (
+                    <li key={c.id}
+                      draggable={dsgDrag}
+                      onDragStart={(e) => { if (!dsgDrag) return; e.dataTransfer.effectAllowed = "move"; setCatDrag(c.id); }}
+                      onDragOver={(e) => { if (catDrag != null && rccCatRank(c.categoryName) < 0) { e.preventDefault(); setCatOver(c.id); } }}
+                      onDrop={(e) => { e.preventDefault(); if (catDrag != null) dropCategory(c.id); }}
+                      onDragEnd={() => { setCatDrag(null); setCatOver(null); }}
+                      className={`px-5 py-3 flex items-center justify-between hover:bg-blue-50/40 transition ${catOver === c.id && catDrag !== c.id ? "border-t-2 border-t-[#0B2A5E]" : ""} ${catDrag === c.id ? "opacity-50" : ""}`}>
                       <div className="flex items-center gap-3">
                         <div className="h-9 w-9 flex items-center justify-center rounded-lg bg-blue-50 text-blue-700 ring-1 ring-blue-100">
                           <FolderOpen size={16} />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-slate-800">{c.categoryName}</p>
-                          <p className="text-[11px] text-slate-500">Sort order: {fmtInt(c.sortOrder)}</p>
+                          <p className="text-sm font-semibold text-slate-800">{rccPointsTab ? withPlain(c.categoryName) : c.categoryName}</p>
+                          <p className="text-[11px] text-slate-500">{rccPointsTab ? `Order: ${fmtInt(orderedCategories.indexOf(c) + 1)}` : `Sort order: ${fmtInt(c.sortOrder)}`}</p>
                         </div>
                       </div>
                       {canEdit && isRotarySection(c.categoryName) && (
                         <span className="text-[11px] font-semibold rounded-full bg-amber-50 text-amber-800 ring-1 ring-amber-200 px-2 py-0.5">Rotary.org section · default</span>
                       )}
                       {canEdit && !isRotarySection(c.categoryName) && (
-                        <div className="flex gap-1">
+                        <div className="flex items-center gap-1">
                           <Button variant="ghost" size="icon" onClick={() => openEditCat(c)}><Pencil className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleteCat(c)}><Trash2 className="h-4 w-4" /></Button>
+                          {/* Drag handle on the right (user 2026-11-26). */}
+                          {dsgDrag && <span className="inline-flex h-9 w-9 cursor-grab items-center justify-center text-slate-400 hover:text-slate-700" title="Drag to change the order"><GripVertical size={16} /></span>}
                         </div>
                       )}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -762,6 +934,20 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
               )}
             </div>
           </TabsContent>
+
+          {/* All Questions (District Set Goals, Super Admin only - user 2026-11-26): RCC / Auto / Manual on one screen, by category. */}
+          {showAllQuestions && (
+            <TabsContent value="all_questions" className="p-5 pt-4">
+              <AllQuestionsTab
+                districtId={districtId} yearId={selectedYearId} canEdit={canEdit}
+                categories={categories} autoQuestions={autoQuestions} manualCriteria={manualCriteria}
+                rccItems={rccItems} rccCanEdit={rccCanEdit} onRccSaved={fetchRccItems}
+                onAddAuto={addAutoIn} onAddManual={addManualIn}
+                onEditAuto={openEditAuto} onDeleteAuto={(q) => setDeleteAuto(q)}
+                onEditManual={openEditManual} onDeleteManualSub={deleteManualSub} onReorder={reorderQuestions}
+              />
+            </TabsContent>
+          )}
 
           {/* Auto Questions Tab */}
           {rccPointsTab && (
@@ -1001,13 +1187,13 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
             <div><Label>Category *</Label>
               <Select value={autoForm.categoryId} onValueChange={v => setAutoForm((p: any) => ({ ...p, categoryId: v }))}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                <SelectContent>{sectionItems}{categories.map((c: any) => <SelectItem key={c.id} value={String(c.id)}>{c.categoryName}</SelectItem>)}</SelectContent>
+                <SelectContent>{sectionItems}{categories.map((c: any) => <SelectItem key={c.id} value={String(c.id)}>{rccPointsTab ? withPlain(c.categoryName) : c.categoryName}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div><Label>Activity *</Label>
               <Select value={autoForm.activityId} onValueChange={v => setAutoForm((p: any) => ({ ...p, activityId: v, subItems: [] }))}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                <SelectContent>{activities.map((a: any) => <SelectItem key={a.id} value={String(a.id)}>{a.activityName}</SelectItem>)}</SelectContent>
+                <SelectContent>{autoActivities.map((a: any) => <SelectItem key={a.id} value={String(a.id)}>{a.activityName}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           </div>
@@ -1133,7 +1319,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
               <SelectContent>{sectionItems}{categories.filter((c: any) => {
                 const usedCatIds = manualCriteria.filter((mc: any) => !editingManual || mc.id !== editingManual.id).map((mc: any) => mc.categoryId);
                 return !usedCatIds.includes(c.id);
-              }).map((c: any) => <SelectItem key={c.id} value={String(c.id)}>{c.categoryName}</SelectItem>)}</SelectContent>
+              }).map((c: any) => <SelectItem key={c.id} value={String(c.id)}>{rccPointsTab ? withPlain(c.categoryName) : c.categoryName}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div><Label>Sort Order</Label><Input type="number" step="1" value={manualForm.sortOrder} onChange={e => setManualForm((p: any) => ({ ...p, sortOrder: intOnly(e.target.value) }))} /></div>

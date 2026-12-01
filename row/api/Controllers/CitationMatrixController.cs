@@ -29,7 +29,7 @@ public class CitationMatrixController : ControllerBase
     private MySqlConnection CreateConnection() => RowDb.Connect(_connectionString);
 
     [HttpGet]
-    public async Task<ActionResult> GetMatrix([FromQuery] int districtId, [FromQuery] int? yearId = null, [FromQuery] int? clubId = null)
+    public async Task<ActionResult> GetMatrix([FromQuery] int districtId, [FromQuery] int? yearId = null, [FromQuery] int? clubId = null, [FromQuery] bool includeRcc = false)
     {
         if (districtId <= 0) return BadRequest(new { message = "districtId is required." });
         // Same readers as /api/districts/{id}/district-report, or /api/clubs/{id}/club-report when one club is asked for.
@@ -78,6 +78,33 @@ public class CitationMatrixController : ControllerBase
             WHERE fk_district_id = @D AND fk_year_id = @Y AND isdeleted = 0
             ORDER BY sort_order, category_name",
             new { D = districtId, Y = resolvedYearId })).ToList();
+        // The 4 Rotary.org sections with their plain name - "Expand Our Reach (Membership)" (user 2026-11-26; also the public district website).
+        // ...and the SAME order as District Set Goals: the 4 Rotary.org sections first (Membership, Foundation, Public Image,
+        // Youth Service), then the district's own categories by their sort order.
+        // District Set Goal reports (includeRcc, user 2026-11-26): the 26 RCC questions are merged in, under their Rotary.org
+        // section - a section the district has no category for yet is added (id < 0). The public district website does not
+        // ask for it, so it is unchanged.
+        if (includeRcc)
+            foreach (var sec in GoalFlowController.RccSectionOrder)
+                if (!categories.Any(cat => string.Equals(((string?)cat.name ?? "").Trim(), sec, StringComparison.OrdinalIgnoreCase)))
+                    categories.Add(new { id = -(GoalFlowController.RccSectionRank(sec) + 1), name = sec, sortOrder = 0 });
+        categories = categories
+            .OrderBy(cat => GoalFlowController.RccSectionRank((string?)cat.name))
+            .ThenBy(cat => GoalFlowController.RccSectionRank((string?)cat.name) < 99 ? 0 : Convert.ToInt32(cat.sortOrder ?? 0))
+            .ThenBy(cat => (string?)cat.name)
+            .ToList();
+        categories = categories.Select(cat => (dynamic)new { id = cat.id, name = RotaryApi.Services.RccSectionNames.WithPlain((string?)cat.name), sortOrder = cat.sortOrder,
+            rccRank = GoalFlowController.RccSectionRank((string?)cat.name) }).ToList();
+
+        // RCC points rules (Points for RCC) + every club's Rotary.org Achieved - the SAME figures District Set Goals uses.
+        var rccRules = includeRcc ? await GoalFlowController.RccRulesAsync(conn, districtId, resolvedYearId) : new();
+        var rccFig = includeRcc ? await GoalFlowController.RccClubFiguresAsync(conn, districtId, resolvedYearId, clubId > 0 ? clubId : null) : new();
+        GoalFlowController.GoalLine RccLine(int i)
+        {
+            var r = rccRules.GetValueOrDefault(i);
+            return new GoalFlowController.GoalLine { Points = r?.Points ?? 0, PerUnit = r?.PerUnit ?? 1, IsBonus = r?.IsBonus ?? false,
+                BonusPoints = r?.BonusPoints ?? 0, MinBonus = r?.MinBonus ?? 0, MaxBonus = r?.MaxBonus ?? 0 };
+        }
 
         // Title appends the sub-item lineage so the matrix column header is
         // unique per auto question — e.g. three "Club Service" rows become
@@ -180,6 +207,12 @@ public class CitationMatrixController : ControllerBase
                     answerType = NormalizeAnswerType((string?)q.answerType)
                 });
             }
+            // The RCC questions of this Rotary.org section, after the district's own (District Set Goal reports only).
+            if (includeRcc && (int)cat.rccRank < 99)
+                for (int i = 0; i < GoalFlowController.RccDsgItems.Length; i++)
+                    if (GoalFlowController.RccSectionRank(GoalFlowController.RccDsgItems[i].Category) == (int)cat.rccRank)
+                        catCols.Add(new { type = "rcc", questionId = i, title = GoalFlowController.RccDsgItems[i].Title,
+                            basePoints = rccRules.GetValueOrDefault(i)?.Points ?? 0m, answerType = "number" });
             if (catCols.Count == 0) continue;
             matrixCategories.Add(new { id = catId, name = (string)cat.name, span = catCols.Count });
             matrixColumns.AddRange(catCols);
@@ -261,6 +294,14 @@ public class CitationMatrixController : ControllerBase
                     total
                 };
             }
+            // RCC cells: Achieved = the club's Rotary.org figure, Total = its RCC points (the District Set Goals formula).
+            if (includeRcc)
+                for (int i = 0; i < GoalFlowController.RccDsgItems.Length; i++)
+                {
+                    var ach = rccFig.TryGetValue((cid, GoalFlowController.RccDsgItems[i].Item.ToLowerInvariant()), out var f) ? f.Achieved : null;
+                    cells[$"rcc-{i}"] = new { achievedDisplay = ach.HasValue ? FormatNumber(ach.Value) : "", achievedNumeric = ach,
+                        total = GoalFlowController.RccPointsOf(RccLine(i), ach) };
+                }
             rows.Add(new { clubId = cid, clubName = (string)club.clubName, cells });
         }
 

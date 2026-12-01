@@ -14,7 +14,7 @@ import XLSX from "xlsx-js-style";
 import { fileTimestamp } from "@/lib/dateUtils";
 
 export interface CitationMatrixColumn {
-  type: "auto" | "manual";
+  type: "auto" | "manual" | "rcc";   // rcc = the 26 RCC (Rotary.org) questions, District Set Goal reports (user 2026-11-26) - counted with Auto
   questionId: number;
   title: string;
   basePoints: number;
@@ -204,9 +204,9 @@ export function exportCitationMatrix(
     merges.push({ s: { r: 2, c: c0 }, e: { r: 2, c: c0 + SUB_COLS_PER_QUESTION - 1 } });
 
     ws[addr(3, c0)] = {
-      v: col.type === "auto" ? "Auto" : "Manual",
+      v: col.type === "rcc" ? "RCC" : col.type === "auto" ? "Auto" : "Manual",
       t: "s",
-      s: col.type === "auto" ? typeAutoStyle : typeManualStyle,
+      s: col.type !== "manual" ? typeAutoStyle : typeManualStyle,
     };
     if (SUB_COLS_PER_QUESTION > 1) {
       merges.push({ s: { r: 3, c: c0 }, e: { r: 3, c: c0 + SUB_COLS_PER_QUESTION - 1 } });
@@ -267,7 +267,7 @@ export function exportCitationMatrix(
         ws[addr(r, c0)] = { v: total, t: "n", s: totalCellStyle };
       }
 
-      if (col.type === "auto") rowAuto += total;
+      if (col.type !== "manual") rowAuto += total;
       else rowManual += total;
       colTotals[i] += total;
     });
@@ -305,7 +305,7 @@ export function exportCitationMatrix(
       ws[addr(totalR, c0)] = { v: colTotals[i], t: "n", s: totalRowCellStyle };
     }
 
-    if (col.type === "auto") bottomAuto += colTotals[i];
+    if (col.type !== "manual") bottomAuto += colTotals[i];
     else bottomManual += colTotals[i];
   });
 
@@ -335,7 +335,7 @@ export function exportCitationMatrix(
   ];
 
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "District Awards");
+  XLSX.utils.book_append_sheet(wb, ws, "District Set Goal");
   const prefix = opts?.filenamePrefix || `District_${districtNumber}_District_Awards`;
   const yearSlug = yearLabel.replace(/[^\w-]/g, "");
   XLSX.writeFile(wb, `${prefix}_${yearSlug}_${fileTimestamp()}.xlsx`);
@@ -365,7 +365,7 @@ export function exportCitationMatrixVertical(
   };
 
   band(club.clubName, bannerStyle, 26);
-  band(`District ${districtNumber}     Rotary Year: ${yearLabel}     ${compact ? "District Awards" : "District Awards (Extended)"}`, subHeaderStyle, 20);
+  band(`District ${districtNumber}     Rotary Year: ${yearLabel}     ${compact ? "District Set Goal" : "District Set Goal (Extended)"}`, subHeaderStyle, 20);
   rowHeights[r] = { hpt: 6 }; r++;
 
   let colCursor = 0, grandAuto = 0, grandManual = 0;
@@ -385,7 +385,7 @@ export function exportCitationMatrixVertical(
       const cell = club.cells?.[`${col.type}-${col.questionId}`];
       const total = Number(cell?.total) || 0;
       catTotal += total;
-      if (col.type === "auto") grandAuto += total; else grandManual += total;
+      if (col.type !== "manual") grandAuto += total; else grandManual += total;
 
       ws[addr(r, 0)] = { v: col.title || "", t: "s", s: clubCellStyle };
       if (compact) {
@@ -427,7 +427,7 @@ export function exportCitationMatrixVertical(
   ws["!rows"] = rowHeights;
 
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "District Awards");
+  XLSX.utils.book_append_sheet(wb, ws, "District Set Goal");
   const prefix = opts?.filenamePrefix || `Club_District_Awards`;
   const yearSlug = yearLabel.replace(/[^\w-]/g, "");
   XLSX.writeFile(wb, `${prefix}_${yearSlug}_${fileTimestamp()}.xlsx`);

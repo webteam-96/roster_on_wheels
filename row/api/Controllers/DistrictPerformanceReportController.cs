@@ -50,7 +50,7 @@ public class DistrictPerformanceReportController : ControllerBase
             return Ok(new
             {
                 r.DistrictId, r.DistrictNumber, r.ZoneName, r.YearId, r.YearLabel, r.PeriodLabel,
-                r.GovernorName, r.GovernorEmail, r.GovernorMobile, r.Subject, r.Highlights, r.ScopeNote, r.Sections,
+                r.GovernorName, r.GovernorEmail, r.GovernorMobile, r.Subject, r.Highlights, r.ScopeNote, r.RccSyncNote, r.Sections,
                 Html = _service.BuildPrintHtml(r),   // the screen's "Print" prints the email itself
             });
         }

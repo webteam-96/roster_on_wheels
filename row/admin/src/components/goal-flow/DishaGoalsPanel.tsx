@@ -149,7 +149,7 @@ export default function DishaGoalsPanel({ districtId, yearId, districtLabel, hea
                             {l.isRisao && <RisaoNote asOn={data.risaoAsOn} />}</div>
                         </div>
                         <div className="text-sm sm:text-right"><span className="sm:hidden text-xs text-slate-500">Goal: </span>
-                          <span className="font-semibold tabular-nums text-slate-700">{l.answerType === "number" ? (l.goalValue != null ? Number(l.goalValue).toLocaleString("en-IN") : <span className="text-xs font-normal text-slate-400">No goal</span>) : l.answerType === "yesno" ? "Yes" : "—"}</span></div>
+                          <span className="font-semibold tabular-nums text-slate-700">{l.answerType === "number" ? (l.goalValue != null ? Number(l.goalValue).toLocaleString("en-IN") : <span className="text-xs font-normal text-slate-400">No goal</span>) : l.answerType === "yesno" ? <span className="text-xs font-normal text-slate-400">Not needed</span> : "—"}</span></div>
                         <div>
                           {l.source !== "manual"
                             ? <>

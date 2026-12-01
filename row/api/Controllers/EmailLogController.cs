@@ -232,8 +232,21 @@ public class EmailLogController : ControllerBase
                 WHERE c.fk_district_id = @ScopeId AND cm.IsActive = 1 AND cm.isdeleted = 0
                   AND c.isdeleted = 0 AND {HierarchyScopeSql.ClubLive("c")}
                   AND m.isdeleted = 0 AND m.EmailId IS NOT NULL AND m.EmailId <> ''";
-        var scopeCol = scopeKind == "club" ? "fk_club_id" : "fk_district_id";
-        var c = new List<string> { $"({scopeCol} = @ScopeId OR recipient_email IN ({memberEmails}))" };
+        // District log = ONLY what the DISTRICT sent (user 2026-11-26; before: + every club's emails): emails stamped with
+        // the district and no club, + the district-only kinds it sends to its clubs (Club Monthly Report, District Dues -
+        // older ones have no stamp, so also by the district's member emails). Club log = the club's own (unchanged),
+        // minus anything the district sent.
+        var c = new List<string>();
+        if (scopeKind == "club")
+        {
+            c.Add($"(fk_club_id = @ScopeId OR recipient_email IN ({memberEmails}))");
+            c.Add("NOT (COALESCE(fk_district_id, 0) > 0 AND COALESCE(fk_club_id, 0) = 0)");
+        }
+        else
+            c.Add($@"((fk_district_id = @ScopeId AND COALESCE(fk_club_id, 0) = 0)
+                OR (email_type IN ('District Dues','Monthly Report')
+                    AND (fk_district_id = @ScopeId OR fk_club_id IN (SELECT pk_club_id FROM club_master WHERE fk_district_id = @ScopeId)
+                         OR recipient_email IN ({memberEmails}))))");
         var p = new DynamicParameters(); p.Add("ScopeId", scopeId);
         if (DateTime.TryParse(from, out var fromDt)) { c.Add("sent_at >= @From"); p.Add("From", fromDt.Date); }
         if (DateTime.TryParse(to, out var toDt))    { c.Add("sent_at < @To");    p.Add("To",   toDt.Date.AddDays(1)); }

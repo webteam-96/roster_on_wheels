@@ -77,6 +77,9 @@ const SESSION_EXPIRY_KEY = "session_expiry";
 const SESSION_DURATION_KEY = "session_duration_ms";
 const LAST_LOGIN_KEY = "last_login_time";
 const DEFAULT_SESSION_MINUTES = 480;
+// Set while the login page shows the forced Change Password box (temporary password). A refresh, a new
+// tab or another address then ends the session instead of restoring it (user 2026-11-30).
+export const MUST_CHANGE_PASSWORD_KEY = "must_change_password";
 
 // Wave 9B: localStorage keys for scope data + selected scope (namespaced under auth_*)
 const AUTH_SCOPE_DATA_KEY = "auth_scope_data";
@@ -239,6 +242,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (logoutCalledRef.current) return;
     logoutCalledRef.current = true;
     localStorage.removeItem("auth_token");
+    localStorage.removeItem(MUST_CHANGE_PASSWORD_KEY);
     localStorage.removeItem(SESSION_EXPIRY_KEY);
     localStorage.removeItem(SESSION_DURATION_KEY);
     localStorage.removeItem(LAST_LOGIN_KEY);
@@ -358,8 +362,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (decoded) {
         // Check if session expired
         const expiry = parseInt(localStorage.getItem(SESSION_EXPIRY_KEY) || "0");
-        if (expiry > 0 && Date.now() > expiry) {
+        if ((expiry > 0 && Date.now() > expiry) || localStorage.getItem(MUST_CHANGE_PASSWORD_KEY)) {
           localStorage.removeItem("auth_token");
+          localStorage.removeItem(MUST_CHANGE_PASSWORD_KEY);
           localStorage.removeItem(SESSION_EXPIRY_KEY);
           localStorage.removeItem(SESSION_DURATION_KEY);
           localStorage.removeItem(LAST_LOGIN_KEY);
@@ -419,6 +424,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const expiry = Date.now() + duration;
 
     localStorage.setItem("auth_token", newToken);
+    localStorage.removeItem(MUST_CHANGE_PASSWORD_KEY);
     localStorage.setItem(SESSION_EXPIRY_KEY, String(expiry));
     localStorage.setItem(SESSION_DURATION_KEY, String(duration));
     if (lastLogin) localStorage.setItem(LAST_LOGIN_KEY, lastLogin);

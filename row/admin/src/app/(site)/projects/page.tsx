@@ -40,6 +40,7 @@ export default async function ProjectsPage(
     <>
       <PageBanner
         compact
+        wide
         eyebrow="Service on the ground"
         subtitle="Club work from across the zones: search or filter by state, district, club or area of focus, then open any project for the full story."
       >

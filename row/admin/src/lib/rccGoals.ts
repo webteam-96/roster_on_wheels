@@ -59,7 +59,14 @@ export const rccCardTitle = (name: string) => CARD_TITLES[name] ?? name;
 
 // Rotaract / Interact %: Rotary.org's goal is the TOTAL clubs, so % = Achieved / Goal (user 2026-11-16),
 // not the old "new clubs" formula. Only in the RCC tab.
-const PCT_ACHIEVED_OVER_GOAL: Record<string, { achieved: string; goal: string }> = {
+// Members / Annual Fund / PolioPlus too (user 2026-11-30, option A): the server's % uses the old Goal Setting target, not
+// the Rotary.org goal shown (no old target = 0%). Members whole number, Foundation 2 decimals; no goal = no %.
+const PCT_ACHIEVED_OVER_GOAL: Record<string, { achieved: string; goal: string; decimals?: number; blankWithoutGoal?: boolean }> = {
+  percentage_increase: { achieved: "new_members_achieved", goal: "new_members", decimals: 0, blankWithoutGoal: true },
+  annual_fund_pct: { achieved: "annual_fund_achieved", goal: "annual_fund_target", blankWithoutGoal: true },
+  polio_plus_pct: { achieved: "polio_plus_achieved", goal: "polio_plus_target", blankWithoutGoal: true },
+  club_annual_fund_ytd_pct: { achieved: "club_annual_fund_ytd", goal: "club_annual_fund_ytd_target", blankWithoutGoal: true },
+  club_polioplus_ytd_pct: { achieved: "club_polioplus_ytd", goal: "club_polioplus_ytd_target", blankWithoutGoal: true },
   rotaract_clubs_pct: { achieved: "rotaract_clubs_achieved", goal: "rotaract_new_clubs_target" },
   interact_clubs_pct: { achieved: "interact_clubs_achieved", goal: "interact_new_clubs_target" },
 };
@@ -104,7 +111,8 @@ export async function rccTransformForm(form: GoalCategoryFormDto): Promise<GoalC
     const rule = PCT_ACHIEVED_OVER_GOAL[f.fieldKey];
     if (!rule) return f;
     const goal = num(rule.goal), ach = num(rule.achieved);
-    const pct = goal && goal > 0 && ach != null ? Math.round((Number(ach) / Number(goal)) * 10000) / 100 : 0;
+    const scale = 10 ** (rule.decimals ?? 2);
+    const pct = goal && goal > 0 && ach != null ? Math.round((Number(ach) / Number(goal)) * 100 * scale) / scale : rule.blankWithoutGoal ? null : 0;
     return { ...f, numericValue: pct, rccFixedPct: true };
   });
   return { ...form, fields: withPct };

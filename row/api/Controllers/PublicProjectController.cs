@@ -17,11 +17,13 @@ public class PublicProjectController : ControllerBase
 {
     private readonly string _connectionString;
     private readonly IYearTableResolver _yearTables;
+    private readonly IProjectCountRules _rules;
 
-    public PublicProjectController(IConfiguration config, IYearTableResolver yearTables)
+    public PublicProjectController(IConfiguration config, IYearTableResolver yearTables, IProjectCountRules rules)
     {
         _connectionString = config.GetConnectionString("DefaultConnection")!;
         _yearTables = yearTables;
+        _rules = rules;
     }
 
     // Year-wise note: URL has no yearId (used by share links from previous code).
@@ -60,6 +62,8 @@ public class PublicProjectController : ControllerBase
                    p.rotaractors_involved AS rotaractorsInvolved,
                    COALESCE(p.rcc_involved,0) AS rccInvolved,
                    p.location,
+                   CASE WHEN LOWER(COALESCE(p.project_type,'one_time')) = 'one_time' THEN 'one_time' ELSE 'ongoing' END AS projectType,
+                   COALESCE(NULLIF(p.parent_project_id,0), p.pk_project_id) AS projectGroupId,
                    aof.name AS areaOfFocus,
                    f.name AS funding,
                    p.fk_club_id AS clubId,
@@ -129,6 +133,35 @@ public class PublicProjectController : ControllerBase
                 new { ClubId = clubId })).Cast<object>().ToList();
         }
 
-        return Ok(new { project, photos, officers });
+        // Ongoing project (user 2026-11-27 - same rule as the main site + club website): its live
+        // child entries (updates) in this year, and totals that include them. Empty for a one-time project.
+        var f = await _rules.GetFilterAsync(conn);
+        var children = (await conn.QueryAsync<dynamic>($@"
+            SELECT p.pk_project_id AS id, p.title, p.project_date AS projectDate,
+                   COALESCE(p.project_cost,0) AS projectCost, COALESCE(p.Currency,'{RotaryApi.Services.Brand.SqlCurrency}') AS currency,
+                   COALESCE(p.direct_beneficiaries,0) AS directBeneficiaries, COALESCE(p.man_hours,0) AS manHours,
+                   COALESCE(p.rotarians_involved,0) AS rotariansInvolved, p.location,
+                   (SELECT CONCAT('/Documents/gallery/Group', p.fk_club_id, '/',
+                           CASE WHEN p.old_pk IS NOT NULL THEN CONCAT('Album', p.old_pk) ELSE CONCAT('{suffix}/Album', p.pk_project_id) END,
+                           '/', ph.image_path)
+                      FROM `{info.PhotosTable}` ph WHERE ph.fk_project_id = p.pk_project_id
+                      ORDER BY ph.is_primary DESC, ph.sort_order, ph.pk_photo_id LIMIT 1) AS primaryPhoto
+            FROM `{info.ProjectsTable}` p
+            WHERE p.parent_project_id = @G AND p.pk_project_id <> @Id
+              AND {ProjectCountFilter.Live()}
+            ORDER BY p.project_date, p.pk_project_id",
+            new { G = Convert.ToInt64(project.projectGroupId), Id = id })).ToList();
+
+        static decimal D(object? v) => v == null ? 0m : Convert.ToDecimal(v);
+        var totals = new
+        {
+            childCount = children.Count,
+            projectCost = D(project.projectCost) + children.Sum(c => D(c.projectCost)),
+            directBeneficiaries = D(project.directBeneficiaries) + children.Sum(c => D(c.directBeneficiaries)),
+            manHours = D(project.manHours) + children.Sum(c => D(c.manHours)),
+            rotariansInvolved = D(project.rotariansInvolved) + children.Sum(c => D(c.rotariansInvolved)),
+        };
+
+        return Ok(new { project, photos, officers, children, totals });
     }
 }

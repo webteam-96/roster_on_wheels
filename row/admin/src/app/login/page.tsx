@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth, MUST_CHANGE_PASSWORD_KEY } from "@/contexts/AuthContext";
 import LanguagePicker from "@/components/LanguagePicker";
 import BrandLogo from "@/components/BrandLogo";
 import { login as loginApi, resolveDashboardLanding, requestMagicLink, consumeMagicLink, type MfaLoginResponse } from "@/services/api";
@@ -20,7 +20,7 @@ import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 export default function LoginPage() {
   const router = useRouter();
   const returnPath = () => safeReturnPath(new URLSearchParams(window.location.search).get("returnUrl"));
-  const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const { login, logout, isAuthenticated, loading: authLoading } = useAuth();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -51,7 +51,9 @@ export default function LoginPage() {
   useEffect(() => {
     // Already signed in (the website's Login button, a bookmark, /admin/): go to the member's dashboard instead of
     // showing the form again. A failing resolver (expired session) leaves the form.
-    if (authLoading || !isAuthenticated || new URLSearchParams(window.location.search).get("magic")) return;
+    // A temporary password must be changed first (the Change Password box stays; leaving it ends the session).
+    if (authLoading || !isAuthenticated || localStorage.getItem(MUST_CHANGE_PASSWORD_KEY)
+      || new URLSearchParams(window.location.search).get("magic")) return;
     resolveDashboardLanding()
       .then((landing) => { if (landing?.route) router.replace(returnPath() ?? landing.route); })
       .catch(() => { /* stay on the form */ });
@@ -66,6 +68,12 @@ export default function LoginPage() {
       setIdentifier(data.identifier || "");
       setRememberMe(true);
     }
+  }, []);
+
+  // Leaving this page (browser Back) while the password change is still pending ends the session too.
+  useEffect(() => () => {
+    if (localStorage.getItem(MUST_CHANGE_PASSWORD_KEY)) logout();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleMagicRequest = async (e: React.FormEvent) => {
@@ -108,6 +116,7 @@ export default function LoginPage() {
       );
 
       if (response.isTemporaryPassword) {
+        localStorage.setItem(MUST_CHANGE_PASSWORD_KEY, "1");
         setShowChangePassword(true);
       } else {
         // Multi-role routing (2026-08-14): the member lands DIRECTLY on a real dashboard — the
@@ -293,6 +302,7 @@ export default function LoginPage() {
       <ChangePasswordDialog
         required
         open={showChangePassword}
+        // `required`: Cancel ends the session (in the dialog); onClose runs only after a successful change.
         onClose={() => {
           setShowChangePassword(false);
           router.push(returnPath() ?? "/admin");

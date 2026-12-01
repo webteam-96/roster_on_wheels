@@ -538,7 +538,7 @@ function SampleHub({
 
   return (
     <section className="bg-paper pb-24 lg:pb-28">
-      <div className="container-rotary">
+      <div className="container-wide">
         {/* BROWSE — four dimension buttons + the year filter in one wrapping
             row. Each name carries its reachable count as a small badge: menu
             information, not a headline. */}
@@ -1489,11 +1489,13 @@ function LiveHub({
       .filter(Boolean)
       .join(" · "),
     date: niceDate(parseTime(p.projectDate)),
-    cost: p.projectCost,
+    // Ongoing project: cost / people served include its child entries (user 2026-11-27).
+    cost: p.totalCost ?? p.projectCost,
     currency: p.currency,
-    beneficiaries: p.directBeneficiaries,
+    beneficiaries: p.totalBeneficiaries ?? p.directBeneficiaries,
     photo: p.primaryPhoto ? photoUrl(p.primaryPhoto) : null,
     highlight: highlightWords,
+    updates: p.childCount ?? 0,
   }));
 
   /* Search → FILTER shortcuts, from lists already on the page (no requests): causes,
@@ -1563,7 +1565,7 @@ function LiveHub({
 
   return (
     <section className="bg-paper pb-24 lg:pb-28">
-      <div className="container-rotary">
+      <div className="container-wide">
         {/* Desktop: filters live in a sticky left column with live counts; phones and
             tablets keep the tab row + panel below. */}
         <div className="lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-10">

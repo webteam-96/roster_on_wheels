@@ -7,7 +7,7 @@ import { Filmstrip } from "@/components/motion/Filmstrip";
 import { CardMedia } from "@/components/pages/projects/CardMedia";
 import { fmt, niceDate, parseTime, titleCase } from "@/components/pages/projects/shared";
 import { formatMoney, getCurrencySymbol } from "@/lib/currency";
-import { photoUrl, shareImageUrl, type Project } from "@/lib/projectsApi";
+import { getProjectChildren, photoUrl, shareImageUrl, type Project } from "@/lib/projectsApi";
 import { getProjectDetail } from "@/lib/projectsBrowse";
 
 /** ?yearId= from the card link — ids repeat across year tables, so without it
@@ -93,6 +93,8 @@ export default async function ProjectDetailPage(
   // slow or down — the explore band below links into the hub instead.
   const data = Number.isFinite(id) ? await getProjectDetail(id, parseYearId(searchParams)) : null;
   if (!data) notFound();
+  // Ongoing project: its child entries (updates), shown below (user 2026-11-27). Empty for one-time projects.
+  const children = await getProjectChildren(id, parseYearId(searchParams));
   const p: Project = data.project;
   const photos = data.photos ?? [];
   const date = niceDate(parseTime(p.projectDate));
@@ -198,7 +200,8 @@ export default async function ProjectDetailPage(
               )}
               <h1
                 data-split
-                className="mt-3 font-display text-display-2 font-[450] tracking-[-0.02em] text-cream"
+                className="mt-3 line-clamp-3 font-display text-display-2 font-[450] tracking-[-0.02em] text-cream"
+                title={titleCase(p.title)}
               >
                 {titleCase(p.title) || "Untitled Project"}
               </h1>
@@ -229,7 +232,8 @@ export default async function ProjectDetailPage(
             )}
             <h1
               data-split
-              className="mt-5 max-w-4xl font-display text-display-2 font-[450] tracking-[-0.02em] text-navy-950"
+              className="mt-5 line-clamp-3 max-w-4xl font-display text-display-2 font-[450] tracking-[-0.02em] text-navy-950"
+              title={titleCase(p.title)}
             >
               {titleCase(p.title) || "Untitled Project"}
             </h1>
@@ -326,6 +330,49 @@ export default async function ProjectDetailPage(
                 ))}
               </aside>
             )}
+          </div>
+        </section>
+      )}
+
+      {/* ——— Ongoing project updates — the parent's child entries (user 2026-11-27) ——— */}
+      {children.length > 0 && (
+        <section className="bg-paper pb-16 lg:pb-24">
+          <div className="container-rotary">
+            <div data-animate="rule" className="rule-gold" />
+            <p data-animate="up" data-animate-duration="0.7" className="eyebrow mt-3.5">
+              Ongoing project
+            </p>
+            <h2
+              data-animate="up"
+              data-animate-duration="0.7"
+              className="mt-4 font-display text-heading font-[450] tracking-[-0.02em] text-navy-950"
+            >
+              Project updates <span className="figure align-middle text-base text-muted">({children.length})</span>
+            </h2>
+            <p className="mt-3 text-[14px] text-muted">
+              Including all updates: {formatMoney((p.projectCost ?? 0) + children.reduce((t, c) => t + (c.projectCost ?? 0), 0), p.currency)} cost
+              {" · "}{fmt((p.directBeneficiaries ?? 0) + children.reduce((t, c) => t + (c.directBeneficiaries ?? 0), 0))} people served
+              {" · "}{fmt((p.manHours ?? 0) + children.reduce((t, c) => t + (c.manHours ?? 0), 0))} volunteer man-hours
+            </p>
+            <ul className="mt-8 divide-y divide-navy-950/10 rounded-2xl bg-porcelain ring-1 ring-navy-950/[0.06]">
+              {children.map((c) => (
+                <li key={c.id} className="flex items-center gap-4 p-4 sm:p-5">
+                  {c.primaryPhoto && (
+                    <CardMedia src={photoUrl(c.primaryPhoto)} className="h-16 w-24 shrink-0 overflow-hidden rounded-lg" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="figure text-[11px] text-ink/45">{niceDate(parseTime(c.projectDate))}</p>
+                    <p className="truncate font-medium text-navy-950">{titleCase(c.title)}</p>
+                    <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[12.5px] text-muted">
+                      {c.projectCost > 0 && <span>{formatMoney(c.projectCost, c.currency ?? p.currency)}</span>}
+                      {c.directBeneficiaries > 0 && <span>{fmt(c.directBeneficiaries)} served</span>}
+                      {c.manHours > 0 && <span>{fmt(c.manHours)} man-hours</span>}
+                      {c.rotarians > 0 && <span>{fmt(c.rotarians)} Rotarians</span>}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       )}

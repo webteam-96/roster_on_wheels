@@ -2729,6 +2729,7 @@ public partial class GoalSettingService : IGoalSettingService
 
     private sealed class GoalMetricComputed
     {
+        public GoalMetricComputed Copy() => (GoalMetricComputed)MemberwiseClone();
         public bool TwoDecimalPct;         // TRF / Foundation: every % shown with 2 decimals (user 2026-10-07)
         public string Label = "";
         public string GroupName = "";      // metric group ("New Clubs" / "Total Members" / "Women Membership")

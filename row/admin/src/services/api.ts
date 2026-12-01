@@ -354,6 +354,7 @@ export interface DistrictPerformanceReportView {
   highlights: PerformanceReportHighlight[];
   sections: PerformanceReportSection[];
   scopeNote?: string | null;   // plain line under the tiles: counts cover synced clubs only
+  rccSyncNote?: string | null; // DG report: "RCC Goals were last synced from Rotary.org on ..." (user 2026-11-24)
   html?: string | null;        // the email body itself — used by the screen's "Print"
 }
 export interface PerformanceReportDistrictOption { districtId: number; districtNumber: string; zoneName?: string | null; }
@@ -5214,7 +5215,7 @@ export async function getDistrictReportMonthDetail(districtId: number, yearId: n
   const res = await api.get(`/api/districts/${districtId}/club-monthly-report/month-detail/${yearId}/${month}`);
   return res.data;
 }
-export async function sendReportReminder(districtId: number, yearId: number, month: number, data: { sendEmail: boolean; agMemberId?: number | null }) {
+export async function sendReportReminder(districtId: number, yearId: number, month: number, data: { sendEmail: boolean; agMemberId?: number | null; clubIds: number[] }) {
   const res = await api.post(`/api/districts/${districtId}/club-monthly-report/send-reminder/${yearId}/${month}`, data);
   return res.data;
 }
@@ -6138,8 +6139,10 @@ export async function getClubPendingOfflineApprovals(clubId: number) {
   const { data } = await api.get(`/api/clubs/${clubId}/membership-dues/pending-offline-approvals`);
   return data as Array<{ duesId: number; purpose: string; pendingCount: number }>;
 }
-export async function getCitationMatrix(districtId: number, yearId?: number, clubId?: number) {
+// includeRcc: the 26 RCC questions merged in - District Set Goal reports only (user 2026-11-26).
+export async function getCitationMatrix(districtId: number, yearId?: number, clubId?: number, includeRcc = false) {
   const params: Record<string, any> = { districtId };
+  if (includeRcc) params.includeRcc = true;
   if (yearId && yearId > 0) params.yearId = yearId;
   if (clubId && clubId > 0) params.clubId = clubId;
   const { data } = await api.get(`/api/citation-matrix`, { params });
@@ -7748,6 +7751,9 @@ export interface RotaryOrgSyncStatus {
   savedLogin?: { email: string; allowNightly: boolean; status: "NEW" | "OK" | "EXPIRED" | "MFA" | "DISABLED"; statusMessage: string | null; lastOkAt: string | null } | null;
   last?: { status: "DONE" | "FAILED" | "LOGIN_FAILED"; finishedAt: string | null; error: string | null; rows: number; clubs: number } | null;
   districtAuto?: boolean;   // club only: the district's DG weekly auto-sync is on (it covers this club)
+  // 15-day rule (RIZones 2026-11-24): DG / admins sync once every 15 days; Super Admin any time (nextSyncAt null).
+  nextSyncAt?: string | null; daysLeft?: number; syncGapDays?: number;
+  adminNextSyncAt?: string | null; adminDaysLeft?: number;   // the DG / Club Admin's countdown, shown to the Super Admin
 }
 // clubId > 0 = that club's own sync (user 2026-11-10: Club Admin / President / Secretary, own Rotary.org login).
 export async function getRotaryOrgSyncStatus(districtId: number, clubId?: number): Promise<RotaryOrgSyncStatus> {

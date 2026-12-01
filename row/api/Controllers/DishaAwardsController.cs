@@ -1092,7 +1092,7 @@ public class DishaAwardsController : ControllerBase, IAsyncActionFilter
             }
             else
             {
-                qs.Add(new GfQuestion(it.Category, it.Title, true, it.Number ? "number" : "text", it.TwoDecimals, it.Cells.Values.Any(c => c.Baseline != null)));
+                qs.Add(new GfQuestion(RotaryApi.Services.RccSectionNames.WithPlain(it.Category), it.Title, true, it.Number ? "number" : "text", it.TwoDecimals, it.Cells.Values.Any(c => c.Baseline != null)));
                 get.Add(d => it.Cells.TryGetValue(d, out var c) ? new GfCell(c.Goal, c.Achieved, c.Pct, 0, c.Baseline, c.Monthly) : new GfCell(null, null, null, 0));
             }
         }
@@ -1189,7 +1189,7 @@ public class DishaAwardsController : ControllerBase, IAsyncActionFilter
         var own = (await conn.QueryAsync<int>("SELECT pk_club_id FROM club_master WHERE fk_district_id = @D", new { D = districtId })).ToHashSet();
         var clubs = body.Clubs.Where(c => own.Contains(c.Id)).OrderBy(c => c.Name).ToList();
         if (clubs.Count == 0 || body.Items.Count == 0) return NotFound(new { message = "No clubs to report." });
-        var qs = body.Items.Select(it => new GfQuestion(it.Category, it.Title, true, it.Number ? "number" : "text", it.TwoDecimals,
+        var qs = body.Items.Select(it => new GfQuestion(RotaryApi.Services.RccSectionNames.WithPlain(it.Category), it.Title, true, it.Number ? "number" : "text", it.TwoDecimals,
             it.Cells.Values.Any(c => c.Baseline != null))).ToList();
         var cells = new GfCell[qs.Count, clubs.Count];
         for (int i = 0; i < qs.Count; i++)

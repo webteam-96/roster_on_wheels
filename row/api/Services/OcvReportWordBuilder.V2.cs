@@ -263,7 +263,7 @@ public static partial class OcvReportWordBuilder
     // One uploaded document: title (gold bar, link target), facts, the document itself as image(s), download link.
     private static void DocumentCard(MainDocumentPart main, Body body, string mediaBase, OcvWordDocument d, int index, ref uint imgId)
     {
-        var label = string.IsNullOrWhiteSpace(d.CustomTypeName) ? d.TypeName : $"{d.TypeName} — {d.CustomTypeName}";
+        var label = string.IsNullOrWhiteSpace(d.CustomTypeName) ? d.TypeName : $"{d.TypeName} ({d.CustomTypeName!.Trim()})";
         CardTitle(body, $"{index}.  {(string.IsNullOrWhiteSpace(label) ? "(untitled)" : label)}", $"ocv_doc_{index}", 100 + index);
         var facts = new List<(string, string)> { ("Particulars", Dash(d.CategoryName)) };
         if (d.Amount is > 0) facts.Add(("Amount", Brand.Money(d.Amount!.Value)));

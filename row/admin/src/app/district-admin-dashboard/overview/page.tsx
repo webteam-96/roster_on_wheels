@@ -34,7 +34,7 @@ import {
 } from "@/components/icons";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell,
+  PieChart, Pie, Cell, LabelList,
 } from "recharts";
 import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
 import {
@@ -591,20 +591,25 @@ export default function DistrictAdminOverviewPage() {
             {topClubs.length === 0 ? (
               <p className="text-xs text-slate-400 text-center py-10">No club data available.</p>
             ) : (
-              <ResponsiveContainer width="100%" height={330}>
+              <ResponsiveContainer width="100%" height={360}>
                 <BarChart
-                  data={topClubs.slice(0, 10).map(c => ({
+                  data={topClubs.slice(0, 10).map((c, i) => ({
                     shortName: shortenClubName(c.clubName),
-                    fullName: c.clubName ?? "",
+                    // Two clubs with the same name stay apart (zero-width space suffix, invisible).
+                    fullName: (c.clubName ?? "") + "\u200B".repeat(i),
                     members: c.members ?? 0,
                   }))}
-                  margin={{ top: 8, right: 12, left: 8, bottom: 30 }}
+                  margin={{ top: 20, right: 12, left: 8, bottom: 44 }}
                   barCategoryGap={6}
                 >
                   <XAxis
-                    dataKey="shortName"
+                    // The FULL name is the key (unique per club): with the cut name two clubs ("Pudukkott…") shared one
+                    // slot, so the hover showed the wrong club (user 2026-11-26).
+                    dataKey="fullName"
                     interval={0}
-                    tick={{ fontSize: 10, fill: "#64748b" }}
+                    // Full club name on up to 3 lines (user 2026-11-26: "Pudukkott…" / "Tiruchira…" looked like the
+                    // same club twice - they were different clubs cut at 10 letters).
+                    tick={<ClubNameTick />}
                     axisLine={false}
                     tickLine={false}
                     angle={0}
@@ -618,10 +623,12 @@ export default function DistrictAdminOverviewPage() {
                   <Tooltip
                     cursor={{ fill: "rgba(148,163,184,0.15)" }}
                     contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                    labelFormatter={(_, p) => p?.[0]?.payload?.fullName ?? ""}
+                    labelFormatter={(_, p) => String(p?.[0]?.payload?.fullName ?? "").replace(/\u200B/g, "")}
                     formatter={(v) => [fmtInt(Number(v)), "Members"]}
                   />
-                  <Bar dataKey="members" fill="#0067C8" radius={[2, 2, 0, 0]} />
+                  <Bar dataKey="members" fill="#0067C8" radius={[2, 2, 0, 0]}>
+                    <LabelList dataKey="members" position="top" style={{ fontSize: 10, fill: "#334155", fontWeight: 600 }} formatter={(v: any) => fmtInt(Number(v))} />
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -728,6 +735,25 @@ function LegendChip({ color, label }: { color: string; label: string }) {
       <span className="w-2 h-2 rounded-full" style={{ background: color }} />
       {label}
     </span>
+  );
+}
+
+/** X-axis tick: the club's FULL name (no "Rotary Club of"), wrapped on words into up to 3 short lines. */
+function ClubNameTick({ x, y, payload }: { x?: number; y?: number; payload?: { value?: string; payload?: { fullName?: string } } }) {
+  const name = String(payload?.value || "").replace(/\u200B/g, "")
+    .replace(/^Rotary\s+Club\s+of\s+/i, "").replace(/^RC\s+/i, "").replace(/\s+/g, " ").trim();
+  const lines: string[] = [];
+  for (const w of name.split(" ")) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && (last + " " + w).length <= 13) lines[lines.length - 1] = last + " " + w;
+    else lines.push(w.length > 14 ? w.slice(0, 13) + "…" : w);
+  }
+  const shown = lines.slice(0, 3);
+  if (lines.length > 3) shown[2] = shown[2].slice(0, 12) + "…";
+  return (
+    <text x={x} y={y} textAnchor="middle" fill="#475569" fontSize={10}>
+      {shown.map((l, i) => <tspan key={i} x={x} dy={i === 0 ? 12 : 12}>{l}</tspan>)}
+    </text>
   );
 }
 

@@ -36,6 +36,7 @@ public class PublicProjectStatsController : ControllerBase
     // (in the brand's default currency). Selected in place of SUM(u.ProjectCost).
     // ROW (as the NestJS edition): one cost bucket per brand currency plus "other", each converted into the
     // brand's default currency (the original platform: fixed INR / USD / NPR / LKR buckets, everything else counted as INR).
+    // Cost includes the ongoing project's CHILD entries (user 2026-11-27); the project COUNT does not.
     private static IEnumerable<string> BucketCurrencies =>
         Brand.Currencies.Select(c => c.Trim().ToUpperInvariant()).Where(c => System.Text.RegularExpressions.Regex.IsMatch(c, "^[A-Z]{3}$")).Distinct();
 
@@ -44,9 +45,9 @@ public class PublicProjectStatsController : ControllerBase
         get
         {
             var cs = BucketCurrencies.ToList();
-            var parts = cs.Select(c => $"COALESCE(SUM(CASE WHEN u.Currency='{c}' THEN u.ProjectCost ELSE 0 END),0) AS `cost_{c}`").ToList();
+            var parts = cs.Select(c => $"COALESCE(SUM(CASE WHEN u.Currency='{c}' THEN u.ProjectCost + u.ChildCost ELSE 0 END),0) AS `cost_{c}`").ToList();
             var other = cs.Count > 0 ? $"u.Currency NOT IN ({string.Join(",", cs.Select(c => $"'{c}'"))}) OR u.Currency IS NULL" : "1=1";
-            parts.Add($"COALESCE(SUM(CASE WHEN {other} THEN u.ProjectCost ELSE 0 END),0) AS cost__other");
+            parts.Add($"COALESCE(SUM(CASE WHEN {other} THEN u.ProjectCost + u.ChildCost ELSE 0 END),0) AS cost__other");
             return string.Join(",\n                   ", parts);
         }
     }
@@ -126,11 +127,12 @@ public class PublicProjectStatsController : ControllerBase
     // scoped to a single year. Scope beats predicate placement by 10x.
     //
     // Every word must be a WHOLE word (a plural "s" allowed), any order, of ONE of: the
-    // project title, its area of focus (master name or the "other" text), or its club's name,
-    // state or district number. So "right to go thane" finds RIGHT TO GO by Thane Hills.
+    // project title, or its club's name, state or district number — all shown on the card.
+    // So "right to go thane" finds RIGHT TO GO by Thane Hills. Area of focus no longer matches (user 2026-12-01: results showed projects whose title
+    // did not contain the searched word); the area filter in the side rail covers those.
     // Whole words, not substrings — substrings are what made "heart surgery" list
     // "Heartline Surgery". One- and two-letter words ("to", "of") match the title only;
-    // against the master names they matched half the list.
+    // against club / state names they matched far too much.
     //
     // The matching master-table ids are looked up ONCE here and inlined (they are ints
     // read from the database), rather than left as IN (subquery) in every union leg:
@@ -173,16 +175,12 @@ public class PublicProjectStatsController : ControllerBase
             var lp = new { R = regex, W = raw };
             async Task<string> Ids(string sql) =>
                 string.Join(",", await conn.QueryAsync<long>(sql, lp)) is { Length: > 0 } list ? list : "NULL";
-            var areas = await Ids("SELECT pk_area_of_focus_id FROM area_of_focus_master WHERE name REGEXP @R");
             var clubs = await Ids($@"SELECT sc.pk_club_id FROM club_master sc
                 JOIN district_master sd ON sd.pk_district_id = sc.fk_district_id
                 WHERE sc.isdeleted = 0 AND sc.IsActive = 1
                   AND (sc.ClubName REGEXP @R OR {StateExpr("sc")} REGEXP @R OR sd.DistrictNumber = @W)");
             sb.Append($@"
-              AND ({title}
-                OR p.fk_area_of_focus_id IN ({areas})
-                OR (p.other_area_of_focus LIKE @Q{i} AND p.other_area_of_focus REGEXP @R{i})
-                OR p.fk_club_id IN ({clubs}))");
+              AND ({title} OR p.fk_club_id IN ({clubs}))");
         }
         return sb.ToString();
     }
@@ -211,12 +209,15 @@ public class PublicProjectStatsController : ControllerBase
                 ORDER BY ph.is_primary DESC, ph.sort_order, ph.pk_photo_id LIMIT 1) USING utf8mb4)";
     }
 
-    private static string Leg(ProjectCountFilter f, YearTableInfo t, bool withPhoto, string search = "")
+    // Child entries (user 2026-11-27): ProjectCountFilter.ChildJoin / ChildCols — shared with the club + district sites.
+    private static string Leg(ProjectCountFilter f, YearTableInfo t, bool withPhoto, string search = "", bool withChildren = false)
     {
         var photo = withPhoto ? $@",
                {PhotoExpr(t)} AS PrimaryPhoto" : "";
         return $@"
             SELECT p.pk_project_id AS Id, p.fk_year_id AS YearId, '{t.YearLabel}' AS YearLabel,
+                   CONVERT(CASE WHEN LOWER(COALESCE(p.project_type,'one_time')) = 'one_time' THEN 'one_time' ELSE 'ongoing' END USING utf8mb4) AS ProjectType,
+                   {ProjectCountFilter.ChildCols(withChildren)},
                    CONVERT(p.title USING utf8mb4) AS Title, p.project_date AS ProjectDate,
                    COALESCE(p.project_cost, 0) AS ProjectCost,
                    CONVERT(COALESCE(p.Currency, '{RotaryApi.Services.Brand.SqlCurrency}') USING utf8mb4) AS Currency,
@@ -227,7 +228,7 @@ public class PublicProjectStatsController : ControllerBase
                    p.fk_club_id AS ClubId{photo}
             FROM `{t.ProjectsTable}` p
             JOIN module_master mm ON mm.pk_module_id = p.fk_module_id AND mm.ModuleKey IN ({ProjectModuleKeys})
-            LEFT JOIN area_of_focus_master aof ON aof.pk_area_of_focus_id = p.fk_area_of_focus_id
+            LEFT JOIN area_of_focus_master aof ON aof.pk_area_of_focus_id = p.fk_area_of_focus_id{(withChildren ? f.ChildJoin(t.ProjectsTable) : "")}
             WHERE {f.CountsAsProject(t.ProjectsTable)}{search}";
               // Every rule is in ProjectCountFilter.CountsAsProject: live row and ONE
               // row per project — the ongoing parent, or, when the parent belongs to an
@@ -236,8 +237,8 @@ public class PublicProjectStatsController : ControllerBase
               // the parent along with them is what used to deflate this page.
     }
 
-    private static string Union(ProjectCountFilter f, List<YearTableInfo> tables, bool withPhoto, string search = "")
-        => "(" + string.Join("\nUNION ALL\n", tables.Select(t => Leg(f, t, withPhoto, search))) + ") u";
+    private static string Union(ProjectCountFilter f, List<YearTableInfo> tables, bool withPhoto, string search = "", bool withChildren = false)
+        => "(" + string.Join("\nUNION ALL\n", tables.Select(t => Leg(f, t, withPhoto, search, withChildren))) + ") u";
 
     // At most this many words from a free-text query reach the SQL. Each one adds its own
     // predicate over the whole union, and nobody narrows a search with a tenth word.
@@ -288,9 +289,9 @@ public class PublicProjectStatsController : ControllerBase
         var perYear = (await conn.QueryAsync($@"
             SELECT u.YearLabel AS yearLabel, COUNT(*) AS totalProjects,
                    {CostBuckets},
-                   COALESCE(SUM(u.DirectBeneficiaries),0) AS totalBeneficiaries,
-                   COALESCE(SUM(u.ManHours),0) AS totalManHours, COALESCE(SUM(u.Rotarians),0) AS totalRotarians
-            FROM {Union(f, all, false)} {Geo}
+                   COALESCE(SUM(u.DirectBeneficiaries + u.ChildBeneficiaries),0) AS totalBeneficiaries,
+                   COALESCE(SUM(u.ManHours + u.ChildManHours),0) AS totalManHours, COALESCE(SUM(u.Rotarians + u.ChildRotarians),0) AS totalRotarians
+            FROM {Union(f, all, false, "", true)} {Geo}
             GROUP BY u.YearLabel")).ToList();
 
         var rates = await _fx.GetInrRatesAsync();
@@ -518,7 +519,7 @@ public class PublicProjectStatsController : ControllerBase
         await conn.OpenAsync();
         var f = await _rules.GetFilterAsync(conn);
         var tables = await YearTablesAsync(conn, yearId);
-        if (tables.Count == 0) return Ok(new { totalProjects = 0, clubsInvolved = 0, valueInr = 0m, beneficiaries = 0, manHours = 0 });
+        if (tables.Count == 0) return Ok(new { totalProjects = 0, clubsInvolved = 0, valueInr = 0m, beneficiaries = 0, manHours = 0, rotarians = 0, childEntries = 0 });
         var p = new DynamicParameters();
         // Same filter as the listing, so the tiles can never describe a different set
         // of projects than the cards underneath them.
@@ -528,11 +529,16 @@ public class PublicProjectStatsController : ControllerBase
         var row = await conn.QueryFirstAsync($@"
             SELECT COUNT(*) AS totalProjects, COUNT(DISTINCT u.ClubId) AS clubsInvolved,
                    {CostBuckets},
-                   COALESCE(SUM(u.DirectBeneficiaries),0) AS beneficiaries,
-                   COALESCE(SUM(u.ManHours),0) AS manHours
-            FROM {Union(f, tables, false, search)} {Geo} WHERE 1=1 {filter}", p);
+                   COALESCE(SUM(u.DirectBeneficiaries + u.ChildBeneficiaries),0) AS beneficiaries,
+                   COALESCE(SUM(u.ManHours + u.ChildManHours),0) AS manHours,
+                   COALESCE(SUM(u.Rotarians + u.ChildRotarians),0) AS rotarians,
+                   COALESCE(SUM(u.ChildCount),0) AS childEntries
+            FROM {Union(f, tables, false, search, true)} {Geo} WHERE 1=1 {filter}", p);
         decimal valueInr = await ToInrCostAsync(row);
-        return Ok(new { totalProjects = (int)row.totalProjects, clubsInvolved = (int)row.clubsInvolved, valueInr, beneficiaries = (long)row.beneficiaries, manHours = (long)row.manHours });
+        // totalProjects = one-time + ongoing parents; the sums also include the ongoing projects' child entries.
+        return Ok(new { totalProjects = (int)row.totalProjects, clubsInvolved = (int)row.clubsInvolved, valueInr,
+            beneficiaries = Convert.ToInt64(row.beneficiaries), manHours = Convert.ToInt64(row.manHours),
+            rotarians = Convert.ToInt64(row.rotarians), childEntries = Convert.ToInt64(row.childEntries) });
     }
 
     // ── Paged project cards (the lazy-loaded list) ───────────────────────
@@ -571,12 +577,16 @@ public class PublicProjectStatsController : ControllerBase
         var itemsTask = conn.QueryAsync($@"
             SELECT u.Id AS id, u.YearId AS yearId, u.Title AS title, u.ProjectDate AS projectDate,
                    u.ProjectCost AS projectCost, u.Currency AS currency, u.DirectBeneficiaries AS directBeneficiaries,
+                   u.ManHours AS manHours, u.Rotarians AS rotarians,
+                   u.ProjectType AS projectType, u.ChildCount AS childCount,
+                   u.ProjectCost + u.ChildCost AS totalCost, u.ManHours + u.ChildManHours AS totalManHours,
+                   u.DirectBeneficiaries + u.ChildBeneficiaries AS totalBeneficiaries, u.Rotarians + u.ChildRotarians AS totalRotarians,
                    u.AreaName AS areaOfFocus, u.ClubId AS clubId, CONVERT(c.ClubName USING utf8mb4) AS clubName,
                    CONVERT(c.City USING utf8mb4) AS city, CONVERT({StateExpr()} USING utf8mb4) AS state,
                    CONVERT(d.DistrictNumber USING utf8mb4) AS districtNumber,
                    CONVERT(z.ZoneName USING utf8mb4) AS zoneName, u.YearLabel AS yearLabel,
                    CAST(NULL AS CHAR) AS primaryPhoto
-            FROM {Union(f, tables, false, search)} {Geo} WHERE 1=1 {filter}
+            FROM {Union(f, tables, false, search, true)} {Geo} WHERE 1=1 {filter}
             ORDER BY {OrderSql(sort, q, p)} LIMIT @Offset, @PageSize", p);
         // YearLabel breaks date ties BEFORE Id: ids restart in every year table, so Id
         // alone let the same card repeat (or be skipped) across page boundaries.
@@ -586,6 +596,45 @@ public class PublicProjectStatsController : ControllerBase
         var items = itemsTask.Result.ToList();
         await AttachPhotosAsync(conn, tables, items);
         return Ok(new { items, totalCount = total, page, pageSize, totalPages = (int)Math.Ceiling((double)total / pageSize) });
+    }
+
+    // ── Child entries of one ongoing project (user 2026-11-27) ───────────
+    // The website opens these under the parent card. Only for a project the listing itself shows
+    // (same public rules + avenue + zone filter), and only the live child entries.
+    [HttpGet("projects/{yearId:int}/{id:int}/children")]
+    [ResponseCache(Duration = 120, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "*" })]
+    public async Task<ActionResult> GetProjectChildren(int yearId, int id)
+    {
+        using var conn = CreateConn();
+        await conn.OpenAsync();
+        var f = await _rules.GetFilterAsync(conn);
+        var t = (await YearTablesAsync(conn, yearId)).FirstOrDefault();
+        if (t == null) return NotFound(new { message = "Year not found." });
+
+        var parent = await conn.QueryFirstOrDefaultAsync($@"
+            SELECT u.Id AS id, u.Title AS title, u.ProjectType AS projectType, COALESCE(NULLIF(pp.parent_project_id,0), pp.pk_project_id) AS g
+            FROM {Union(f, new List<YearTableInfo> { t }, false)} {Geo}
+            JOIN `{t.ProjectsTable}` pp ON pp.pk_project_id = u.Id
+            WHERE u.Id = @Id", new { Id = id });
+        if (parent == null) return NotFound(new { message = "Project not found." });
+
+        var items = (await conn.QueryAsync($@"
+            SELECT p.pk_project_id AS id, CONVERT(p.title USING utf8mb4) AS title, p.project_date AS projectDate,
+                   COALESCE(p.project_cost, 0) AS projectCost, CONVERT(COALESCE(p.Currency, '{RotaryApi.Services.Brand.SqlCurrency}') USING utf8mb4) AS currency,
+                   COALESCE(p.man_hours, 0) AS manHours, COALESCE(p.direct_beneficiaries, 0) AS directBeneficiaries,
+                   COALESCE(p.rotarians_involved, 0) AS rotarians, '{t.YearLabel}' AS yearLabel,
+                   CAST(NULL AS CHAR) AS primaryPhoto
+            FROM `{t.ProjectsTable}` p
+            WHERE p.parent_project_id = @G AND p.pk_project_id <> @Id
+              AND {ProjectCountFilter.Live()}
+            ORDER BY p.project_date, p.pk_project_id", new { G = Convert.ToInt64(parent.g), Id = id })).ToList();
+        await AttachPhotosAsync(conn, new List<YearTableInfo> { t }, items);
+
+        return Ok(new
+        {
+            projectId = id, yearId, title = (string?)parent.title, projectType = (string?)parent.projectType,
+            childCount = items.Count, items,
+        });
     }
 
     // Listing order. Default: best match first under a search, then newest. Every
@@ -599,8 +648,8 @@ public class PublicProjectStatsController : ControllerBase
         {
             "newest" => newest,
             "oldest" => "u.ProjectDate ASC, u.YearLabel ASC, u.Id ASC",
-            "cost" => "u.ProjectCost DESC, " + newest,
-            "beneficiaries" => "u.DirectBeneficiaries DESC, " + newest,
+            "cost" => "(u.ProjectCost + u.ChildCost) DESC, " + newest,
+            "beneficiaries" => "(u.DirectBeneficiaries + u.ChildBeneficiaries) DESC, " + newest,
             _ => SearchRankSql(q, p) + newest,
         };
     }

@@ -25,9 +25,10 @@ import RotaryLoader from "@/components/RotaryLoader";
 import type { RankItem } from "./RankingList";
 import RankingTable from "./RankingTable";
 import ClubSetGoalsPanel from "./ClubSetGoalsPanel";
-import { Banner, RisaoNote, isRisaoTitle, ReportButton } from "./common";
+import { Banner, RisaoNote, isRisaoTitle, ReportButton, monthEndLabel } from "./common";
 import { downloadDistrictSetGoalsAllClubsReport, downloadClubSetGoalsReport, getDistrictSetGoalsMonthly, getClubSetGoalsMonthly } from "@/services/dishaApi";
 import GoalGridEditor, { type GridQuestion } from "./GoalGridEditor";
+import RotaryOrgSync from "@/components/goal-rotary/RotaryOrgSync";
 
 const DistrictAwardsModule = dynamic(() => import("@/components/dashboard/DistrictAwardsModule"), { ssr: false });
 const key = (l: GoalFlowLine) => `${l.lineType}:${l.lineId}`;
@@ -40,6 +41,7 @@ export default function DistrictSetGoalsPanel({ districtId, yearId }: { district
   const [monthOf, setMonthOf] = useState<{ club: { id: number; name: string } | null } | null>(null);
   // The Overview's Club filter: the one Month wise button opens that club, or all clubs (user 2026-11-20).
   const [picked, setPicked] = useState<{ id: number; name: string } | null>(null);
+  const [rankClub, setRankClub] = useState<{ id: number; name: string } | null>(null);   // a club opened from Club Ranking
   const [clubs, setClubs] = useState<RankItem[] | null>(null);
   const [goalsData, setGoalsData] = useState<Awaited<ReturnType<typeof getDistrictSetGoals>> | null>(null);
   const [goals, setGoals] = useState<Record<string, Record<number, string>>>({});   // line -> club -> goal
@@ -115,12 +117,19 @@ export default function DistrictSetGoalsPanel({ districtId, yearId }: { district
       <SuccessAlert open={!!ok} title="Done" description={ok ?? ""} onOk={() => setOk(null)} />
       <ErrorAlert open={!!err} title="Something went wrong" description={err ?? ""} onOk={() => setErr(null)} />
       <Banner title="District Set Goals" subtitle="Goals you set for your clubs. The questions are your District Awards questions - Auto ones are filled by the system (fund figures come from Rotary.org), clubs type the Manual ones.">
-        <Button onClick={() => setMonthOf({ club: tab === "overview" ? picked : null })}
+        <Button onClick={() => setMonthOf({ club: tab === "overview" || (tab === "clubs" && rankClub) ? picked : null })}
           variant="onDark">
           <CalendarDays size={15} /> Month wise
         </Button>
         <ReportButton load={() => downloadDistrictSetGoalsAllClubsReport(districtId, yearId)} fileName="District_Set_Goals_All_Clubs" label="Download all clubs" />
       </Banner>
+
+      {/* RCC questions come from Rotary.org (user 2026-11-24): the same sync bar as RCC Goals - synced date,
+          Sync from Rotary.org (DG / District Admin once every 15 days, Super Admin any time), countdown. */}
+      {goalsData && goalsData.lines.some((l) => l.isRcc) && (
+        <RotaryOrgSync districtId={districtId} yearId={goalsData.yearId} tone="light" alert
+          onSynced={() => { loadGoals(); loadClubs(); }} />
+      )}
 
       <Dialog open={!!monthOf} onOpenChange={(o) => { if (!o) setMonthOf(null); }}>
         <DialogContent className="max-w-[98vw] sm:max-w-[98vw] w-[98vw] h-[92vh] flex flex-col overflow-hidden">
@@ -140,7 +149,7 @@ export default function DistrictSetGoalsPanel({ districtId, yearId }: { district
       <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="inline-flex max-w-full flex-wrap rounded-xl bg-slate-100 p-1">
         {tabs.map((t) => (
-          <ToggleButton pressed={tab === t.id} key={t.id} type="button" onClick={() => { if (tab === "questions" && t.id !== "questions") { loadGoals(); loadClubs(); } setPicked(null); setTab(t.id); }}>
+          <ToggleButton pressed={tab === t.id} key={t.id} type="button" onClick={() => { if (tab === "questions" && t.id !== "questions") { loadGoals(); loadClubs(); } setPicked(null); setRankClub(null); setTab(t.id); }}>
             <t.icon size={15} /> {t.label}
           </ToggleButton>
         ))}
@@ -162,9 +171,19 @@ export default function DistrictSetGoalsPanel({ districtId, yearId }: { district
           onOpenClub={(c) => setOpenClub(c)} onPick={setPicked} />
       ))}
 
-      {tab === "clubs" && (clubs == null ? <div className="py-16 flex justify-center"><RotaryLoader /></div> : (
+      {/* Club Ranking: a club opens in the Overview design with that club picked (user 2026-11-26); "View details"
+          there still opens the full club screen. */}
+      {tab === "clubs" && rankClub && (goalsData == null ? <div className="py-16 flex justify-center"><RotaryLoader /></div> : (
+        <div className="space-y-3">
+          <LinkButton type="button" onClick={() => { setRankClub(null); setPicked(null); }}><ArrowLeft size={15} /> Back to Club Ranking</LinkButton>
+          <DsgOverview key={rankClub.id} data={goalsData} initialClubId={rankClub.id} fixedClub locks={locks?.clubs ?? null} canLock={!!locks?.canLock} lockBusy={lockBusy}
+            onLock={(k, clubIds, sections, locked) => lockGoals(k, clubIds, sections, locked)}
+            onPick={setPicked} />{/* no "View details" here (user 2026-11-26) */}
+        </div>
+      ))}
+      {tab === "clubs" && !rankClub && (clubs == null ? <div className="py-16 flex justify-center"><RotaryLoader /></div> : (
         <RankingTable items={clubs} rankBy="points" pointsOnly searchable entityLabel="Club" showZone={false} emptyText="No clubs found in this district."
-          onOpen={(id) => setOpenClub({ id, name: clubs.find((c) => c.key === id)?.name ?? "" })} />
+          onOpen={(id) => { const c = { id, name: clubs.find((x) => x.key === id)?.name ?? "" }; setRankClub(c); setPicked(c); loadLocks(); }} />
       ))}
 
       {tab === "goals" && (goalsData == null ? <div className="py-16 flex justify-center"><RotaryLoader /></div> : lines.length === 0 ? (
@@ -233,7 +252,7 @@ export default function DistrictSetGoalsPanel({ districtId, yearId }: { district
               rccGoal: l.isRcc ? Object.fromEntries(Object.entries(l.clubRccGoals ?? {}).map(([c, v]) => [Number(c), v])) : undefined,
               extra: l.isRcc ? <span className="text-xs text-slate-500">RCC goal and Achieved from Rotary.org - set the District Set Goal</span>
                 : l.source === "auto"
-                ? (isRisaoTitle(l.title) ? <RisaoNote asOn={goalsData.risaoAsOn} /> : <span className="text-xs text-slate-500">Answer counted by the system</span>)
+                ? (isRisaoTitle(l.title) ? <RisaoNote asOn={monthEndLabel(goalsData.risaoAsOn)} /> : <span className="text-xs text-slate-500">Answer counted by the system</span>)
                 : undefined,
             }))}
           />

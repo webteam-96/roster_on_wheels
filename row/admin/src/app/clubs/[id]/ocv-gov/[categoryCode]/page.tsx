@@ -512,7 +512,7 @@ export default function OcvCategoryPage() {
                       <TableRow key={doc.id}>
                         <TableCell className="font-medium">{index + 1}</TableCell>
                         <TableCell>
-                          {doc.customTypeName ? `${doc.typeName} - ${doc.customTypeName}` : doc.typeName}
+                          {doc.customTypeName?.trim() ? `${doc.typeName} (${doc.customTypeName.trim()})` : doc.typeName}
                         </TableCell>
                         <TableCell className="max-w-[200px] truncate" title={doc.originalFileName}>
                           {doc.originalFileName}

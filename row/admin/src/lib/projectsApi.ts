@@ -51,6 +51,37 @@ export function shareImageUrl(id: number, yearId?: number): string {
 /** Fetch one project's full detail. Returns null on 404 / error.
  *  yearId disambiguates: project ids repeat across year tables, and without it
  *  the API returns the first id match from ANY year — a different project. */
+/** One child entry (an update) of an ongoing project - user 2026-11-27. */
+export type ProjectChild = {
+  id: number;
+  title: string;
+  projectDate: string | null;
+  projectCost: number;
+  currency: string | null;
+  manHours: number;
+  directBeneficiaries: number;
+  rotarians: number;
+  yearLabel: string;
+  primaryPhoto: string | null;
+};
+
+/** [GET api/public/project-stats/projects/{yearId}/{id}/children] The ongoing project's child entries;
+ *  empty for a one-time project, a missing year, or when the API is down. */
+export async function getProjectChildren(id: number, yearId?: number): Promise<ProjectChild[]> {
+  if (!yearId) return [];
+  try {
+    const res = await fetch(`${API_BASE}/api/public/project-stats/projects/${yearId}/${id}/children`, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { items?: ProjectChild[] };
+    return data?.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
 export async function getProject(id: number, yearId?: number): Promise<ProjectDetail | null> {
   try {
     const res = await fetch(`${API_BASE}/api/public/projects/${id}${yearId ? `?yearId=${yearId}` : ""}`, {

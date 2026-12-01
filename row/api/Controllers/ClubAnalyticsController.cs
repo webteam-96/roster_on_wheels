@@ -77,7 +77,7 @@ public class ClubAnalyticsController : ControllerBase
             : "1 = 1";   // all clubs, all districts
 
         var sql = $@"
-            SELECT c.pk_club_id AS clubId, d.DistrictNumber AS districtNumber, c.ClubName AS clubName,
+            SELECT c.pk_club_id AS clubId, c.fk_district_id AS districtId, d.DistrictNumber AS districtNumber, c.ClubName AS clubName,
                    c.ClubRotaryId AS clubRotaryId, COALESCE(c.IsSyncedFromRotaryOrg, 0) AS isSynced,
                    (CASE WHEN EXISTS (SELECT 1 FROM club_websites w WHERE w.fk_club_id = c.pk_club_id AND COALESCE(w.isdeleted, 0) = 0 AND (COALESCE(w.IsPurchased, 0) = 1 OR w.Status = 'Active')) THEN 1 ELSE 0 END) AS hasWebsite,
                    (SELECT COUNT(*) FROM club_members cm WHERE cm.fk_club_id = c.pk_club_id AND cm.IsActive = 1 AND cm.isdeleted = 0) AS memberCount,
@@ -133,6 +133,8 @@ public class ClubAnalyticsController : ControllerBase
                     new { Club = clubId, Cat = duesCat.Value, Y = yr })).ToList();
         }
 
+        var dsg = await DsgPointsAsync(conn, rows, yr);
+
         // Single club → an attractive, print-friendly one-page report (vertical, sectioned). District /
         // all-clubs modes keep the existing one-row-per-club table (untouched).
         // S5: labels in the club's or district's language; the all-clubs (Super Admin) export stays English.
@@ -140,15 +142,69 @@ public class ClubAnalyticsController : ControllerBase
         byte[] bytes;
         using (RotaryApi.Services.Localization.MessageCulture.Use(language))
             bytes = (clubId is > 0 && rows.Count > 0)
-                ? BuildClubReportExcel(rows[0], yearLabel, ocvDues)
-                : BuildExcel(rows);
+                ? BuildClubReportExcel(rows[0], yearLabel, ocvDues, dsg)
+                : BuildExcel(rows, dsg);
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"club-analytics-{DateTime.UtcNow:yyyyMMdd-HHmm}.xlsx");
     }
 
+    // District Set Goals points per club (user 2026-11-27) - the SAME figures as the "District Set Goal" report
+    // (CitationMatrixController includeRcc): Auto / Manual = the club's saved entries of live questions in live
+    // categories; RCC = the 26 Rotary.org items scored with the district's Points for RCC rules. No goals = 0.
+    private static async Task<Dictionary<int, (decimal Rcc, decimal Auto, decimal Manual)>> DsgPointsAsync(
+        MySqlConnection conn, List<dynamic> rows, int yr)
+    {
+        var result = new Dictionary<int, (decimal Rcc, decimal Auto, decimal Manual)>();
+        foreach (var grp in rows.GroupBy(r => (int)Convert.ToInt32(r.districtId)))
+        {
+            int dist = grp.Key;
+            var clubIds = grp.Select(r => (int)Convert.ToInt32(r.clubId)).ToList();
+            int? oneClub = clubIds.Count == 1 ? clubIds[0] : null;
+
+            var entries = await conn.QueryAsync<(int Club, string Type, decimal? Pts)>(@"
+                SELECT e.fk_club_id, e.entry_type, SUM(e.points_earned + e.bonus_earned)
+                FROM district_citation_club_entry e
+                LEFT JOIN district_citation_auto_question q ON e.entry_type = 'auto' AND q.pk_id = e.fk_question_id
+                     AND q.isdeleted = 0 AND q.fk_district_id = @D AND q.fk_year_id = @Y
+                LEFT JOIN district_citation_activity_master a ON a.pk_id = q.fk_activity_id
+                LEFT JOIN district_citation_manual_sub_criteria sc ON e.entry_type = 'manual' AND sc.pk_id = e.fk_question_id AND sc.isdeleted = 0
+                LEFT JOIN district_citation_manual_criteria mc ON mc.pk_id = sc.fk_criteria_id AND mc.isdeleted = 0
+                     AND mc.fk_district_id = @D AND mc.fk_year_id = @Y
+                JOIN district_citation_category cat ON cat.pk_id = CASE WHEN e.entry_type = 'auto' AND a.pk_id IS NOT NULL THEN q.fk_category_id
+                                                                       WHEN e.entry_type = 'manual' THEN mc.fk_category_id END
+                     AND cat.isdeleted = 0 AND cat.fk_district_id = @D AND cat.fk_year_id = @Y
+                WHERE e.fk_district_id = @D AND e.fk_year_id = @Y AND e.isdeleted = 0 AND e.fk_club_id IN @Clubs
+                GROUP BY e.fk_club_id, e.entry_type",
+                new { D = dist, Y = yr, Clubs = clubIds });
+
+            var rules = await GoalFlowController.RccRulesAsync(conn, dist, yr);
+            var fig = await GoalFlowController.RccClubFiguresAsync(conn, dist, yr, oneClub);
+
+            foreach (var cid in clubIds)
+            {
+                decimal rcc = 0;
+                for (int i = 0; i < GoalFlowController.RccDsgItems.Length; i++)
+                {
+                    var r = rules.GetValueOrDefault(i);
+                    var line = new GoalFlowController.GoalLine { Points = r?.Points ?? 0, PerUnit = r?.PerUnit ?? 1, IsBonus = r?.IsBonus ?? false,
+                        BonusPoints = r?.BonusPoints ?? 0, MinBonus = r?.MinBonus ?? 0, MaxBonus = r?.MaxBonus ?? 0 };
+                    var ach = fig.TryGetValue((cid, GoalFlowController.RccDsgItems[i].Item.ToLowerInvariant()), out var f) ? f.Achieved : null;
+                    rcc += GoalFlowController.RccPointsOf(line, ach);
+                }
+                decimal auto = entries.Where(e => e.Club == cid && e.Type == "auto").Sum(e => e.Pts ?? 0m);
+                decimal manual = entries.Where(e => e.Club == cid && e.Type == "manual").Sum(e => e.Pts ?? 0m);
+                result[cid] = (rcc, auto, manual);
+            }
+        }
+        return result;
+    }
+
+    private static double Pt(decimal v) => (double)Math.Round(v, 2);
+
     // Print-friendly single-club report — vertical label/value layout grouped into sections, styled and
     // fit-to-page for a clean printout (used only for the single-club download).
-    private static byte[] BuildClubReportExcel(dynamic row, string yearLabel, List<dynamic> ocvDues)
+    private static byte[] BuildClubReportExcel(dynamic row, string yearLabel, List<dynamic> ocvDues,
+        Dictionary<int, (decimal Rcc, decimal Auto, decimal Manual)> dsg)
     {
         static long N(object? v) => v == null ? 0 : Convert.ToInt64(v);
         static string S(object? v) => v?.ToString() ?? "";
@@ -237,6 +293,21 @@ public class ClubAnalyticsController : ControllerBase
             r++;
         }
 
+        void KVpts(string key, decimal val)
+        {
+            var k = ws.Cell(r, 1); k.Value = T(key);
+            k.Style.Font.Bold = true; k.Style.Font.FontColor = XLColor.FromHtml("#334155");
+            k.Style.Fill.BackgroundColor = labelBg;
+            var v = ws.Cell(r, 2);
+            v.Value = Pt(val);
+            v.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+            var rng = ws.Range(r, 1, r, 2);
+            rng.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+            rng.Style.Border.OutsideBorderColor = border;
+            rng.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            r++;
+        }
+
         Section("Membership & Governance");
         KV("Member Count", N(row.memberCount));
         KV("Board of Directors (BOD)", N(row.bodCount));
@@ -263,6 +334,15 @@ public class ClubAnalyticsController : ControllerBase
         KV("Club Dues", N(row.hasClubDues) == 1 ? "Yes" : "No");
         KV("Club Website", N(row.hasWebsite) == 1 ? "Yes" : "No");
         KV("Sync", N(row.isSynced) == 1 ? "Yes" : "No");
+        r++;
+
+        // District Set Goals points (user 2026-11-27).
+        var p = dsg.GetValueOrDefault((int)Convert.ToInt32(row.clubId));
+        Section("District Set Goals (points)");
+        KVpts("RCC Points", p.Rcc);
+        KVpts("Auto Points", p.Auto);
+        KVpts("Manual Points", p.Manual);
+        KVpts("Total Points", p.Rcc + p.Auto + p.Manual);
         r++;
 
         Section("Foundation (TRF — till date, from Goal Setting)");
@@ -309,19 +389,20 @@ public class ClubAnalyticsController : ControllerBase
         ? RotaryApi.Services.Localization.DbStringLocalizer.Instance[english]
         : RotaryApi.Services.Localization.DbStringLocalizer.Instance[english, args];
 
-    private static byte[] BuildExcel(List<dynamic> rows)
+    private static byte[] BuildExcel(List<dynamic> rows, Dictionary<int, (decimal Rcc, decimal Auto, decimal Manual)> dsg)
     {
         // Column order = the reference file, with three extra COUNT columns (Club Service,
         // Community Service, Events) inserted next to their related columns.
         string[] headers =
         {
             "Sr.No.", "District Number", "Club Name", "Club ID", "RI Sync", "Club Website",
-            "Member Count", "BOD Count", "Attendance Meeting Count", "Service Project Count",
+            "Member Count", "BOD Count", "Attendance Meeting Count",
             "Club Service", "Community Service", "Vocational Service", "International Service",
             "New Generation Service", "Public Image Initiative",
             "NewsLetters", "OCV", "Announcement", "Events",
             "President Name", "President Mobile Number", "President Email ID",
             "Secretary Name", "Secretary Mobile Number", "Secretary Email ID",
+            "DSG RCC Points", "DSG Auto Points", "DSG Manual Points", "DSG Total Points",
         };
 
         using var wb = new XLWorkbook();
@@ -347,7 +428,7 @@ public class ClubAnalyticsController : ControllerBase
             ws.Cell(r, c++).Value = N(row.memberCount);
             ws.Cell(r, c++).Value = N(row.bodCount);
             ws.Cell(r, c++).Value = N(row.meetingCount);
-            ws.Cell(r, c++).Value = N(row.serviceProjectCount);
+            // "Service Project Count" column removed (user 2026-11-27); the avenue columns stay.
             ws.Cell(r, c++).Value = N(row.clubService);
             ws.Cell(r, c++).Value = N(row.communityService);
             ws.Cell(r, c++).Value = N(row.vocationalService);
@@ -364,6 +445,11 @@ public class ClubAnalyticsController : ControllerBase
             ws.Cell(r, c++).Value = S(row.secretaryName);
             ws.Cell(r, c++).Value = S(row.secretaryMobile);
             ws.Cell(r, c++).Value = S(row.secretaryEmail);
+            var p = dsg.GetValueOrDefault((int)Convert.ToInt32(row.clubId));
+            ws.Cell(r, c++).Value = Pt(p.Rcc);
+            ws.Cell(r, c++).Value = Pt(p.Auto);
+            ws.Cell(r, c++).Value = Pt(p.Manual);
+            ws.Cell(r, c++).Value = Pt(p.Rcc + p.Auto + p.Manual);
             r++;
         }
         ws.Columns(1, headers.Length).AdjustToContents();

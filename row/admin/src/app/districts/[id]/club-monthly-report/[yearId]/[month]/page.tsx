@@ -79,6 +79,10 @@ export default function MonthDetailPage() {
   const [reminderOpen, setReminderOpen] = useState(false);
   const [sendEmail, setSendEmail] = useState(false);
   const [sending, setSending] = useState(false);
+  // Clubs ticked for the reminder (user 2026-11-25): none ticked by default; at least one is required.
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  // After Send (user 2026-11-25): the list refreshes by itself until the sent clubs show their new status.
+  const [tracking, setTracking] = useState<{ ids: number[]; before: Record<number, string | null>; done: number } | null>(null);
 
   // View toggle (Submitted / Not Submitted) + AG filter.
   const [view, setView] = useState<"submitted" | "notSubmitted">("submitted");
@@ -99,6 +103,16 @@ export default function MonthDetailPage() {
   const byAg = (c: any) => agId === "all" || String(c.agMemberId) === agId;
   const filteredSubmitted = submitted.filter(byAg);
   const filteredNotSubmitted = notSubmitted.filter(byAg);
+  // Only ticked clubs that are in the list shown (AG filter) are sent to.
+  const pickedShown = filteredNotSubmitted.filter((c: any) => picked.has(c.clubId));
+  const allShownPicked = filteredNotSubmitted.length > 0 && pickedShown.length === filteredNotSubmitted.length;
+  const togglePick = (id: number) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggleAllShown = () => setPicked((p) => {
+    const n = new Set(p);
+    if (allShownPicked) filteredNotSubmitted.forEach((c: any) => n.delete(c.clubId));
+    else filteredNotSubmitted.forEach((c: any) => n.add(c.clubId));
+    return n;
+  });
 
   // Identical to the club's own CMR download (user 2026-11-13): the NEW Design B PDF / new Word, made from the
   // club's saved report. The old server PDF / Word calls are kept below, not used.
@@ -176,21 +190,52 @@ export default function MonthDetailPage() {
     }
   };
 
-  useEffect(() => { fetchData(); fetchCredits(); }, [districtId, yearId, month]);
+  useEffect(() => { fetchData(); fetchCredits(); setPicked(new Set()); setTracking(null); }, [districtId, yearId, month]);
+
+  // Every 3 s after a send: reload the lists quietly until every sent club has a newer reminder (or ~90 s).
+  useEffect(() => {
+    if (!tracking) return;
+    let tries = 0;
+    const id = setInterval(async () => {
+      tries++;
+      try {
+        const detail = await getDistrictReportMonthDetail(districtId, yearId, month);
+        setSubmitted(detail.submitted || []);
+        setNotSubmitted(detail.notSubmitted || []);
+        const rows: any[] = detail.notSubmitted || [];
+        const done = tracking.ids.filter((cid) => {
+          const r = rows.find((x) => x.clubId === cid);
+          return !r || (r.lastReminderDate && r.lastReminderDate !== tracking.before[cid]);
+        }).length;
+        if (done >= tracking.ids.length || tries >= 30) { clearInterval(id); setTracking(null); fetchCredits(); }
+        else setTracking((t) => (t ? { ...t, done } : t));
+      } catch { if (tries >= 30) { clearInterval(id); setTracking(null); } }
+    }, 3000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tracking?.ids.join(","), districtId, yearId, month]);
 
   const handleSendReminder = async () => {
     if (!sendEmail) {
       setErrorMessage("Select Email to send reminders.");
       return;
     }
+    if (pickedShown.length === 0) {
+      setErrorMessage("Select at least one club to send the reminder to.");
+      return;
+    }
     setSending(true);
     try {
-      // AG selected → send only to that AG's not-submitted clubs; "All" → every not-submitted club.
+      // Only the ticked clubs (user 2026-11-25); the AG filter still applies on the server too.
       const result = await sendReportReminder(districtId, yearId, month, {
         sendEmail,
         agMemberId: agId === "all" ? null : Number(agId),
+        clubIds: pickedShown.map((c: any) => c.clubId),
       });
       setReminderOpen(false);
+      const ids = pickedShown.map((c: any) => c.clubId as number);
+      setTracking({ ids, before: Object.fromEntries(pickedShown.map((c: any) => [c.clubId, c.lastReminderDate ?? null])), done: 0 });
+      setPicked(new Set());
       setSuccessMessage(result.message || "Reminders are being sent in background.");
     } catch (err: any) {
       setErrorMessage(err?.response?.data?.message || "Failed to send reminders.");
@@ -203,7 +248,7 @@ export default function MonthDetailPage() {
 
   // Count how many emails will be sent — for the AG-filtered set that
   // the send will actually target (all not-submitted when AG = All).
-  const emailCount = filteredNotSubmitted.reduce((count: number, c: any) => {
+  const emailCount = pickedShown.reduce((count: number, c: any) => {
     let n = 0;
     if (c.presidentEmail) n++;
     if (c.secretaryEmail) n++;
@@ -301,9 +346,14 @@ export default function MonthDetailPage() {
                     {uniqueAgs.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
+                {canManage && view === "notSubmitted" && filteredNotSubmitted.length > 0 && pickedShown.length === 0 && (
+                  // Why the button is off (user 2026-11-25): the clubs must be ticked first.
+                  <span className="text-sm font-medium text-amber-700">Tick the clubs below (or Select all) to send a reminder</span>
+                )}
                 {canManage && view === "notSubmitted" && filteredNotSubmitted.length > 0 && (
-                  <Button onClick={() => setReminderOpen(true)} className="bg-amber-600 hover:bg-amber-700">
-                    <Send className="mr-2 h-4 w-4" />Send Reminder ({filteredNotSubmitted.length} Clubs)
+                  <Button onClick={() => setReminderOpen(true)} disabled={pickedShown.length === 0} className="bg-amber-600 hover:bg-amber-700"
+                    title={pickedShown.length === 0 ? "Tick the clubs to send the reminder to" : undefined}>
+                    <Send className="mr-2 h-4 w-4" />Send Reminder ({pickedShown.length} {pickedShown.length === 1 ? "Club" : "Clubs"})
                   </Button>
                 )}
               </div>
@@ -315,6 +365,12 @@ export default function MonthDetailPage() {
               <h3 className="text-lg font-semibold mb-3 flex items-center gap-2 text-red-600">
                 <XCircle className="h-5 w-5" />Not Submitted ({filteredNotSubmitted.length})
               </h3>
+              {tracking && (
+                <p className="mb-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                  Sending reminders… {tracking.done} of {tracking.ids.length} club(s) done. This list updates by itself.
+                </p>
+              )}
               {filteredNotSubmitted.length === 0 ? (
                 <Card><CardContent className="p-6 text-center text-muted-foreground">All clubs have submitted!</CardContent></Card>
               ) : (
@@ -329,11 +385,20 @@ export default function MonthDetailPage() {
                           <TableHead>President</TableHead>
                           <TableHead>Secretary</TableHead>
                           <TableHead>Reminder Status</TableHead>
+                          {/* Tick next to the status (user 2026-11-25): see "Not Sent" and tick in one place. */}
+                          {canManage && (
+                            <TableHead className="w-24">
+                              <label className="flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                                <Checkbox checked={allShownPicked} onCheckedChange={toggleAllShown} aria-label="Select all clubs" />
+                                <span className="text-xs">Select all</span>
+                              </label>
+                            </TableHead>
+                          )}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {filteredNotSubmitted.map((c: any, idx: number) => (
-                          <TableRow key={c.clubId} className="bg-red-50/30">
+                          <TableRow key={c.clubId} className={picked.has(c.clubId) ? "bg-amber-50" : "bg-red-50/30"}>
                             <TableCell>{idx + 1}</TableCell>
                             <TableCell className="font-medium">{c.clubName}</TableCell>
                             <TableCell>{c.clubRotaryId}</TableCell>
@@ -358,6 +423,11 @@ export default function MonthDetailPage() {
                             <TableCell>
                               <ReminderStatusBadge emailStatus={c.lastEmailStatus} lastDate={c.lastReminderDate} />
                             </TableCell>
+                            {canManage && (
+                              <TableCell>
+                                <Checkbox checked={picked.has(c.clubId)} onCheckedChange={() => togglePick(c.clubId)} aria-label={`Select ${c.clubName}`} />
+                              </TableCell>
+                            )}
                           </TableRow>
                         ))}
                       </TableBody>
@@ -438,7 +508,7 @@ export default function MonthDetailPage() {
             <DialogHeader>
               <DialogTitle>Send Reminder</DialogTitle>
               <DialogDescription>
-                Send reminder to President & Secretary of {filteredNotSubmitted.length} club(s){agId !== "all" ? ` under AG ${uniqueAgs.find((a) => a.id === agId)?.name ?? ""}` : ""} that have not submitted their monthly report for {monthName}.
+                Send reminder to President & Secretary of the {pickedShown.length} selected club(s){agId !== "all" ? ` under AG ${uniqueAgs.find((a) => a.id === agId)?.name ?? ""}` : ""} that have not submitted their monthly report for {monthName}.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
@@ -467,7 +537,7 @@ export default function MonthDetailPage() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setReminderOpen(false)} disabled={sending}>Cancel</Button>
-              <Button onClick={handleSendReminder} disabled={sending || !sendEmail} className="bg-amber-600 hover:bg-amber-700">
+              <Button onClick={handleSendReminder} disabled={sending || !sendEmail || pickedShown.length === 0} className="bg-amber-600 hover:bg-amber-700">
                 {sending ? "Sending..." : "Send Reminder"}
               </Button>
             </DialogFooter>

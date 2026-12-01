@@ -4,14 +4,14 @@
 // the other report rows (Card + outline Download button). mode "district" → the district's report;
 // mode "club" → a club picker (list + "All") + download. Each Excel = all four categories, 2 sheets.
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import ClubGoalComingSoon from "@/components/ClubGoalComingSoon";
 import { CLUB_GOAL_SETTING_COMING_SOON } from "@/lib/clubGoalSetting";
-import { Download, BarChart3 } from "@/components/icons";
+import { BarChart3, FileSpreadsheet } from "@/components/icons";
 import { saveAs } from "file-saver";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useDownloadProgress } from "@/lib/downloadProgress";
+import { useDownloadProgress, DownloadProgressContext } from "@/lib/downloadProgress";
 import { downloadDistrictGoalExcel, downloadClubGoalExcel, downloadAllClubsGoalExcel, getDistrictClubs } from "@/services/api";
 import { downloadRotaryClubReport, downloadRotaryAllClubsReport } from "@/services/goalFlowApi";
 import { downloadDistrictSetGoalsAllClubsReport, downloadClubSetGoalsReport } from "@/services/dishaApi";
@@ -25,7 +25,8 @@ const SHOW_OLD_GOAL_REPORTS = false;
 export default function DistrictGoalReports({ districtId, yearId, mode = "both" }: { districtId?: number | null; yearId?: number | null; mode?: "both" | "district" | "club" }) {
   const [clubs, setClubs] = useState<Array<{ clubId: number; clubName: string }>>([]);
   const [clubId, setClubId] = useState<number | null>(null); // null = All
-  const dl = useDownloadProgress();
+  const ownDl = useDownloadProgress();
+  const dl = useContext(DownloadProgressContext) ?? ownDl;   // the page's one-at-a-time tracker (user 2026-11-23)
   // Reports of the new goal flow (user 2026-11-19, live for everyone who opens this tab):
   //   Club section     RCC Goals (the club admin's RCC report) + District Set Goals - one club = tabular,
   //                    All clubs = clubs down the left, questions across. Sheets: YTD (Till Date) · Quarter · Month wise.
@@ -94,8 +95,8 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
 
   // key = unique per button; only one report downloads at a time (all buttons disabled meanwhile).
   const dlBtn = (key: string, on: () => Promise<void>, disabled = false) => (
-    <Button variant="outline" size="sm" onClick={() => { void dl.run(key, on); }} disabled={dl.busy || disabled}>
-      {dl.is(key) ? dl.bar(key) : <><Download className="mr-2 h-3 w-3" />Download</>}
+    <Button variant="outline" size="sm" className="text-emerald-700 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700" onClick={() => { void dl.run(key, on); }} disabled={dl.busy || disabled}>
+      {dl.is(key) ? dl.bar(key) : <><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</>}
     </Button>
   );
 
@@ -153,7 +154,8 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
           </CardContent>
         </Card>
       )}
-      {mode !== "district" && districtId && (
+      {/* HIDDEN (user 2026-11-26): "District Set Goal" (+ Extended) further down = District Awards + the RCC questions. */}
+      {false && mode !== "district" && districtId && (
         <Card>
           <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">

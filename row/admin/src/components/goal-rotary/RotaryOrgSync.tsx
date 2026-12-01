@@ -107,6 +107,12 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
   const login = st.savedLogin;
   const needsPassword = !login || login.status === "EXPIRED" || login.status === "DISABLED" || login.status === "MFA";
   const run = st.current;
+  // 15-day rule (user 2026-11-24): waiting = the button is off and shows the countdown.
+  const waitDays = !run && st.nextSyncAt ? st.daysLeft || 0 : 0;
+  // Super Admin (button stays on): the DG / Club Admin's countdown as information (user 2026-11-24).
+  const adminWait = !run && !waitDays && st.adminNextSyncAt ? st.adminDaysLeft || 0 : 0;
+  const adminOn = st.adminNextSyncAt ? new Date(st.adminNextSyncAt).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) : null;
+  const nextOn = st.nextSyncAt ? new Date(st.nextSyncAt).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) : null;
 
   const start = async (useForm: boolean) => {
     setBusy(true); setErr(null);
@@ -136,9 +142,11 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
     <div className={`flex flex-col ${alert ? "items-stretch gap-2" : "items-start gap-1.5"}`}>
       <div className="flex flex-wrap items-center gap-2.5">
         {leadEl}
-        <button type="button" onClick={onSyncClick} disabled={!!run || busy || st.configured === false}
+        <button type="button" onClick={onSyncClick} disabled={!!run || busy || st.configured === false || waitDays > 0}
           className={`inline-flex items-center gap-2 text-sm font-bold min-h-11 px-4 rounded-xl border ${c.btn} disabled:opacity-60`}
-          title={st.configured === false ? "Rotary.org sync is not set up on the server yet" : `Fetch this ${isClub ? "club" : "district"}'s goals from Rotary.org (about ${st.estimateMinutes ?? (isClub ? 5 : 10)} min)`}>
+          title={waitDays > 0 ? `You can sync once every ${st.syncGapDays ?? 15} days - next sync on ${nextOn}`
+            : st.configured === false ? "Rotary.org sync is not set up on the server yet"
+            : `Fetch this ${isClub ? "club" : "district"}'s goals from Rotary.org (about ${st.estimateMinutes ?? (isClub ? 5 : 10)} min)`}>
           {run || busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Sync from Rotary.org
         </button>
         {!alert && <span className={`text-xs ${c.muted}`}>{asOnText}</span>}
@@ -147,6 +155,16 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
       {/* alert: the status lines in one yellow box; otherwise "contents" keeps the old layout. */}
       <div className={alert ? alertCls : "contents"}>
       {alert && <p className="font-semibold">{asOnText}</p>}
+      {waitDays > 0 && (
+        <p className={`text-xs font-semibold ${alert ? "" : c.muted}`}>
+          Next sync in {waitDays} {waitDays === 1 ? "day" : "days"} (on {nextOn}) - sync is allowed once every {st.syncGapDays ?? 15} days.
+        </p>
+      )}
+      {adminWait > 0 && (
+        <p className={`text-xs font-semibold ${alert ? "" : c.muted}`}>
+          {isClub ? "Club Admin" : "DG / District Admin"} can sync next in {adminWait} {adminWait === 1 ? "day" : "days"} (on {adminOn}). As Super Admin you can sync any time.
+        </p>
+      )}
       {yearKind !== "current" && !run && (
         <p className={`text-xs ${c.muted}`}>
           {yearKind === "past"

@@ -94,6 +94,37 @@ public sealed class ProjectCountFilter
                           AND {Live("sib")})
         ))";
 
+    /// <summary>
+    /// Child entries of an ongoing project (user 2026-11-27) — every live repeat entry of the
+    /// same project in this year table, grouped on the parent id. LEFT JOIN this next to the project row
+    /// <paramref name="a"/> and select <see cref="ChildCols"/>. Shared by the main site (project-stats),
+    /// the club website (v2/projects, v2/impact) and the public project detail, so every site agrees:
+    /// the COUNT is one-time + ongoing parent; cost / man hours / beneficiaries / Rotarians add the children.
+    /// </summary>
+    public string ChildJoin(string table, string a = "p", string k = "k") => $@"
+            LEFT JOIN (SELECT ch.parent_project_id AS G, COUNT(*) AS N,
+                              SUM(COALESCE(ch.project_cost,0)) AS Cost, SUM(COALESCE(ch.man_hours,0)) AS Hrs,
+                              SUM(COALESCE(ch.direct_beneficiaries,0)) AS Ben, SUM(COALESCE(ch.rotarians_involved,0)) AS Rot
+                       FROM `{table}` ch
+                       WHERE COALESCE(ch.parent_project_id,0) > 0 AND {Live("ch")}
+                       GROUP BY ch.parent_project_id) {k} ON {k}.G = COALESCE(NULLIF({a}.parent_project_id,0), {a}.pk_project_id)";
+
+    /// <summary>ChildCount / ChildCost / ChildManHours / ChildBeneficiaries / ChildRotarians for the
+    /// <see cref="ChildJoin"/> rows. The project's own row is taken back out when it is itself one of the
+    /// grouped entries (its parent is in an earlier year). withChildren = false gives zeros.</summary>
+    public static string ChildCols(bool withChildren = true, string a = "p", string k = "k")
+    {
+        if (!withChildren)
+            return "0 AS ChildCount, 0 AS ChildCost, 0 AS ChildManHours, 0 AS ChildBeneficiaries, 0 AS ChildRotarians";
+        string Less(string col, string own) =>
+            $"COALESCE({k}.{col},0) - (CASE WHEN COALESCE({a}.parent_project_id,0) > 0 AND {k}.G IS NOT NULL THEN {own} ELSE 0 END)";
+        return $@"{Less("N", "1")} AS ChildCount,
+                   {Less("Cost", $"COALESCE({a}.project_cost,0)")} AS ChildCost,
+                   {Less("Hrs", $"COALESCE({a}.man_hours,0)")} AS ChildManHours,
+                   {Less("Ben", $"COALESCE({a}.direct_beneficiaries,0)")} AS ChildBeneficiaries,
+                   {Less("Rot", $"COALESCE({a}.rotarians_involved,0)")} AS ChildRotarians";
+    }
+
     /// <summary>Every row rule, ready to append to a WHERE. Geo is separate (see <see cref="Geo"/>).</summary>
     public string CountsAsProject(string table, string a = "p") =>
         $"{Live(a)} AND {RepresentsProject(table, a)}";

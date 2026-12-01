@@ -504,8 +504,7 @@ const sections: ReportSection[] = [
           { key: "clubName", label: "Club", width: 30 },
           { key: "year", label: "Year", width: 10 },
           { key: "category", label: "Category", width: 25 },
-          { key: "type", label: "Type", width: 25 },
-          { key: "customType", label: "Custom Type", width: 25 },
+          { key: "type", label: "Type", width: 25 },   // "Others (text)" - the typed text is part of Type now (user 2026-11-26)
           { key: "fileName", label: "File Name", width: 30 },
           { key: "filePath", label: "Document", width: 16, hyperlink: true, linkText: "Document" },
           { key: "fileSize", label: "File Size", width: 12 },

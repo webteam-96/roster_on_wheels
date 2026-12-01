@@ -24,7 +24,7 @@ namespace RotaryApi.Services;
 //   • Youth    — age 18–40 from BirthDate (the stored IsYouth flag goes stale; it is 0 for everyone).
 //   • Projects — rejected projects excluded, district-level projects included, Club Service entries
 //                reported separately (not projects). Costs converted to the district's currency.
-//   • RAG      — Goal Setting's "Healthy Clubs" bands: RED 10–25, AMBER 26–40, GREEN 41+ members.
+//   • RAG      — Goal Setting's "Healthy Clubs" bands: RED 0–10, YELLOW 11–25, ORANGE 26–50, BLUE 51–100, PURPLE 101+ (Rotary.org bands).
 //   • Clubs "have set goals" — at least one saved TARGET value (Membership auto-fills live figures).
 //   • District Dues and District Awards sections appear only when the district uses them that year.
 //
@@ -112,11 +112,12 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
     public const string PctHeader = "Percentage Achieved";
     private const string OtherAvenue = "Other";
 
-    // RAG "Healthy Clubs" bands — the Goal Setting rule (LiveDistrictRagCountsAsync): a club's active
-    // members, honorary not counted. RED 10–25, AMBER 26–40, GREEN 41+; under 10 falls in no band.
-    private const string RagRed = "RED", RagAmber = "AMBER", RagGreen = "GREEN", RagBelow = "Below 10 members";
+    // RAG "Healthy Clubs" bands (user 2026-11-24: same as the new Goal Setting - Rotary.org's 5 club-size bands,
+    // GoalSettingRotaryController rag-bands): RED 0–10, YELLOW 11–25, ORANGE 26–50, BLUE 51–100, PURPLE 101+.
+    // A club's active members, honorary not counted; every club falls in a band, so the bands add up to the clubs.
+    private const string RagRed = "RED", RagYellow = "YELLOW", RagOrange = "ORANGE", RagBlue = "BLUE", RagPurple = "PURPLE";
     private static string MembershipBand(long members) =>
-        members >= 41 ? RagGreen : members >= 26 ? RagAmber : members >= 10 ? RagRed : RagBelow;
+        members >= 101 ? RagPurple : members >= 51 ? RagBlue : members >= 26 ? RagOrange : members >= 11 ? RagYellow : RagRed;
 
     // Rotary-year month order.
     private static readonly int[] RotaryMonths = { 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6 };
@@ -757,6 +758,43 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
 
         var goalData = await _goals.GetDistrictPerformanceGoalDataAsync(districtId, year.Id, includeAttachment);
 
+        // SAME FIGURES EVERYWHERE (user 2026-11-24): Annual Fund, PolioPlus and Members come from Rotary.org - exactly
+        // what RCC Goals and District Set Goals show (goal_rotary_org_values, the district's RCC sync): Goal + Achieved.
+        // Endowment and CSR are not on Rotary.org, so they stay with the RISAO Excel import; Total Giving = the 4 funds.
+        // A district that has never synced keeps its Goal Setting figures (labelled RISAO).
+        var rcc = (await conn.QueryAsync<(string Item, string Kind, decimal? Value)>(@"
+            SELECT ItemName, Kind, NumericValue FROM goal_rotary_org_values
+            WHERE fk_year_id = @Y AND EntityType = 'District' AND fk_district_id = @D AND fk_club_id = 0 AND isdeleted = 0",
+            new { Y = year.Id, D = districtId })).ToList();
+        decimal? Rcc(string item, string kind) => rcc.Where(x => x.Item == item && x.Kind == kind).Select(x => x.Value).FirstOrDefault();
+        var rccMetrics = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void FromRcc(string category, string metric, string item, bool twoDp)
+        {
+            var g = goalData.DistrictMetrics.FirstOrDefault(x => x.Category.Equals(category, StringComparison.OrdinalIgnoreCase)
+                && x.Metric.Equals(metric, StringComparison.OrdinalIgnoreCase) && !x.SingleValue);
+            var a = Rcc(item, "Achieved"); var t = Rcc(item, "Target");
+            if (g == null || (a == null && t == null)) return;
+            g.Target = t; g.Achieved = a;
+            g.Pct = t > 0 && a != null ? Math.Round(a.Value * 100m / t.Value, twoDp ? 2 : 0) : null;
+            rccMetrics.Add(metric);
+        }
+        FromRcc("Foundation", "Annual Fund", "Annual Fund contributions", true);
+        FromRcc("Foundation", "Polio Plus Fund", "PolioPlus Fund contributions", true);
+        FromRcc("Membership", "Total Members", "Club membership", false);
+        if (rccMetrics.Contains("Annual Fund") || rccMetrics.Contains("Polio Plus Fund"))
+        {
+            var funds = goalData.DistrictMetrics.Where(x => x.Category.Equals("Foundation", StringComparison.OrdinalIgnoreCase) && !x.SingleValue).ToList();
+            var tg = funds.FirstOrDefault(x => x.Metric.Equals("Total Giving", StringComparison.OrdinalIgnoreCase));
+            if (tg != null)
+            {
+                var parts = funds.Where(x => x.Metric is "Annual Fund" or "Polio Plus Fund" or "Endowment Fund" or "CSR").ToList();
+                tg.Achieved = parts.Any(x => x.Achieved != null) ? parts.Sum(x => x.Achieved ?? 0m) : null;
+                tg.Pct = tg.Target > 0 && tg.Achieved != null ? Math.Round(tg.Achieved.Value * 100m / tg.Target.Value, 2) : null;
+            }
+        }
+        var rccAsOn = await conn.ExecuteScalarAsync<DateTime?>(@"SELECT MAX(FinishedAt) FROM rotary_org_sync_requests
+            WHERE fk_district_id = @D AND fk_club_id = 0 AND fk_year_id = @Y AND Status = 'DONE'", new { D = districtId, Y = year.Id });
+
         // ══════════════════════════════════════════════════════════════════════════════════════
         //  Other district / club module counts
         // ══════════════════════════════════════════════════════════════════════════════════════
@@ -847,7 +885,13 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
             headlineGoals.Where(g => g.Category.Equals(category, StringComparison.OrdinalIgnoreCase)).ToList();
         List<string> GoalRow(DistrictPerformanceGoalMetric g) => new() { g.Metric, Dec(g.Baseline), Dec(g.Target), Dec(g.Achieved), Pct(g.Pct) };
         // TRF: a fund with no (or zero) "Highest" shows a dash, not 0 (user 2026-09-28).
-        List<string> TrfRow(DistrictPerformanceGoalMetric g) => new() { g.Metric, (g.Baseline ?? 0m) == 0m ? "—" : Dec(g.Baseline), Dec(g.Target), Dec(g.Achieved), Pct2(g.Pct) };
+        // Source column (user 2026-11-24): the district fund figures come only from the RISAO Foundation Excel import
+        // (the Rotary.org RCC sync does not write them); Total Giving is their sum.
+        string TrfSource(string metric) =>
+            metric.Equals("Total Giving", StringComparison.OrdinalIgnoreCase) ? "Auto (sum of the 4 funds)"
+            : rccMetrics.Contains(metric) ? (rccAsOn != null ? $"Rotary.org (RCC sync, as on {rccAsOn:dd MMM yyyy})" : "Rotary.org (RCC sync)")
+            : goalData.AchievedAsOn.TryGetValue("Foundation", out var ao) ? $"RISAO (Excel import, as on {ao})" : "RISAO (Excel import)";
+        List<string> TrfRow(DistrictPerformanceGoalMetric g) => new() { g.Metric, (g.Baseline ?? 0m) == 0m ? "—" : Dec(g.Baseline), Dec(g.Target), Dec(g.Achieved), Pct2(g.Pct), TrfSource(g.Metric) };
 
         // ── PART 1 — the district's own work ─────────────────────────────────────────────────────
         string districtPart = $"District {district.DistrictNumber}";
@@ -862,8 +906,16 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
         {
             Title = "Goal Setting — District Foundation",
             // First column heading "Particulars" instead of "Metric" (user 2026-09-28).
-            TableHeaders = new() { "Particulars", "Highest", "Target", trfAchievedHeader, PctHeader },
-            Intro = "Targets for the year can be set and updated in the Goal Setting module on the ROW portal. "
+            TableHeaders = new() { "Particulars", "Highest", "Target", rccMetrics.Count > 0 ? "Achieved" : trfAchievedHeader, PctHeader, "Source" },
+            // Where each figure comes from (user 2026-11-24): Achieved = the RISAO Foundation Excel import (its "as on"
+            // = latest month imported), Target = typed by the district in Goal Setting, Total Giving = the sum.
+            Intro = (rccMetrics.Contains("Annual Fund") || rccMetrics.Contains("Polio Plus Fund")
+                      ? "Annual Fund and PolioPlus (goal and achieved) come from Rotary.org - the same figures as RCC Goals and District Set Goals. "
+                        + "Endowment and CSR come from the RISAO Foundation Excel import"
+                        + (trfAsOn != null ? $" (as on {trfAsOn})" : "") + ". "
+                      : "RCC Goals are not synced from Rotary.org yet, so all funds come from the RISAO Foundation Excel import"
+                        + (trfAsOn != null ? $" (as on {trfAsOn})" : "") + ". ")
+                  + "Total Giving = Annual Fund + PolioPlus + Endowment + CSR. "
                   + "Youth Service and Public Image goals are provided in the attached Excel (Goals - District sheet).",
             TableRows = trfGoals.Select(TrfRow).ToList(),
             Note = trfGoals.Count == 0 ? "The district has not entered Foundation goals yet." : null,
@@ -876,10 +928,11 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
             TableHeaders = new() { "Band (active members per club)", "Clubs" },
             TableRows = new()
             {
-                new() { $"{RagRed} (10 – 25)", N(allStats.Count(s => MembershipBand(s.M.Members) == RagRed)) },
-                new() { $"{RagAmber} (26 – 40)", N(allStats.Count(s => MembershipBand(s.M.Members) == RagAmber)) },
-                new() { $"{RagGreen} (41 and above)", N(allStats.Count(s => MembershipBand(s.M.Members) == RagGreen)) },
-                new() { RagBelow, N(allStats.Count(s => MembershipBand(s.M.Members) == RagBelow)) },
+                new() { $"{RagRed} (0 – 10)", N(allStats.Count(s => MembershipBand(s.M.Members) == RagRed)) },
+                new() { $"{RagYellow} (11 – 25)", N(allStats.Count(s => MembershipBand(s.M.Members) == RagYellow)) },
+                new() { $"{RagOrange} (26 – 50)", N(allStats.Count(s => MembershipBand(s.M.Members) == RagOrange)) },
+                new() { $"{RagBlue} (51 – 100)", N(allStats.Count(s => MembershipBand(s.M.Members) == RagBlue)) },
+                new() { $"{RagPurple} (101 and above)", N(allStats.Count(s => MembershipBand(s.M.Members) == RagPurple)) },
             },
             Note = "Bands are based on active members only. Honorary members are not counted.",
         });
@@ -923,7 +976,10 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
         AddClubs(new PerformanceReportSection
         {
             Title = "Clubs & Members",
-            Intro = "This data is fetched from synchronised clubs. The data may not be accurate if there are non-sync clubs in your district.",
+            Intro = "This data is fetched from synchronised clubs. The data may not be accurate if there are non-sync clubs in your district."
+                  + (rccMetrics.Contains("Total Members")
+                      ? $" Members Target and Achieved % are from Rotary.org (RCC sync{(rccAsOn != null ? $", as on {rccAsOn:dd MMM yyyy}" : "")}) - the same as RCC Goals and District Set Goals."
+                      : ""),
             TableHeaders = new() { "Count", "As on 1 July", "Added", "Deleted", "As on today", "Target", "Achieved" },
             TableRows = new()
             {
@@ -997,6 +1053,9 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
         var totalGivingGoal = headlineGoals.FirstOrDefault(g =>
             g.Category.Equals("Foundation", StringComparison.OrdinalIgnoreCase) && g.Metric.Equals("Total Giving", StringComparison.OrdinalIgnoreCase));
         long cmrDue = cmrSubmitted + cmrPending + cmrNotStarted;
+        // RCC sync line (user 2026-11-24): the district's last finished Rotary.org sync this year (DG / SA / weekly).
+        var rccLastSync = await conn.ExecuteScalarAsync<DateTime?>(@"SELECT MAX(FinishedAt) FROM rotary_org_sync_requests
+            WHERE fk_district_id = @D AND fk_club_id = 0 AND fk_year_id = @Y AND Status = 'DONE'", new { D = districtId, Y = year.Id });
         decimal? cmrPct = cmrDue > 0 ? Math.Round((decimal)cmrSubmitted / cmrDue * 100m, 1) : null;
         long projectTotal = avenueTotals.Values.Sum() + districtProjects + districtEvents;   // clubs + the district's own
         // Row 1: Clubs · TRF Total Giving. Row 2: Service Projects · Total Cost · Beneficiaries · Man Hours
@@ -1025,6 +1084,11 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
         {
             Highlights = highlights,
             TilesPerRow = 4,
+            RccSyncNote = rccLastSync == null
+                ? "RCC Goals have not been synced from Rotary.org yet this Rotary year. Please use \"Sync from Rotary.org\" on the RCC Goals page "
+                  + "so that your district's goals and achievements from Rotary.org are shown in " + Brand.ProductName + "."
+                : $"RCC Goals were last synced from Rotary.org on {rccLastSync:dd MMM yyyy} at {rccLastSync:HH:mm} UTC. The RCC figures are as on that date; "
+                  + "to bring in the latest figures, use \"Sync from Rotary.org\" on the RCC Goals page.",
             // Club counts and Club Monthly Report cover every club; member figures (Clubs & Members) carry their
             // own note above that table (user 2026-09-28).
             ScopeNote = "Club counts and Club Monthly Report figures include every active club, whether or not it has enabled sync with "
@@ -1300,8 +1364,10 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
     // RAG Analysis band names in their own colour (null = not a band row).
     private static string? BandColor(string text) =>
         text.StartsWith(RagRed, StringComparison.Ordinal) ? "#dc2626"
-        : text.StartsWith(RagAmber, StringComparison.Ordinal) ? "#d97706"
-        : text.StartsWith(RagGreen, StringComparison.Ordinal) ? "#16a34a"
+        : text.StartsWith(RagYellow, StringComparison.Ordinal) ? "#ca8a04"
+        : text.StartsWith(RagOrange, StringComparison.Ordinal) ? "#ea580c"
+        : text.StartsWith(RagBlue, StringComparison.Ordinal) ? "#2563eb"
+        : text.StartsWith(RagPurple, StringComparison.Ordinal) ? "#7c3aed"
         : null;
 
     // Excel: % figures and RAG band names in red / amber / green (same colours as the email).
@@ -1385,6 +1451,8 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
         }
 
         // Plain scope line under the tiles — no box, no colour (user 2026-09-18); darker so it reads (user 2026-09-28).
+        if (!string.IsNullOrWhiteSpace(r.RccSyncNote))
+            sb.Append($"<p style='font-size:13px;color:#1e3a5f;background:#FFF7E6;border-left:4px solid #F7A81B;padding:8px 10px;margin:0 0 8px 0;line-height:1.6'><b>RCC Sync:</b> {E(r.RccSyncNote)}</p>");
         if (!string.IsNullOrWhiteSpace(r.ScopeNote))
             sb.Append($"<p style='font-size:12px;color:#2A3F5C;margin:0 0 4px 2px;line-height:1.6'>{E(r.ScopeNote)}</p>");
 
@@ -2007,6 +2075,18 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
                 var rng = ws.Range(row, 1, row, cols);
                 rng.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
                 rng.Style.Border.OutsideBorderColor = border;
+                row++;
+            }
+            if (!string.IsNullOrWhiteSpace(r.RccSyncNote))
+            {
+                ws.Range(row, 1, row, cols).Merge();
+                var rn = ws.Cell(row, 1);
+                rn.Value = "RCC Sync: " + r.RccSyncNote;
+                rn.Style.Font.Bold = true; rn.Style.Font.FontSize = 10;
+                rn.Style.Font.FontColor = XLColor.FromHtml("#1e3a5f");
+                rn.Style.Fill.BackgroundColor = XLColor.FromHtml("#FFF7E6");
+                rn.Style.Alignment.WrapText = true;
+                ws.Row(row).Height = 30;
                 row++;
             }
             if (!string.IsNullOrWhiteSpace(r.ScopeNote))

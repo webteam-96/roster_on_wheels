@@ -10,7 +10,7 @@ deleted when the stack was decided; the .NET edition, formerly `row-dotnet/`, wa
 | `api/` | ASP.NET Core API (`RotaryApi.csproj`, net10.0) | RIZones `RotaryApi/` at `cb3e678c` (2026-10-09), rebranded |
 | `admin/` | Next.js admin portal | the converted RIZones admin (`rotary-frontend`) |
 | `club-website/` | Next.js public club website (one app, every club subdomain) | the converted RIZones club website |
-| `workers/` | AwardsAutoCalcWorker, GreetingsWorker, RotaryOrgSyncWorker | RIZones workers at `cb3e678c`, rebranded |
+| `workers/` | AwardsAutoCalcWorker, GreetingsWorker, RotaryOrgSyncWorker, RccGoalsFetcher, RotaryOrgReportsFetcher | RIZones workers (base `cb3e678c`, later ports), rebranded |
 | `mobile/` | Flutter app (`flutter analyze` / `test` need the SDK, not installed here) | the converted RIZones Flutter app |
 | `database/` | ROW schema (design only), drift columns, optional lookup lists | — |
 | `tools/` | rebrand tooling (below) | — |

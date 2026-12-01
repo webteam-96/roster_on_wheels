@@ -588,7 +588,7 @@ export function OcvCategoryV2View({
                       <tr key={doc.id} className="hover:bg-blue-50/40">
                         <td className="px-3 py-2 text-slate-500">{i + 1}</td>
                         <td className="px-3 py-2 font-medium text-slate-800">
-                          {doc.customTypeName ? `${doc.typeName}: ${doc.customTypeName}` : doc.typeName}
+                          {doc.customTypeName?.trim() ? `${doc.typeName} (${doc.customTypeName.trim()})` : doc.typeName}
                         </td>
                         <td className="px-3 py-2 text-slate-600 max-w-[240px] truncate" title={doc.originalFileName}>
                           {doc.originalFileName}

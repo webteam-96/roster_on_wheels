@@ -133,7 +133,7 @@ public static class GoalFlowExcel
                 ws.Cell(r, 1).Value = q.Title; ws.Cell(r, 1).Style.Alignment.WrapText = true;
                 TypeCell(ws.Cell(r, 2), q.Auto);
                 if (q.AnswerType == "number") Num(ws.Cell(r, 3), x.Goal, q.TwoDecimals);
-                else { ws.Cell(r, 3).Value = q.AnswerType == "yesno" ? "Yes" : "-"; ws.Cell(r, 3).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; }
+                else { ws.Cell(r, 3).Value = q.AnswerType == "yesno" ? "Not needed" : "-"; ws.Cell(r, 3).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; }
                 Achieved(ws.Cell(r, 4), x.Achieved);
                 if (showPct) Pct(ws.Cell(r, 5), x.Pct, q.TwoDecimals);
                 if (showPoints) Points(ws.Cell(r, ptsCol), x.Points);
@@ -251,7 +251,7 @@ public static class GoalFlowExcel
             {
                 int c0 = 4 + e * 4; var x = cells[i, e];
                 if (q.AnswerType == "number") Num(ws.Cell(r, c0), x.Goal, q.TwoDecimals);
-                else { ws.Cell(r, c0).Value = q.AnswerType == "yesno" ? "Yes" : "-"; ws.Cell(r, c0).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; }
+                else { ws.Cell(r, c0).Value = q.AnswerType == "yesno" ? "Not needed" : "-"; ws.Cell(r, c0).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; }
                 Achieved(ws.Cell(r, c0 + 1), x.Achieved);
                 Pct(ws.Cell(r, c0 + 2), x.Pct, q.TwoDecimals);
                 Points(ws.Cell(r, c0 + 3), x.Points);
@@ -342,7 +342,7 @@ public static class GoalFlowExcel
             {
                 var q = qs[i]; var x = cells[i, e];
                 if (q.AnswerType == "number") Num(ws.Cell(r, c), x.Goal, q.TwoDecimals);
-                else { ws.Cell(r, c).Value = q.AnswerType == "yesno" ? "Yes" : "-"; ws.Cell(r, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; }
+                else { ws.Cell(r, c).Value = q.AnswerType == "yesno" ? "Not needed" : "-"; ws.Cell(r, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; }
                 Achieved(ws.Cell(r, c + 1), x.Achieved);
                 Pct(ws.Cell(r, c + 2), x.Pct, q.TwoDecimals);
                 Points(ws.Cell(r, c + 3), x.Points);
@@ -363,7 +363,7 @@ public static class GoalFlowExcel
 
     // ── Disha zone / all districts (user 2026-11-19): districts DOWN, across = Category / Question /
     // As on July 1st · Goal · Achieved · % (no Points, no Type) - the Overview's figures. ──
-    public static byte[] DistrictsDownOverview(string title, string subtitle, List<GfQuestion> qs, List<string> entities, GfCell[,] cells, string entityWord = "District", bool showPoints = false, List<int>? months = null, bool showPct = true)
+    public static byte[] DistrictsDownOverview(string title, string subtitle, List<GfQuestion> qs, List<string> entities, GfCell[,] cells, string entityWord = "District", bool showPoints = false, List<int>? months = null, bool showPct = true, bool topPerformers = false)
     {
         var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add(months != null ? "YTD (Till Date)" : "Goals");   // YTD (Till Date) · Quarter · Month wise - as the RCC report (user 2026-11-19)
@@ -434,7 +434,94 @@ public static class GoalFlowExcel
             PeriodSheetDown(wb, true, title, subtitle, qs, entities, cells, entityWord, months, showPct, dsg: !showPct);    // Quarter, then Month wise - the RCC report's order
             PeriodSheetDown(wb, false, title, subtitle, qs, entities, cells, entityWord, months, showPct, dsg: !showPct);
         }
+        if (topPerformers) TopPerformersSheet(wb, title, subtitle, qs, entities, cells, entityWord);
         return Save(wb);
+    }
+
+    // ── Top Performers (District Set Goals, user 2026-11-24) - the FIRST sheet:
+    //   1. Top 10 by total points.  2. Every question: the club(s) with the HIGHEST POINTS in the district
+    //   (a tie lists every tied club, achieved figure in brackets). ──
+    private static void TopPerformersSheet(XLWorkbook wb, string title, string subtitle, List<GfQuestion> qs, List<string> entities, GfCell[,] cells, string entityWord)
+    {
+        var ws = wb.Worksheets.Add("Top Performers");
+        ws.Position = 1;
+        const int cols = 5;
+        Title(ws, cols, title.Replace(" - All Clubs", "") + " - Top Performers", subtitle);
+        int r = 4;
+
+        // 1. Top 10 by points
+        var sec = ws.Range(r, 1, r, cols); sec.Merge(); sec.Value = $"Top 10 {entityWord}s by Points";
+        sec.Style.Font.Bold = true; sec.Style.Font.FontSize = 12; sec.Style.Fill.BackgroundColor = Gold; sec.Style.Font.FontColor = Navy;
+        r++;
+        string[] h1 = { "Rank", entityWord, "Total Points", "Questions with points" };
+        for (int k = 0; k < h1.Length; k++) ws.Cell(r, k + 1).Value = h1[k];
+        Head(ws.Range(r, 1, r, 4)); r++;
+        int start1 = r;
+        var tot = Enumerable.Range(0, entities.Count).Select(e => (E: e,
+                Pts: Enumerable.Range(0, qs.Count).Sum(i => cells[i, e].Points),
+                N: Enumerable.Range(0, qs.Count).Count(i => cells[i, e].Points > 0)))
+            .Where(t => t.Pts > 0).OrderByDescending(t => t.Pts).ThenBy(t => entities[t.E]).Take(10).ToList();
+        if (tot.Count == 0) { ws.Range(r, 1, r, 4).Merge().Value = "No points yet."; ws.Cell(r, 1).Style.Font.Italic = true; r++; }
+        var medal = new[] { XLColor.FromHtml("#FDE68A"), XLColor.FromHtml("#E2E8F0"), XLColor.FromHtml("#FED7AA") };
+        for (int k = 0; k < tot.Count; k++)
+        {
+            ws.Cell(r, 1).Value = k + 1; ws.Cell(r, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; ws.Cell(r, 1).Style.Font.Bold = true;
+            ws.Cell(r, 2).Value = entities[tot[k].E]; ws.Cell(r, 2).Style.Font.Bold = true;
+            Points(ws.Cell(r, 3), tot[k].Pts);
+            ws.Cell(r, 4).Value = tot[k].N; ws.Cell(r, 4).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            if (k < 3) ws.Range(r, 1, r, 4).Style.Fill.BackgroundColor = medal[k];
+            r++;
+        }
+        Box(ws.Range(start1, 1, r - 1, 4));
+        r += 2;
+
+        // 2. Highest POINTS per question (user 2026-11-24: District Set Goals is judged on points, not on the achieved
+        //    figure). Every question type; a tie lists every tied club; the achieved figure is shown beside each club.
+        sec = ws.Range(r, 1, r, cols); sec.Merge(); sec.Value = "Highest Points in the District - per Question";
+        sec.Style.Font.Bold = true; sec.Style.Font.FontSize = 12; sec.Style.Fill.BackgroundColor = Gold; sec.Style.Font.FontColor = Navy;
+        r++;
+        string[] h2 = { "Category", "Question", "Type", entityWord + " (highest points) - achieved in brackets", "Points" };
+        for (int k = 0; k < cols; k++) ws.Cell(r, k + 1).Value = h2[k];
+        Head(ws.Range(r, 1, r, cols)); r++;
+        int start2 = r;
+        for (int i = 0; i < qs.Count; i++)
+        {
+            var q = qs[i];
+            var withPts = Enumerable.Range(0, entities.Count).Where(e => cells[i, e].Points > 0).ToList();
+            ws.Cell(r, 1).Value = q.Category;
+            ws.Cell(r, 2).Value = q.Title; ws.Cell(r, 2).Style.Alignment.WrapText = true;
+            TypeCell(ws.Cell(r, 3), q.Auto);
+            if (withPts.Count == 0)
+            {
+                ws.Cell(r, 4).Value = "No points yet"; ws.Cell(r, 4).Style.Font.Italic = true; ws.Cell(r, 4).Style.Font.FontColor = XLColor.FromHtml("#94A3B8");
+                Num(ws.Cell(r, 5), null);
+            }
+            else
+            {
+                var max = withPts.Max(e => cells[i, e].Points);
+                var top = withPts.Where(e => cells[i, e].Points == max).OrderBy(e => entities[e]).ToList();
+                string Ach(int e) => string.IsNullOrWhiteSpace(cells[i, e].Achieved) ? "" : $" ({cells[i, e].Achieved})";
+                var names = string.Join(", ", top.Select(e => entities[e] + Ach(e)));
+                ws.Cell(r, 4).Value = top.Count > 1 ? $"{top.Count} clubs: {names}" : names;
+                ws.Cell(r, 4).Style.Font.Bold = true; ws.Cell(r, 4).Style.Alignment.WrapText = true;
+                ws.Cell(r, 4).Style.Font.FontColor = XLColor.FromHtml("#047857");
+                Points(ws.Cell(r, 5), max);
+            }
+            if (r % 2 == 0) { ws.Cell(r, 1).Style.Fill.BackgroundColor = Band; ws.Cell(r, 2).Style.Fill.BackgroundColor = Band; }
+            ws.Range(r, 1, r, cols).Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+            r++;
+        }
+        if (r > start2) Box(ws.Range(start2, 1, r - 1, cols));
+        ws.Column(1).Width = 18; ws.Column(2).Width = 50; ws.Column(3).Width = 15; ws.Column(4).Width = 40; ws.Column(5).Width = 14;
+        Print(ws);
+        foreach (var other in wb.Worksheets) other.SetTabSelected(false);
+        ws.SetTabActive(); ws.SetTabSelected();
+    }
+
+    private static void Box(IXLRange b)
+    {
+        b.Style.Border.OutsideBorder = XLBorderStyleValues.Thin; b.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+        b.Style.Border.OutsideBorderColor = Line; b.Style.Border.InsideBorderColor = Line;
     }
 
     // ── Month wise / Quarterly (Disha, user 2026-11-19): the SAME layout as the RCC report's sheets.

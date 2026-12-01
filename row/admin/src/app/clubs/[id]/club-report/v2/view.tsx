@@ -10,7 +10,7 @@
  * Back default → /club-admin-dashboard/e-governance (the Reports tab home).
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useId, useMemo, useState } from "react";
 import { useFeature } from "@/contexts/BrandContext";
 import { useFeatureOn } from "@/components/FeatureGate";
 import ClubGoalComingSoon from "@/components/ClubGoalComingSoon";
@@ -54,11 +54,11 @@ function ClubReportV2PageStub() {
     if (!club?.fkDistrictId) { setError("District not resolved for this club."); return; }
     setDownloading(compact ? "extended" : "full"); setError(null); setSuccess(null);
     try {
-      const matrix = await getCitationMatrix(club.fkDistrictId, yearId, clubId);
+      const matrix = await getCitationMatrix(club.fkDistrictId, yearId, clubId, true);
       const slug = (club.clubName || `Club_${clubId}`).replace(/\s+/g, "_");
       const suffix = compact ? "District_Awards" : "District_Awards_Extended";
       const ok = exportCitationMatrix(matrix, { filenamePrefix: `${slug}_${suffix}`, compact });
-      if (ok) setSuccess((compact ? "District Awards" : "District Awards Extended") + " exported.");
+      if (ok) setSuccess((compact ? "District Set Goal" : "District Set Goal Extended") + " exported.");
       else setError("No citation data to export for this club / year.");
     } catch (err: any) {
       setError(err?.response?.data?.message || "Failed to export.");
@@ -109,7 +109,7 @@ function ClubReportV2PageStub() {
                   className="h-9 inline-flex items-center gap-1.5 px-4 rounded-full bg-[#17458F] text-white text-sm font-semibold hover:bg-[#17458F] disabled:opacity-60"
                 >
                   {downloading === "full" ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-                  <span>District Awards Extended</span>
+                  <span>District Set Goal Extended</span>
                 </button>
                 {success && <span className="text-xs text-emerald-700">{success}</span>}
                 {error && <span className="text-xs text-red-700">{error}</span>}
@@ -149,7 +149,6 @@ import { exportToCSV } from "@/utils/csvExport";
 import { exportAttendanceMatrix } from "@/utils/attendanceMatrixExport";
 import KpiCard from "@/components/dashboard/KpiCard";
 import SectionHeader from "@/components/dashboard/SectionHeader";
-import LoadingButton from "@/components/v2/LoadingButton";
 import { useDownloadProgress } from "@/lib/downloadProgress";
 import { downloadClubSetGoalsReport } from "@/services/dishaApi";
 import { downloadRotaryClubReport } from "@/services/goalFlowApi";
@@ -158,6 +157,8 @@ import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { SkeletonRows } from "@/components/row/AppKit";
+import AvenueWordReportRow from "@/components/reports/AvenueWordReportRow";
+import { DownloadProgressContext } from "@/lib/downloadProgress";
 
 // Default back target — Reports tab on the Club Admin dashboard.
 const DEFAULT_BACK = "/club-admin-dashboard/e-governance";
@@ -302,7 +303,7 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
     if (!dId || !clubId) { setCitMatrix(null); return; }
     let cancelled = false;
     setCitLoading(true);
-    getCitationMatrix(dId, Number(selectedYearId) || undefined, clubId)
+    getCitationMatrix(dId, Number(selectedYearId) || undefined, clubId, true)
       .then((m) => { if (!cancelled) setCitMatrix(m); })
       .catch(() => { if (!cancelled) setCitMatrix(null); })
       .finally(() => { if (!cancelled) setCitLoading(false); });
@@ -387,6 +388,9 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
   };
 
   const body = (
+      // One download at a time with % on its button; every option of the reports is off meanwhile (user 2026-11-23).
+      <DownloadProgressContext.Provider value={dl}>
+      <fieldset disabled={dl.busy} className="m-0 min-w-0 border-0 p-0">
       <div className="space-y-6">
         <SuccessAlert
           open={!!successMessage}
@@ -616,10 +620,8 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                 />
 
                 {/* 4. Family details — flat, filterable sheet. Source rows are one per
-                    (member × family member); we show the member's own columns ONCE (on
-                    their first family row) and leave them BLANK on the member's remaining
-                    family rows, so the member block reads once but the sheet stays a single
-                    filterable table. DOB/DOA/Family dates = day + short month only. */}
+                    (member × family member), with the member's own columns on every row
+                    so filtering and sorting stay right. DOB/DOA/Family dates = day + short month only. */}
                 {showFamily && (
                 <SectionRow
                   title="Family details"
@@ -632,24 +634,15 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                       if (isNaN(d.getTime())) return "";
                       return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
                     };
-                    // Member-identity columns blanked on repeat rows (rows are already
-                    // ordered by member, so a member's family rows are contiguous).
-                    const memberKeys = ["clubName", "memberName", "mobile", "email", "dob", "doa", "rotaryId", "address"];
-                    const seen = new Set<string>();
-                    const data = (report.family || []).map((r: any) => {
-                      const key = String(r.rotaryId || `name:${r.memberName || ""}`);
-                      const firstOfMember = !seen.has(key);
-                      seen.add(key);
-                      const out: any = {
-                        ...r,
-                        dob:               fmtDayMonth(r.dob),
-                        doa:               fmtDayMonth(r.doa),
-                        familyDob:         fmtDayMonth(r.familyDob),
-                        familyAnniversary: fmtDayMonth(r.familyAnniversary),
-                      };
-                      if (!firstOfMember) for (const k of memberKeys) out[k] = "";
-                      return out;
-                    });
+                    // The member's details are on EVERY family row (user 2026-11-30): blanked on repeat rows, an
+                    // Excel filter (e.g. Spouse) hid the named row and the spouse looked like another member's.
+                    const data = (report.family || []).map((r: any) => ({
+                      ...r,
+                      dob:               fmtDayMonth(r.dob),
+                      doa:               fmtDayMonth(r.doa),
+                      familyDob:         fmtDayMonth(r.familyDob),
+                      familyAnniversary: fmtDayMonth(r.familyAnniversary),
+                    }));
                     return exportSection(data, "Family_Details", [
                       { key: "clubName",          label: "Club Name",            width: 25 },
                       { key: "memberName",        label: "Member Name",          width: 25 },
@@ -658,6 +651,7 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                       { key: "dob",               label: "DOB",                  width: 14 },
                       { key: "doa",               label: "DOA",                  width: 14 },
                       { key: "rotaryId",          label: "Rotary Id",            width: 14 },
+                      { key: "tshirtSize",        label: "T-Shirt Size",         width: 12 },
                       { key: "address",           label: "Address",              width: 40 },
                       { key: "familyRelation",    label: "Family Relation",      width: 16 },
                       { key: "familyName",        label: "Family Name",          width: 25 },
@@ -736,7 +730,8 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                     saveAs(blob, `RCC_Goals_${(clubName || "club").replace(/\s+/g, "-")}_${fileTimestamp()}.xlsx`);
                   }}
                 />}
-                <SectionRow
+                {/* HIDDEN (user 2026-11-26): "District Set Goal" + "Extended" below (District Awards + the RCC questions) replace it. */}
+                {false && <SectionRow
                   title="District Set Goals"
                   icon={BarChart3}
                   count={1}
@@ -746,7 +741,7 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                     const blob = await downloadClubSetGoalsReport(clubId, Number(selectedYearId) || undefined);
                     saveAs(blob, `District_Set_Goals_${(clubName || "club").replace(/\s+/g, "-")}_${fileTimestamp()}.xlsx`);
                   }}
-                />
+                />}
 
                 {/* 1 + 2. Attendance reports — ALWAYS shown, even with zero
                     meetings/records (per request), so the club still sees the
@@ -873,6 +868,9 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                   clubName={clubName}
                   yearLabel={yearLabel}
                 />
+
+                {/* Avenue of Service (Word) - From / To (max 31 days), avenues incl. Meetings (user 2026-11-23). */}
+                <AvenueWordReportRow clubId={clubId} />
 
                 {/* Annual Report (Word) — book-like: membership + club service +
                     all avenues for the year, each item detailed with photos. */}
@@ -1040,25 +1038,25 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                     {/* Swapped meaning (user request): "District Awards" = Total Points
                         only (compact); "District Awards Extended" = Base + Achieved + Total. */}
                     <SectionRow
-                      title="District Awards"
+                      title="District Set Goal"
                       icon={Award}
                       count={citCount}
                       loading={citLoading}
                       onExport={async () => {
                         if (!citMatrix) return;
                         const slug = (clubName || `Club_${clubId}`).replace(/\s+/g, "_");
-                        exportCitationMatrixVertical(citMatrix, { filenamePrefix: `${slug}_District_Awards`, compact: true });
+                        exportCitationMatrixVertical(citMatrix, { filenamePrefix: `${slug}_District_Set_Goal`, compact: true });
                       }}
                     />
                     <SectionRow
-                      title="District Awards Extended"
+                      title="District Set Goal Extended"
                       icon={Award}
                       count={citCount}
                       loading={citLoading}
                       onExport={async () => {
                         if (!citMatrix) return;
                         const slug = (clubName || `Club_${clubId}`).replace(/\s+/g, "_");
-                        exportCitationMatrixVertical(citMatrix, { filenamePrefix: `${slug}_District_Awards_Extended` });
+                        exportCitationMatrixVertical(citMatrix, { filenamePrefix: `${slug}_District_Set_Goal_Extended` });
                       }}
                     />
                   </>
@@ -1091,6 +1089,8 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
           </>
         )}
       </div>
+      </fieldset>
+      </DownloadProgressContext.Provider>
   );
 
   if (embedded) return body;
@@ -1440,13 +1440,7 @@ function AvenueOfServiceRow({
           <option value="vocational_service">Vocational Service</option>
           <option value="public_image_initiative">Public Image Initiative</option>
         </select>
-        <LoadingButton
-          onAction={async () => { await onExport(); }}
-          disabled={!hasData}
-          className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Download size={13} /> Excel
-        </LoadingButton>
+        <ClubExcelButton onExport={onExport} disabled={!hasData} />
       </div>
     </li>
   );
@@ -1526,13 +1520,7 @@ function BodSectionRow({
             <option key={d} value={d}>{d}</option>
           ))}
         </select>
-        <LoadingButton
-          onAction={async () => { await onExport(); }}
-          disabled={!hasData}
-          className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Download size={13} /> Excel
-        </LoadingButton>
+        <ClubExcelButton onExport={onExport} disabled={!hasData} />
       </div>
     </li>
   );
@@ -1598,21 +1586,30 @@ function SectionRow({
         type="button"
         onClick={() => dl.run(dlKey, async () => { await onExport(); })}
         disabled={!hasData || dl.busy}
-        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {dl.is(dlKey) ? dl.bar(dlKey) : <><Download size={13} /> Excel</>}
       </button>
       ) : (
-      <LoadingButton
-        onAction={async () => {
-          await onExport();
-        }}
-        disabled={!hasData}
-        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        <Download size={13} /> Excel
-      </LoadingButton>
+      <ClubExcelButton onExport={onExport} disabled={!hasData} />
       )}
     </li>
+  );
+}
+
+
+// Excel button with the progress bar + % (user 2026-11-23): uses the page's one-at-a-time download tracker.
+function ClubExcelButton({ onExport, disabled }: { onExport: () => unknown | Promise<unknown>; disabled?: boolean }) {
+  const dl = useContext(DownloadProgressContext);
+  const key = useId();
+  return (
+    <button
+      type="button"
+      onClick={() => { if (dl) void dl.run(key, async () => { await onExport(); }); else void onExport(); }}
+      disabled={!!disabled || !!dl?.busy}
+      className="inline-flex min-w-[84px] items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      {dl?.is(key) ? dl.bar(key, "bg-emerald-600") : <><Download size={13} /> Excel</>}
+    </button>
   );
 }

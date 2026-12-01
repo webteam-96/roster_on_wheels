@@ -4,6 +4,26 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-01: RIZones 1 Dec port (`61b02367`, `a53f383b`; owner; branch `feat/rizones-pull-2026-12-01`)
+
+Ported: District Set Goals (All Questions tab, question/category drag order, RCC duplicate alerts, points help, club
+ranking into Overview, RCC/Auto/Manual filter, section locks, 15-day Rotary.org sync limit with countdown, `rccAsOn`),
+RCC section names, citation matrix `includeRcc`, Top Performers sheet, RCC figures in the district performance report
+(`rccSyncNote`, time in UTC), avenue of service Word reports (club + district; ROW read check added, ISO currency,
+UTC, club name prefix only when missing), Club Monthly Report PDF blocks no longer split, project child entries counted
+(totals, public stats, club site, `.../children`), title-only public project search, Excel download progress (one at a
+time), T-shirt size in family details, email log split, monthly report reminder to ticked clubs only (`clubIds`
+required), RotaryOrgSyncWorker `--joindate-preview`, new worker `RotaryOrgReportsFetcher` (read-only; logins start
+empty; country per login instead of RIZones' fixed "India"; scheduled by `setup-workers.ps1 -ReportsFetcher`).
+Kept from ROW: login redirect + error messages (1 Dec), plus the forced password change now skips that redirect.
+Dropped: WhatsApp (greeting image, reminder option, log page), Goal Setting Roles (RI Director zones, role emails,
+zone performance report, oversight matrix; owner 20 Nov), RIZones restyling, footer text, project Category columns,
+India-fixed values. Ported as RIZones has them, owner to confirm: District Awards tab hidden
+(`DISTRICT_AWARDS_TAB_VISIBLE = false`), District Set Goals opens on All Questions (`DSG_ALL_QUESTIONS_ONLY = true`).
+No schema change. Checks: api.Tests 735 passed; admin tsc 0, vitest 228 passed, production build passed; endpoint
+probe on row_prod_copy 12/12 (`_local/qa/port-1201/probe.py`). Pre-existing, not changed: 20 `toLocaleString("en-IN")`
+in admin goal panels.
+
 ## 2026-11-30: Super Admin live test fixes (owner; not deployed)
 
 Live test of test.rosteronwheels.com as Super Admin: 425 pages crawled (no script errors, no 5xx), 282 at 375 px (no overflow),

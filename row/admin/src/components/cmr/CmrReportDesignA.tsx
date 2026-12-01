@@ -31,7 +31,7 @@ const TD = "border border-slate-200 px-2 py-1.5 text-[12px] text-slate-800";
 
 function Heading({ title, note }: { title: string; note?: string }) {
   return (
-    <div data-pdf-block className="mb-2 mt-6 flex items-end justify-between">
+    <div data-pdf-block data-pdf-keep className="mb-2 mt-6 flex items-end justify-between">
       <div className="flex items-center gap-2">
         <span className="inline-block h-5 w-[5px] bg-[#F7A81B]" />
         <h3 className="text-[17px] font-bold text-[#0B2A5E]">{title}</h3>
@@ -105,7 +105,7 @@ const CmrReportDesignA = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         <Heading title="Meetings" note={`${report.meetings.length} this month`} />
         {groups.length === 0 ? <None text="No meetings this month." /> : groups.map((g) => (
           <div key={g.type} className="mb-3">
-            <p data-pdf-block className="mb-1 text-[13px] font-bold">{g.label} ({g.items.length}){g.avgAttendance != null ? `  -  avg attendance ${g.avgAttendance}%` : ""}</p>
+            <p data-pdf-block data-pdf-keep className="mb-1 text-[13px] font-bold">{g.label} ({g.items.length}){g.avgAttendance != null ? `  -  avg attendance ${g.avgAttendance}%` : ""}</p>
             <Grid head={["#", "Date", "Title", "Attendance", "Attendance %"]} right={[3, 4]}
               rows={g.items.map((m, i) => [i + 1, day(m.projectDate), m.title, m.attendance ?? "-", m.attendancePercentage != null ? `${m.attendancePercentage}%` : "-"])} />
           </div>
@@ -132,7 +132,7 @@ const CmrReportDesignA = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         <Heading title="Projects" note={`${projectCount} this month`} />
         {types.length === 0 ? <None text="No projects this month." /> : types.map((k) => (
           <div key={k} className="mb-3">
-            <p data-pdf-block className="mb-1 text-[13px] font-bold">{CMR_PROJECT_LABELS[k]} ({report.projects[k].length})</p>
+            <p data-pdf-block data-pdf-keep className="mb-1 text-[13px] font-bold">{CMR_PROJECT_LABELS[k]} ({report.projects[k].length})</p>
             <Grid head={["#", "Date", "Title", "Area of focus"]}
               rows={report.projects[k].map((p, i) => [i + 1, day(p.projectDate), p.title, p.areaOfFocusName || "-"])} />
           </div>

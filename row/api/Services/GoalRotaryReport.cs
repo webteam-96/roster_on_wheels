@@ -221,8 +221,10 @@ public partial class GoalSettingService
             if (rccOnly)
             {
                 var only5 = RccFiveOnly(perCat);
+                // YTD rows first, as copies: RotaryOrder renames the shared rows' groups, so a 2nd RccFiveOnly lost the 5 goals.
+                var ytd5 = only5.Select(p => (p.Name, p.Rows.Select(m => m.Copy()).ToList(), p.Months)).ToList();
                 blocks.Add((e.Title, e.EntityType, asOn, RotaryOrder(only5)));
-                ytdPerCat.Add(RotaryOrder(await WithRotaryOnlyRowsAsync(conn, RccFiveOnly(perCat), e.EntityType, e.ClubId, e.DistrictId, yearId)));
+                ytdPerCat.Add(RotaryOrder(await WithRotaryOnlyRowsAsync(conn, ytd5, e.EntityType, e.ClubId, e.DistrictId, yearId)));
             }
             else blocks.Add((e.Title, e.EntityType, asOn, RotaryOrder(perCat)));
         }
@@ -612,6 +614,14 @@ public partial class GoalSettingService
                 && !(string.Equals(m.GroupName, "Rotaract", StringComparison.OrdinalIgnoreCase) && m.FieldKey.Contains("members", StringComparison.Ordinal))).ToList(), p.Months))
               .ToList();
 
+    // Our Achieved box -> its Rotary.org goal.
+    private static readonly Dictionary<string, string> RccGoalItem = new(StringComparer.Ordinal)
+    {
+        ["new_members_achieved"] = "Club membership",
+        ["annual_fund_achieved"] = "Annual Fund contributions", ["club_annual_fund_ytd"] = "Annual Fund contributions",
+        ["polio_plus_achieved"] = "PolioPlus Fund contributions", ["club_polioplus_ytd"] = "PolioPlus Fund contributions",
+    };
+
     // Section of the 26 -> the report category that carries that section's band.
     private static readonly Dictionary<string, string> RccSectionCategory = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -630,21 +640,38 @@ public partial class GoalSettingService
             new { Y = yearId, C = clubId, D = districtId })).ToList();
         decimal? O(string item, string kind) => org.FirstOrDefault(o => o.Item == item && o.Kind == kind).Value;
         var five = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "Club membership", "Rotaract clubs", "Interact clubs", "Annual Fund contributions", "PolioPlus Fund contributions" };
+            { "Club membership", "Annual Fund contributions", "PolioPlus Fund contributions" };
+        // Rotaract / Interact clubs = one Goal / Achieved / % row each, as on the page (district: our Clubs Achieved box).
+        decimal? YouthAch(string key) => perCat.SelectMany(p => p.Rows).FirstOrDefault(m => m.FieldKey == key)?.Target;
         var months = perCat.Select(p => p.Months).FirstOrDefault(m => m != null && m.Count > 0) ?? new List<GoalMonthPeriodDto>();
-        var res = perCat.Select(p => (p.Name, Rows: p.Rows.ToList(), p.Months)).ToList();
+        // Members / Annual Fund / PolioPlus (user 2026-11-30): Goal = Rotary.org's, % = Achieved / Goal, as on the RCC Goals
+        // page. On COPIES - the Quarter / Month wise sheets share the rows and keep the saved target split.
+        GoalMetricComputed RotaryGoal(GoalMetricComputed m)
+        {
+            if (!RccGoalItem.TryGetValue(m.FieldKey, out var item)) return m;
+            var c = m.Copy();
+            c.Target = O(item, "Target");
+            c.BaselineIsReferenceOnly = true;   // shown, but not taken off in the % (Total row too)
+            c.Pct = c.Target > 0 && c.Achieved.HasValue
+                ? Math.Round(c.Achieved.Value * 100m / c.Target.Value, c.TwoDecimalPct ? 2 : 0, MidpointRounding.AwayFromZero) : null;
+            return c;
+        }
+        var res = perCat.Select(p => (p.Name, Rows: p.Rows.Where(m => !m.FieldKey.StartsWith("rotaract_", StringComparison.Ordinal)
+            && !m.FieldKey.StartsWith("interact_", StringComparison.Ordinal)).Select(RotaryGoal).ToList(), p.Months)).ToList();
         foreach (var g in RccCombinedReport.RotaryGoals.Where(g => !five.Contains(g.Item)))
         {
             var cat = RccSectionCategory[g.Section];
             int i = res.FindIndex(p => (IsTrfCategory(p.Name) ? "Foundation" : p.Name).Equals(cat, StringComparison.OrdinalIgnoreCase));
             if (i < 0) { res.Add((cat, new List<GoalMetricComputed>(), months)); i = res.Count - 1; }
-            var t = O(g.Item, "Target"); var a = O(g.Item, "Achieved");
+            var t = O(g.Item, "Target"); var a = g.Item == "Rotaract clubs" ? YouthAch("rotaract_clubs_achieved")
+                : g.Item == "Interact clubs" ? YouthAch("interact_clubs_achieved") : O(g.Item, "Achieved");
             bool yesNo = entityType == "Club" && g.YesNo;
             res[i].Rows.Add(new GoalMetricComputed
             {
                 Label = yesNo ? $"{g.Item} (1 = Yes)" : g.Item, GroupName = g.Item, FieldKey = "rotary_" + g.Item,
                 HasBaseline = false, Target = t, Achieved = a,
-                Pct = t > 0 ? Math.Round((a ?? 0) * 100m / t.Value, 2) : null, TwoDecimalPct = true,
+                // a Yes / No goal with no answer yet has no % (as on the page)
+                Pct = t > 0 && !(yesNo && a == null) ? Math.Round((a ?? 0) * 100m / t.Value, 2) : null, TwoDecimalPct = true,
             });
         }
         return res.Select(p => (p.Name, p.Rows, p.Months)).ToList();

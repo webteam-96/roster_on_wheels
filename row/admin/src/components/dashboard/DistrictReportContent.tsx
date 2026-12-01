@@ -21,6 +21,8 @@ import { useSearchParams } from "next/navigation";
 import { useFeature } from "@/contexts/BrandContext";
 import XLSX from "xlsx-js-style";
 import { saveAs } from "file-saver";
+import AvenueWordReportRow from "@/components/reports/AvenueWordReportRow";
+import { DownloadProgressContext, ReportDlButton } from "@/lib/downloadProgress";
 import { fileTimestamp } from "@/lib/dateUtils";
 import DistrictGoalReports from "@/components/dashboard/DistrictGoalReports";
 import {
@@ -40,7 +42,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
 import {
-  Calendar, Download, BarChart3, Users, Megaphone, CalendarClock, Newspaper, FileText,
+  Calendar, BarChart3, Users, Megaphone, CalendarClock, Newspaper, FileText,
   CheckSquare, Award, UserCircle, IndianRupee, Building2, Crown, UserCog, Shield, Trophy,
   ClipboardList, Star, Mail, Link2, MessageCircle, FileSpreadsheet, Loader2,
 } from "@/components/icons";
@@ -122,17 +124,9 @@ function StatCard({ icon: Icon, label, value, color }: { icon: React.ElementType
   );
 }
 
-function ReportSection({ title, icon: Icon, count, onExport, dl, dlKey }: { title: string; icon: React.ElementType; count: number; onExport: () => void | Promise<void>; dl?: ReturnType<typeof useDownloadProgress>; dlKey?: string }) {
+// dl / dlKey: kept for callers; ReportDlButton takes the page's tracker from DownloadProgressContext (one download at a time).
+function ReportSection({ title, icon: Icon, count, onExport }: { title: string; icon: React.ElementType; count: number; onExport: () => void | Promise<void>; dl?: ReturnType<typeof useDownloadProgress>; dlKey?: string }) {
   const hasData = count > 0;
-  const [busy, setBusy] = useState(false);
-  const handleClick = async () => {
-    // Server file download: progress bar inside the button, one report at a time on the page.
-    if (dl && dlKey) { await dl.run(dlKey, async () => { await onExport(); }); return; }
-    if (busy) return;
-    setBusy(true);
-    try { await onExport(); }
-    finally { setBusy(false); }
-  };
   return (
     <Card>
       <CardContent className="p-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -145,16 +139,7 @@ function ReportSection({ title, icon: Icon, count, onExport, dl, dlKey }: { titl
             <p className="text-xs text-muted-foreground">{count} {count === 1 ? "record" : "records"}</p>
           </div>
         </div>
-        <Button variant="outline" size="sm" onClick={handleClick} disabled={!hasData || busy || !!dl?.busy}>
-          {dl && dlKey && dl.is(dlKey) ? dl.bar(dlKey) : busy ? (
-            <span className="inline-flex items-center gap-2">
-              <RotaryLoader size="sm" />
-              Loading…
-            </span>
-          ) : (
-            <><Download className="mr-2 h-3 w-3" />Download</>
-          )}
-        </Button>
+        <ReportDlButton onClick={onExport} disabled={!hasData}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
       </CardContent>
     </Card>
   );
@@ -215,13 +200,7 @@ function NetworkDownloadRow({
               {clubs.map((c) => <SelectItem key={c.clubId} value={String(c.clubId)}>{c.clubName}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={handleClick} disabled={busy}>
-            {busy ? (
-              <span className="inline-flex items-center gap-2"><RotaryLoader size="sm" />Loading…</span>
-            ) : (
-              <><Download className="mr-2 h-3 w-3" />Download</>
-            )}
-          </Button>
+          <ReportDlButton onClick={handleClick} disabled={busy}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
         </div>
       </CardContent>
     </Card>
@@ -302,9 +281,7 @@ function ClubFilterRow({
             </SelectContent>
           </Select>
           )}
-          <Button variant="outline" size="sm" onClick={onClick} disabled={!hasData}>
-            <Download className="mr-2 h-3 w-3" />Download
-          </Button>
+          <ReportDlButton onClick={onClick} disabled={!hasData}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
         </div>
       </CardContent>
     </Card>
@@ -407,9 +384,7 @@ function DuesReportRow({
               {clubs.map((c) => <SelectItem key={c.clubId} value={String(c.clubId)}>{c.clubName}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={onClick} disabled={!hasData}>
-            <Download className="mr-2 h-3 w-3" />Download
-          </Button>
+          <ReportDlButton onClick={onClick} disabled={!hasData}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
         </div>
       </CardContent>
     </Card>
@@ -563,9 +538,7 @@ function ClubMonthlyProjectDetailsRow({
               </SelectContent>
             </Select>
           ))}
-          <Button variant="outline" size="sm" onClick={onClick} disabled={!hasData}>
-            <Download className="mr-2 h-3 w-3" />Download
-          </Button>
+          <ReportDlButton onClick={onClick} disabled={!hasData}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
         </div>
       </CardContent>
     </Card>
@@ -623,9 +596,7 @@ function AgFilterRow({
               {uniqueAgs.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={onClick} disabled={!hasData}>
-            <Download className="mr-2 h-3 w-3" />Download
-          </Button>
+          <ReportDlButton onClick={onClick} disabled={!hasData}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
         </div>
       </CardContent>
     </Card>
@@ -718,9 +689,7 @@ function AvenueFilterRow({
               {avenues.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={onClick} disabled={!hasData}>
-            <Download className="mr-2 h-3 w-3" />Download
-          </Button>
+          <ReportDlButton onClick={onClick} disabled={!hasData}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
         </div>
       </CardContent>
     </Card>
@@ -799,9 +768,7 @@ function AvenueCountRow({
               </SelectContent>
             </Select>
           )}
-          <Button variant="outline" size="sm" onClick={onClick} disabled={!hasData}>
-            <Download className="mr-2 h-3 w-3" />Download
-          </Button>
+          <ReportDlButton onClick={onClick} disabled={!hasData}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
         </div>
       </CardContent>
     </Card>
@@ -966,9 +933,7 @@ function BodMultiFilterRow({
             </SelectContent>
           </Select>
           )}
-          <Button variant="outline" size="sm" onClick={onClick} disabled={!hasData}>
-            <Download className="mr-2 h-3 w-3" />Download
-          </Button>
+          <ReportDlButton onClick={onClick} disabled={!hasData}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
         </div>
       </CardContent>
     </Card>
@@ -998,20 +963,20 @@ function AwardsClubFilterRow({
   const onClick = async () => {
     try {
       setBusy(true);
-      const matrix = await getCitationMatrix(districtId, Number(selectedYearId) || undefined);
+      const matrix = await getCitationMatrix(districtId, Number(selectedYearId) || undefined, undefined, true);   // + the 26 RCC questions
       if (clubId !== "all") {
         const cid = Number(clubId);
         matrix.rows = (matrix.rows || []).filter((r: any) => Number(r.clubId) === cid);
       }
       if (!matrix || !matrix.columns || matrix.columns.length === 0 || !matrix.rows || matrix.rows.length === 0) {
-        onEmpty?.(`No District Awards records found for ${title}${clubId !== "all" ? " (selected club)" : ""}.`);
+        onEmpty?.(`No District Set Goal records found for ${title}${clubId !== "all" ? " (selected club)" : ""}.`);
         return;
       }
       const clubName = clubs.find((c) => String(c.clubId) === clubId)?.clubName;
       const slug = clubName ? clubName.replace(/\s+/g, "_") : `District_${districtNumber}`;
       // Swapped meaning (user request): "District Awards" = Total Points only (compact),
       // "District Awards Extended" = Base + Achieved + Total (non-compact).
-      const suffix = compact ? "District_Awards" : "District_Awards_Extended";
+      const suffix = compact ? "District_Set_Goal" : "District_Set_Goal_Extended";
       exportCitationMatrix(matrix, { filenamePrefix: `${slug}_${suffix}`, compact });
     } finally {
       setBusy(false);
@@ -1039,9 +1004,7 @@ function AwardsClubFilterRow({
             </SelectContent>
           </Select>
           )}
-          <Button variant="outline" size="sm" onClick={onClick} disabled={busy}>
-            <Download className="mr-2 h-3 w-3" />Download
-          </Button>
+          <ReportDlButton onClick={onClick} disabled={busy}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
         </div>
       </CardContent>
     </Card>
@@ -1072,17 +1035,17 @@ function AwardsAgFilterRow({
     if (!agId) return;
     try {
       setBusy(true);
-      const matrix = await getCitationMatrix(districtId, Number(selectedYearId) || undefined);
+      const matrix = await getCitationMatrix(districtId, Number(selectedYearId) || undefined, undefined, true);   // + the 26 RCC questions
       matrix.rows = (matrix.rows || []).filter((r: any) => allowedClubIds.has(Number(r.clubId)));
       if (!matrix.columns || matrix.columns.length === 0 || !matrix.rows || matrix.rows.length === 0) {
-        onEmpty?.(`No District Awards records found for the selected AG.`);
+        onEmpty?.(`No District Set Goal records found for the selected AG.`);
         return;
       }
       const agName = uniqueAgs.find((a) => String(a.id) === agId)?.name;
       const slug = agName ? `AG_${agName.replace(/\s+/g, "_")}` : `District_${districtNumber}`;
       // Swapped meaning (user request): "District Awards" = Total Points only (compact),
       // "District Awards Extended" = Base + Achieved + Total (non-compact).
-      const suffix = compact ? "District_Awards" : "District_Awards_Extended";
+      const suffix = compact ? "District_Set_Goal" : "District_Set_Goal_Extended";
       exportCitationMatrix(matrix, { filenamePrefix: `${slug}_${suffix}`, compact });
     } finally {
       setBusy(false);
@@ -1108,9 +1071,7 @@ function AwardsAgFilterRow({
               {uniqueAgs.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={onClick} disabled={!hasSelection || busy}>
-            <Download className="mr-2 h-3 w-3" />Download
-          </Button>
+          <ReportDlButton onClick={onClick} disabled={!hasSelection || busy}><FileSpreadsheet className="mr-2 h-3 w-3" />Excel</ReportDlButton>
         </div>
       </CardContent>
     </Card>
@@ -1132,8 +1093,8 @@ function ComingSoonRow({ title, icon }: { title: string; icon: React.ElementType
             <p className="text-xs text-amber-600">Coming Soon</p>
           </div>
         </div>
-        <Button variant="outline" size="sm" disabled>
-          <Download className="mr-2 h-3 w-3" />Download
+        <Button variant="outline" size="sm" className="text-emerald-700 border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700" disabled>
+          <FileSpreadsheet className="mr-2 h-3 w-3" />Excel
         </Button>
       </CardContent>
     </Card>
@@ -1207,6 +1168,9 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
     if (!selectedYearId) return;
     (async () => {
       setReportLoading(true);
+      // Show the report list AT ONCE (user 2026-11-26: the tab spun until every report's data had loaded) - an empty
+      // report until the data arrives; the buttons stay off meanwhile (fieldset below).
+      setReport((r: any) => r ?? {});
       try {
         if (isMulti) {
           // Fetch every district in the zone in parallel, then concatenate the
@@ -1393,13 +1357,19 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
   if (yearsLoading) return <div className="flex justify-center py-20"><RotaryLoader size="lg" /></div>;
 
   return (
+    // One download at a time with % on its button; every option of the reports is off meanwhile (user 2026-11-23).
+    <DownloadProgressContext.Provider value={dl}>
+    <fieldset disabled={dl.busy || reportLoading} className="m-0 min-w-0 border-0 p-0">
     <div className="space-y-6">
       {!servicesOnly && <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />}
       {!servicesOnly && <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />}
 
-      {reportLoading ? (
-        <div className="flex justify-center py-20"><RotaryLoader size="lg" /></div>
-      ) : !report ? (
+      {reportLoading && (
+        <div className="flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-2.5 text-sm text-blue-800">
+          <RotaryLoader size="sm" /> Preparing the report data… the download buttons work in a moment.
+        </div>
+      )}
+      {!report ? (
         <div className="text-center py-20 text-muted-foreground">No report data available.</div>
       ) : (
         <>
@@ -1665,6 +1635,18 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
               baseColumns={avenueProjectCols}
               onDownload={exportWithFilename}
             />
+            )}
+
+            {/* Avenue of Service (Word) - one district: clubs + From / To (max 31 days) + avenues (user 2026-11-23). */}
+            {!isMulti && effectiveDistrictId > 0 && (
+              // In the same box (Card) as the other reports here (user 2026-11-25).
+              <Card>
+                <CardContent className="p-0">
+                  <ul className="list-none">
+                    <AvenueWordReportRow districtId={effectiveDistrictId} agMemberId={agMemberId || undefined} clubs={clubsDropdown.map((c) => ({ clubId: c.clubId, clubName: c.clubName }))} />
+                  </ul>
+                </CardContent>
+              </Card>
             )}
 
             {/* Avenue of Service (Club Wise Count) — club + avenue dropdowns */}
@@ -2188,7 +2170,7 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
               columns, so they can't merge into one sheet; available per-district. */}
           {!isMulti && (
           <AwardsClubFilterRow
-            title="District Awards (Club Wise)"
+            title="District Set Goal (Club Wise)"
             icon={Star}
             clubs={clubsDropdown}
             hideClub={hideClubFilter}
@@ -2203,7 +2185,7 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
           {/* 4. District Awards (AG Wise) — hidden on the AG report + when AG-wise suppressed. */}
           {showAgRows && !isMulti && (
           <AwardsAgFilterRow
-            title="District Awards (AG Wise)"
+            title="District Set Goal (AG Wise)"
             icon={Star}
             ags={agsDropdown}
             districtId={effectiveDistrictId}
@@ -2217,7 +2199,7 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
           {/* 5 + 6. District Awards Extended (All clubs + per-club via dropdown) */}
           {!isMulti && (
           <AwardsClubFilterRow
-            title="District Awards Extended (Club Wise)"
+            title="District Set Goal Extended (Club Wise)"
             icon={Star}
             clubs={clubsDropdown}
             hideClub={hideClubFilter}
@@ -2231,7 +2213,7 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
           {/* 7. District Awards Extended (AG Wise) — hidden on the AG report + when AG-wise suppressed. */}
           {showAgRows && !isMulti && (
           <AwardsAgFilterRow
-            title="District Awards Extended (AG Wise)"
+            title="District Set Goal Extended (AG Wise)"
             icon={Star}
             ags={agsDropdown}
             districtId={effectiveDistrictId}
@@ -2274,5 +2256,7 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
         </>
       )}
     </div>
+    </fieldset>
+    </DownloadProgressContext.Provider>
   );
 }

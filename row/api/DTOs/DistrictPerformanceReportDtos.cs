@@ -33,6 +33,8 @@ public sealed class DistrictPerformanceReportResult
     public int TilesPerRow { get; set; } = 3;
     // Plain one-line note printed right under the tiles — says the counts cover synced clubs only.
     public string? ScopeNote { get; set; }
+    // RCC sync message for the DG (user 2026-11-24): a sentence, not a tile - the date of the last finished sync.
+    public string? RccSyncNote { get; set; }
     public List<PerformanceReportSection> Sections { get; set; } = new();
     // Only filled when the attachment was requested (download / send) — the on-screen view skips the
     // heavy all-clubs goal workbook so it stays quick.

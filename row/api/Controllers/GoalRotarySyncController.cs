@@ -144,6 +144,34 @@ public class GoalRotarySyncController : ControllerBase
         yearId > 0 && await c.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM rotary_year_master WHERE pk_year_id = @Y AND COALESCE(isdeleted,0) = 0", new { Y = yearId }) > 0
             ? yearId : await CurrentYearAsync(c);
 
+    // 15-day rule (user 2026-11-24): the DG / District Admin / Club Admin may sync once every 15 days; the Super
+    // Admin any time. Counted from the last SUCCESSFUL manual sync of that district / club and year by ANYONE
+    // (a Super Admin sync restarts the 15 days too). Weekly / month-end auto-syncs do not count.
+    public const int SyncGapDays = 15;
+
+    private static Task<DateTime?> LastManualDoneAsync(MySqlConnection c, int districtId, int clubId, int yearId) =>
+        c.ExecuteScalarAsync<DateTime?>(@"SELECT MAX(FinishedAt) FROM rotary_org_sync_requests
+            WHERE fk_district_id = @D AND fk_club_id = @Cl AND fk_year_id = @Y AND Status = 'DONE' AND TriggerType = 'MANUAL'",
+            new { D = districtId, Cl = clubId, Y = yearId });
+
+    /// <summary>When this caller may sync next; null = now (or Super Admin).</summary>
+    private async Task<DateTime?> NextSyncAtAsync(MySqlConnection c, int districtId, int clubId, int yearId)
+    {
+        if (await ClubAdminAccessHelper.IsSuperAdminAsync(c, MemberId())) return null;
+        return await AdminNextSyncAtAsync(c, districtId, clubId, yearId);
+    }
+
+    /// <summary>When the DG / District Admin / Club Admin may sync next (shown to the Super Admin too, user 2026-11-24); null = now.</summary>
+    private static async Task<DateTime?> AdminNextSyncAtAsync(MySqlConnection c, int districtId, int clubId, int yearId)
+    {
+        var last = await LastManualDoneAsync(c, districtId, clubId, yearId);
+        if (last == null) return null;
+        var next = last.Value.AddDays(SyncGapDays);
+        return next > DateTime.UtcNow ? next : null;
+    }
+
+    private static int DaysLeft(DateTime next) => Math.Max(1, (int)Math.Ceiling((next - DateTime.UtcNow).TotalDays));
+
     private static string MaskEmail(string e)
     {
         var at = e.IndexOf('@');
@@ -230,9 +258,13 @@ public class GoalRotarySyncController : ControllerBase
             statusMessage = (int)login.fk_year_id != y ? "Saved for an earlier Rotary year. Please save your own Rotary.org login." : (string?)login.StatusMessage,
             lastOkAt = (DateTime?)login.LastOkAt,
         };
+        var nextSyncAt = await NextSyncAtAsync(c, districtId, cl, y);
+        var adminNextSyncAt = await AdminNextSyncAtAsync(c, districtId, cl, y);   // Super Admin sees it as information
         return Ok(new
         {
             canSync, asOn, current, savedLogin, districtAuto,
+            nextSyncAt, daysLeft = nextSyncAt == null ? 0 : DaysLeft(nextSyncAt.Value), syncGapDays = SyncGapDays,
+            adminNextSyncAt, adminDaysLeft = adminNextSyncAt == null ? 0 : DaysLeft(adminNextSyncAt.Value),
             configured = RotaryOrgCredentialCrypto.IsConfigured(_config),
             estimateMinutes = Math.Max(1, (int)Math.Round((SignInSeconds + (cl > 0 ? 1 : await ClubCountAsync(c, districtId)) * secPerClub) / 60)),
             last = last == null ? null : new { status = (string)last.Status, finishedAt = (DateTime?)last.FinishedAt, error = (string?)last.ErrorMessage, rows = (int)last.RowsWritten, clubs = (int)last.ClubsTotal },
@@ -278,6 +310,10 @@ public class GoalRotarySyncController : ControllerBase
         // The running sync is returned only when it is for the year asked; another year's sync is not passed off as this one.
         if (running is { } r && (r.Year ?? y) == y) return Ok(new { requestId = r.Id, alreadyRunning = true });
         if (running != null) return Conflict(new { message = "A Rotary.org sync for another Rotary year is still running. Start this one when it has finished." });
+
+        var nextAt = await NextSyncAtAsync(c, dto.DistrictId, clubId, y);
+        if (nextAt != null)
+            return BadRequest(new { message = $"You can sync once every {SyncGapDays} days. Next sync in {DaysLeft(nextAt.Value)} day(s), on {nextAt.Value:dd MMM yyyy}." });
 
         var email = (dto.Email ?? "").Trim();
         var password = dto.Password ?? "";

@@ -312,9 +312,13 @@ public class OcvGovService : IOcvGovService
         using var connection = CreateConnection();
         await connection.OpenAsync();
 
+        // TypeName: "Others" also shows the text the club typed - "Others (Annual Picnic)" (user 2026-11-26) - on the
+        // report screen, in the Word report and in the Excel report (all read this list).
         var results = await connection.QueryAsync<OcvReportItemDto>(
             @"SELECT c.CategoryName, c.CategoryCode, c.pk_category_id AS CategoryId,
-                     t.pk_type_id AS TypeId, t.TypeName,
+                     t.pk_type_id AS TypeId,
+                     CASE WHEN d.CustomTypeName IS NOT NULL AND TRIM(d.CustomTypeName) <> ''
+                          THEN CONCAT(t.TypeName, ' (', TRIM(d.CustomTypeName), ')') ELSE t.TypeName END AS TypeName,
                      CASE WHEN d.pk_document_id IS NOT NULL THEN 1 ELSE 0 END AS IsUploaded,
                      d.pk_document_id AS DocumentId,
                      CASE
@@ -329,6 +333,9 @@ public class OcvGovService : IOcvGovService
                     AND d.fk_club_id = @ClubId AND d.isdeleted = 0
                     AND (c.CategoryCode = 'static_documents' OR d.fk_year_id = @YearId)
               WHERE t.isdeleted = 0 AND t.IsActive = 1 AND c.IsActive = 1
+                -- an ""Others"" slot only when something was uploaded in it (user 2026-11-26: clubs asked why a
+                -- pending ""Others"" is listed); every other document type shows even when pending.
+                AND NOT (LOWER(TRIM(t.TypeName)) = 'others' AND d.pk_document_id IS NULL)
               ORDER BY c.SortOrder, c.pk_category_id, t.SortOrder, t.pk_type_id",
             new { ClubId = clubId, YearId = yearId });
 

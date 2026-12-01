@@ -3488,6 +3488,9 @@ public class DistrictModulesController : ControllerBase
         public bool SendEmail { get; set; }
         // When set, only clubs allocated to this AG (district_ag.fk_member_id) are targeted.
         public int? AgMemberId { get; set; }
+        // The clubs ticked on the screen (user 2026-11-25): MANDATORY - only these get the reminder (and only if they
+        // have not submitted). Nothing is sent to an unticked club.
+        public List<int>? ClubIds { get; set; }
     }
 
     [HttpPost("api/districts/{districtId}/club-monthly-report/send-reminder/{yearId}/{month}")]
@@ -3498,6 +3501,9 @@ public class DistrictModulesController : ControllerBase
 
         if (!dto.SendEmail)
             return BadRequest(new { message = "Select email to send reminders." });
+        var pickedClubs = (dto.ClubIds ?? new List<int>()).Where(id => id > 0).Distinct().ToList();
+        if (pickedClubs.Count == 0)
+            return BadRequest(new { message = "Select at least one club to send the reminder to." });
 
         // Check DISTRICT credit balance before sending (not club).
         var creditSvc = HttpContext.RequestServices.GetRequiredService<ICreditManagementService>();
@@ -3536,14 +3542,19 @@ public class DistrictModulesController : ControllerBase
                       AND c.pk_club_id NOT IN (
                         SELECT r.fk_club_id FROM club_monthly_reports r
                         WHERE r.fk_year_id = @YearId AND r.ReportMonth = @Month AND r.isdeleted = 0
+                          -- same rule as the Not Submitted list (user 2026-11-25): a saved-but-not-uploaded report is NOT
+                          -- submitted, so that club gets the reminder too (Allahabad D3120 Oct 2026 was skipped).
+                          AND r.IsUploadedToDistrict = 1
                       )
+                      -- Only the clubs ticked on the screen (user 2026-11-25).
+                      AND c.pk_club_id IN @Picked
                       -- When an AG is chosen, restrict to that AG's allocated clubs.
                       AND (@AgMemberId IS NULL OR c.pk_club_id IN (
                         SELECT a.fk_club_id FROM district_ag a
                         WHERE a.fk_member_id = @AgMemberId AND a.fk_year_id = @YearId
                           AND a.isdeleted = 0 AND a.is_active = 1
                       ))",
-                    new { DistrictId = districtId, YearId = yearId, Month = month, AgMemberId = dto.AgMemberId })).ToList();
+                    new { DistrictId = districtId, YearId = yearId, Month = month, AgMemberId = dto.AgMemberId, Picked = pickedClubs })).ToList();
 
                 if (notSubmittedClubIds.Count == 0) return;
 
@@ -3618,7 +3629,7 @@ public class DistrictModulesController : ControllerBase
             catch (Exception ex) { BackgroundWork.Logger?.LogError(ex, "Monthly report reminder emails failed"); }
         });
 
-        return Ok(new { message = "Reminders are being sent in background. Refresh to check status." });
+        return Ok(new { message = $"Reminders are being sent to {pickedClubs.Count} club(s) in background. Refresh to check status." });
     }
 
     // ══════════════════════════════════════════════════════════════════════

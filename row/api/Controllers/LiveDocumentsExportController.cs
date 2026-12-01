@@ -63,7 +63,7 @@ public class LiveDocumentsExportController : ControllerBase
     private async Task<object> GetOcvDocumentsAsync(MySqlConnection conn, int clubId, int yearId, string categoryCode)
     {
         return await conn.QueryAsync<dynamic>(@"
-            SELECT dt.TypeName AS documentType, d.OriginalFileName AS fileName,
+            SELECT CASE WHEN d.CustomTypeName IS NOT NULL AND TRIM(d.CustomTypeName) <> '' THEN CONCAT(dt.TypeName, ' (', TRIM(d.CustomTypeName), ')') ELSE dt.TypeName END AS documentType, d.OriginalFileName AS fileName,
                    d.FileSize AS fileSize, d.Amount AS amount, d.PaidOn AS paidOn,
                    d.CustomTypeName AS customType, d.created_date AS uploadDate
             FROM ocv_documents d

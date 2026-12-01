@@ -7,6 +7,8 @@
 #     .\setup-workers.ps1 -ApiWebConfig 'D:\...\api\web.config'
 #   Also the Rotary.org sync (choose the modes; see README.md for what each one changes):
 #     .\setup-workers.ps1 -ApiWebConfig '...' -RotarySync -SyncModes '--delta','--member-sync'
+#   Also the nightly Rotary.org reports download (fill Logins in its appsettings.json first):
+#     .\setup-workers.ps1 -ApiWebConfig '...' -ReportsFetcher
 #
 # Secrets are copied from the API's <environmentVariables> (one source of truth) into appsettings.secrets.json next to
 # each worker; that file is never part of an upload, and only SYSTEM and Administrators can read it.
@@ -16,6 +18,7 @@ param(
     [switch]$RotarySync,
     [string[]]$SyncModes = @('--delta', '--member-sync'),
     [switch]$RccWorker,
+    [switch]$ReportsFetcher,
     [switch]$WhatIf,
     [switch]$SecretsOnly,   # refresh the secrets files only (after the API's settings change); tasks untouched
     [string]$TaskFolder = '\ROW\'
@@ -91,7 +94,10 @@ function Register-WorkerTask([string]$name, [string]$exe, [string]$arguments, $t
     Write-Host ("  task {0}{1}: {2} {3}" -f $TaskFolder, $name, (Split-Path $exe -Leaf), $arguments)
     if ($WhatIf) { return }
     if (-not (Test-Path $exe)) { throw "Missing $exe" }
-    $action = New-ScheduledTaskAction -Execute $exe -Argument $arguments -WorkingDirectory (Split-Path $exe)
+    # -Argument refuses an empty string (a worker run with no mode, e.g. RotaryOrgReportsFetcher).
+    $actionArgs = @{ Execute = $exe; WorkingDirectory = (Split-Path $exe) }
+    if ($arguments) { $actionArgs.Argument = $arguments }
+    $action = New-ScheduledTaskAction @actionArgs
     $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit $limit
     Register-ScheduledTask -TaskPath $TaskFolder -TaskName $name -Action $action -Trigger $trigger -Principal $principal `
@@ -109,6 +115,9 @@ if ($RotarySync) {
 }
 if ($RccWorker) {
     Write-WorkerSecrets (Join-Path $WorkersRoot 'RccGoalsFetcher') $apiEnv @('ConnectionStrings__DefaultConnection', 'RotaryOrgSync__CredentialKey')
+}
+if ($ReportsFetcher) {
+    Write-WorkerSecrets (Join-Path $WorkersRoot 'RotaryOrgReportsFetcher') $apiEnv @('ConnectionStrings__DefaultConnection', 'RotaryOrgSync__CredentialKey')
 }
 
 if ($SecretsOnly) { Write-Host 'Secrets refreshed; scheduled tasks left as they are.'; return }
@@ -132,6 +141,13 @@ if ($RccWorker) {
     # Long-running poller for District Governors' "Sync" requests (see RccGoalsFetcher\WORKER_SETUP.md).
     Register-WorkerTask 'RCC Goals Worker' (Join-Path $WorkersRoot 'RccGoalsFetcher\RccGoalsFetcher.exe') '--worker' `
         (New-ScheduledTaskTrigger -AtStartup) ([TimeSpan]::Zero)
+}
+if ($ReportsFetcher) {
+    # Read-only download of every Rotary.org report of the configured logins (RotaryOrgReportsFetcher\README.md).
+    # 04:00 server time: meant to follow the RCC worker's nightly window (RotaryOrgSync:NightlyHour + 3 h, UTC; default
+    # 01:00-04:00 UTC) so two Rotary.org browser sign-ins do not overlap. Move it if the server clock is not UTC.
+    Register-WorkerTask 'Rotary.org Reports Nightly' (Join-Path $WorkersRoot 'RotaryOrgReportsFetcher\RotaryOrgReportsFetcher.exe') '' `
+        (New-ScheduledTaskTrigger -Daily -At '04:00') (New-TimeSpan -Hours 4)
 }
 
 Write-Host $(if ($WhatIf) { 'Preview only. Run again without -WhatIf to apply.' } else { "Done. Check: Get-ScheduledTask -TaskPath '$TaskFolder'" })

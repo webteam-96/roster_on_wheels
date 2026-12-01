@@ -192,7 +192,7 @@ export default function DistrictCitationPage() {
     if (!catName.trim()) { setErrorMessage("Category name is required."); return; }
     setCatSaving(true);
     try {
-      if (editingCat) await updateCitationCategory(districtId, editingCat.id, { categoryName: catName, sortOrder: Number(catSort) });
+      if (editingCat) await updateCitationCategory(districtId, editingCat.id, { yearId: selectedYearId, categoryName: catName, sortOrder: Number(catSort) });
       else await createCitationCategory(districtId, { yearId: selectedYearId, categoryName: catName, sortOrder: Number(catSort) });
       setCatDialogOpen(false); fetchCategories(); setSuccessMessage(editingCat ? "Updated." : "Created.");
     } catch (e: any) { setErrorMessage(e?.response?.data?.message || "Failed."); }

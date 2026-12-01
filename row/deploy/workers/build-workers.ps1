@@ -4,7 +4,7 @@
 # On the server the secrets live in each worker's appsettings.secrets.json, written by setup-workers.ps1.
 param(
     [string]$Out = (Join-Path $PSScriptRoot '..\..\..\_local\deploy\workers'),
-    [string[]]$Workers = @('GreetingsWorker', 'AwardsAutoCalcWorker', 'RotaryOrgSyncWorker', 'RccGoalsFetcher')
+    [string[]]$Workers = @('GreetingsWorker', 'AwardsAutoCalcWorker', 'RotaryOrgSyncWorker', 'RccGoalsFetcher', 'RotaryOrgReportsFetcher')
 )
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..\workers')

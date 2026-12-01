@@ -46,7 +46,9 @@ function StatusChip({ tone, label }: { tone: "ok" | "todo" | "pending"; label: s
  * the credential state is re-read when that dialog closes so a just-saved login
  * flips the chip without a reload (the extension chip already re-checks on focus).
  */
-export default function SyncProjectsToRotaryOrgCard({ clubId }: { clubId: number }) {
+// compact (user 2026-11-26): ONE line for the Service Projects page, next to the avenue tabs - same states and the same
+// setup dialog; the Dashboard keeps the full card.
+export default function SyncProjectsToRotaryOrgCard({ clubId, compact = false }: { clubId: number; compact?: boolean }) {
   const installed = useExtensionStatus();
   const [open, setOpen] = useState(false);
   const [creds, setCreds] = useState<CredState>("loading");
@@ -76,6 +78,41 @@ export default function SyncProjectsToRotaryOrgCard({ clubId }: { clubId: number
         : creds === "unknown"
           ? "Rotary.org login: unknown"
           : "Checking Rotary.org login…";
+
+  const dialog = (
+    <AddToOrgInstallDialog
+      clubId={clubId}
+      open={open}
+      onClose={() => { setOpen(false); loadCreds(); }}
+      installed={installed}
+    />
+  );
+
+  if (compact)
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)} title="Manage setup"
+          className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition-shadow hover:border-blue-300 hover:shadow-md">
+          <div className="relative shrink-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50">
+              <Puzzle className="h-4 w-4 text-blue-600" />
+            </div>
+            <div className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 ring-2 ring-white">
+              <Zap className="h-2.5 w-2.5 text-blue-950" />
+            </div>
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-slate-800">Sync Projects to Rotary.org</div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+              <StatusChip tone={extTone} label={extLabel} />
+              <StatusChip tone={credTone} label={credLabel} />
+            </div>
+          </div>
+          <span className="shrink-0 text-xs font-semibold text-blue-600">Manage setup</span>
+        </button>
+        {dialog}
+      </>
+    );
 
   return (
     <>
@@ -126,12 +163,7 @@ export default function SyncProjectsToRotaryOrgCard({ clubId }: { clubId: number
         </div>
       </div>
 
-      <AddToOrgInstallDialog
-        clubId={clubId}
-        open={open}
-        onClose={() => { setOpen(false); loadCreds(); }}
-        installed={installed}
-      />
+      {dialog}
     </>
   );
 }

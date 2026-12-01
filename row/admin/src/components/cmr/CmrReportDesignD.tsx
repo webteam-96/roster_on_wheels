@@ -44,7 +44,7 @@ function Ring({ value, label, sub, color, dp = 0 }: { value: number | null; labe
 function Band({ tone, title, note, children }: { tone: Tone; title: string; note?: string; children: React.ReactNode }) {
   return (
     <section className="mt-6">
-      <div data-pdf-block className="flex items-center justify-between rounded-t-xl px-5 py-2.5" style={{ background: tone.band, color: tone.text }}>
+      <div data-pdf-block data-pdf-keep className="flex items-center justify-between rounded-t-xl px-5 py-2.5" style={{ background: tone.band, color: tone.text }}>
         <h3 className="text-[15px] font-black uppercase tracking-[0.14em]">{title}</h3>
         {note && <span className="text-[11px] font-semibold opacity-90">{note}</span>}
       </div>
@@ -114,7 +114,7 @@ const CmrReportDesignD = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
       <Band tone={T.blue} title="Meetings" note={`${report.meetings.length} this month`}>
         {f.groups.length === 0 ? <p data-pdf-block className="text-[12px] italic text-slate-500">No meetings this month.</p> : f.groups.map((g) => (
           <div key={g.type} className="mb-3">
-            <p data-pdf-block className="mb-1 text-[12px]">
+            <p data-pdf-block data-pdf-keep className="mb-1 text-[12px]">
               <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style={{ background: T.blue.band }}>{g.label}</span>
               <span className="ml-2 text-slate-600">{g.items.length} meeting(s){g.avgAttendance != null ? ` · avg attendance ${g.avgAttendance}%` : ""}</span>
             </p>
@@ -156,7 +156,7 @@ const CmrReportDesignD = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
       <Band tone={T.purple} title="Projects" note={`${f.projectCount} this month`}>
         {f.projectTypes.length === 0 ? <p data-pdf-block className="text-[12px] italic text-slate-500">No projects this month.</p> : f.projectTypes.map((k) => (
           <div key={k} className="mb-3">
-            <p data-pdf-block className="mb-1 text-[12px]">
+            <p data-pdf-block data-pdf-keep className="mb-1 text-[12px]">
               <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style={{ background: T.purple.band }}>{CMR_PROJECT_LABELS[k]}</span>
               <span className="ml-2 text-slate-600">{report.projects[k].length} project(s)</span>
             </p>

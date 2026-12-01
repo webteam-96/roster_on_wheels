@@ -939,7 +939,7 @@ public class DistrictReportController : ControllerBase
         var rows = (await conn.QueryAsync<dynamic>(
             @"SELECT c.pk_club_id AS clubPk,
                      cat.CategoryName AS moduleName,
-                     COALESCE(NULLIF(d.CustomTypeName, ''), t.TypeName) AS documentType,
+                     CASE WHEN d.CustomTypeName IS NOT NULL AND TRIM(d.CustomTypeName) <> '' THEN CONCAT(t.TypeName, ' (', TRIM(d.CustomTypeName), ')') ELSE t.TypeName END AS documentType,
                      CASE WHEN d.pk_document_id IS NULL THEN 0 ELSE 1 END AS uploaded,
                      CASE WHEN d.FilePath IS NULL OR d.FilePath = '' THEN NULL
                           WHEN d.FilePath LIKE '/%' THEN d.FilePath
@@ -950,6 +950,7 @@ public class DistrictReportController : ControllerBase
               LEFT JOIN ocv_documents d ON d.fk_club_id = c.pk_club_id AND d.fk_year_id = @YearId
                     AND d.fk_category_id = cat.pk_category_id AND d.fk_type_id = t.pk_type_id AND d.isdeleted = 0
               WHERE c.pk_club_id IN @ClubIds AND cat.IsActive = 1
+                AND NOT (LOWER(TRIM(t.TypeName)) = 'others' AND d.pk_document_id IS NULL)
               ORDER BY c.ClubName, cat.SortOrder, cat.CategoryName, t.SortOrder, t.TypeName, d.pk_document_id",
             new { YearId = yearId, ClubIds = clubIds })).ToList();
 
@@ -1129,8 +1130,50 @@ public class DistrictReportController : ControllerBase
     // by the V2 club-report page (Type of Project, Your Club Role, etc.)
     // so the District Admin's Excel matches the per-club Excel format.
     // ───────────────────────────────────────────────────────────────────
+    // ── Avenue of Service (Word), user 2026-11-23: the district's chosen clubs (none = all), From / To by project date
+    //    (max 31 days), avenues incl. Meetings - overview (per avenue + per club) then every entry in full with photos. ──
+    [HttpGet("avenue-word")]
+    public async Task<ActionResult> AvenueWord(int districtId, [FromQuery] DateTime? from, [FromQuery] DateTime? to,
+        [FromQuery] string? avenues, [FromQuery] string? clubIds, [FromQuery] int? agMemberId = null)
+    {
+        if (!await RotaryApi.Services.KillSwitchHelper.IsDistrictDrillReachableAsync(_connectionString, districtId))
+            return StatusCode(403, new { message = "This district or its zone is inactive. Reactivate it first to access this data." });
+        var keys = AvenueWordReport.ParseKeys(avenues);
+        if (AvenueWordReport.Validate(from, to, keys) is { } bad) return BadRequest(new { message = bad });
+
+        using var conn = CreateConnection();
+        await conn.OpenAsync();
+        // Only this district's visible clubs; the picked ones (none = all).
+        var clubs = (await conn.QueryAsync<(int Id, string Name)>($@"
+            SELECT c.pk_club_id, c.ClubName FROM club_master c
+            WHERE c.fk_district_id = @D AND c.isdeleted = 0 {ClubVisible("c")} ORDER BY c.ClubName", new { D = districtId })).ToList();
+        // AG report: only the AG's own clubs (same scope as the other AG reports).
+        var yearOfFrom = await conn.ExecuteScalarAsync<int?>("SELECT pk_year_id FROM rotary_year_master WHERE COALESCE(isdeleted,0) = 0 AND StartDate <= @F AND EndDate >= @F LIMIT 1", new { F = from!.Value.Date }) ?? 0;
+        if (!await MayReadAsync(districtId, yearOfFrom, agMemberId)) return ReportRefused();   // ROW: same read rule as the other district reports
+        var agClubs = await ResolveAgScopeClubIdsAsync(conn, districtId, yearOfFrom, agMemberId);
+        if (agClubs != null) clubs = clubs.Where(c => agClubs.Contains(c.Id)).ToList();
+        var wanted = (clubIds ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => int.TryParse(x, out var v) ? v : 0).Where(v => v > 0).ToHashSet();
+        if (wanted.Count > 0) clubs = clubs.Where(c => wanted.Contains(c.Id)).ToList();
+        if (clubs.Count == 0) return BadRequest(new { message = "Please select at least one club." });
+
+        var items = await AvenueWordReport.LoadAsync(conn, _yearTables, clubs.Select(c => c.Id).ToList(), from!.Value, to!.Value, keys);
+        var env = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
+        var cfg = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+        var redirect = cfg["Media:RedirectBaseUrl"];
+        var linkBase = !string.IsNullOrWhiteSpace(redirect) ? redirect! : (cfg["Api:BaseUrl"] ?? "");
+        await AvenueWordReport.LoadPhotosAsync(items, ph => CmrMediaLoader.LoadAsync(env, redirect, ph));   // 12 at a time
+        var num = await conn.ExecuteScalarAsync<string?>("SELECT DistrictNumber FROM district_master WHERE pk_district_id = @D", new { D = districtId }) ?? "";
+        var picked = AvenueWordReport.Avenues.Where(a => keys.Contains(a.Key)).ToList();
+        var bytes = ClubMonthlyReportWordBuilder.BuildAvenueRangeReport($"District {num}",
+            wanted.Count == 0 ? "All clubs of the district" : $"{clubs.Count} club(s) selected", from.Value, to.Value,
+            clubs, picked, items, linkBase, multiClub: true);
+        return File(bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            $"District_{num}_Avenue_of_Service_{from.Value:dd-MM-yyyy}_to_{to.Value:dd-MM-yyyy}_{DateTime.UtcNow:HH-mm-ss}.docx");
+    }
+
     [HttpGet("avenue-of-service-all-clubs")]
-    public async Task<ActionResult> AvenueOfServiceAllClubs(int districtId, [FromQuery] int yearId, [FromQuery] int? agMemberId = null)
+    public async Task<ActionResult> AvenueOfServiceAllClubs(int districtId, [FromQuery] int yearId, [FromQuery] int? agMemberId = null,
+        [FromQuery] string? view = null)
     {
         _logger.LogInformation("AvenueOfServiceAllClubs: district={DistrictId} year={YearId}", districtId, yearId);
         if (!await RotaryApi.Services.KillSwitchHelper.IsDistrictDrillReachableAsync(_connectionString, districtId))
@@ -1154,11 +1197,33 @@ public class DistrictReportController : ControllerBase
             ? ""
             : $"AND c.pk_club_id IN ({(agIdsAv.Count > 0 ? string.Join(",", agIdsAv) : "0")})";
 
+        // ?view=website (district website, user 2026-11-27): the SAME rule as the main site and the club
+        // website - the 5 project avenues (club meetings out), one row per project (one-time / ongoing
+        // parent; child entries only in the project detail), with childCount and totals that
+        // include the child entries. Without it (the District Admin Avenue of Service Excel report) every
+        // entry is listed as before.
+        bool website = string.Equals(view, "website", StringComparison.OrdinalIgnoreCase);
+        var f = website ? await HttpContext.RequestServices.GetRequiredService<IProjectCountRules>().GetFilterAsync(conn) : null;
+        var webCols = website ? $@"
+                   p.pk_project_id          AS projectId,
+                   {yearId}                 AS yearId,
+                   CASE WHEN LOWER(COALESCE(p.project_type,'one_time')) = 'one_time' THEN 'one_time' ELSE 'ongoing' END AS projectType,
+                   {ProjectCountFilter.ChildCols()},
+                   COALESCE(p.project_cost,0) + COALESCE(k.Cost,0) - (CASE WHEN COALESCE(p.parent_project_id,0) > 0 AND k.G IS NOT NULL THEN COALESCE(p.project_cost,0) ELSE 0 END) AS totalProjectCost,
+                   COALESCE(p.man_hours,0) + COALESCE(k.Hrs,0) - (CASE WHEN COALESCE(p.parent_project_id,0) > 0 AND k.G IS NOT NULL THEN COALESCE(p.man_hours,0) ELSE 0 END) AS totalManHours,
+                   COALESCE(p.direct_beneficiaries,0) + COALESCE(k.Ben,0) - (CASE WHEN COALESCE(p.parent_project_id,0) > 0 AND k.G IS NOT NULL THEN COALESCE(p.direct_beneficiaries,0) ELSE 0 END) AS totalBeneficiaries,
+                   COALESCE(p.rotarians_involved,0) + COALESCE(k.Rot,0) - (CASE WHEN COALESCE(p.parent_project_id,0) > 0 AND k.G IS NOT NULL THEN COALESCE(p.rotarians_involved,0) ELSE 0 END) AS totalRotariansInvolved," : "";
+        var webJoin = website ? f!.ChildJoin(pInfo.ProjectsTable) : "";
+        var webWhere = website
+            ? $" AND mm.ModuleKey IN ({ProjectCountFilter.ProjectModuleKeys}) AND {f!.CountsAsProject(pInfo.ProjectsTable)}"
+            : "";
+
         // All five avenues are included (Club Service + Community + Vocational
         // + International + Public Image). The "Type of Project" column carries
         // the avenue label for filtering in Excel.
         var rows = await conn.QueryAsync<dynamic>($@"
-            SELECT c.ClubName               AS clubName,
+            SELECT {webCols}
+                   c.ClubName               AS clubName,
                    d.DistrictNumber         AS districtNumber,
                    mm.ModuleName            AS typeOfProject,
                    mm.ModuleKey             AS moduleKey,
@@ -1187,9 +1252,9 @@ public class DistrictReportController : ControllerBase
             JOIN district_master d    ON d.pk_district_id = c.fk_district_id
             JOIN module_master mm     ON mm.pk_module_id = p.fk_module_id
             LEFT JOIN area_of_focus_master af ON af.pk_area_of_focus_id = p.fk_area_of_focus_id
-            LEFT JOIN funding_master f        ON f.pk_funding_id = p.fk_funding_id
+            LEFT JOIN funding_master f        ON f.pk_funding_id = p.fk_funding_id{webJoin}
             WHERE c.fk_district_id = @D
-              AND p.isdeleted = 0
+              AND p.isdeleted = 0{webWhere}
               AND {HierarchyScopeSql.ClubLive("c")}
               {agFilterAv}
             ORDER BY c.ClubName, p.project_date DESC, p.pk_project_id DESC",

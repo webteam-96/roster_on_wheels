@@ -16,7 +16,7 @@ function Step({ icon: Icon, title, note, last, children }: { icon: React.Element
     <div className="relative pl-14">
       {!last && <span className="absolute left-[19px] top-10 bottom-0 w-[2px] bg-slate-200" />}
       <span className="absolute left-0 top-0 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#0B2A5E] text-white ring-4 ring-[#F7A81B]/30"><Icon size={18} /></span>
-      <div data-pdf-block className="flex items-baseline justify-between gap-3 pt-1.5">
+      <div data-pdf-block data-pdf-keep className="flex items-baseline justify-between gap-3 pt-1.5">
         <h3 className="text-[18px] font-extrabold text-[#0B2A5E]">{title}</h3>
         {note && <span className="text-[11px] font-medium text-slate-500">{note}</span>}
       </div>
@@ -78,7 +78,7 @@ const CmrReportDesignC = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         <Step icon={Calendar} title="Meetings" note={`${report.meetings.length} this month`}>
           {f.groups.length === 0 ? <p data-pdf-block className="text-[12px] italic text-slate-500">No meetings this month.</p> : f.groups.map((g) => (
             <div key={g.type} className="mb-4">
-              <p data-pdf-block className="mb-1 flex items-center gap-2 text-[13px] font-bold text-slate-800">
+              <p data-pdf-block data-pdf-keep className="mb-1 flex items-center gap-2 text-[13px] font-bold text-slate-800">
                 <span className="h-2 w-2 rounded-full bg-[#F7A81B]" />{g.label} <span className="font-normal text-slate-500">· {g.items.length}{g.avgAttendance != null ? ` · avg ${g.avgAttendance}%` : ""}</span>
               </p>
               <Mini head={["Date", "Title", "Attendance", "%"]} right={[2, 3]}
@@ -106,7 +106,7 @@ const CmrReportDesignC = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         <Step icon={FolderOpen} title="Projects" note={`${f.projectCount} this month`}>
           {f.projectTypes.length === 0 ? <p data-pdf-block className="text-[12px] italic text-slate-500">No projects this month.</p> : f.projectTypes.map((k) => (
             <div key={k} className="mb-4">
-              <p data-pdf-block className="mb-1 flex items-center gap-2 text-[13px] font-bold text-slate-800"><span className="h-2 w-2 rounded-full bg-[#F7A81B]" />{CMR_PROJECT_LABELS[k]} <span className="font-normal text-slate-500">· {report.projects[k].length}</span></p>
+              <p data-pdf-block data-pdf-keep className="mb-1 flex items-center gap-2 text-[13px] font-bold text-slate-800"><span className="h-2 w-2 rounded-full bg-[#F7A81B]" />{CMR_PROJECT_LABELS[k]} <span className="font-normal text-slate-500">· {report.projects[k].length}</span></p>
               <Mini head={["Date", "Title", "Area of focus"]}
                 rows={report.projects[k].map((p) => [reportDay(p.projectDate), p.title, p.areaOfFocusName || "-"])} />
             </div>

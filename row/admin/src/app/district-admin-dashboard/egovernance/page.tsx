@@ -37,6 +37,7 @@
  *     the active RY by default.
  */
 
+import { DISTRICT_AWARDS_TAB_VISIBLE } from "@/lib/districtAwardsFlag";
 import {
   ChevronRight,
   ChevronDown,
@@ -233,10 +234,10 @@ export default function DistrictAdminEGovernancePage() {
     cmr: useFeatureOn("club_monthly_report"),
   };
   const initialTab: "cmr" | "citation" | "network" | "reports" =
-    tabParam === "citation" || tabParam === "club_points" ? "citation"
+    (tabParam === "citation" || tabParam === "club_points") && DISTRICT_AWARDS_TAB_VISIBLE ? "citation"
     : tabParam === "network" ? "network"
     : tabParam === "reports" ? "reports"
-    : on.cmr ? "cmr" : "citation";
+    : on.cmr ? "cmr" : DISTRICT_AWARDS_TAB_VISIBLE ? "citation" : "network";
   const [activeTab, setActiveTab] = useState<
     "cmr" | "citation" | "network" | "reports"
   >(initialTab);
@@ -274,7 +275,7 @@ export default function DistrictAdminEGovernancePage() {
               className="h-auto w-full justify-start sm:w-auto p-1.5 gap-1"
             >
               {on.cmr && <TabsTrigger value="cmr" className="text-sm font-semibold px-3.5 py-1.5 rounded-full">Club Monthly Report</TabsTrigger>}
-              <TabsTrigger value="citation" className="text-sm font-semibold px-3.5 py-1.5 rounded-full">District Awards</TabsTrigger>
+              {DISTRICT_AWARDS_TAB_VISIBLE && <TabsTrigger value="citation" className="text-sm font-semibold px-3.5 py-1.5 rounded-full">District Awards</TabsTrigger>}
               <TabsTrigger value="network" className="text-sm font-semibold px-3.5 py-1.5 rounded-full">Rotary Network</TabsTrigger>
               <TabsTrigger value="reports" className="text-sm font-semibold px-3.5 py-1.5 rounded-full">Reports</TabsTrigger>
             </TabsList>

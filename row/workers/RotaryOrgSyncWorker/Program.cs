@@ -51,6 +51,7 @@ if (mode == "--help" || mode == "-h" || mode == "/?" || mode == "/help")
     Console.WriteLine("  RotaryOrgSyncWorker.exe --dedup-norid --apply   APPLY the no-RotaryId dedup (writes; logs to dedup_norid_log). Add --districts 3070 to scope.");
     Console.WriteLine("  RotaryOrgSyncWorker.exe --dob-sync   Date-of-birth ONLY: refresh member_master_profile.BirthDate from Rotary.org (correct MM/dd/yyyy parse). Fixes swapped day/month + year-1900 DOBs.");
     Console.WriteLine("  RotaryOrgSyncWorker.exe --dob-sync --districts 3070   DOB-only for one/many districts (or --club-id 86427[,...], or no filter = all members)");
+    Console.WriteLine("  RotaryOrgSyncWorker.exe --joindate-preview        PREVIEW of --joindate-sync (same filters): changes NOTHING, saves an Excel of old and new dates");
     Console.WriteLine("  RotaryOrgSyncWorker.exe --joindate-sync --club-id 86427   Joining-date only for ONE club (ClubRotaryId; comma-separate for many)");
     Console.WriteLine("  RotaryOrgSyncWorker.exe --joindate-sync --club-id-file \"C:\\path\\ids.txt\"   Joining-date only for ClubRotaryIds read from a file (comma/newline separated)");
     Console.WriteLine("  RotaryOrgSyncWorker.exe --joindate-sync --districts 3233,3244   Joining-date only for listed districts; add --no-honorary / --concurrency N to tune");
@@ -566,8 +567,10 @@ try
         return 0;
     }
 
-    if (mode == "--joindate-sync")
+    // --joindate-preview is its own mode, not a flag: an older exe answers "Unknown mode" instead of writing.
+    if (mode == "--joindate-sync" || mode == "--joindate-preview")
     {
+        bool jdPreview = mode == "--joindate-preview";
         // Lightweight JOINING-DATE-ONLY sync. Updates ONLY club_members.JoinedDate from
         // Rotary.org AdmissionDate — no profile fetch, no add, no terminate. Optional filters:
         //   --club-id 86427[,NNN,...]   one/many ClubRotaryIds
@@ -613,9 +616,9 @@ try
         }
         var jdClubRotaryIds = jdClubIdSet.Count > 0 ? jdClubIdSet.ToList() : null;
         var worker = sp.GetRequiredService<ClubMemberSweepWorker>();
-        await worker.RunJoinDateSyncAsync(jdClubRotaryIds, jdDistricts, includeHonorary, concurrency, cts.Token);
+        await worker.RunJoinDateSyncAsync(jdClubRotaryIds, jdDistricts, includeHonorary, concurrency, jdPreview, cts.Token);
         Console.WriteLine("");
-        Console.WriteLine("OK — joining-date sync complete.");
+        Console.WriteLine(jdPreview ? "OK — joining-date preview complete (no database changes)." : "OK — joining-date sync complete.");
         return 0;
     }
 

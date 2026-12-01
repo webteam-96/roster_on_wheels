@@ -19,6 +19,7 @@ export function PageBanner({
   tabs,
   rightSlot,
   compact = false,
+  wide = false,
   children,
 }: {
   eyebrow?: string;
@@ -31,6 +32,8 @@ export function PageBanner({
   rightSlot?: React.ReactNode;
   /** Less vertical padding, for pages whose content (not the banner) is the point. Opt-in: other pages keep the full banner. */
   compact?: boolean;
+  /** Match the header's width (container-wide), for full-width content pages like Projects. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -42,7 +45,7 @@ export function PageBanner({
         (tone === "royal" ? " bg-glow-royal" : "")
       }
     >
-      <div className={"container-rotary relative " + (compact ? "py-6 lg:py-9" : "py-10 lg:py-16")}>
+      <div className={(wide ? "container-wide" : "container-rotary") + " relative " + (compact ? "py-6 lg:py-9" : "py-10 lg:py-16")}>
         <div
           className={cn(
             "grid items-center gap-10",

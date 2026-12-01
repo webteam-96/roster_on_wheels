@@ -21,7 +21,11 @@ const fmt = (f: GoalFieldWithValueDto | undefined) => {
   return f.dataType === "Currency" ? `$${s}` : s;
 };
 const noteOf = (g: SectionCard) => {
-  const n = cardSourceNote(g, null);
+  const raw = cardSourceNote(g, null);
+  // Every source line with its date (user 2026-11-25): RISAO = the latest month imported, Rotary.org = the sync date.
+  const n = raw === "Updated from RISAO" && g.form.achievedAsOn ? `Updated from RISAO as on ${g.form.achievedAsOn}`
+    : raw === "Updated from Rotary.org" && dayLabel(g.form.rotaryOrgUpdatedAt) ? `Updated from Rotary.org as on ${dayLabel(g.form.rotaryOrgUpdatedAt)}`
+    : raw;
   if (n || !isRotaryOnlyCard(g)) return asOnWording(n);
   const d = dayLabel(g.form.rotaryOrgUpdatedAt);
   return d ? `Updated from Rotary.org as on ${d}` : "Updated from Rotary.org";
@@ -101,6 +105,9 @@ export default function RccGoalsTable({ sections, headingExtras }: {
                 );
                 const goal = gf?.numericValue != null ? Number(gf.numericValue) : null;
                 const ach = af?.numericValue != null ? Number(af.numericValue) : null;
+                // Yes / No goal (user 2026-11-30): goal YES + achieved YES = 100%, NO = 0%; no YES goal or no answer = "—".
+                if (gf?.dataType === "Boolean")
+                  return row(g.name, category, g.name, note, null, fmt(gf), fmt(af), gf.boolValue && af?.boolValue != null ? (af.boolValue ? 100 : 0) : null);
                 const p = pf?.numericValue != null ? Number(pf.numericValue) : goal && goal > 0 && ach != null ? (ach / goal) * 100 : null;
                 return row(g.name, category, g.name, note, null, fmt(gf), fmt(af), p);
               })}

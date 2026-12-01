@@ -80,7 +80,7 @@ export default function MonthWiseTable({ load, reloadKey, only, bare, period = "
                       <div className="font-medium text-slate-800">{l.title}</div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-2"><SourceBadge source={l.source} />{l.isRisao && <RisaoNote asOn={data.risaoAsOn} />}</div>
                     </td>
-                    <td className="px-2 py-2 text-right tabular-nums">{l.answerType === "number" ? (l.goalValue != null ? fmt(Number(l.goalValue)) : "—") : l.answerType === "yesno" ? "Yes" : "—"}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{l.answerType === "number" ? (l.goalValue != null ? fmt(Number(l.goalValue)) : "—") : l.answerType === "yesno" ? <span className="text-xs font-normal text-slate-400">Not needed</span> : "—"}</td>
                     {period === "quarter"
                       ? QUARTERS.map((qq) => (
                           <td key={qq.label} className="px-2 py-2 text-right tabular-nums text-slate-700">

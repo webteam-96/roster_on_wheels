@@ -35,12 +35,15 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
     private readonly string _connectionString;
     private readonly IYearTableResolver _yearTables;
     private readonly RotaryApi.Services.ICurrencyRateService _fx;
+    private readonly RotaryApi.Services.IProjectCountRules _rules;
 
-    public ClubWebsitePublicDataV2Controller(IConfiguration config, IYearTableResolver yearTables, RotaryApi.Services.ICurrencyRateService fx)
+    public ClubWebsitePublicDataV2Controller(IConfiguration config, IYearTableResolver yearTables, RotaryApi.Services.ICurrencyRateService fx,
+        RotaryApi.Services.IProjectCountRules rules)
     {
         _connectionString = config.GetConnectionString("DefaultConnection")!;
         _yearTables = yearTables;
         _fx = fx;
+        _rules = rules;
     }
 
     private MySqlConnection CreateConn() => RowDb.Connect(_connectionString);
@@ -231,7 +234,7 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
     }
 
     [HttpGet("{clubId:int}/v2/impact")]
-    public async Task<ActionResult<ImpactDto>> GetImpactV2(int clubId, [FromQuery] int? yearId)
+    public async Task<ActionResult<ImpactDto>> GetImpactV2(int clubId, [FromQuery] int? yearId, [FromQuery] string? view = null)
     {
         using var conn = CreateConn();
         await conn.OpenAsync();
@@ -271,9 +274,13 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
         // One SELECT per year-wise table, UNION ALL'd. Outer aggregate sums
         // across all legs so we end up with one row regardless of how many
         // years are in play.
-        // Count/sum the SAME set the public /v2/projects list shows — the 6 project
-        // module keys, all types — so impact.projectCount stays consistent with the list.
-        var legs = string.Join(" UNION ALL ", tables.Select(t => $@"
+        // ?view=website (opt-in, user 2026-11-27): same rule as the main site - the 5 project avenues (club
+        // meetings excluded); COUNT = one-time + ongoing parent; cost / man hours / beneficiaries add the
+        // child entries. Without it: unchanged (6 module keys, every live row).
+        bool website = string.Equals(view, "website", StringComparison.OrdinalIgnoreCase);
+        var f = await _rules.GetFilterAsync(conn);
+        var legs = !website
+            ? string.Join(" UNION ALL ", tables.Select(t => $@"
             SELECT COALESCE(p.project_cost, 0)         AS cost,
                    CONVERT(COALESCE(p.Currency, '{RotaryApi.Services.Brand.SqlCurrency}') USING utf8mb4) AS curr,
                    COALESCE(p.man_hours, 0)            AS hours,
@@ -284,7 +291,19 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
             WHERE p.fk_club_id = @ClubId
               AND p.isdeleted  = 0
               AND p.is_active  = 1
-              AND mm.ModuleKey IN ('community_service','vocational_service','international_service','new_generation_service','public_image_initiative','club_service')"));
+              AND mm.ModuleKey IN ('community_service','vocational_service','international_service','new_generation_service','public_image_initiative','club_service')"))
+            : string.Join(" UNION ALL ", tables.Select(t => $@"
+            SELECT x.cost0 + x.ChildCost AS cost, x.curr, x.hours0 + x.ChildManHours AS hours,
+                   x.ben0 + x.ChildBeneficiaries AS beneficiaries, 1 AS cnt
+            FROM (SELECT COALESCE(p.project_cost, 0) AS cost0,
+                         CONVERT(COALESCE(p.Currency, '{RotaryApi.Services.Brand.SqlCurrency}') USING utf8mb4) AS curr,
+                         COALESCE(p.man_hours, 0) AS hours0, COALESCE(p.direct_beneficiaries, 0) AS ben0,
+                         {RotaryApi.Services.ProjectCountFilter.ChildCols()}
+                  FROM `{t.ProjectsTable}` p
+                  JOIN module_master mm ON mm.pk_module_id = p.fk_module_id{f.ChildJoin(t.ProjectsTable)}
+                  WHERE p.fk_club_id = @ClubId
+                    AND {f.CountsAsProject(t.ProjectsTable)}
+                    AND mm.ModuleKey IN ({RotaryApi.Services.ProjectCountFilter.ProjectModuleKeys})) x"));
 
         var row = await conn.QueryFirstOrDefaultAsync<dynamic>($@"
             SELECT {ImpactCostBuckets()},
@@ -727,7 +746,16 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
         public string? AreaOfFocus { get; set; }
         public string? ProjectType { get; set; }     // "Ongoing" | "Onetime" | other
         public int? ParentProjectId { get; set; }    // null for main projects; set on repeat-instance children
-        public int ChildCount { get; set; }          // # of repeat-instance children under this project
+        public int ChildCount { get; set; }          // # of live, approved child entries (updates) of this project
+        // Own figures + totals that include the child entries (user 2026-11-27 - same rule as the main site).
+        public decimal ProjectCost { get; set; }
+        public long ManHours { get; set; }
+        public long DirectBeneficiaries { get; set; }
+        public long RotariansInvolved { get; set; }
+        public decimal TotalProjectCost { get; set; }
+        public long TotalManHours { get; set; }
+        public long TotalDirectBeneficiaries { get; set; }
+        public long TotalRotariansInvolved { get; set; }
         public string? PrimaryPhotoPath { get; set; }
         public string Currency { get; set; } = RotaryApi.Services.Brand.DefaultCurrency; // this project's own stored currency (project.Currency)
         public string? CreatedDate { get; set; }
@@ -739,7 +767,8 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
         int clubId,
         [FromQuery] int? yearId,
         [FromQuery] string? projectType,
-        [FromQuery] string? moduleKey)
+        [FromQuery] string? moduleKey,
+        [FromQuery] string? view = null)
     {
         using var conn = CreateConn();
         await conn.OpenAsync();
@@ -751,14 +780,19 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
                 .Where(t => t != null).Cast<YearTableInfo>().ToList()
             : await _yearTables.GetAllExistingYearTablesAsync(conn);
         if (tables.Count == 0) return Ok(Array.Empty<V2ProjectDto>());
+        // ?view=website (opt-in, user 2026-11-27): same rule as the main site - the 5 project avenues
+        // (club meetings out unless ?moduleKey=club_service), ONE row per project (one-time / ongoing
+        // parent; child entries only in the project detail), approved only, totals include the child
+        // entries. Without it: unchanged (6 module keys incl. club_service, every approved row).
+        bool website = string.Equals(view, "website", StringComparison.OrdinalIgnoreCase);
+        var f = await _rules.GetFilterAsync(conn);
 
-        // Module-key filter: when caller supplies one, restrict to it; else all
-        // 6 project module keys (community/vocational/international/newgen/
-        // public-image/club-service).
-        var moduleKeys = string.IsNullOrWhiteSpace(moduleKey)
-            ? new[] { "community_service", "vocational_service", "international_service",
-                      "new_generation_service", "public_image_initiative", "club_service" }
-            : new[] { moduleKey };
+        var moduleKeys = !string.IsNullOrWhiteSpace(moduleKey) ? new[] { moduleKey }
+            : website
+                ? new[] { "community_service", "vocational_service", "international_service",
+                          "new_generation_service", "public_image_initiative" }
+                : new[] { "community_service", "vocational_service", "international_service",
+                          "new_generation_service", "public_image_initiative", "club_service" };
 
         // Map user-friendly filter name → actual DB values.
         // DB stores: 'one_time', 'ongoing', 'ongoing_repeat' (lowercase + underscore).
@@ -774,13 +808,14 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
         if (!string.IsNullOrWhiteSpace(projectType))
         {
             var pt = projectType.Trim().ToLowerInvariant().Replace("-", "_");
+            // Ongoing parents are stored as 'ongoing' or 'ongoing_repeat' (live data: 'ongoing_repeat').
             if (pt == "ongoing" || pt == "ongoing_repeat")
             {
-                ptFilter = " AND p.project_type = 'ongoing'";
+                ptFilter = website ? " AND LOWER(COALESCE(p.project_type,'one_time')) <> 'one_time'" : " AND p.project_type = 'ongoing'";
             }
             else if (pt == "onetime" || pt == "one_time")
             {
-                ptFilter = " AND p.project_type = 'one_time'";
+                ptFilter = website ? " AND LOWER(COALESCE(p.project_type,'one_time')) = 'one_time'" : " AND p.project_type = 'one_time'";
             }
         }
         // No default project_type exclusion: ongoing projects (and their repeat
@@ -804,8 +839,10 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
                              CONVERT(p.project_type USING utf8mb4) AS ProjectType,
                              CONVERT(p.Currency USING utf8mb4)    AS Currency,
                              p.parent_project_id AS ParentProjectId,
-                             (SELECT COUNT(*) FROM `{t.ProjectsTable}` c
-                               WHERE c.parent_project_id = p.pk_project_id AND c.isdeleted = 0) AS ChildCount,
+                             {(website ? RotaryApi.Services.ProjectCountFilter.ChildCols()
+                                : $"(SELECT COUNT(*) FROM `{t.ProjectsTable}` c WHERE c.parent_project_id = p.pk_project_id AND c.isdeleted = 0) AS ChildCount, 0 AS ChildCost, 0 AS ChildManHours, 0 AS ChildBeneficiaries, 0 AS ChildRotarians")},
+                             COALESCE(p.project_cost, 0) AS ProjectCost, COALESCE(p.man_hours, 0) AS ManHours,
+                             COALESCE(p.direct_beneficiaries, 0) AS DirectBeneficiaries, COALESCE(p.rotarians_involved, 0) AS RotariansInvolved,
                              CONVERT((SELECT CONCAT('/Documents/gallery/Group', p.fk_club_id, '/',
                                        CASE WHEN p.old_pk IS NOT NULL THEN CONCAT('Album', p.old_pk)
                                             ELSE CONCAT('{suffix}/Album', p.pk_project_id) END,
@@ -819,9 +856,12 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
                       FROM `{t.ProjectsTable}` p
                       JOIN module_master mm ON mm.pk_module_id = p.fk_module_id
                       LEFT JOIN area_of_focus_master aof ON aof.pk_area_of_focus_id = p.fk_area_of_focus_id
+                      {(website ? f.ChildJoin(t.ProjectsTable) : "")}
                       WHERE p.fk_club_id = @ClubId
-                        AND p.isdeleted = 0 AND p.is_active = 1
+                        AND {(website ? f.CountsAsProject(t.ProjectsTable) : "p.isdeleted = 0 AND p.is_active = 1")}
                         AND mm.ModuleKey IN @Keys{ptFilter}";
+                      // One row per project (one-time / ongoing parent); child entries are only in the
+                      // project detail (Children) - user 2026-11-27.
         }));
 
         var sql = $"SELECT * FROM ({unionLegs}) u ORDER BY COALESCE(u.ModifiedDate, u.CreatedDate) DESC, u.Id DESC";
@@ -844,6 +884,14 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
             Currency         = (string?)r.Currency ?? RotaryApi.Services.Brand.DefaultCurrency,
             ParentProjectId  = r.ParentProjectId == null ? (int?)null : Convert.ToInt32(r.ParentProjectId),
             ChildCount       = r.ChildCount == null ? 0 : Convert.ToInt32(r.ChildCount),
+            ProjectCost      = Convert.ToDecimal(r.ProjectCost ?? 0m),
+            ManHours         = Convert.ToInt64(r.ManHours ?? 0L),
+            DirectBeneficiaries = Convert.ToInt64(r.DirectBeneficiaries ?? 0L),
+            RotariansInvolved   = Convert.ToInt64(r.RotariansInvolved ?? 0L),
+            TotalProjectCost    = Convert.ToDecimal(r.ProjectCost ?? 0m) + Convert.ToDecimal(r.ChildCost ?? 0m),
+            TotalManHours       = Convert.ToInt64(r.ManHours ?? 0L) + Convert.ToInt64(r.ChildManHours ?? 0L),
+            TotalDirectBeneficiaries = Convert.ToInt64(r.DirectBeneficiaries ?? 0L) + Convert.ToInt64(r.ChildBeneficiaries ?? 0L),
+            TotalRotariansInvolved   = Convert.ToInt64(r.RotariansInvolved ?? 0L) + Convert.ToInt64(r.ChildRotarians ?? 0L),
             PrimaryPhotoPath = (string?)r.PrimaryPhotoPath,
             CreatedDate      = r.CreatedDate is DateTime cd ? ZoneTime.Iso(cd) : null,
             ModifiedDate     = r.ModifiedDate is DateTime md ? ZoneTime.Iso(md) : null,

@@ -44,7 +44,7 @@ const modules: ModuleItem[] = [
   { key: "static_documents", label: "Static Documents", group: "ocv", columns: [
     { key: "documentType", label: "Document Type", width: 25 }, { key: "fileName", label: "File Name", width: 30 },
     { key: "amount", label: "Amount", width: 12, numeric: true }, { key: "paidOn", label: "Paid On", width: 15 },
-    { key: "customType", label: "Custom Type", width: 20 }, { key: "uploadDate", label: "Upload Date", width: 18 },
+    { key: "uploadDate", label: "Upload Date", width: 18 },
   ]},
   { key: "financial_documents", label: "Financial Documents", group: "ocv", columns: [
     { key: "documentType", label: "Document Type", width: 25 }, { key: "fileName", label: "File Name", width: 30 },

@@ -10,7 +10,7 @@ powershell -ExecutionPolicy Bypass -File row\deploy\workers\build-workers.ps1
 ```
 
 Output: `E:\websites\row\_local\deploy\workers\` with `GreetingsWorker`, `AwardsAutoCalcWorker`,
-`RotaryOrgSyncWorker`, `RccGoalsFetcher`, this README and `setup-workers.ps1`. It contains no secrets (the script
+`RotaryOrgSyncWorker`, `RccGoalsFetcher`, `RotaryOrgReportsFetcher`, this README and `setup-workers.ps1`. It contains no secrets (the script
 removes secret files and stops if a secret value is found).
 
 ## 2. Upload
@@ -65,5 +65,13 @@ set it in `api\web.config` to `D:\ROW\workers\RotaryOrgSyncWorker\RotaryOrgSyncW
 
 `-RccWorker` writes its secrets and registers **RCC Goals Worker** (`--worker`, at startup), the poller that runs
 District Governors' "Sync" requests. It needs a browser on the server; read `RccGoalsFetcher\WORKER_SETUP.md` first.
+
+## 6. Rotary.org reports download (optional)
+
+`-ReportsFetcher` writes its secrets (connection string, `RotaryOrgSync__CredentialKey`) and registers **Rotary.org
+Reports Nightly** (04:00, 4 h limit): a read-only download of every Rotary.org report of the logins listed in
+`RotaryOrgReportsFetcherppsettings.json` → `Logins` (empty by default, so fill it first) into one Excel per login under
+`Output:Folder` (default `C:\RowRotaryOrgReports`). It needs Edge and a login saved by "Sync from Rotary.org"; read
+`RotaryOrgReportsFetcher\README.md` first.
 
 The AI assistant index worker is not included: the assistant is switched off.

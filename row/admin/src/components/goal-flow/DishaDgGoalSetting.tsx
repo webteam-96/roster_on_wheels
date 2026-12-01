@@ -170,7 +170,7 @@ export default function DishaDgGoalSetting({ districtId, yearId, yearLabel, onSa
                       <div>{l.answerType === "number"
                         ? <input className={`${inputCls} text-right tabular-nums`} type="number" min={0} step="any" placeholder="No goal"
                             disabled={!canGoal(s.key)} value={goals[k] ?? ""} onChange={(e) => setGoal(k, e.target.value)} />
-                        : <span className="block text-right text-sm text-slate-500">{l.answerType === "yesno" ? "Yes" : "—"}</span>}</div>
+                        : <span className="block text-right text-sm text-slate-500">{l.answerType === "yesno" ? "Not needed" : "—"}</span>}</div>
                       <div>{l.source === "manual"
                         ? <AnswerInput type={l.answerType} value={answers[l.lineId] ?? ""} disabled={!canAnswer}
                             options={l.options.map((o) => ({ value: String(o.id), label: SHOW_PTS ? `${o.optionText} (${fmtPoints(Number(o.optionPoints || 0))} points)` : o.optionText }))}

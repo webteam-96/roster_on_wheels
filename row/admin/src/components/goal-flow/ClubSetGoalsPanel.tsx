@@ -21,7 +21,7 @@ import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import { livePct } from "./common";
-import { PageHeader, AnswerInput, TYPE_LABEL, RisaoNote, isRisaoTitle, livePoints, pointsHint, autoPointsHint, fmtPoints } from "./common";
+import { PageHeader, AnswerInput, TYPE_LABEL, RisaoNote, isRisaoTitle, livePoints, pointsHint, autoPointsHint, fmtPoints, monthEndLabel } from "./common";
 
 const key = (l: GoalFlowLine) => `${l.lineType}:${l.lineId}`;
 const SHORT: Record<DishaSection, string> = { reach: "Membership", impact: "Foundation", adapt: "Public Image", engage: "Youth Service", other: "Other" };
@@ -205,7 +205,7 @@ export default function ClubSetGoalsPanel({ clubId, yearId, clubName, header, re
                           </div>
                           <div className="mt-0.5 text-go-meta text-go-text-secondary">
                             {l.isRcc ? <>RCC goal - from Rotary.org{hint ? ` · ${hint}` : ""}</> : <>{TYPE_LABEL[l.answerType]}{hint ? ` · ${hint}` : ""}</>}
-                            {auto && isRisaoTitle(l.title) && <> · <RisaoNote asOn={data.risaoAsOn} /></>}
+                            {auto && isRisaoTitle(l.title) && <> · <RisaoNote asOn={monthEndLabel(data.risaoAsOn)} /></>}
                           </div>
                         </td>
                         <td className={`${numTd} bg-go-sunken`}>{l.isRcc ? (l.rccGoal != null ? Number(l.rccGoal).toLocaleString("en-IN") : "—") : "—"}</td>
@@ -215,7 +215,7 @@ export default function ClubSetGoalsPanel({ clubId, yearId, clubName, header, re
                                 onChange={(e) => { setGoals((x) => ({ ...x, [key(l)]: e.target.value.replace(/^-/, "") })); setGoalsDirty(true); }} />
                             : <span className="inline-flex items-center gap-1">
                                 {l.answerType === "number" && lockedOf(l) && <Lock size={11} className="text-go-text-secondary" aria-label="Locked by the District" />}
-                                {l.answerType === "number" ? (l.goalValue != null ? Number(l.goalValue).toLocaleString("en-IN") : "—") : l.answerType === "yesno" ? "Yes" : "—"}
+                                {l.answerType === "number" ? (l.goalValue != null ? Number(l.goalValue).toLocaleString("en-IN") : "—") : l.answerType === "yesno" ? <span className="text-xs font-normal text-slate-400">Not needed</span> : "—"}
                               </span>}
                         </td>
                         <td className={`${numTd} bg-go-sunken`}>

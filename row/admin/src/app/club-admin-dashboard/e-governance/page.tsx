@@ -1,6 +1,7 @@
 "use client";
 
 import { useFeatureOn } from "@/components/FeatureGate";
+import { DISTRICT_AWARDS_TAB_VISIBLE } from "@/lib/districtAwardsFlag";
 import { useState } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { ClipboardList } from "@/components/icons";
@@ -38,6 +39,7 @@ const EGOV_TABS: { key: EGovTab; label: string }[] = [
 ];
 
 function isEGovTab(v: string | null): v is EGovTab {
+  if (v === "awards" && !DISTRICT_AWARDS_TAB_VISIBLE) return false;   // hidden tab: an old ?tab=awards link opens the default
   return v === "cmr" || v === "ocv" || v === "dues" || v === "attendance" || v === "awards" || v === "network" || v === "reports";
 }
 
@@ -124,7 +126,7 @@ function useEGovTabsOn(): Record<EGovTab, boolean> {
   const cmr = useFeatureOn("club_monthly_report");
   const ocv = useFeatureOn("ocv");
   // Dues is the OCV / GOV "dues" category, so it switches with OCV
-  return { cmr, ocv, dues: ocv, attendance: true, awards: true, network: true, reports: true };
+  return { cmr, ocv, dues: ocv, attendance: true, awards: DISTRICT_AWARDS_TAB_VISIBLE, network: true, reports: true };
 }
 
 function EGovTabBar({ active, onChange }: { active: EGovTab; onChange: (k: EGovTab) => void }) {

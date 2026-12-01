@@ -42,7 +42,9 @@ const ragColor = (pct: number) => (pct < 30 ? "var(--go-danger-600)" : pct < 60 
 
 // RAG Analysis band rows ("RED (10 – 25)") in their own colour.
 const bandColor = (text: string) =>
-  text.startsWith("RED") ? "var(--go-danger-600)" : text.startsWith("AMBER") ? "var(--go-warning-600)" : text.startsWith("GREEN") ? "var(--go-success-600)" : null;
+  text.startsWith("RED") ? "var(--go-danger-600)" : text.startsWith("AMBER") || text.startsWith("YELLOW") ? "var(--go-warning-600)"
+    : text.startsWith("GREEN") ? "var(--go-success-600)" : text.startsWith("ORANGE") ? "#C2410C"
+    : text.startsWith("BLUE") ? "#1D4ED8" : text.startsWith("PURPLE") ? "#6D28D9" : null;
 
 // % columns show the figure only (no bar), coloured red / amber / green.
 const isPctCol = (header: string | undefined) => !!header && (header === PCT_HEADER || header.endsWith("%"));
@@ -70,7 +72,7 @@ function writePrintDoc(w: Window, html: string, title: string) {
 
 // Highlights ("At a glance") + parts/sections of the District report.
 // tilesPerRow: 4 on the District report (two rows of four).
-function ReportBody({ highlights, sections, scopeNote, tilesPerRow = 3 }: { highlights: PerformanceReportHighlight[]; sections: PerformanceReportSection[]; scopeNote?: string | null; tilesPerRow?: 3 | 4 }) {
+function ReportBody({ highlights, sections, scopeNote, rccSyncNote, tilesPerRow = 3 }: { highlights: PerformanceReportHighlight[]; sections: PerformanceReportSection[]; scopeNote?: string | null; rccSyncNote?: string | null; tilesPerRow?: 3 | 4 }) {
   return (
     <>
             {highlights?.length > 0 && (
@@ -93,6 +95,8 @@ function ReportBody({ highlights, sections, scopeNote, tilesPerRow = 3 }: { high
               </div>
             )}
 
+            {/* RCC sync message for the DG (user 2026-11-24): a sentence with the last sync date, not a tile. */}
+            {rccSyncNote && <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-slate-800"><b>RCC Sync:</b> {rccSyncNote}</p>}
             {/* Plain scope line under the tiles — no box, no colour. */}
             {scopeNote && <p className="text-xs text-slate-700 -mt-1">{scopeNote}</p>}
 
@@ -420,7 +424,7 @@ export default function DistrictPerformanceReportPage() {
               )}
             </Card>
 
-            <ReportBody highlights={report.highlights} sections={report.sections} scopeNote={report.scopeNote} tilesPerRow={4} />
+            <ReportBody highlights={report.highlights} sections={report.sections} scopeNote={report.scopeNote} rccSyncNote={report.rccSyncNote} tilesPerRow={4} />
             <p className="text-xs text-slate-500">
               The Excel adds the full listings: District, All Clubs (every module count per club), Synced Clubs, Non-Synced Clubs,
               Goals – District, Goals – Clubs (one sheet per category), Projects Ranking, Club Monthly Report Grid and Club Websites.

@@ -119,7 +119,7 @@ export default function GoalGridEditor({ questions, entities, entityLabel, goals
                 </div>
               )
             ) : (
-              <p className="text-xs text-slate-500">{cur.answerType === "yesno" ? "Yes / No question - the goal is “Yes” for everyone." : "No goal number for this type - only the answer is shown."}</p>
+              <p className="text-xs text-slate-500">{cur.answerType === "yesno" ? "Yes / No question - no goal needed; points when the club answers Yes." : "No goal number for this type - only the answer is shown."}</p>
             )}
             {toolbar && toolbar(cur.key, shown.map((e) => e.id))}
             <div className="flex flex-wrap items-center gap-3">
@@ -157,7 +157,7 @@ export default function GoalGridEditor({ questions, entities, entityLabel, goals
                     {hasGoalBox
                       ? <input className={`${inputCls} text-right tabular-nums`} type="number" min={0} step="any" placeholder="No goal"
                           value={goal} disabled={!canEdit || !!isLocked?.(cur.key, e.id)} onChange={(ev) => onGoal(cur.key, e.id, ev.target.value.replace(/^-/, ""))} />
-                      : <span className="block text-right text-sm text-slate-500">{cur.answerType === "yesno" ? "Yes" : "—"}</span>}
+                      : <span className="block text-right text-sm text-slate-500">{cur.answerType === "yesno" ? "Not needed" : "—"}</span>}
                   </div>
                   <span className="text-sm sm:text-right tabular-nums font-semibold text-slate-800">{ans ?? "—"}</span>
                   {!noPct && <span className="sm:text-center"><PctBadge dp={cur.pctDp ?? 0} pct={pctOf(cur.answerType, hasGoalBox ? goal : "1", ans, cur.baseline?.[e.id], cur.youth)} /></span>}

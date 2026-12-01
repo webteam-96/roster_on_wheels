@@ -28,7 +28,7 @@ const n = (s: string | undefined) => {
 function Section({ title, note, asTyped, children }: { no?: string; title: string; note?: string; asTyped?: boolean; children: React.ReactNode }) {
   return (
     <section className="border-t border-slate-200 pt-7">
-      <div data-pdf-block className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+      <div data-pdf-block data-pdf-keep className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="flex items-baseline gap-3">
           <span className={asTyped ? "text-lg font-extrabold text-[#0B2A5E]" : "text-xl font-extrabold uppercase tracking-[0.12em] text-[#0B2A5E]"}>{title}</span>
         </h2>
@@ -141,7 +141,7 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
           {/* 03 Membership */}
           {/* Same "From Rotary.org · Updated from Rotary.org on …" line as the CMR screen (user 2026-11-13). */}
           <Section no="03" title="Membership">
-            <div data-pdf-block className="mb-4 rounded-lg bg-slate-50 px-4 py-2">
+            <div data-pdf-block data-pdf-keep className="mb-4 rounded-lg bg-slate-50 px-4 py-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[#1e3a5f]">From Rotary.org</span>
               <span className="ml-3 text-xs font-semibold text-emerald-700">
                 {foundationDates?.member ? `Updated from Rotary.org on ${foundationDates.member}` : "Updated from Rotary.org"}
@@ -190,7 +190,7 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
               <div className="space-y-5">
                 {projectTypes.map((k) => (
                   <div key={k}>
-                    <p data-pdf-block className="mb-2 text-sm font-bold uppercase tracking-wider text-[#0B2A5E]">{CMR_PROJECT_LABELS[k]} <span className="text-[#F7A81B]">· {report.projects[k].length}</span></p>
+                    <p data-pdf-block data-pdf-keep className="mb-2 text-sm font-bold uppercase tracking-wider text-[#0B2A5E]">{CMR_PROJECT_LABELS[k]} <span className="text-[#F7A81B]">· {report.projects[k].length}</span></p>
                     <div className="grid grid-cols-2 gap-3">
                       {report.projects[k].map((p) => (
                         <div key={p.projectId} data-pdf-block className="rounded-lg border-l-4 border-[#F7A81B] bg-slate-50 px-4 py-3">

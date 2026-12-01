@@ -1198,7 +1198,7 @@ public class ReportsController : ControllerBase
             SELECT d.DistrictNumber AS districtNumber, c.ClubName AS clubName,
                    y.YearLabel AS year,
                    cat.CategoryName AS category,
-                   t.TypeName AS type,
+                   CASE WHEN doc.CustomTypeName IS NOT NULL AND TRIM(doc.CustomTypeName) <> '' THEN CONCAT(t.TypeName, ' (', TRIM(doc.CustomTypeName), ')') ELSE t.TypeName END AS type,
                    doc.CustomTypeName AS customType,
                    doc.OriginalFileName AS fileName,
                    CASE

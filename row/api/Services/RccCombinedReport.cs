@@ -170,7 +170,8 @@ public class RccCombinedReport
         // "Clubs" is named "Club" on the RCC tab (goal flow).
         if (!isClub) Ours(Reach, "Club", "total_clubs", "new_clubs", "new_clubs_achieved", null, "ROW");
         if (!isClub && rows.Count > 0 && rows[^1].Goal == "Club") rows[^1].Pct = Growth(V("new_clubs"), V("new_clubs_achieved"), V("total_clubs"), 2);
-        RotaryLocked(Reach, "Club membership", "Club membership", "total_members", "new_members_achieved", (g, a, b) => Growth(g, a, b, 0));
+        RotaryLocked(Reach, "Club membership", "Club membership", "total_members", "new_members_achieved",
+            (g, a, _) => g > 0 && a != null ? Math.Round(a.Value * 100m / g.Value, 0, MidpointRounding.AwayFromZero) : null);   // Achieved / Goal (user 2026-11-30)
         Ours(Reach, "Women Members", "existing_women_members", "new_women_members", "new_women_members_achieved", "women_percentage_achievement", "ROW");
         if (!isClub)
             foreach (var band in new[] { "Red 0-10", "Yellow 11-25", "Orange 26-50", "Blue 51-100", "Purple 101+" })

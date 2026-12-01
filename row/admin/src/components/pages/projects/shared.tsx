@@ -163,6 +163,8 @@ export type CardData = {
   highlight?: string[];
   beneficiaries: number | null;
   photo: string | null;
+  /** Ongoing project with child entries (updates) - the card shows "Ongoing · N updates". */
+  updates?: number;
 };
 
 /* ——— Search highlight ——— */
@@ -220,11 +222,16 @@ export function ProjectCard({ p }: { p: CardData }) {
       <div className="flex flex-1 flex-col p-6">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           {p.area && <span className="microlabel">{titleCase(p.area)}</span>}
+          {p.updates != null && p.updates > 0 && (
+            <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-gold-deep">
+              Ongoing · {p.updates} {p.updates === 1 ? "update" : "updates"}
+            </span>
+          )}
           {p.date && (
             <span className="figure ml-auto text-[11px] tracking-normal text-ink/45">{p.date}</span>
           )}
         </div>
-        <h3 className="mt-3 font-display text-[1.15rem] font-[450] leading-snug tracking-[-0.01em] text-navy-950">
+        <h3 className="mt-3 line-clamp-3 font-display text-[1.15rem] font-[450] leading-snug tracking-[-0.01em] text-navy-950" title={titleCase(p.title)}>
           <Highlight text={titleCase(p.title)} words={p.highlight} />
         </h3>
         <p className="mt-2 truncate text-[13px] text-muted">{p.where}</p>
@@ -310,7 +317,7 @@ export function StatStrip({
           <div
             key={s.label}
             className={
-              "border-navy-950/[0.08] px-3 py-5 sm:px-8 sm:py-7 " +
+              "border-navy-950/[0.08] px-3 py-5 sm:px-8 sm:py-7 lg:px-6 " +
               dividers +
               (s.wide ? "lg:col-span-2 lg:text-center" : "")
             }
@@ -327,12 +334,12 @@ export function StatStrip({
                 <span
                   aria-label="Loading totals"
                   role="status"
-                  className="my-[0.22em] block h-[1.5rem] w-20 animate-pulse rounded-md bg-navy-950/[0.09] sm:h-[2.2rem] sm:w-32"
+                  className="my-[0.22em] block h-[1.5rem] w-20 animate-pulse rounded-md bg-navy-950/[0.09] sm:h-[2.2rem] sm:w-32 lg:h-[1.75rem]"
                 />
               ) : (
                 <>
                   <p
-                    className="figure text-[1.5rem] leading-none text-gold-deep sm:text-[2.2rem]"
+                    className="figure whitespace-nowrap text-[1.5rem] leading-none text-gold-deep sm:text-[2.2rem] lg:text-[1.75rem]"
                     data-counter={s.target}
                     data-counter-prefix={s.prefix}
                     data-counter-suffix={s.suffix}
@@ -341,7 +348,7 @@ export function StatStrip({
                     {display}
                   </p>
                   {s.sub && (
-                    <p className="figure text-[1.5rem] leading-none text-gold-deep sm:text-[2.2rem]">
+                    <p className="figure whitespace-nowrap text-[1.5rem] leading-none text-gold-deep sm:text-[2.2rem] lg:text-[1.75rem]">
                       <span aria-hidden className="text-navy-950/25">
                         /{" "}
                       </span>

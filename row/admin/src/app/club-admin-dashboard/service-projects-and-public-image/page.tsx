@@ -11,6 +11,7 @@ import RotaryLoader from "@/components/RotaryLoader";
 import ProjectDetailModal from "@/components/ProjectDetailModal";
 import AlertModal from "@/components/AlertModal";
 import AddToOrgConfirmDialog from "@/components/AddToOrgConfirmDialog";
+import SyncProjectsToRotaryOrgCard from "@/components/dashboard/SyncProjectsToRotaryOrgCard";
 import AgreeAddButton from "@/components/AgreeAddButton";
 import { AGREE_MESSAGES } from "@/lib/agreeMessages";
 import { useExtensionStatus } from "@/hooks/useExtensionStatus";
@@ -108,7 +109,7 @@ function isAvenueTab(v: string | null): v is AvenueTab {
 
 export default function ServiceProjectsAndPublicImagePage() {
   const { serviceProjectsOverview, status } = useClubAdminCache();
-  const { selectedClubId } = useAuth();
+  const { selectedClubId, isSuperAdmin, isAdmin } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -227,7 +228,16 @@ export default function ServiceProjectsAndPublicImagePage() {
   return (
     <div className="space-y-5">
       <PageHeader club={overview.club} />
-      <AvenueTabBar active={activeTab} onChange={handleTabChange} />
+      {/* "Sync Projects to Rotary.org" also here (user 2026-11-26; the Dashboard keeps its card): to the right of the tabs,
+          only on the avenues the extension syncs. The space is kept on every tab so nothing moves. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <AvenueTabBar active={activeTab} onChange={handleTabChange} />
+        <div className="ml-auto flex min-h-[3.25rem] items-center">
+          {(isSuperAdmin || isAdmin) && activeTab in AVENUE_LABELS && activeTab !== "club_service" && (selectedClubId ?? (overview.club as any)?.clubId) && (
+            <SyncProjectsToRotaryOrgCard compact clubId={Number(selectedClubId ?? (overview.club as any)?.clubId)} />
+          )}
+        </div>
+      </div>
 
       {activeTab === "all" ? (
         <OverviewSection overview={overview} />

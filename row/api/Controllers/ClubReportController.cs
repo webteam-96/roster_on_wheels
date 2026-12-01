@@ -390,6 +390,7 @@ public class ClubReportController : ControllerBase
                    m.BirthDate AS dob,
                    m.AnniversaryDate AS doa,
                    m.RotaryId AS rotaryId,
+                   (SELECT ts.SizeName FROM event_tshirt_sizes ts WHERE ts.pk_id = m.fk_tshirt_size_id) AS tshirtSize,
                    (SELECT CONCAT_WS(', ',
                               NULLIF(ad.Address,''), NULLIF(ad.City,''),
                               NULLIF(ad.State,''),   NULLIF(ad.PinCode,''))
@@ -780,6 +781,30 @@ public class ClubReportController : ControllerBase
     // ── Annual Report — Word .docx ────────────────────────────────────
     // Book-like (same flow as the monthly report), for the whole year: Membership analytics +
     // Club Service + all service avenues, each item detailed with photos. No TRF.
+    // ── Avenue of Service (Word), user 2026-11-23: From / To (project date, max 31 days) + avenues incl. Meetings;
+    //    overview with counts, then every entry in full with all photos. ──
+    [HttpGet("avenue-word")]
+    public async Task<ActionResult> AvenueWord(int clubId, [FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] string? avenues)
+    {
+        if (!await RotaryApi.Services.KillSwitchHelper.IsClubDrillReachableAsync(_connectionString, clubId)) return StatusCode(403, new { message = "This club, its district, or its zone is inactive. Reactivate it first to access this data." });
+        var keys = AvenueWordReport.ParseKeys(avenues);
+        if (AvenueWordReport.Validate(from, to, keys) is { } bad) return BadRequest(new { message = bad });
+        if (!await MayReadAsync(clubId)) return ReportRefused();   // ROW: same read rule as the other club reports
+
+        using var conn = CreateConnection();
+        await conn.OpenAsync();
+        var clubName = await conn.ExecuteScalarAsync<string?>("SELECT ClubName FROM club_master WHERE pk_club_id = @Id AND isdeleted = 0", new { Id = clubId });
+        if (clubName == null) return NotFound();
+        var items = await AvenueWordReport.LoadAsync(conn, _yearTables, new[] { clubId }, from!.Value, to!.Value, keys);
+        await AvenueWordReport.LoadPhotosAsync(items, ph => CmrMediaLoader.LoadAsync(_env, _mediaRedirectBase, ph));   // 12 at a time
+        var picked = AvenueWordReport.Avenues.Where(a => keys.Contains(a.Key)).ToList();
+        var bytes = ClubMonthlyReportWordBuilder.BuildAvenueRangeReport(ClubMonthlyReportWordBuilder.ClubTitle(clubName), "", from.Value, to.Value,
+            new[] { (clubId, clubName) }, picked, items, _mediaBaseForLinks, multiClub: false);
+        var safeClub = string.Concat(clubName.Split(Path.GetInvalidFileNameChars())).Replace(' ', '_');
+        return File(bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            $"{safeClub}_Avenue_of_Service_{from.Value:dd-MM-yyyy}_to_{to.Value:dd-MM-yyyy}_{DateTime.UtcNow:HH-mm-ss}.docx");
+    }
+
     [HttpGet("annual-report")]
     public async Task<ActionResult> AnnualReport(int clubId, [FromQuery] int yearId)
     {

@@ -164,7 +164,7 @@ export default function RccPeriodView({ load, reloadKey, yearLabel, groupOf, onR
                           {name}
                           {hasBase && <td className="px-2 py-2 text-right text-go-text-muted">—</td>}
                           {dsg && <td className="px-2 py-2 text-right text-go-text-muted">—</td>}
-                          <td className="px-2 py-2 text-right text-go-text-muted">{l.answerType === "yesno" ? "Yes" : "—"}</td>
+                          <td className="px-2 py-2 text-right text-go-text-muted">{l.answerType === "yesno" ? "Not needed" : "—"}</td>
                           {hasBase && <td className="px-2 py-2 text-right text-go-text-muted">—</td>}
                           <td className="px-2 py-2 text-right text-go-text-primary">{a || "—"}</td>
                           {!dsg && <td className="px-2 py-2 text-right text-go-text-muted">—</td>}

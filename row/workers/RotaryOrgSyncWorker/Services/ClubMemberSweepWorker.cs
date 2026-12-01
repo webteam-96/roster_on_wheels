@@ -378,16 +378,20 @@ public class ClubMemberSweepWorker
     /// terminate, and touches NO other column — so it's far faster than a full sweep and cannot
     /// affect any other data. Clubs are processed with modest concurrency to keep wall-clock low.
     /// Optional filters: clubRotaryIds (ClubRotaryId list) OR districtNumbers (DistrictNumber list).
+    /// preview = true writes NOTHING to the database: the dates it would change go to an Excel file.
     /// </summary>
     public async Task RunJoinDateSyncAsync(
         IReadOnlyList<int>? clubRotaryIds = null,
         IReadOnlyCollection<string>? districtNumbers = null,
         bool includeHonorary = true,
         int concurrency = 6,
+        bool preview = false,
         CancellationToken ct = default)
     {
         var startedAt = DateTime.UtcNow;
-        Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] === Joining-Date-Only Sync START ===");
+        var previewRows = new System.Collections.Concurrent.ConcurrentBag<JoinDatePreviewRow>();
+        var notRead = new System.Collections.Concurrent.ConcurrentBag<(string Club, string ClubRotaryId, string Reason)>();
+        Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] === Joining-Date-Only {(preview ? "PREVIEW (no database changes)" : "Sync")} START ===");
         if (clubRotaryIds is { Count: > 0 })
             Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] (Filtered to ClubRotaryId(s): {string.Join(", ", clubRotaryIds)})");
         if (districtNumbers is { Count: > 0 })
@@ -429,6 +433,7 @@ public class ClubMemberSweepWorker
                 if (!int.TryParse(club.clubRotaryId, out var rotaryClubId))
                 {
                     Interlocked.Increment(ref clubsErr);
+                    notRead.Add((club.clubName, club.clubRotaryId, "Club ID is not a number"));
                     return;
                 }
 
@@ -452,6 +457,7 @@ public class ClubMemberSweepWorker
                         }
                         catch (Exception ex)
                         {
+                            notRead.Add((club.clubName, club.clubRotaryId, "Honorary members not read: " + ex.Message));
                             _logger.LogWarning(ex, "Honorary fetch failed for club {Club} — join-date sync proceeding active-only", club.clubName);
                         }
                     }
@@ -459,6 +465,7 @@ public class ClubMemberSweepWorker
                 catch (Exception ex)
                 {
                     Interlocked.Increment(ref clubsErr);
+                    notRead.Add((club.clubName, club.clubRotaryId, "Club not read: " + ex.Message));
                     Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] {club.clubName,-40} API ERROR: {ex.Message}");
                     return;
                 }
@@ -468,10 +475,14 @@ public class ClubMemberSweepWorker
                 {
                     await conn.OpenAsync(ct);
                     // All non-deleted club_members for this club + their RotaryId + current JoinedDate.
-                    var dbRows = (await conn.QueryAsync<(int pkCm, string? rotaryId, DateTime? joined)>(@"
-                        SELECT cm.pk_club_member_id AS pkCm, m.RotaryId AS rotaryId, cm.JoinedDate AS joined
+                    var dbRows = (await conn.QueryAsync<(int pkCm, string? rotaryId, DateTime? joined, DateTime? created, DateTime? modified, string? district, string? memberName)>(@"
+                        SELECT cm.pk_club_member_id AS pkCm, m.RotaryId AS rotaryId, cm.JoinedDate AS joined,
+                               cm.created_date AS created, cm.modified_date AS modified,
+                               d.DistrictNumber AS district, m.MemberName AS memberName
                         FROM club_members cm
                         JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
+                        JOIN club_master c ON c.pk_club_id = cm.fk_club_id
+                        LEFT JOIN district_master d ON d.pk_district_id = c.fk_district_id
                         WHERE cm.fk_club_id = @ClubId AND COALESCE(cm.isdeleted,0) = 0 AND COALESCE(m.isdeleted,0) = 0",
                         new { ClubId = club.pk_id })).ToList();
 
@@ -482,6 +493,13 @@ public class ClubMemberSweepWorker
                         clubMatched++;
                         // Only write when the date actually differs — keeps writes minimal.
                         if (r.joined.HasValue && r.joined.Value.Date == adm.Date) continue;
+                        if (preview)
+                        {
+                            previewRows.Add(new JoinDatePreviewRow(r.district ?? "", club.clubName, club.clubRotaryId,
+                                r.rotaryId.Trim(), r.memberName ?? "", r.joined?.Date, adm.Date, r.created, r.modified));
+                            clubUpdated++;
+                            continue;
+                        }
                         await conn.ExecuteAsync(@"
                             UPDATE club_members SET JoinedDate = @Joined, modified_date = NOW()
                             WHERE pk_club_member_id = @Id",
@@ -493,12 +511,13 @@ public class ClubMemberSweepWorker
                 Interlocked.Add(ref totalUpdated, clubUpdated);
                 Interlocked.Add(ref totalMatched, clubMatched);
                 var done = Interlocked.Increment(ref clubsDone);
-                Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] [{done}/{clubs.Count}] {club.clubName,-40} matched={clubMatched} updated={clubUpdated}");
+                Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] [{done}/{clubs.Count}] {club.clubName,-40} matched={clubMatched} {(preview ? "different" : "updated")}={clubUpdated}");
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 Interlocked.Increment(ref clubsErr);
+                notRead.Add((club.clubName, club.clubRotaryId, "Error: " + ex.Message));
                 _logger.LogError(ex, "Join-date sync error for club {Club}", club.clubName);
             }
             finally { gate.Release(); }
@@ -507,8 +526,107 @@ public class ClubMemberSweepWorker
         await Task.WhenAll(tasks);
 
         var elapsed = DateTime.UtcNow - startedAt;
-        Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] === Joining-Date-Only Sync DONE ===");
-        Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] Clubs: {clubsDone} ok, {clubsErr} errored · Members matched: {totalMatched} · JoinedDate updated: {totalUpdated} · Elapsed: {elapsed:hh\\:mm\\:ss}");
+        Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] === Joining-Date-Only {(preview ? "PREVIEW" : "Sync")} DONE ===");
+        Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] Clubs: {clubsDone} ok, {clubsErr} errored · Members matched: {totalMatched} · {(preview ? "Dates different (NOT changed)" : "JoinedDate updated")}: {totalUpdated} · Elapsed: {elapsed:hh\\:mm\\:ss}");
+        if (preview)
+        {
+            var path = SaveJoinDatePreview(previewRows, notRead, clubsDone, clubsErr, totalMatched);
+            Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] Excel: {path}");
+        }
+    }
+
+    private sealed record JoinDatePreviewRow(string District, string Club, string ClubRotaryId, string RotaryId,
+        string Member, DateTime? Ours, DateTime RotaryOrg, DateTime? Added, DateTime? Modified);
+
+    private static string RotaryYearOf(DateTime d)
+    {
+        var y = d.Month >= 7 ? d.Year : d.Year - 1;
+        return $"{y}-{(y + 1) % 100:00}";
+    }
+
+    private static string SaveJoinDatePreview(
+        IEnumerable<JoinDatePreviewRow> rows,
+        IEnumerable<(string Club, string ClubRotaryId, string Reason)> notRead,
+        int clubsDone, int clubsErr, int matched)
+    {
+        var list = rows.OrderBy(r => r.District).ThenBy(r => r.Club).ThenBy(r => r.Member).ToList();
+        var problems = notRead.OrderBy(n => n.Club).ToList();
+        bool YearMoves(JoinDatePreviewRow r) => r.Ours.HasValue && RotaryYearOf(r.Ours.Value) != RotaryYearOf(r.RotaryOrg);
+
+        using var wb = new XLWorkbook();
+
+        void Head(IXLWorksheet ws, params string[] heads)
+        {
+            for (int i = 0; i < heads.Length; i++) ws.Cell(1, i + 1).Value = heads[i];
+            var r = ws.Range(1, 1, 1, heads.Length);
+            r.Style.Font.Bold = true;
+            r.Style.Font.FontColor = XLColor.White;
+            r.Style.Fill.BackgroundColor = XLColor.FromHtml("#1e3a5f");
+            ws.SheetView.FreezeRows(1);
+        }
+
+        var s = wb.AddWorksheet("Summary");
+        Head(s, "Joining date preview - nothing was changed", "Count");
+        var summary = new (string Label, int Count)[]
+        {
+            ("Clubs read", clubsDone),
+            ("Clubs not read (see Not Read sheet)", clubsErr),
+            ("Members compared", matched),
+            ("Joining dates that are different", list.Count),
+            ("   Date blank in ROW", list.Count(r => !r.Ours.HasValue)),
+            ("   Same Rotary year, date different", list.Count(r => r.Ours.HasValue && !YearMoves(r))),
+            ("   Moves to another Rotary year (changes new-member counts)", list.Count(YearMoves)),
+        };
+        for (int i = 0; i < summary.Length; i++)
+        {
+            s.Cell(i + 2, 1).Value = summary[i].Label;
+            s.Cell(i + 2, 2).Value = summary[i].Count;
+        }
+        s.Column(1).Width = 62;
+        s.Column(2).Width = 12;
+
+        var ws = wb.AddWorksheet("Date Differences");
+        Head(ws, "Sr No", "District", "Club", "Club ID", "Rotary ID", "Member", "ROW Date", "Rotary.org Date",
+            "ROW Year", "Rotary.org Year", "Year Changes", "Added in ROW (UTC)", "Last Modified in ROW (UTC)");
+        ws.Columns(7, 8).Style.DateFormat.Format = "dd/mm/yyyy";
+        ws.Columns(12, 13).Style.DateFormat.Format = "dd/mm/yyyy hh:mm";
+        for (int i = 0; i < list.Count; i++)
+        {
+            var r = list[i];
+            int x = i + 2;
+            ws.Cell(x, 1).Value = i + 1;
+            ws.Cell(x, 2).Value = r.District;
+            ws.Cell(x, 3).Value = r.Club;
+            ws.Cell(x, 4).Value = r.ClubRotaryId;
+            ws.Cell(x, 5).Value = r.RotaryId;
+            ws.Cell(x, 6).Value = r.Member;
+            if (r.Ours.HasValue) ws.Cell(x, 7).Value = r.Ours.Value;
+            ws.Cell(x, 8).Value = r.RotaryOrg;
+            ws.Cell(x, 9).Value = r.Ours.HasValue ? RotaryYearOf(r.Ours.Value) : "";
+            ws.Cell(x, 10).Value = RotaryYearOf(r.RotaryOrg);
+            ws.Cell(x, 11).Value = !r.Ours.HasValue ? "Blank in ROW" : YearMoves(r) ? "Yes" : "No";
+            if (r.Added.HasValue) ws.Cell(x, 12).Value = r.Added.Value;
+            if (r.Modified.HasValue) ws.Cell(x, 13).Value = r.Modified.Value;
+        }
+        var widths = new double[] { 7, 10, 38, 11, 12, 34, 14, 16, 13, 16, 16, 18, 24 };
+        for (int i = 0; i < widths.Length; i++) ws.Column(i + 1).Width = widths[i];
+        ws.Range(1, 1, list.Count + 1, widths.Length).SetAutoFilter();
+
+        var n = wb.AddWorksheet("Not Read");
+        Head(n, "Club", "Club ID", "Reason");
+        for (int i = 0; i < problems.Count; i++)
+        {
+            n.Cell(i + 2, 1).Value = problems[i].Club;
+            n.Cell(i + 2, 2).Value = problems[i].ClubRotaryId;
+            n.Cell(i + 2, 3).Value = problems[i].Reason;
+        }
+        n.Column(1).Width = 40;
+        n.Column(2).Width = 12;
+        n.Column(3).Width = 90;
+
+        var path = Path.Combine(AppContext.BaseDirectory, $"JoinDate_Preview_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx");
+        wb.SaveAs(path);
+        return path;
     }
 
     /// <summary>

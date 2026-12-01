@@ -18,6 +18,8 @@ interface KpiCardProps {
   title: string;
   value: ReactNode;
   subtitle?: string;
+  /** RIZones prop (wrap a long subtitle); ROW tiles always wrap the note. */
+  subtitleWrap?: boolean;
   /** Kept for existing callers; ROW KPI tiles show no icon. */
   icon?: LucideIcon;
   color?: KpiColor;

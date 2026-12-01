@@ -17,7 +17,7 @@ export interface GoalFlowLine {
   points?: number; isBonus?: boolean; bonusPoints?: number; minBonus?: number; maxBonus?: number; pointsEarned?: number; perUnit?: number;
 }
 export async function getDistrictSetGoals(districtId: number, yearId?: number | null): Promise<{
-  yearId: number; clubCount: number; canEdit: boolean; risaoAsOn: string | null; lines: GoalFlowLine[];
+  yearId: number; clubCount: number; canEdit: boolean; risaoAsOn: string | null; rccAsOn?: string | null; lines: GoalFlowLine[];
   clubs: { id: number; name: string }[]; clubAnswers: Record<string, Record<string, string | null>>;
   clubPoints?: Record<string, Record<string, number>>;   // line -> club -> District Awards points (Overview)
 }> {
@@ -30,7 +30,7 @@ export async function saveDistrictSetGoals(districtId: number, yearId: number,
   const r = await api.put(`/api/goal-flow/district-set-goals/district/${districtId}`, { yearId, goals, links });
   return r.data;
 }
-export async function getClubSetGoals(clubId: number, yearId?: number | null): Promise<{ yearId: number; districtId: number; clubName?: string; canAnswer: boolean; canSetGoals?: boolean; locks?: string[]; awardsEnabled: boolean; risaoAsOn: string | null; lines: GoalFlowLine[] }> {
+export async function getClubSetGoals(clubId: number, yearId?: number | null): Promise<{ yearId: number; districtId: number; clubName?: string; canAnswer: boolean; canSetGoals?: boolean; locks?: string[]; awardsEnabled: boolean; risaoAsOn: string | null; rccAsOn?: string | null; lines: GoalFlowLine[] }> {
   const r = await api.get(`/api/goal-flow/district-set-goals/club/${clubId}`, { params: yearId ? { yearId } : {} });
   return r.data;
 }

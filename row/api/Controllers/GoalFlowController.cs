@@ -327,8 +327,8 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
             PRIMARY KEY (fk_district_id, fk_year_id, item_no)) DEFAULT CHARSET=utf8mb4");
         _rccPointsReady = true;
     }
-    private sealed record RccRule(decimal Points, int PerUnit, bool IsBonus, decimal BonusPoints, int MinBonus, int MaxBonus);
-    private static async Task<Dictionary<int, RccRule>> RccRulesAsync(MySqlConnection conn, int districtId, int yearId)
+    internal sealed record RccRule(decimal Points, int PerUnit, bool IsBonus, decimal BonusPoints, int MinBonus, int MaxBonus);
+    internal static async Task<Dictionary<int, RccRule>> RccRulesAsync(MySqlConnection conn, int districtId, int yearId)
     {
         await EnsureRccPointsAsync(conn);
         return (await conn.QueryAsync<(int No, decimal P, int U, bool B, decimal BP, int Mn, int Mx)>(@"
@@ -407,11 +407,70 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
                 VALUES (@D, @Y, @N, @P, @U, @B, @BP, @Mn, @Mx, @M, NOW())
                 ON DUPLICATE KEY UPDATE points = @P, per_unit = @U, is_bonus = @B, bonus_points = @BP, min_bonus = @Mn, max_bonus = @Mx, modified_by = @M, modified_date = NOW()",
                 new { D = districtId, Y = y, N = i.ItemNo, P = i.Points, U = i.PerUnit, B = i.IsBonus, BP = i.BonusPoints, Mn = i.MinBonus, Mx = i.MaxBonus, M = MemberId });
-        return Ok(new { message = "RCC points saved." });
+        return Ok(new { message = "Points for RCC saved." });
+    }
+
+    // ── Order (user 2026-11-26): the DG / Super Admin drags the district's own questions inside a category and its own
+    // categories (All Questions / Categories tabs). Only sort_order changes. RCC questions and the 4 RCC categories
+    // keep their fixed place (see OrderLines). Every District Set Goals screen and report follows this order.
+    public class OrderItemDto { public string Kind { get; set; } = ""; public int Id { get; set; } public int SortOrder { get; set; } }
+    public class SaveOrderDto { public int YearId { get; set; } public List<OrderItemDto> Items { get; set; } = new(); }
+
+    [HttpPut("api/goal-flow/district-set-goals/district/{districtId:int}/question-order")]
+    public async Task<ActionResult> SaveQuestionOrder(int districtId, [FromBody] SaveOrderDto body)
+    {
+        await using var conn = await OpenAsync();
+        var y = await ResolveYearAsync(conn, body.YearId);
+        if (await _guard.DistrictYearAsync(User, districtId, y) is { } denied) return denied;
+        foreach (var i in body.Items)
+        {
+            // Only this district + year's own rows are touched.
+            if (i.Kind == "auto")
+                await conn.ExecuteAsync("UPDATE district_citation_auto_question SET sort_order = @S WHERE pk_id = @Id AND fk_district_id = @D AND fk_year_id = @Y",
+                    new { S = i.SortOrder, Id = i.Id, D = districtId, Y = y });
+            else if (i.Kind == "manual")
+                await conn.ExecuteAsync(@"UPDATE district_citation_manual_sub_criteria sc
+                    JOIN district_citation_manual_criteria mc ON mc.pk_id = sc.fk_criteria_id
+                    SET sc.sort_order = @S WHERE sc.pk_id = @Id AND mc.fk_district_id = @D AND mc.fk_year_id = @Y",
+                    new { S = i.SortOrder, Id = i.Id, D = districtId, Y = y });
+        }
+        return Ok(new { message = "Order saved." });
+    }
+
+    [HttpPut("api/goal-flow/district-set-goals/district/{districtId:int}/category-order")]
+    public async Task<ActionResult> SaveCategoryOrder(int districtId, [FromBody] SaveOrderDto body)
+    {
+        await using var conn = await OpenAsync();
+        var y = await ResolveYearAsync(conn, body.YearId);
+        if (await _guard.DistrictYearAsync(User, districtId, y) is { } denied) return denied;
+        foreach (var i in body.Items)
+            await conn.ExecuteAsync("UPDATE district_citation_category SET sort_order = @S WHERE pk_id = @Id AND fk_district_id = @D AND fk_year_id = @Y",
+                new { S = i.SortOrder, Id = i.Id, D = districtId, Y = y });
+        return Ok(new { message = "Category order saved." });
+    }
+
+    // The 4 RCC sections, always first and in this order (user 2026-11-26) - the same order as Goal Setting / the Overview:
+    // Membership, Foundation, Public Image, Youth Service.
+    internal static readonly string[] RccSectionOrder = { "Expand Our Reach", "Increase Our Impact", "Increase Our Ability to Adapt", "Enhance Participant Engagement" };
+    internal static int RccSectionRank(string? category)
+    {
+        var i = Array.FindIndex(RccSectionOrder, s => s.Equals((category ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+        return i < 0 ? 99 : i;
+    }
+
+    // When the RCC figures were last brought from Rotary.org (the district's clubs, or one club) - "25 Nov 2026"; null = never.
+    private static async Task<string?> RccAsOnAsync(MySqlConnection conn, int districtId, int yearId, int? clubId)
+    {
+        var at = await conn.ExecuteScalarAsync<DateTime?>(@"
+            SELECT MAX(COALESCE(modified_date, created_date)) FROM goal_rotary_org_values
+            WHERE fk_year_id = @Y AND EntityType = 'Club' AND fk_district_id = @D AND fk_club_id > 0 AND COALESCE(isdeleted, 0) = 0
+              AND ItemName IN @Items" + (clubId > 0 ? " AND fk_club_id = @C" : ""),
+            new { Y = yearId, D = districtId, C = clubId ?? 0, Items = RccDsgItems.Select(i => i.Item) });
+        return at?.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     // Club Target / Achieved of the 26 items for the district's clubs (or one club), keyed (club, item).
-    private static async Task<Dictionary<(int Club, string Item), (decimal? Target, decimal? Achieved)>> RccClubFiguresAsync(
+    internal static async Task<Dictionary<(int Club, string Item), (decimal? Target, decimal? Achieved)>> RccClubFiguresAsync(
         MySqlConnection conn, int districtId, int yearId, int? clubId)
     {
         var rows = await conn.QueryAsync<(int C, string I, string K, decimal? V)>(@"
@@ -433,9 +492,11 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
     private static async Task<List<GoalLine>> LoadLinesAsync(MySqlConnection conn, int districtId, int yearId, int? clubId = null)
     {
         var lines = new List<GoalLine>();
-        var autoQs = (await conn.QueryAsync<(int Id, string Cat, string Act, decimal Points, bool IsBonus, decimal BonusPoints, int MinBonus, int MaxBonus, int PerUnit)>(@"
+        // Order keys of each line (user 2026-11-26) - category sort, question sort; RCC lines go first in their category.
+        var order = new Dictionary<GoalLine, (int CatSort, int Sort, int Seq)>();
+        var autoQs = (await conn.QueryAsync<(int Id, string Cat, string Act, decimal Points, bool IsBonus, decimal BonusPoints, int MinBonus, int MaxBonus, int PerUnit, int CatSort, int QSort)>(@"
             SELECT q.pk_id, cc.category_name, a.activity_name, COALESCE(q.points, 0), COALESCE(q.is_bonus, 0), COALESCE(q.bonus_points, 0),
-                   COALESCE(q.min_bonus, 0), COALESCE(q.max_bonus, 0), COALESCE(q.per_unit, 1)
+                   COALESCE(q.min_bonus, 0), COALESCE(q.max_bonus, 0), COALESCE(q.per_unit, 1), COALESCE(cc.sort_order, 0), COALESCE(q.sort_order, 0)
             FROM district_citation_auto_question q
             JOIN district_citation_activity_master a ON a.pk_id = q.fk_activity_id
             JOIN district_citation_category cc ON cc.pk_id = q.fk_category_id
@@ -452,17 +513,24 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
             var qs = subs.Where(s => s.QId == q.Id).ToList();
             // Same rule as the awards calculation: a main line exists when there are no sub-items or it has points.
             if (qs.Count == 0 || q.Points > 0)
-                lines.Add(new GoalLine { LineType = "auto", LineId = q.Id, QuestionId = q.Id, CategoryName = q.Cat, Title = RisaoFigures.Plain(q.Act), Source = "auto",
-                    Points = q.Points, IsBonus = q.IsBonus, BonusPoints = q.BonusPoints, MinBonus = q.MinBonus, MaxBonus = q.MaxBonus, PerUnit = q.PerUnit });
+            {
+                var ml = new GoalLine { LineType = "auto", LineId = q.Id, QuestionId = q.Id, CategoryName = q.Cat, Title = RisaoFigures.Plain(q.Act), Source = "auto",
+                    Points = q.Points, IsBonus = q.IsBonus, BonusPoints = q.BonusPoints, MinBonus = q.MinBonus, MaxBonus = q.MaxBonus, PerUnit = q.PerUnit };
+                lines.Add(ml); order[ml] = (q.CatSort, q.QSort, lines.Count);
+            }
             foreach (var s in qs)
-                lines.Add(new GoalLine { LineType = "auto_sub", LineId = s.Id, QuestionId = q.Id, CategoryName = q.Cat, Source = "auto",
+            {
+                var sl = new GoalLine { LineType = "auto_sub", LineId = s.Id, QuestionId = q.Id, CategoryName = q.Cat, Source = "auto",
                     Title = string.IsNullOrWhiteSpace(s.Name) ? RisaoFigures.Plain(q.Act) : $"{RisaoFigures.Plain(q.Act)} - {s.Name}",
-                    Points = s.Points, IsBonus = s.IsBonus, BonusPoints = s.BonusPoints, MinBonus = s.MinBonus, MaxBonus = s.MaxBonus });
+                    Points = s.Points, IsBonus = s.IsBonus, BonusPoints = s.BonusPoints, MinBonus = s.MinBonus, MaxBonus = s.MaxBonus };
+                lines.Add(sl); order[sl] = (q.CatSort, q.QSort, lines.Count);   // sub items stay right under their question
+            }
         }
 
-        var manual = (await conn.QueryAsync<(int Id, string Cat, string? Criteria, string? Title, string? Type, decimal Points, bool IsBonus, decimal BonusPoints, int MinBonus, int MaxBonus)>(@"
+        var manual = (await conn.QueryAsync<(int Id, string Cat, string? Criteria, string? Title, string? Type, decimal Points, bool IsBonus, decimal BonusPoints, int MinBonus, int MaxBonus, int CatSort, int SSort)>(@"
             SELECT sc.pk_id, cc.category_name, mc.criteria_name, sc.sub_criteria_title, sc.answer_type,
-                   COALESCE(sc.points, 0), COALESCE(sc.is_bonus, 0), COALESCE(sc.bonus_points, 0), COALESCE(sc.min_bonus, 0), COALESCE(sc.max_bonus, 0)
+                   COALESCE(sc.points, 0), COALESCE(sc.is_bonus, 0), COALESCE(sc.bonus_points, 0), COALESCE(sc.min_bonus, 0), COALESCE(sc.max_bonus, 0),
+                   COALESCE(cc.sort_order, 0), COALESCE(sc.sort_order, 0)
             FROM district_citation_manual_sub_criteria sc
             JOIN district_citation_manual_criteria mc ON mc.pk_id = sc.fk_criteria_id AND mc.isdeleted = 0
             JOIN district_citation_category cc ON cc.pk_id = mc.fk_category_id
@@ -476,10 +544,11 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         foreach (var m in manual)
         {
             var mo = opts.Where(o => o.SubId == m.Id).Select(o => (object)new { id = o.Id, optionText = o.Text, optionPoints = o.Pts }).ToList();
-            lines.Add(new GoalLine { LineType = "manual", LineId = m.Id, CategoryName = m.Cat, Source = "manual",
+            var line = new GoalLine { LineType = "manual", LineId = m.Id, CategoryName = m.Cat, Source = "manual",
                 Title = string.IsNullOrWhiteSpace(m.Title) ? (m.Criteria ?? "") : m.Title!,
                 AnswerType = NormType(m.Type, mo.Count > 0), Options = mo,
-                Points = m.Points, IsBonus = m.IsBonus, BonusPoints = m.BonusPoints, MinBonus = m.MinBonus, MaxBonus = m.MaxBonus });
+                Points = m.Points, IsBonus = m.IsBonus, BonusPoints = m.BonusPoints, MinBonus = m.MinBonus, MaxBonus = m.MaxBonus };
+            lines.Add(line); order[line] = (m.CatSort, m.SSort, lines.Count);
         }
 
         // The 26 RCC goals (Auto, from Rotary.org) - every district, after its own questions.
@@ -495,8 +564,20 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
             foreach (var kv in rccFig.Where(kv => kv.Key.Item == it.Item.ToLowerInvariant() && kv.Value.Target != null))
                 l.ClubRccGoals[kv.Key.Club] = kv.Value.Target;
             if (clubId > 0) l.RccGoal = l.ClubRccGoals.GetValueOrDefault(clubId.Value);
-            lines.Add(l);
+            lines.Add(l); order[l] = (0, i, lines.Count);
         }
+
+        // ONE order everywhere (user 2026-11-26): the 4 RCC categories first (Membership, Foundation, Youth Service,
+        // Public Image), then the district's own categories by their sort order; inside a category the RCC questions
+        // first (Rotary.org order), then the district's own Auto / Manual questions in the order the DG dragged them.
+        lines = lines
+            .OrderBy(l => RccSectionRank(l.CategoryName))
+            .ThenBy(l => RccSectionRank(l.CategoryName) < 99 ? 0 : order[l].CatSort)
+            .ThenBy(l => (l.CategoryName ?? "").Trim().ToLowerInvariant())
+            .ThenBy(l => l.IsRcc ? 0 : 1)
+            .ThenBy(l => order[l].Sort)
+            .ThenBy(l => order[l].Seq)
+            .ToList();
 
         // Goals: one per club (fk_club_id). GoalValue = the asked club's goal; ClubGoals = every club's (district view).
         var goals = (await conn.QueryAsync<(string T, int L, int C, decimal? G)>(
@@ -570,7 +651,8 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         var pts = await ClubPointsAsync(conn, districtId, y, null, lines);
         var clubPoints = lines.ToDictionary(l => $"{l.LineType}:{l.LineId}",
             l => clubs.Where(c => pts.ContainsKey((c.Id, l.LineType, l.LineId))).ToDictionary(c => c.Id, c => pts[(c.Id, l.LineType, l.LineId)]));
-        return Ok(new { yearId = y, clubCount = clubs.Count, canEdit, risaoAsOn, clubs = clubs.Select(c => new { id = c.Id, name = c.Name }), clubAnswers, clubPoints, lines });
+        var rccAsOn = await RccAsOnAsync(conn, districtId, y, null);   // "Updated from Rotary.org as on ..." (user 2026-11-26)
+        return Ok(new { yearId = y, clubCount = clubs.Count, canEdit, risaoAsOn, rccAsOn, clubs = clubs.Select(c => new { id = c.Id, name = c.Name }), clubAnswers, clubPoints, lines });
     }
 
     // Ranking of goals over a set of answers: goals with a target (Number / auto with a goal, Yes/No), each % capped
@@ -835,7 +917,8 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         var canSetGoals = y == currentYear && await _guard.ClubYearlessAsync(User, clubId) == null;
         var locks = (await DsgLocksAsync(conn, new[] { clubId }, y)).GetValueOrDefault(clubId)?.ToList() ?? new List<string>();
         var clubName = await conn.ExecuteScalarAsync<string>("SELECT ClubName FROM club_master WHERE pk_club_id = @C", new { C = clubId });
-        return Ok(new { yearId = y, districtId, clubName, canAnswer, canSetGoals, locks, awardsEnabled = enabled, risaoAsOn, lines });
+        var rccAsOn = await RccAsOnAsync(conn, districtId, y, clubId);
+        return Ok(new { yearId = y, districtId, clubName, canAnswer, canSetGoals, locks, awardsEnabled = enabled, risaoAsOn, rccAsOn, lines });
     }
 
     // Month-wise (user 2026-11-18, option A): each Auto line's achieved per month for this club (District Awards
@@ -941,7 +1024,7 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         _ => v,
     };
     private static GfQuestion ReportQuestion(GoalLine l) =>
-        new(l.CategoryName, l.Title, l.Source != "manual", l.AnswerType, !l.IsRcc && RisaoFigures.IsRisaoActivity(l.Title), IsRcc: l.IsRcc);
+        new(RccSectionNames.WithPlain(l.CategoryName), l.Title, l.Source != "manual", l.AnswerType, !l.IsRcc && RisaoFigures.IsRisaoActivity(l.Title), IsRcc: l.IsRcc);
 
     // Every club's District Awards points + bonus per line - adds up to EXACTLY District Awards' Club Points (user
     // 2026-11-19: District Awards is live, not one number may differ). Same entries District Awards counts (question of
@@ -1015,7 +1098,7 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         // Same style as the Disha reports (user 2026-11-19): clubs down; Category / Question / Goal · Achieved · % · Points.
         var bytes = GoalFlowExcel.DistrictsDownOverview($"District Set Goals - District {num} - All Clubs",
             $"Rotary Year {yl}   ·   {clubs.Count} clubs   ·   Points = District Awards points   ·   Generated {DateTime.Now:dd MMM yyyy, hh:mm tt}",
-            lines.Select(ReportQuestion).ToList(), clubs.Select(c => c.Name).ToList(), cells, "Club", showPoints: true, months: MonthlyGoalCounts.YearMonths.ToList(), showPct: false);   // no % in District Set Goals (user 2026-11-23)
+            lines.Select(ReportQuestion).ToList(), clubs.Select(c => c.Name).ToList(), cells, "Club", showPoints: true, months: MonthlyGoalCounts.YearMonths.ToList(), showPct: false, topPerformers: true);   // no % in District Set Goals (user 2026-11-23)
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"District_Set_Goals_D{num}_All_Clubs_{DateTime.Now:yyyyMMdd-HHmm}.xlsx");
     }
 

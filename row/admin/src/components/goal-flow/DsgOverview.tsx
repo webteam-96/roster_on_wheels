@@ -12,7 +12,7 @@ import { Fragment, useMemo, useState } from "react";
 import { CalendarDays, Eye, Loader2, Lock, LockOpen, Trophy } from "@/components/icons";
 import { SECTION_TABS, sectionHeading, type SectionKey } from "@/lib/goalRotaryLayout";
 import { sectionOfCategory, type DishaSection } from "@/lib/dishaRccGoals";
-import { fmtPoints, livePct } from "@/components/goal-flow/common";
+import { fmtPoints, livePct, isRisaoTitle, monthEndLabel } from "@/components/goal-flow/common";
 import type { GoalFlowLine, getDistrictSetGoals } from "@/services/goalFlowApi";
 
 type Data = Awaited<ReturnType<typeof getDistrictSetGoals>>;
@@ -25,7 +25,9 @@ const fmtNum = (v: number | string | null | undefined) => {
   return Number.isNaN(n) ? String(v) : n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 };
 
-export default function DsgOverview({ data, locks, canLock, lockBusy, onLock, onOpenClub, onMonthClub, onPick, single }: {
+export default function DsgOverview({ data, locks, canLock, lockBusy, onLock, onOpenClub, onMonthClub, onPick, single, initialClubId, fixedClub }: {
+  initialClubId?: number | null;   // opened from Club Ranking (user 2026-11-26): this club already picked
+  fixedClub?: boolean;              // Club Ranking: ONLY that club - its name instead of the Club list
   onPick?: (club: { id: number; name: string } | null) => void;   // the Club filter changed (page header's Month wise follows it)
   onMonthClub?: (club: { id: number; name: string }) => void;   // Month wise of a club (user 2026-11-19)
   single?: boolean;   // Club Admin's own club (user 2026-11-19): no TOTAL / search - just the club's card
@@ -36,9 +38,12 @@ export default function DsgOverview({ data, locks, canLock, lockBusy, onLock, on
   onLock: (k: string, clubIds: number[] | null, sections: string[] | null, locked: boolean) => void;
   onOpenClub?: (club: { id: number; name: string }) => void;
 }) {
-  const [clubId, setClubId] = useState<number | null>(null);   // the Club filter; null = all clubs (total)
+  const [clubId, setClubId] = useState<number | null>(initialClubId ?? null);   // the Club filter; null = all clubs (total)
+  // Question filter (user 2026-11-26): All / RCC / Auto Fetch / Manual Entry - the table and the points follow it.
+  const [kind, setKind] = useState<"all" | "rcc" | "auto" | "manual">("all");
+  const kindOf = (l: GoalFlowLine) => (l.isRcc ? "rcc" : l.source === "manual" ? "manual" : "auto");
 
-  const lines = data.lines;
+  const lines = useMemo(() => data.lines.filter((l) => kind === "all" || kindOf(l) === kind), [data.lines, kind]);
   const groups = useMemo(() => {
     const out = SECTION_TABS.map((s, i) => ({
       key: s.key as string, lock: s.key as DishaSection, heading: sectionHeading({ key: s.key as SectionKey, no: i + 1, title: s.title, labels: [], owners: [], cards: [] }),
@@ -79,7 +84,7 @@ export default function DsgOverview({ data, locks, canLock, lockBusy, onLock, on
   // Table design (user 2026-11-20), as RCC / Disha: no section tabs; All clubs = the total, a club = its own figures.
   const one = single ? data.clubs[0] ?? null : data.clubs.find((c) => c.id === clubId) ?? null;
 
-  if (lines.length === 0)
+  if (data.lines.length === 0)
     return <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">No questions yet for this year.</div>;
 
   const th = "border-b border-r border-go-border-strong last:border-r-0 bg-go-sunken px-3 py-3 text-go-label font-bold uppercase tracking-wide text-go-text-secondary";
@@ -93,6 +98,12 @@ export default function DsgOverview({ data, locks, canLock, lockBusy, onLock, on
     <div className="space-y-4">
       {!single && (
         <div className="flex flex-wrap items-end justify-between gap-3">
+          {fixedClub && one ? (
+            <div className="flex flex-col gap-1">
+              <span className="text-go-label font-semibold text-go-text-secondary">Club</span>
+              <span className="text-go-title font-bold text-go-navy-900">{one.name}</span>
+            </div>
+          ) : (
           <label className="flex flex-col gap-1.5 text-go-label font-semibold text-go-text-secondary">
             Club
             <NativeSelect value={clubId ?? ""} onChange={(e) => { const id = e.target.value ? Number(e.target.value) : null; setClubId(id); onPick?.(data.clubs.find((c) => c.id === id) ?? null); }}
@@ -101,29 +112,28 @@ export default function DsgOverview({ data, locks, canLock, lockBusy, onLock, on
               {data.clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </NativeSelect>
           </label>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-go-gold-500 px-3 py-1 text-go-label font-bold text-go-navy-900">
-            <Trophy size={13} /> {fmtPoints(totalPoints)} points{one ? "" : " · all clubs"}
-          </span>
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex rounded-go-md bg-go-sunken p-1 text-go-label font-semibold">
+              {([["all", "All questions"], ["rcc", "RCC"], ["auto", "Auto Fetch"], ["manual", "Manual Entry"]] as const).map(([k, label]) => (
+                <button key={k} type="button" onClick={() => setKind(k)}
+                  className={`rounded-go-sm px-3 py-1.5 ${kind === k ? "bg-go-surface text-go-navy-900 shadow-sm" : "text-go-text-secondary hover:text-go-navy-900"}`}>
+                  {label} <span className="tabular-nums text-go-text-muted">({k === "all" ? data.lines.length : data.lines.filter((l) => kindOf(l) === k).length})</span>
+                </button>
+              ))}
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-go-gold-500 px-3 py-1 text-go-label font-bold text-go-navy-900">
+              <Trophy size={13} /> {fmtPoints(totalPoints)} points{one ? "" : " · all clubs"}{kind === "all" ? "" : ` · ${kind === "rcc" ? "RCC" : kind === "auto" ? "Auto Fetch" : "Manual Entry"} only`}
+            </span>
+          </div>
         </div>
       )}
 
       <section className="bg-go-surface rounded-go-lg border border-go-border shadow-go-card overflow-hidden">
         {/* One club: its locks and actions above the table. */}
-        {one && (
+        {/* Lock / Unlock now sits on each section's blue heading (user 2026-11-26); this bar keeps the other actions. */}
+        {one && (single || onMonthClub || onOpenClub) && (
           <div className="flex flex-wrap items-center gap-2 border-b border-go-border px-4 py-3">
-            {locks && lockSections.map((sct) => {
-              const on = cl.includes(sct), k = `${one.id}-${sct}`;
-              return canLock ? (
-                <Button variant="outline" size="sm" key={sct} type="button" disabled={!!lockBusy} onClick={() => onLock(k, [one.id], [sct], !on)}>
-                  {lockBusy === k ? <Loader2 size={13} className="animate-spin" /> : on ? <LockOpen size={13} /> : <Lock size={13} />}
-                  {on ? "Unlock" : "Lock"} {SHORT[sct]}
-                </Button>
-              ) : (
-                <span key={sct} className="inline-flex items-center gap-1 text-go-label text-go-text-secondary">
-                  {on ? <Lock size={12} /> : <LockOpen size={12} />}{SHORT[sct]} {on ? "locked" : "unlocked"}
-                </span>
-              );
-            })}
             {single && <span className="inline-flex items-center gap-1 rounded-full bg-go-gold-500 px-2.5 py-0.5 text-go-label font-bold text-go-navy-900"><Trophy size={12} /> {fmtPoints(totalPoints)} points</span>}
             <span className="flex-1" />
             {onMonthClub && <Button variant="outline" size="sm" type="button" onClick={() => onMonthClub(one)}><CalendarDays size={14} /> Month wise</Button>}
@@ -146,18 +156,51 @@ export default function DsgOverview({ data, locks, canLock, lockBusy, onLock, on
           <tbody>
             {groups.map((g) => (
               <Fragment key={g.key}>
-                <tr><td colSpan={6} className="border-b border-go-border-strong bg-go-navy-900 px-3 py-2.5 text-go-title font-bold text-white">{g.heading}</td></tr>
+                <tr><td colSpan={6} className="border-b border-go-border-strong bg-go-navy-900 px-3 py-2.5 text-go-title font-bold text-white">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{g.heading}</span>
+                    {/* One club: this section's lock on its heading - a click locks / unlocks (DG / Super Admin). */}
+                    {one && locks && (() => {
+                      const on = cl.includes(g.lock), k = `${one.id}-${g.lock}`;
+                      const pill = `inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ring-1 ${on ? "bg-amber-400 text-go-navy-900 ring-amber-300" : "bg-white/10 text-white ring-white/40"}`;
+                      return canLock ? (
+                        <button type="button" disabled={!!lockBusy} onClick={() => onLock(k, [one.id], [g.lock], !on)} title={on ? "Locked - click to unlock" : "Unlocked - click to lock"}
+                          className={`${pill} hover:opacity-90 disabled:opacity-50`}>
+                          {lockBusy === k ? <Loader2 size={13} className="animate-spin" /> : on ? <Lock size={13} /> : <LockOpen size={13} />}
+                          {on ? "Locked" : "Unlocked"}
+                        </button>
+                      ) : (
+                        <span className={pill}>{on ? <Lock size={13} /> : <LockOpen size={13} />}{on ? "Locked" : "Unlocked"}</span>
+                      );
+                    })()}
+                  </div>
+                </td></tr>
                 {g.lines.map((l) => {
                   const c = one ? cellOf(l, one.id) : totalOf(l);
                   const num = l.answerType === "number", auto = l.source !== "manual";
                   const sct = sectionOfCategory(l.categoryName);
                   return (
                     <tr key={key(l)}>
-                      <td className={`${td} font-semibold text-go-navy-700`}>{sct === "other" ? l.categoryName : SHORT[sct]}</td>
+                      {/* Category + the RCC / Auto Fetch / Manual Entry tag (same tag as All Questions, user 2026-11-26). */}
+                      <td className={`${td} font-semibold text-go-navy-700`}>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{sct === "other" ? l.categoryName : SHORT[sct]}</span>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${l.isRcc ? "bg-amber-50 text-amber-800 ring-amber-200" : auto ? "bg-violet-50 text-violet-700 ring-violet-200" : "bg-sky-50 text-sky-700 ring-sky-200"}`}>{l.isRcc ? "RCC" : auto ? "Auto Fetch" : "Manual Entry"}</span>
+                        </div>
+                      </td>
                       <td className={`${td} text-go-text-primary`}>
-                        <div className="flex flex-wrap items-center gap-2">
+                        {/* Question, and right next to it where the figure comes from and as on when - every row the same way. */}
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                           <span className="font-semibold leading-snug">{l.title}</span>
-                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-go-meta font-bold ${auto ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{l.isRcc ? "Auto Fetch · Rotary.org" : auto ? "Auto Fetch" : "Manual Entry"}</span>
+                          {l.isRcc ? (
+                            <span className="text-[11px] font-medium text-go-text-secondary">{data.rccAsOn ? `Updated from Rotary.org as on ${data.rccAsOn}` : "Not yet synced from Rotary.org"}</span>
+                          ) : auto && isRisaoTitle(l.title) ? (
+                            <span className="text-[11px] font-medium text-amber-700">{data.risaoAsOn ? `Updated from RISAO as on ${monthEndLabel(data.risaoAsOn)}` : "RISAO figures not imported yet"}</span>
+                          ) : auto ? (
+                            <span className="text-[11px] font-medium text-go-text-secondary">Counted by the system from the club&apos;s entries (live)</span>
+                          ) : (
+                            <span className="text-[11px] font-medium text-go-text-secondary">Entered by the club</span>
+                          )}
                         </div>
                       </td>
                       <td className={`${numTd} bg-go-sunken`}>{l.isRcc ? fmtNum(c.rcc ?? null) : "—"}</td>

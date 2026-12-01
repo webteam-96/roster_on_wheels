@@ -46,13 +46,13 @@ export function AnswerInput({ type, value, options, disabled, onChange }: {
   if (type === "yesno")
     return (
       <NativeSelect className="h-9 px-2 py-0" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        <option value="">—</option><option value="yes">Yes</option><option value="no">No</option>
+        <option value="">Select</option><option value="yes">Yes</option><option value="no">No</option>
       </NativeSelect>
     );
   if (type === "choose_one")
     return (
       <NativeSelect className="h-9 px-2 py-0" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        <option value="">—</option>
+        <option value="">Select</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </NativeSelect>
     );
@@ -259,6 +259,18 @@ export const isRisaoTitle = (title: string) =>
   /^(RISAO\s*-\s*)?(Annual Fund|PolioPlus Fund|Endowment Fund|Other Funds|Annual Fund per capita|Total Giving|CSR with RFI)\s*$/i.test(title);
 /** Auto list items never offered (user 2026-11-18): Annual Fund (16) / PolioPlus (17) are already RCC goals. */
 export const IN_RCC_ACTIVITY_IDS = [16, 17];
+/** "Oct 2026" -> "31 Oct 2026": the RISAO figures are as on the LAST day of the imported month (District Set Goals,
+ *  user 2026-11-26). A label that already has a day is returned unchanged. */
+export function monthEndLabel(asOn: string | null | undefined): string | null {
+  if (!asOn) return null;
+  const m = /^([A-Za-z]{3})[a-z]*\s+(\d{4})$/.exec(asOn.trim());
+  if (!m) return asOn;
+  const mi = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].indexOf(m[1].toLowerCase());
+  if (mi < 0) return asOn;
+  const last = new Date(Number(m[2]), mi + 1, 0).getDate();
+  return `${last} ${m[1][0].toUpperCase()}${m[1].slice(1, 3).toLowerCase()} ${m[2]}`;
+}
+
 export function RisaoNote({ asOn }: { asOn: string | null | undefined }) {
   // Same message as Goal Setting (user 2026-11-18) - shown only when the RISAO import has brought figures.
   if (!asOn) return null;

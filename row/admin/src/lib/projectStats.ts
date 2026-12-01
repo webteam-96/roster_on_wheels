@@ -59,6 +59,15 @@ export type ProjectCard = {
   state: string | null;
   districtNumber: string | null;
   primaryPhoto: string | null;
+  // Ongoing projects (user 2026-11-27): child entries + totals that include them.
+  projectType?: "one_time" | "ongoing";
+  childCount?: number;
+  totalCost?: number;
+  totalBeneficiaries?: number;
+  totalManHours?: number;
+  totalRotarians?: number;
+  manHours?: number;
+  rotarians?: number;
 };
 
 export type ProjectPage = {

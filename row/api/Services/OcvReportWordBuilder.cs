@@ -445,7 +445,7 @@ public static partial class OcvReportWordBuilder
     // ── One uploaded document: heading, meta, then the image itself or a download link ──
     private static void AppendDocument(MainDocumentPart main, Body body, string mediaBase, OcvWordDocument d, int index, ref uint imgId)
     {
-        var label = string.IsNullOrWhiteSpace(d.CustomTypeName) ? d.TypeName : $"{d.TypeName} — {d.CustomTypeName}";
+        var label = string.IsNullOrWhiteSpace(d.CustomTypeName) ? d.TypeName : $"{d.TypeName} ({d.CustomTypeName!.Trim()})";
         ItemTitle(body, $"{index}.  {(string.IsNullOrWhiteSpace(label) ? "(untitled)" : label)}");
 
         // File name and upload date are intentionally NOT shown per the restructured OCV report.
