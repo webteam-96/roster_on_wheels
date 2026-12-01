@@ -213,7 +213,7 @@ Web = admin pages + public sites. All To do unless noted.
 | Brevo key on the server (real email sends) | | the person holding it is on leave |
 | Wildcard DNS for club sites | | owner |
 | District website design | | approval pending |
-| Events inside ROW, form builder, QR check-in | 3.7, #15, #22 | another developer, starts Thursday 19 Nov |
+| Events inside ROW, form builder, QR check-in | 3.7, #15, #22 | 2026-12-01: built as ROW module over ROW's own Kaizen Events instance (plan `docs/plans/2026-12-01-events-qr-integration.md`); live-tested locally; waits: Events branch merge, browser/phone pass, Stripe for payments, server install |
 | RI outbound sync, reason codes, officer titles, reconciliation | 3.2, #2, #9 | Rotary.org live login works since 2026-11-13 (server `web.config`); these items still to review against it |
 | Roster snapshot and Foundation report imports | 3.2 | a real My Rotary export file |
 | Data migration, booth mode, ClubRunner site importer | 3.9, #6 | real ClubRunner / DACdb exports |

@@ -62,4 +62,9 @@ public class MobileNotificationDeepLinkDto
     public string? Scope { get; set; }
     /// <summary>Documents only — the club or district id that goes with <see cref="Scope"/>.</summary>
     public int? ScopeId { get; set; }
+    /// <summary>Events rows only (Type "system"): the Events app route, e.g. "/registrations" (events_links.dart).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DeepLink { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? EventSlug { get; set; }
 }

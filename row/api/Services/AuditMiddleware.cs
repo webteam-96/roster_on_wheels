@@ -94,7 +94,9 @@ public class AuditMiddleware
     // chat_messages and chat_reports; the moderators' actions are under /api/clubs|districts and are logged.
     private static readonly string[] SkipPrefixes = {
         "/api/auth", "/api/mobile-auth", "/api/public/",
-        "/api/district-directory", "/swagger", "/api/countries", "/api/chat/"
+        "/api/district-directory", "/swagger", "/api/countries", "/api/chat/",
+        // Events bridge: bodies carry attendee data; the bridge logs method, path, status and member instead.
+        "/api/events/"
     };
 
     public AuditMiddleware(RequestDelegate next, IConfiguration config)

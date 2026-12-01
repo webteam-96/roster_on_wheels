@@ -51,9 +51,6 @@ class _ClubCalendarScreenState extends State<ClubCalendarScreen> {
     _loadClubs();
   }
 
-  bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-
   // The COG calendar wishes only the member and their spouse; a regular club
   // wishes the whole family (spouse + children). (Districts wish members only —
   // handled in the district calendar screen.)
@@ -92,8 +89,7 @@ class _ClubCalendarScreenState extends State<ClubCalendarScreen> {
   }
 
   List<CalendarEvent> get _eventsToday => (_data?.upcomingEvents ?? const [])
-      .where(
-          (e) => e.eventDate != null && _sameDay(e.eventDate!, _selectedDate))
+      .where((e) => e.isOnDay(_selectedDate))
       .toList();
 
   void _onDateChanged(DateTime d) {
@@ -226,9 +222,8 @@ class _ClubCalendarScreenState extends State<ClubCalendarScreen> {
       add(f.day, CalendarMarkKind.anniversary);
     }
     for (final e in data.upcomingEvents) {
-      final dt = e.eventDate;
-      if (dt != null && dt.year == year && dt.month == month) {
-        add(dt.day, CalendarMarkKind.event);
+      for (final day in e.daysIn(year, month)) {
+        add(day, CalendarMarkKind.event);
       }
     }
     return marks;
@@ -298,8 +293,9 @@ class _ClubCalendarScreenState extends State<ClubCalendarScreen> {
 
   Widget _buildTabViews() {
     if (_loadingData) return const LoadingWidget();
-    if (_error != null)
+    if (_error != null) {
       return ErrorStateWidget(message: _error!, onRetry: _loadCalendar);
+    }
     final d = _data;
     if (d == null) return const SizedBox.shrink();
 

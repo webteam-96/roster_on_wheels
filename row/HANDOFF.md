@@ -4,6 +4,19 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-01, Events + QR module (uncommitted; details `ROW-CHANGES.md` 2026-12-01 "Events + QR module", plan
+`docs/plans/2026-12-01-events-qr-integration.md`):** ROW bridge + admin + app built and live-tested against ROW's own
+local Events instance. Run locally: MySQL 3317; Events API from worktree `E:/row-lanes/events-row` (combined Events
+branches) with `_local/events-instance/local.env` on :5180; ROW API on :5050 with `Events__Enabled=true`,
+`Events__BaseUrl=http://127.0.0.1:5180`, `Events__ClientId=row`, `Events__ClientSecret` = the `ServiceClients__Clients__0__Secret`
+from that file, `Events__GrantSuperAdmin=true`, `JwtSettings__Secret` from `_local/events-instance/row-jwt.secret`;
+live script in the session scratchpad (`events_live.py`, signs a SuperAdmin test JWT). `row_prod_copy` has `events_qr`
+on and the module on district 5656 (id 1). Server: `row_events` exists and is migrated (password only in
+`_local/events-instance/server.env`); the IIS site for the Events API is not set up yet
+(`row/deploy/events-instance/README.md`). **Next:** Events developer reviews/merges branches `row/identity`,
+`row/gate-extras`, `row/notify` in `kaizen_events_merge`; browser click-through of the admin and a phone run; payments
+after Stripe; owner OK for the server install.
+
 **2026-11-30, Super Admin live test (not deployed):** fixes and the server settings the owner must add are in
 `ROW-CHANGES.md` 2026-11-30 "Super Admin live test fixes". Not tested: online payment (off on live until Stripe), push
 (announcements go to the whole club), SuperAdmin OTP (approver email not set on the server).

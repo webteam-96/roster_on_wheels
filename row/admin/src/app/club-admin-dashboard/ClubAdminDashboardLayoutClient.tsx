@@ -14,6 +14,8 @@ import { useRotaryYears } from "@/hooks/useRotaryYears";
 import { ClubAdminDashboardCacheProvider, useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 import { getClubDuesOfficerClubs } from "@/services/api";
 import { CLUB_ADMIN_NAV, CLUB_ADMIN_PAGE_TITLES } from "./nav";
+import { useEventsMenuVisible } from "@/components/events/useEventsMenu";
+import { keepNavItem } from "@/lib/events/menu";
 import SubscriptionLock, { isLockedPath, useSubscriptionLevel } from "@/components/subscriptions/SubscriptionLock";
 
 // Pages that list every rotary year at once — the global year selector has nothing
@@ -98,11 +100,12 @@ function ClubAdminShell({ name, initials, title, showYearSelector, officerClubId
     clubYearRights(user?.scopedRoles, openClubId ?? 0), selectedYearId, isSuperAdmin);
   // KIS/ROW/SUB/01: under the District subscription alone, club features stay in the sidebar marked as locked.
   const subscription = useSubscriptionLevel("club", openClubId);
+  const eventsVisible = useEventsMenuVisible();
   const nav = useMemo(
     () => (isOfficer ? CLUB_ADMIN_NAV : CLUB_ADMIN_NAV.filter((n) => !n.officerOnly))
-      .filter((n) => !n.adminYearOnly || isAdminForSelectedYear)
+      .filter((n) => (!n.adminYearOnly || isAdminForSelectedYear) && keepNavItem(n.to, eventsVisible))
       .map((n) => (isLockedPath("club", subscription.level, n.to) ? { ...n, label: `${n.label} (locked)` } : n)),
-    [isOfficer, isAdminForSelectedYear, subscription.level]
+    [isOfficer, isAdminForSelectedYear, subscription.level, eventsVisible]
   );
   return (
     <DashboardShell

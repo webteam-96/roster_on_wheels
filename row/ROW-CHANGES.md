@@ -4,6 +4,48 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-01: Events + QR module (Kaizen Events behind a ROW bridge; owner; uncommitted)
+
+Plan: `docs/plans/2026-12-01-events-qr-integration.md` (decisions E1-E12, asks A1-A14). Owner decisions this day:
+- Kaizen Events (`reference/kaizen_events_merge`) stays ONE independent product; ROW does not copy its backend or tables.
+  ROW runs **its own instance** of the same code (E11): DB `row_events` on ROW's MySQL server (created 1 Dec, user
+  `row_events_app`, schema migrated from Events main `f470fcb0`, 114 tables), never qrdemo or Kaizen's DB.
+- Every UI page is ROW's (admin, app, public `/e/{slug}`, `/register/{slug}`); nobody is sent to a Kaizen site (E6).
+- Events + QR is a **normal ROW module** (E12): platform feature `events_qr` (Settings > Features) + module
+  "Events and QR" (`module_master.ModuleKey='events_qr'`) assigned per district / club. Access now: ROW SuperAdmin all;
+  district admins their district; club admins their club; members the member side. Finer permissions later.
+- Payments are **Stripe only** (E8); all money screens are built but off (`Events:PaymentsEnabled`,
+  `NEXT_PUBLIC_EVENTS_PAYMENTS_ENABLED`, app `kEventsWalletEnabled`) until ROW's Stripe integration. No Razorpay,
+  Cashfree, Instamojo, no WhatsApp for ROW events.
+
+ROW side (done, tested): `row/api/Services/Events/*` (bridge `/api/events/{**}` + anonymous `/api/events/public/{**}`
+with a default-deny allowlist, per-user token exchange signed HMAC + nonce, org auto-link, role sync + nightly job,
+SuperAdmin -> Events super_admin, calendar items, payments switch), `EventsLinksController`, `EventsBridgeController`,
+links tables (`row/database/maintenance/2026-12-01-events-links.sql`, `-down.sql`), admin `src/app/events/**`,
+`src/app/e/**`, `src/app/register/**`, `src/components/events/**`, `src/lib/events/**` (package `qrcode` added), app
+`lib/presentation/screens/events_hub/**`, `lib/core/services/events_*.dart`, calendar merge, Events tile gated on the module.
+Fixed on the way: Events' 401 no longer signs users out of ROW (bridge maps it to 502 `EVENTS_AUTH_FAILED`); the app's
+`ApiClient` crashed on the Events error envelope; link id columns `CHAR(36)` read back as Guid (now `VARCHAR(36)`);
+identical signed requests within one second were refused as replays (nonce added both sides); local-format phones made
+Events refuse a whole role sync (only E.164 is sent; one bad officer is skipped).
+
+Events side (built by ROW in `kaizen_events_merge`, **local branches, uncommitted, not pushed**; for the Events
+developer to review and merge; every behaviour off by default so Kaizen is unchanged): `row/identity` (A1/A2/A10
+service clients, A11 org-admin event lifecycle, super_admin grant), `row/gate-extras` (A12 scan with a person's own
+login, A13 org activity log, A14 public list by org), `row/notify` (A5 signed webhooks to ROW; A4 push needs only ROW's
+Firebase key). Combined in worktree `E:/row-lanes/events-row` (branch `row/integration`): build 0 warnings, no-DB tests
+112/112; Docker-backed MySQL tests written but not run (no Docker on this PC).
+
+Live test 1 Dec (ROW API on `row_prod_copy` + ROW's local Events instance, as ROW SuperAdmin, district 5656): hub
+auto-link, 6 officer roles synced, create + activate event, form, signed-in and anonymous registration through ROW's
+public route, `me/registrations`, admin registration list, district calendar item, org activity log, blocked
+platform/money routes: all pass. Later the same day, also passing: badge issued and shown in `me/badges` (QR in
+`qrText`), gate booth set up through ROW, scan with the person's own login (`gate/user-scan`, "Check-in #1"), replay of
+the same `clientScanId` answered "Already scanned", Events webhooks reaching ROW (`/api/events-webhooks`) and member
+notifications "You're registered" / "Your badge is ready". Fixed: `badge.issued` now carries `userId` (it can arrive
+before `registration.created`; Events branch `row/notify` + combined worktree). Not yet: browser click-through of every
+admin page, phone run of the app, the Events MySQL (Docker) test suite.
+
 ## 2026-12-01: RIZones 1 Dec port (`61b02367`, `a53f383b`; owner; branch `feat/rizones-pull-2026-12-01`)
 
 Ported: District Set Goals (All Questions tab, question/category drag order, RCC duplicate alerts, points help, club

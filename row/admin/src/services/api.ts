@@ -210,6 +210,9 @@ api.interceptors.response.use(
   }
 );
 
+// The anonymous client for public pages kept outside this file (lib/events public form).
+export { publicApi as publicApiClient };
+
 // Public instance: same network-failure toast (no auth/redirect handling).
 publicApi.interceptors.response.use(
   (response) => response,

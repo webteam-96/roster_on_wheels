@@ -41,6 +41,8 @@ export const CLUB_ADMIN_NAV: NavItem[] = [
   { to: "/club-admin-dashboard/volunteers",                          label: "Volunteers" },
   { to: "/club-admin-dashboard/speakers",                            label: "Speakers & Duties" },
   { to: "/club-admin-dashboard/surveys", label: "Surveys" },
+  // Kaizen Events (registered and ticketed events) lives in its own workspace, app/events.
+  { to: "/events/manage", label: "Events" },
   // Donation campaigns (gap agent): giving page, QR code, receipt letters.
   { to: "/club-admin-dashboard/donations", label: "Donations" },
   { to: "/club-admin-dashboard/speaker-bureau",                      label: "Speaker Bureau" },

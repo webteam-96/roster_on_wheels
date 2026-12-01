@@ -64,6 +64,8 @@ import { useBrand } from "@/contexts/BrandContext";
 import { isFeatureOn } from "@/lib/brand";
 import { useComingSoonModules } from "@/hooks/useComingSoonModules";
 import { CLUB_ADMIN_NAV } from "@/app/club-admin-dashboard/nav";
+import { useEventsMenuVisible } from "@/components/events/useEventsMenu";
+import { keepNavItem } from "@/lib/events/menu";
 import { withBase } from "@/lib/basePath";
 
 const SIDEBAR_BG = "#EDF4FB";
@@ -140,7 +142,8 @@ function ClubAdminShellInner({
   const initials = getInitials(identityName) || "CA";
   // Same instance feature gating as DashboardShell.
   const brandInfo = useBrand();
-  const nav = CLUB_ADMIN_NAV.filter((n) => !n.feature || isFeatureOn(brandInfo, n.feature));
+  const eventsVisible = useEventsMenuVisible();
+  const nav = CLUB_ADMIN_NAV.filter((n) => (!n.feature || isFeatureOn(brandInfo, n.feature)) && keepNavItem(n.to, eventsVisible));
 
   // SuperAdmin sees everything regardless of Coming Soon flags. Goal Setting is for
   // Rotary.org-synced clubs only — hidden for a non-sync club (non-SuperAdmin).

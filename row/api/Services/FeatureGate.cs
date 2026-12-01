@@ -144,6 +144,13 @@ public static class FeatureGate
         new(PlanningAccess.FeatureKey,"Planning mode: elect access, launchpad, cut-over, trials", Kind.Flagged,
             new[] { @"^/api/planning(/|$)", @"^/api/tenants/\d+/(trial|convert-trial)$" },
             new[] { @"^/planning(/|$)" }),
+        // Events and QR (Kaizen Events through the bridge, owner 2026-12-01): a normal ROW module. Off: the signed-in
+        // bridge and the link routes answer 404 and the admin hides the Events module pages. The public bridge
+        // (/api/events/public/*) and the public pages (/events site page, /e/*, /register/*) stay open: guests' links must
+        // keep working. On top of this, the events_qr module per district / club decides access (EventsLinkService).
+        new(Events.EventsLinkService.FeatureKey, "Events and QR", Kind.Flagged,
+            new[] { @"^/api/events(/(?!public/)|$)", @"^/api/events-links(/|$)" },
+            new[] { @"^/events/(manage|org)(/|$)", @"^/events/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(/|$)" }),
         // Job postings and B2B offers (gap agent): members post in the app, district admins approve in the admin.
         new("job_board", "Job postings and business offers", Kind.Flagged,
             new[] { @"^/api/mobile/job-board(/|$)", @"^/api/districts/\d+/job-board(/|$)" },

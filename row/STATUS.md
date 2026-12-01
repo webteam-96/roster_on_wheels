@@ -7,6 +7,10 @@ Last updated: 2026-11-17 · Branch: `feat/rizones-pull-2026-11-06`
 > `row/HANDOFF.md` ("Next task"), and the owner's view is the OMS project pages. Sections 5 to 6d below are the dated
 > history up to 2026-10-21 and are not kept current.
 
+> **2026-12-01, Events + QR:** a normal ROW module (feature `events_qr` + module per district/club) over ROW's own
+> instance of Kaizen Events (DB `row_events`), reached only through the ROW API bridge `/api/events/...`. Built and
+> live-tested locally; see `row/HANDOFF.md` (top) and `ROW-CHANGES.md` 2026-12-01.
+
 > **Stack finalized 2026-10-15: Next.js frontend + ASP.NET Core (.NET) backend.** The NestJS port of the API
 > was deleted and the former `row-dotnet/` edition was promoted to the main `row/` folder, so there is now a
 > single edition. Dated session history below predates this and still mentions the NestJS edition where it

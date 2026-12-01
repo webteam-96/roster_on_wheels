@@ -116,6 +116,8 @@ class RouteNames {
   static String clubAttendance(int id) => '/clubs/$id/attendance';
   static String clubAttendanceScan(int id) => '/clubs/$id/attendance/scan';
   static const String myAttendanceQr = '/my-attendance-qr';
+  // Kaizen Events (registered / ticketed events) through ROW's /api/events bridge.
+  static const String eventsHub = '/events-hub';
   static String clubMonthlyReport(int id) => '/clubs/$id/club-monthly-report';
   static String clubProjects(int id) => '/clubs/$id/projects';
   static String clubService(int id) => '/clubs/$id/club-service';

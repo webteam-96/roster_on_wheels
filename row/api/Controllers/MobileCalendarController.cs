@@ -12,10 +12,12 @@ namespace RotaryApi.Controllers;
 public class MobileCalendarController : ControllerBase
 {
     private readonly string _connectionString;
+    private readonly RotaryApi.Services.Events.EventsCalendarService _eventsCalendar;
 
-    public MobileCalendarController(IConfiguration config)
+    public MobileCalendarController(IConfiguration config, RotaryApi.Services.Events.EventsCalendarService eventsCalendar)
     {
         _connectionString = config.GetConnectionString("DefaultConnection")!;
+        _eventsCalendar = eventsCalendar;
     }
 
     private MySqlConnection CreateConnection() => RowDb.Connect(_connectionString);
@@ -213,7 +215,9 @@ public class MobileCalendarController : ControllerBase
             familyBirthdays,
             anniversaries,
             familyAnniversaries,
-            upcomingEvents
+            upcomingEvents,
+            // Plan phase 7: the club's Events events (source "events", url = ROW's /e/{slug}); empty when not linked or Events is down.
+            eventsEvents = await _eventsCalendar.ForScopeAsync(me, "club", clubId, monthStart, monthEnd, HttpContext.RequestAborted)
         });
     }
 
@@ -429,7 +433,8 @@ public class MobileCalendarController : ControllerBase
             anniversaries,
             familyAnniversaries,
             upcomingEvents,
-            announcements
+            announcements,
+            eventsEvents = await _eventsCalendar.ForScopeAsync(me, "district", districtId, monthStart, monthEnd, HttpContext.RequestAborted)
         });
     }
 }

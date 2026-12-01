@@ -7,6 +7,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/models/calendar_model.dart';
 import '../../../data/models/rotarian_model.dart';
+import '../events_hub/event_detail_screen.dart';
 import 'calendar_detail_screens.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
@@ -1223,7 +1224,10 @@ class CalendarEventTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => CalendarEventDetailScreen(event: event),
+            // An Events item opens the in-app Events hub page, never a web link.
+            builder: (_) => event.isEventsItem
+                ? EventDetailScreen(slug: event.eventsSlug!, title: event.title)
+                : CalendarEventDetailScreen(event: event),
           ),
         ),
         child: Container(
@@ -1275,6 +1279,24 @@ class CalendarEventTile extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (event.isEventsItem) ...[
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          const Icon(Icons.confirmation_number_outlined,
+                              size: 12, color: AppColors.primary),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Events & registrations',
+                            style: AppFonts.body(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     if ((event.eventVenue ?? '').isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Row(

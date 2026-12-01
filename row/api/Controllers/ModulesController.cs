@@ -1,3 +1,4 @@
+using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RotaryApi.DTOs;
@@ -14,15 +15,37 @@ public class ModulesController : ControllerBase
     private readonly string _connectionString;
 
     private readonly AdminYearGuard _guard;
+    private readonly RotaryApi.Services.Events.EventsLinkService _events;
+    private readonly ILogger<ModulesController> _log;
 
-    public ModulesController(AdminYearGuard guard, IModuleService moduleService, IConfiguration configuration)
+    public ModulesController(AdminYearGuard guard, IModuleService moduleService, IConfiguration configuration,
+        RotaryApi.Services.Events.EventsLinkService events, ILogger<ModulesController> log)
     {
         _guard = guard;
+        _events = events;
+        _log = log;
         _moduleService = moduleService;
         _connectionString = configuration.GetConnectionString("DefaultConnection")!;
     }
 
     private int GetUserId() => int.Parse(User.FindFirst("memberId")?.Value ?? "0");
+
+    /// <summary>Removing Events and QR switches the Events link off now (synced memberships removed, data stays in
+    /// Events). Best effort: the module is already removed and the bridge refuses the scope; the nightly sync retries.</summary>
+    private async Task SwitchOffEventsLinkAsync(string scopeType, int scopeId, List<int> moduleIds)
+    {
+        try
+        {
+            await using var conn = RowDb.Connect(_connectionString);
+            if (await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM module_master WHERE pk_module_id IN @moduleIds AND ModuleKey = @key",
+                    new { moduleIds, key = RotaryApi.Services.Events.EventsLinkService.FeatureKey }) == 0) return;
+            await _events.EnsureLinkedAsync(GetUserId(), scopeType, scopeId, HttpContext.RequestAborted);
+        }
+        catch (Exception ex) when (!HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            _log.LogWarning("Events link {ScopeType} {ScopeId} not switched off after module removal: {Reason}", scopeType, scopeId, ex.GetType().Name);
+        }
+    }
 
     // ===== MODULE CATEGORIES =====
 
@@ -189,6 +212,7 @@ public class ModulesController : ControllerBase
         if (denied != null) return denied;
 
         await _moduleService.UnassignDistrictModulesAsync(districtId, dto.ModuleIds);
+        await SwitchOffEventsLinkAsync("district", districtId, dto.ModuleIds);
         return Ok(new { message = "Modules unassigned successfully." });
     }
 
@@ -227,6 +251,7 @@ public class ModulesController : ControllerBase
         if (denied != null) return denied;
 
         await _moduleService.UnassignClubModulesAsync(clubId, dto.ModuleIds);
+        await SwitchOffEventsLinkAsync("club", clubId, dto.ModuleIds);
         return Ok(new { message = "Modules unassigned successfully." });
     }
 

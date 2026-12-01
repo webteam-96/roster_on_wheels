@@ -57,6 +57,10 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("translate", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+    // Signed Events webhooks (EventsWebhooksController): one sender, bursts on a busy registration day.
+    o.AddPolicy("events-webhooks", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
     // Anonymous calendar feeds (MeetingsController, [EnableRateLimiting("feed")]): calendar apps poll every few minutes at most.
     o.AddPolicy("feed", ctx => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -393,6 +397,20 @@ builder.Services.AddScoped<ICashfreeKycService, CashfreeKycService>();
 builder.Services.AddSingleton<RotaryApi.Services.Payments.IPaymentGateway, RotaryApi.Services.Payments.SimulatedPaymentGateway>();
 builder.Services.AddSingleton<RotaryApi.Services.Payments.PaymentCheckoutService>();
 builder.Services.AddScoped<RotaryApi.Services.Payments.PaymentSettlementService>();
+// Kaizen Events bridge (plan 2026-12-01): ROW is Events' only caller. Timeouts are per request (Events:TimeoutSeconds),
+// so the clients have none of their own; no redirects or cookies follow an Events answer.
+builder.Services.Configure<RotaryApi.Services.Events.EventsOptions>(builder.Configuration.GetSection("Events"));
+builder.Services.AddHttpClient<RotaryApi.Services.Events.IEventsIdentityClient, RotaryApi.Services.Events.EventsIdentityClient>(
+    c => c.Timeout = Timeout.InfiniteTimeSpan);
+builder.Services.AddHttpClient<RotaryApi.Services.Events.EventsBridge>(c => c.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+builder.Services.AddScoped<RotaryApi.Services.Events.EventsTokenService>();
+builder.Services.AddScoped<RotaryApi.Services.Events.EventsLinkService>();
+builder.Services.AddHttpClient<RotaryApi.Services.Events.EventsCalendarService>(c => c.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+// Signed webhooks from Events (EventsWebhooksController); also reads an event's name from Events' public page.
+builder.Services.AddHttpClient<RotaryApi.Services.Events.EventsWebhookService>(c => c.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
 builder.Services.AddScoped<RotaryApi.Services.SubscriptionOfficers>(); // KIS/ROW/SUB/01: RI officer data
 builder.Services.AddScoped<RotaryApi.Services.SubscriptionBillingService>(); // KIS/ROW/SUB/01: buy / renew
 builder.Services.AddScoped<RotaryApi.Services.ExecutiveSignInService>(); // KIS/ROW/SUB/01: executive email-code sign-in
@@ -466,6 +484,7 @@ if (enableBackgroundJobs) builder.Services.AddHostedService<InvitePromptBackgrou
 // they also wait for the 'meetings' feature to be on.
 if (builder.Configuration.GetValue("Meetings:ReminderJob", enableBackgroundJobs)) builder.Services.AddHostedService<MeetingReminderBackgroundService>();
 if (enableBackgroundJobs) builder.Services.AddHostedService<RotaryYearRolloverBackgroundService>();
+if (enableBackgroundJobs) builder.Services.AddHostedService<RotaryApi.Services.Events.EventsRoleSyncBackgroundService>(); // nightly; idle while Events:Enabled=false
 if (enableBackgroundJobs && RotaryApi.Services.Payments.LegacyGateways.Enabled) builder.Services.AddHostedService<RazorpaySettlementSyncBackgroundService>();
 // Cashfree dues reconciliation — safety net for webhooks that never arrive.
 // Additionally gated by MembershipDuesReconciliation:Enabled (default false), so it is

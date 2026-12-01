@@ -306,6 +306,13 @@ const settingsCards: SettingsCard[] = [
     href: "/settings/email-credits",
   },
   {
+    // Hidden by isPathOff while the events_qr platform switch is off (FeatureGate adminPaths).
+    title: "Events and QR",
+    description: "Registered and ticketed events for every district and club with the Events and QR module",
+    icon: Calendar,
+    href: "/events/manage",
+  },
+  {
     title: "Currency",
     description: "Set each district's default currency for project-add forms; a district without one uses the instance currency",
     icon: BadgeDollarSign,

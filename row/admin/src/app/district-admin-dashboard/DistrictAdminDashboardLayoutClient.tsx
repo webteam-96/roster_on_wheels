@@ -15,6 +15,8 @@ import { districtYearRights, canEditYear } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import { DistrictAdminDashboardCacheProvider } from "@/contexts/DistrictAdminDashboardCacheContext";
 import { DISTRICT_ADMIN_NAV, districtPageTitle } from "./nav";
+import { useEventsMenuVisible } from "@/components/events/useEventsMenu";
+import { keepNavItem } from "@/lib/events/menu";
 
 // District Dues: the dues is picked from its own dropdown and each dues has a fixed year, so the year
 // selector would change nothing there (user 2026-11-10, same as the Club Dues member list).
@@ -46,9 +48,10 @@ export default function DistrictAdminDashboardLayoutClient({ children }: { child
     ? Number(searchParams.get("yearId")) : currentYearId;
   const isAdminForSelectedYear = canEditYear(
     districtYearRights(user?.scopedRoles, selectedDistrictId ?? 0), selectedYearId, isSuperAdmin);
+  const eventsVisible = useEventsMenuVisible();
   const nav = useMemo(
-    () => DISTRICT_ADMIN_NAV.filter((n) => !n.adminYearOnly || isAdminForSelectedYear),
-    [isAdminForSelectedYear]
+    () => DISTRICT_ADMIN_NAV.filter((n) => (!n.adminYearOnly || isAdminForSelectedYear) && keepNavItem(n.to, eventsVisible)),
+    [isAdminForSelectedYear, eventsVisible]
   );
   // KIS/ROW/SUB/01 section 4.5 step 4: district modules lock when the District subscription stops working.
   const subscription = useSubscriptionLevel("district", selectedDistrictId);

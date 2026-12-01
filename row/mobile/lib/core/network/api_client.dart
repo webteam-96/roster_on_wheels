@@ -440,8 +440,11 @@ class ApiClient {
     Map<String, String>? fields,
     Map<String, String>? files,
     T Function(dynamic)? fromJson,
+    void Function(int sent, int total)? onProgress,
+    Duration? timeout,
   }) async {
     final url = _uri(path, queryParams);
+    final limit = timeout ?? _timeout;
     _logRequest('MULTIPART $method', url, body: fields?.toString());
     try {
       final token = await _token;
@@ -454,19 +457,40 @@ class ApiClient {
         request.fields.addAll(fields);
       }
       if (files != null) {
+        final total = onProgress == null
+            ? 0
+            : [for (final p in files.values) if (p.isNotEmpty) File(p).lengthSync()].fold<int>(0, (a, b) => a + b);
+        var sent = 0;
         for (final entry in files.entries) {
           if (entry.value.isEmpty) continue;
-          request.files.add(await http.MultipartFile.fromPath(
+          if (onProgress == null) {
+            request.files.add(await http.MultipartFile.fromPath(
+              entry.key,
+              entry.value,
+              contentType: _contentTypeFor(entry.value),
+            ));
+            continue;
+          }
+          // Counts the file's bytes as the request reads them (close to what reached the socket).
+          final file = File(entry.value);
+          final stream = file.openRead().map((chunk) {
+            sent += chunk.length;
+            onProgress(sent, total);
+            return chunk;
+          });
+          request.files.add(http.MultipartFile(
             entry.key,
-            entry.value,
+            stream,
+            file.lengthSync(),
+            filename: entry.value.split(RegExp(r'[\\/]')).last,
             contentType: _contentTypeFor(entry.value),
           ));
         }
       }
       // Route through shared IOClient so SSL-bypass HttpClient is used.
-      final streamed = await _client.send(request).timeout(_timeout);
+      final streamed = await _client.send(request).timeout(limit);
       final response =
-          await http.Response.fromStream(streamed).timeout(_timeout);
+          await http.Response.fromStream(streamed).timeout(limit);
       return _handleResponse<T>(response, fromJson: fromJson);
     } catch (e) {
       _throwFromTransportError('MULTIPART $method', url, e);
@@ -489,9 +513,14 @@ class ApiClient {
   /// Parse the server body for a top-level message string (title/message/error).
   String? _extractBodyMessage(dynamic decoded) {
     if (decoded is! Map<String, dynamic>) return null;
-    return decoded['message'] as String? ??
-        decoded['error'] as String? ??
-        decoded['title'] as String?;
+    final error = decoded['error'];
+    // `error` is a string in ROW's own bodies and an object in the Kaizen Events envelope.
+    final errorText = error is String
+        ? error
+        : (error is Map && error['message'] is String ? error['message'] as String : null);
+    return (decoded['message'] is String ? decoded['message'] as String : null) ??
+        errorText ??
+        (decoded['title'] is String ? decoded['title'] as String : null);
   }
 
   /// ASP.NET Core returns validation failures as:
@@ -499,7 +528,9 @@ class ApiClient {
   /// Pull that map out for [ValidationException.fieldErrors].
   Map<String, List<String>>? _extractFieldErrors(dynamic decoded) {
     if (decoded is! Map<String, dynamic>) return null;
-    final errors = decoded['errors'];
+    final nested = decoded['error'];
+    // Kaizen Events (via /api/events) nests them: { ok:false, error:{ code, message, fields } }.
+    final errors = decoded['errors'] ?? (nested is Map ? nested['fields'] : null);
     if (errors is! Map<String, dynamic>) return null;
     final out = <String, List<String>>{};
     errors.forEach((key, value) {
@@ -627,7 +658,10 @@ class ApiClient {
     // validation errors occurred.") is not for people, so the field errors are put in plain words.
     final fieldErrors = _extractFieldErrors(decoded);
     if (statusCode == 422 || (statusCode == 400 && fieldErrors != null)) {
-      final own = decoded is Map ? (decoded['message'] ?? decoded['error']) as String? : null;
+      // The server's own words (message / error), never ASP.NET's generic title.
+      final own = decoded is Map<String, dynamic>
+          ? _extractBodyMessage({'message': decoded['message'], 'error': decoded['error']})
+          : null;
       final msg = own ??
           (fieldErrors != null
               ? validationMessage(fieldErrors)

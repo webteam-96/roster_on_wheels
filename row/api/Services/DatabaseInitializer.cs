@@ -5370,6 +5370,8 @@ public partial class DatabaseInitializer
                 await EnsureRizonesPull1117SchemaAsync(connection);
                 await EnsureGoalModuleSchemaAsync(connection);
                 await EnsureGoalFlowSchemaAsync(connection); // new goal flow: DatabaseInitializer.GoalFlow.cs
+                await EnsureEventsLinksTablesAsync(connection); // Kaizen Events links: DatabaseInitializer.EventsLinks.cs
+                await EnsureEventsWebhooksTablesAsync(connection); // Kaizen Events webhooks: DatabaseInitializer.EventsWebhooks.cs
 
                 // Never reset any user's password on boot: passwords change only through
                 // explicit SuperAdmin reset flows.

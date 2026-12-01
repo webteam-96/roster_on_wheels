@@ -90,9 +90,7 @@ class ClubCalendarData {
                   dateKey: 'anniversaryDate',
                 ))
             .toList(),
-        upcomingEvents: ((j['upcomingEvents'] as List?) ?? const [])
-            .map((e) => CalendarEvent.fromJson(e as Map<String, dynamic>, timeZone: j['timeZone']?.toString()))
-            .toList(),
+        upcomingEvents: _rowAndEventsEvents(j),
       );
 }
 
@@ -149,9 +147,7 @@ class DistrictCalendarData {
                   dateKey: 'anniversaryDate',
                 ))
             .toList(),
-        upcomingEvents: ((j['upcomingEvents'] as List?) ?? const [])
-            .map((e) => CalendarEvent.fromJson(e as Map<String, dynamic>, timeZone: j['timeZone']?.toString()))
-            .toList(),
+        upcomingEvents: _rowAndEventsEvents(j),
         announcements: ((j['announcements'] as List?) ?? const [])
             .map((e) => CalendarAnnouncement.fromJson(e as Map<String, dynamic>))
             .toList(),
@@ -329,6 +325,8 @@ class CalendarEvent {
     this.registrationLink,
     this.publishDate,
     this.expiryDate,
+    this.eventsSlug,
+    this.endDate,
   });
 
   factory CalendarEvent.fromJson(Map<String, dynamic> j, {String? timeZone}) => CalendarEvent(
@@ -345,10 +343,55 @@ class CalendarEvent {
         expiryDate: _parseDate(j['expiryDate']),
       );
 
+  /// A Kaizen Events item (the calendar's `eventsEvents`, plan phase 7): `{ title, startsOn, endsOn, venue, slug }`.
+  /// It opens the Events hub by [eventsSlug]; ROW's `url` (a web page) is never used in the app.
+  factory CalendarEvent.fromEventsJson(Map<String, dynamic> j) {
+    final start = _parseDate(j['startsOn'] ?? j['endsOn']);
+    final end = _parseDate(j['endsOn']);
+    return CalendarEvent(
+      id: 0,
+      title: j['title']?.toString() ?? '',
+      eventDate: start,
+      endDate: end != null && start != null && end.isAfter(start) ? end : null,
+      eventVenue: j['venue']?.toString(),
+      eventsSlug: j['slug']?.toString().trim() ?? '',
+    );
+  }
+
+  /// Set for a Kaizen Events item only.
+  final String? eventsSlug;
+
+  /// Last day of a multi-day Events item; null for a one-day item.
+  final DateTime? endDate;
+
+  bool get isEventsItem => (eventsSlug ?? '').isNotEmpty;
+
+  /// The days of [year]/[month] this event is on (each day of a multi-day Events item).
+  List<int> daysIn(int year, int month) {
+    final s = eventDate;
+    if (s == null) return const [];
+    final e = endDate ?? s;
+    final days = <int>[];
+    for (var d = DateTime(s.year, s.month, s.day); !d.isAfter(e); d = DateTime(d.year, d.month, d.day + 1)) {
+      if (d.year == year && d.month == month) days.add(d.day);
+    }
+    return days;
+  }
+
+  bool isOnDay(DateTime day) => daysIn(day.year, day.month).contains(day.day);
+
   /// A registration link to offer: only while the event has not started (the API sends no end time).
   bool get canRegister =>
       (registrationLink ?? '').trim().isNotEmpty && !DateFormatter.isPastEvent(eventRaw, timeZone);
 }
+
+/// ROW's own events, then the Kaizen Events ones (`eventsEvents`; absent in older API answers).
+List<CalendarEvent> _rowAndEventsEvents(Map<String, dynamic> j) => [
+      for (final e in (j['upcomingEvents'] as List?) ?? const [])
+        CalendarEvent.fromJson(e as Map<String, dynamic>, timeZone: j['timeZone']?.toString()),
+      for (final e in (j['eventsEvents'] as List?) ?? const [])
+        if (e is Map<String, dynamic>) CalendarEvent.fromEventsJson(e),
+    ]..removeWhere((e) => e.eventsSlug != null && !e.isEventsItem);
 
 class CalendarAnnouncement {
   final int id;

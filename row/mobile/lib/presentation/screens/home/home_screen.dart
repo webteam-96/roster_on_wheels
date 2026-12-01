@@ -9,6 +9,7 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/constants/feature_flags.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/attendance_qr_status.dart';
+import '../../../core/services/events_module_status.dart';
 import '../../../core/notifications/deep_link_service.dart';
 import '../../../core/notifications/notification_badge_service.dart';
 import '../../../core/preferences/home_layout_controller.dart';
@@ -548,9 +549,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: AppSpacing.md),
                   const RowReveal(index: 4, child: _SectionHeader(title: 'My Rotary', centered: true, fontSize: 15)),
                   const SizedBox(height: AppSpacing.md),
-                  ValueListenableBuilder<Set<int>>(
-                    valueListenable: AttendanceQrStatus.instance.enabledClubIds,
-                    builder: (_, __, ___) => _MyRotaryGrid(auth: auth),
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      AttendanceQrStatus.instance.enabledClubIds,
+                      EventsModuleStatus.instance.on,
+                    ]),
+                    builder: (_, __) => _MyRotaryGrid(auth: auth),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   const SizedBox(height: AppSpacing.lg),
@@ -1632,6 +1636,10 @@ class _MyRotaryGrid extends StatelessWidget {
       if (kQrAttendanceEnabled && AttendanceQrStatus.instance.anyClub)
         _RotaryItem('My Attendance QR', Icons.qr_code_2_rounded,
             () => context.push(RouteNames.myAttendanceQr)),
+      // Shown only when the events_qr module is on in one of my clubs / districts.
+      if (EventsModuleStatus.instance.on.value)
+        _RotaryItem('Events', Icons.confirmation_number_rounded,
+            () => context.push(RouteNames.eventsHub)),
       _RotaryItem('Rotary News', Icons.description_rounded,
           () => context.push(RouteNames.webView(
               'Rotary News', 'https://www.rotary.org/en/news-features'))),
@@ -1744,6 +1752,7 @@ class _RoleBasedConnectionsState extends State<_RoleBasedConnections> {
         return;
       }
       final j = res.data!;
+      EventsModuleStatus.instance.updateFromMyContext(j);
       final roles = (j['roles'] as List<dynamic>? ?? []).map((e) {
         final m = e as Map<String, dynamic>;
         return _RoleScopeRow(

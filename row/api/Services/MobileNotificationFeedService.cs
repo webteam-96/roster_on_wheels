@@ -56,7 +56,7 @@ public class MobileNotificationFeedService : IMobileNotificationFeedService
 
     private static readonly string[] AllTypes =
         { "greeting", "project", "announcement", "event", "newsletter", "document", "highlight", "grant", "volunteer", "meeting_duty", "invite", "meeting",
-          "escalation", "celebration", "survey", "profile_update", "prospect", "prospect_task" };
+          "escalation", "celebration", "survey", "profile_update", "prospect", "prospect_task", "events" };
 
     public async Task<PagedResult<MobileNotificationDto>> GetFeedAsync(
         int memberId, int page, int pageSize, int days, string? types)
@@ -180,6 +180,10 @@ public class MobileNotificationFeedService : IMobileNotificationFeedService
 
         // Surveys published to this member (SurveyService), from the time each opens.
         if (wanted.Contains("survey")) legs.Add(SurveyLeg());
+
+        // Events registrations and badges of this member (EventsWebhookService), while Events and QR is on.
+        if (wanted.Contains("events") && await FeatureGate.IsOnAsync(RotaryApi.Services.Events.EventsLinkService.FeatureKey, _connectionString))
+            legs.Add(EventsLeg());
 
         // Open profile update requests from the member's clubs (ProfileUpdateService, gap agent): opens their profile editor.
         if (wanted.Contains("profile_update") && clubIds.Count > 0)
@@ -542,6 +546,20 @@ public class MobileNotificationFeedService : IMobileNotificationFeedService
             FROM survey_notifications n
             JOIN surveys s ON s.pk_survey_id = n.fk_survey_id AND s.status <> 'draft'
             WHERE n.fk_member_id = @MemberId AND n.notify_at >= @From AND n.notify_at <= UTC_TIMESTAMP()");
+
+    /// <summary>The member's Kaizen Events notices. Extra = "deep link|event slug" for the app's Events link handler.</summary>
+    private static Leg EventsLeg() => new(
+        Cols: new[]
+        {
+            Str("'events'"), "n.id", "0",
+            "NULL", "NULL", Str("'events'"),
+            Str("n.title"), Str("n.body"), Str("NULL"), Str("NULL"),
+            "n.created_at",
+            Str($"'{RotaryApi.Services.Events.EventsWebhookService.PushType}'"), Str("CONCAT(n.deep_link, '|', COALESCE(n.event_slug, ''))")
+        },
+        FromWhere: @"
+            FROM events_notifications n
+            WHERE n.fk_member_id = @MemberId AND n.created_at >= @From");
 
     /// <summary>The member's meeting duty reminders.</summary>
     private static Leg MeetingDutyLeg() => new(
@@ -950,6 +968,15 @@ public class MobileNotificationFeedService : IMobileNotificationFeedService
                 dto.Title = L["Meeting reminder: {0}", dto.Title];
                 dto.Body = string.Join(" · ", new[] { at, MeetingsService.ModeLabel(parts[0]), r.LinkUrl }
                     .Where(s => !string.IsNullOrEmpty(s)));
+                break;
+            }
+            case "events":
+            {
+                var parts = (r.Extra ?? "").Split('|', 2);
+                dto.SourceName = L["Events"];
+                dto.DeepLink.EntityId = null;
+                dto.DeepLink.DeepLink = parts[0];
+                dto.DeepLink.EventSlug = parts.Length == 2 && parts[1].Length > 0 ? parts[1] : null;
                 break;
             }
             case "newsletter":

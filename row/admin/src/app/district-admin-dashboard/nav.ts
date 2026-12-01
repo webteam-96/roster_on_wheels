@@ -35,6 +35,8 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   // Grants: platform switch "grants" (FeatureGate hides the link while it is off).
   { to: "/district-admin-dashboard/grants",        label: "Grants" },
   { to: "/district-admin-dashboard/surveys", label: "Surveys" },
+  // Kaizen Events (registered and ticketed events) lives in its own workspace, app/events.
+  { to: "/events/manage", label: "Events" },
   // Donation campaigns (gap agent): giving page, QR code, receipt letters.
   { to: "/district-admin-dashboard/donations", label: "Donations" },
   // Speaker bureau: platform switch "volunteers" (FeatureGate hides the link while it is off).

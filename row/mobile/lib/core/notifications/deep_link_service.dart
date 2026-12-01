@@ -2,6 +2,7 @@ import 'dart:developer' as dev;
 
 import '../routing/app_router.dart';
 import '../routing/route_names.dart';
+import '../services/events_links.dart';
 
 /// Translates a tapped push notification's FCM `data` payload into an in-app
 /// route and navigates there.
@@ -65,6 +66,10 @@ class DeepLinkService {
   /// notification should merely open the app (my_birthday / my_anniversary) or
   /// the type is unknown / required IDs are missing.
   String? routeForData(Map<String, dynamic> data) {
+    // Kaizen Events pushes (data: type, deepLink, eventSlug?, notificationId?) open the Events hub, which opens
+    // the screen for the link on top.
+    if (isEventsPush(data)) return eventsHubRouteFor(data);
+
     final type = (data['type'] ?? '').toString();
     int? id(String key) => int.tryParse((data[key] ?? '').toString());
 

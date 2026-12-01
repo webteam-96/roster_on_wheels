@@ -51,9 +51,6 @@ class _DistrictCalendarScreenState extends State<DistrictCalendarScreen> {
     _loadDistricts();
   }
 
-  bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-
   bool _activeOn(DateTime? publish, DateTime? expiry) {
     final d =
         DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
@@ -81,8 +78,7 @@ class _DistrictCalendarScreenState extends State<DistrictCalendarScreen> {
       .toList();
 
   List<CalendarEvent> get _eventsToday => (_data?.upcomingEvents ?? const [])
-      .where(
-          (e) => e.eventDate != null && _sameDay(e.eventDate!, _selectedDate))
+      .where((e) => e.isOnDay(_selectedDate))
       .toList();
 
   List<CalendarAnnouncement> get _announcementsToday =>
@@ -236,9 +232,8 @@ class _DistrictCalendarScreenState extends State<DistrictCalendarScreen> {
       add(p.day, CalendarMarkKind.anniversary);
     }
     for (final e in data.upcomingEvents) {
-      final dt = e.eventDate;
-      if (dt != null && dt.year == year && dt.month == month) {
-        add(dt.day, CalendarMarkKind.event);
+      for (final day in e.daysIn(year, month)) {
+        add(day, CalendarMarkKind.event);
       }
     }
     // Announcements span a publish..expiry range — mark every active day in
@@ -315,8 +310,9 @@ class _DistrictCalendarScreenState extends State<DistrictCalendarScreen> {
 
   Widget _buildTabViews() {
     if (_loadingData) return const LoadingWidget();
-    if (_error != null)
+    if (_error != null) {
       return ErrorStateWidget(message: _error!, onRetry: _loadCalendar);
+    }
     final d = _data;
     if (d == null) return const SizedBox.shrink();
 

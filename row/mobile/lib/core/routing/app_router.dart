@@ -124,6 +124,8 @@ import '../../presentation/screens/calendar/club_calendar_screen.dart';
 import '../../presentation/screens/calendar/district_calendar_screen.dart';
 import '../../presentation/screens/calendar/my_calendars_screen.dart';
 import '../../presentation/screens/wallet/wallet_topup_screen.dart';
+import '../../presentation/screens/events_hub/events_home_screen.dart';
+import '../services/events_links.dart';
 import '../../presentation/screens/my_dues/my_membership_dues_screen.dart';
 import '../../data/models/wallet_models.dart';
 import '../../presentation/screens/clubs/modules/website_purchase/website_purchase_screen.dart';
@@ -458,6 +460,17 @@ class AppRouter {
         GoRoute(path: '/clubs/:id/attendance', builder: (_, state) => AttendanceScreen(clubId: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/attendance/scan', builder: (_, state) => AttendanceScanScreen(clubId: int.parse(state.pathParameters['id']!))),
         GoRoute(path: RouteNames.myAttendanceQr, builder: (_, __) => const MyAttendanceQrScreen()),
+        // `link` / `event` / `nid`: a tapped Events push (DeepLinkService) opens that events screen on top.
+        GoRoute(
+            path: RouteNames.eventsHub,
+            builder: (_, state) {
+              final q = state.uri.queryParameters;
+              final link = q['link'];
+              return EventsHomeScreen(
+                openLink: link == null ? null : parseEventsLink(link, eventSlug: q['event']),
+                notificationId: q['nid'],
+              );
+            }),
         GoRoute(path: '/clubs/:id/club-monthly-report', builder: (_, state) => ClubMonthlyReportScreen(clubId: int.parse(state.pathParameters['id']!))),
         // `openProjectId` + `openYearId` (optional) auto-open that project's
         // detail on load — used by push-notification deep-links.

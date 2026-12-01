@@ -167,6 +167,10 @@ public static class PersonalDataRegistry
         Keep("surveys", "created_by"),
         Del("survey_responses", "fk_member_id"),
         Del("survey_notifications", "fk_member_id"),
+
+        // ── Kaizen Events webhooks (Services/Events/EventsWebhookService.cs): the member's Events bell rows and registration map go ──
+        Del("events_notifications", "fk_member_id"),
+        Del("events_registration_members", "fk_member_id"),
         Anon("club_speakers", "email", new()
         {
             ["name"] = ErasedName, ["email"] = null, ["phone"] = null, ["bio"] = null, ["photo_path"] = null, ["show_on_website"] = 0,

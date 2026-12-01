@@ -70,3 +70,9 @@ const bool kAllClubAccessEnabled = true;
 /// server's qr-status. Needs MobileAttendanceQrController on the server: keep
 /// false in a store build that ships before that deploy.
 const bool kQrAttendanceEnabled = true;
+
+/// Kaizen Events **money** in the app (plan 2026-12-01 E8, M19): "My wallet" (balance per event, history, wallet
+/// receipts) in the Events tab and the invoice download on a registration receipt, all through ROW's `/api/events`
+/// bridge. No top-up or pay screen: those wait for ROW's Stripe integration ("Online payments are coming soon").
+/// Keep `false` until the bridge forwards `me/wallets/**` and the invoice route (ROW API blocks money paths today).
+const bool kEventsWalletEnabled = false;
