@@ -152,8 +152,12 @@ export default function LoginPage() {
       }
 
       await finishSignIn(response);
-    } catch {
-      setError("Invalid credentials. Please try again.");
+    } catch (err) {
+      // Only a rejected sign-in is "invalid credentials"; an outage (503, no network) must not read like a wrong password.
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      setError(status === 400 || status === 401 ? "Invalid credentials. Please try again."
+        : status === 429 ? "Too many attempts. Please wait a minute and try again."
+        : "Sign-in is unavailable right now. Please try again in a few minutes.");
     } finally {
       setIsLoading(false);
     }
