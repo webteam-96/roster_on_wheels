@@ -13,8 +13,9 @@ from that file, `Events__GrantSuperAdmin=true`, `JwtSettings__Secret` from `_loc
 live script in the session scratchpad (`events_live.py`, signs a SuperAdmin test JWT). `row_prod_copy` has `events_qr`
 on and the module on district 5656 (id 1). Server: `row_events` exists and is migrated (password only in
 `_local/events-instance/server.env`); the IIS site for the Events API is not set up yet
-(`row/deploy/events-instance/README.md`). **Next:** Events developer reviews/merges branches `row/identity`,
-`row/gate-extras`, `row/notify` in `kaizen_events_merge`; browser click-through of the admin and a phone run; payments
+(`row/deploy/events-instance/README.md`). Committed 1 Dec: ROW `6f644a449` on `main`; Events side pushed to
+`kaizen_events_merge` `main` as `2cb07708` (owner asked; all new behaviour off by default). **Next:** the Events
+developer runs their Docker MySQL tests on `2cb07708`; browser click-through of the admin and a phone run; payments
 after Stripe; owner OK for the server install.
 
 **2026-11-30, Super Admin live test (not deployed):** fixes and the server settings the owner must add are in
