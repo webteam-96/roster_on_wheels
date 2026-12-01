@@ -20,7 +20,7 @@ import ChangePasswordDialog from "@/components/ChangePasswordDialog";
 export default function LoginPage() {
   const router = useRouter();
   const returnPath = () => safeReturnPath(new URLSearchParams(window.location.search).get("returnUrl"));
-  const { login } = useAuth();
+  const { login, isAuthenticated, loading: authLoading } = useAuth();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -47,6 +47,16 @@ export default function LoginPage() {
       .finally(() => setIsLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    // Already signed in (the website's Login button, a bookmark, /admin/): go to the member's dashboard instead of
+    // showing the form again. A failing resolver (expired session) leaves the form.
+    if (authLoading || !isAuthenticated || new URLSearchParams(window.location.search).get("magic")) return;
+    resolveDashboardLanding()
+      .then((landing) => { if (landing?.route) router.replace(returnPath() ?? landing.route); })
+      .catch(() => { /* stay on the form */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, isAuthenticated]);
 
   useEffect(() => {
     // Restore remembered login details

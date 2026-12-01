@@ -518,8 +518,8 @@ export default function AgMembershipPage() {
       {/* ── FOOTNOTE ──────────────────────────────────────────────────────── */}
       <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500">
         <span className="font-semibold text-slate-600 mr-1">Notes:</span>
-        Members = active members in club_members · Club Service = club_service entries filed this year ·
-        GCs = goals/citations earned (district_citation_club_entry, points {">"} 0) ·
+        Members = active members on each club roster · Club Service = club service projects filed this Rotary year ·
+        GCs = district goals and citations the club has earned points for ·
         District rank based on total projects among {fmtInt(data.totalClubsInDistrict)} clubs in this district.
       </div>
     </div>

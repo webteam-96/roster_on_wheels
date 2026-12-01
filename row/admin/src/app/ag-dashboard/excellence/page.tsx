@@ -49,8 +49,13 @@ const CITATION_CATEGORIES: Array<{ key: keyof CitCat; label: string; color: stri
   { key: "publicImage", label: "Public Image",  color: CLUB_PALETTE[4] },
   { key: "youth",       label: "Youth",         color: CLUB_PALETTE[5] },
   { key: "foundation",  label: "Foundation",    color: CLUB_PALETTE[6] },
+  // Points in the district's own categories that match none of the above, so each bar adds up to the total.
+  { key: "other",       label: "Other",         color: "#94A3B8" },
 ];
-type CitCat = { membership: number; trf: number; service: number; publicImage: number; youth: number; foundation: number };
+type CitCat = { membership: number; trf: number; service: number; publicImage: number; youth: number; foundation: number; other: number };
+const NAMED_CATS = ["membership", "trf", "service", "publicImage", "youth", "foundation"] as const;
+const catPoints = (c: Omit<CitCat, "other"> & { total: number }, key: keyof CitCat) =>
+  key === "other" ? Math.max(0, c.total - NAMED_CATS.reduce((sum, k) => sum + (c[k] ?? 0), 0)) : c[key];
 
 // Goals shown in each club card. Targets are the Rotary defaults; the
 // achievement-count rolls these up into the "Goals On Track" KPI.
@@ -240,6 +245,7 @@ export default function AgExcellencePage() {
     total: c.total,
     membership: c.membership, trf: c.trf, service: c.service,
     publicImage: c.publicImage, youth: c.youth, foundation: c.foundation,
+    other: catPoints(c, "other"),
   }));
 
   // ---- KPI rollups ---------------------------------------------------------
@@ -350,7 +356,7 @@ export default function AgExcellencePage() {
                     name={cat.label}
                     stackId="a"
                     fill={cat.color}
-                    radius={cat.key === "foundation" ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+                    radius={cat.key === "other" ? [4, 4, 0, 0] : [0, 0, 0, 0]}
                   />
                 ))}
               </BarChart>
@@ -383,7 +389,7 @@ export default function AgExcellencePage() {
                     </td>
                     {CITATION_CATEGORIES.map((cat) => (
                       <td key={cat.key} className="px-4 py-2.5 text-right tabular-nums text-slate-600">
-                        {fmtInt(club[cat.key])}
+                        {fmtInt(catPoints(club, cat.key))}
                       </td>
                     ))}
                     <td className="px-4 py-2.5 text-right tabular-nums font-bold text-blue-700 bg-blue-50">

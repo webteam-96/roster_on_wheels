@@ -190,7 +190,7 @@ function ProjectDetailModal({
               <DetailField label="Rotarians">{(d?.rotariansInvolved ?? 0) > 0 ? fmtInt(d!.rotariansInvolved) : dash}</DetailField>
               <DetailField label="Rotaractors">{(d?.rotaractorsInvolved ?? 0) > 0 ? fmtInt(d!.rotaractorsInvolved) : dash}</DetailField>
               <DetailField label="RCC">{(d?.rccInvolved ?? 0) > 0 ? fmtInt(d!.rccInvolved) : dash}</DetailField>
-              <DetailField label="Project Type">{d?.projectType || dash}</DetailField>
+              <DetailField label="Project Type">{d?.projectType ? (d.projectType === "one_time" ? "One Time Project" : "Ongoing / Repeat Project") : dash}</DetailField>
               <DetailField label="Joint Project">
                 {d?.isJointProject
                   ? `Yes${d.coHostName ? `: with ${d.coHostName}` : ""}${d.clubRole ? ` (${d.clubRole})` : ""}`

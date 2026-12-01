@@ -86,7 +86,7 @@ export default function AgClubDetailPage() {
                 <YAxis tick={{ fontSize: 10, fill: "#64748b" }} width={32} />
                 <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8 }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Line type="monotone" dataKey="meetings" name="Meetings" stroke={ROTARY_BLUE} strokeWidth={2} dot={{ r: 2 }} />
+                <Line type="monotone" dataKey="clubService" name="Club Service" stroke={ROTARY_BLUE} strokeWidth={2} dot={{ r: 2 }} />
                 <Line type="monotone" dataKey="projects" name="Projects" stroke={ROTARY_GOLD} strokeWidth={2} dot={{ r: 2 }} />
               </LineChart>
             </ResponsiveContainer>

@@ -29,11 +29,29 @@ public class AgDashboardService : IAgDashboardService
     private readonly IYearTableResolver _yearTables;
     private readonly ICurrencyRateService _fx;
 
-    public AgDashboardService(IConfiguration configuration, IYearTableResolver yearTables, ICurrencyRateService fx)
+    private readonly ILogger<AgDashboardService> _logger;
+
+    public AgDashboardService(IConfiguration configuration, IYearTableResolver yearTables, ICurrencyRateService fx,
+        ILogger<AgDashboardService> logger)
     {
         _connectionString = configuration.GetConnectionString("DefaultConnection")!;
         _yearTables = yearTables;
         _fx = fx;
+        _logger = logger;
+    }
+
+    // The chart bucket for a district's own award category name; null leaves it in the total only.
+    // Order matters: "New Generation Service" is youth, not service.
+    public static string? CitationBucket(string? category)
+    {
+        var c = (category ?? "").ToLowerInvariant();
+        if (c.Contains("member")) return "membership";
+        if (c.Contains("trf")) return "trf";
+        if (c.Contains("foundation")) return "foundation";
+        if (c.Contains("public")) return "publicImage";
+        if (c.Contains("youth") || c.Contains("new gen")) return "youth";
+        if (c.Contains("service")) return "service";
+        return null;
     }
 
     private MySqlConnection CreateConnection() => RowDb.Connect(_connectionString);
@@ -1090,14 +1108,17 @@ public class AgDashboardService : IAgDashboardService
         try
         {
             var catRows = await conn.QueryAsync<(int clubId, string cat, decimal pts)>(@"
-                SELECT e.fk_club_id, COALESCE(c.category_name,'Other') AS cat,
+                SELECT e.fk_club_id, COALESCE(acat.category_name, mcat.category_name, 'Other') AS cat,
                        COALESCE(SUM(e.points_earned),0) + COALESCE(SUM(e.bonus_earned),0) AS pts
                 FROM district_citation_club_entry e
-                LEFT JOIN district_citation_question q ON q.pk_question_id = e.fk_question_id
-                LEFT JOIN district_citation_category c ON c.pk_category_id = q.fk_category_id
+                LEFT JOIN district_citation_auto_question aq ON e.entry_type = 'auto' AND aq.pk_id = e.fk_question_id
+                LEFT JOIN district_citation_category acat ON acat.pk_id = aq.fk_category_id
+                LEFT JOIN district_citation_manual_sub_criteria msc ON e.entry_type = 'manual' AND msc.pk_id = e.fk_question_id
+                LEFT JOIN district_citation_manual_criteria mc ON mc.pk_id = msc.fk_criteria_id
+                LEFT JOIN district_citation_category mcat ON mcat.pk_id = mc.fk_category_id
                 WHERE e.fk_club_id IN @ClubIds AND e.isdeleted = 0
                   AND (@YearId = 0 OR e.fk_year_id = @YearId)
-                GROUP BY e.fk_club_id, COALESCE(c.category_name,'Other')",
+                GROUP BY e.fk_club_id, COALESCE(acat.category_name, mcat.category_name, 'Other')",
                 new { ClubIds = clubIds, YearId = resolvedYearId });
             foreach (var r in catRows)
             {
@@ -1106,9 +1127,10 @@ public class AgDashboardService : IAgDashboardService
                 d[r.cat] = r.pts;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Schema differs — skip the category split. Totals still correct.
+            // The split is only the chart; totals still come from citationMap.
+            _logger.LogWarning(ex, "AG excellence: citation category split failed");
         }
 
         var citation = new List<AgCitationClubRowDto>();
@@ -1116,17 +1138,17 @@ public class AgDashboardService : IAgDashboardService
         {
             var total = citationMap.GetValueOrDefault(cid, 0m);
             var cats = byCategory.GetValueOrDefault(cid) ?? new Dictionary<string, decimal>();
-            decimal Find(string key) => cats.FirstOrDefault(kv => kv.Key.Contains(key, StringComparison.OrdinalIgnoreCase)).Value;
+            decimal Find(string bucket) => cats.Where(kv => CitationBucket(kv.Key) == bucket).Sum(kv => kv.Value);
             citation.Add(new AgCitationClubRowDto
             {
                 ClubId = cid,
                 ClubName = clubMeta.GetValueOrDefault(cid, ""),
                 Members = members.GetValueOrDefault(cid, 0),
                 Total = total,
-                Membership = Find("member"),
+                Membership = Find("membership"),
                 Trf = Find("trf"),
                 Service = Find("service"),
-                PublicImage = Find("public"),
+                PublicImage = Find("publicImage"),
                 Youth = Find("youth"),
                 Foundation = Find("foundation"),
             });
