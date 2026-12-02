@@ -4,6 +4,13 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-02, AG dashboard UI work moved to a worktree; new deploy package:** the uncommitted Assistant Governor
+dashboard rework (10 pages + `components/ag/`, screenshots in `_local/screens/`) now lives in worktree
+`E:/row-lanes/ag-dashboard-ui`, branch `feat/ag-dashboard-ui` (from `8be655b1`, uncommitted, not yet built or tested;
+run `npm ci` in its `row/admin` first). The main checkout is on `main`, clean. `_local/deploy/` rebuilt from `main`
+`8be655b1` (api + admin + new `events/` instance build); see its README.txt. Events repo: `.gitignore` for `deploy/`
+pushed as `cb43a433`. **Next:** AG dashboard UI improvements in the worktree.
+
 **2026-12-01, Events + QR module (uncommitted; details `ROW-CHANGES.md` 2026-12-01 "Events + QR module", plan
 `docs/plans/2026-12-01-events-qr-integration.md`):** ROW bridge + admin + app built and live-tested against ROW's own
 local Events instance. Run locally: MySQL 3317; Events API from worktree `E:/row-lanes/events-row` (combined Events
