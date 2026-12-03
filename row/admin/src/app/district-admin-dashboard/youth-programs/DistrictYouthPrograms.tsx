@@ -22,6 +22,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmen
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { FieldSelect } from "@/app/club-admin-dashboard/volunteers/boardFields";
 import ErrorAlert from "@/components/ErrorAlert";
+import { useAuth } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
 import {
   addYouthOfficer, getYouthClearances, getYouthOfficers, getYouthParticipants, getYouthYears,
@@ -129,19 +130,27 @@ export default function DistrictYouthPrograms({ districtId }: { districtId: numb
       .catch((err) => setClearances({ data: null, error: message(err, "Could not load the clearances."), denied: forbidden(err) }));
   }, [scope]);
 
-  useEffect(() => { loadOfficers(); loadClearances(); }, [loadOfficers, loadClearances]);
+  // The API shows records only to the appointed chair (youth_officers), the same list as `officers`: ask for them only
+  // then, so an admin who is not the chair gets the locked card without 403s (ROW2-3). null = not known yet.
+  const { user } = useAuth();
+  const isChair = officers.data ? officers.data.some((o) => o.memberId === user?.memberId) : null;
+  const lockedOut = isChair === false || (!!officers.error && !officers.data);
+  useEffect(() => { loadOfficers(); }, [loadOfficers]);
+  useEffect(() => { if (isChair) loadClearances(); }, [isChair, loadClearances]);
   useEffect(() => {
     getYouthYears().then((ys) => { setYears(ys); setYearId((ys.find((y) => y.isCurrent) ?? ys[0])?.id ?? null); })
       .catch((err) => setError(message(err, "Could not load the program years.")));
   }, []);
-  useEffect(() => { loadPeople(); }, [loadPeople]);
+  useEffect(() => { if (isChair) loadPeople(); }, [isChair, loadPeople]);
 
   const act = async (work: () => Promise<unknown>, after: () => void, fallback: string) => {
     setBusy(true);
     try { await work(); after(); } catch (err) { setError(message(err, fallback)); } finally { setBusy(false); }
   };
 
-  const denied = people.denied || clearances.denied;
+  const peopleDenied = lockedOut || people.denied;
+  const clearancesDenied = lockedOut || clearances.denied;
+  const denied = peopleDenied || clearancesDenied;
   const deniedCard = (
     <Empty title="Records are locked">
       Youth records are visible only to the appointed {ROLE}. If you hold this role, appoint yourself in the card above.
@@ -165,9 +174,9 @@ export default function DistrictYouthPrograms({ districtId }: { districtId: numb
       >
         <HeroTile label="District youth chair" value={officers.data ? (chair ? chair.memberName : "None") : "..."}
           sub={officers.data ? (chair ? (chair.clubName ?? "Appointed") : "Appoint one below") : undefined} />
-        <HeroTile label="Participants" value={people.denied ? locked : people.data ? people.data.length : "..."} sub={yearLabel ? `Program year ${yearLabel}` : "This program year"} />
-        <HeroTile label="Clearances" value={clearances.denied ? locked : clearances.data ? clearances.data.length : "..."} sub="Volunteers recorded" />
-        <HeroTile label="Need attention" value={clearances.denied ? locked : attention ?? "..."} sub="Expired or expiring soon" />
+        <HeroTile label="Participants" value={peopleDenied ? locked : people.data ? people.data.length : "..."} sub={yearLabel ? `Program year ${yearLabel}` : "This program year"} />
+        <HeroTile label="Clearances" value={clearancesDenied ? locked : clearances.data ? clearances.data.length : "..."} sub="Volunteers recorded" />
+        <HeroTile label="Need attention" value={clearancesDenied ? locked : attention ?? "..."} sub="Expired or expiring soon" />
       </AgHero>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -188,7 +197,7 @@ export default function DistrictYouthPrograms({ districtId }: { districtId: numb
                       </span>
                     </span>
                     <Button type="button" size="small" variant="secondary" leadingIcon={RiDeleteBinLine} disabled={busy}
-                      onClick={() => act(() => removeYouthOfficer(scope, o.memberId), () => { loadOfficers(); loadPeople(); loadClearances(); }, "Could not remove the appointment.")}>
+                      onClick={() => act(() => removeYouthOfficer(scope, o.memberId), loadOfficers, "Could not remove the appointment.")}>
                       Remove
                     </Button>
                   </li>
@@ -197,7 +206,7 @@ export default function DistrictYouthPrograms({ districtId }: { districtId: numb
             )}
           <div className="mt-5 border-t border-separator-border pt-4">
             <MemberPicker scope={scope} label={`Appoint a ${ROLE}`}
-              onPick={(m) => act(() => addYouthOfficer(scope, m.id), () => { loadOfficers(); loadPeople(); loadClearances(); }, "Could not appoint this member.")} />
+              onPick={(m) => act(() => addYouthOfficer(scope, m.id), loadOfficers, "Could not appoint this member.")} />
           </div>
         </AgCard>
 
@@ -226,7 +235,7 @@ export default function DistrictYouthPrograms({ districtId }: { districtId: numb
             <SegmentedControlItem id="participants">RYLA and RLI</SegmentedControlItem>
             <SegmentedControlItem id="clearances">Youth Protection</SegmentedControlItem>
           </SegmentedControl>
-          {tab === "participants" && !people.denied && (
+          {tab === "participants" && !peopleDenied && (
             <div className="flex flex-wrap items-end gap-3">
               <FieldSelect className="w-[180px]" aria-label="Program year" value={yearId ? String(yearId) : ""} onChange={(v) => setYearId(Number(v))}
                 options={years.map((y) => ({ value: String(y.id), label: y.label }))} />
@@ -238,7 +247,7 @@ export default function DistrictYouthPrograms({ districtId }: { districtId: numb
 
         <AgTabSwap id={tab}>
           {tab === "participants" ? (
-            people.denied ? deniedCard
+            peopleDenied ? deniedCard
               : people.error ? <p role="alert" className="m-0 text-body-medium text-text-error-primary">{people.error}</p>
               : !people.data ? <Rows n={4} />
               : people.data.length === 0 ? (
@@ -279,7 +288,7 @@ export default function DistrictYouthPrograms({ districtId }: { districtId: numb
                   </tbody>
                 </AgTable>
               )
-          ) : clearances.denied ? deniedCard : (
+          ) : clearancesDenied ? deniedCard : (
             <div className="flex flex-col gap-4">
               {!editing ? (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

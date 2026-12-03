@@ -20,6 +20,7 @@ import {
   removeYouthOfficer, saveYouthClearance, searchYouthMembers, setYouthParticipantStatus,
   type YouthClearance, type YouthMemberPick, type YouthOfficer, type YouthParticipant, type YouthProgram, type YouthScope, type YouthYear,
 } from "@/services/api";
+import { useAuth } from "@/contexts/AuthContext";
 import { ACTION_LABEL, CLEARANCE_LABEL, PROGRAM_LABEL, STATUS_LABEL, dayInput, nextStatuses } from "@/lib/youth";
 
 const SELECT = "h-10 rounded-md border border-input bg-background px-3 text-sm";
@@ -100,12 +101,18 @@ export default function YouthPrograms({ scope: scopeProp }: { scope: YouthScope 
       .catch((err) => setClearances({ data: null, error: message(err, "Could not load the clearances."), denied: forbidden(err) }));
   }, [scope]);
 
-  useEffect(() => { loadOfficers(); loadClearances(); }, [loadOfficers, loadClearances]);
+  // The API shows records only to an appointee (youth_officers), the same list as `officers`: ask for them only then,
+  // so an admin who is not appointed gets the locked card without 403s (ROW2-3). null = not known yet.
+  const { user } = useAuth();
+  const isAppointed = officers.data ? officers.data.some((o) => o.memberId === user?.memberId) : null;
+  const lockedOut = isAppointed === false || (!!officers.error && !officers.data);
+  useEffect(() => { loadOfficers(); }, [loadOfficers]);
+  useEffect(() => { if (isAppointed) loadClearances(); }, [isAppointed, loadClearances]);
   useEffect(() => {
     getYouthYears().then((ys) => { setYears(ys); setYearId((ys.find((y) => y.isCurrent) ?? ys[0])?.id ?? null); })
       .catch((err) => setError(message(err, "Could not load the program years.")));
   }, []);
-  useEffect(() => { loadPeople(); }, [loadPeople]);
+  useEffect(() => { if (isAppointed) loadPeople(); }, [isAppointed, loadPeople]);
 
   const act = async (work: () => Promise<unknown>, after: () => void, fallback: string) => {
     setBusy(true);
@@ -140,7 +147,7 @@ export default function YouthPrograms({ scope: scopeProp }: { scope: YouthScope 
                   <li key={o.memberId} className="flex items-center justify-between gap-2 px-3 py-2">
                     <span>{o.memberName}{o.clubName && isDistrict ? <span className="text-muted-foreground">, {o.clubName}</span> : null}</span>
                     <Button type="button" size="sm" variant="outline" className="gap-1.5" disabled={busy}
-                      onClick={() => act(() => removeYouthOfficer(scope, o.memberId), () => { loadOfficers(); loadPeople(); loadClearances(); }, "Could not remove the appointment.")}>
+                      onClick={() => act(() => removeYouthOfficer(scope, o.memberId), loadOfficers, "Could not remove the appointment.")}>
                       <Trash2 className="h-4 w-4" /> Remove
                     </Button>
                   </li>
@@ -148,7 +155,7 @@ export default function YouthPrograms({ scope: scopeProp }: { scope: YouthScope 
               </ul>
             )}
           <MemberPicker scope={scope} label={`Appoint a ${role}`}
-            onPick={(m) => act(() => addYouthOfficer(scope, m.id), () => { loadOfficers(); loadPeople(); loadClearances(); }, "Could not appoint this member.")} />
+            onPick={(m) => act(() => addYouthOfficer(scope, m.id), loadOfficers, "Could not appoint this member.")} />
         </CardContent>
       </Card>
 
@@ -162,7 +169,7 @@ export default function YouthPrograms({ scope: scopeProp }: { scope: YouthScope 
       </div>
 
       {tab === "participants" ? (
-        people.denied ? deniedCard : (
+        (lockedOut || people.denied) ? deniedCard : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
@@ -255,7 +262,7 @@ export default function YouthPrograms({ scope: scopeProp }: { scope: YouthScope 
               )}
           </div>
         )
-      ) : clearances.denied ? deniedCard : (
+      ) : (lockedOut || clearances.denied) ? deniedCard : (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
             Record each volunteer&apos;s Youth Protection training and background check. Volunteers get an email reminder
