@@ -356,6 +356,22 @@ public partial class EventsBridgeTests
         Assert.Contains("api/events/public/badges/lookup", routes);
     }
 
+    // The badge, invitation and preview tokens travel only in these headers: dropping one broke /badge and invite links.
+    [Theory]
+    [InlineData("public/badge-page", "POST", "X-Badge-Link")]
+    [InlineData("public/events/qa02/form", "GET", "X-Invite-Token")]
+    [InlineData("public/events/qa02", "GET", "X-Preview-Token")]
+    public async Task Public_page_tokens_reach_events(string path, string method, string header)
+    {
+        var rig = Make((_, _, _) => Task.FromResult(Json(HttpStatusCode.OK)));
+        var ctx = Ctx(method, auth: null);
+        ctx.Request.Headers[header] = "tok-abc";
+        await rig.Bridge.ForwardAsync(ctx, path, null, isPublic: true);
+
+        var req = Assert.Single(rig.Stub.Requests);
+        Assert.Equal("tok-abc", Assert.Single(req.Headers.GetValues(header)));
+    }
+
     [Fact]
     public async Task Kill_switch_answers_503()
     {

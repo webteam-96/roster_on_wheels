@@ -3,7 +3,7 @@
 // The holder's web badge (no sign-in): /badge#token=..., the "View your badge" link in the confirmation and badge
 // emails. The root site redirects /badge here; the token is read once and cleared from the address before any request.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { saveAs } from "file-saver";
 import { Button } from "@/components/ui/button";
@@ -23,9 +23,12 @@ export default function BadgePage() {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [picture, setPicture] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  // The token is read (and wiped from the address) once: a re-run of the effect must not find an empty address.
+  const tokenRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
-    const t = takeBadgeToken();
+    if (tokenRef.current === undefined) tokenRef.current = takeBadgeToken();
+    const t = tokenRef.current;
     setToken(t);
     if (!t) { setState({ kind: "invalid" }); return; }
     const ctrl = new AbortController();

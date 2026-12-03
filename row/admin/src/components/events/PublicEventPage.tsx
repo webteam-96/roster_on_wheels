@@ -3,7 +3,7 @@
 // A public event page on ROW (no sign-in): the event, its landing page sections and its registration form.
 // mode "form" (app/register/[slug]) shows the form alone.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useParams, useSearchParams } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,8 +19,10 @@ import type { LandingSection } from "@/lib/events/landing";
 export default function PublicEventPage({ mode }: { mode: "page" | "form" }) {
   const { slug } = useParams<{ slug: string }>();
   const search = useSearchParams();
-  const preview = search?.get("preview") ?? null;
-  const invite = search?.get("invite") ?? null;
+  // Events' own emails put the token in the fragment (/register/{slug}#invite=...); ROW's links use the query.
+  const [hash] = useState(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.hash.slice(1)));
+  const preview = search?.get("preview") ?? hash.get("preview");
+  const invite = search?.get("invite") ?? hash.get("invite");
   const tokens = useMemo(() => ({ preview, invite }), [preview, invite]);
   const ev = useEventsData(() => getPublicEvent(slug, tokens), [slug, tokens]);
 
