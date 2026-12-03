@@ -4,7 +4,24 @@ ROW runs its own copy of the Kaizen Events API: same code, unmodified, its own d
 Kaizen's live Events (qrdemo) or its database. ROW API reaches it only through the bridge (`/api/events/...`).
 Nothing in this folder holds a secret; values live only on the server.
 
-## What runs where
+## Test server layout (owner, 2026-12-02: option A, Events stays its own program)
+
+The Events program lives next to the sites, outside every web root, as its own IIS site:
+
+```
+D:\Inetpub\vhosts\rosteronwheels.com\row-events\
+  api\     Kaizen.Api. IIS Manager: site "RowEvents", app pool "RowEvents" (No Managed Code),
+           binding http 127.0.0.1 port 5180, no host name. web.config = Events settings + a rule that only
+           the server itself gets in (second lock)
+  cli\     Kaizen.Cli (run by hand: migrate, create-super-admin, first-start-check)
+  media\   Media:Root; IIS AppPool\RowEvents needs Modify (Read & execute on api\)
+```
+
+ROW API reaches it at `Events__BaseUrl=http://127.0.0.1:5180`. Ready-made config files for this layout (with
+secrets, never in git): `_local/deploy/events/server-config/`. Check: `https://test.rosteronwheels.com/api/health/events`
+answers ok. Plesk does not list this site; it is managed in IIS Manager only.
+
+## What runs where (general)
 
 | Piece | Where | Reached by |
 |---|---|---|

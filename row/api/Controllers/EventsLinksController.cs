@@ -20,14 +20,33 @@ public class EventsLinksController(EventsLinkService links, ILogger<EventsLinksC
 
     /// <summary>Hub list: districts and clubs the caller manages where the module is on, linked on first touch.</summary>
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct) => Ok(await links.ListManageableAsync(MemberId, ct));
+    public async Task<IActionResult> List([FromServices] Microsoft.Extensions.Options.IOptions<EventsOptions> opt, CancellationToken ct)
+    {
+        await GrantSuperAdminAsync(opt.Value, ct);
+        return Ok(await links.ListManageableAsync(MemberId, ct));
+    }
 
     /// <summary>Link status; links the scope on first touch.</summary>
     [HttpGet("{scopeType}/{scopeId:int}")]
-    public Task<IActionResult> Status(string scopeType, int scopeId, CancellationToken ct) =>
+    public Task<IActionResult> Status(string scopeType, int scopeId, [FromServices] Microsoft.Extensions.Options.IOptions<EventsOptions> opt,
+        CancellationToken ct) =>
         CallEventsAsync(scopeType, scopeId, async () =>
-            Ok(await links.EnsureLinkedAsync(MemberId, scopeType, scopeId, ct) ?? new EventsLinkRow(scopeType, scopeId, "", null, null)),
-            needsModule: true);
+        {
+            await GrantSuperAdminAsync(opt.Value, ct);
+            return Ok(await links.EnsureLinkedAsync(MemberId, scopeType, scopeId, ct) ?? new EventsLinkRow(scopeType, scopeId, "", null, null));
+        }, needsModule: true);
+
+    /// <summary>A SuperAdmin opening Events gets Events super_admin now, not at the nightly sync. A failure only logs:
+    /// the page still loads and the nightly sync tries again.</summary>
+    private async Task GrantSuperAdminAsync(EventsOptions o, CancellationToken ct)
+    {
+        if (!o.Usable) return;
+        try { await links.EnsureSuperAdminGrantedAsync(MemberId, o.GrantSuperAdmin, ct); }
+        catch (Exception ex) when (ex is EventsException or HttpRequestException or OperationCanceledException)
+        {
+            log.LogWarning("Events super_admin grant on open failed: {Reason}", ex is EventsException e ? $"Events {e.Status} {e.Code}" : ex.GetType().Name);
+        }
+    }
 
     /// <summary>Follows module assignment: brings the link in line with the module (on: link + sync; off: link off,
     /// data stays in Events). enabled must match the module: turn Events on or off with the module itself.</summary>

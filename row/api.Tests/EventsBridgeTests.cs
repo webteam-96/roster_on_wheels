@@ -262,6 +262,14 @@ public partial class EventsBridgeTests
     }
 
     [Theory]
+    [InlineData("GET", true, false, true)]    // ROW SuperAdmin reads the recycle bin, payments off
+    [InlineData("GET", false, false, false)]  // anyone else: blocked
+    [InlineData("GET", true, true, false)]    // never on the public side
+    [InlineData("DELETE", true, false, false)] // read only
+    public void Recycle_bin_list_is_super_admin_read_only(string method, bool superAdmin, bool isPublic, bool allowed) =>
+        Assert.Equal(allowed, EventsRoutes.Check("platform/deleted-events", method, isPublic, superAdmin: superAdmin).Allowed);
+
+    [Theory]
     [InlineData("GET", "platform/payments/review")]
     [InlineData("POST", "platform/payments/" + Org + "/refunds")]
     [InlineData("GET", "platform/fee-rules")]
@@ -580,6 +588,29 @@ public partial class EventsBridgeTests
                 ? Task.FromException<EventsSyncResult>(new EventsException(500, "BOOM", "member a@example.org failed"))
                 : Task.FromResult(new EventsSyncResult(2, 1));
         }
+    }
+
+    private sealed class GrantLinks(IEventsIdentityClient id, EventsTokenService t) : EventsLinkService(id, t, Config)
+    {
+        public int Syncs { get; private set; }
+        public override Task<bool> IsSuperAdminAsync(int memberId) => Task.FromResult(memberId == 1);
+        public override Task<EventsSyncResult> SyncPlatformAdminsAsync(bool grantOn, CancellationToken ct)
+        {
+            Syncs++;
+            return Task.FromResult(new EventsSyncResult(1, 0));
+        }
+    }
+
+    [Theory]
+    [InlineData(1, true, 1)]   // SuperAdmin opening Events: granted now
+    [InlineData(2, true, 0)]   // anyone else: nothing
+    [InlineData(1, false, 0)]  // Events:GrantSuperAdmin off: nothing
+    public async Task Super_admin_is_granted_when_opening_events(int memberId, bool grantOn, int syncs)
+    {
+        var identity = new FakeIdentity();
+        var links = new GrantLinks(identity, new Tokens(identity));
+        await links.EnsureSuperAdminGrantedAsync(memberId, grantOn, CancellationToken.None);
+        Assert.Equal(syncs, links.Syncs);
     }
 
     private sealed class ListLogs : ILogger

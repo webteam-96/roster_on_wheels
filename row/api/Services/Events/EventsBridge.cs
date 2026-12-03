@@ -102,12 +102,20 @@ public static class EventsRoutes
         "GET platform/fee-rules",
     };
 
+    /// <summary>Non-money platform routes a ROW SuperAdmin may read whatever the payments flag says: the recycle bin
+    /// (Events lists deleted events only here; the admin filters them to the org). Read-only.</summary>
+    public static readonly string[] AdminPlatformRoutes =
+    {
+        "GET platform/deleted-events",
+    };
+
     private static (string Method, string[] Parts)[] Shapes(IEnumerable<string> routes) =>
         routes.Select(r => r.Split(' ')).Select(p => (p[0], p[1].Split('/'))).ToArray();
 
     private static readonly (string Method, string[] Parts)[] MoneyShapes = Shapes(MoneyRoutes);
     private static readonly (string Method, string[] Parts)[] PublicMoneyShapes = Shapes(PublicMoneyRoutes);
     private static readonly (string Method, string[] Parts)[] PlatformShapes = Shapes(PlatformRoutes);
+    private static readonly (string Method, string[] Parts)[] AdminPlatformShapes = Shapes(AdminPlatformRoutes);
 
     private static bool IsMoneyRoute(string[] segs, string method) => Matches(MoneyShapes, segs, method);
 
@@ -128,7 +136,9 @@ public static class EventsRoutes
         if (segs.Any(s => s.Length == 0 || s is "." or ".." || s.IndexOfAny(['%', '\\', ':', '?', '#']) >= 0)) return No;
         if (segs.Any(s => s.Contains("whatsapp", StringComparison.OrdinalIgnoreCase))) return No;
         if (segs[0].Equals("platform", StringComparison.OrdinalIgnoreCase))
-            return paymentsEnabled && superAdmin && !isPublic && Matches(PlatformShapes, segs, method) ? new(true, null) : No;
+            return superAdmin && !isPublic
+                && (Matches(AdminPlatformShapes, segs, method) || paymentsEnabled && Matches(PlatformShapes, segs, method))
+                ? new(true, null) : No;
         // Money: blocked unless the flag is on and the path is one exact allowlisted shape; the checks below still run.
         if (segs.Any(MoneySegments.Contains) && !(paymentsEnabled
                 && (isPublic ? signedIn && Matches(PublicMoneyShapes, segs, method) : IsMoneyRoute(segs, method)))) return No;

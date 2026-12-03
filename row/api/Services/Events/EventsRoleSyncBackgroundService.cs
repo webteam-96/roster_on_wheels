@@ -22,10 +22,13 @@ public class EventsRoleSyncBackgroundService(IServiceScopeFactory scopes, IOptio
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var first = true;
         while (!stoppingToken.IsCancellationRequested)
         {
-            try { await Task.Delay(TimeUntilNextRun(), stoppingToken); }
+            // First run a minute after start, so a deploy or a new setup has its roles without waiting for the night.
+            try { await Task.Delay(first ? TimeSpan.FromMinutes(1) : TimeUntilNextRun(), stoppingToken); }
             catch (OperationCanceledException) { break; }
+            first = false;
 
             if (!options.CurrentValue.Usable) continue; // kill switch: checked each night, so turning Events on needs no restart
             try

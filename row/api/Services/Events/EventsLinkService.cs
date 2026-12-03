@@ -342,6 +342,15 @@ public class EventsLinkService(IEventsIdentityClient identity, EventsTokenServic
     /// Events:GrantSuperAdmin. On: current SuperAdmins get it, members who lost ROW SuperAdmin lose it. Off: ROW grants
     /// nobody and revokes what it granted before. Only grants ROW made (events_user_links.platform_admin) are revoked.
     /// </summary>
+    /// <summary>A ROW SuperAdmin opening Events gets Events platform super_admin now instead of at the nightly sync
+    /// (2026-12-02: a new setup left SuperAdmins without create rights until the night). Same diff as the nightly run,
+    /// so nothing is sent to Events when nothing changed.</summary>
+    public virtual async Task EnsureSuperAdminGrantedAsync(int memberId, bool grantOn, CancellationToken ct)
+    {
+        if (!grantOn || !await IsSuperAdminAsync(memberId)) return;
+        await SyncPlatformAdminsAsync(grantOn: true, ct);
+    }
+
     public virtual async Task<EventsSyncResult> SyncPlatformAdminsAsync(bool grantOn, CancellationToken ct)
     {
         var (superAdmins, granted) = await PlatformAdminStateAsync();

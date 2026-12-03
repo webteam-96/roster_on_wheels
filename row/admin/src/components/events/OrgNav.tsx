@@ -14,7 +14,8 @@ export default function OrgNav({ orgId }: { orgId: string }) {
   const items = [
     { to: base, label: "Events" },
     { to: `${base}/groups`, label: "Event groups" },
-    { to: `${base}/recycle-bin`, label: "Recycle bin" },
+    // Events lists deleted events only on a platform route the bridge opens to ROW SuperAdmins alone.
+    ...(isSuperAdmin ? [{ to: `${base}/recycle-bin`, label: "Recycle bin" }] : []),
     ...(platformMoneyAllowed(isSuperAdmin) ? [{ to: `${base}/fees`, label: "Fee rules" }] : []),
   ];
   return (

@@ -74,9 +74,9 @@ open the file for the text. Do not edit by hand.
   -   19. Gates
   - … 15 more headings
 
-## row (75 documents)
+## row (77 documents)
 
-- **row/HANDOFF.md** (34 KB)
+- **row/HANDOFF.md** (50 KB)
   - ROW: session handoff (read this first)
   -   Ground rules (from the user)
   -   Done on 2026-10-19
@@ -113,8 +113,12 @@ open the file for the text. Do not edit by hand.
   -   Configuration (set per server as environment variables; never commit values)
   -   Checks
   -   Refreshing from a newer RIZones copy
-- **row/ROW-CHANGES.md** (146 KB)
+- **row/ROW-CHANGES.md** (158 KB)
   - ROW changes to consider later
+  -   2026-12-01: Events + QR module (Kaizen Events behind a ROW bridge; owner; uncommitted)
+  -   2026-12-01: RIZones 1 Dec port (`61b02367`, `a53f383b`; owner; branch `feat/rizones-pull-2026-12-01`)
+  -   2026-11-30: Super Admin live test fixes (owner; not deployed)
+  -   2026-11-30: strict live testing of web + app, and the fixes (owner)
   -   2026-11-30: RIZones 17-20 Nov gap ported (owner; not committed)
   -   2026-11-28: admin design reverted to 24 Nov, features kept (owner, 27 Nov; branch `fix/admin-design-revert`)
   -   2026-11-27: district websites on the club-site wildcard (owner; not committed)
@@ -135,11 +139,7 @@ open the file for the text. Do not edit by hand.
   -   2026-11-19: RIZones pull of 9-17 Nov ported (worktree `E:/row-lanes/rizones-1117`, branch `feat/rizones-pull-2026-11-17`, not committed)
   -   2026-11-18: Audit fixes, OMS ROW-54/55, app fixes, link previews, Madras Legacy removed (not committed)
   -   Club website replaced (2026-11-17, done)
-  -   Security and privacy
-  -   Providers
-  -   Data and time
-  -   Ported with gaps
-  - … 30 more headings
+  - … 34 more headings
 - **row/STATUS-REPORT.md** (6 KB)
   - ROW status report (updated 2026-10-23, evening)
   -   Done (verified on a local copy of production, `row_prod_copy`)
@@ -291,6 +291,14 @@ open the file for the text. Do not edit by hand.
   -   10. Checking (no browser — README §7)
 - **row/database/translations/review/README.md** (1 KB)
   - UI label review sheets (one per language)
+- **row/deploy/events-instance/README.md** (5 KB)
+  - ROW's own Kaizen Events instance (plan 2026-12-01, decision E11)
+  -   Test server layout (owner, 2026-12-02: option A, Events stays its own program)
+  -   What runs where (general)
+  -   First install (each step on the server; writes to the server need the owner's OK)
+  -   Events settings (names only; values on the server)
+  -   Updating
+  -   Local development
 - **row/deploy/iis/README.md** (9 KB)
   - ROW test go-live on IIS (test.rosteronwheels.com)
   -   1. Server prerequisites (once)
@@ -299,13 +307,14 @@ open the file for the text. Do not edit by hand.
   -   4. Site "row-club-websites"
   -   5. Before opening it to anyone
   -   6. Smoke test after copying
-- **row/deploy/workers/README.md** (3 KB)
+- **row/deploy/workers/README.md** (4 KB)
   - ROW background workers on the server
   -   1. Build (dev PC)
   -   2. Upload
   -   3. Set up (server, elevated PowerShell, in the uploaded folder)
   -   4. Rotary.org sync (owner decision)
   -   5. RCC goals worker (optional)
+  -   6. Rotary.org reports download (optional)
 - **row/district-website/README.md** (2 KB)
   - ROW District website — 7 React themes
   -   Folders
@@ -647,8 +656,15 @@ open the file for the text. Do not edit by hand.
   -   Statuses
   -   The normal scheduled run is separate
   -   Checking the database mapping (read-only)
+- **row/workers/RotaryOrgReportsFetcher/README.md** (5 KB)
+  - RotaryOrgReportsFetcher
+  -   What it downloads
+  -   Where it writes
+  -   Settings
+  -   Server setup
+  -   Options
 
-## reference (327 documents)
+## reference (370 documents)
 
 - **reference/RotaryIndia_Admin_API_Claude/Announcements.txt** (0 KB)
   - _Announcements:_
@@ -1226,6 +1242,10 @@ open the file for the text. Do not edit by hand.
   -   New JSON fields (same endpoints, nothing renamed)
   -   Please change in the app
   -   Payment OTP (server side, no app change)
+- **reference/RotaryIndia_Admin_API_Claude/MD_files/MOBILE_NOTE_greeting_whatsapp_image_2026-11-27.md** (1 KB)
+  - Mobile note — Greeting WhatsApp image (2026-11-27)
+  -   Rule (must be shown to the user)
+  -   API (same endpoints as the web — no separate mobile twin)
 - **reference/RotaryIndia_Admin_API_Claude/MD_files/MOBILE_NOTE_new_goal_setting_live_2026-11-09.md** (3 KB)
   - Mobile: new Goal Setting goes live (2026-11-09)
   -   Menus
@@ -2494,6 +2514,11 @@ open the file for the text. Do not edit by hand.
   -   The four properties, and how each is guaranteed
   -   Verified on a local copy of production
   -   Order of operations for go-live
+- **reference/RotaryIndia_Admin_API_Claude/RotaryOrgReportsFetcher/README.md** (4 KB)
+  - RotaryOrgReportsFetcher
+  -   How it works
+  -   Server setup (once)
+  -   Options
 - **reference/RotaryIndia_Admin_API_Claude/assistant-web/README.md** (2 KB)
   - Rotary AI Assistant — web chat UI
   -   Develop
@@ -2540,13 +2565,27 @@ open the file for the text. Do not edit by hand.
   - _PUBLIC PROJECTS PAGE — WHAT THE BACKEND NEEDS TO BUILD_
 - **reference/RotaryIndia_Admin_API_Claude/rotary-frontend/submobile.txt** (1 KB)
   - _1)Sagar sangama 2027 1 registration missing._
-- **reference/kaizen_events_merge/.claude/skills/verify/SKILL.md** (4 KB)
+- **reference/kaizen_events_merge/.claude/skills/verify/SKILL.md** (6 KB)
   - Verify a branch
   -   Hard rules (never break these)
   -   Steps
   -   Notes
 - **reference/kaizen_events_merge/backend/Kaizen.Api/LandingTemplates/CREDITS.md** (2 KB)
   - Landing template pictures
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/LICENSE-Liberation.txt** (4 KB)
+  - _Digitized data copyright (c) 2010 Google Corporation_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/LICENSE-Noto-OFL.txt** (4 KB)
+  - _Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)_
+- **reference/kaizen_events_merge/backend/Kaizen.Infrastructure/Badges/Fonts/README.txt** (0 KB)
+  - _Badge fonts (P07b decision 7), embedded in Kaizen.Infrastructure so every server prints the same._
+- **reference/kaizen_events_merge/deploy/README-2026-12-02.txt** (1 KB)
+  - _Kaizen Events deploy for qrdemo.kaizenevents.live, built 2026-12-02 from main cb43a433 (code = 2cb07708)._
+- **reference/kaizen_events_merge/deploy/backend/LandingTemplates/CREDITS.md** (2 KB)
+  - Landing template pictures
+- **reference/kaizen_events_merge/deploy/frontend/fonts/OFL-Outfit.txt** (4 KB)
+  - _Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)_
+- **reference/kaizen_events_merge/deploy/frontend/fonts/OFL.txt** (4 KB)
+  - _Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)_
 - **reference/kaizen_events_merge/docs/00-checkpoint-1.md** (3 KB)
   - Checkpoint 1: Discovery summary (2026-10-27)
   -   1. Verified counts
@@ -2557,7 +2596,7 @@ open the file for the text. Do not edit by hand.
   - Checkpoint 2: Merge design (2026-10-28)
   -   Feature matrix (script-verified: 331 of 331 mapped, 0 missing, 0 duplicates)
   -   Awaiting approval
-- **reference/kaizen_events_merge/docs/01-kaizen-events.md** (297 KB)
+- **reference/kaizen_events_merge/docs/01-kaizen-events.md** (334 KB)
   - 01 — Kaizen Events (KE) discovery
   -   1. Overview
   -   2. Architecture
@@ -2574,6 +2613,7 @@ open the file for the text. Do not edit by hand.
   -   13. UI and branding
   -   14. Known issues
   -   15. NEEDS DECISION
+  -   16. Changes since the first report (`d1c7d7b` → `e04018e`)
 - **reference/kaizen_events_merge/docs/02-udhyam-bharat.md** (535 KB)
   - 02 — Udhyam Bharat / Kaizen Events: full discovery
   -   Headline numbers
@@ -2593,7 +2633,7 @@ open the file for the text. Do not edit by hand.
   -   13. UI and branding
   -   14. Known issues
   -   15. NEEDS DECISION
-- **reference/kaizen_events_merge/docs/03-kaizen-qr.md** (158 KB)
+- **reference/kaizen_events_merge/docs/03-kaizen-qr.md** (159 KB)
   - 03 — Kaizen-QR: discovery report
   -   1. Overview
   -   2. Architecture
@@ -2611,15 +2651,16 @@ open the file for the text. Do not edit by hand.
   -   14. Known issues
   -   15. NEEDS DECISION
   -   16. Changes since the first report (`1baf8e5` → `a71de1a`)
-- **reference/kaizen_events_merge/docs/04-feature-matrix.md** (37 KB)
+- **reference/kaizen_events_merge/docs/04-feature-matrix.md** (56 KB)
   - 04 — Unified feature matrix
   -   1. Totals
   -   2. Unified modules
   -   3. New in the unified platform (no source feature ID)
-  -   4. Full matrix (331 rows)
+  -   4. Full matrix (342 rows; 331 before the KE re-check)
   -   5. Verification
-- **reference/kaizen_events_merge/docs/04a-decisions-log.md** (15 KB)
+- **reference/kaizen_events_merge/docs/04a-decisions-log.md** (25 KB)
   - Phase 2 decisions log
+  -   Parity-gap decisions (2026-11-27)
 - **reference/kaizen_events_merge/docs/04b-unified-flow.md** (5 KB)
   - Unified flow: every feature placed
   -   Step 0: Platform, access and app shell (cross-cutting)
@@ -2659,8 +2700,17 @@ open the file for the text. Do not edit by hand.
   -   1. How it was run
   -   2. Checks and results
   -   3. Conclusion
-- **reference/kaizen_events_merge/docs/08-plan-status.md** (33 KB)
+- **reference/kaizen_events_merge/docs/08-plan-status.md** (69 KB)
   - 08 — Plan status
+  -   Form link /register/:slug (requested by the user directly)
+  -   Batch 2 merged into main (main-b2)
+  -   Big check A merged into main (batch-a)
+  -   P15e merged into main (p15e-light-polish)
+  -   Big check D merged into main (batch-d)
+  -   Big check C merged into main (batch-c)
+  -   Big check B merged into main (batch-b)
+  -   Parity gaps (audit 2026-11-27)
+  -   KE re-check (e04018e)
   -   QR re-check (2026-11-20)
   -   P03c-2 progress
   -   P03c progress
@@ -2669,16 +2719,24 @@ open the file for the text. Do not edit by hand.
   -   P03a progress
   -   Dependencies (what each plan needs first)
   -   Rules that apply to every plan
-- **reference/kaizen_events_merge/docs/coverage-kaizen-events.md** (129 KB)
+- **reference/kaizen_events_merge/docs/09-parity-audit.md** (66 KB)
+  - 09 — Feature-parity audit (Kaizen Events, Udhyam Bharat, Kaizen-QR)
+  -   1. Summary counts
+  -   2. GAP table (no code and no owning plan, or an unowned missing part)
+  -   3. Items the inventories missed
+  -   4. Planned but not yet built
+  -   Appendix: per-row classification (batch-b `2f113ba2`)
+- **reference/kaizen_events_merge/docs/coverage-kaizen-events.md** (142 KB)
   - Coverage — Kaizen Events (KE)
   -   Totals
-  -   Backend .NET (all files in the 4 projects + tools) — 400 files
-  -   Root files, scripts, docs — 36 files
-  -   Live React frontend (excl. node_modules) — 227 files
+  -   Backend .NET (all files in the 4 projects + tools) — 435 files at `e04018e` (400 at `d1c7d7b`)
+  -   Root files, scripts, docs — 37 files at `e04018e` (36 at `d1c7d7b`)
+  -   Live React frontend (excl. node_modules) — 229 files at `e04018e` (227 at `d1c7d7b`, +3, −1)
   -   Legacy Python project (excl. frontend, node_modules, __pycache__, backend/uploads) — 133 files
-  -   DB tables (EF-mapped, 46)
-  -   API endpoints → feature IDs (303)
+  -   DB tables (EF-mapped, 48 at `e04018e`; 46 at `d1c7d7b`)
+  -   API endpoints → feature IDs (322 at `e04018e`; 303 at `d1c7d7b`)
   -   Middleware and background services (cross-check)
+  -   Mapping changes at `e04018e`
 - **reference/kaizen_events_merge/docs/coverage-kaizen-qr.md** (17 KB)
   - Coverage — Kaizen-QR (`03-kaizen-qr.md`)
   -   Totals
@@ -2696,6 +2754,24 @@ open the file for the text. Do not edit by hand.
   -   Totals
   -   Exact find commands used
   -   Lists
+- **reference/kaizen_events_merge/docs/migration-runbook.md** (29 KB)
+  - Migration runbook (P13a: foundation, tenancy and the event reconciliation report; P13b: people; P13c: forms, registrations and members)
+  -   Rules that never change
+  -   1. Get the inputs (outside git)
+  -   2. Restore the dumps into local containers
+  -   3. Copy the media snapshots
+  -   4. Settings
+  -   5. Run: probe, then dry-run, then apply
+  -   6. Read the reports
+  -   6a. People review (P13b)
+  -   6b. Registrations (P13c)
+  -   6c. Messaging (P13d)
+  -   6d. Payments (P13e)
+  -   6e. Exhibitors, engagement and CCT (P13g)
+  -   6f. Badges, gate and wallets (P13f)
+  -   6g. Finance (P13h)
+  -   7. Clean up
+  -   8. Final run and cut-over rehearsal (P13j)
 - **reference/kaizen_events_merge/docs/plans/2026-10-28-p01-foundation-identity.md** (111 KB)
   - P01 Foundation + Identity Implementation Plan
   -   File structure
@@ -2891,7 +2967,7 @@ open the file for the text. Do not edit by hand.
   -   Self-review
   -   Open items (target stage)
   -   Execution record
-- **reference/kaizen_events_merge/docs/plans/2026-11-10-p04c-uploads-google-sync-api.md** (245 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-10-p04c-uploads-google-sync-api.md** (247 KB)
   - P04c-a Registrant File Uploads and Google Forms / Sheets Sync (Backend) Implementation Plan
   -   The P04c split (for the user to confirm)
   -   Decisions for the user to confirm
@@ -2907,6 +2983,7 @@ open the file for the text. Do not edit by hand.
   -   Self-review
   -   Open items (target stage)
   -   Execution record
+  -   D28 follow-up: sheet payment columns (built on `d-backend`, big check D)
 - **reference/kaizen_events_merge/docs/plans/2026-11-10-p05b-templates-messaging-sends-api.md** (248 KB)
   - P05b Message Templates, Messaging Settings and the Business Sends (Backend) Implementation Plan
   -   The P05b split (for the user to confirm)
@@ -2998,7 +3075,7 @@ open the file for the text. Do not edit by hand.
   - P06d outline: offline cash and kiosk (backend)
   - P06e outline: payment screens (web)
   -   Self-review
-- **reference/kaizen_events_merge/docs/plans/2026-11-12-p08-exhibitors-content-engagement-cct.md** (74 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-12-p08-exhibitors-content-engagement-cct.md** (77 KB)
   - P08 Exhibitors, Event Content, Visitor Engagement and CCT: Plan (decisions first)
   -   Goal
   -   Architecture
@@ -3133,7 +3210,7 @@ open the file for the text. Do not edit by hand.
   -   Final verification
   -   Open items
   -   Confirmation
-- **reference/kaizen_events_merge/docs/plans/2026-11-18-p11b-app-payments-resume-receipts-uploads.md** (18 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-18-p11b-app-payments-resume-receipts-uploads.md** (20 KB)
   - P11b Flutter app: in-app payments, resume, receipts and file uploads (decisions first)
   -   Split
   -   Decisions (recommended option first)
@@ -3146,7 +3223,7 @@ open the file for the text. Do not edit by hand.
   -   What the user provides (names only)
   -   Execution record
   -   Confirmation
-- **reference/kaizen_events_merge/docs/plans/2026-11-18-p13a-migrator-foundation-events.md** (47 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-18-p13a-migrator-foundation-events.md** (48 KB)
   - P13a: Migrator foundation, tenancy and the event reconciliation report (backend); P13b to P13j outlined
   -   Split
   -   Decisions for the user to confirm
@@ -3155,7 +3232,7 @@ open the file for the text. Do not edit by hand.
   -   P13a tasks (test-first)
   -   Open items
   -   Confirmation
-- **reference/kaizen_events_merge/docs/plans/2026-11-20-p06e-payment-screens-web.md** (38 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-20-p06e-payment-screens-web.md** (39 KB)
   - P06e Payment Screens (Web) Plan (go fast, decisions first)
   -   API used (nothing new; prefix `/api/v1`)
   -   Decisions for the user to confirm
@@ -3204,7 +3281,7 @@ open the file for the text. Do not edit by hand.
   -   Not in this plan
   -   Open items
   -   Confirmation
-- **reference/kaizen_events_merge/docs/plans/2026-11-23-p06d-cash-kiosk.md** (66 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-23-p06d-cash-kiosk.md** (70 KB)
   - P06d Cash at the Venue and the Kiosk (Backend and Web) Plan (decisions first)
   -   Decisions for the user to confirm
   -   Rules that apply
@@ -3213,11 +3290,13 @@ open the file for the text. Do not edit by hand.
   -   Schema (`20261124100000_P06dCashKiosk`)
   -   File structure
   -   Tasks
+  -   Build decisions (for the user to accept)
   -   Not in this plan
   -   Open items
   -   Self-review
   -   Confirmation
-- **reference/kaizen_events_merge/docs/plans/2026-11-23-p07c-wallet-vendor-booths.md** (63 KB)
+  -   User decisions after build (2026-11-25)
+- **reference/kaizen_events_merge/docs/plans/2026-11-23-p07c-wallet-vendor-booths.md** (64 KB)
   - P07c Wallet and Vendor Booths (Backend and Web) Plan (decisions first)
   -   Decisions for the user to confirm
   -   Rules that apply
@@ -3231,7 +3310,8 @@ open the file for the text. Do not edit by hand.
   -   Not in this plan
   -   Open items
   -   Confirmation
-- **reference/kaizen_events_merge/docs/plans/2026-11-23-p08c-visitor-engagement-api.md** (48 KB)
+  -   User decisions after build (2026-11-25)
+- **reference/kaizen_events_merge/docs/plans/2026-11-23-p08c-visitor-engagement-api.md** (49 KB)
   - P08c Visitor Engagement API: Plan (decisions first)
   -   Dependencies
   -   What P10c needs from P08c
@@ -3241,7 +3321,7 @@ open the file for the text. Do not edit by hand.
   -   API added by P08c
   -   Tasks
   -   Open items
-- **reference/kaizen_events_merge/docs/plans/2026-11-23-p09b-settlements-bank-reconciliation.md** (49 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-23-p09b-settlements-bank-reconciliation.md** (51 KB)
   - P09b Settlements and bank reconciliation: gateway settlement sync (3 gateways), settlement batches, the settled-money gate and real payout-ready date, bank statement upload and parse, auto and manual matching, reconciliation views and transfer mismatches (backend)
   -   Next parts (unchanged from P09a's split)
   -   Decisions for the user to confirm (P09b)
@@ -3254,8 +3334,9 @@ open the file for the text. Do not edit by hand.
   -   Final verification
   -   Not in this plan
   -   Open items
+  -   KE re-check (2026-11-24, `docs/plans/2026-11-24-ke-recheck-payments-decisions.md`, confirmed "ok all")
   -   Confirmation
-- **reference/kaizen_events_merge/docs/plans/2026-11-23-p09c-manual-transactions-refresh-reports.md** (54 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-23-p09c-manual-transactions-refresh-reports.md** (61 KB)
   - P09c Manual transactions with a void code, refresh from the gateway, and the transaction and finance XLSX reports (backend)
   -   Where this sits in P09
   -   Decisions for the user to confirm (P09c)
@@ -3268,6 +3349,9 @@ open the file for the text. Do not edit by hand.
   -   Final verification (each stage)
   -   Not in this plan
   -   Open items
+  -   Stage B build decisions (for the user to accept)
+  -   User decisions after Stage B build (2026-11-25)
+  -   Leftovers build (2026-11-28): badge after a void (Stage B open item 5)
 - **reference/kaizen_events_merge/docs/plans/2026-11-23-p10d-dashboard-fund-transfers.md** (30 KB)
   - P10d Fund-Transfer Figures on the Dashboards (Backend and Web) Plan (decisions first)
   -   Why P10d, and not P10b or P10c
@@ -3281,7 +3365,7 @@ open the file for the text. Do not edit by hand.
   -   Not in this plan
   -   Open items
   -   Confirmation
-- **reference/kaizen_events_merge/docs/plans/2026-11-23-p11c-app-look-my-badge.md** (34 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-23-p11c-app-look-my-badge.md** (39 KB)
   - P11c Flutter app: the Kaizen Events look and My QR badge (decisions first)
   -   Split
   -   Dependencies (stated per part)
@@ -3298,6 +3382,7 @@ open the file for the text. Do not edit by hand.
   -   What the user provides (names only)
   -   Execution record
   -   Confirmation
+  -   User decisions after build (2026-11-25)
 - **reference/kaizen_events_merge/docs/plans/2026-11-23-p13b-people-dedup-memberships.md** (47 KB)
   - P13b: Migrator people, de-duplication, staff memberships and event creators (backend)
   -   Dependencies (all explicit)
@@ -3307,7 +3392,7 @@ open the file for the text. Do not edit by hand.
   -   P13b tasks (test-first)
   -   Open items
   -   Confirmation
-- **reference/kaizen_events_merge/docs/plans/2026-11-23-p15-app-look-kaizen-events.md** (52 KB)
+- **reference/kaizen_events_merge/docs/plans/2026-11-23-p15-app-look-kaizen-events.md** (57 KB)
   - P15 App Look Matching Kaizen Events (Web) Plan (decisions first)
   -   In-scope screens (inventory)
   -   Decisions for the user to confirm
@@ -3318,10 +3403,422 @@ open the file for the text. Do not edit by hand.
   -   File structure
   -   Tests
   -   Tasks
+  -   P15b build decisions (big check D, branch `d-web`, for the user to accept)
   -   Final verification
   -   Not in this plan
   -   Open items
   -   Confirmation
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-ke-recheck-payments-decisions.md** (32 KB)
+  - KE re-check (`e04018e`): payments section like Kaizen Events, and the plan changes it causes
+  -   Decisions for the user to confirm
+  -   Changes per plan
+  -   Confirmation
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p02e-event-recycle-bin.md** (33 KB)
+  - P02e Event Recycle Bin: Archive First, Deleted By, Guarded Permanent Delete (Backend and Web) Plan (decisions first)
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Prerequisites and merge order
+  -   API added or changed
+  -   Schema
+  -   File structure
+  -   Tasks
+  -   Final verification
+  -   Not in this plan
+  -   Open items
+  -   Confirmation
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p06f-payment-read-fields-route-check.md** (38 KB)
+  - P06f Payment Read Fields and the Live Route Check (Backend, then Web Wiring) Plan (decisions first)
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Prerequisites and merge order
+  -   API added or changed
+  -   Schema
+  -   File structure
+  -   Tasks
+  -   Final verification
+  -   Not in this plan
+  -   Open items
+  -   Confirmation
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p07d-badge-delivery-bridges.md** (64 KB)
+  - P07d Badge Delivery, the Web Badge Link, Passes and Scan Messages (Backend and Web) Plan (decisions first)
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Prerequisites and merge order
+  -   API added or changed
+  -   Schema
+  -   File structure
+  -   Tasks
+  -   Final verification
+  -   Not in this plan
+  -   Open items
+  -   Confirmation
+  -   Build record
+  -   Build decisions (for the user to accept)
+  -   User decisions after build (2026-11-27)
+  -   Leftovers build (2026-11-28): the kiosk short link (build decision 16)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p08d-cct-referrals-api.md** (46 KB)
+  - P08d CCT (Contact and Referral Exchange) API: Plan (decisions first)
+  -   Dependencies
+  -   Decisions for the user to confirm
+  -   Rules
+  -   Data model (Task 2, migration `20261128090000_P08dCct`)
+  -   API added by P08d
+  -   File structure
+  -   Tasks
+  -   Final verification
+  -   Not in this plan
+  -   Open items
+  -   Confirmation
+  -   User decisions after build (2026-11-25)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p08e-exhibitor-admin-console-web.md** (43 KB)
+  - P08e Exhibitor Admin Screens and Exhibitor Console (Web) Plan (decisions first)
+  -   Dependencies
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   API used and added (prefix `/api/v1`)
+  -   File structure
+  -   Tasks
+  -   Final verification
+  -   Not in this plan
+  -   Open items
+  -   Confirmation
+  -   Confirmation (user, 2026-11-24)
+  -   User decisions after build (2026-11-25)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p08f-content-engagement-cct-web.md** (46 KB)
+  - P08f Event Content, Engagement and CCT Screens (Web) Plan (decisions first)
+  -   Dependencies
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   API used and added (prefix `/api/v1`)
+  -   File structure
+  -   Tasks
+  -   Final verification (each stage)
+  -   Not in this plan
+  -   Open items
+  -   Confirmation
+  -   Confirmation (user, 2026-11-24)
+  -   User decisions after build (2026-11-25)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p09d-daily-transaction-report.md** (47 KB)
+  - P09d Daily Cross-Gateway Transaction Report (Backend and Web) Plan, with the Instamojo Archive Split Off (decisions first)
+  -   Dependencies
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   API added
+  -   Schema
+  -   File structure
+  -   Tasks
+  -   Final verification
+  -   Not in this plan
+  -   Open items
+  -   P09d-2 outline: the Instamojo archive (separate plan)
+  -   Confirmation
+  -   Build record (P09d-1, branch `p09d1-daily-report`)
+  -   Build decisions (for the user to accept)
+  -   User decisions after build (2026-11-25)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p09d2-instamojo-archive.md** (58 KB)
+  - P09d-2 The Instamojo Archive ("Instamojo For Accounts") Plan (decisions first)
+  -   Dependencies
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   API added
+  -   Schema (migration `20261128120000_P09d2InstamojoArchive`)
+  -   File structure
+  -   Tasks
+  -   Final verification
+  -   Not in this plan
+  -   Open items
+  -   Confirmation
+  -   Build record and build decisions (for the user to accept)
+  -   User decisions after build (2026-11-27)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p09e2-settlements-reconciliation-web.md** (52 KB)
+  - P09e-2 Settlements and Bank Reconciliation Screens (Web), plus the small backend additions for Kaizen Events parity (decisions first)
+  -   Where this sits
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Prerequisites and merge order
+  -   API used and changed (prefix `/api/v1`)
+  -   Schema (migration `20261126090000_P09e2PayoutNotificationEmail`)
+  -   File structure
+  -   Tasks
+  -   Final verification
+  -   Not in this plan
+  -   Build decisions (made while building, for the user to accept)
+  -   Open items
+  -   Confirmation
+  -   User decisions after build (2026-11-26)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p09e3-finance-exports-manual-transactions-web.md** (45 KB)
+  - P09e-3 Finance Export Menu, Refresh, Manual Transactions and the Payment Account Request Form (Web, plus two small reads) Plan (decisions first)
+  -   Why three stages
+  -   Dependencies
+  -   Architecture
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   API used and added (prefix `/api/v1`)
+  -   File structure
+  -   Tasks
+  -   Final verification (each stage)
+  -   Not in this plan
+  -   Open items
+  -   Confirmation (user, 2026-11-24)
+  -   Build decisions (for the user to accept)
+  -   User decisions after build (2026-11-26)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p10b-scan-gate-reports.md** (54 KB)
+  - P10b Scan and Gate Reports, Check-in Analytics and the Live Dashboard (Backend and Web) Plan (decisions first)
+  -   Why these three stages
+  -   Architecture
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Prerequisites and merge order
+  -   API
+  -   File structure
+  -   Tasks
+  -   Final verification (each stage)
+  -   Not in this plan
+  -   Open items
+  -   Confirmation
+  -   User decisions after build (2026-11-25)
+  -   Leftovers build (2026-11-28): Stages B and C
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p10c-exhibitor-engagement-dashboards.md** (46 KB)
+  - P10c Exhibitor and Engagement Figures on the Dashboards (Backend and Web) Plan (decisions first)
+  -   Why two stages
+  -   Dependencies
+  -   Architecture
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   API
+  -   File structure
+  -   Tasks
+  -   Final verification (each stage)
+  -   Not in this plan
+  -   Open items
+  -   Confirmation (user, 2026-11-24)
+  -   Build decisions (builder, for the user to accept)
+  -   User decisions after build (2026-11-26)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p11c2-app-wallet.md** (28 KB)
+  - P11c-2 Flutter app: the wallet (balance, top-up, history, receipts) (decisions first)
+  -   Split
+  -   Dependencies (stated per part)
+  -   Decisions (recommended option first)
+  -   Rules that apply
+  -   API used by P11c-2
+  -   File structure
+  -   Tasks
+  -   Native config
+  -   Final verification
+  -   Open items
+  -   What the user provides (names only)
+  -   Execution record
+  -   Confirmation
+  -   Confirmation (user, 2026-11-24)
+  -   User decisions after build (2026-11-26)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p11d-app-engagement-cct.md** (41 KB)
+  - P11d Flutter app: exhibitors, engagement, members and CCT (decisions first)
+  -   Split
+  -   Dependencies (stated per part)
+  -   Decisions (recommended option first)
+  -   Rules that apply
+  -   API used by P11d
+  -   File structure
+  -   Tasks
+  -   Native config
+  -   Final verification
+  -   Open items
+  -   P11e outline (after P11d)
+  -   What the user provides (names only)
+  -   Execution record
+  -   Confirmation
+  -   Confirmation (user, 2026-11-24)
+  -   User decisions after build (2026-11-25)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p13c-forms-registrations-members.md** (63 KB)
+  - P13c: Migrator forms, coupons, landing pages, members, registrations, uploads and Google links (backend)
+  -   Dependencies (all explicit)
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Names fixed by this plan
+  -   P13c tasks (test-first)
+  -   Open items
+  -   Confirmation
+  -   User decisions after build (2026-11-25)
+  -   P02f follow-up note (2026-11-28)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p13d-messaging-inbox-announcements.md** (56 KB)
+  - P13d: Migrator messaging (templates, switches, senders), inbox and announcements (backend)
+  -   Dependencies (all explicit)
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Names fixed by this plan
+  -   P13d tasks (test-first)
+  -   Open items
+  -   Confirmation
+  -   Build notes
+  -   User decisions after build (2026-11-25)
+  -   P02f follow-up note (2026-11-28)
+  -   Leftovers build (2026-11-28): Task 4 `EmailSendersStep`
+  -   Big check D (2026-11-30): KE `payment_otp` (the P06d deferred note)
+  -   D-44 (2026-11-30): KE contact messages imported
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p13e-payments-cash-history.md** (66 KB)
+  - P13e: Migrator payments as history: accounts, fee rules, Route, payments, refunds, orphans, cash, venue holds and volunteers (backend)
+  -   Dependencies (all explicit)
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Names fixed by this plan
+  -   P13e tasks (test-first)
+  -   Open items
+  -   Confirmation
+  -   Build notes
+  -   User decisions after build (2026-11-25)
+  -   Note from P06c-2 (decision 13)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p13f-badges-gate-wallets.md** (75 KB)
+  - P13f: Migrator badges, gate and wallets: QR categories, badges and Fernet tokens, blank badges, booths, limits, scans, templates, delivery texts, pass mappings, wallets and top-ups (backend)
+  -   Dependencies (all explicit)
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Names fixed by this plan
+  -   P13f tasks (test-first)
+  -   Open items
+  -   Confirmation
+  -   Confirmation (user, 2026-11-24)
+  -   Build notes (builder, 2026-11-27)
+  -   User decisions after build (2026-11-27)
+  -   Note from P10f (2026-11-28, scans to the Google Sheet, QR-075)
+  -   Leftovers build (2026-11-28): Task 8 and the P07d columns
+  -   Big check D build (2026-11-30): decision 4's guards in the pass explosion and send filters
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p13g-exhibitors-engagement-cct.md** (47 KB)
+  - P13g: Migrator exhibitors, content, engagement and CCT: UB companies, products, team cards, stalls, staff, event content, leads, reviews, meetings, bookmarks, member profiles (consent off), CCT notes and inbox links (backend)
+  -   Dependencies (all explicit)
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Names fixed by this plan
+  -   P13g tasks (test-first)
+  -   Open items
+  -   Confirmation
+  -   Confirmation (user, 2026-11-24)
+  -   Build notes (builder, 2026-11-25)
+  -   User decisions after build (2026-11-25)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p13h-finance-transfers-settlements-archive.md** (67 KB)
+  - P13h: Migrator finance history: payout accounts, change requests, letters, fund transfers and payees, settlements and links, bank statements and matches, the Instamojo archive and the daily-report recipients (backend)
+  -   Dependencies (all explicit)
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Names fixed by this plan
+  -   P13h tasks (test-first)
+  -   Open items
+  -   Confirmation
+  -   Confirmation (user, 2026-11-24)
+  -   Build notes (builder, 2026-11-27)
+  -   User decisions after build (2026-11-27)
+  -   Leftovers build (2026-11-28)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p13j-final-run-cutover-rehearsal.md** (58 KB)
+  - P13j: Migrator final run and cut-over rehearsal: P13i folded in (platform settings, app versions, app feedback), the delta, verify, sign-off, the first-start check, the freeze and rollback (backend and runbook)
+  -   Dependencies (all explicit)
+  -   Decisions for the user to confirm
+  -   Rules that apply
+  -   Names fixed by this plan
+  -   P13j tasks (test-first)
+  -   Runbook section: final run and cut-over rehearsal
+  -   Open items
+  -   Confirmation
+  -   Confirmation (user, 2026-11-24)
+  -   Big check D build (code prep)
+- **reference/kaizen_events_merge/docs/plans/2026-11-24-p14-staging-parity-cutover.md** (67 KB)
+  - P14: Staging, parity audit, Fernet gate test on real tokens, cut-over (code prep, staging, audits, app releases, go-live runbook)
+  -   The user's hard rules (not open to change)
+  -   Decisions for the user to confirm
+  -   Open P14 notes, and where each lands
+  -   What the user must provide
+  -   Rules that apply
+  -   P14 tasks (in order)
+  -   Go-live runbook (order only; aligned with P13j's runbook §2–§8)
+  -   Not in this plan
+  -   Open items
+  -   Confirmation
+  -   Confirmation (user, 2026-11-24)
+- **reference/kaizen_events_merge/docs/plans/2026-11-27-p02f-whatsapp-provider-email-templates-external-events.md** (20 KB)
+  - P02f: Per-event WhatsApp provider (D26), cross-event email templates (D27), externally managed events (D30) (backend and web)
+  -   Decisions (recommended option first)
+  -   Rules that apply
+  -   Tasks (build order)
+  -   Final verification
+  -   Open questions (recommended answer first)
+  -   Needs
+  -   Not in this plan
+  -   Confirmation
+  -   Build decisions (2026-11-28; all 13 accepted by the user on 2026-11-28, D-35)
+- **reference/kaizen_events_merge/docs/plans/2026-11-27-p06c2-invoices-receipts-cashfree-splits.md** (35 KB)
+  - P06c-2: Invoices, receipts, numbering, edit with payment adjustment, Cashfree vendor KYC and splits (backend and web)
+  -   Decisions (recommended option first)
+  -   Rules that apply
+  -   API added or changed
+  -   Tasks (build order)
+  -   Final verification
+  -   Open questions (recommended answer first)
+  -   Needs
+  -   Not in this plan
+  -   Confirmation
+  -   Build decisions (taken while building; safest choice, for the user to accept)
+  -   User decisions after build (2026-11-28)
+  -   Big check D (2026-11-30): the registration's own form version (decision 16 follow-up)
+- **reference/kaizen_events_merge/docs/plans/2026-11-27-p07c-web-wallet-vendor-scan-page.md** (15 KB)
+  - P07c-web: Wallet and vendor-booth admin screens, scanner vendor mode, and the public `/scan/:token` and `/wallet` pages (web)
+  -   Decisions (recommended option first)
+  -   Rules that apply
+  -   Tasks (build order)
+  -   Final verification
+  -   Open questions (recommended answer first)
+  -   Needs
+  -   Not in this plan
+  -   Confirmation
+  -   Build decisions (for the user to accept)
+  -   User decisions after build (2026-11-28)
+- **reference/kaizen_events_merge/docs/plans/2026-11-27-p08g-ub-exports-visitor-import-members-login.md** (22 KB)
+  - P08g: UB exports and access: members (registrants) export, exhibitors export, console scan-leads export, visitor add and import, members-only app login (backend and web)
+  -   Decisions (recommended option first)
+  -   Rules that apply
+  -   Tasks (build order)
+  -   Final verification
+  -   Open questions (recommended answer first)
+  -   Needs
+  -   Not in this plan
+  -   Confirmation
+  -   Build decisions (made while building on `p08g-ub-exports`; safest choice where the plan was silent; for the user to accept)
+  -   User decisions after build (2026-11-28)
+- **reference/kaizen_events_merge/docs/plans/2026-11-27-p10f-scans-to-google-sheet.md** (16 KB)
+  - P10f: Successful scans to the event's Google Sheet (QR-075) (backend and web)
+  -   Decisions (recommended option first)
+  -   Rules that apply
+  -   API added
+  -   Tasks (build order)
+  -   Final verification
+  -   Open questions (recommended answer first)
+  -   Needs
+  -   Not in this plan
+  -   Confirmation
+  -   Build decisions (made while building; the safest choice, for the user to accept)
+  -   Build status
+  -   User decisions after build (2026-11-28)
+  -   Big check D (2026-11-30): decision 12 built (the P13f follow-up)
+- **reference/kaizen_events_merge/docs/plans/2026-11-27-p11e-app-ub-screens-account.md** (21 KB)
+  - P11e Flutter app: delete account, profile edit, registrant events, event content and the rest of UB's app screens (decisions first)
+  -   Split
+  -   Decisions (recommended option first)
+  -   Rules that apply
+  -   API added or changed
+  -   Tasks (build order)
+  -   Final verification
+  -   Open questions (recommended answer first)
+  -   Needs
+  -   Execution record
+  -   Confirmation
+- **reference/kaizen_events_merge/docs/plans/2026-11-30-p15c-high-craft-ui.md** (44 KB)
+  - P15c High-Craft UI/UX Pass (Web, from sign-in onward) Plan (decisions first)
+  -   Decisions for the user to confirm
+  -   Design tokens (Task 1)
+  -   Tasks
+  -   Guardrails
+  -   Build split (2 builders at most) and merge with `d-web`
+  -   Answered questions (2026-11-30)
+  -   Not in this plan
+  -   P15d: KE-rich look (D-46, 2026-11-30)
+  -   P15e: light-mode polish and the dropdown fix (2026-12-01)
 - **reference/kaizen_events_merge/journey/00-analysis.md** (83 KB)
   - Kaizen Events: User Journey Storyboard, Step 1 (Discover)
   -   1. Roles in the unified product
@@ -3345,6 +3842,10 @@ open the file for the text. Do not edit by hand.
   - Kaizen Events app
   -   Run
   -   Test
+- **reference/kaizen_events_merge/mobile/assets/fonts/OFL-Manrope.txt** (4 KB)
+  - _Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)_
+- **reference/kaizen_events_merge/mobile/assets/fonts/OFL-Outfit.txt** (4 KB)
+  - _Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)_
 - **reference/kaizen_events_merge/mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md** (0 KB)
   - Launch Screen Assets
 - **reference/kaizen_events_merge/web/public/fonts/OFL-Outfit.txt** (4 KB)

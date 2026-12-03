@@ -390,7 +390,7 @@ function SettingsTab({ eventId }: { eventId: string }) {
             <div className="flex items-center gap-3">
               <Switch id="badgesOn" checked={g.badgesEnabled} disabled={busy}
                 onCheckedChange={async (v) => { if (await run(() => saveGateSettings(eventId, { badgesEnabled: v }), v ? "Badges on" : "Badges off")) state.reload(); }} />
-              <label htmlFor="badgesOn" className="text-sm">Badges and QR scanning are on for this event ({g.badgeCount} badges)</label>
+              <label htmlFor="badgesOn" className="text-sm">Badges and QR scanning for this event ({g.badgeCount} {g.badgeCount === 1 ? "badge" : "badges"})</label>
             </div>
             <Field label="Scanner login code" htmlFor="loginCode" hint="Volunteers type this code in the scanner app to reach this event's scanners.">
               <div className="flex gap-2">

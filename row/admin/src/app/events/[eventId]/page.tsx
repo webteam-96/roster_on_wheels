@@ -28,6 +28,16 @@ const ACTION_LABEL: Partial<Record<EventStatus, string>> = {
   active: "Publish", paused: "Pause registrations", closed: "Close registrations", completed: "Mark completed",
 };
 
+// One line under "Status:" per status (2 Dec live test: the draft text stayed after publishing).
+const STATUS_HINT: Record<string, string> = {
+  draft: "Drafts are visible only to the event team. Publish to open registration.",
+  active: "The event page is public. Registration follows the switches below.",
+  paused: "Registration is paused. The event page stays public.",
+  closed: "Registration is closed. The event page stays public.",
+  completed: "The event is over. Registrations and reports stay available.",
+  archived: "Archived: hidden from the event lists until it is unarchived.",
+};
+
 export default function EventOverviewPage() {
   const { event, setEvent } = useEvent();
   const router = useRouter();
@@ -109,7 +119,7 @@ export default function EventOverviewPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold">Status: {STATUS_LABEL[event.status] ?? event.status}</h3>
-              <p className="text-sm text-muted-foreground">Drafts are visible only to the event team. Publish to open registration.</p>
+              <p className="text-sm text-muted-foreground">{STATUS_HINT[event.status] ?? ""}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {event.nextStatuses.map((s) => (

@@ -348,6 +348,7 @@ Mapped {api/clubs/{clubId}/club-report/attendance-matrix, Get}
 Mapped {api/clubs/{clubId}/club-report, Get}
 Mapped {api/clubs/{clubId}/club-report/avenue-of-service-raw-data, Get}
 Mapped {api/clubs/{clubId}/club-report/annual-club-service-raw-data, Get}
+Mapped {api/clubs/{clubId}/club-report/avenue-word, Get}
 Mapped {api/clubs/{clubId}/club-report/annual-report, Get}
 Mapped {api/clubs/{clubId}/club-report/available-years, Get}
 Mapped {api/clubs/{clubId}/rotary-org-credentials, Get}
@@ -783,6 +784,7 @@ Mapped {api/districts/{districtId}/district-report, Get}
 Mapped {api/districts/{districtId}/district-report/ocv-gov, Get}
 Mapped {api/districts/{districtId}/district-report/club-officers-ri, Get}
 Mapped {api/districts/{districtId}/district-report/available-years, Get}
+Mapped {api/districts/{districtId}/district-report/avenue-word, Get}
 Mapped {api/districts/{districtId}/district-report/avenue-of-service-all-clubs, Get}
 Mapped {api/districts/{districtId}/district-report/avenue-of-service-club-count, Get}
 Mapped {api/public/district/{districtId:int}/menus, Get}
@@ -899,6 +901,17 @@ Mapped {api/event-payment-links/{linkId}/create-google-sheet, Post}
 Mapped {api/event-payment-links/{linkId}/settlement-refresh, Post}
 Mapped {api/event-payment-links/{linkId}/settlement-report, Get}
 Mapped {api/event-payment-links/{linkId}/members/export, Get}
+Mapped {api/events/public/events/{slug}/form/evaluate, Post}
+Mapped {api/events/public/badges/lookup, Post}
+Mapped {api/events/public/badge-page, Post}
+Mapped {api/events/public/badge-page/{file}, Post}
+Mapped {api/health/events, Get}
+Mapped {api/events-links, Get}
+Mapped {api/events-links/{scopeType}/{scopeId:int}, Get}
+Mapped {api/events-links/{scopeType}/{scopeId:int}, Put}
+Mapped {api/events-links/{scopeType}/{scopeId:int}/sync, Post}
+Mapped {api/events-links/platform-admins/sync, Post}
+Mapped {api/events-webhooks, Post}
 Mapped {api/auth/exec-code/request, Post}
 Mapped {api/auth/exec-code/verify, Post}
 Mapped {api/features, Get}
@@ -924,6 +937,8 @@ Mapped {api/admin/global-search/no-zone-districts, Get}
 Mapped {api/goal-flow/risao-sources, Get}
 Mapped {api/goal-flow/district-set-goals/district/{districtId:int}/rcc-points, Get}
 Mapped {api/goal-flow/district-set-goals/district/{districtId:int}/rcc-points, Put}
+Mapped {api/goal-flow/district-set-goals/district/{districtId:int}/question-order, Put}
+Mapped {api/goal-flow/district-set-goals/district/{districtId:int}/category-order, Put}
 Mapped {api/goal-flow/district-set-goals/district/{districtId:int}, Get}
 Mapped {api/goal-flow/district-set-goals/district/{districtId:int}/clubs, Get}
 Mapped {api/goal-flow/district-set-goals/district/{districtId:int}, Put}
@@ -1396,6 +1411,7 @@ Mapped {api/officer-progression/steps/{stepId:int}/confirm, Post}
 Mapped {api/officer-progression/steps/{stepId:int}/dismiss, Post}
 Mapped {api/districts/{districtId:int}/onboarding-kit/clubs/{clubId:int}, Get}
 Mapped {api/districts/{districtId:int}/onboarding-kit/clubs/{clubId:int}/nudge, Post}
+Mapped {api/mobile/participation-points, Get}
 Mapped {api/clubs/{clubId}/past-presidents, Get}
 Mapped {api/clubs/{clubId}/past-presidents/{id}, Get}
 Mapped {api/clubs/{clubId}/past-presidents, Post}
@@ -1504,6 +1520,7 @@ Mapped {api/public/project-stats/clubs/{clubId:int}/areas, Get}
 Mapped {api/public/project-stats/areas, Get}
 Mapped {api/public/project-stats/summary, Get}
 Mapped {api/public/project-stats/projects, Get}
+Mapped {api/public/project-stats/projects/{yearId:int}/{id:int}/children, Get}
 Mapped {api/public/project-stats/facets, Get}
 Mapped {api/public/wallet/{token}, Get}
 Mapped {api/public/wallet/{token}/search, Get}
@@ -1627,6 +1644,7 @@ Mapped {api/app/route-maintenance, Put}
 Mapped {api/clubs/{clubId:int}/speakers/{speakerId:int}/share-to-bureau, Post}
 Mapped {api/mobile/meeting-duties, Get}
 Mapped {api/public/club/{clubId:int}/speakers, Get}
+Mapped {api/public/payments/stripe/webhook, Post}
 Mapped {api/clubs/{clubId}/sub-groups, Get}
 Mapped {api/clubs/{clubId}/sub-groups/{subGroupId}, Get}
 Mapped {api/clubs/{clubId}/sub-groups, Post}

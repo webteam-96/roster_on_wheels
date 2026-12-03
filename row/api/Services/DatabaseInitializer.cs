@@ -6344,6 +6344,17 @@ public partial class DatabaseInitializer
     // by InitializeAsync); on a brand-new DB the caller's try/catch logs and InitializeAsync creates them.
     // Dues NotifyEmail/Currency (every dues list and email selects cd.Currency): also run on EVERY startup, so a
     // server started with SkipInit=true does not 500 District Dues with "Unknown column cd.Currency" (OMS ROW2-2).
+    /// <summary>Events and QR tables (links + webhooks), run on EVERY startup like the dues columns: production runs with
+    /// Database:SkipInit=true, which skipped them on 2 Dec and broke the Events pages until they were made by hand.
+    /// Both steps are re-runnable.</summary>
+    public async Task EnsureEventsTablesAsync()
+    {
+        using var connection = RowDb.Connect(_connectionString);
+        await connection.OpenAsync();
+        await EnsureEventsLinksTablesAsync(connection);
+        await EnsureEventsWebhooksTablesAsync(connection);
+    }
+
     public async Task EnsureDuesColumnsAsync()
     {
         using var connection = RowDb.Connect(_connectionString);

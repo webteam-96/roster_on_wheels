@@ -4,6 +4,15 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-03, Stripe payments BUILT (uncommitted; full note `ROW-CHANGES.md` 2026-12-03):** Stripe Checkout behind
+the existing gateway seam, Connect (Express) for district/club accounts, signed webhook, Stripe error handling. Tested:
+real sandbox Checkout with test cards (`kb/tools/payments_stripe_e2e.py`, 19/19), Connect on stripe-mock
+(`payments_stripe_connect_e2e.py`, 14/14), simulated suite 55/55, dotnet test 1025. Left: Stripe account + keys,
+Dashboard webhooks, enable Connect, prices. Local run: API with `Payments__Provider=stripe`, `Payments__Stripe__SecretKey`,
+`Payments__Stripe__WebhookSecret` from `stripe listen --forward-to <api>/api/public/payments/stripe/webhook --print-secret`
+(Stripe CLI installed with winget). stripe-mock: `docker run -d --rm -p 12111:12111 stripe/stripe-mock` +
+`Payments__Stripe__ApiBase=http://localhost:12111`.
+
 **2026-12-03, ClubRunner gaps BUILT (committed 3 Dec; plan `docs/plans/2026-12-03-clubrunner-gaps.md`, all Done-when lines checked):**
 Of the 7 "missing" items from the ClubRunner comparison, 3 already existed (duty roster = Speakers & Duties; GDPR =
 Privacy page; image library = website builder MediaLibrary). Built the other 4, web admin + app:
@@ -17,6 +26,46 @@ MemberInsights,ClubEventSetup}Controller.cs`, `DatabaseInitializer.ClubGaps.cs`,
 API checks on the copy), `clubgaps_shots.py`, `flag_check.py`. Test JWTs for the admin need `roles` as a comma string
 and must be set on `/privacy-policy` (visiting `/login` signs out). Note: a RotaryApi I did not start was running on
 127.0.0.1:5002 (from `row/api/bin/Debug`), so tests were built with `--artifacts-path` to a scratch folder.
+
+**2026-12-02, Events instance LIVE on the test server (owner chose option A: Events stays its own program):**
+`D:\Inetpub\vhosts\rosteronwheels.com\row-events\{api,cli,media}`, IIS site `RowEvents` on 127.0.0.1:5180 only (not
+reachable from outside, checked), DB `row_events`, operator account web@kaizeninfotech.com. ROW `api\web.config` got
+6 `Events__` settings (server backup `web.config.bak-20261202-122844`). `/api/health/events` = ok. Config with all
+keys: `_local/deploy/events/server-config/api.web.config` (the ONLY copy outside the server; `Badges__TokenKey` must
+never change). Open: Turnstile uses Cloudflare test keys. (Checked 2 Dec: Events builds no `/e/` or `/register/` links; ROW builds
+those with `/admin`. Badge QR = `<Public:BaseUrl>/scan/<token>`; scanners strip the prefix, a phone camera gets 404.) Lesson: uploading the `api` folder removed the server's `api\web.config` (API down
+until the owner restored it).
+
+**2026-12-02 (evening), AG redesign IN PROGRESS (owner: "every component should be from BoardUI"):** BoardUI components
+installed as source in the worktree admin (`npx boardui add ...` with DO_NOT_TRACK=1): button, icon-button, select, search-field,
+table, tabs, tooltip, skeleton, chip, meter, progress, pagination, avatar, breadcrumb, segmented-control, data-table, stat-cards,
+chart cards, sidebar (+ deps; `@internationalized/date` pinned 3.12.4 to match react-aria). Needed component CSS copied into
+`src/styles/boardui-components.css` (table, progress, skeleton, number-fade). DONE: `components/ag/AgUi.tsx` (kit on BoardUI
+Chip/Meter/ProgressTrack/tokens; `AG` hex = BoardUI semantic tokens on ROW palette), `components/ag/AgShell.tsx` (BoardUI
+sidebar NavItem exported + Next Link, Avatar, IconButton, Breadcrumb, Select district, Button back),
+`components/dashboard/AgYearSelector.tsx` (AG-only, BoardUI Select). Also DONE: `app/ag-dashboard/clubs/page.tsx` fully BoardUI (StatCards footer, Chip, SearchField, Select, Pagination, ButtonLink, Spinner, StatusDot, Meter); `AgClubMark` on Avatar; `AgPageSkeleton` + `AgError` in AgUi; BoardUI `ButtonLink` and sidebar `NavItem` switched to next/link (source edits). Verified: tsc 0, vitest 266, build ok, screenshots 1440 + 375 no console errors. Later: AgShell = BoardUI app shell (collapsible icon rail saved in localStorage `ag_sidebar_collapsed`, menu search Ctrl/Cmd+L, user Dropdown with Sign out, sticky header breadcrumb over title); projects 'All projects' = BoardUI Table (Project+club, Date, Avenue, Cost, People; funding + man hours in the detail panel); BoardUI Input/SearchField/Select unified (white, 1px border, rounded-2lg, 36px; search no longer a pill). Projects page filters (FilterInput/FilterSelect) still old. Owner 2 Dec: no page title and no breadcrumb in the AG header (only year/district controls); AgShell no longer reads pageTitle/pageTitleHref/crumb (props still passed by callers). Flicker fix: every Recharts series in app/ag-dashboard has isAnimationActive={false} (replayed bar animation hid the value labels on each re-render); checked with a hover script on District View, label count stable. Then (owner: 'use components from board ui', no flicker): new `components/ag/AgClubBars.tsx` (BoardUI Avatar + Meter rows, figure printed) replaces per-club Recharts on District View (4 metric cards; radar 'Shape of each club' removed), Projects ('Projects by club') and Membership ('Members by club' donut removed, shows total + share). Projects monthly trend = BoardUI `OrdersChartCard`, extended (source edit): `followHover={false}` keeps headline steady and shows a month tooltip; last-year bar/legend/delta hidden when every `previous` is 0; whole-number y ticks. Hover script: district + membership text never changes, projects only gains the month tooltip. Still Recharts: club detail monthly line chart, hidden pages (TRF, Excellence, Youth). Ctrl L hint at opacity-40. LEFT AS-IS (shared with other dashboards):
+DashboardSwitcher, HelplineBar, ComingSoonStub, ClubTargets, DistrictReportContent. NEXT: convert each AG page body
+(clubs, membership, projects, district, targets, reports, clubs/[clubId], trf, excellence, youth): raw button/select/input/
+table/Skeleton/Pagination/KpiCard -> BoardUI Button/Select/SearchField/Table/Skeleton/Pagination/StatCards; icons -> Remix.
+Preview: :3420 = worktree build against LIVE (relay :5000, script scratchpad `live-proxy.js`); rebuild needs
+`NEXT_PUBLIC_API_URL=http://localhost:5000 npx next build` (clear `.next/build .next/cache` if CSS errors look stale).
+Local check without live login: scratchpad `tools/agshot.py` (run with MSYS_NO_PATHCONV=1; AG test login on the copy; credentials only in that script, never in git).
+
+**2026-12-02 (later), Tailwind v4 + BoardUI in the AG worktree (uncommitted, `E:/row-lanes/ag-dashboard-ui`):** owner chose to
+upgrade the WHOLE admin to Tailwind v4 so BoardUI (MIT, https://github.com/BoardUI/boardui, MCP added: `claude mcp add boardui
+-- npx -y boardui@latest mcp`, tools load in a new session) can be installed as source; font stays Figtree/Bricolage (no Inter).
+Done and verified: `@tailwindcss/upgrade` (461 files) + fixes: layer order now `reset, theme, base, astryx-base, astryx-theme,
+components, utilities` (layers.css); `tw-animate-css` replaces `tailwindcss-animate`; 42 `"outline-solid"` prop values the
+tool broke restored to `"outline"`; radius/shadow keys moved to v4 names (`--radius-xs` = old sm, `--radius-sm` = 0.25rem,
+`--shadow-2xs/xs: none`); v3 hex pinned for red/amber/lime/green/emerald/rose; `designTokens.test.ts` now reads `@theme`.
+`boardui init` (telemetry off): `src/styles/{theme,typography,globals}.css`, `src/utils/cx.ts`, AGENTS.md rules, `.cursor/`;
+BoardUI `:root`/`.dark` wrapped in `@layer theme` (else unlayered tokens beat Astryx), theme imported BEFORE the admin
+`@theme` so ROW palette/shadows/charts/fonts win. Proof: tsc 0, vitest 266/266, `next build` ok; screenshot diff v3 (main dev
+:3000) vs v4 (:3420 build) on 17 SA/club/district pages: all identical bar sub-pixel text and 1px row shifts (tool in session
+scratchpad `tools/twdiff.py`). Local copy only: AG 2210, club admin 2192 (dhini.s@), DG 2058 got the shared local test
+password hash. Backup of pre-upgrade tracked diff: scratchpad `ag-pre-tw4.patch`. **Next:** redesign AG dashboard components
+with BoardUI components + motion (owner rule: one-time entrances + feedback only, no hover movement on cards/charts).
+Not done yet: dark mode check, mobile widths, the other 400+ admin pages beyond the 17 sampled.
 
 **2026-12-02, AG dashboard UI work moved to a worktree; new deploy package:** the uncommitted Assistant Governor
 dashboard rework (10 pages + `components/ag/`, screenshots in `_local/screens/`) now lives in worktree
@@ -439,3 +488,30 @@ git worktree + DB copy per lane; `integrate.sh <id>` then `resolve.py <id>` merg
 - Admin: `npx tsc --noEmit -p tsconfig.json`, `npx vitest run`, `node scripts/check-design.mjs`.
 - App: `flutter analyze` (errors print as `  error -`), `flutter test`.
 - Then `bash kb/rebuild.sh`.
+
+### AG dashboard: every visible page on BoardUI (2 Dec, worktree E:/row-lanes/ag-dashboard-ui, uncommitted)
+- Sidebar: user block no longer sits in a white box; one rail colour.
+- Membership: club-wise detail table, sort, filter and "Club highlights" removed; club-wise detail is grouped columns (`components/ag/AgCharts.tsx` `AgClubColumns`).
+- District View: head-to-head table is grouped columns; the 4 cards below are share bars (`AgShareBar`); leader cards on BoardUI tokens.
+- Projects: "Projects by club" is a share bar; avenue filter is a BoardUI SegmentedControl; project popup uses IconButton, Skeleton, AgError and tokens.
+- Club detail: navy lead card with HeroChip/HeroTile, monthly activity on the BoardUI chart card (`OrdersChartCard` gained a `labels` prop to name both series), TRF by fund as a share bar.
+- Reports frame and Targets (Select, SearchField, Button, AgClubMark) on BoardUI. Targets is feature-gated; off for 5656 locally, so not screenshotted.
+- NOT converted: the hidden pages trf / excellence / youth (not in the sidebar on owner request; reachable by URL only).
+- Checks: tsc 0, vitest 266/266, next build ok, hover script stable on district + membership, screenshots without console errors.
+- Later 2 Dec: Membership "Club-by-club" is one row per club (Members / Club service / Projects columns, each bar scaled to its column's leader, scrolls inside the card past ~8 clubs). Targets "No target set" card gained a by-club grouped-column chart (overview only, 2+ clubs).
+- Later 2 Dec: dark sidebar tried and reverted (owner: keep it light). Logo centred in the sidebar; collapse button moved to the left of the sticky header (desktop only; phone menu button stays in the sidebar).
+- Later 2 Dec (owner: heavy data shown with varied charts, not plain tables/cards): new `AgDonut`, `AgHeatmap`, `AgBubbleChart` in components/ag/AgCharts.tsx. District head-to-head = heatmap, its 4 share cards = donuts; club detail TRF by fund = donut; My Clubs got a "Club map" bubble chart (members x, projects y, TRF size) and "Your clubs" is a compact table with in-cell data bars (cards removed; scales to many clubs, 20 per page). Club colours re-stepped to a palette that passes the dataviz validator (agPageParts CLUB_COLORS).
+- Later 2 Dec: AG motion wired (agMotion.module.css): route fade-rise keyed by pathname in AgShell; meters/share/data bars wipe in, columns grow, donut drawn via mask, bubbles pop, heatmap cells fade by row, hero figures rise, nav press. One-time on mount; hover starts nothing (checked with getAnimations); all off under prefers-reduced-motion.
+- Later 2 Dec: Club map (bubble chart) removed (owner: poor). Replaced by "Club ranking" on My Clubs from free BoardUI parts: Tabs (Members / Projects / TRF / Club service, totals as counts), ranked rows with a tinted bar behind each club, top 8 + Show all. BoardUI Pro (scatter, bar-list, heatmap, radial cards) needs a license; owner chose free only. Live proxy (scratchpad live-proxy.js) crashed on a mid-response reset; now guards headersSent.
+- Later 2 Dec: owner reversed: Club ranking card removed, "Your clubs" table restored on My Clubs; District View leader cards (Top TRF / Most projects / Largest club / Most active) removed. Next: club admin dashboard on BoardUI (plan: generalise AgShell for club admin; club nav has ~45 items with feature/module/officer filters that AgShell already handles).
+- 2 Dec (owner: "AI slop and rounder corners"): AG club detail back pill replaced by a plain breadcrumb (My Clubs / club name). AG corner radius cut to one 10px (rounded-2lg) on cards, tables, tiles, stat cards and the chart card; 3xl/2xl removed from components/ag, app/ag-dashboard and the two shared dashboard cards (stat-cards, orders-chart-card, only used by AG pages).
+- 2 Dec: an /unslop redesign of the AG dashboard (plain header, flat sidebar, light tiles) was reverted at the owner's request; design is as before it. Corner radius 10px, breadcrumb and Recent projects table stay.
+- 2 Dec: AG shell: full-width top header now holds the collapse/menu button, the logo, the menu search (Ctrl L) and the account menu; the sidebar below is navy (bg-accent-950) with light nav text (NavItem in dashboard-sidebar.tsx, used only by AG).
+- 2 Dec: AG header collapse button removed (sidebar always full width on desktop; collapsed state + ag_sidebar_collapsed storage dropped); header logo h-14, sidebar sticky offset 73px.
+- 2 Dec: AG sidebar text 16px (labels text-headline-medium, groups text-body-2-medium); active item light blue (bg-accent-300, same as the group labels) with navy text.
+- 2 Dec: AG page change no longer "loads the whole screen": removed the per-block page/bento staggers, the figure fade and the table-row fade that stacked on the route fade; route fade is now one 0.2s opacity + 4px rise (agMotion.module.css). Chart wipes and column growth stay.
+- 2 Dec: AG pages no longer show the full-page skeleton on first visit: components/ag/AgPrefetch.tsx (mounted in AgDashboardLayoutClient) warms clubs/district/membership/projects data once the dashboard opens; useAgData shares in-flight requests per key (new test). Verified with an 800ms-delayed API: first click on Membership/Projects shows content at once.
+- 2 Dec: club admin now uses the AG shell (AgShell gained kind/roleLabel/icons/scope/sidebarFooter props; AG defaults unchanged). New: components/dashboard/ClubScope.tsx (club name/picker, same rules as DashboardShell club-admin branch), app/club-admin-dashboard/navIcons.ts. Nav filtering, PlanningBanner, SubscriptionLock, ClubAdminTopbarStatus, year selector unchanged. District admin still on DashboardShell. Local copy: member 2192 password hash copied from 2210 (shared test password) for screenshots. Next: club admin overview page.
+- 2 Dec (owner asked for multi-agents): club admin page contents converted to BoardUI by 5 parallel agents (dashboard/*, communication, projects+goals, website+money, people+programs); brief: session scratchpad club-boardui-brief.md. Page files only; shared components (ContactsManager, GrowthCard, AlertModal, GrantParts, BureauParts, SubscriptionPanel, WalletTopup, goal panels, etc.) still old look since district/SA use them. New local helpers: communication/commsUi.tsx, volunteers/boardFields.tsx. tsc 0, eslint 0 errors, vitest 267, build ok, screenshots of 6 pages 0 console errors. Not yet clicked: forms (compose email, dues, grants, speakers), required FieldSelect check in service-hours duties.
+- 3 Dec: dev run against live: worktree admin `next dev -p 3420` with NEXT_PUBLIC_API_URL=http://localhost:5000 + scratchpad live-proxy.js on :5000 (live API, live DB). Fixed two dev-only breaks: boardui-components.css now layered by `@import ... layer(components)` (the in-file @layer wrapper failed Tailwind in dev); contacts/ and dashboard/ loading.tsx marked "use client" (AgUi pulls react-aria context).
+- 3 Dec motion: root cause of "whole screen loads" = global components/NavigationLoader full-screen overlay on every link click (now skipped on /ag-dashboard + /club-admin-dashboard); removed the 10 club-admin loading.tsx placeholders; AgShell page area wrapped in React <ViewTransition> (styles/page-transitions.css, GPU crossfade, reduced-motion off); Lenis 1.3.30 smooth scroll on the shell scroller (allowNestedScroll, scroll-to-top per page). Verified: no reloads, view transition each click, wheel glides, tests 267, build ok. Left: each page still shows its own data skeleton on each visit (no data cache outside AG).
