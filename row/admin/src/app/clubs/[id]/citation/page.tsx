@@ -5,21 +5,16 @@ import DOMPurify from "dompurify";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { getClub, getClubCitation, saveClubManualEntries, refreshClubAutoPoints } from "@/services/api";
-import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { Button, Input, Badge, Switch } from "@/components/sa/SaUi";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, RefreshCw, Save, Trophy, Calculator } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { RefreshCw, Save, Calculator } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AG, AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 export default function ClubCitationPage() {
@@ -152,117 +147,96 @@ export default function ClubCitationPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={readOnly ? `/districts/${districtId}/citation?tab=club_points` : `/clubs/${clubId}/dashboard${districtId ? `?districtId=${districtId}` : ""}`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{clubName ? `${clubName} - District Awards` : "District Awards"}</h2>
-              <p className="text-muted-foreground text-base">{citationData?.yearLabel || "Current Year"}</p>
-            </div>
-          </div>
-        </div>
+        <SaBack
+          href={readOnly ? `/districts/${districtId}/citation?tab=club_points` : `/clubs/${clubId}/dashboard${districtId ? `?districtId=${districtId}` : ""}`}
+          label={readOnly ? "Back to district awards" : "Back to club"}
+        />
+        <AgHero
+          chips={<><HeroChip dot={AG.gold}>RY {citationData?.yearLabel || "Current year"}</HeroChip><HeroChip>{clubName || "Club"}</HeroChip>{readOnly ? <HeroChip>View only</HeroChip> : null}</>}
+          title="District Awards"
+          lead="The club's citation points for the year: auto points the system counts from club activity, plus manual answers."
+        >
+          <HeroTile label="Auto points" value={fmtPts(Number(totalAuto))} sub={`${citationData?.autoEntries?.length ?? 0} activities counted`} />
+          <HeroTile label="Manual points" value={fmtPts(Number(totalManual))} sub={`${citationData?.manualQuestions?.length ?? 0} question groups`} />
+          <HeroTile label="Grand total" value={fmtPts(Number(grandTotal))} sub="Auto plus manual" />
+        </AgHero>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Card className="border-blue-200 bg-blue-50/50">
-            <CardContent className="p-4 text-center">
-              <p className="text-sm text-blue-600 font-medium">Auto Points</p>
-              <p className="text-2xl font-bold text-blue-800">{fmtPts(Number(totalAuto))}</p>
-            </CardContent>
-          </Card>
-          <Card className="border-green-200 bg-green-50/50">
-            <CardContent className="p-4 text-center">
-              <p className="text-sm text-green-600 font-medium">Manual Points</p>
-              <p className="text-2xl font-bold text-green-800">{fmtPts(Number(totalManual))}</p>
-            </CardContent>
-          </Card>
-          <Card className="border-amber-200 bg-amber-50/50">
-            <CardContent className="p-4 text-center">
-              <p className="text-sm text-amber-600 font-medium">Grand Total</p>
-              <p className="text-2xl font-bold text-amber-800">{fmtPts(Number(grandTotal))}</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Description */}
         {citationData?.descriptionHtml && (
-          <Card><CardContent className="p-4">
-            <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(citationData.descriptionHtml) }} />
-          </CardContent></Card>
+          <AgCard>
+            <div className="text-body-regular text-text-primary" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(citationData.descriptionHtml) }} />
+          </AgCard>
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="h-auto flex-wrap">
-            <TabsTrigger value="auto" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Auto Points</TabsTrigger>
-            <TabsTrigger value="manual" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Manual Points</TabsTrigger>
+            <TabsTrigger value="auto">Auto Points</TabsTrigger>
+            <TabsTrigger value="manual">Manual Points</TabsTrigger>
           </TabsList>
 
           {/* Auto Points Tab */}
           <TabsContent value="auto">
             <div className="space-y-4">
-              <div className="flex justify-end">
-                <Button variant="outline" onClick={handleRefreshAuto} disabled={refreshing}>
-                  <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? "animate-spin" : ""}`} />
-                  {refreshing ? "Refreshing..." : "Refresh Auto Points"}
-                </Button>
-              </div>
-
               {(!citationData?.autoEntries || citationData.autoEntries.length === 0) ? (
-                <div className="flex flex-col items-center py-12">
-                  <Calculator className="h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">No auto points calculated yet. Click &quot;Refresh Auto Points&quot; to calculate.</p>
-                </div>
+                <SaEmpty
+                  icon={Calculator}
+                  title="No auto points counted yet"
+                  body="Auto points are counted from the club's activity this year (meetings, projects, members and more). Refresh to count them now."
+                  action={<Button onClick={handleRefreshAuto} disabled={refreshing}>{refreshing ? "Refreshing..." : "Refresh auto points"}</Button>}
+                />
               ) : (
-                <Card><CardContent className="p-0 overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-primary hover:bg-primary">
-                        <TableHead>#</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Activity</TableHead>
-                        <TableHead>Sub Item</TableHead>
-                        <TableHead className="text-center">Count</TableHead>
-                        <TableHead className="text-center">Base Points</TableHead>
-                        <TableHead className="text-center">Points</TableHead>
-                        <TableHead className="text-center">Bonus</TableHead>
-                        <TableHead className="text-center">Total</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
+                <AgCard>
+                  <AgSectionHead
+                    title="Auto points"
+                    hint="Counted from club activity this year"
+                    action={<Button variant="outline" size="sm" onClick={handleRefreshAuto} disabled={refreshing}><RefreshCw className={refreshing ? "animate-spin" : ""} />{refreshing ? "Refreshing..." : "Refresh"}</Button>}
+                  />
+                  <AgTable label="Auto points">
+                    <thead>
+                      <tr>
+                        <th scope="col" className={agTh}>#</th>
+                        <th scope="col" className={agTh}>Category</th>
+                        <th scope="col" className={agTh}>Activity</th>
+                        <th scope="col" className={agTh}>Sub Item</th>
+                        <th scope="col" className={cx(agTh, "text-end")}>Count</th>
+                        <th scope="col" className={cx(agTh, "text-end")}>Base Points</th>
+                        <th scope="col" className={cx(agTh, "text-end")}>Points</th>
+                        <th scope="col" className={cx(agTh, "text-end")}>Bonus</th>
+                        <th scope="col" className={cx(agTh, "text-end")}>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
                       {citationData.autoEntries.map((e: any, i: number) => {
                         const effectiveBase = e.subBasePoints != null && Number(e.subBasePoints) > 0
                           ? Number(e.subBasePoints)
                           : Number(e.basePoints || 0);
                         const subItemLabel = e.subItemDisplay || e.subItemName || (e.subItemType ? String(e.subItemType) : "-");
                         return (
-                          <TableRow key={e.id}>
-                            <TableCell>{i + 1}</TableCell>
-                            <TableCell>{e.categoryName}</TableCell>
-                            <TableCell>{e.activityName}</TableCell>
-                            <TableCell>{subItemLabel}</TableCell>
-                            <TableCell className="text-center">{e.answerValue || "-"}</TableCell>
-                            <TableCell className="text-center">{fmtPts(effectiveBase)}</TableCell>
-                            <TableCell className="text-center">{fmtPts(Number(e.pointsEarned))}</TableCell>
-                            <TableCell className="text-center">{Number(e.bonusEarned) > 0 ? fmtPts(Number(e.bonusEarned)) : "-"}</TableCell>
-                            <TableCell className="text-center font-semibold">{fmtPts(Number(e.pointsEarned) + Number(e.bonusEarned))}</TableCell>
-                          </TableRow>
+                          <tr key={e.id}>
+                            <td className={agTd}>{i + 1}</td>
+                            <td className={agTd}>{e.categoryName}</td>
+                            <td className={agTd}>{e.activityName}</td>
+                            <td className={agTd}>{subItemLabel}</td>
+                            <td className={cx(agTd, "text-end tabular-nums")}>{e.answerValue || "-"}</td>
+                            <td className={cx(agTd, "text-end tabular-nums")}>{fmtPts(effectiveBase)}</td>
+                            <td className={cx(agTd, "text-end tabular-nums")}>{fmtPts(Number(e.pointsEarned))}</td>
+                            <td className={cx(agTd, "text-end tabular-nums")}>{Number(e.bonusEarned) > 0 ? fmtPts(Number(e.bonusEarned)) : "-"}</td>
+                            <td className={cx(agTd, "text-end tabular-nums text-body-semibold")}>{fmtPts(Number(e.pointsEarned) + Number(e.bonusEarned))}</td>
+                          </tr>
                         );
                       })}
-                      <TableRow className="bg-muted font-bold">
-                        <TableCell colSpan={6}>Total Auto Points</TableCell>
-                        <TableCell className="text-center">{fmtPts(citationData.autoEntries.reduce((s: number, e: any) => s + Number(e.pointsEarned), 0))}</TableCell>
-                        <TableCell className="text-center">{fmtPts(citationData.autoEntries.reduce((s: number, e: any) => s + Number(e.bonusEarned), 0))}</TableCell>
-                        <TableCell className="text-center">{fmtPts(Number(totalAuto))}</TableCell>
-                      </TableRow>
-                    </TableBody>
-                  </Table>
-                </CardContent></Card>
+                      <tr className="bg-background-secondary-default">
+                        <td colSpan={6} className={cx(agTd, "text-body-semibold")}>Total Auto Points</td>
+                        <td className={cx(agTd, "text-end tabular-nums")}>{fmtPts(citationData.autoEntries.reduce((s: number, e: any) => s + Number(e.pointsEarned), 0))}</td>
+                        <td className={cx(agTd, "text-end tabular-nums")}>{fmtPts(citationData.autoEntries.reduce((s: number, e: any) => s + Number(e.bonusEarned), 0))}</td>
+                        <td className={cx(agTd, "text-end tabular-nums")}>{fmtPts(Number(totalAuto))}</td>
+                      </tr>
+                    </tbody>
+                  </AgTable>
+                </AgCard>
               )}
             </div>
           </TabsContent>
@@ -271,18 +245,17 @@ export default function ClubCitationPage() {
           <TabsContent value="manual">
             <div className="space-y-4">
               {(!citationData?.manualQuestions || citationData.manualQuestions.length === 0) ? (
-                <div className="flex flex-col items-center py-12">
-                  <Calculator className="h-12 w-12 text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">No manual questions configured for this year.</p>
-                </div>
+                <SaEmpty
+                  icon={Calculator}
+                  title="No manual questions for this year"
+                  body="The district has not set up manual citation questions for this Rotary year yet. When it does, they appear here for the club to answer."
+                />
               ) : (
                 <>
                   {citationData.manualQuestions.map((mc: any) => (
-                    <Card key={mc.criteriaId}>
-                      <CardHeader className="pb-2">
-                        <CardTitle className="text-base">{mc.categoryName}</CardTitle>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
+                    <AgCard key={mc.criteriaId}>
+                      <AgSectionHead title={mc.categoryName} />
+                      <div className="grid gap-3 lg:grid-cols-2">
                         {(mc.subCriteria || []).map((sc: any) => {
                           const answer = manualAnswers[sc.id] || { value: "", points: 0, bonus: 0 };
                           // Defensive normalization — old/migrated data may store
@@ -300,23 +273,23 @@ export default function ClubCitationPage() {
                             normalizedType = "number";
                           }
                           return (
-                            <div key={sc.id} className="border rounded-lg p-3 space-y-2">
-                              <div className="flex justify-between items-start">
-                                <div>
-                                  <p className="font-medium text-sm">{sc.title}</p>
-                                  {sc.remark && <p className="text-xs text-muted-foreground">{sc.remark}</p>}
+                            <div key={sc.id} className="flex flex-col gap-3 rounded-2lg border border-separator-border p-4">
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="m-0 text-body-medium text-text-primary">{sc.title}</p>
+                                  {sc.remark && <p className="m-0 mt-0.5 text-caption-1-regular text-text-tertiary">{sc.remark}</p>}
                                 </div>
-                                <Badge variant="outline" className="shrink-0">
+                                <Badge variant="secondary" className="shrink-0 tabular-nums">
                                   {fmtPts(answer.points + answer.bonus)}
                                 </Badge>
                               </div>
 
                               {normalizedType === "number" && (
                                 <div className="flex items-center gap-3">
-                                  <Input type="number" step="1" className="w-32 h-8" value={answer.value}
+                                  <Input type="number" step="1" className="w-32" value={answer.value}
                                     onChange={e => updateManualAnswer(sc.id, e.target.value.replace(/[^0-9-]/g, ""), sc)}
                                     disabled={!canManage} placeholder="Enter value" />
-                                  <span className="text-xs text-muted-foreground">× {Math.round(Number(sc.points) || 0)}{sc.isBonus ? ` + bonus ${Math.round(Number(sc.bonusPoints) || 0)}` : ""}</span>
+                                  <span className="text-caption-1-regular text-text-tertiary">× {Math.round(Number(sc.points) || 0)}{sc.isBonus ? ` + bonus ${Math.round(Number(sc.bonusPoints) || 0)}` : ""}</span>
                                 </div>
                               )}
 
@@ -326,9 +299,9 @@ export default function ClubCitationPage() {
                                     <Switch checked={answer.value === "yes"}
                                       onCheckedChange={v => updateManualAnswer(sc.id, v ? "yes" : "no", sc)}
                                       disabled={!canManage} />
-                                    <span className="text-sm">{answer.value === "yes" ? "Yes" : "No"}</span>
+                                    <span className="text-body-regular text-text-primary">{answer.value === "yes" ? "Yes" : "No"}</span>
                                   </div>
-                                  <span className="text-xs text-muted-foreground">{sc.points} if Yes</span>
+                                  <span className="text-caption-1-regular text-text-tertiary">{sc.points} if Yes</span>
                                 </div>
                               )}
 
@@ -340,8 +313,8 @@ export default function ClubCitationPage() {
                                         checked={answer.value === String(opt.id)}
                                         onChange={() => updateManualAnswer(sc.id, String(opt.id), sc)}
                                         disabled={!canManage}
-                                        className="h-4 w-4 text-primary" />
-                                      <span className="text-sm">{opt.optionText} ({opt.optionPoints})</span>
+                                        className="size-4 accent-[var(--color-text-primary)]" />
+                                      <span className="text-body-regular text-text-primary">{opt.optionText} ({opt.optionPoints})</span>
                                     </label>
                                   ))}
                                 </div>
@@ -349,14 +322,14 @@ export default function ClubCitationPage() {
                             </div>
                           );
                         })}
-                      </CardContent>
-                    </Card>
+                      </div>
+                    </AgCard>
                   ))}
 
                   {canManage && (
                     <div className="flex justify-end">
                       <Button onClick={handleSaveManual} disabled={savingManual}>
-                        <Save className="h-4 w-4 mr-2" />{savingManual ? "Saving..." : "Save Manual Points"}
+                        <Save />{savingManual ? "Saving..." : "Save Manual Points"}
                       </Button>
                     </div>
                   )}

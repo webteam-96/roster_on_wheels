@@ -141,7 +141,7 @@ export default function WalletTopup({ scope, clubId, districtId }: { scope: Scop
 
       {/* Balances */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="rounded-[20px] border bg-card p-5">
+        <div className="rounded-2xl border bg-card p-5">
           <div className="text-sm text-gray-500">Email balance</div>
           <div className="text-3xl font-bold text-blue-600">{loadingBalance ? "…" : emailRemaining}</div>
           <div className="text-xs text-gray-400">credits remaining</div>
@@ -149,7 +149,7 @@ export default function WalletTopup({ scope, clubId, districtId }: { scope: Scop
       </div>
 
       {/* Top-up card */}
-      <div className="rounded-[20px] border bg-card p-5 space-y-4">
+      <div className="rounded-2xl border bg-card p-5 space-y-4">
         <div className="font-semibold text-gray-800">Add balance</div>
 
         {/* Amount */}
@@ -161,7 +161,7 @@ export default function WalletTopup({ scope, clubId, districtId }: { scope: Scop
             step={50}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-azure focus:outline-none"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-azure focus:outline-hidden"
           />
           {belowMin && amount !== "" && <p className="text-xs text-red-600">Minimum for {cfg.label} is {currencySymbol()}{cfg.min}.</p>}
         </div>

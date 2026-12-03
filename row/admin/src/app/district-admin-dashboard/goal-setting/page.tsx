@@ -1,16 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState, useMemo } from "react";
-import Link from "next/link";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { AgCard, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { useSearchParams } from "next/navigation";
 import { Building2, MessagesSquare } from "@/components/icons";
+import { RiChat3Line } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
+import { appLocale } from "@/lib/appFormat";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import GoalSettingPanel from "@/components/dashboard/GoalSettingPanel";
-import GoalTargetSplitPanel from "@/components/dashboard/GoalTargetSplitPanel";
+import GoalSettingPanel from "../_goal-forms/DistrictGoalSettingPanel";
+import GoalTargetSplitPanel from "../_goal-forms/DistrictGoalTargetSplitPanel";
 import DistrictGoalMessages from "@/components/goal-messages/DistrictGoalMessages";
 import { getDistrictGoalForm, saveDistrictGoalForm,
          getDistrictMonthlyGoals, saveDistrictTargetSplit } from "@/services/api";
@@ -49,7 +54,9 @@ export default function DistrictAdminGoalSettingPage() {
   const onFormLoaded = useCallback((f: GoalCategoryFormDto) => {
     if (f.districtId != null) setThreadKey({ categoryId: f.categoryId, districtId: f.districtId, yearId: f.yearId });
     setCatId(f.categoryId);
+    setForm(f);
   }, []);
+  const [form, setForm] = useState<GoalCategoryFormDto | null>(null);
 
   // Quarterly / month-wise split of the yearly target (user 2026-09-25). Follows whichever category
   // the panel above is showing; the yearly figure itself is only ever edited up there.
@@ -70,20 +77,60 @@ export default function DistrictAdminGoalSettingPage() {
     return m;
   }, [catId, selectedDistrictId]);
 
+  // Goal against achieved per group of the category on screen: the group's Target field and its "Achieved" field.
+  const goals = useMemo(() => {
+    if (!form) return [];
+    const byGroup = new Map<string, GoalCategoryFormDto["fields"]>();
+    for (const f of form.fields) byGroup.set(f.groupName, [...(byGroup.get(f.groupName) ?? []), f]);
+    const out: { name: string; target: number; achieved: number }[] = [];
+    byGroup.forEach((fs, name) => {
+      const t = fs.find((f) => f.fieldRole === "Target" && f.dataType !== "Boolean" && f.dataType !== "Text" && f.dataType !== "Percentage");
+      const a = fs.find((f) => /^achieved/i.test(f.fieldLabel) && f.dataType !== "Percentage");
+      if (t && a) out.push({ name, target: t.numericValue ?? 0, achieved: a.numericValue ?? 0 });
+    });
+    return out;
+  }, [form]);
+  const withTarget = goals.filter((g) => g.target > 0);
+  const avg = withTarget.length ? Math.round(withTarget.reduce((t, g) => t + Math.min(100, (g.achieved / g.target) * 100), 0) / withTarget.length) : 0;
+
   return (
-    <div className="space-y-6">
-      <div className="bg-card rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-800">District Goal Setting</h2>
-          <p className="text-xs text-slate-500">Set the district's own targets, or review each club's goals.</p>
-        </div>
-        <Link
-          href={clubGoalsHref}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-azure text-white hover:bg-mint-ink"
-        >
-          <Building2 size={13} /> View Club Goals
-        </Link>
-      </div>
+    <div className="flex w-full flex-col gap-6">
+      <AgHero
+        chips={<>
+          {(viewingYearLabel || form?.yearLabel) && <HeroChip dot="#5EEAD4">RY {viewingYearLabel || form?.yearLabel}</HeroChip>}
+          {form?.categoryName && <HeroChip>{form.categoryName}</HeroChip>}
+          {!canEditThisYear && <HeroChip>View only</HeroChip>}
+        </>}
+        title="District Goal Setting"
+        lead="Set the district's own targets, or review each club's goals."
+        action={<ButtonLink href={clubGoalsHref} variant="secondary"><Building2 size={15} className="me-1.5" aria-hidden /> View Club Goals</ButtonLink>}
+      >
+        <HeroTile label="Goals with a target" value={`${goals.filter((g) => g.target > 0).length} of ${goals.length}`} sub={form ? form.categoryName : "Loading the category"} />
+        <HeroTile label="Goals met" value={goals.filter((g) => g.target > 0 && g.achieved >= g.target).length} sub="Achieved reached the target" />
+        <HeroTile label="Average progress" value={`${avg}%`} sub={form?.achievedAsOn ? `Achieved as on ${form.achievedAsOn}` : "Achieved as on July 1st"} />
+      </AgHero>
+
+      {goals.length > 0 && (
+        <AgCard>
+          <AgSectionHead title="Goal against achieved" hint={`${form?.categoryName ?? "This category"}, as last saved`} />
+          <ul className="m-0 grid list-none grid-cols-1 gap-x-8 gap-y-5 p-0 md:grid-cols-2 xl:grid-cols-3">
+            {goals.map((g) => {
+              const pct = g.target > 0 ? (g.achieved / g.target) * 100 : 0;
+              return (
+                <li key={g.name} className="flex min-w-0 flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-body-medium text-text-primary" title={g.name}>{g.name}</span>
+                    <span className="shrink-0 text-body-semibold tabular-nums text-text-primary">
+                      {fmtNum(g.achieved)}<span className="text-text-secondary"> of {g.target > 0 ? fmtNum(g.target) : "no target"}</span>
+                    </span>
+                  </div>
+                  <AgProgress value={pct} tone={pct >= 100 ? "navy" : "blue"} label={`${g.name}: ${fmtNum(g.achieved)} of ${fmtNum(g.target)}`} />
+                </li>
+              );
+            })}
+          </ul>
+        </AgCard>
+      )}
 
       {!canEditThisYear && (
         <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
@@ -95,17 +142,10 @@ export default function DistrictAdminGoalSettingPage() {
         saveForm={saveForm}
         onFormLoaded={onFormLoaded}
         belowCategories={
-          <div className="flex flex-wrap items-start gap-3">
-            {/* Messages for the category selected above (user 2026-10-09): opens that category's box. */}
-            <button
-              type="button"
-              onClick={() => setMsgOpen(true)}
-              disabled={catId == null}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:opacity-50"
-            >
-              <MessagesSquare size={14} /> Messages
-            </button>
-            <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {/* Messages for the category selected above (user 2026-10-09): opens that category's box. Same size as the split buttons. */}
+            <Button variant="secondary" size="small" leadingIcon={RiChat3Line} onClick={() => setMsgOpen(true)} disabled={catId == null}>Messages</Button>
+            <div className="min-w-0">
               <GoalTargetSplitPanel form={monthly} onSave={saveSplit} reloadKey={`${catId}-${yearId ?? "cur"}`} />
             </div>
           </div>
@@ -118,7 +158,7 @@ export default function DistrictAdminGoalSettingPage() {
       <Dialog open={msgOpen} onOpenChange={setMsgOpen}>
         <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex flex-wrap items-center gap-2"><MessagesSquare size={18} className="text-blue-600" /> Messages</DialogTitle>
+            <DialogTitle className="flex flex-wrap items-center gap-2"><MessagesSquare size={18} className="text-text-secondary" /> Messages</DialogTitle>
           </DialogHeader>
           <DistrictGoalMessages districtId={threadKey?.districtId ?? selectedDistrictId ?? null}
             yearId={threadKey?.yearId ?? yearId} initialCategoryId={catId} lockCategory />
@@ -127,3 +167,5 @@ export default function DistrictAdminGoalSettingPage() {
     </div>
   );
 }
+
+const fmtNum = (n: number) => n.toLocaleString(appLocale(), { maximumFractionDigits: 2 });

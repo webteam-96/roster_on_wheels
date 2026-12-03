@@ -1,21 +1,15 @@
 "use client";
 
+import { SaBack, SaEmpty, SaFormHeader, SaSearch } from "@/components/sa/SaModuleKit";
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { TerminatedMember } from "@/types/club";
 import { getClub, getTerminatedMembers } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Button, Input, Card, CardContent, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/sa/SaUi";
 import Pagination from "@/components/Pagination";
-import { ArrowLeft, Search, UserX, X, Download } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Search, UserX, X, Download } from "@/components/icons";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
 import * as XLSX from "xlsx-js-style";
 
 import { appLocale } from "@/lib/appFormat";
@@ -111,22 +105,12 @@ export default function TerminatedMembersPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link aria-label="Back" href={`/clubs/${clubId}/rotary-network`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {clubName ? `${clubName} - Terminated Members` : "Terminated Members"}
-            </h2>
-            <p className="text-muted-foreground text-base">Members terminated from this club</p>
-          </div>
-        </div>
+        <SaFormHeader back={<SaBack href={`/clubs/${clubId}/rotary-network`} label="Back" />} title="Terminated members" lead={<>Members whose membership the club ended, with the date and reason.</>} />
 
         {/* Search */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
             <Input
               placeholder="Search by name or Rotary ID..."
               value={searchInput}
@@ -136,7 +120,7 @@ export default function TerminatedMembersPage() {
             />
             {searchInput && (
               <button aria-label="Clear search" onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
-                <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                <X className="h-4 w-4 text-text-tertiary hover:text-text-primary" />
               </button>
             )}
           </div>
@@ -148,24 +132,16 @@ export default function TerminatedMembersPage() {
         </div>
 
         {!loading && members.length > 0 && (
-          <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Filter members..." />
+          <div className="rounded-2lg border border-border-button-default bg-background-primary-default p-4"><SaSearch value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Filter members" /></div>
         )}
 
         {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+          <ListPageSkeleton />
         )}
 
         {/* Empty state */}
         {!loading && members.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <UserX className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No terminated members</h3>
-            <p className="text-muted-foreground mt-2">
-              {search ? "No members found matching your search." : "No terminated members found for this club."}
-            </p>
-          </div>
+          <SaEmpty icon={UserX} title={"No terminated members"} body={<>{search ? "No members found matching your search." : "No terminated members found for this club."}</>} />
         )}
 
         {/* Table */}
@@ -180,23 +156,19 @@ export default function TerminatedMembersPage() {
           return (
             <>
               {filteredMembers.length === 0 && searchQuery ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                  <UserX className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold">No results found</h3>
-                  <p className="text-muted-foreground mt-2">No members match your filter. Try a different term.</p>
-                </div>
+                <SaEmpty icon={UserX} title={"No results found"} body={<>No members match your filter. Try a different term.</>} />
               ) : (
                 <Card>
-                  <CardContent className="p-0">
+                  <CardContent className="p-5!">
                     <Table>
                       <TableHeader>
                         <TableRow className="bg-primary hover:bg-primary">
-                          <TableHead className="w-16 text-base font-semibold">S.No.</TableHead>
-                          <TableHead className="text-base font-semibold">Member ID</TableHead>
-                          <TableHead className="text-base font-semibold">Member Name</TableHead>
-                          <TableHead className="text-base font-semibold">Joined Date</TableHead>
-                          <TableHead className="text-base font-semibold">Termination Date</TableHead>
-                          <TableHead className="text-base font-semibold">Termination Reason</TableHead>
+                          <TableHead className="w-16">S.No.</TableHead>
+                          <TableHead className="">Member ID</TableHead>
+                          <TableHead className="">Member Name</TableHead>
+                          <TableHead className="">Joined Date</TableHead>
+                          <TableHead className="">Termination Date</TableHead>
+                          <TableHead className="">Termination Reason</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>

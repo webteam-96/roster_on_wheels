@@ -5,17 +5,16 @@ import { useParams, useRouter } from "next/navigation";
 import { getMembershipDuesList, exportMembershipDuesReport, getClub, duesPayPath } from "@/services/api";
 import { fileTimestamp } from "@/lib/dateUtils";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Pencil, FileSpreadsheet, Users } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
+import { Button as BaseButton, ButtonLink } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { RiDownloadLine, RiExternalLinkLine, RiEyeLine, RiFileCopyLine, RiLinksLine, RiTeamLine } from "@remixicon/react";
+import { AG, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaRowActions, SaSearch, SaSelect, SaTableCard, SaToolbar } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import { withBase, BASE_PATH } from "@/lib/basePath";
 
@@ -89,160 +88,100 @@ export default function ClubMembershipDuesPage() {
     return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3></div></ProtectedRoute>);
   }
 
+  const paidTotal = filtered.reduce((n, i) => n + (i.paidCount || 0), 0);
+  const unpaidTotal = filtered.reduce((n, i) => n + (i.unpaidCount || 0), 0);
+  const paidPct = paidTotal + unpaidTotal ? Math.round((paidTotal / (paidTotal + unpaidTotal)) * 100) : 0;
+  const downloadReport = async (item: MembershipDuesItem) => {
+    try {
+      const blob = await exportMembershipDuesReport(item.id);
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `membership-dues-${item.id}_${fileTimestamp()}.csv`;
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch { setErrorMessage("Failed to download report."); }
+  };
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3 flex-wrap">
-          <Button variant="outline" size="icon" asChild>
-            <Link aria-label="Back" href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">{clubName ? `${clubName} - ` : ""}Club Dues</h2>
-            <p className="text-muted-foreground text-base">View club dues for this club</p>
-          </div>
-          <Button variant="outline" asChild>
-            <Link href={`/clubs/${clubId}/invoices`}>Invoices and statements</Link>
-          </Button>
-          <select
-            value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
-            className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-          >
-            <option value="">All Years</option>
-            {availableYears.map(y => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
-          <SearchBox value={search} onChange={setSearch} placeholder="Search..." className="w-64" />
-        </div>
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<>{yearFilter && <HeroChip dot={AG.gold}>RY {yearFilter}</HeroChip>}<HeroChip>{clubName || "Club"}</HeroChip></>}
+          title="Club Dues"
+          lead="Dues collections set up for this club, with who has paid and the links members use to pay."
+          action={<ButtonLink variant="secondary" href={`/clubs/${clubId}/invoices`}>Invoices and statements</ButtonLink>}
+        >
+          <HeroTile label="Collections" value={loading ? "-" : filtered.length} sub={yearFilter ? `In ${yearFilter}` : "All years"} />
+          <HeroTile label="Paid" value={loading ? "-" : paidTotal} sub={`${paidPct}% of members billed`} />
+          <HeroTile label="Unpaid" value={loading ? "-" : unpaidTotal} sub="Still to pay" />
+        </AgHero>
+
+        <SaToolbar>
+          <SaSelect label="Rotary year" value={yearFilter || "all"} onChange={(v) => setYearFilter(v === "all" ? "" : v)} options={[{ id: "all", label: "All years" }, ...availableYears.map((y) => ({ id: String(y), label: String(y) }))]} />
+          <SaSearch label="Filter" value={search} onChange={setSearch} onSubmit={() => {}} onClear={() => setSearch("")} placeholder="Title or year" />
+        </SaToolbar>
 
         {loading ? (
-          <div className="flex justify-center py-10"><ListPageSkeleton /></div>
-        ) : !loading && items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 space-y-6">
-            <div className="text-center max-w-lg space-y-3">
-              <h3 className="text-2xl font-bold text-primary">Collect 100% of Your Club Dues Without a Single Follow-up Call</h3>
-              <p className="text-muted-foreground">Club dues collection has not been set up for this club yet. Click below to learn more about our automated dues collection system.</p>
-            </div>
-            <Button size="lg" className="text-lg px-8 py-6" onClick={() => window.open("https://club.example.org/", "_blank")}>
-              Learn More
-            </Button>
-          </div>
+          <ListPageSkeleton />
+        ) : items.length === 0 ? (
+          <SaEmpty
+            title="Club dues collection is not set up yet"
+            body="Once dues collection is set up, each collection is listed here with paid and unpaid members, a pay link and a report."
+            action={<BaseButton onClick={() => window.open("https://club.example.org/", "_blank")}>Learn more</BaseButton>}
+          />
+        ) : filtered.length === 0 ? (
+          <SaEmpty title="No club dues found" body="Nothing matches the year or filter. Try another year or clear the filter." action={<BaseButton variant="secondary" onClick={() => { setSearch(""); setYearFilter(""); }}>Clear filters</BaseButton>} />
         ) : (
-          <div className="overflow-x-auto border rounded-lg">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-primary text-primary-foreground hover:bg-primary">
-                  <TableHead className="w-[50px]">Sr. No.</TableHead>
-                  <TableHead>Year</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead className="text-center">Paid</TableHead>
-                  <TableHead className="text-center">Unpaid</TableHead>
-                  <TableHead className="text-center">Members</TableHead>
-                  <TableHead className="text-center">Edit</TableHead>
-                  <TableHead className="text-center">View | Copy URL</TableHead>
-                  <TableHead className="text-center">Report</TableHead>
-                  <TableHead className="text-center">Report Link</TableHead>
-                  <TableHead className="text-center">GoogleSheet</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.length === 0 ? (
-                  <TableRow><TableCell colSpan={11} className="text-center text-muted-foreground py-8">No club dues found</TableCell></TableRow>
-                ) : filtered.map((item, index) => (
-                  <TableRow key={item.id} className="border-b">
-                    {/* Sr. No. */}
-                    <TableCell className="text-center">{index + 1}</TableCell>
-
-                    {/* Year */}
-                    <TableCell>{item.rotaryYear || ""}</TableCell>
-
-                    {/* Title */}
-                    <TableCell className="font-medium">{item.purpose || ""}</TableCell>
-
-                    {/* Paid */}
-                    <TableCell className="text-center font-medium text-green-600">{item.paidCount}</TableCell>
-
-                    {/* Unpaid */}
-                    <TableCell className="text-center font-medium text-red-600">{item.unpaidCount}</TableCell>
-
-                    {/* Members - read-only view */}
-                    <TableCell className="text-center">
-                      <button aria-label="Members" onClick={() => router.push(`/clubs/${clubId}/membership-dues/${item.id}/members`)}
-                        className="inline-flex items-center justify-center">
-                        <Users className="h-5 w-5 text-blue-500 hover:text-blue-700 cursor-pointer" />
-                      </button>
-                    </TableCell>
-
-                    {/* Edit - Admin edits title/images */}
-                    <TableCell className="text-center">
-                      <button aria-label="Edit" onClick={() => router.push(`/clubs/${clubId}/membership-dues/edit/${item.id}`)}
-                        className="inline-flex items-center justify-center">
-                        <Pencil className="h-5 w-5 text-blue-500 hover:text-blue-700 cursor-pointer" />
-                      </button>
-                    </TableCell>
-
-                    {/* View | Copy URL */}
-                    <TableCell className="text-center">
-                      <div className="flex items-center justify-center gap-1 text-sm">
-                        <button onClick={() => window.open(withBase(duesPayPath(item)), "_blank")}
-                          className="text-blue-600 hover:text-blue-800 hover:underline">View</button>
-                        <span className="text-muted-foreground">|</span>
-                        <button onClick={() => handleCopyUrl(item)}
-                          className="text-blue-600 hover:text-blue-800 hover:underline">Copy URL</button>
+          <SaTableCard title="Collections" hint={`${filtered.length} shown`} label="Club dues">
+            <thead>
+              <tr>
+                <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                <th scope="col" className={agTh}>Title</th>
+                <th scope="col" className={agTh}>Year</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Paid</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Unpaid</th>
+                <th scope="col" className={agTh}>Google Sheet</th>
+                <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((item, index) => (
+                <tr key={item.id}>
+                  <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{index + 1}</td>
+                  <td className={agTd}><div className="min-w-[180px] text-body-semibold text-text-primary">{item.purpose || ""}</div></td>
+                  <td className={cx(agTd, "whitespace-nowrap")}>{item.rotaryYear || ""}</td>
+                  <td className={cx(agTd, "text-end tabular-nums")}>{item.paidCount}</td>
+                  <td className={cx(agTd, "text-end tabular-nums")}>{item.unpaidCount}</td>
+                  <td className={agTd}>
+                    {item.googleSheetId ? (
+                      <div className="flex items-center gap-1.5">
+                        <IconButton size="small" icon={RiExternalLinkLine} aria-label="Open Google Sheet" title="Open Google Sheet" onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`, "_blank")} />
+                        <IconButton size="small" icon={RiFileCopyLine} aria-label="Copy Google Sheet URL" title="Copy Google Sheet URL" onClick={() => { navigator.clipboard.writeText(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`); setSuccessMessage("Google Sheet URL copied."); }} />
                       </div>
-                    </TableCell>
-
-                    {/* Report - Download CSV */}
-                    <TableCell className="text-center">
-                      <button aria-label="Download report" onClick={async () => {
-                        try {
-                          const blob = await exportMembershipDuesReport(item.id);
-                          const url = window.URL.createObjectURL(new Blob([blob]));
-                          const a = document.createElement("a");
-                          a.href = url;
-                          a.download = `membership-dues-${item.id}_${fileTimestamp()}.csv`;
-                          a.click();
-                          window.URL.revokeObjectURL(url);
-                        } catch { setErrorMessage("Failed to download report."); }
-                      }}
-                        className="inline-flex items-center justify-center">
-                        <FileSpreadsheet className="h-5 w-5 text-red-600 hover:text-red-800 cursor-pointer" />
-                      </button>
-                    </TableCell>
-
-                    {/* Report Link */}
-                    <TableCell className="text-center">
-                      <button onClick={() => {
+                    ) : <span className="text-text-tertiary">-</span>}
+                  </td>
+                  <td className={agTd}>
+                    <SaRowActions name={item.purpose || "dues"} onEdit={() => router.push(`/clubs/${clubId}/membership-dues/edit/${item.id}`)}>
+                      <IconButton size="small" icon={RiTeamLine} aria-label="Members" title="Members" onClick={() => router.push(`/clubs/${clubId}/membership-dues/${item.id}/members`)} />
+                      <IconButton size="small" icon={RiEyeLine} aria-label="View pay page" title="View pay page" onClick={() => window.open(withBase(duesPayPath(item)), "_blank")} />
+                      <IconButton size="small" icon={RiLinksLine} aria-label="Copy pay page URL" title="Copy pay page URL" onClick={() => handleCopyUrl(item)} />
+                      <IconButton size="small" icon={RiDownloadLine} aria-label="Download report" title="Download report" onClick={() => downloadReport(item)} />
+                      <IconButton size="small" icon={RiFileCopyLine} aria-label="Copy report link" title="Copy report link" onClick={() => {
                         const url = `${window.location.origin}${BASE_PATH}/report/dues/${item.id}`;
                         navigator.clipboard.writeText(url);
                         setSuccessMessage("Report link copied.");
-                      }} className="text-sm text-blue-600 hover:text-blue-800 hover:underline">
-                        Copy URL
-                      </button>
-                    </TableCell>
-
-                    {/* GoogleSheet - Open/Copy only if exists, otherwise dash */}
-                    <TableCell className="text-center">
-                      {item.googleSheetId ? (
-                        <div className="flex flex-col items-center gap-0.5 text-sm">
-                          <button onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`, "_blank")}
-                            className="text-blue-600 hover:text-blue-800 hover:underline">Open</button>
-                          <button onClick={() => { navigator.clipboard.writeText(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`); setSuccessMessage("Google Sheet URL copied."); }}
-                            className="text-blue-600 hover:text-blue-800 hover:underline">Copy URL</button>
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground">&mdash;</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                      }} />
+                    </SaRowActions>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </SaTableCard>
         )}
       </div>
     </ProtectedRoute>

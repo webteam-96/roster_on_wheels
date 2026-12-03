@@ -132,7 +132,7 @@ export default function CommitteesWorkspace({ kind, scopeId }: { kind: Committee
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <section className="rounded-[20px] border border-slate-200 bg-card overflow-hidden">
+        <section className="rounded-2xl border border-slate-200 bg-card overflow-hidden">
           <header className="flex items-center gap-2 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
             <FolderTree className="h-4 w-4 text-slate-500" />
             <h3 className="text-sm font-semibold text-slate-800">Committees</h3>
@@ -191,7 +191,7 @@ export default function CommitteesWorkspace({ kind, scopeId }: { kind: Committee
         {selected ? (
           <CommitteePanel key={`${kind}-${selected}`} kind={kind} id={selected} onSelect={setSelected} onChanged={load} />
         ) : (
-          <section className="rounded-[20px] border border-dashed border-slate-200 p-6 text-sm text-slate-500">
+          <section className="rounded-2xl border border-dashed border-slate-200 p-6 text-sm text-slate-500">
             Choose a committee to see its members, documents and messages.
           </section>
         )}
@@ -210,10 +210,10 @@ function CommitteePanel({ kind, id, onSelect, onChanged }: {
     getCommitteeDetail(kind, id).then(setDetail).catch((err) => setError(apiMessage(err, "Could not load the committee.")));
   }, [kind, id]);
 
-  if (error) return <section className="rounded-[20px] border border-slate-200 p-4 text-sm text-red-700" role="alert">{error}</section>;
+  if (error) return <section className="rounded-2xl border border-slate-200 p-4 text-sm text-red-700" role="alert">{error}</section>;
   if (!detail) {
     return (
-      <section className="rounded-[20px] border border-slate-200 p-4 space-y-2" aria-busy="true">
+      <section className="rounded-2xl border border-slate-200 p-4 space-y-2" aria-busy="true">
         <Skeleton className="h-6 w-1/2" />
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-24 w-full" />
@@ -223,7 +223,7 @@ function CommitteePanel({ kind, id, onSelect, onChanged }: {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-[20px] border border-slate-200 bg-card p-4 space-y-3">
+      <section className="rounded-2xl border border-slate-200 bg-card p-4 space-y-3">
         <nav aria-label="Committee path" className="flex flex-wrap items-center gap-1 text-xs text-slate-500" data-no-translate>
           {detail.path.map((c, i) => (
             <span key={c.id} className="flex items-center gap-1">
@@ -317,7 +317,7 @@ function DocumentsCard({ kind, id, onChanged }: { kind: CommitteeKind; id: numbe
   };
 
   return (
-    <section className="rounded-[20px] border border-slate-200 overflow-hidden bg-card">
+    <section className="rounded-2xl border border-slate-200 overflow-hidden bg-card">
       <header className="flex items-center gap-2 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
         <FileText className="h-4 w-4 text-slate-500" />
         <h3 className="text-sm font-semibold text-slate-800">Private documents</h3>
@@ -435,7 +435,7 @@ function MessagesCard({ kind, id, onChanged }: { kind: CommitteeKind; id: number
   };
 
   return (
-    <section className="rounded-[20px] border border-slate-200 overflow-hidden bg-card">
+    <section className="rounded-2xl border border-slate-200 overflow-hidden bg-card">
       <header className="flex items-center gap-2 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
         <Mail className="h-4 w-4 text-slate-500" />
         <h3 className="text-sm font-semibold text-slate-800">Committee email</h3>

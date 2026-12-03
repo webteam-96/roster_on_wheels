@@ -25,7 +25,7 @@ export function RegionalLeaders() {
       </PageBanner>
 
       {/* Sticky zone control — azure pill tabs */}
-      <div className="sticky top-[60px] z-30 border-b border-navy-950/10 bg-paper">
+      <div className="sticky top-[60px] z-30 border-b divider-soft bg-paper">
         <div className="container-rotary">
           <div
             role="tablist"
@@ -43,7 +43,7 @@ export function RegionalLeaders() {
                   onClick={() => setActiveZone(zone)}
                   className={cn(
                     "shrink-0 whitespace-nowrap rounded-full px-5 py-2 text-[13.5px] font-semibold transition-all duration-200",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark",
+                    "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark",
                     active
                       ? "bg-gold text-navy-950 shadow-glow-gold-sm"
                       : "text-muted ring-1 ring-navy-950/15 hover:text-navy-950 hover:ring-navy-950/35"

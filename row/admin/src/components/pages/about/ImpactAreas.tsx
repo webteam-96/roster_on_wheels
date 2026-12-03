@@ -64,7 +64,7 @@ export function ImpactAreas() {
               href={`/projects?area=${encodeURIComponent(cause)}`}
               data-animate="up"
               style={{ borderLeftColor: color, backgroundColor: `${color}1A` }}
-              className="flex flex-col rounded-r-xl border-l-[3px] p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+              className="flex flex-col rounded-r-xl border-l-[3px] p-6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
             >
               <Icon className="h-6 w-6" style={{ color }} strokeWidth={1.75} aria-hidden />
               <h3 className="mt-5 font-display text-lg font-[560] tracking-tight text-navy-950">

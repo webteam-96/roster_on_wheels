@@ -19,19 +19,21 @@ import {
   deleteCommitteeGroup, getRotaryYears, getDistrict, reorderCommitteeGroups,
 } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
-import { GripVertical } from "@/components/icons";
+import { RiAddLine, RiDeleteBinLine, RiDraggable, RiPencilLine } from "@remixicon/react";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Button as UiButton } from "@/components/ui/button";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, UsersRound, Users, MoreHorizontal, Layers, Lock, Search, X } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { ArrowLeft, AlertTriangle } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import DistrictMembershipTabBar from "@/components/dashboard/DistrictMembershipTabBar";
 
@@ -84,6 +86,7 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const memberTotal = groups.reduce((n: number, g: any) => n + (Number(g.memberCount) || 0), 0);
   const { dragProps } = useDragSort(groups, setGroups, async (ids) => {
     try { await reorderCommitteeGroups(districtId, ids); } catch { setErrorMessage("Failed to save order."); }
   });
@@ -153,7 +156,6 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
 
   const handlePageChange = (newPage: number) => setPage(newPage);
   const handleSearch = () => { setPage(1); setSearchTerm(searchDraft.trim()); };
-  const handleSearchKey = (e: React.KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); handleSearch(); } };
   const clearSearch = () => { setSearchDraft(""); setSearchTerm(""); setPage(1); };
 
   const refreshYears = async () => {
@@ -188,14 +190,14 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
         {!embedded && (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <Button
+              <UiButton
                 variant="outline"
                 size="icon"
                 onClick={goBack}
                 className="border-slate-200 bg-card hover:bg-slate-50 text-slate-700"
               >
                 <ArrowLeft className="h-4 w-4" />
-              </Button>
+              </UiButton>
               <div>
                 <h2 className="text-2xl font-bold tracking-tight text-ink">
                   {districtName ? `${districtName} - Group Committee` : "Group Committee"}
@@ -206,141 +208,95 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
           </div>
         )}
 
-        {loading && <div className="flex items-center justify-center py-20"><RotaryLoader size="lg" /></div>}
+        <AgCard padded={false} className="overflow-hidden">
+          <div className="flex flex-wrap items-start justify-between gap-3 px-6 pt-5">
+            <AgSectionHead
+              title="Group committees"
+              hint={loading || loadingGroups ? "Loading" : `${totalCount} group${totalCount === 1 ? "" : "s"}, ${memberTotal} member place${memberTotal === 1 ? "" : "s"}${searchTerm ? ` match "${searchTerm}"` : ""}. Open a group for its members and sub-groups`}
+            />
+            {!loading && allYears.length > 0 && (
+              <form className="mb-4 flex w-full flex-wrap items-center gap-2 sm:w-auto" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
+                {/* Year comes from the top bar (?yearId=); this box only searches. */}
+                <SearchField className="w-full sm:w-64" aria-label="Search groups by name" placeholder="Group name"
+                  value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} />
+                <Button type="submit" variant="secondary">Search</Button>
+                {/* Add Group opens the dedicated add page (name + mandatory members), no popup. */}
+                {canManage && selectedYearId && (
+                  <Button type="button" leadingIcon={RiAddLine} onClick={() => router.push(`/district-admin-dashboard/district-committee/groups/add${backQs ? `?${backQs}` : ""}`)}>Add group</Button>
+                )}
+              </form>
+            )}
+          </div>
 
-        {!loading && allYears.length > 0 && (
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
-            {/* Year Select removed — top-bar year (?yearId=) drives filter. */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input
-                className="pl-9 pr-8 border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
-                placeholder="Search by group name..."
-                value={searchDraft}
-                onChange={(e) => setSearchDraft(e.target.value)}
-                onKeyDown={handleSearchKey}
-              />
-              {searchTerm && (
-                <Button aria-label="Clear search" variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-500 hover:text-slate-800" onClick={clearSearch} type="button">
-                  <X className="h-4 w-4" />
-                </Button>
+          {(loading || loadingGroups) && (
+            <div className="flex flex-col gap-3 p-6 pt-0" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+          )}
+
+          {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
+            <div className="m-6 mt-0 rounded-lg border border-dashed border-separator-border p-8">
+              <h3 className="m-0 text-headline-semibold text-text-primary">{searchTerm ? `No group matches "${searchTerm}"` : "No group committees for this year yet"}</h3>
+              <p className="m-0 mt-2 max-w-xl text-body-regular text-text-secondary">
+                {searchTerm ? "Try another name, or clear the search."
+                  : "Groups gather committee members by portfolio, each with its own sub-groups. Club President and Club Secretary groups fill in by themselves from each club's Board of Directors."}
+              </p>
+              {!searchTerm && canManage && (
+                <div className="mt-5"><Button leadingIcon={RiAddLine} onClick={() => router.push(`/district-admin-dashboard/district-committee/groups/add${backQs ? `?${backQs}` : ""}`)}>Add the first group</Button></div>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                onClick={handleSearch}
-                type="button"
-                className="bg-azure hover:bg-mint-ink text-white"
-              >
-                <Search className="mr-2 h-4 w-4" />Search
-              </Button>
-              {searchTerm && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearSearch}
-                  className="text-slate-600 hover:text-slate-800"
-                >
-                  <X className="mr-1 h-4 w-4" />Clear
-                </Button>
-              )}
-              {/* Add Group next to Search (moved out of the page header), matching the DC listing.
-                  Navigates to the dedicated add page (name + mandatory members) — no popup. */}
-              {canManage && selectedYearId && (
-                <Button
-                  size="sm"
-                  onClick={() => router.push(`/district-admin-dashboard/district-committee/groups/add${backQs ? `?${backQs}` : ""}`)}
-                  className="bg-azure hover:bg-mint-ink text-white"
-                >
-                  <Plus className="mr-2 h-4 w-4" />Add Group
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
+          )}
 
-        {loadingGroups && <div className="flex items-center justify-center py-12"><RotaryLoader size="lg" /></div>}
-
-        {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
-            <UsersRound className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">{searchTerm ? "No matches found" : "No groups yet"}</h3>
-            <p className="text-slate-600 mt-2">
-              {searchTerm ? `No groups match "${searchTerm}".` : (canManage ? 'Click "Add Group" to create a group.' : "No groups created yet.")}
-            </p>
-          </div>
-        )}
-
-        {!loading && !loadingGroups && groups.length > 0 && (
-          <>
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-card shadow-sm">
-            <table className="w-full min-w-[640px] md:min-w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+          {!loading && !loadingGroups && groups.length > 0 && (
+            <AgTable label="Group committees">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3 text-left w-12">#</th>
-                  <th className="px-4 py-3 text-left">Group Name</th>
-                  <th className="px-4 py-3 text-left">Type</th>
-                  <th className="px-4 py-3 text-right">Members</th>
-                  <th className="px-4 py-3 text-right">Sub-Groups</th>
-                  <th className="px-4 py-3 text-right w-16">Actions</th>
-                  {canManage && <th className="px-3 py-3 text-center w-14">Sort</th>}
+                  <th className={`${agTh} w-12 text-end`}>#</th>
+                  <th className={agTh}>Group</th>
+                  <th className={agTh}>Type</th>
+                  <th className={`${agTh} text-end`}>Members</th>
+                  <th className={`${agTh} text-end`}>Sub-groups</th>
+                  <th className={agTh}><span className="sr-only">Actions</span></th>
+                  {canManage && <th className={`${agTh} w-12`}><span className="sr-only">Sort</span></th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {groups.map((g: any, idx: number) => (
-                  <tr
-                    key={g.id}
-                    className={`hover:bg-slate-50/60 ${navigatingId === g.id ? "opacity-70 pointer-events-none" : ""}`}
-                  >
-                    <td className="px-4 py-2.5 text-slate-500 tabular-nums">{idx + 1}</td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-2.5">
-                        {navigatingId === g.id ? <RotaryLoader size="sm" /> : <UsersRound className="h-5 w-5 text-ink flex-shrink-0" />}
-                        <span className="font-medium text-slate-800">{g.groupName}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {isAutoManagedGroup(g.groupName) ? (
-                        <Badge
-                          variant="secondary"
-                          className="flex w-fit items-center gap-1 bg-slate-100 text-slate-600 border border-slate-200"
-                          title="Auto-managed by BOD: edit via Board of Directors"
-                        >
-                          <Lock className="h-3 w-3" />Auto
-                        </Badge>
-                      ) : (
-                        <span className="text-slate-500">Manual</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">{g.memberCount || 0}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">{g.subGroupCount || 0}</td>
-                    <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1">
-                        {canManage && !isAutoManagedGroup(g.groupName) && (
-                          <>
-                            <Button aria-label="Edit" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-ink hover:bg-slate-100" onClick={() => { setNavigatingId(g.id); router.push(`/district-admin-dashboard/district-committee/groups/${g.id}${backQs ? `?${backQs}` : ""}`); }}>
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setDeleteTarget(g)}>
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                    {canManage && (
-                      <td className="px-3 py-2.5 text-center" {...dragProps(idx)} onClick={(e) => e.stopPropagation()}>
-                        <GripVertical className="h-4 w-4 text-slate-400 inline-block cursor-grab" />
+              <tbody>
+                {groups.map((g: any, idx: number) => {
+                  const auto = isAutoManagedGroup(g.groupName);
+                  return (
+                    <tr key={g.id} className={navigatingId === g.id ? "pointer-events-none opacity-70" : ""}>
+                      <td className={`${agTd} text-end tabular-nums text-text-tertiary`}>{idx + 1}</td>
+                      <td className={`${agTd} min-w-52`}>
+                        {navigatingId === g.id ? <span aria-busy="true">{g.groupName}</span> : g.groupName}
                       </td>
-                    )}
-                  </tr>
-                ))}
+                      <td className={agTd}>
+                        {auto
+                          ? <span title="Auto-managed by BOD: edit via Board of Directors"><Chip variant="caption" color="blue">Auto from BOD</Chip></span>
+                          : <Chip variant="caption" color="neutral">Manual</Chip>}
+                      </td>
+                      <td className={`${agTd} text-end tabular-nums`}>{g.memberCount || 0}</td>
+                      <td className={`${agTd} text-end tabular-nums`}>{g.subGroupCount || 0}</td>
+                      <td className={agTd}>
+                        <div className="flex justify-end gap-1">
+                          {canManage && !auto && (
+                            <>
+                              <Button variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Open ${g.groupName}`}
+                                onClick={() => { setNavigatingId(g.id); router.push(`/district-admin-dashboard/district-committee/groups/${g.id}${backQs ? `?${backQs}` : ""}`); }} />
+                              <Button variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${g.groupName}`} onClick={() => setDeleteTarget(g)} />
+                            </>
+                          )}
+                        </div>
+                      </td>
+                      {canManage && (
+                        <td className={`${agTd} text-center`} {...dragProps(idx)}>
+                          <RiDraggable className="inline-block size-4 cursor-grab text-foreground-icon-tertiary" aria-label="Drag to reorder" />
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
-            </table>
-          </div>
-          </>
-        )}
+            </AgTable>
+          )}
+        </AgCard>
 
         <AlertModal open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)} icon={AlertTriangle} iconClassName="text-red-600" title="Delete Group" description="Are you sure? This will delete the group, all its members, sub-groups, and sub-group members." confirmLabel="Delete" confirmClassName="bg-red-600 text-white hover:bg-red-700" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />

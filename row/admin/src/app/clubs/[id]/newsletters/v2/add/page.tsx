@@ -36,32 +36,31 @@ import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const TOP_MESSAGE = "Newsletters are visible to members during the configured publish window. After the expiry date the newsletter is archived but stays viewable in the listing.";
 
-function FieldLabel({ children, hint, dot, required = true }: {
+function FieldLabel({ children, hint, required = true }: {
   children: React.ReactNode; hint?: string; dot: string; required?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -73,13 +72,13 @@ function RadioPill({ checked, onChange, label, icon: Icon }: {
     <label
       className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 cursor-pointer transition-all text-sm font-medium
         ${checked
-          ? "border-blue-500 bg-blue-50 text-blue-700"
-          : "border-slate-200 text-slate-600 hover:border-blue-300 hover:text-slate-800"
+          ? "border-blue-500 bg-status-blue-background text-status-blue-text"
+          : "border-separator-border text-text-secondary hover:border-blue-300 hover:text-text-primary"
         }`}
     >
       <input type="radio" checked={checked} onChange={onChange} className="sr-only" />
       <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${checked ? "border-blue-500" : "border-slate-400"}`}>
-        {checked && <div className="h-2 w-2 rounded-full bg-blue-500" />}
+        {checked && <div className="h-2 w-2 rounded-full bg-status-blue-background0" />}
       </div>
       <Icon className="h-3.5 w-3.5" />
       {label}
@@ -227,7 +226,7 @@ export default function NewslettersV2AddPage() {
         saveLabel="Save Newsletter"
         onSave={handleSave}
         banner={
-          <div className="flex items-start gap-2 text-blue-800">
+          <div className="flex items-start gap-2 text-status-blue-text">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{TOP_MESSAGE}</span>
           </div>
@@ -236,44 +235,44 @@ export default function NewslettersV2AddPage() {
         <div className="">
         <div className="min-w-0">
         {/* 1. Newsletter Details */}
-        <SectionCard number={1} icon={FileText} title="Newsletter Details" dot="bg-[#17458F]">
+        <SectionCard number={1} icon={FileText} title="Newsletter Details" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]">Title</FieldLabel>
+              <FieldLabel hint="(max 50 chars)" dot="bg-accent-700">Title</FieldLabel>
               <input
                 type="text"
                 value={title}
                 onChange={handleTitleChange}
                 placeholder="Newsletter title"
                 maxLength={50}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{title.length}/50</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{title.length}/50</p>
             </div>
           </div>
         </SectionCard>
 
         {/* 2. Publish Window */}
-        <SectionCard number={2} icon={Calendar} title="Publish Window" dot="bg-[#17458F]">
+        <SectionCard number={2} icon={Calendar} title="Publish Window" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]">Publish Date</FieldLabel>
-              <DateField value={publishDate} onChange={setPublishDate} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+              <FieldLabel dot="bg-accent-700">Publish Date</FieldLabel>
+              <DateField value={publishDate} onChange={setPublishDate} className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Publish Time</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Publish Time</FieldLabel>
               <input
                 type="time"
                 value={publishTime}
                 onChange={(e) => setPublishTime(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
           </div>
         </SectionCard>
 
         {/* 3. Attachment */}
-        <SectionCard number={3} icon={Link2} title="Attachment" dot="bg-[#17458F]">
+        <SectionCard number={3} icon={Link2} title="Attachment" dot="bg-accent-700">
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
               <RadioPill
@@ -292,27 +291,27 @@ export default function NewslettersV2AddPage() {
 
             {attachmentType === "link" && (
               <div>
-                <FieldLabel dot="bg-[#17458F]">Link URL</FieldLabel>
+                <FieldLabel dot="bg-accent-700">Link URL</FieldLabel>
                 <input
                   type="url"
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
                   placeholder="https://example.com"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
             )}
 
             {attachmentType === "file" && (
               <div>
-                <FieldLabel dot="bg-[#17458F]">PDF File</FieldLabel>
+                <FieldLabel dot="bg-accent-700">PDF File</FieldLabel>
                 {fileName ? (
-                  <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg">
-                    <FileUp className="h-4 w-4 text-emerald-600" />
-                    <span className="text-sm text-emerald-700 truncate flex-1">{fileName}</span>
+                  <div className="flex items-center gap-2 px-3 py-2 bg-status-lime-background border border-transparent rounded-lg">
+                    <FileUp className="h-4 w-4 text-status-lime-text" />
+                    <span className="text-sm text-status-lime-text truncate flex-1">{fileName}</span>
                     {fileUploading && <RotaryLoader size="sm" />}
                     <button aria-label="Remove file" type="button" onClick={removeFile}>
-                      <X className="h-4 w-4 text-slate-500 hover:text-slate-700" />
+                      <X className="h-4 w-4 text-text-secondary hover:text-text-primary" />
                     </button>
                   </div>
                 ) : (
@@ -320,12 +319,12 @@ export default function NewslettersV2AddPage() {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-200 rounded-lg hover:border-amber-300 transition-colors text-slate-500"
+                      className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-separator-border rounded-lg hover:border-amber-300 transition-colors text-text-secondary"
                     >
                       <Upload className="h-4 w-4" />
                       <span className="text-sm">Upload PDF file</span>
                     </button>
-                    <p className="text-xs text-slate-400 mt-1">{documentUploadHint(PDF_ONLY_EXTENSIONS)}</p>
+                    <p className="text-xs text-text-tertiary mt-1">{documentUploadHint(PDF_ONLY_EXTENSIONS)}</p>
                   </div>
                 )}
                 <input ref={fileInputRef} type="file" className="hidden" accept=".pdf" onChange={handleFileSelect} />
@@ -335,15 +334,15 @@ export default function NewslettersV2AddPage() {
         </SectionCard>
 
         {/* 4. Notification */}
-        <SectionCard number={4} icon={Bell} title="Notification Settings" dot="bg-[#17458F]">
+        <SectionCard number={4} icon={Bell} title="Notification Settings" dot="bg-accent-700">
           <label className="flex items-center gap-3 cursor-pointer mt-3">
             <input
               type="checkbox"
               checked={isSendEmail}
               onChange={(e) => setIsSendEmail(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              className="h-4 w-4 rounded border-border-button-default text-status-lime-text focus:ring-emerald-500"
             />
-            <span className="text-sm font-medium text-slate-700">Notify members via Email</span>
+            <span className="text-sm font-medium text-text-primary">Notify members via Email</span>
             {isSendEmail && <RecipientBadge scope="club" clubId={clubId} />}
           </label>
         </SectionCard>

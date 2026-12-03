@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/base/buttons/button";
 
 /**
  * Club Service v2 listing — pilot module for the frontend overhaul.
@@ -14,8 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  CalendarDays, Users, Loader2, Search, Plus, Edit3, Trash2,
-  Download, ArrowLeft, AlertTriangle, Info,
+  Search, Edit3, Trash2, Download, AlertTriangle, Info,
 } from "@/components/icons";
 import {
   getClub,
@@ -26,9 +26,8 @@ import {
 } from "@/services/api";
 import { ProjectListItem } from "@/types/project";
 import { useAuth } from "@/contexts/AuthContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt, fmtDate } from "@/components/dashboard/formatters";
-import Pagination from "@/components/Pagination";
+import { V2Pager as Pagination, V2Hero, V2Select, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
 import SuccessAlert from "@/components/SuccessAlert";
@@ -39,6 +38,10 @@ import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { SkeletonRows } from "@/components/row/AppKit";
 
 import AgreeText from "@/components/AgreeText";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { RiAddLine } from "@remixicon/react";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const MEETING_TYPE_LABELS: Record<string, string> = {
@@ -55,19 +58,19 @@ Please Note: The content posted here will be displayed on the ROW Website, Distr
 
 function meetingTypeChipStyle(t: string): string {
   switch ((t || "").toLowerCase()) {
-    case "regular":    return "bg-blue-50 text-blue-700 border-blue-200";
-    case "fellowship": return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    case "bod":        return "bg-slate-50 text-slate-700 border-slate-200";
-    case "assembly":   return "bg-amber-50 text-amber-700 border-amber-200";
-    case "trust":      return "bg-rose-50 text-rose-700 border-rose-200";
-    default:           return "bg-slate-50 text-slate-700 border-slate-200";
+    case "regular":    return "bg-status-blue-background text-status-blue-text border-transparent";
+    case "fellowship": return "bg-status-lime-background text-status-lime-text border-transparent";
+    case "bod":        return "bg-background-secondary-default text-text-primary border-separator-border";
+    case "assembly":   return "bg-status-orange-background text-status-orange-text border-transparent";
+    case "trust":      return "bg-status-rose-background text-status-rose-text border-transparent";
+    default:           return "bg-background-secondary-default text-text-primary border-separator-border";
   }
 }
 
 function attendancePercentChip(pct: number): string {
-  if (pct >= 75) return "bg-emerald-100 text-emerald-700";
-  if (pct >= 50) return "bg-amber-100 text-amber-700";
-  return "bg-rose-100 text-rose-700";
+  if (pct >= 75) return "bg-status-lime-background text-status-lime-text";
+  if (pct >= 50) return "bg-status-orange-background text-status-orange-text";
+  return "bg-status-rose-background text-status-rose-text";
 }
 
 function exportToCsv(rows: ProjectListItem[], yearLabel: string, clubName: string) {
@@ -220,46 +223,24 @@ export default function ClubServiceV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={`/clubs/${clubId}/dashboard`}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Club Service Meetings</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                RY {yearLabel} · {clubName || "–"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row — "Avg Attendance Stayed" tile intentionally dropped: the
-            underlying field is only available on the dashboard's KPI endpoint
-            (ServiceProjectsAvenueKpis.avgAttendanceStayedPercent), not on the
-            project listing. v1 didn't show it either. */}
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          <KpiCard title="Meetings Held"         value={fmtInt(meetingsHeld)}    subtitle={`RY ${yearLabel}`}    icon={CalendarDays} color="blue" />
-          <KpiCard title="Avg Attendance"        value={`${avgAttPct}%`}         subtitle="Across meetings"      icon={Users}        color="green" />
-          <KpiCard title="Members on Roll"       value={fmtInt(memberCount)}     subtitle="Active members"       icon={Users}        color="purple" />
-        </div>
+        <V2Hero title="Club Service Meetings" lead={<>RY {yearLabel} · {clubName || "–"}</>} backHref={`/clubs/${clubId}/dashboard`}>
+<HeroTile label="Meetings Held" value={fmtInt(meetingsHeld)} sub={`RY ${yearLabel}`} />
+<HeroTile label="Avg Attendance" value={`${avgAttPct}%`} sub="Across meetings" />
+<HeroTile label="Members on Roll" value={fmtInt(memberCount)} sub="Active members" />
+</V2Hero>
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Meeting Records</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Weekly meetings, fellowship, BOD &amp; more · {yearLabel}</p>
+              <h3 className="text-headline-semibold text-text-primary">Meeting Records</h3>
+              <p className="text-xs text-text-secondary mt-0.5">Weekly meetings, fellowship, BOD &amp; more · {yearLabel}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <V2Select
                 value={selectedYearId ?? ""}
                 onChange={(e) => { setSelectedYearId(e.target.value ? Number(e.target.value) : null); setPage(1); }}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {years.length === 0 && <option value="">No years</option>}
                 {years.map((y) => (
@@ -267,40 +248,37 @@ export default function ClubServiceV2Page() {
                     {y.yearLabel}{y.isCurrent ? " · current" : ""}
                   </option>
                 ))}
-              </select>
+              </V2Select>
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search…"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-48 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleSearch}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 Search
               </button>
               <button
                 type="button"
                 onClick={() => exportToCsv(projects, yearLabel, clubName || "club")}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 <Download size={13} /> Export CSV
               </button>
               {canManage && (
-                <button
+                <Button
                   type="button"
                   onClick={handleAddClick}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Meeting
-                </button>
+                 leadingIcon={RiAddLine}>Add Meeting</Button>
               )}
             </div>
           </div>
@@ -310,33 +288,33 @@ export default function ClubServiceV2Page() {
             {loading ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left">Date</th>
-                    <th className="px-3 py-2.5 text-left">Meeting Type</th>
-                    <th className="px-3 py-2.5 text-left">Type</th>
-                    <th className="px-3 py-2.5 text-left">Attendance</th>
-                    <th className="px-3 py-2.5 text-left">Att %</th>
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={agTh}>Date</th>
+                    <th className={agTh}>Meeting Type</th>
+                    <th className={agTh}>Type</th>
+                    <th className={agTh}>Attendance</th>
+                    <th className={agTh}>Att %</th>
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Edit</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Delete</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {projects.map((m, i) => {
                     const meetingLabel = MEETING_TYPE_LABELS[m.meetingType || ""] || m.meetingType || "–";
                     const pct = Math.min(100, Number(m.attendancePercentage ?? 0)); // rows saved before the roll check can be above 100
                     return (
-                      <tr key={m.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{(page - 1) * pageSize + i + 1}</td>
-                        <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{fmtDate(m.projectDate)}</td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${meetingTypeChipStyle(m.meetingType || "")}`}>
+                      <tr key={m.id} className="hover:bg-background-secondary-default">
+                        <td className={cx(agTd, "text-text-secondary")}>{(page - 1) * pageSize + i + 1}</td>
+                        <td className={cx(agTd, "text-text-primary whitespace-nowrap")}>{fmtDate(m.projectDate)}</td>
+                        <td className={agTd}>
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${meetingTypeChipStyle(m.meetingType || "")}`}>
                             {meetingLabel}
                           </span>
                         </td>
-                        <td className="px-3 py-2 font-medium text-slate-800">
+                        <td className={cx(agTd, "text-text-primary")}>
                           <div className="flex flex-wrap items-center gap-2">
                             {m.primaryPhotoPath && (
                               // eslint-disable-next-line @next/next/no-img-element
@@ -349,38 +327,38 @@ export default function ClubServiceV2Page() {
                             <span>{m.title || "–"}</span>
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-slate-600">
+                        <td className={cx(agTd, "text-text-secondary")}>
                           {/* No member-on-roll denominator: ProjectListItem has no
                               membersOnRoll field and the current club count is
                               misleading for past years / BOD meetings. v1 just
                               showed the raw attendance value. */}
                           {m.attendance ?? "–"}
                         </td>
-                        <td className="px-3 py-2">
-                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${attendancePercentChip(pct)}`}>
+                        <td className={agTd}>
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${attendancePercentChip(pct)}`}>
                             {Math.round(pct)}%
                           </span>
                         </td>
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <Link
                               href={`/clubs/${clubId}/club-service/v2/${m.id}/edit?returnTo=${returnTo}&yearId=${selectedYearId}`}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               aria-label="Edit meeting"
                             >
-                              <Edit3 size={13} />
+                              <Edit3 size={16} />
                             </Link>
                           </td>
                         )}
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(m)}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                               aria-label="Delete meeting"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={16} />
                             </button>
                           </td>
                         )}
@@ -389,9 +367,9 @@ export default function ClubServiceV2Page() {
                   })}
                   {projects.length === 0 && (
                     <tr>
-                      <td colSpan={canManage ? 8 : 6} className="px-4 py-10 text-center text-slate-400">
-                        {search ? "No meetings match your search." : "No meetings recorded for this year."}
-                      </td>
+                      <td colSpan={canManage ? 8 : 6} className="border-t border-separator-border">
+<V2Empty title={<>{search ? "No meetings match your search." : "No meetings recorded for this year."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -399,7 +377,7 @@ export default function ClubServiceV2Page() {
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
             {totalCount} meeting{totalCount === 1 ? "" : "s"} · {yearLabel}
           </div>
         </div>

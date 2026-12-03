@@ -33,7 +33,7 @@ export function FacetList({
     body = (
       <div className="mt-3 space-y-2" aria-hidden>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-7 animate-pulse rounded-md bg-navy-950/[0.06]" />
+          <div key={i} className="h-7 animate-pulse rounded-md bg-navy-950/6" />
         ))}
       </div>
     );
@@ -54,7 +54,7 @@ export function FacetList({
             onChange={(e) => setFilter(e.target.value)}
             placeholder={`Find ${title.toLowerCase()}`}
             aria-label={`Find in ${title}`}
-            className="mt-3 h-8 w-full rounded-md border border-navy-950/15 bg-white px-2.5 text-[12px] text-navy-950 placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-gold-dark"
+            className="mt-3 h-8 w-full rounded-md border border-navy-950/15 bg-white px-2.5 text-[12px] text-navy-950 placeholder:text-ink/40 focus:outline-hidden focus:ring-2 focus:ring-gold-dark"
           />
         )}
         <ul className="mt-2 space-y-0.5">
@@ -65,10 +65,10 @@ export function FacetList({
                 aria-pressed={Boolean(i.active)}
                 onClick={() => onPick(i.value, Boolean(i.active))}
                 className={
-                  "flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark " +
+                  "flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark " +
                   (i.active
                     ? "bg-navy-950 font-semibold text-cream"
-                    : "text-navy-950 hover:bg-navy-950/[0.05]")
+                    : "text-navy-950 hover:bg-navy-950/5")
                 }
               >
                 <span className="truncate">{i.label}</span>

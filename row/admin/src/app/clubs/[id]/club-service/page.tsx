@@ -13,30 +13,18 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import Pagination from "@/components/Pagination";
+import { Button } from "@/components/base/buttons/button";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Search, X, Plus, Pencil, Trash2, Eye,
-  MoreHorizontal, FolderOpen, AlertTriangle, Info,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { AlertTriangle, Info } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
+import { Chip } from "@/components/base/badges/chip";
+import { RiAddLine } from "@remixicon/react";
+import { AG, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaPager, SaRowActions, SaSearch, SaTableCard, SaThumb, SaToolbar, SaYearSelect, saApi } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 
 import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -131,7 +119,6 @@ export default function ClubServicePage() {
 
   const handleSearch = () => { setPage(1); setSearch(searchInput); };
   const clearSearch = () => { setSearchInput(""); setSearch(""); setPage(1); };
-  const totalPages = Math.ceil(totalCount / pageSize);
 
   const handleAddClick = () => {
     setShowAgreeDialog(true);
@@ -173,187 +160,98 @@ export default function ClubServicePage() {
     return new Date(dateStr).toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" });
   };
 
+  const attended = projects.filter((p) => p.attendancePercentage != null);
+  const avgPct = attended.length ? Math.round(attended.reduce((n, p) => n + Math.min(100, p.attendancePercentage ?? 0), 0) / attended.length) : null;
+  const headCount = projects.reduce((n, p) => n + (p.attendance ?? 0), 0);
+  const routeBase = `/clubs/${clubId}/club-service`;
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Club Service` : "Club Service"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage club meetings & events</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={handleAddClick}>
-              <Plus className="mr-2 h-4 w-4" />Add Meeting
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<>{viewingYearLabel && <HeroChip dot={AG.gold}>RY {viewingYearLabel}</HeroChip>}<HeroChip>{clubName || "Club"}</HeroChip>{isClubAdmin && !canManage && selectedYearId ? <HeroChip>View only</HeroChip> : null}</>}
+          title="Club Service"
+          lead="Meetings and events the club has held, with attendance for each. They feed the club monthly report."
+          action={canManage ? <Button variant="secondary" leadingIcon={RiAddLine} onClick={handleAddClick}>Add meeting</Button> : undefined}
+        >
+          <HeroTile label="Meetings this year" value={loading ? "-" : totalCount} sub={viewingYearLabel ? `Rotary year ${viewingYearLabel}` : undefined} />
+          <HeroTile label="Average attendance" value={loading ? "-" : avgPct != null ? `${avgPct}%` : "-"} sub={`Across ${attended.length} meeting${attended.length === 1 ? "" : "s"} on this page`} />
+          <HeroTile label="Members attended" value={loading ? "-" : headCount} sub="Total head count on this page" />
+        </AgHero>
 
         {isClubAdmin && !canManage && selectedYearId && (
-          <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} className="mb-4" />
+          <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
         )}
 
-        {/* Year selector + Search */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="w-full sm:w-48">
-            <Select
-              value={selectedYearId ? String(selectedYearId) : ""}
-              onValueChange={(v) => { setSelectedYearId(Number(v)); setPage(1); }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select year" />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map((y) => (
-                  <SelectItem key={y.id} value={String(y.id)}>
-                    {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2 flex-1">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by title..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-9"
-              />
-              {searchInput && (
-                <button onClick={clearSearch} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                </button>
-              )}
-            </div>
-            <Button onClick={handleSearch} size="sm">Search</Button>
-          </div>
-        </div>
+        <SaToolbar end={search ? <Button variant="ghost" size="small" onClick={clearSearch}>Clear search</Button> : undefined}>
+          <SaYearSelect years={years} value={selectedYearId} onChange={(id) => { setSelectedYearId(id); setPage(1); }} />
+          <SaSearch value={searchInput} onChange={setSearchInput} onSubmit={handleSearch} onClear={clearSearch} placeholder="Title, then Enter" />
+          {projects.length > 0 && (
+            <SaSearch label="Filter this page" value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Title, type, date or attendance" />
+          )}
+        </SaToolbar>
 
-        {/* Quick filter */}
-        {!loading && projects.length > 0 && (
-          <SearchBox
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Quick filter by title, meeting type, date..."
-            className="max-w-md"
-          />
-        )}
-
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListPageSkeleton />}
 
         {!loading && projects.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No meetings found</h3>
-            <p className="text-muted-foreground mt-2">
-              {search ? "No meetings match your search." : canManage ? `Click "Add Meeting" to create one.` : "No meetings for this year."}
-            </p>
-          </div>
+          <SaEmpty
+            title={search ? "Nothing matches your search" : "No club service entries yet"}
+            body={search ? `Nothing matches "${search}" in ${viewingYearLabel ?? "this year"}. Try another word or clear the search.` : `What the club posts under Club Service for ${viewingYearLabel ?? "this year"} will be listed here.`}
+            action={search ? <Button variant="secondary" onClick={clearSearch}>Clear search</Button> : canManage ? <Button leadingIcon={RiAddLine} onClick={handleAddClick}>Add the first meeting</Button> : undefined}
+          />
         )}
 
         {!loading && filteredProjects.length === 0 && searchQuery && projects.length > 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Search className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No results found</h3>
-            <p className="text-muted-foreground mt-2">No meetings match your filter &quot;{searchQuery}&quot;. Try a different term.</p>
-          </div>
+          <SaEmpty title="No results on this page" body={`Nothing on this page matches "${searchQuery}".`} action={<Button variant="secondary" onClick={() => setSearchQuery("")}>Clear filter</Button>} />
         )}
 
         {!loading && filteredProjects.length > 0 && (
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                    <TableHead className="text-base font-semibold">Title</TableHead>
-                    <TableHead className="text-base font-semibold">Meeting Type</TableHead>
-                    <TableHead className="text-base font-semibold">Date</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Attendance</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Attendance %</TableHead>
-                    {canView && (
-                      <TableHead className="w-12"></TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredProjects.map((project, index) => (
-                    <TableRow key={project.id}>
-                      <TableCell className="font-medium">{(page - 1) * pageSize + index + 1}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {project.primaryPhotoPath && (
-                            <img
-                              src={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${project.primaryPhotoPath}`}
-                              alt=""
-                              className="h-10 w-10 rounded object-cover"
-                            />
-                          )}
-                          <p className="font-medium">{project.title}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#CFE2F6] text-slate-700">
-                          {MEETING_TYPE_LABELS[project.meetingType || ""] || project.meetingType || "-"}
-                        </span>
-                      </TableCell>
-                      <TableCell>{formatDate(project.projectDate)}</TableCell>
-                      <TableCell className="text-center">{project.attendance ?? "-"}</TableCell>
-                      <TableCell className="text-center">{project.attendancePercentage != null ? `${Math.min(100, project.attendancePercentage)}%` : "-"}</TableCell>
-                      {canView && (
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/club-service/${project.id}?yearId=${selectedYearId}`)}>
-                                <Eye className="mr-2 h-4 w-4" />View
-                              </DropdownMenuItem>
-                              {canManage && (
-                                <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/club-service/${project.id}/edit?yearId=${selectedYearId}`)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                              )}
-                              {canManage && (
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(project)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {!loading && totalPages > 1 && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          <SaTableCard
+            title="Club Service"
+            hint={`${totalCount} in ${viewingYearLabel ?? "the selected year"}${search ? `, matching "${search}"` : ""}`}
+            label="Club Service"
+            footer={<SaPager page={page} pageSize={pageSize} totalCount={totalCount} onChange={setPage} />}
+          >
+            <thead>
+              <tr>
+                <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                <th scope="col" className={agTh}>Title</th>
+                <th scope="col" className={agTh}>Meeting type</th>
+                <th scope="col" className={agTh}>Date</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Attendance</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Attendance %</th>
+                {canView && <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredProjects.map((project, index) => (
+                <tr key={project.id}>
+                  <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{(page - 1) * pageSize + index + 1}</td>
+                  <td className={agTd}>
+                    <div className="flex min-w-[220px] items-center gap-3">
+                      <SaThumb src={saApi(project.primaryPhotoPath)} name={project.title} />
+                      <span className="text-body-semibold text-text-primary">{project.title}</span>
+                    </div>
+                  </td>
+                  <td className={agTd}><Chip variant="subtle" color="neutral">{MEETING_TYPE_LABELS[project.meetingType || ""] || project.meetingType || "-"}</Chip></td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>{formatDate(project.projectDate)}</td>
+                  <td className={cx(agTd, "text-end tabular-nums")}>{project.attendance ?? "-"}</td>
+                  <td className={cx(agTd, "text-end tabular-nums")}>{project.attendancePercentage != null ? `${Math.min(100, project.attendancePercentage)}%` : "-"}</td>
+                  {canView && (
+                    <td className={agTd}>
+                      <SaRowActions
+                        name={project.title}
+                        onView={() => router.push(`${routeBase}/${project.id}?yearId=${selectedYearId}`)}
+                        onEdit={canManage ? () => router.push(`${routeBase}/${project.id}/edit?yearId=${selectedYearId}`) : undefined}
+                        onDelete={canManage ? () => setDeleteTarget(project) : undefined}
+                      />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* I Agree Dialog */}
@@ -361,10 +259,10 @@ export default function ClubServicePage() {
           open={showAgreeDialog}
           onOpenChange={(o) => !o && setShowAgreeDialog(false)}
           icon={Info}
-          iconClassName="text-blue-500"
+          iconClassName="text-status-blue-text"
           title="I Agree"
           description={
-            <div className="whitespace-pre-line text-sm text-muted-foreground">
+            <div className="whitespace-pre-line text-sm text-text-tertiary">
               <AgreeText text={AGREE_MESSAGE} />
             </div>
           }
@@ -379,10 +277,10 @@ export default function ClubServicePage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Meeting"
           description={
-            <>Are you sure you want to delete <span className="font-semibold text-foreground">{deleteTarget?.title}</span>? This action cannot be undone.</>
+            <>Are you sure you want to delete <span className="font-semibold text-text-primary">{deleteTarget?.title}</span>? This action cannot be undone.</>
           }
           confirmLabel="Delete"
           confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"

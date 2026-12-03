@@ -180,7 +180,7 @@ export default function ReportBuilder({ scope, scopeId }: Props) {
             <CardContent className="divide-y p-0">
               {saved.map((r) => (
                 <div key={r.id} className={`flex flex-wrap items-center gap-3 px-4 py-3 ${editingId === r.id ? "bg-muted/50" : ""}`}>
-                  <div className="min-w-[12rem] flex-1">
+                  <div className="min-w-48 flex-1">
                     <p className="font-medium">{r.name}</p>
                     <p className="text-sm text-muted-foreground">
                       {catalog?.find((s) => s.key === r.definition.source)?.label ?? r.definition.source}

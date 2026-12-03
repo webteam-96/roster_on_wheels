@@ -12,42 +12,21 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import Pagination from "@/components/Pagination";
-import SearchBox from "@/components/SearchBox";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
+import { AG, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaPager, SaRowActions, SaSearch, SaTableCard, SaToolbar, SaYearSelect } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Search, X, Plus, Pencil, Trash2, Eye,
-  MoreHorizontal, FolderOpen, AlertTriangle,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { AlertTriangle } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { useFormat } from "@/hooks/useFormat";
 import { useEventZone } from "@/hooks/useEventZone";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-function CountBadge({ count }: { count: number }) {
-  return (
-    <span className="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-      {count}
-    </span>
-  );
-}
-
 export default function AttendancePage() {
   const params = useParams();
   const router = useRouter();
@@ -125,7 +104,6 @@ export default function AttendancePage() {
 
   const handleSearch = () => { setPage(1); setSearch(searchInput); };
   const clearSearch = () => { setSearchInput(""); setSearch(""); setPage(1); };
-  const totalPages = Math.ceil(totalCount / pageSize);
 
   const handleAddClick = () => {
     router.push(`/clubs/${clubId}/attendance/add`);
@@ -158,188 +136,106 @@ export default function AttendancePage() {
     );
   });
 
+  const memberMarks = attendanceList.reduce((n, a) => n + (a.membersCount || 0), 0);
+  const guestMarks = attendanceList.reduce((n, a) => n + (a.annsCount || 0) + (a.annetsCount || 0) + (a.visitorsCount || 0) + (a.rotariansCount || 0) + (a.delegatesCount || 0), 0);
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Attendance` : "Attendance"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage attendance</p>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<>{viewingYearLabel && <HeroChip dot={AG.gold}>RY {viewingYearLabel}</HeroChip>}<HeroChip>{clubName || "Club"}</HeroChip>{isClubAdmin && !canManage && selectedYearId ? <HeroChip>View only</HeroChip> : null}</>}
+          title="Attendance"
+          lead="Meeting and event attendance the club has recorded, with members, family and guests counted for each."
+          action={
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink variant="secondary" href={`/clubs/${clubId}/attendance/standing`}>Makeups and standing</ButtonLink>
+              {canManage && <Button variant="secondary" leadingIcon={RiAddLine} onClick={handleAddClick}>Add attendance</Button>}
             </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild>
-            <Link href={`/clubs/${clubId}/attendance/standing`}>Makeups and standing</Link>
-          </Button>
-          {canManage && (
-            <Button onClick={handleAddClick}>
-              <Plus className="mr-2 h-4 w-4" />Add Attendance
-            </Button>
-          )}
-          </div>
-        </div>
+          }
+        >
+          <HeroTile label="Records this year" value={loading ? "-" : totalCount} sub={viewingYearLabel ? `Rotary year ${viewingYearLabel}` : undefined} />
+          <HeroTile label="Member attendances" value={loading ? "-" : memberMarks} sub={`Across ${attendanceList.length} record${attendanceList.length === 1 ? "" : "s"} on this page`} />
+          <HeroTile label="Family and guests" value={loading ? "-" : guestMarks} sub="Anns, annets, visitors, Rotarians, delegates" />
+        </AgHero>
 
         {isClubAdmin && !canManage && selectedYearId && (
-          <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} className="mb-4" />
+          <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
         )}
 
-        {/* Year selector + Search */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="w-full sm:w-48">
-            <Select
-              value={selectedYearId ? String(selectedYearId) : ""}
-              onValueChange={(v) => { setSelectedYearId(Number(v)); setPage(1); }}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map((y) => (
-                  <SelectItem key={y.id} value={String(y.id)}>
-                    {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2 flex-1">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by event name..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-9"
-              />
-              {searchInput && (
-                <button onClick={clearSearch} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                </button>
-              )}
-            </div>
-            <Button onClick={handleSearch} size="sm">Search</Button>
-          </div>
-        </div>
+        <SaToolbar end={search ? <Button variant="ghost" size="small" onClick={clearSearch}>Clear search</Button> : undefined}>
+          <SaYearSelect years={years} value={selectedYearId} onChange={(id) => { setSelectedYearId(id); setPage(1); }} />
+          <SaSearch value={searchInput} onChange={setSearchInput} onSubmit={handleSearch} onClear={clearSearch} placeholder="Event name, then Enter" />
+          {attendanceList.length > 0 && (
+            <SaSearch label="Filter this page" value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Event name or date" />
+          )}
+        </SaToolbar>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {!loading && attendanceList.length > 0 && (
-          <SearchBox
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search by event name, date..."
-          />
-        )}
+        {loading && <ListPageSkeleton />}
 
         {!loading && attendanceList.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No attendance records found</h3>
-            <p className="text-muted-foreground mt-2">
-              {search ? "No attendance records match your search." : canManage ? `Click "Add Attendance" to create one.` : "No attendance records for this year."}
-            </p>
-          </div>
+          <SaEmpty
+            title={search ? "No records match your search" : "No attendance recorded yet"}
+            body={search ? `Nothing matches "${search}" in ${viewingYearLabel ?? "this year"}. Try another word or clear the search.` : `Attendance taken at meetings and events in ${viewingYearLabel ?? "this year"} will be listed here with the head count for each.`}
+            action={search ? <Button variant="secondary" onClick={clearSearch}>Clear search</Button> : canManage ? <Button leadingIcon={RiAddLine} onClick={handleAddClick}>Record attendance</Button> : undefined}
+          />
         )}
 
         {!loading && filteredAttendance.length === 0 && attendanceList.length > 0 && searchQuery && (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No results found</h3>
-            <p className="text-muted-foreground mt-2">No attendance records match your search &quot;{searchQuery}&quot;.</p>
-          </div>
+          <SaEmpty
+            title="No results on this page"
+            body={`No attendance records on this page match "${searchQuery}".`}
+            action={<Button variant="secondary" onClick={() => setSearchQuery("")}>Clear filter</Button>}
+          />
         )}
 
         {!loading && filteredAttendance.length > 0 && (
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                    <TableHead className="text-base font-semibold">Event Name</TableHead>
-                    <TableHead className="text-base font-semibold">Event Date</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Members</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Anns</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Annets</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Visitors</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Rotarians</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Delegates</TableHead>
-                    {canView && (
-                      <TableHead className="w-12"></TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredAttendance.map((item, index) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium">{(page - 1) * pageSize + index + 1}</TableCell>
-                      <TableCell>
-                        <p
-                          className="font-medium cursor-pointer hover:text-primary"
-                          onClick={() => router.push(`/clubs/${clubId}/attendance/${item.id}`)}
-                        >
-                          {item.eventName}
-                        </p>
-                      </TableCell>
-                      <TableCell>{formatDateTime(item.eventDateTime)}</TableCell>
-                      <TableCell className="text-center"><CountBadge count={item.membersCount} /></TableCell>
-                      <TableCell className="text-center"><CountBadge count={item.annsCount} /></TableCell>
-                      <TableCell className="text-center"><CountBadge count={item.annetsCount} /></TableCell>
-                      <TableCell className="text-center"><CountBadge count={item.visitorsCount} /></TableCell>
-                      <TableCell className="text-center"><CountBadge count={item.rotariansCount} /></TableCell>
-                      <TableCell className="text-center"><CountBadge count={item.delegatesCount} /></TableCell>
-                      {canView && (
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/attendance/${item.id}`)}>
-                                <Eye className="mr-2 h-4 w-4" />View
-                              </DropdownMenuItem>
-                              {canManage && (
-                                <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/attendance/${item.id}/edit`)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                              )}
-                              {canManage && (
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(item)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {!loading && totalPages > 1 && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          <SaTableCard
+            title="Attendance records"
+            hint={`${totalCount} in ${viewingYearLabel ?? "the selected year"}${search ? `, matching "${search}"` : ""}`}
+            label="Attendance records"
+            footer={<SaPager page={page} pageSize={pageSize} totalCount={totalCount} onChange={setPage} />}
+          >
+            <thead>
+              <tr>
+                <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                <th scope="col" className={agTh}>Event</th>
+                <th scope="col" className={agTh}>Date</th>
+                <th scope="col" className={cx(agTh, "px-3 text-end")}>Members</th>
+                <th scope="col" className={cx(agTh, "px-3 text-end")}>Anns</th>
+                <th scope="col" className={cx(agTh, "px-3 text-end")}>Annets</th>
+                <th scope="col" className={cx(agTh, "px-3 text-end")}>Visitors</th>
+                <th scope="col" className={cx(agTh, "px-3 text-end")}>Rotarians</th>
+                <th scope="col" className={cx(agTh, "px-3 text-end")}>Delegates</th>
+                {canView && <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredAttendance.map((item, index) => (
+                <tr key={item.id}>
+                  <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{(page - 1) * pageSize + index + 1}</td>
+                  <td className={agTd}><div className="min-w-[160px] text-body-semibold text-text-primary">{item.eventName}</div></td>
+                  <td className={cx(agTd, "min-w-[150px] tabular-nums")}>{formatDateTime(item.eventDateTime)}</td>
+                  <td className={cx(agTd, "px-3 text-end tabular-nums")}>{item.membersCount}</td>
+                  <td className={cx(agTd, "px-3 text-end tabular-nums")}>{item.annsCount}</td>
+                  <td className={cx(agTd, "px-3 text-end tabular-nums")}>{item.annetsCount}</td>
+                  <td className={cx(agTd, "px-3 text-end tabular-nums")}>{item.visitorsCount}</td>
+                  <td className={cx(agTd, "px-3 text-end tabular-nums")}>{item.rotariansCount}</td>
+                  <td className={cx(agTd, "px-3 text-end tabular-nums")}>{item.delegatesCount}</td>
+                  {canView && (
+                    <td className={agTd}>
+                      <SaRowActions
+                        name={item.eventName}
+                        onView={() => router.push(`/clubs/${clubId}/attendance/${item.id}`)}
+                        onEdit={canManage ? () => router.push(`/clubs/${clubId}/attendance/${item.id}/edit`) : undefined}
+                        onDelete={canManage ? () => setDeleteTarget(item) : undefined}
+                      />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* Delete confirmation */}
@@ -347,10 +243,10 @@ export default function AttendancePage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Attendance"
           description={
-            <>Are you sure you want to delete <span className="font-semibold text-foreground">{deleteTarget?.eventName}</span>? This action cannot be undone.</>
+            <>Are you sure you want to delete <span className="font-semibold text-text-primary">{deleteTarget?.eventName}</span>? This action cannot be undone.</>
           }
           confirmLabel="Delete"
           confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"

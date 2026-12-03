@@ -21,7 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
-  Upload, X, Star, Info, FileText, MapPin, Target, IndianRupee, Coins, DollarSign, Camera, Search,
+  Upload, X, Star, Info, FileText, MapPin, Target, Coins, DollarSign, Camera, Search,
 } from "@/components/icons";
 import {
   getClub,
@@ -53,6 +53,7 @@ import { useImageCropQueue } from "@/hooks/useImageCropQueue";
 
 import { defaultCurrency } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 // Project photos are shown 16:9 on the public site (components/pages/projects/shared.tsx),
 // so the crop is locked to that shape. 1600×900 keeps the widest card retina-sharp.
 const PROJECT_PHOTO_ASPECT = 16 / 9;
@@ -84,34 +85,31 @@ type PhotoItem = {
   previewUrl?: string;
 };
 
-function FieldLabel({ children, hint, dot, required = true }: {
+function FieldLabel({ children, hint, required = true }: {
   children: React.ReactNode; hint?: string; dot: string; required?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      {/* The coloured bullet means "you must fill this" - an optional field gets none
-          (user 2026-10-05). */}
-      {required && <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />}
-      <label className="text-xs font-semibold text-slate-700">
-        {children}{required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
+        {children}{required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children, locked,
+  number, icon: Icon, title, children, locked,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode; locked?: boolean }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-        {locked && <span className="ml-auto text-[10px] uppercase tracking-wide text-slate-400">read-only</span>}
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
+        {locked && <span className="ml-auto text-[10px] uppercase tracking-wide text-text-tertiary">read-only</span>}
       </div>
-      <div className={`p-4 ${locked ? "opacity-60 pointer-events-none" : ""}`}>{children}</div>
+      <div className={`p-6 ${locked ? "opacity-60 pointer-events-none" : ""}`}>{children}</div>
     </div>
   );
 }
@@ -122,13 +120,13 @@ function RadioPill({ checked, onChange, label, disabled }: { checked: boolean; o
       className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 transition-all text-sm font-medium
         ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}
         ${checked
-          ? "border-blue-500 bg-blue-50 text-blue-700"
-          : "border-slate-200 text-slate-600 hover:border-blue-300 hover:text-slate-800"
+          ? "border-blue-500 bg-status-blue-background text-status-blue-text"
+          : "border-separator-border text-text-secondary hover:border-blue-300 hover:text-text-primary"
         }`}
     >
       <input type="radio" checked={checked} onChange={onChange} disabled={disabled} className="sr-only" />
       <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${checked ? "border-blue-500" : "border-slate-400"}`}>
-        {checked && <div className="h-2 w-2 rounded-full bg-blue-500" />}
+        {checked && <div className="h-2 w-2 rounded-full bg-status-blue-background0" />}
       </div>
       {label}
     </label>
@@ -528,24 +526,24 @@ export default function PublicImageInitiativeV2EditPage() {
         saveLabel="Update Project"
         onSave={handleSave}
         banner={
-          <div className="flex items-start gap-2 text-blue-800">
+          <div className="flex items-start gap-2 text-status-blue-text">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{TOP_MESSAGE}</span>
           </div>
         }
       >
         {/* 1. Project Type (locked on edit, matching v1) */}
-        <SectionCard number={1} icon={FileText} title="Project Type" dot="bg-[#17458F]" locked>
-          <FieldLabel dot="bg-[#17458F]">Select Project Type</FieldLabel>
+        <SectionCard number={1} icon={FileText} title="Project Type" dot="bg-accent-700" locked>
+          <FieldLabel dot="bg-accent-700">Select Project Type</FieldLabel>
           <div className="flex flex-wrap gap-2 mt-1">
             <RadioPill disabled checked={projectType === "one_time"} onChange={() => {}} label="One Time Project" />
             <RadioPill disabled checked={projectType === "ongoing_repeat"} onChange={() => {}} label="Ongoing / Repeat Project" />
           </div>
 
           {projectType === "ongoing_repeat" && (
-            <div className="space-y-4 mt-4 pl-5 border-l-2 border-blue-200 ml-2">
+            <div className="space-y-4 mt-4 pl-5 border-l-2 border-transparent ml-2">
               <div>
-                <FieldLabel dot="bg-[#17458F]">Ongoing/Repeat Type</FieldLabel>
+                <FieldLabel dot="bg-accent-700">Ongoing/Repeat Type</FieldLabel>
                 <div className="flex flex-wrap gap-2 mt-1">
                   <RadioPill disabled checked={ongoingSubType === "new"} onChange={() => {}} label="Create New" />
                   <RadioPill disabled checked={ongoingSubType === "existing"} onChange={() => {}} label="Select Existing" />
@@ -554,36 +552,36 @@ export default function PublicImageInitiativeV2EditPage() {
 
               {ongoingSubType === "new" && (
                 <div>
-                  <FieldLabel dot="bg-[#17458F]">Title of Ongoing/Repeat Project</FieldLabel>
+                  <FieldLabel dot="bg-accent-700">Title of Ongoing/Repeat Project</FieldLabel>
                   <input
                     type="text"
                     value={ongoingGroupTitle}
                     onChange={(e) => setOngoingGroupTitle(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+                    className="w-full px-3 py-2 text-sm border border-separator-border rounded-lg"
                   />
                 </div>
               )}
 
               {ongoingSubType === "existing" && (
                 <div>
-                  <FieldLabel dot="bg-[#17458F]">Search Existing Project</FieldLabel>
+                  <FieldLabel dot="bg-accent-700">Search Existing Project</FieldLabel>
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
                     <input
                       type="text"
                       value={ongoingSearch}
                       onChange={(e) => { setOngoingSearch(e.target.value); setSelectedParentId(null); }}
-                      className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg"
+                      className="w-full pl-9 pr-3 py-2 text-sm border border-separator-border rounded-lg"
                     />
                   </div>
                   {ongoingSearch && ongoingProjects.length > 0 && !selectedParentId && (
-                    <div className="border border-slate-200 rounded-lg max-h-48 overflow-y-auto shadow-sm mt-1">
+                    <div className="border border-separator-border rounded-lg max-h-48 overflow-y-auto mt-1">
                       {ongoingProjects.map((p) => (
                         <button
                           key={p.id}
                           type="button"
                           onClick={() => { setSelectedParentId(p.id); setOngoingSearch(p.title); }}
-                          className="w-full text-left px-3 py-2 text-sm hover:bg-blue-50 border-b last:border-b-0 border-slate-100"
+                          className="w-full text-left px-3 py-2 text-sm hover:bg-background-secondary-default border-b last:border-b-0 border-separator-border"
                         >
                           {p.title}
                         </button>
@@ -591,9 +589,9 @@ export default function PublicImageInitiativeV2EditPage() {
                     </div>
                   )}
                   {selectedParentId && (
-                    <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg mt-1">
-                      <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                      <span className="text-sm text-emerald-700 font-medium">Selected: {ongoingSearch}</span>
+                    <div className="flex items-center gap-2 px-3 py-2 bg-status-lime-background border border-transparent rounded-lg mt-1">
+                      <div className="h-2 w-2 rounded-full bg-status-lime-background0" />
+                      <span className="text-sm text-status-lime-text font-medium">Selected: {ongoingSearch}</span>
                     </div>
                   )}
                 </div>
@@ -602,22 +600,22 @@ export default function PublicImageInitiativeV2EditPage() {
           )}
 
           {(projectType === "one_time" || (projectType === "ongoing_repeat" && ongoingSubType)) && (
-            <div className="mt-4 pt-4 border-t border-dashed border-slate-200">
-              <FieldLabel dot="bg-[#17458F]">Is this a joint project with any other Rotary Club / Organisation?</FieldLabel>
+            <div className="mt-4 pt-4 border-t border-dashed border-separator-border">
+              <FieldLabel dot="bg-accent-700">Is this a joint project with any other Rotary Club / Organisation?</FieldLabel>
               <div className="flex flex-wrap gap-2 mt-1">
                 <RadioPill disabled checked={isJointProject === true} onChange={() => {}} label="Yes" />
                 <RadioPill disabled checked={isJointProject === false} onChange={() => {}} label="No" />
               </div>
 
               {isJointProject === true && (
-                <div className="mt-4 pl-5 border-l-2 border-blue-200 ml-2 space-y-3">
+                <div className="mt-4 pl-5 border-l-2 border-transparent ml-2 space-y-3">
                   <div>
-                    <FieldLabel dot="bg-[#17458F]">Name of Co-host Rotary Club / Partner Organisation</FieldLabel>
+                    <FieldLabel dot="bg-accent-700">Name of Co-host Rotary Club / Partner Organisation</FieldLabel>
                     <input type="text" value={coHostName} onChange={(e) => setCoHostName(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-lg" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]">Your Club Role</FieldLabel>
+                    <FieldLabel dot="bg-accent-700">Your Club Role</FieldLabel>
                     <div className="flex flex-wrap gap-2 mt-1">
                       <RadioPill disabled checked={clubRole === "lead"} onChange={() => {}} label="Lead Club" />
                       <RadioPill disabled checked={clubRole === "co_host"} onChange={() => {}} label="Co-Host Club" />
@@ -630,50 +628,50 @@ export default function PublicImageInitiativeV2EditPage() {
         </SectionCard>
 
         {/* 2. Project Details */}
-        <SectionCard number={2} icon={MapPin} title="Project Details" dot="bg-[#17458F]">
+        <SectionCard number={2} icon={MapPin} title="Project Details" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]">Title</FieldLabel>
+              <FieldLabel hint="(max 50 chars)" dot="bg-accent-700">Title</FieldLabel>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Project title"
                 maxLength={50}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{title.length}/50</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{title.length}/50</p>
             </div>
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 1000 chars)" dot="bg-[#17458F]">Description</FieldLabel>
+              <FieldLabel hint="(max 1000 chars)" dot="bg-accent-700">Description</FieldLabel>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe the project, its objectives, and impact…"
                 rows={4}
                 maxLength={1000}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{description.length}/1000</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{description.length}/1000</p>
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Location of Project</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Location of Project</FieldLabel>
               <input
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Date of Project</FieldLabel>
-              <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : todayStr} min={frozenMonth ? frozenDateMin : undefined} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+              <FieldLabel dot="bg-accent-700">Date of Project</FieldLabel>
+              <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : todayStr} min={frozenMonth ? frozenDateMin : undefined} className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
           </div>
         </SectionCard>
 
         {/* 3. Classification */}
-        <SectionCard number={3} icon={Target} title="Category" dot="bg-[#17458F]">
+        <SectionCard number={3} icon={Target} title="Category" dot="bg-accent-700">
           <ClassificationAssist
             clubId={clubId}
             moduleId={moduleId}
@@ -686,11 +684,11 @@ export default function PublicImageInitiativeV2EditPage() {
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]">Category</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700">Category</FieldLabel>
+              <V2Select
                 value={selectedAofId}
                 onChange={(e) => setSelectedAofId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <option value="">Select</option>
                 {areasOfFocus.map((a) => (
@@ -699,14 +697,14 @@ export default function PublicImageInitiativeV2EditPage() {
                 {!areasOfFocus.some((a) => (a.name || "").trim().toLowerCase() === "others") && (
                   <option value="others">Others</option>
                 )}
-              </select>
+              </V2Select>
               {isOthersAof && (
                 <input
                   type="text"
                   value={otherAreaOfFocus}
                   onChange={(e) => setOtherAreaOfFocus(e.target.value)}
                   placeholder="Specify category"
-                  className="w-full mt-2 px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full mt-2 px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               )}
             </div>
@@ -714,148 +712,148 @@ export default function PublicImageInitiativeV2EditPage() {
         </SectionCard>
 
         {/* 4. Financial & Impact */}
-        <SectionCard number={4} icon={moneyIcon(currency)} title="Financial & Impact" dot="bg-[#17458F]">
+        <SectionCard number={4} icon={moneyIcon(currency)} title="Financial & Impact" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]" required={false}>Currency</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700" required={false}>Currency</FieldLabel>
+              <V2Select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {currencyOptions().map((c) => (
                   <option key={c.code} value={c.code}>{c.label}</option>
                 ))}
-              </select>
+              </V2Select>
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required={false}>Project Cost ({getCurrencySymbol(currency)})</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required={false}>Project Cost ({getCurrencySymbol(currency)})</FieldLabel>
               <input
                 type="number"
                 value={projectCost}
                 onChange={(e) => setProjectCost(e.target.value)}
                 placeholder="0"
                 min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required={false}>Funding</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700" required={false}>Funding</FieldLabel>
+              <V2Select
                 value={selectedFundingId}
                 onChange={(e) => handleFundingChange(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <option value="">Select</option>
                 {fundingList.map((f) => (
                   <option key={f.id} value={String(f.id)}>{f.name}</option>
                 ))}
-              </select>
+              </V2Select>
             </div>
 
             {showGlobalGrantBlock && (
-              <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-emerald-200 bg-emerald-50/40 rounded-md p-4">
-                <h4 className="text-sm font-semibold text-emerald-700">Global Grant Details</h4>
+              <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-transparent bg-status-lime-background/40 rounded-md p-4">
+                <h4 className="text-sm font-semibold text-status-lime-text">Global Grant Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Global Grant Number</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Global Grant Number</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={globalGrantNumber}
                       onChange={(e) => setGlobalGrantNumber(onlyDigits(e.target.value))} placeholder="e.g., 2434521"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
                       onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
                       onChange={(e) => setAmountReceived(onlyDigits(e.target.value))} placeholder="0"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount spent till date ({getCurrencySymbol(currency)})</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Amount spent till date ({getCurrencySymbol(currency)})</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={amountSpent}
                       onChange={(e) => setAmountSpent(onlyDigits(e.target.value))} placeholder="0"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div className="md:col-span-2">
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Host Clubs/Districts</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Host Clubs/Districts</FieldLabel>
                     <input type="text" value={hostClubsDistricts}
                       onChange={(e) => setHostClubsDistricts(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div className="md:col-span-2">
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Global Partner Clubs/Districts</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Global Partner Clubs/Districts</FieldLabel>
                     <input type="text" value={globalPartnerClubsDistricts}
                       onChange={(e) => setGlobalPartnerClubsDistricts(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                 </div>
               </div>
             )}
 
             {showCsrBlock && (
-              <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-emerald-200 bg-emerald-50/40 rounded-md p-4">
-                <h4 className="text-sm font-semibold text-emerald-700">CSR Details</h4>
+              <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-transparent bg-status-lime-background/40 rounded-md p-4">
+                <h4 className="text-sm font-semibold text-status-lime-text">CSR Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="md:col-span-2">
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Name of the CSR Company</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Name of the CSR Company</FieldLabel>
                     <input type="text" value={csrCompanyName}
                       onChange={(e) => setCsrCompanyName(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
                       onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
                       onChange={(e) => setAmountReceived(onlyDigits(e.target.value))} placeholder="0"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                 </div>
               </div>
             )}
 
             <div>
-              <FieldLabel hint="(Rotarians x Hours)" dot="bg-[#17458F]" required={false}>Man Hours</FieldLabel>
+              <FieldLabel hint="(Rotarians x Hours)" dot="bg-accent-700" required={false}>Man Hours</FieldLabel>
               <input type="number" value={manHours} onChange={(e) => setManHours(e.target.value)} placeholder="0" min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required={false}>Rotarians Involved</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required={false}>Rotarians Involved</FieldLabel>
               <input type="number" value={rotariansInvolved} onChange={(e) => setRotariansInvolved(e.target.value)} placeholder="0" min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required={false}>Rotaractors Involved</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required={false}>Rotaractors Involved</FieldLabel>
               <input type="number" value={rotaractorsInvolved} onChange={(e) => setRotaractorsInvolved(e.target.value)} placeholder="0" min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required={false}>RCC Involved</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required={false}>RCC Involved</FieldLabel>
               <input type="number" value={rccInvolved} onChange={(e) => setRccInvolved(e.target.value)} placeholder="0" min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
           </div>
         </SectionCard>
 
         {/* 5. Photos */}
-        <SectionCard number={5} icon={Camera} title="Photos" dot="bg-[#17458F]">
+        <SectionCard number={5} icon={Camera} title="Photos" dot="bg-accent-700">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <FieldLabel dot="bg-[#17458F]">Upload Photos (1 mandatory, max 5)</FieldLabel>
-              <span className="text-xs text-slate-500">{photos.length}/5</span>
+              <FieldLabel dot="bg-accent-700">Upload Photos (1 mandatory, max 5)</FieldLabel>
+              <span className="text-xs text-text-secondary">{photos.length}/5</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
               {photos.map((photo) => (
-                <div key={photo.id} className="relative group rounded-lg overflow-hidden border border-slate-200">
+                <div key={photo.id} className="relative group rounded-lg overflow-hidden border border-separator-border">
                   <div className="aspect-square">
                     {photo.previewUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -871,7 +869,7 @@ export default function PublicImageInitiativeV2EditPage() {
                         className={`p-1 rounded-full ${photo.isPrimary ? "bg-amber-400 text-amber-900" : "bg-black/50 text-white hover:bg-amber-400 hover:text-amber-900"}`}>
                         <Star className="h-3 w-3" />
                       </button>
-                      <button aria-label="Remove photo" type="button" onClick={() => removePhoto(photo.id)} className="p-1 rounded-full bg-black/50 text-white hover:bg-rose-500">
+                      <button aria-label="Remove photo" type="button" onClick={() => removePhoto(photo.id)} className="p-1 rounded-full bg-black/50 text-white hover:bg-status-rose-background0">
                         <X className="h-3 w-3" />
                       </button>
                     </div>
@@ -885,7 +883,7 @@ export default function PublicImageInitiativeV2EditPage() {
                     placeholder="Photo description (max 500 chars)"
                     rows={2}
                     maxLength={500}
-                    className="w-full px-2 py-1.5 text-xs border-t border-slate-200 resize-none focus:outline-none"
+                    className="w-full px-2 py-1.5 text-xs border-t border-separator-border resize-none focus:outline-hidden"
                   />
                 </div>
               ))}
@@ -893,7 +891,7 @@ export default function PublicImageInitiativeV2EditPage() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-slate-200 rounded-lg aspect-square flex flex-col items-center justify-center gap-1 text-slate-500 hover:border-rose-300 hover:text-rose-700"
+                  className="border-2 border-dashed border-separator-border rounded-lg aspect-square flex flex-col items-center justify-center gap-1 text-text-secondary hover:border-rose-300 hover:text-status-rose-text"
                 >
                   <Upload className="h-5 w-5" />
                   <span className="text-xs">Add Photo</span>
@@ -901,10 +899,10 @@ export default function PublicImageInitiativeV2EditPage() {
               )}
             </div>
             <input ref={fileInputRef} type="file" className="hidden" accept=".jpg,.jpeg,.png,.gif,.webp" multiple onChange={handlePhotoSelect} />
-            <p className="text-xs text-slate-400">JPG, JPEG, PNG, GIF, WEBP &middot; max 10 MB</p>
+            <p className="text-xs text-text-tertiary">JPG, JPEG, PNG, GIF, WEBP &middot; max 10 MB</p>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100">
+          <div className="mt-4 pt-3 border-t border-separator-border">
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -912,7 +910,7 @@ export default function PublicImageInitiativeV2EditPage() {
                 onChange={(e) => setSendEmail(e.target.checked)}
                 className="accent-blue-600 h-4 w-4"
               />
-              <span className="text-sm font-medium text-slate-700">Send Email notification</span>
+              <span className="text-sm font-medium text-text-primary">Send Email notification</span>
             </label>
           </div>
         </SectionCard>

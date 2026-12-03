@@ -1,4 +1,8 @@
 "use client";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+import { Button as AgButton } from "@/components/base/buttons/button";
 import RequiredNote from "@/components/form/RequiredNote";
 
 /**
@@ -66,17 +70,12 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, ImageIcon,
-  AlertTriangle, Upload, X, Eye, EyeOff, GripVertical, Search,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Pencil, Trash2, MoreHorizontal, ImageIcon, AlertTriangle, Upload, X, Eye, EyeOff, GripVertical, Search } from "@/components/icons";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import DocumentOrLinkField from "@/components/website-data/DocumentOrLinkField";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const BANNER_ASPECT = 16 / 5;
 const BANNER_MAX_WIDTH = 1920;
@@ -115,7 +114,7 @@ export default function DistrictAdminBannerPhotosPage() {
 
   const [districtNumber, setDistrictNumber] = useState("");
   const [banners, setBanners] = useState<BannerItem[]>([]);
-  const [allYears, setAllYears] = useState<RotaryYear[]>([]);  // listing: data-only years
+  const [, setAllYears] = useState<RotaryYear[]>([]);  // listing: data-only years
   const [allRotaryYears, setAllRotaryYears] = useState<RotaryYear[]>([]);  // form: all years
   const [selectedYearId, setSelectedYearId] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -362,83 +361,28 @@ export default function DistrictAdminBannerPhotosPage() {
         <ViewOnlyBadge editableYears={editableYears} className="mb-4" />
       )}
 
-      <div className="space-y-6">
-        {/* ── Header ─────────────────────────────────────────────── */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={goBack}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-card text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-ink">
-                {districtNumber ? `District ${districtNumber} · Banner Photos` : "Banner Photos"}
-              </h2>
-              <p className="text-slate-500 text-sm mt-0.5">
-                Manage district website banner photos by year
-              </p>
-            </div>
-          </div>
-          {canManage && (
-            <Button
-              onClick={openAddDialog}
-              disabled={!selectedYearId}
-              className="bg-azure hover:bg-mint-ink text-white"
-            >
-              <Plus className="mr-2 h-4 w-4" />Add Banner
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtNumber ? `District ${districtNumber}` : "District"}</HeroChip><HeroChip>District website</HeroChip><HeroChip dot={activeCount >= maxActive ? "#F7A81B" : "#4ADE80"}>{activeCount}/{maxActive} active</HeroChip></>}
+          title="Banner photos"
+          lead="The rotating photos at the top of the district home page, for the year chosen in the top bar. Up to 6 can be active, drag to set the order."
+          action={<div className="flex flex-wrap gap-2"><AgButton variant="secondary" size="small" onClick={goBack}>Back</AgButton>{canManage && <AgButton size="small" onClick={openAddDialog} disabled={!selectedYearId}>Add banner</AgButton>}</div>}
+        >
+          <HeroTile label="Banners" value={loading || loadingBanners ? "..." : banners.length} sub="this Rotary year" />
+          <HeroTile label="Active" value={loading || loadingBanners ? "..." : `${activeCount} of ${maxActive}`} sub={activeCount >= maxActive ? "limit reached" : `${maxActive - activeCount} ${maxActive - activeCount === 1 ? "slot" : "slots"} left`} />
+          <HeroTile label="Hidden" value={loading || loadingBanners ? "..." : banners.length - activeCount} sub="switched off" />
+        </AgHero>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {(loading || loadingBanners) && <ListSkeleton />}
 
-        {/* ── Active-count badge (year picker removed — top-bar owns year) ── */}
-        {!loading && (
-          <div className="flex items-center gap-4 flex-wrap bg-card rounded-2xl border border-slate-200 shadow-sm p-4">
-            {selectedYearId && !loadingBanners && (
-              <Badge
-                variant={activeCount >= maxActive ? "destructive" : "secondary"}
-                className={activeCount >= maxActive
-                  ? undefined
-                  : "bg-slate-100 text-slate-700 border border-slate-200"}
-              >
-                {activeCount}/{maxActive} Active
-              </Badge>
-            )}
-          </div>
-        )}
-
-        {/* Only show this secondary loader once the initial fetch is done,
-            so we don't render two spinners at the same time on first load. */}
-        {!loading && loadingBanners && (
-          <div className="flex items-center justify-center py-12">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {/* ── Empty state ────────────────────────────────────────── */}
         {!loading && !loadingBanners && selectedYearId && banners.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-card rounded-2xl border border-slate-200 shadow-sm">
-            <ImageIcon className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">No banners yet</h3>
-            <p className="text-slate-500 mt-2">
-              {canManage ? 'Click "Add Banner" to upload your first banner photo.' : "No banners have been added yet."}
-            </p>
-          </div>
+          <EmptyCard title="No banner photos for this year" text={canManage ? "Banner photos rotate at the top of the public district home page (16:5, at least 1200 px wide). Upload the first one for this Rotary year." : "No banner photos have been added for this Rotary year yet."} action={canManage ? <AgButton size="small" onClick={openAddDialog}>Add banner</AgButton> : undefined} />
         )}
 
         {/* ── Search + list ──────────────────────────────────────── */}
         {!loading && !loadingBanners && banners.length > 0 && (
           <>
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+            <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
               <div className="relative w-full max-w-sm">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <Input
@@ -530,18 +474,17 @@ export default function DistrictAdminBannerPhotosPage() {
             </div>
 
             {/* ── Desktop: table ─────────────────────────────────── */}
-            <div className="hidden sm:block rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
+            <div className="hidden sm:block rounded-2lg border border-border-button-default overflow-hidden bg-background-primary-default">
               <Table>
                 <TableHeader>
                   <TableRow
-                    className="hover:opacity-100 border-b-2 border-marigold"
-                    style={{ backgroundColor: "#17458f" }}
+                    className="bg-background-secondary-default hover:bg-background-secondary-default"
                   >
-                    <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide">Thumbnail</TableHead>
-                    <TableHead className="text-xs font-semibold uppercase tracking-wide">Description</TableHead>
-                    <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide">Status</TableHead>
+                    <TableHead className="w-24 text-body-medium font-normal text-text-tertiary">Thumbnail</TableHead>
+                    <TableHead className="text-body-medium font-normal text-text-tertiary">Description</TableHead>
+                    <TableHead className="w-24 text-body-medium font-normal text-text-tertiary">Status</TableHead>
                     {canManage && <TableHead className="w-12/90"></TableHead>}
-                    {canManage && <TableHead className="w-20 text-xs font-semibold uppercase tracking-wide text-center">Sorting</TableHead>}
+                    {canManage && <TableHead className="w-20 text-body-medium font-normal text-text-tertiary text-center">Sorting</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -745,7 +688,7 @@ export default function DistrictAdminBannerPhotosPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

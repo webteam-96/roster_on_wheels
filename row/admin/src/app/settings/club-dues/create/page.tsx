@@ -10,18 +10,21 @@ import { DistrictListItem } from "@/types/district";
 import { ClubListItem } from "@/types/club";
 import { RotaryYear } from "@/types/rotaryYear";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, Checkbox } from "@/app/settings/_ag/agUiCompat";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { RiArrowLeftLine, RiArrowRightLine, RiSave3Line } from "@remixicon/react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, ChevronsUpDown, Check, Plus, X, Save, Upload } from "@/components/icons";
+import { ChevronsUpDown, Check, Plus, X, Upload } from "@/components/icons";
 import { getCurrencySymbol, duesDefaultsForDistrict, currencyOptions } from "@/lib/currency";
 import { getDuesDraft, saveDuesDraft, deleteDuesDraft, newDuesDraftId, formatDraftTime } from "@/lib/duesDraft";
 import EmailTokenChips, { CLUB_DUES_RECEIPT_TOKENS, CLUB_DUES_REMINDER_TOKENS } from "@/components/club-dues/EmailTokenChips";
@@ -664,18 +667,19 @@ function CreateClubDuesInner() {
   // ── Step 1: Basic Info ──────────────────────────────────────
   const renderBasic = () => (
     <Card>
-      <CardHeader><CardTitle>Basic Information</CardTitle></CardHeader>
-      <CardContent className="space-y-6">
-        <div className="space-y-2 max-w-sm">
+      <CardHeader><CardTitle>Basic information</CardTitle><CardDescription>Which district bills its clubs, for which Rotary year, and why.</CardDescription></CardHeader>
+      <CardContent className="space-y-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
           <Label>District<span className="text-destructive ml-1">*</span></Label>
           <Popover open={districtOpen} onOpenChange={setDistrictOpen}>
             <PopoverTrigger asChild>
-              <Button type="button" variant="outline" role="combobox" disabled={!!editId} className="w-full justify-between font-normal">
-                {districtId ? districts.find((d) => String(d.id) === districtId)?.districtNumber : "Select district"}
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
+              <button type="button" role="combobox" aria-expanded={districtOpen} disabled={!!editId} className="flex h-9 w-full cursor-pointer items-center justify-between rounded-2lg bg-background-primary-default px-2.5 text-start text-body-regular text-text-primary ring-1 ring-inset ring-border-button-default outline-none hover:ring-border-button-hover focus-visible:ring-2 focus-visible:ring-border-button-active disabled:cursor-not-allowed disabled:bg-input-disabled-background disabled:text-input-disabled-text">
+                {districtId ? districts.find((d) => String(d.id) === districtId)?.districtNumber : <span className="text-text-tertiary">Select district</span>}
+                <ChevronsUpDown className="ms-2 h-4 w-4 shrink-0 text-foreground-icon-secondary" />
+              </button>
             </PopoverTrigger>
-            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+            <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
               <Command>
                 <CommandInput placeholder="Search district number…" />
                 <CommandList>
@@ -693,7 +697,7 @@ function CreateClubDuesInner() {
             </PopoverContent>
           </Popover>
         </div>
-        <div className="space-y-2 max-w-sm">
+        <div className="space-y-2">
           <Label>Rotary Year<span className="text-destructive ml-1">*</span></Label>
           <Select value={rotaryYear} onValueChange={setRotaryYear} disabled={!!editId}>
             <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
@@ -702,9 +706,10 @@ function CreateClubDuesInner() {
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-2 sm:col-span-2">
           <Label>Purpose</Label>
           <Input value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder="Title / purpose of the dues" />
+        </div>
         </div>
         <div className="space-y-2">
           <Label>Description</Label>
@@ -712,11 +717,11 @@ function CreateClubDuesInner() {
             placeholder="Description (optional): bold / italic / sizes / colors / lists / links" />
         </div>
         {isSuperAdmin && (
-          <div className="grid gap-6 sm:grid-cols-2 max-w-xl">
+          <div className="grid gap-4 border-t border-separator-border pt-5 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Email to clubs</Label>
-              <label className="flex items-center gap-2 cursor-pointer text-sm">
-                <input type="checkbox" checked={notifyEmail} onChange={(e) => setNotifyEmail(e.target.checked)} />Send reminders, receipts and notices by email
+              <label className="flex items-center gap-2 cursor-pointer text-body-regular text-text-primary">
+                <Checkbox checked={notifyEmail} onCheckedChange={(c) => setNotifyEmail(c === true)} aria-label="Send reminders, receipts and notices by email" />Send reminders, receipts and notices by email
               </label>
             </div>
             <div className="space-y-2">
@@ -751,8 +756,8 @@ function CreateClubDuesInner() {
     rateVal: string,
   ) => (
     <div>
-      <h3 className="font-semibold text-base mb-2">{title}</h3>
-      <div className="space-y-3 rounded-md border p-3">
+      <h3 className="m-0 mb-2 text-body-medium text-text-primary">{title}</h3>
+      <div className="space-y-3 rounded-2lg border border-separator-border p-3">
         {rows.map((row, i) => (
           <div key={i} className="flex gap-2 items-center">
             <Select value={row.routeAccountId} onValueChange={(v) => updateRow(i, "routeAccountId", v)}>
@@ -766,7 +771,7 @@ function CreateClubDuesInner() {
                     <SelectItem key={a.id} value={String(a.id)} className="py-2">
                       <div className="flex flex-col items-start gap-0.5 text-left leading-tight">
                         <span className="font-medium">{a.name}</span>
-                        <span className="text-xs text-muted-foreground">{bank}</span>
+                        <span className="text-xs text-text-secondary">{bank}</span>
                       </div>
                     </SelectItem>
                   );
@@ -782,12 +787,12 @@ function CreateClubDuesInner() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Button type="button" variant="outline" size="sm" onClick={addRow}><Plus className="mr-1 h-4 w-4" />Add account</Button>
           {filled.length > 0 && (
-            <span className={`text-sm ${ok ? "text-green-600" : "text-red-600"}`}>
+            <span className={`text-sm ${ok ? "text-status-lime-text" : "text-status-rose-text"}`}>
               Total: {amountType === "2" ? `${total}% / 100%` : `${cur}${total} / ${cur}${rateVal || 0}`}
             </span>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-text-secondary">
           {amountType === "2" ? "Percentages must total 100%." : `Amounts must total the per-member rate (${cur}${rateVal || 0}).`} Leave all empty to send the full amount to the main account.
         </p>
       </div>
@@ -796,9 +801,10 @@ function CreateClubDuesInner() {
 
   const renderPaymentIndependent = () => (
     <Card>
-      <CardHeader><CardTitle>Payment & Split</CardTitle></CardHeader>
-      <CardContent className="space-y-6">
-        <div className="space-y-2 max-w-xs">
+      <CardHeader><CardTitle>Payment</CardTitle><CardDescription>Online and Offline are fully independent: each has its own per-member rate. A club only needs one of them fully paid to be marked Paid.</CardDescription></CardHeader>
+      <CardContent className="space-y-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
           <Label>Mode of Payment</Label>
           <Select value={modeOfPayment} onValueChange={setModeOfPayment}>
             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -809,31 +815,32 @@ function CreateClubDuesInner() {
             </SelectContent>
           </Select>
         </div>
-        <p className="text-xs text-muted-foreground max-w-2xl">
-          Online and Offline are fully independent: each has its own per-member rate and account split. A club only needs <b>one</b> of them fully paid to be marked Paid.
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-2">
           <Label>Split by</Label>
-          <div role="group" aria-label="Split by" className="inline-flex rounded-md border overflow-hidden text-sm">
-            <button type="button" onClick={() => setAmountType("2")} className={`px-3 py-1 disabled:opacity-60 ${amountType === "2" ? "bg-primary text-primary-foreground" : "bg-background"}`}>Percentage</button>
-            <button type="button" onClick={() => setAmountType("1")} className={`px-3 py-1 disabled:opacity-60 ${amountType === "1" ? "bg-primary text-primary-foreground" : "bg-background"}`}>Amount</button>
+          <div role="group" aria-label="Split by" className="flex h-9 overflow-hidden rounded-2lg border border-border-button-default text-body-medium">
+            <button type="button" aria-pressed={amountType === "2"} onClick={() => setAmountType("2")} className={`flex-1 cursor-pointer px-3 disabled:opacity-60 ${amountType === "2" ? "bg-accent-950 text-white" : "bg-background-primary-default text-text-primary"}`}>Percentage</button>
+            <button type="button" aria-pressed={amountType === "1"} onClick={() => setAmountType("1")} className={`flex-1 cursor-pointer border-s border-border-button-default px-3 disabled:opacity-60 ${amountType === "1" ? "bg-accent-950 text-white" : "bg-background-primary-default text-text-primary"}`}>Amount</button>
           </div>
+        </div>
         </div>
 
         {isOffline && (
-          <div className="space-y-4 rounded-md border p-3">
-            <div className="space-y-2 max-w-xs">
+          <div className="space-y-4 rounded-2lg border border-separator-border p-4">
+            <h3 className="m-0 text-body-medium text-text-primary">Offline payment</h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
               <Label>Offline per-member Rate ({cur})<span className="text-destructive ml-1">*</span></Label>
               <Input type="number" value={offlineRate} onChange={(e) => setOfflineRate(e.target.value)} placeholder="e.g. 100" />
             </div>
             {SPLITS_ON && renderVendorSection("Offline Split", offlineVendorRows, updateOfflineRow, addOfflineRow, removeOfflineRow, offlineFilledRows, offlineSplitTotal, offlineSplitOk, offlineRate)}
-            <div className="space-y-2 max-w-md">
+            <div className="space-y-2">
               <Label>Approver email: District Treasurer</Label>
               <Input type="email" value={approverEmail} onChange={(e) => setApproverEmail(e.target.value)} placeholder="treasurer@example.com" />
-              <p className="text-xs text-muted-foreground">Used only when a club submits an <b>offline</b> payment: the approve/reject email is sent here.</p>
+              <p className="text-xs text-text-secondary">Used only when a club submits an <b>offline</b> payment: the approve/reject email is sent here.</p>
+            </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <input type="checkbox" id="showBankInd" checked={showBankInReceipt} onChange={(e) => setShowBankInReceipt(e.target.checked)} className="h-4 w-4" />
+              <Checkbox id="showBankInd" checked={showBankInReceipt} onCheckedChange={(c) => setShowBankInReceipt(c === true)} />
               <Label htmlFor="showBankInd">Do you want to send Bank details in Receipt?</Label>
             </div>
             {showBankInReceipt && (
@@ -847,8 +854,9 @@ function CreateClubDuesInner() {
         )}
 
         {isOnline && (
-          <div className="space-y-4 rounded-md border p-3">
-            <div className="space-y-2 max-w-xs">
+          <div className="space-y-4 rounded-2lg border border-separator-border p-4">
+            <h3 className="m-0 text-body-medium text-text-primary">Online payment</h3>
+            <div className="space-y-2 sm:max-w-[calc(50%-0.5rem)]">
               <Label>Online per-member Rate ({cur})<span className="text-destructive ml-1">*</span></Label>
               <Input type="number" value={onlineRate} onChange={(e) => setOnlineRate(e.target.value)} placeholder="e.g. 103" />
             </div>
@@ -867,7 +875,7 @@ function CreateClubDuesInner() {
           <div className="space-y-2">
             <Label>Per-member Rate ({cur})<span className="text-destructive ml-1">*</span></Label>
             <Input type="number" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="e.g. 100" />
-            <p className="text-xs text-muted-foreground">Default for all clubs; override per club in the next step.</p>
+            <p className="text-xs text-text-secondary">Default for all clubs; override per club in the next step.</p>
           </div>
           <div className="space-y-2">
             <Label>Mode of Payment</Label>
@@ -886,19 +894,19 @@ function CreateClubDuesInner() {
           <div className="space-y-2 max-w-xs">
             <Label>Online surcharge (%)</Label>
             <Input type="number" step="0.01" min="0" value={onlineSurcharge} onChange={(e) => setOnlineSurcharge(e.target.value)} placeholder="e.g. 2" />
-            <p className="text-xs text-muted-foreground">Added on top of the rate for <b>online</b> payments only (e.g. to cover the gateway fee). Offline pays the base rate. Editable anytime.</p>
+            <p className="text-xs text-text-secondary">Added on top of the rate for <b>online</b> payments only (e.g. to cover the gateway fee). Offline pays the base rate. Editable anytime.</p>
           </div>
         )}
 
         {SPLITS_ON && isOnline && (
           <div>
-            <h3 className="font-semibold text-base mb-2">Online Split (Razorpay Route)</h3>
-            <div className="space-y-3 rounded-md border p-3">
+            <h3 className="m-0 mb-2 text-body-medium text-text-primary">Online Split (Razorpay Route)</h3>
+            <div className="space-y-3 rounded-2lg border border-separator-border p-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Label>Split by</Label>
                 <div role="group" aria-label="Split by" className="inline-flex rounded-md border overflow-hidden text-sm">
-                  <button type="button" onClick={() => setAmountType("2")} className={`px-3 py-1 disabled:opacity-60 ${amountType === "2" ? "bg-primary text-primary-foreground" : "bg-background"}`}>Percentage</button>
-                  <button type="button" onClick={() => setAmountType("1")} className={`px-3 py-1 disabled:opacity-60 ${amountType === "1" ? "bg-primary text-primary-foreground" : "bg-background"}`}>Amount</button>
+                  <button type="button" onClick={() => setAmountType("2")} aria-pressed={amountType === "2"} className={`cursor-pointer px-3 py-1 disabled:opacity-60 ${amountType === "2" ? "bg-accent-950 text-white" : "bg-background-primary-default"}`}>Percentage</button>
+                  <button type="button" onClick={() => setAmountType("1")} aria-pressed={amountType === "1"} className={`cursor-pointer px-3 py-1 disabled:opacity-60 ${amountType === "1" ? "bg-accent-950 text-white" : "bg-background-primary-default"}`}>Amount</button>
                 </div>
               </div>
               {vendorRows.map((row, i) => (
@@ -914,7 +922,7 @@ function CreateClubDuesInner() {
                           <SelectItem key={a.id} value={String(a.id)} className="py-2">
                             <div className="flex flex-col items-start gap-0.5 text-left leading-tight">
                               <span className="font-medium">{a.name}</span>
-                              <span className="text-xs text-muted-foreground">{bank}</span>
+                              <span className="text-xs text-text-secondary">{bank}</span>
                             </div>
                           </SelectItem>
                         );
@@ -930,12 +938,12 @@ function CreateClubDuesInner() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Button type="button" variant="outline" size="sm" onClick={addRow}><Plus className="mr-1 h-4 w-4" />Add account</Button>
                 {filledRows.length > 0 && (
-                  <span className={`text-sm ${splitOk ? "text-green-600" : "text-red-600"}`}>
+                  <span className={`text-sm ${splitOk ? "text-status-lime-text" : "text-status-rose-text"}`}>
                     Total: {amountType === "2" ? `${splitTotal}% / 100%` : `${cur}${splitTotal} / ${cur}${rate || 0}`}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-text-secondary">
                 {amountType === "2" ? "Percentages must total 100%." : `Amounts must total the per-member rate (${cur}${rate || 0}).`} Leave all empty to send the full amount to the main account.
               </p>
             </div>
@@ -944,15 +952,15 @@ function CreateClubDuesInner() {
 
         {isOffline && (
           <div>
-            <h3 className="font-semibold text-base mb-2">Offline Payment</h3>
+            <h3 className="m-0 mb-2 text-body-medium text-text-primary">Offline Payment</h3>
             <div className="space-y-4">
               <div className="space-y-2 max-w-md">
                 <Label>Approver email: District Treasurer</Label>
                 <Input type="email" value={approverEmail} onChange={(e) => setApproverEmail(e.target.value)} placeholder="treasurer@example.com" />
-                <p className="text-xs text-muted-foreground">Used only when a club submits an <b>offline</b> payment: the approve/reject email is sent here.</p>
+                <p className="text-xs text-text-secondary">Used only when a club submits an <b>offline</b> payment: the approve/reject email is sent here.</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input type="checkbox" id="showBank" checked={showBankInReceipt} onChange={(e) => setShowBankInReceipt(e.target.checked)} className="h-4 w-4" />
+                <Checkbox id="showBank" checked={showBankInReceipt} onCheckedChange={(c) => setShowBankInReceipt(c === true)} />
                 <Label htmlFor="showBank">Do you want to send Bank details in Receipt?</Label>
               </div>
               {showBankInReceipt && (
@@ -976,12 +984,12 @@ function CreateClubDuesInner() {
     <Card>
       <CardHeader><CardTitle>Club List: per-club rate &amp; split</CardTitle></CardHeader>
       <CardContent>
-        <p className="text-sm text-muted-foreground mb-3">
+        <p className="text-sm text-text-secondary mb-3">
           Every club in the district (synced &amp; non-synced) is included, defaulting to the campaign&apos;s Online/Offline rates and splits. Change any club to override just that one. You can also edit this later on the Clubs page.
         </p>
         {((selectedOnlineVendors.length > 0 && clubsList.some((c) => !clubOnlineBalanced(c))) ||
           (selectedOfflineVendors.length > 0 && clubsList.some((c) => !clubOfflineBalanced(c)))) && (
-          <p className="mb-3 text-sm rounded bg-red-50 text-red-700 border border-red-200 p-2">
+          <p className="mb-3 rounded-lg bg-status-rose-background p-2 text-body-regular text-status-rose-text">
             Some clubs&apos; splits don&apos;t balance (Balance ≠ 0). Fix the red rows: every Balance must be <b>0</b> before you can continue.
           </p>
         )}
@@ -990,20 +998,20 @@ function CreateClubDuesInner() {
         ) : (
           <div className="overflow-x-auto max-h-[440px] border rounded-md">
             <table className="w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B] text-left sticky top-0">
+              <thead className="sticky top-0 bg-background-secondary-default text-start text-body-medium text-text-tertiary">
                 <tr>
                   <th className="p-2">Club</th>
                   <th className="p-2 text-center">Members</th>
                   {isOffline && <th className="p-2 w-24">Offline Rate ({cur})</th>}
                   {isOffline && selectedOfflineVendors.map((sv, idx) => {
                     const acc = routeAccounts.find((x) => String(x.id) === sv.routeAccountId);
-                    return <th key={`off-${sv.routeAccountId}`} className="p-2 w-24 whitespace-nowrap">Off: {acc?.name || `A/C${idx + 1}`}<span className="text-muted-foreground font-normal"> ({amountType === "2" ? "%" : cur})</span></th>;
+                    return <th key={`off-${sv.routeAccountId}`} className="p-2 w-24 whitespace-nowrap">Off: {acc?.name || `A/C${idx + 1}`}<span className="text-text-secondary font-normal"> ({amountType === "2" ? "%" : cur})</span></th>;
                   })}
                   {isOffline && selectedOfflineVendors.length > 0 && <th className="p-2 w-24 text-right">Off. Balance</th>}
                   {isOnline && <th className="p-2 w-24">Online Rate ({cur})</th>}
                   {isOnline && selectedOnlineVendors.map((sv, idx) => {
                     const acc = routeAccounts.find((x) => String(x.id) === sv.routeAccountId);
-                    return <th key={`on-${sv.routeAccountId}`} className="p-2 w-24 whitespace-nowrap">On: {acc?.name || `A/C${idx + 1}`}<span className="text-muted-foreground font-normal"> ({amountType === "2" ? "%" : cur})</span></th>;
+                    return <th key={`on-${sv.routeAccountId}`} className="p-2 w-24 whitespace-nowrap">On: {acc?.name || `A/C${idx + 1}`}<span className="text-text-secondary font-normal"> ({amountType === "2" ? "%" : cur})</span></th>;
                   })}
                   {isOnline && selectedOnlineVendors.length > 0 && <th className="p-2 w-24 text-right">On. Balance</th>}
                 </tr>
@@ -1011,35 +1019,35 @@ function CreateClubDuesInner() {
               <tbody>
                 {clubsList.map((c) => (
                   <tr key={c.id} className="border-t">
-                    <td className="p-2">{c.clubName}{!c.isSyncedFromRotaryOrg && <span className="ml-2 text-xs rounded bg-amber-100 text-amber-700 px-1.5 py-0.5">non-sync</span>}</td>
+                    <td className="p-2">{c.clubName}{!c.isSyncedFromRotaryOrg && <span className="ms-2 rounded bg-status-orange-background px-1.5 py-0.5 text-caption-1-regular text-status-orange-text">non-sync</span>}</td>
                     <td className="p-2 text-center">{c.totalMembers}</td>
                     {isOffline && <td className="p-2"><Input type="number" className="h-8" value={clubOfflineOverrides[c.id] ?? offlineRate} onChange={(e) => setClubOfflineOverrides((p) => ({ ...p, [c.id]: e.target.value }))} /></td>}
                     {isOffline && selectedOfflineVendors.map((sv) => (
                       <td key={`off-${sv.routeAccountId}`} className="p-2">
-                        <Input type="number" className={`h-8 ${!clubOfflineBalanced(c) ? "border-red-400" : ""}`} value={clubOfflineSplits[c.id]?.[sv.routeAccountId] ?? sv.value}
+                        <Input type="number" className={`h-8 ${!clubOfflineBalanced(c) ? "ring-2! ring-status-rose-text!" : ""}`} value={clubOfflineSplits[c.id]?.[sv.routeAccountId] ?? sv.value}
                           onChange={(e) => updateClubOfflineSplit(c.id, sv.routeAccountId, e.target.value)} />
                       </td>
                     ))}
                     {isOffline && selectedOfflineVendors.length > 0 && (
-                      <td className={`p-2 text-right font-semibold ${clubOfflineBalanced(c) ? "text-green-600" : "text-red-600"}`}>
+                      <td className={`p-2 text-right font-semibold ${clubOfflineBalanced(c) ? "text-status-lime-text" : "text-status-rose-text"}`}>
                         {amountType === "2" ? `${clubOfflineBalance(c)}%` : `${cur}${clubOfflineBalance(c)}`}
                       </td>
                     )}
                     {isOnline && <td className="p-2"><Input type="number" className="h-8" value={clubOnlineOverrides[c.id] ?? onlineRate} onChange={(e) => setClubOnlineOverrides((p) => ({ ...p, [c.id]: e.target.value }))} /></td>}
                     {isOnline && selectedOnlineVendors.map((sv) => (
                       <td key={`on-${sv.routeAccountId}`} className="p-2">
-                        <Input type="number" className={`h-8 ${!clubOnlineBalanced(c) ? "border-red-400" : ""}`} value={clubOnlineSplits[c.id]?.[sv.routeAccountId] ?? sv.value}
+                        <Input type="number" className={`h-8 ${!clubOnlineBalanced(c) ? "ring-2! ring-status-rose-text!" : ""}`} value={clubOnlineSplits[c.id]?.[sv.routeAccountId] ?? sv.value}
                           onChange={(e) => updateClubOnlineSplit(c.id, sv.routeAccountId, e.target.value)} />
                       </td>
                     ))}
                     {isOnline && selectedOnlineVendors.length > 0 && (
-                      <td className={`p-2 text-right font-semibold ${clubOnlineBalanced(c) ? "text-green-600" : "text-red-600"}`}>
+                      <td className={`p-2 text-right font-semibold ${clubOnlineBalanced(c) ? "text-status-lime-text" : "text-status-rose-text"}`}>
                         {amountType === "2" ? `${clubOnlineBalance(c)}%` : `${cur}${clubOnlineBalance(c)}`}
                       </td>
                     )}
                   </tr>
                 ))}
-                {clubsList.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-muted-foreground">No clubs in this district.</td></tr>}
+                {clubsList.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-text-secondary">No clubs in this district.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -1052,11 +1060,11 @@ function CreateClubDuesInner() {
     <Card>
       <CardHeader><CardTitle>Club List: per-club rate{selectedVendors.length > 0 ? " & split" : ""}</CardTitle></CardHeader>
       <CardContent>
-        <p className="text-sm text-muted-foreground mb-3">
+        <p className="text-sm text-text-secondary mb-3">
           Every club in the district (synced &amp; non-synced) is included, defaulting to {cur}{rate || 0}/member{selectedVendors.length > 0 ? " and the campaign split" : ""}. Change any club to override just that one: the split columns route that club&apos;s payment across the accounts you picked in Payment &amp; Split ({amountType === "2" ? "must total 100%" : `must total the club rate`}). You can also edit this later on the Clubs page.
         </p>
         {selectedVendors.length > 0 && clubsList.some((c) => !clubBalanced(c)) && (
-          <p className="mb-3 text-sm rounded bg-red-50 text-red-700 border border-red-200 p-2">
+          <p className="mb-3 rounded-lg bg-status-rose-background p-2 text-body-regular text-status-rose-text">
             Some clubs&apos; splits don&apos;t balance (Balance ≠ 0). Fix the red rows: every Balance must be <b>0</b> before you can continue.
           </p>
         )}
@@ -1065,14 +1073,14 @@ function CreateClubDuesInner() {
         ) : (
           <div className="overflow-x-auto max-h-[440px] border rounded-md">
             <table className="w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B] text-left sticky top-0">
+              <thead className="sticky top-0 bg-background-secondary-default text-start text-body-medium text-text-tertiary">
                 <tr>
                   <th className="p-2">Club</th>
                   <th className="p-2 text-center">Members</th>
                   <th className="p-2 w-24">Rate ({cur})</th>
                   {selectedVendors.map((sv, idx) => {
                     const acc = routeAccounts.find((x) => String(x.id) === sv.routeAccountId);
-                    return <th key={sv.routeAccountId} className="p-2 w-24 whitespace-nowrap">{acc?.name || `A/C${idx + 1}`}<span className="text-muted-foreground font-normal"> ({amountType === "2" ? "%" : cur})</span></th>;
+                    return <th key={sv.routeAccountId} className="p-2 w-24 whitespace-nowrap">{acc?.name || `A/C${idx + 1}`}<span className="text-text-secondary font-normal"> ({amountType === "2" ? "%" : cur})</span></th>;
                   })}
                   {selectedVendors.length > 0 && <th className="p-2 w-24 text-right">Balance</th>}
                 </tr>
@@ -1080,23 +1088,23 @@ function CreateClubDuesInner() {
               <tbody>
                 {clubsList.map((c) => (
                   <tr key={c.id} className="border-t">
-                    <td className="p-2">{c.clubName}{!c.isSyncedFromRotaryOrg && <span className="ml-2 text-xs rounded bg-amber-100 text-amber-700 px-1.5 py-0.5">non-sync</span>}</td>
+                    <td className="p-2">{c.clubName}{!c.isSyncedFromRotaryOrg && <span className="ms-2 rounded bg-status-orange-background px-1.5 py-0.5 text-caption-1-regular text-status-orange-text">non-sync</span>}</td>
                     <td className="p-2 text-center">{c.totalMembers}</td>
                     <td className="p-2"><Input type="number" className="h-8" value={clubOverrides[c.id] ?? rate} onChange={(e) => setClubOverrides((p) => ({ ...p, [c.id]: e.target.value }))} /></td>
                     {selectedVendors.map((sv) => (
                       <td key={sv.routeAccountId} className="p-2">
-                        <Input type="number" className={`h-8 ${!clubBalanced(c) ? "border-red-400" : ""}`} value={clubSplits[c.id]?.[sv.routeAccountId] ?? sv.value}
+                        <Input type="number" className={`h-8 ${!clubBalanced(c) ? "ring-2! ring-status-rose-text!" : ""}`} value={clubSplits[c.id]?.[sv.routeAccountId] ?? sv.value}
                           onChange={(e) => updateClubSplit(c.id, sv.routeAccountId, e.target.value)} />
                       </td>
                     ))}
                     {selectedVendors.length > 0 && (
-                      <td className={`p-2 text-right font-semibold ${clubBalanced(c) ? "text-green-600" : "text-red-600"}`}>
+                      <td className={`p-2 text-right font-semibold ${clubBalanced(c) ? "text-status-lime-text" : "text-status-rose-text"}`}>
                         {amountType === "2" ? `${clubBalance(c)}%` : `${cur}${clubBalance(c)}`}
                       </td>
                     )}
                   </tr>
                 ))}
-                {clubsList.length === 0 && <tr><td colSpan={3 + selectedVendors.length + (selectedVendors.length > 0 ? 1 : 0)} className="p-6 text-center text-muted-foreground">No clubs in this district.</td></tr>}
+                {clubsList.length === 0 && <tr><td colSpan={3 + selectedVendors.length + (selectedVendors.length > 0 ? 1 : 0)} className="p-6 text-center text-text-secondary">No clubs in this district.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -1130,24 +1138,28 @@ function CreateClubDuesInner() {
   );
 
   const renderImagesEmail = () => (
+    <>
     <Card>
-      <CardHeader><CardTitle>Images &amp; Email</CardTitle></CardHeader>
+      <CardHeader><CardTitle>Images</CardTitle><CardDescription>Shown on the pay page and in emails.</CardDescription></CardHeader>
       <CardContent className="space-y-6">
         <div>
-          <h3 className="font-semibold text-base mb-2">Images</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {imageField("Purpose logo", logoFile, setLogoFile, existingLogo)}
             {imageField("Background image", bgFile, setBgFile, existingBg)}
             {imageField("Email header logo", emailLogoFile, setEmailLogoFile, existingEmailLogo)}
           </div>
         </div>
+      </CardContent>
+    </Card>
+    <Card>
+      <CardHeader><CardTitle>Email</CardTitle></CardHeader>
+      <CardContent className="space-y-6">
         <div>
-          <h3 className="font-semibold text-base mb-2">Email</h3>
-          <p className="text-xs text-muted-foreground mb-3">Click a chip to insert a value (e.g. club name, amount) into your text. It&apos;s filled in automatically when the email is sent. If you don&apos;t add an amount/members value, a summary is appended for you.</p>
+          <p className="text-xs text-text-secondary mb-3">Click a chip to insert a value (e.g. club name, amount) into your text. It&apos;s filled in automatically when the email is sent. If you don&apos;t add an amount/members value, a summary is appended for you.</p>
           <div className="space-y-4">
-            <div className="space-y-2 max-w-md"><Label>Email CC</Label><Input value={emailCC} onChange={(e) => setEmailCC(e.target.value)} placeholder="cc@example.com, another@example.com" /></div>
+            <div className="space-y-2 sm:max-w-[calc(50%-0.5rem)]"><Label>Email CC</Label><Input value={emailCC} onChange={(e) => setEmailCC(e.target.value)} placeholder="cc@example.com, another@example.com" /></div>
 
-            <div className="rounded-md border p-3 space-y-3">
+            <div className="rounded-2lg border border-separator-border p-3 space-y-3">
               <p className="text-sm font-medium">Receipt (thank-you) email</p>
               <div className="space-y-1">
                 <Label>Subject</Label>
@@ -1161,7 +1173,7 @@ function CreateClubDuesInner() {
               </div>
             </div>
 
-            <div className="rounded-md border p-3 space-y-3">
+            <div className="rounded-2lg border border-separator-border p-3 space-y-3">
               <p className="text-sm font-medium">Reminder email</p>
               <div className="space-y-1">
                 <Label>Subject</Label>
@@ -1176,18 +1188,18 @@ function CreateClubDuesInner() {
               <div className="space-y-1">
                 <Label>Pay button text</Label>
                 <Input value={reminderButtonText} onChange={(e) => setReminderButtonText(e.target.value)} placeholder="Pay Now/Record Offline Payment Here" />
-                <p className="text-xs text-muted-foreground">Text shown on the button in the reminder email. Leave blank to use the default.</p>
+                <p className="text-xs text-text-secondary">Text shown on the button in the reminder email. Leave blank to use the default.</p>
               </div>
               <div className="space-y-1">
                 <Label>Google Sheet share email</Label>
                 <Input type="email" value={googleSheetEmail} onChange={(e) => setGoogleSheetEmail(e.target.value)} placeholder="support@example.org" />
-                <p className="text-xs text-muted-foreground">A Google Sheet can be created for this campaign from the District Dues list: enter an email to share editor access.</p>
+                <p className="text-xs text-text-secondary">A Google Sheet can be created for this campaign from the District Dues list: enter an email to share editor access.</p>
               </div>
             </div>
 
-            <div className="rounded-md border border-dashed p-3 space-y-2">
+            <div className="rounded-2lg border border-dashed border-separator-border p-3 space-y-2">
               <p className="text-sm font-medium">Send a test email</p>
-              <p className="text-xs text-muted-foreground">Uses the text above with sample values.</p>
+              <p className="text-xs text-text-secondary">Uses the text above with sample values.</p>
               <div className="flex flex-wrap items-center gap-2">
                 <Input type="email" className="max-w-xs" placeholder="you@example.com" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} />
                 <Button type="button" variant="outline" size="sm" disabled={testBusy !== null} onClick={() => sendTest("reminder")}>
@@ -1197,16 +1209,17 @@ function CreateClubDuesInner() {
                   {testBusy === "receipt" && <RotaryLoader size="sm" />}Test thank-you
                 </Button>
               </div>
-              {testMsg && <p className={`text-xs ${testMsg.ok ? "text-green-600" : "text-red-600"}`}>{testMsg.text}</p>}
+              {testMsg && <p className={`text-xs ${testMsg.ok ? "text-status-lime-text" : "text-status-rose-text"}`}>{testMsg.text}</p>}
             </div>
           </div>
         </div>
       </CardContent>
     </Card>
+    </>
   );
 
   if (!isSuperAdmin) {
-    return <ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3><p className="text-muted-foreground">Only SuperAdmin can manage district dues.</p></div></ProtectedRoute>;
+    return <ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3><p className="text-text-secondary">Only SuperAdmin can manage district dues.</p></div></ProtectedRoute>;
   }
   if (!ready) return <ProtectedRoute><div className="flex justify-center py-20"><ListPageSkeleton /></div></ProtectedRoute>;
 
@@ -1215,59 +1228,79 @@ function CreateClubDuesInner() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <SuccessAlert open={!!success} title="Saved" description={success || ""} onOk={() => router.push("/settings/club-dues")} />
         <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />
 
         {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings/club-dues"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">{editId ? "Edit District Dues" : "Create District Dues"}</h2>
-            <p className="text-muted-foreground text-base">Step {currentStep + 1} of {totalSteps}</p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="m-0 text-body-medium text-text-secondary">District dues · Step {currentStep + 1} of {totalSteps}</p>
+            <h1 className="m-0 mt-1 text-title-1-medium text-text-primary">{editId ? "Edit District Dues" : "Create District Dues"}</h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Bill every club of a district per member, and track what each club has paid.</p>
             {!editId && draftSavedAt && (
-              <p className="text-xs text-amber-700 mt-0.5">
+              <p className="m-0 mt-1 text-caption-1-regular text-status-orange-text">
                 Draft kept in this browser · {formatDraftTime(draftSavedAt)} · images must be picked again if you continue later
               </p>
             )}
           </div>
+          <BButtonLink href="/settings/club-dues" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>All district dues</BButtonLink>
         </div>
 
-        {/* Step Indicator */}
-        <div className="flex items-center gap-2 mb-6 flex-wrap">
-          {STEP_LABELS.map((s, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-2">
-              <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
-                i < currentStep ? "bg-green-600 text-white" :
-                i === currentStep ? "bg-primary text-primary-foreground" :
-                "bg-muted text-muted-foreground"
-              }`}>
-                {i < currentStep ? <Check className="h-4 w-4" /> : i + 1}
-              </div>
-              <span className={`text-sm hidden md:inline ${i === currentStep ? "font-medium" : "text-muted-foreground"}`}>{s}</span>
-              {i < STEP_LABELS.length - 1 && <div className="w-8 h-[2px] bg-muted" />}
-            </div>
-          ))}
-        </div>
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+          {/* Step Content */}
+          <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+            {stepContent()}
+          </div>
 
-        {/* Step Content */}
-        {stepContent()}
+          <aside className="contents lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-6">
+            <AgCard className="order-first lg:order-none">
+              <AgSectionHead title="Steps" />
+              <ol className="m-0 flex list-none flex-col gap-1 p-0">
+                {STEP_LABELS.map((s, i) => (
+                  <li key={i} aria-current={i === currentStep ? "step" : undefined} className={`flex items-center gap-3 rounded-lg px-2 py-1.5 ${i === currentStep ? "bg-background-secondary-default" : ""}`}>
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-caption-1-semibold ${
+                      i < currentStep ? "bg-accent-700 text-white" :
+                      i === currentStep ? "bg-accent-950 text-white" :
+                      "border border-border-button-default text-text-secondary"
+                    }`}>
+                      {i < currentStep ? <Check className="h-3.5 w-3.5" /> : i + 1}
+                    </span>
+                    <span className={`text-body-medium ${i === currentStep ? "text-text-primary" : "text-text-secondary"}`}>{s}</span>
+                  </li>
+                ))}
+              </ol>
+            </AgCard>
 
-        {/* Navigation */}
-        <div className="flex justify-between pb-8">
-          <Button variant="outline" onClick={handleBack} disabled={currentStep === 0}>
-            <ArrowLeft className="h-4 w-4 mr-2" />Back
-          </Button>
-          {isLastStep ? (
-            <Button onClick={submit} disabled={loading} className="bg-green-600 hover:bg-green-700">
-              {loading ? <RotaryLoader size="sm" /> : <Save className="h-4 w-4 mr-2" />}
-              {loading ? (editId ? "Updating..." : "Creating...") : (editId ? "Update District Dues" : "Create District Dues")}
-            </Button>
-          ) : (
-            <Button onClick={handleNext}>Next<ArrowRight className="h-4 w-4 ml-2" /></Button>
-          )}
+            <AgCard>
+              <AgSectionHead title="Summary" hint="Fills in as you go" />
+              <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-body-regular">
+                <dt className="text-text-secondary">District</dt><dd className="m-0 text-end text-text-primary">{districts.find((d) => String(d.id) === districtId)?.districtNumber || "–"}</dd>
+                <dt className="text-text-secondary">Rotary year</dt><dd className="m-0 text-end tabular-nums text-text-primary">{rotaryYear || "–"}</dd>
+                <dt className="text-text-secondary">Purpose</dt><dd className="m-0 truncate text-end text-text-primary" title={purpose}>{purpose || "–"}</dd>
+                <dt className="text-text-secondary">Payment</dt><dd className="m-0 text-end text-text-primary">{modeOfPayment === "1" ? "Online" : modeOfPayment === "2" ? "Offline" : "Online and offline"}</dd>
+                {independent ? (<>
+                  {modeOfPayment !== "1" && <><dt className="text-text-secondary">Offline rate</dt><dd className="m-0 text-end tabular-nums text-text-primary">{offlineRate ? `${cur}${offlineRate}` : "–"}</dd></>}
+                  {modeOfPayment !== "2" && <><dt className="text-text-secondary">Online rate</dt><dd className="m-0 text-end tabular-nums text-text-primary">{onlineRate ? `${cur}${onlineRate}` : "–"}</dd></>}
+                </>) : (
+                  <><dt className="text-text-secondary">Per-member rate</dt><dd className="m-0 text-end tabular-nums text-text-primary">{rate ? `${cur}${rate}` : "–"}</dd></>
+                )}
+                <dt className="text-text-secondary">Clubs</dt><dd className="m-0 text-end tabular-nums text-text-primary">{clubsList.length ? fmtInt(clubsList.length) : "–"}</dd>
+              </dl>
+            </AgCard>
+
+            {/* Navigation */}
+            <AgCard className="flex flex-wrap items-center justify-between gap-2">
+              <BButton variant="secondary" size="medium" leadingIcon={RiArrowLeftLine} onClick={handleBack} disabled={currentStep === 0}>Back</BButton>
+              {isLastStep ? (
+                <BButton size="medium" leadingIcon={loading ? undefined : RiSave3Line} onClick={submit} disabled={loading}>
+                  {loading ? (editId ? "Updating..." : "Creating...") : (editId ? "Update District Dues" : "Create District Dues")}
+                </BButton>
+              ) : (
+                <BButton size="medium" trailingIcon={RiArrowRightLine} onClick={handleNext}>Next</BButton>
+              )}
+            </AgCard>
+          </aside>
         </div>
       </div>
     </ProtectedRoute>

@@ -90,7 +90,7 @@ export default function GoalCommentPanel({
         )}
       </div>
 
-      <div ref={scrollRef} className="p-4 space-y-3 flex-1 min-h-[8rem] overflow-y-auto bg-slate-50/40">
+      <div ref={scrollRef} className="p-4 space-y-3 flex-1 min-h-32 overflow-y-auto bg-slate-50/40">
         {loading && (
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Loader2 size={13} className="animate-spin" /> Loading messages…
@@ -110,7 +110,7 @@ export default function GoalCommentPanel({
                 </span>
               </div>
               <div
-                className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap break-words ${
+                className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm whitespace-pre-wrap wrap-break-word ${
                   mine
                     ? "bg-blue-600 text-white rounded-br-sm"
                     : "bg-card text-slate-700 border border-slate-200 rounded-bl-sm"
@@ -133,7 +133,7 @@ export default function GoalCommentPanel({
           onKeyDown={(e) => { if (e.key === "Enter") handlePost(); }}
           placeholder="Type a message…"
           disabled={posting}
-          className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50"
+          className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50"
         />
         <button
           onClick={handlePost}

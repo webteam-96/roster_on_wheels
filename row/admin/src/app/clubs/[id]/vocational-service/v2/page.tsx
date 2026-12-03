@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/base/buttons/button";
 
 /**
  * Vocational Service v2 listing — second module in the frontend overhaul.
@@ -14,8 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Briefcase, Users, IndianRupee, Loader2, Search, Plus, Edit3, Trash2, Eye,
-  Download, ArrowLeft, AlertTriangle, Info, Puzzle,
+  Search, Edit3, Trash2, Eye, Download, AlertTriangle, Info, Puzzle,
 } from "@/components/icons";
 import {
   getClub,
@@ -25,10 +25,9 @@ import {
   getProjectYears,
   getProject,
 } from "@/services/api";
-import Pagination from "@/components/Pagination";
+import { V2Pager as Pagination, V2Hero, V2Select, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
 import { ProjectListItem } from "@/types/project";
 import { useAuth } from "@/contexts/AuthContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt, fmtDate, fmtInrShort } from "@/components/dashboard/formatters";
 import { getCurrencySymbol, moneyTotals } from "@/lib/currency";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -45,6 +44,10 @@ import AddToOrgConfirmDialog from "@/components/AddToOrgConfirmDialog";
 import { appLocale } from "@/lib/appFormat";
 import { SkeletonRows } from "@/components/row/AppKit";
 import AgreeText from "@/components/AgreeText";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { RiAddLine } from "@remixicon/react";
 const SYNC_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const AGREE_MESSAGE = `The data I will enter is for a Vocational service project conducted by my club that has benefitted my community. E.g., Career Guidance and Skill Development, Computer Literacy, etc.
@@ -53,10 +56,10 @@ Please Note: The content posted here will be displayed on the ROW Website, Distr
 
 function projectTypeChipStyle(t: string): string {
   const lo = (t || "").toLowerCase();
-  if (lo.includes("one"))    return "bg-blue-50 text-blue-700 border-blue-200";
-  if (lo.includes("recur") || lo.includes("ongoing")) return "bg-slate-50 text-slate-700 border-slate-200";
-  if (lo.includes("annual")) return "bg-amber-50 text-amber-700 border-amber-200";
-  return "bg-slate-50 text-slate-700 border-slate-200";
+  if (lo.includes("one"))    return "bg-status-blue-background text-status-blue-text border-transparent";
+  if (lo.includes("recur") || lo.includes("ongoing")) return "bg-background-secondary-default text-text-primary border-separator-border";
+  if (lo.includes("annual")) return "bg-status-orange-background text-status-orange-text border-transparent";
+  return "bg-background-secondary-default text-text-primary border-separator-border";
 }
 
 function projectTypeLabel(t: string | null | undefined): string {
@@ -240,47 +243,24 @@ export default function VocationalServiceV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={`/clubs/${clubId}/dashboard`}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Vocational Service</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                RY {yearLabel} · {clubName || "–"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row — Man Hours tile dropped (ProjectListItem doesn't expose
-            manHours so it would always read 0). Beneficiaries/Cost reflect
-            the current page only; Projects uses the full year totalCount. */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <KpiCard title="Projects"      value={fmtInt(totalProjects)}              subtitle="Vocational Service"  icon={Briefcase}   color="blue" />
-          <KpiCard title="Beneficiaries" value={fmtInt(totalBeneficiaries)}         subtitle="This page"           icon={Users}       color="green" />
-          {/* Sums raw cost across rows regardless of currency — not currency-pure once
-              mixed-currency projects exist on one page. Known limitation, not a bug. */}
-          <KpiCard title="Amount Spent"  value={totalCost}             subtitle="This page"           icon={IndianRupee} color="gold" />
-        </div>
+        <V2Hero title="Vocational Service" lead={<>RY {yearLabel} · {clubName || "–"}</>} backHref={`/clubs/${clubId}/dashboard`}>
+<HeroTile label="Projects" value={fmtInt(totalProjects)} sub="Vocational Service" />
+<HeroTile label="Beneficiaries" value={fmtInt(totalBeneficiaries)} sub="This page" />
+<HeroTile label="Amount Spent" value={totalCost} sub="This page" />
+</V2Hero>
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Vocational Service</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Project records · {yearLabel}</p>
+              <h3 className="text-headline-semibold text-text-primary">Vocational Service</h3>
+              <p className="text-xs text-text-secondary mt-0.5">Project records · {yearLabel}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <V2Select
                 value={selectedYearId ?? ""}
                 onChange={(e) => { setSelectedYearId(e.target.value ? Number(e.target.value) : null); setPage(1); }}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {years.length === 0 && <option value="">No years</option>}
                 {years.map((y) => (
@@ -288,22 +268,22 @@ export default function VocationalServiceV2Page() {
                     {y.yearLabel}{y.isCurrent ? " · current" : ""}
                   </option>
                 ))}
-              </select>
+              </V2Select>
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search…"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-48 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleSearch}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 Search
               </button>
@@ -311,7 +291,7 @@ export default function VocationalServiceV2Page() {
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-secondary hover:bg-background-secondary-default"
                 >
                   Clear
                 </button>
@@ -319,18 +299,15 @@ export default function VocationalServiceV2Page() {
               <button
                 type="button"
                 onClick={() => exportToCsv(filtered, yearLabel, clubName || "club")}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 <Download size={13} /> Export CSV
               </button>
               {canManage && (
-                <button
+                <Button
                   type="button"
                   onClick={handleAddClick}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Project
-                </button>
+                 leadingIcon={RiAddLine}>Add Project</Button>
               )}
             </div>
           </div>
@@ -340,81 +317,81 @@ export default function VocationalServiceV2Page() {
             {loading ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left whitespace-nowrap">Date</th>
-                    <th className="px-3 py-2.5 text-left">Title</th>
-                    <th className="px-3 py-2.5 text-left">Type</th>
-                    <th className="px-3 py-2.5 text-right">Cost</th>
-                    <th className="px-3 py-2.5 text-right">Direct Benf</th>
-                    <th className="px-3 py-2.5 text-right w-16">View</th>
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
-                    {isBotEnabled && installed === true && <th className="px-3 py-2.5 text-right w-16">Rotary.org</th>}
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={cx(agTh, "whitespace-nowrap")}>Date</th>
+                    <th className={agTh}>Title</th>
+                    <th className={agTh}>Type</th>
+                    <th className={cx(agTh, "text-end!")}>Cost</th>
+                    <th className={cx(agTh, "text-end!")}>Direct Benf</th>
+                    <th className={cx(agTh, "text-end! w-16")}>View</th>
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Edit</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Delete</th>}
+                    {isBotEnabled && installed === true && <th className={cx(agTh, "text-end! w-16")}>Rotary.org</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {filtered.map((p, i) => {
                     const cost = Number(p.projectCost ?? 0);
                     const benf = Number(p.directBeneficiaries ?? 0);
                     const sno = (page - 1) * pageSize + i + 1;
                     return (
-                      <tr key={p.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{sno}</td>
-                        <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{fmtDate(p.projectDate)}</td>
-                        <td className="px-3 py-2 font-medium text-slate-800">{p.title || "–"}</td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${projectTypeChipStyle(p.projectType)}`}>
+                      <tr key={p.id} className="hover:bg-background-secondary-default">
+                        <td className={cx(agTd, "text-text-secondary")}>{sno}</td>
+                        <td className={cx(agTd, "text-text-primary whitespace-nowrap")}>{fmtDate(p.projectDate)}</td>
+                        <td className={cx(agTd, "text-text-primary")}>{p.title || "–"}</td>
+                        <td className={agTd}>
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${projectTypeChipStyle(p.projectType)}`}>
                             {projectTypeLabel(p.projectType)}
                           </span>
                         </td>
-                        <td className="px-3 py-2 text-right text-slate-600 whitespace-nowrap">{cost > 0 ? `${getCurrencySymbol(p.currency)}${cost.toLocaleString(appLocale())}` : "–"}</td>
-                        <td className="px-3 py-2 text-right text-slate-600">{benf > 0 ? fmtInt(benf) : "–"}</td>
-                        <td className="px-3 py-2 text-right">
+                        <td className={cx(agTd, "text-end text-text-secondary whitespace-nowrap")}>{cost > 0 ? `${getCurrencySymbol(p.currency)}${cost.toLocaleString(appLocale())}` : "–"}</td>
+                        <td className={cx(agTd, "text-end text-text-secondary")}>{benf > 0 ? fmtInt(benf) : "–"}</td>
+                        <td className={cx(agTd, "text-end")}>
                           <Link
                             href={`/clubs/${clubId}/vocational-service/${p.id}?yearId=${selectedYearId}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                            className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                             aria-label="View project"
                           >
-                            <Eye size={13} />
+                            <Eye size={16} />
                           </Link>
                         </td>
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <Link
                               href={`/clubs/${clubId}/vocational-service/v2/${p.id}/edit?returnTo=${returnTo}&yearId=${selectedYearId}`}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               aria-label="Edit project"
                             >
-                              <Edit3 size={13} />
+                              <Edit3 size={16} />
                             </Link>
                           </td>
                         )}
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(p)}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                               aria-label="Delete project"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={16} />
                             </button>
                           </td>
                         )}
                         {isBotEnabled && installed === true && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             {canSync && (
                               <button
                                 type="button"
                                 onClick={() => setSyncTarget(p)}
-                                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-blue-700 hover:bg-blue-50"
+                                className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                                 aria-label="Add to Rotary Org"
                                 title="Add to Rotary Org"
                               >
-                                <Puzzle size={13} />
+                                <Puzzle size={16} />
                               </button>
                             )}
                           </td>
@@ -424,9 +401,9 @@ export default function VocationalServiceV2Page() {
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={(canManage ? 8 : 6) + 1 + (isBotEnabled && installed === true ? 1 : 0)} className="px-4 py-10 text-center text-slate-400">
-                        {search ? "No projects match your search." : "No projects in this section."}
-                      </td>
+                      <td colSpan={(canManage ? 8 : 6) + 1 + (isBotEnabled && installed === true ? 1 : 0)} className="border-t border-separator-border">
+<V2Empty title={<>{search ? "No projects match your search." : "No projects in this section."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -434,7 +411,7 @@ export default function VocationalServiceV2Page() {
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
             {totalCount} project{totalCount === 1 ? "" : "s"} · {yearLabel}
           </div>
         </div>

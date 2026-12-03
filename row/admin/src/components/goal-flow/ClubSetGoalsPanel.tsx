@@ -120,7 +120,7 @@ export default function ClubSetGoalsPanel({ clubId, yearId, clubName, header, re
   const th = "border-b border-r border-go-border-strong last:border-r-0 bg-go-sunken px-3 py-3 text-go-label font-bold uppercase tracking-wide text-go-text-secondary";
   const td = "border-b border-r border-go-border last:border-r-0 px-3 py-2.5 align-top";
   const numTd = `${td} text-right tabular-nums whitespace-nowrap font-semibold text-go-navy-900`;
-  const field = "h-9 w-full rounded-go-sm border border-go-border-strong bg-go-surface px-2 text-right text-go-body tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-go-navy-700 disabled:bg-go-sunken disabled:text-go-text-muted";
+  const field = "h-9 w-full rounded-go-sm border border-go-border-strong bg-go-surface px-2 text-right text-go-body tabular-nums focus:outline-hidden focus-visible:ring-2 focus-visible:ring-go-navy-700 disabled:bg-go-sunken disabled:text-go-text-muted";
   const btn = "inline-flex items-center gap-2 h-10 px-4 rounded-go-md border border-go-border-strong bg-go-surface text-go-body font-semibold text-go-navy-700 hover:bg-go-navy-50 disabled:opacity-50";
   const dirty = goalsDirty || answersDirty;
 
@@ -251,10 +251,10 @@ export default function ClubSetGoalsPanel({ clubId, yearId, clubName, header, re
 
 const KPI_TONE = {
   default: { box: "border-slate-200 bg-white", icon: "bg-[#EEF3FB] text-[#0B2A5E]", label: "text-slate-500", value: "text-slate-900" },
-  blue: { box: "border-blue-200 bg-gradient-to-br from-blue-50 to-white", icon: "bg-blue-600 text-white", label: "text-blue-800", value: "text-blue-900" },
-  amber: { box: "border-amber-200 bg-gradient-to-br from-amber-50 to-white", icon: "bg-amber-500 text-white", label: "text-amber-800", value: "text-amber-900" },
-  navy: { box: "border-[#0B2A5E] bg-gradient-to-br from-[#0B2A5E] to-[#17458F]", icon: "bg-[#F7A81B] text-[#0B2A5E]", label: "text-[#C9D6EE]", value: "text-white" },
-  green: { box: "border-emerald-200 bg-gradient-to-br from-emerald-50 to-white", icon: "bg-emerald-600 text-white", label: "text-emerald-800", value: "text-emerald-900" },
+  blue: { box: "border-blue-200 bg-linear-to-br from-blue-50 to-white", icon: "bg-blue-600 text-white", label: "text-blue-800", value: "text-blue-900" },
+  amber: { box: "border-amber-200 bg-linear-to-br from-amber-50 to-white", icon: "bg-amber-500 text-white", label: "text-amber-800", value: "text-amber-900" },
+  navy: { box: "border-[#0B2A5E] bg-linear-to-br from-[#0B2A5E] to-[#17458F]", icon: "bg-[#F7A81B] text-[#0B2A5E]", label: "text-[#C9D6EE]", value: "text-white" },
+  green: { box: "border-emerald-200 bg-linear-to-br from-emerald-50 to-white", icon: "bg-emerald-600 text-white", label: "text-emerald-800", value: "text-emerald-900" },
 } as const;
 
 export function Kpi({ icon: Icon, label, value, tone = "default" }: { icon: any; label: string; value: React.ReactNode; tone?: keyof typeof KPI_TONE }) {

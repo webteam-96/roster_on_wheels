@@ -1,26 +1,31 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import DateField from "@/components/DateField";
+import { parseDate, type CalendarDate } from "@internationalized/date";
 import { getEmailLog, getEmailLogDetail, getEmailLogSummary, exportEmailLog, type EmailLogFilter, type EmailLogItem, type EmailLogDetail } from "@/services/api";
 import { fileTimestamp } from "@/lib/dateUtils";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Mail, Search, Filter, RotateCcw, Eye, Download } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
-
 import { appLocale } from "@/lib/appFormat";
-import Pagination from "@/components/Pagination";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { AgBento, AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgDonut } from "@/components/ag/AgCharts";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Chip } from "@/components/base/badges/chip";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { DatePicker } from "@/components/base/date-picker/date-picker";
+import { Input } from "@/components/base/input/input";
+import { Label } from "@/components/base/input/label";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { RiArrowLeftLine, RiDownload2Line, RiEyeLine, RiResetLeftLine, RiSearchLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
+
+const toCal = (s: string): CalendarDate | null => { try { return s ? parseDate(s) : null; } catch { return null; } };
+
 function formatDate(d: string | null) {
   if (!d) return "–";
   const dt = new Date(d);
@@ -29,41 +34,7 @@ function formatDate(d: string | null) {
 }
 
 function statusBadge(status: string) {
-  const cls =
-    status === "Sent" ? "bg-emerald-700 hover:bg-emerald-800" :
-    status === "Failed" ? "bg-red-500 hover:bg-red-600" :
-    "bg-amber-700 hover:bg-amber-800";
-  return <Badge className={cls}>{status}</Badge>;
-}
-
-function typeBadge(type: string | null) {
-  if (!type) return <span className="text-slate-400">–</span>;
-  const palette: Record<string, string> = {
-    "OTP":                        "bg-blue-100   text-blue-700   border-blue-200",
-    "Mass Email":                 "bg-[#CFE2F6] text-slate-700 border-slate-200",
-    "Citation":                   "bg-[#FFC65C] text-orange-700 border-orange-200",
-    "Monthly Report":             "bg-[#CFE2F6]   text-teal-700   border-teal-200",
-    "Newsletter":                 "bg-[#CFE2F6] text-slate-700 border-slate-200",
-    "KYC":                        "bg-rose-100   text-rose-700   border-rose-200",
-    "Club Website":               "bg-[#CFE2F6] text-slate-700 border-slate-200",
-    "Password Reset":             "bg-amber-100  text-amber-700  border-amber-200",
-    "Password Changed":           "bg-amber-100  text-amber-700  border-amber-200",
-    "SuperAdmin":                 "bg-red-100    text-red-700    border-red-200",
-    "Club Admin Assignment":      "bg-emerald-100 text-emerald-700 border-emerald-200",
-    "Login Credentials":          "bg-emerald-100 text-emerald-700 border-emerald-200",
-    "Welcome":                    "bg-green-100  text-green-700  border-green-200",
-    "Role / Membership Removed":  "bg-slate-200  text-slate-700  border-slate-300",
-    "Club Leadership":            "bg-[#CFE2F6] text-slate-700 border-slate-200",
-    "Reminder":                   "bg-yellow-100 text-yellow-700 border-yellow-200",
-    "Attachment":                 "bg-stone-100  text-stone-700  border-stone-200",
-    "Other":                      "bg-slate-100  text-slate-600  border-slate-200",
-  };
-  const cls = palette[type] ?? "bg-slate-100 text-slate-600 border-slate-200";
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-medium whitespace-nowrap ${cls}`}>
-      {type}
-    </span>
-  );
+  return <Chip variant="bold" color={status === "Sent" ? "lime" : status === "Failed" ? "rose" : "orange"}>{status}</Chip>;
 }
 
 export default function EmailLogPage() {
@@ -169,123 +140,140 @@ export default function EmailLogPage() {
   }
 
   const totalPages = Math.ceil(total / pageSize) || 1;
+  const sent = summary?.totalSent ?? 0, failed = summary?.totalFailed ?? 0, all = summary?.totalAll ?? 0;
+  const other = Math.max(0, all - sent - failed);
+  const delivery = [
+    { id: "s", name: "Sent", value: sent, display: fmtInt(sent) },
+    { id: "f", name: "Failed", value: failed, display: fmtInt(failed) },
+    { id: "p", name: "Pending", value: other, display: fmtInt(other) },
+  ];
 
   return (
     <ProtectedRoute requireSuperAdmin>
-      <div className="p-6 max-w-7xl mx-auto space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2"><Mail className="h-6 w-6" /> Email Log</h1>
-            <p className="text-sm text-slate-500">Every email sent via Brevo. Click a row to view the full HTML body.</p>
-          </div>
-          <Link href="/settings"><Button variant="outline"><ArrowLeft className="h-4 w-4 mr-1" /> Back to Settings</Button></Link>
-        </div>
-
-        {summary && (
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-            <Card><CardContent className="p-3 text-center"><div className="text-xs text-slate-500">Last 24h</div><div className="text-2xl font-bold">{summary.last24h ?? 0}</div></CardContent></Card>
-            <Card><CardContent className="p-3 text-center"><div className="text-xs text-slate-500">Last 7d</div><div className="text-2xl font-bold">{summary.last7d ?? 0}</div></CardContent></Card>
-            <Card><CardContent className="p-3 text-center"><div className="text-xs text-slate-500">Last 30d</div><div className="text-2xl font-bold">{summary.last30d ?? 0}</div></CardContent></Card>
-            <Card><CardContent className="p-3 text-center"><div className="text-xs text-slate-500">Sent (all)</div><div className="text-2xl font-bold text-emerald-600">{summary.totalSent ?? 0}</div></CardContent></Card>
-            <Card><CardContent className="p-3 text-center"><div className="text-xs text-slate-500">Failed (all)</div><div className="text-2xl font-bold text-red-600">{summary.totalFailed ?? 0}</div></CardContent></Card>
-            <Card><CardContent className="p-3 text-center"><div className="text-xs text-slate-500">Total</div><div className="text-2xl font-bold">{summary.totalAll ?? 0}</div></CardContent></Card>
-          </div>
-        )}
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <AgHero
+          chips={<><HeroChip>All districts and clubs</HeroChip><HeroChip>{fmtInt(all)} emails on record</HeroChip></>}
+          title="Email Log"
+          lead="Every email sent via Brevo. Click a row to view the full HTML body."
+          action={<ButtonLink href="/settings" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Back to Settings</ButtonLink>}
+        >
+          <HeroTile label="Last 24 hours" value={fmtInt(summary?.last24h ?? 0)} sub="Emails sent" />
+          <HeroTile label="Last 7 days" value={fmtInt(summary?.last7d ?? 0)} sub="Emails sent" />
+          <HeroTile label="Last 30 days" value={fmtInt(summary?.last30d ?? 0)} sub="Emails sent" />
+          <HeroTile label="Failed" value={fmtInt(failed)} sub={all > 0 ? `${((failed / all) * 100).toFixed(1)}% of all emails` : "None yet"} />
+        </AgHero>
 
         <ErrorAlert open={!!errorMessage} title="Email Log" description={errorMessage ?? ""} onOk={() => setErrorMessage(null)} />
 
-        <Card>
-          <CardHeader><CardTitle className="text-base flex items-center gap-2"><Filter className="h-4 w-4" /> Filters</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-6 gap-3">
-              <div><Label className="text-xs">From</Label><DateField value={fromDate} onChange={setFromDate} /></div>
-              <div><Label className="text-xs">To</Label><DateField value={toDate} onChange={setToDate} /></div>
-              <div className="md:col-span-2"><Label className="text-xs">Recipient email (To, Cc)</Label><Input placeholder="contains…" value={recipient} onChange={e => setRecipient(e.target.value)} /></div>
-              <div className="md:col-span-2"><Label className="text-xs">Subject</Label><Input placeholder="contains…" value={subject} onChange={e => setSubject(e.target.value)} /></div>
-              <div>
-                <Label className="text-xs">Status</Label>
-                <Select value={status} onValueChange={setStatus}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All</SelectItem>
-                    <SelectItem value="Sent">Sent</SelectItem>
-                    <SelectItem value="Failed">Failed</SelectItem>
-                    <SelectItem value="Pending">Pending</SelectItem>
-                  </SelectContent>
-                </Select>
+        <AgBento>
+          <AgCard className="lg:col-span-4">
+            <AgSectionHead title="Delivery" hint="All emails, by result" />
+            {all > 0
+              ? <AgDonut items={delivery} metric="emails" total={fmtInt(all)} />
+              : <p className="m-0 text-body-regular text-text-secondary">No emails on record yet.</p>}
+          </AgCard>
+
+          <AgCard className="lg:col-span-8">
+            <AgSectionHead title="Find emails" hint="Filter by date, recipient, subject or result" />
+            <form onSubmit={(e) => { e.preventDefault(); fetchLogs(1); }}>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+                <div className="flex flex-col gap-1 lg:col-span-3">
+                  <Label>From</Label>
+                  <DatePicker aria-label="From date" value={toCal(fromDate)} onChange={(v) => setFromDate(v ? v.toString() : "")} />
+                </div>
+                <div className="flex flex-col gap-1 lg:col-span-3">
+                  <Label>To</Label>
+                  <DatePicker aria-label="To date" value={toCal(toDate)} onChange={(v) => setToDate(v ? v.toString() : "")} />
+                </div>
+                <div className="lg:col-span-6">
+                  <Select label="Status" selectedKey={status} onSelectionChange={(k) => { if (k != null) setStatus(String(k)); }}>
+                    <SelectItem id="all">All</SelectItem>
+                    <SelectItem id="Sent">Sent</SelectItem>
+                    <SelectItem id="Failed">Failed</SelectItem>
+                    <SelectItem id="Pending">Pending</SelectItem>
+                  </Select>
+                </div>
+                <div className="lg:col-span-6"><Input label="Recipient email (To, Cc)" placeholder="Contains" value={recipient} onChange={setRecipient} /></div>
+                <div className="lg:col-span-6"><Input label="Subject" placeholder="Contains" value={subject} onChange={setSubject} /></div>
               </div>
-              <div className="md:col-span-5 flex flex-wrap gap-2 mt-1">
-                <Button onClick={() => fetchLogs(1)} className="flex-1 md:flex-none"><Search className="h-4 w-4 mr-1" /> Search</Button>
-                <Button variant="outline" onClick={resetFilters}><RotateCcw className="h-4 w-4 mr-1" /> Reset</Button>
-                <Button variant="outline" onClick={handleExport} disabled={exporting || total === 0} title="Export the current filtered rows to Excel">
-                  <Download className="h-4 w-4 mr-1" /> {exporting ? "Exporting…" : "Export to Excel"}
+              <div className="mt-5 flex flex-wrap justify-end gap-2">
+                <Button type="button" variant="secondary" size="small" onClick={handleExport} disabled={exporting || total === 0} leadingIcon={RiDownload2Line} title="Export the current filtered rows to Excel">
+                  {exporting ? "Exporting" : "Export to Excel"}
                 </Button>
+                <Button type="button" variant="secondary" size="small" onClick={resetFilters} leadingIcon={RiResetLeftLine}>Reset</Button>
+                <Button type="submit" size="small" leadingIcon={RiSearchLine}>Search</Button>
               </div>
+            </form>
+          </AgCard>
+        </AgBento>
+
+        <AgCard>
+          <AgSectionHead title="Emails" hint={loading ? "Loading" : `${fmtInt(total)} match the filters`} />
+          {loading ? (
+            <SkeletonText lines={8} />
+          ) : items.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-10 text-center">
+              <p className="m-0 text-headline-semibold text-text-primary">No emails match</p>
+              <p className="m-0 max-w-md text-body-regular text-text-secondary">Widen the date range or reset the filters to see the full history.</p>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-0">
-            {loading ? (
-              <div className="p-12 flex justify-center"><RotaryLoader /></div>
-            ) : items.length === 0 ? (
-              <div className="p-12 text-center text-slate-500">No emails match the current filters.</div>
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[180px]">Sent At</TableHead>
-                      <TableHead className="w-[100px]">Status</TableHead>
-                      <TableHead className="w-[260px]">Recipient</TableHead>
-                      <TableHead>Subject</TableHead>
-                      <TableHead className="w-[180px]">Type</TableHead>
-                      <TableHead className="w-[80px] text-right">View</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {items.map(it => (
-                      <TableRow key={it.id} className="cursor-pointer hover:bg-slate-50" onClick={() => openDetail(it.id)}>
-                        <TableCell className="text-xs">{formatDate(it.sentAt)}</TableCell>
-                        <TableCell>{statusBadge(it.status)}</TableCell>
-                        <TableCell className="text-xs break-all">{it.recipientEmail}</TableCell>
-                        <TableCell className="text-sm">{it.subject ?? "–"}</TableCell>
-                        <TableCell>{typeBadge(it.emailType)}</TableCell>
-                        <TableCell className="text-right"><Button size="sm" variant="ghost" aria-label="View email"><Eye className="h-4 w-4" /></Button></TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-
-            {total > pageSize && (
-              <div className="p-3 border-t"><Pagination page={page} totalPages={totalPages} totalCount={total} pageSize={pageSize} onPageChange={fetchLogs} /></div>
-            )}
-          </CardContent>
-        </Card>
+          ) : (
+            <AgTable label="Email log">
+              <thead>
+                <tr>
+                  <th scope="col" className={agTh}>Sent at</th>
+                  <th scope="col" className={agTh}>Status</th>
+                  <th scope="col" className={agTh}>Recipient</th>
+                  <th scope="col" className={agTh}>Subject</th>
+                  <th scope="col" className={agTh}>Type</th>
+                  <th scope="col" className={agTh}><span className="sr-only">View</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((it) => (
+                  <tr key={it.id} className="cursor-pointer hover:bg-background-primary-hover" onClick={() => openDetail(it.id)}>
+                    <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{formatDate(it.sentAt)}</td>
+                    <td className={agTd}>{statusBadge(it.status)}</td>
+                    <td className={cx(agTd, "break-all")}>{it.recipientEmail}</td>
+                    <td className={cx(agTd, "min-w-[260px]")}>{it.subject ?? "–"}</td>
+                    <td className={cx(agTd, "whitespace-nowrap")}>{it.emailType ? <Chip variant="caption" color="neutral">{it.emailType}</Chip> : <span className="text-text-tertiary">–</span>}</td>
+                    <td className={cx(agTd, "w-px text-end")}>
+                      <Button size="small" variant="ghost" iconOnly leadingIcon={RiEyeLine} aria-label="View email" onClick={(e) => { e.stopPropagation(); openDetail(it.id); }} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </AgTable>
+          )}
+          {total > pageSize && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="m-0 text-body-medium text-text-secondary">
+                Showing {(page - 1) * pageSize + 1} to {Math.min(page * pageSize, total)} of {fmtInt(total)}
+              </p>
+              <Pagination page={page} totalPages={totalPages} onChange={fetchLogs} />
+            </div>
+          )}
+        </AgCard>
 
         <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
             <DialogHeader>
-              <DialogTitle className="text-base">{detail?.subject ?? "Email"}</DialogTitle>
+              <DialogTitle className="text-headline-semibold">{detail?.subject ?? "Email"}</DialogTitle>
             </DialogHeader>
             {detail && (
               <div className="flex flex-col overflow-hidden">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs py-3 border-b">
-                  <div><span className="text-slate-500">To: </span><span className="break-all">{detail.recipientEmail}</span></div>
-                  {detail.ccEmails && <div><span className="text-slate-500">Cc: </span><span className="break-all">{detail.ccEmails}</span></div>}
-                  <div><span className="text-slate-500">Sent: </span>{formatDate(detail.sentAt)}</div>
-                  <div><span className="text-slate-500">Status: </span>{statusBadge(detail.status)}</div>
-                  {detail.brevoMessageId && <div className="md:col-span-2"><span className="text-slate-500">Brevo ID: </span><span className="break-all">{detail.brevoMessageId}</span></div>}
-                  {detail.errorMessage && <div className="md:col-span-4 text-red-600"><span className="text-slate-500">Error: </span>{detail.errorMessage}</div>}
-                </div>
-                <div className="flex-1 overflow-auto bg-slate-50 rounded mt-2">
+                <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-2 border-b border-separator-border py-3 text-body-medium sm:grid-cols-2">
+                  <div><dt className="inline text-text-secondary">To: </dt><dd className="inline m-0 break-all">{detail.recipientEmail}</dd></div>
+                  {detail.ccEmails && <div><dt className="inline text-text-secondary">Cc: </dt><dd className="inline m-0 break-all">{detail.ccEmails}</dd></div>}
+                  <div><dt className="inline text-text-secondary">Sent: </dt><dd className="inline m-0">{formatDate(detail.sentAt)}</dd></div>
+                  <div><dt className="inline text-text-secondary">Status: </dt><dd className="inline m-0">{statusBadge(detail.status)}</dd></div>
+                  {detail.brevoMessageId && <div className="sm:col-span-2"><dt className="inline text-text-secondary">Brevo ID: </dt><dd className="inline m-0 break-all">{detail.brevoMessageId}</dd></div>}
+                  {detail.errorMessage && <div className="sm:col-span-2 text-status-rose-text"><dt className="inline text-text-secondary">Error: </dt><dd className="inline m-0">{detail.errorMessage}</dd></div>}
+                </dl>
+                <div className="mt-2 flex-1 overflow-auto rounded-lg border border-separator-border">
                   <iframe
                     sandbox=""
                     srcDoc={detail.bodyHtml ?? "<em>No body</em>"}
-                    className="w-full h-[60vh] bg-card"
+                    className="h-[60vh] w-full bg-background-primary-default"
                     title="Email body"
                   />
                 </div>

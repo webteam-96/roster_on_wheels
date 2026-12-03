@@ -1,24 +1,961 @@
-/* Astryx ships its CSS in cascade layers; Tailwind 3 emits unlayered CSS, which would beat every layer.
-   Putting Tailwind into named layers keeps the order set in layers.css: Astryx reset < Tailwind preflight
-   < Astryx components < Astryx theme < Tailwind components < Tailwind utilities. */
-@import "@astryxdesign/core/reset.css";
-@import "@astryxdesign/core/astryx.css";
+/* Astryx and Tailwind 4 both ship cascade layers; layers.css fixes their order:
+   Astryx reset < Tailwind theme/preflight < Astryx components < Astryx theme < Tailwind components < utilities. */
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import 'tailwindcss';
+@import 'tw-animate-css';
+/* BoardUI tokens and type scale (src/styles, source-owned). Imported before the admin @theme below,
+   so ROW's palette, shadows (none), chart colours and fonts win every shared key. */
+@import '../styles/theme.css';
+@import '../styles/typography.css';
+@import '../styles/boardui-components.css' layer(components);
+@import '../styles/page-transitions.css';
+@import 'lenis/dist/lenis.css';
 
-@layer tw-base {
-  @tailwind base;
-}
-@layer tw-components {
-  @tailwind components;
-}
-@layer tw-utilities {
-  @tailwind utilities;
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-blue-50: #f3f8fd;
+  --color-blue-100: #edf4fb;
+  --color-blue-200: #cfe2f6;
+  --color-blue-300: #a9c6ea;
+  --color-blue-400: #5e93d6;
+  --color-blue-500: #0067c8;
+  --color-blue-600: #1f56a8;
+  --color-blue-700: #17458f;
+  --color-blue-800: #0b3f7a;
+  --color-blue-900: #12376f;
+  --color-blue-950: #0a2547;
+
+  --color-indigo-50: #f3f8fd;
+  --color-indigo-100: #edf4fb;
+  --color-indigo-200: #cfe2f6;
+  --color-indigo-300: #a9c6ea;
+  --color-indigo-400: #5e93d6;
+  --color-indigo-500: #0067c8;
+  --color-indigo-600: #1f56a8;
+  --color-indigo-700: #17458f;
+  --color-indigo-800: #0b3f7a;
+  --color-indigo-900: #12376f;
+  --color-indigo-950: #0a2547;
+
+  --color-sky-50: #f3f8fd;
+  --color-sky-100: #edf4fb;
+  --color-sky-200: #cfe2f6;
+  --color-sky-300: #a9c6ea;
+  --color-sky-400: #5e93d6;
+  --color-sky-500: #0067c8;
+  --color-sky-600: #1f56a8;
+  --color-sky-700: #17458f;
+  --color-sky-800: #0b3f7a;
+  --color-sky-900: #12376f;
+  --color-sky-950: #0a2547;
+
+  --color-cyan-50: #f3f8fd;
+  --color-cyan-100: #edf4fb;
+  --color-cyan-200: #cfe2f6;
+  --color-cyan-300: #a9c6ea;
+  --color-cyan-400: #5e93d6;
+  --color-cyan-500: #0067c8;
+  --color-cyan-600: #1f56a8;
+  --color-cyan-700: #17458f;
+  --color-cyan-800: #0b3f7a;
+  --color-cyan-900: #12376f;
+  --color-cyan-950: #0a2547;
+
+  --color-teal-50: #f3f8fd;
+  --color-teal-100: #edf4fb;
+  --color-teal-200: #cfe2f6;
+  --color-teal-300: #a9c6ea;
+  --color-teal-400: #5e93d6;
+  --color-teal-500: #0067c8;
+  --color-teal-600: #1f56a8;
+  --color-teal-700: #17458f;
+  --color-teal-800: #0b3f7a;
+  --color-teal-900: #12376f;
+  --color-teal-950: #0a2547;
+
+  --color-violet-50: #f3f8fd;
+  --color-violet-100: #edf4fb;
+  --color-violet-200: #cfe2f6;
+  --color-violet-300: #a9c6ea;
+  --color-violet-400: #5e93d6;
+  --color-violet-500: #0067c8;
+  --color-violet-600: #1f56a8;
+  --color-violet-700: #17458f;
+  --color-violet-800: #0b3f7a;
+  --color-violet-900: #12376f;
+  --color-violet-950: #0a2547;
+
+  --color-purple-50: #f3f8fd;
+  --color-purple-100: #edf4fb;
+  --color-purple-200: #cfe2f6;
+  --color-purple-300: #a9c6ea;
+  --color-purple-400: #5e93d6;
+  --color-purple-500: #0067c8;
+  --color-purple-600: #1f56a8;
+  --color-purple-700: #17458f;
+  --color-purple-800: #0b3f7a;
+  --color-purple-900: #12376f;
+  --color-purple-950: #0a2547;
+
+  --color-fuchsia-50: #f3f8fd;
+  --color-fuchsia-100: #edf4fb;
+  --color-fuchsia-200: #cfe2f6;
+  --color-fuchsia-300: #a9c6ea;
+  --color-fuchsia-400: #5e93d6;
+  --color-fuchsia-500: #0067c8;
+  --color-fuchsia-600: #1f56a8;
+  --color-fuchsia-700: #17458f;
+  --color-fuchsia-800: #0b3f7a;
+  --color-fuchsia-900: #12376f;
+  --color-fuchsia-950: #0a2547;
+
+  --color-pink-50: #f3f8fd;
+  --color-pink-100: #edf4fb;
+  --color-pink-200: #cfe2f6;
+  --color-pink-300: #a9c6ea;
+  --color-pink-400: #5e93d6;
+  --color-pink-500: #0067c8;
+  --color-pink-600: #1f56a8;
+  --color-pink-700: #17458f;
+  --color-pink-800: #0b3f7a;
+  --color-pink-900: #12376f;
+  --color-pink-950: #0a2547;
+
+  --color-slate-50: #f7f9fc;
+  --color-slate-100: #edf4fb;
+  --color-slate-200: #d5dee8;
+  --color-slate-300: #b7c3d2;
+  --color-slate-400: #66768c;
+  --color-slate-500: #64748b;
+  --color-slate-600: #4a5a70;
+  --color-slate-700: #2a3f5c;
+  --color-slate-800: #1b2c42;
+  --color-slate-900: #132033;
+  --color-slate-950: #0b1422;
+
+  --color-gray-50: #f7f9fc;
+  --color-gray-100: #edf4fb;
+  --color-gray-200: #d5dee8;
+  --color-gray-300: #b7c3d2;
+  --color-gray-400: #66768c;
+  --color-gray-500: #64748b;
+  --color-gray-600: #4a5a70;
+  --color-gray-700: #2a3f5c;
+  --color-gray-800: #1b2c42;
+  --color-gray-900: #132033;
+  --color-gray-950: #0b1422;
+
+  --color-zinc-50: #f7f9fc;
+  --color-zinc-100: #edf4fb;
+  --color-zinc-200: #d5dee8;
+  --color-zinc-300: #b7c3d2;
+  --color-zinc-400: #66768c;
+  --color-zinc-500: #64748b;
+  --color-zinc-600: #4a5a70;
+  --color-zinc-700: #2a3f5c;
+  --color-zinc-800: #1b2c42;
+  --color-zinc-900: #132033;
+  --color-zinc-950: #0b1422;
+
+  --color-neutral-50: #f7f9fc;
+  --color-neutral-100: #edf4fb;
+  --color-neutral-200: #d5dee8;
+  --color-neutral-300: #b7c3d2;
+  --color-neutral-400: #66768c;
+  --color-neutral-500: #64748b;
+  --color-neutral-600: #4a5a70;
+  --color-neutral-700: #2a3f5c;
+  --color-neutral-800: #1b2c42;
+  --color-neutral-900: #132033;
+  --color-neutral-950: #0b1422;
+
+  --color-stone-50: #f7f9fc;
+  --color-stone-100: #edf4fb;
+  --color-stone-200: #d5dee8;
+  --color-stone-300: #b7c3d2;
+  --color-stone-400: #66768c;
+  --color-stone-500: #64748b;
+  --color-stone-600: #4a5a70;
+  --color-stone-700: #2a3f5c;
+  --color-stone-800: #1b2c42;
+  --color-stone-900: #132033;
+  --color-stone-950: #0b1422;
+
+  --color-yellow-50: #fff8ea;
+  --color-yellow-100: #ffefcc;
+  --color-yellow-200: #ffe0a0;
+  --color-yellow-300: #ffd27a;
+  --color-yellow-400: #ffc65c;
+  --color-yellow-500: #f7a81b;
+  --color-yellow-600: #e59a10;
+  --color-yellow-700: #b97a0b;
+  --color-yellow-800: #8a5b08;
+  --color-yellow-900: #5e3e06;
+  --color-yellow-950: #3a2604;
+
+  --color-orange-50: #fff8ea;
+  --color-orange-100: #ffefcc;
+  --color-orange-200: #ffe0a0;
+  --color-orange-300: #ffd27a;
+  --color-orange-400: #ffc65c;
+  --color-orange-500: #f7a81b;
+  --color-orange-600: #e59a10;
+  --color-orange-700: #b97a0b;
+  --color-orange-800: #8a5b08;
+  --color-orange-900: #5e3e06;
+  --color-orange-950: #3a2604;
+
+  --color-white: #fcfdfe;
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+
+  --color-paper-200: #f7f9fc;
+  --color-paper-300: #edf4fb;
+  --color-paper: #fcfdfe;
+
+  --color-porcelain: #edf4fb;
+
+  --color-midnight-700: #2a3f5c;
+  --color-midnight-800: #1b2c42;
+  --color-midnight: #132033;
+
+  --color-cream: #f7f9fc;
+  --color-cream-2: #edf4fb;
+
+  --color-navy-50: #f3f8fd;
+  --color-navy-100: #edf4fb;
+  --color-navy-200: #cfe2f6;
+  --color-navy-300: #a9c6ea;
+  --color-navy-400: #5e93d6;
+  --color-navy-500: #0067c8;
+  --color-navy-600: #1f56a8;
+  --color-navy-700: #17458f;
+  --color-navy-800: #0b3f7a;
+  --color-navy-900: #12376f;
+  --color-navy-950: #0a2547;
+
+  --color-azure: #17458f;
+  --color-mint: #0067c8;
+  --color-mint-ink: #0b3f7a;
+  --color-marigold: #f7a81b;
+  --color-coral: #ffc65c;
+  --color-lilac: #a9c6ea;
+  --color-sky-tone: #cfe2f6;
+  --color-stone-tone: #d5dee8;
+  --color-line: rgba(27, 44, 66, 0.12);
+  --color-ink-soft: #64748b;
+
+  --color-royal: #17458f;
+  --color-royal-light: #0067c8;
+  --color-royal-dark: #12376f;
+
+  --color-gold: #f7a81b;
+  --color-gold-light: #ffc65c;
+  --color-gold-dark: #e59a10;
+  --color-gold-deep: #b97a0b;
+
+  --color-page: #f7f9fc;
+  --color-ink: #1b2c42;
+
+  --color-go-navy-900: var(--go-navy-900);
+  --color-go-navy-700: var(--go-navy-700);
+  --color-go-navy-50: var(--go-navy-50);
+  --color-go-gold-500: var(--go-gold-500);
+  --color-go-gold-50: var(--go-gold-50);
+  --color-go-text-primary: var(--go-text-primary);
+  --color-go-text-secondary: var(--go-text-secondary);
+  --color-go-text-muted: var(--go-text-muted);
+  --color-go-surface: var(--go-surface);
+  --color-go-sunken: var(--go-surface-sunken);
+  --color-go-border: var(--go-border);
+  --color-go-border-strong: var(--go-border-strong);
+  --color-go-success-600: var(--go-success-600);
+  --color-go-success-50: var(--go-success-50);
+  --color-go-warning-600: var(--go-warning-600);
+  --color-go-warning-50: var(--go-warning-50);
+  --color-go-danger-600: var(--go-danger-600);
+  --color-go-danger-50: var(--go-danger-50);
+  --color-go-rag-red: var(--go-rag-red);
+  --color-go-rag-yellow: var(--go-rag-yellow);
+  --color-go-rag-orange: var(--go-rag-orange);
+  --color-go-rag-blue: var(--go-rag-blue);
+  --color-go-rag-purple: var(--go-rag-purple);
+
+  --radius-2xl: 20px;
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: 0.25rem;
+  --radius-xs: calc(var(--radius) - 4px);
+  --radius-go-sm: var(--go-radius-sm);
+  --radius-go-md: var(--go-radius-md);
+  --radius-go-lg: var(--go-radius-lg);
+
+  --font-sans: var(--font-body), Figtree, ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    var(--font-display), Bricolage Grotesque, ui-sans-serif, system-ui,
+    sans-serif;
+
+  --text-display-1: clamp(3.4rem, 7.5vw, 6.5rem);
+  --text-display-1--line-height: 1.05;
+  --text-display-2: clamp(2.4rem, 5vw, 4rem);
+  --text-display-2--line-height: 1.08;
+  --text-heading: clamp(1.6rem, 3vw, 2.25rem);
+  --text-heading--line-height: 1.15;
+  --text-giant: clamp(4rem, 9vw, 7.5rem);
+  --text-giant--line-height: 1;
+  --text-go-meta: 13px;
+  --text-go-meta--line-height: 18px;
+  --text-go-label: 15px;
+  --text-go-label--line-height: 20px;
+  --text-go-body: 16px;
+  --text-go-body--line-height: 24px;
+  --text-go-value: 17px;
+  --text-go-value--line-height: 24px;
+  --text-go-title: 18px;
+  --text-go-title--line-height: 26px;
+  --text-go-heading: 22px;
+  --text-go-heading--line-height: 30px;
+  --text-go-kpi: 26px;
+  --text-go-kpi--line-height: 32px;
+
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+  --shadow-inner: none;
+  --shadow-card: none;
+  --shadow-card-lg: none;
+  --shadow-soft: none;
+  --shadow-lift: none;
+  --shadow-card-pop: none;
+  --shadow-glow-gold: none;
+  --shadow-glow-gold-sm: none;
+  --shadow-glow-royal: none;
+  --shadow-ring-line: 0 0 0 1px rgba(27, 44, 66, 0.12);
+  --shadow-go-card: 0 0 0 1px rgba(27, 44, 66, 0.12);
+  --shadow-go-modal: 0 0 0 1px rgba(27, 44, 66, 0.12);
+
+  --background-image-glow-warm: none;
+  --background-image-glow-warm-light: none;
+  --background-image-royal-sheen: none;
+  --background-image-gold-sheen: none;
+  --background-image-mesh-light: none;
+  --background-image-glow-gold-corner: none;
+  --background-image-glow-royal: none;
+  --background-image-hero-radial: none;
+  --background-image-gold-radial: none;
+  --background-image-hero-fade: none;
+  --background-image-event-card: none;
+
+  --animate-fade-up: fade-up 0.6s ease-out both;
+  --animate-marquee: marquee 36s linear infinite;
+  --animate-float-slow: float-slow 7s ease-in-out infinite;
+  --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  @keyframes fade-up {
+    0% {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes marquee {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes float-slow {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  /* Tailwind 3 default palette for families the brand does not remap: v4 moved these to oklch, which shifted every status colour. */
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-red-900: #7f1d1d;
+  --color-red-950: #450a0a;
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-amber-800: #92400e;
+  --color-amber-900: #78350f;
+  --color-amber-950: #451a03;
+  --color-lime-50: #f7fee7;
+  --color-lime-100: #ecfccb;
+  --color-lime-200: #d9f99d;
+  --color-lime-300: #bef264;
+  --color-lime-400: #a3e635;
+  --color-lime-500: #84cc16;
+  --color-lime-600: #65a30d;
+  --color-lime-700: #4d7c0f;
+  --color-lime-800: #3f6212;
+  --color-lime-900: #365314;
+  --color-lime-950: #1a2e05;
+  --color-green-50: #f0fdf4;
+  --color-green-100: #dcfce7;
+  --color-green-200: #bbf7d0;
+  --color-green-300: #86efac;
+  --color-green-400: #4ade80;
+  --color-green-500: #22c55e;
+  --color-green-600: #16a34a;
+  --color-green-700: #15803d;
+  --color-green-800: #166534;
+  --color-green-900: #14532d;
+  --color-green-950: #052e16;
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-emerald-900: #064e3b;
+  --color-emerald-950: #022c22;
+  --color-rose-50: #fff1f2;
+  --color-rose-100: #ffe4e6;
+  --color-rose-200: #fecdd3;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #e11d48;
+  --color-rose-700: #be123c;
+  --color-rose-800: #9f1239;
+  --color-rose-900: #881337;
+  --color-rose-950: #4c0519;
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
   }
 }
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@utility container-rotary {
+  /* Shared section containers */
+  @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8;
+}
+
+@utility container-wide {
+  @apply mx-auto w-full max-w-[1480px] px-4 sm:px-6 lg:px-8;
+}
+
+@utility prose-measure {
+  /* Reading measure — long-form copy on light surfaces */
+  max-width: 68ch;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+@utility microlabel {
+  /* ——— Chrome / micro-typography ———
+     Light voice by default; use the on-dark / on-photo variants elsewhere. */
+  @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-ink/55;
+}
+
+@utility microlabel-gold {
+  @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-deep;
+}
+
+@utility microlabel-light {
+  @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-cream/60;
+}
+
+@utility microlabel-on-dark {
+  @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-cream/60;
+}
+
+@utility microlabel-on-photo {
+  @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-white/80;
+}
+
+@utility eyebrow-dark {
+  /* Eyebrow — quiet tracked kicker. No gold dot on light surfaces: it sits
+     UNDER a .rule-gold hairline (pair with data-animate="rule"). */
+  @apply inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-deep;
+}
+
+@utility eyebrow {
+  @apply inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-deep;
+}
+
+@utility eyebrow-light {
+  @apply inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold;
+  &::before {
+    content: '';
+    @apply block h-1.5 w-1.5 rounded-full bg-gold;
+  }
+}
+
+@utility figure {
+  /* ——— Figures & rules ——— */
+
+  /* MANDATORY for every number in a data context — tabular figures never jitter. */
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: -0.03em;
+}
+
+@utility rule-gold {
+  /* 24px × 1px gold hairline — pair with data-animate="rule" for the draw-in. */
+  @apply block h-px w-6 bg-gold;
+}
+
+@utility heading-flanked {
+  /* Legacy flanked heading — plain display heading */
+  @apply flex items-center justify-center text-center font-display tracking-tight text-navy-950;
+  &::before {
+    content: none;
+  }
+  &::after {
+    content: none;
+  }
+}
+
+@utility card-dark {
+  /* ——— Surfaces (light) ——— */
+  @apply rounded-2xl bg-white ring-1 ring-navy-950/8;
+}
+
+@utility card {
+  @apply rounded-2xl bg-white ring-1 ring-navy-950/8;
+}
+
+@utility card-dark-hover {
+  @apply transition-all duration-300 ease-out-expo hover:-translate-y-1 hover:ring-gold/50;
+}
+
+@utility card-hover {
+  @apply transition-all duration-300 ease-out-expo hover:-translate-y-1 hover:ring-gold/50;
+}
+
+@utility glass-dark {
+  /* Dark glass panel — caption blocks over photos / dark-band overlays */
+  @apply rounded-2xl bg-midnight/90 ring-1 ring-cream/12;
+}
+
+@utility caption-block {
+  @apply glass-dark max-w-[280px] p-5;
+}
+
+@utility console-glass {
+  /* Floating light-glass panel — pulled-up filter consoles (use with -mt-16) */
+  @apply rounded-2xl bg-paper ring-1 ring-navy-950/10;
+}
+
+@utility section-glow {
+  /* Light tinted band with warm wash */
+  @apply relative overflow-hidden bg-paper-200;
+}
+
+@utility section-dark {
+  /* True dark band (event band, footer) */
+  @apply relative overflow-hidden bg-midnight-800 text-cream;
+}
+
+@utility media-grade {
+  /* ——— Photo grade — use on the wrapper of ALL photography ——— */
+  @apply relative overflow-hidden;
+  /* Photos read true-colour: only a soft, neutral bottom scrim so captions or
+     titles overlaid on the lower edge stay legible — no navy cast, no multiply,
+     no desaturation. Places that need heavier darkening (the hero) layer their
+     own gradients on top. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(
+      19,
+      32,
+      51,
+      0.16
+    ); /* flat scrim, no gradient (FRONTEND-RULES #1) */
+    opacity: 1;
+    pointer-events: none;
+    transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  /* Opt-out for plain photos that carry no overlaid text (portraits, galleries). */
+  &.media-plain::after {
+    display: none;
+  }
+  & img {
+    transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 0.72;
+    }
+    &:hover img {
+      transform: scale(1.03);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover img {
+      transform: none;
+    }
+  }
+}
+
+@utility media-plain {
+  /* Opt-out for plain photos that carry no overlaid text (portraits, galleries). */
+  &.media-grade::after {
+    display: none;
+  }
+}
+
+@utility ledger-row {
+  /* ——— Ledger rows — directory lists on hairline rules ——— */
+  @apply border-b border-navy-950/10 transition-colors duration-200 hover:bg-porcelain;
+}
+
+@utility dotted-rule {
+  /* ——— Lines & frames ——— */
+
+  /* LEGACY — blueprint dialect retired; remove after page migration */
+  @apply border-t border-dotted border-navy-950/20;
+}
+
+@utility dotted-rule-light {
+  @apply border-t border-dotted border-cream/25;
+}
+
+@utility frame-dashed {
+  /* LEGACY — remove after page migration */
+  @apply relative rounded-2xl border border-dashed border-navy-950/20;
+}
+
+@utility divider-soft {
+  @apply border-navy-950/10;
+}
+
+@utility corner-ticks {
+  /* LEGACY — corner tick marks are retired dialect; remove after page migration */
+  &::before {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: rgba(251, 180, 32, 0.9);
+    border-style: solid;
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: rgba(251, 180, 32, 0.9);
+    border-style: solid;
+  }
+  &::before {
+    top: -1px;
+    left: -1px;
+    border-width: 2px 0 0 2px;
+    border-top-left-radius: 6px;
+  }
+  &::after {
+    bottom: -1px;
+    right: -1px;
+    border-width: 0 2px 2px 0;
+    border-bottom-right-radius: 6px;
+  }
+}
+
+@utility btn {
+  /* ——— Buttons ——— */
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13px] font-semibold uppercase tracking-[0.08em] transition-all duration-300 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2;
+}
+
+@utility btn-primary {
+  @apply btn bg-gold text-midnight hover:bg-gold-light hover:shadow-glow-gold;
+}
+
+@utility btn-ghost {
+  /* Light-context outline pill (aliases: btn-dark, btn-outline) */
+  @apply btn text-navy-950 ring-1 ring-inset ring-navy-950/25 hover:bg-navy-50 hover:ring-navy-950/45;
+}
+
+@utility btn-dark {
+  @apply btn text-navy-950 ring-1 ring-inset ring-navy-950/25 hover:bg-navy-50 hover:ring-navy-950/45;
+}
+
+@utility btn-outline {
+  @apply btn text-navy-950 ring-1 ring-inset ring-navy-950/25 hover:bg-navy-50 hover:ring-navy-950/45;
+}
+
+@utility btn-ghost-dark {
+  /* Dark-band outline pill (alias: btn-ghost-light from v1 markup) */
+  @apply btn text-cream ring-1 ring-inset ring-cream/25 hover:bg-cream/10 hover:ring-cream/50;
+}
+
+@utility btn-ghost-light {
+  @apply btn text-cream ring-1 ring-inset ring-cream/25 hover:bg-cream/10 hover:ring-cream/50;
+}
+
+@utility input-dark {
+  /* ——— Inputs ——— */
+  @apply h-11 w-full rounded-xl bg-white px-4 text-[14px] text-ink ring-1 ring-navy-950/15 transition-shadow duration-200 placeholder:text-ink/40 focus:outline-hidden focus:ring-2 focus:ring-gold-dark;
+}
+
+@utility input-modern {
+  @apply h-11 w-full rounded-xl bg-white px-4 text-[14px] text-ink ring-1 ring-navy-950/15 transition-shadow duration-200 placeholder:text-ink/40 focus:outline-hidden focus:ring-2 focus:ring-gold-dark;
+}
+
+@utility select-ui {
+  /* Native select restyle — one shared voice for every filter console */
+  @apply h-11 w-full cursor-pointer appearance-none rounded-xl bg-white pl-4 pr-10 text-[14px] text-ink ring-1 ring-navy-950/15 transition-shadow duration-200 focus:outline-hidden focus:ring-2 focus:ring-gold-dark;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6472' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 14px 14px;
+}
+
+@utility chip-dark {
+  /* ——— Chips ——— */
+  @apply inline-flex items-center gap-1.5 rounded-full bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-900;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1.5 rounded-full bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-900;
+}
+
+@utility chip-gold {
+  @apply inline-flex items-center gap-1.5 rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-gold-deep;
+}
+
+@utility text-glow-gold {
+  /* ——— Text effects ——— */
+
+  /* Gold glow — DARK bands only (fails contrast on paper) */
+  color: #f7a81b;
+}
+
+@utility text-accent-gold {
+  /* Accent words in LIGHT sections */
+  color: #b97a0b;
+}
+
+@utility accent-serif {
+  /* Editorial italic serif accent — max ONE accent word/phrase per viewport.
+     Usage: <em className="accent-serif text-accent-gold">lasting impact</em> */
+  font-family: var(--font-display), sans-serif;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+@utility text-outline-cream {
+  /* LEGACY — outlined ghost lettering retired as decoration; still used by the
+     serif marquee hairline outline. */
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(237, 241, 247, 0.35);
+}
+
+@utility text-outline-ink {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(0, 26, 68, 0.22);
+}
+
+@utility banner-title {
+  /* Banner headings live on light paper: callers' gold accent spans render
+     contrast-safe deep gold with the serif italic accent voice. */
+  & :where(.text-gold) {
+    color: #b97a0b;
+    font-family: var(--font-display), sans-serif;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+@utility text-gold {
+  /* Banner headings live on light paper: callers' gold accent spans render
+     contrast-safe deep gold with the serif italic accent voice. */
+  .banner-title :where(&) {
+    color: #b97a0b;
+    font-family: var(--font-display), sans-serif;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+@utility text-gradient-gold {
+  color: #f7a81b;
+}
+
+@utility scroll-cue {
+  /* ——— Scroll cue (lives on the dark hero) ——— */
+  @apply inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-cream/60;
+  & > span:first-child {
+    @apply flex h-8 w-8 items-center justify-center rounded-full ring-1 ring-cream/25;
+  }
+}
+
+@utility g-border {
+  /* ——— v5 premium component utilities ——— */
+
+  /* LEGACY — gradient-border card; remove after page migration */
+  position: relative;
+  border-radius: 1rem;
+  background: #fcfdfe;
+  border: 1px solid rgba(27, 44, 66, 0.12);
+}
+
+@utility shine {
+  /* Shine sweep on hover — for primary CTAs and feature tiles */
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -150% auto -150% -60%;
+    width: 40%;
+    transform: rotate(18deg) translateX(-220%);
+    display: none; /* shine sweep retired: decorative gradient (FRONTEND-RULES #1) */
+    pointer-events: none;
+  }
+  &:hover::after {
+    transform: rotate(18deg) translateX(480%);
+  }
+}
+
+@utility dots {
+  /* LEGACY — dot-grid pattern accents; remove after page migration */
+  background-image: none; /* dot grids retired (FRONTEND-RULES #16) */
+}
+
+@utility dots-light {
+  background-image: none;
+}
+
+@utility ticker {
+  /* Ticker strip (infinite marquee, pauses on hover) */
+  @apply overflow-hidden whitespace-nowrap;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 8%,
+    black 92%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 8%,
+    black 92%,
+    transparent
+  );
+  & > * {
+    @apply inline-flex w-max animate-marquee items-center;
+  }
+  &:hover > * {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > * {
+      animation: none;
+    }
+  }
+}
+
+@utility scrollbar-none {
+  /* Hide the scrollbar on horizontally-scrolling tab strips / filmstrips. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 
 @layer base {
   /* design.md §6 focus ring: ink, 3px, offset 3px */
@@ -201,363 +1138,6 @@
   }
 }
 
-@layer components {
-  /* Shared section containers */
-  .container-rotary {
-    @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8;
-  }
-  .container-wide {
-    @apply mx-auto w-full max-w-[1480px] px-4 sm:px-6 lg:px-8;
-  }
-
-  /* Reading measure — long-form copy on light surfaces */
-  .prose-measure {
-    max-width: 68ch;
-    font-size: 17px;
-    line-height: 1.65;
-  }
-
-  /* ——— Chrome / micro-typography ———
-     Light voice by default; use the on-dark / on-photo variants elsewhere. */
-
-  .microlabel {
-    @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-ink/55;
-  }
-  .microlabel-gold {
-    @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-deep;
-  }
-  .microlabel-light {
-    @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-cream/60;
-  }
-  .microlabel-on-dark {
-    @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-cream/60;
-  }
-  .microlabel-on-photo {
-    @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-white/80;
-  }
-
-  /* Eyebrow — quiet tracked kicker. No gold dot on light surfaces: it sits
-     UNDER a .rule-gold hairline (pair with data-animate="rule"). */
-  .eyebrow-dark,
-  .eyebrow {
-    @apply inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-deep;
-  }
-  .eyebrow-light {
-    @apply inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold;
-  }
-  .eyebrow-light::before {
-    content: "";
-    @apply block h-1.5 w-1.5 rounded-full bg-gold;
-  }
-
-  /* ——— Figures & rules ——— */
-
-  /* MANDATORY for every number in a data context — tabular figures never jitter. */
-  .figure {
-    font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-    font-weight: 600;
-    font-feature-settings: "tnum" 1;
-    letter-spacing: -0.03em;
-  }
-
-  /* 24px × 1px gold hairline — pair with data-animate="rule" for the draw-in. */
-  .rule-gold {
-    @apply block h-px w-6 bg-gold;
-  }
-
-  /* Legacy flanked heading — plain display heading */
-  .heading-flanked {
-    @apply flex items-center justify-center text-center font-display tracking-tight text-navy-950;
-  }
-  .heading-flanked::before,
-  .heading-flanked::after {
-    content: none;
-  }
-
-  /* ——— Surfaces (light) ——— */
-
-  .card-dark,
-  .card {
-    @apply rounded-2xl bg-white ring-1 ring-navy-950/[0.08];
-  }
-  .card-dark-hover,
-  .card-hover {
-    @apply transition-all duration-300 ease-out-expo hover:-translate-y-1 hover:ring-gold/50;
-  }
-
-  /* Dark glass panel — caption blocks over photos / dark-band overlays */
-  .glass-dark {
-    @apply rounded-2xl bg-midnight/90 ring-1 ring-cream/[0.12];
-  }
-  .caption-block {
-    @apply glass-dark max-w-[280px] p-5;
-  }
-
-  /* Floating light-glass panel — pulled-up filter consoles (use with -mt-16) */
-  .console-glass {
-    @apply rounded-2xl bg-paper ring-1 ring-navy-950/[0.10];
-  }
-
-  /* Light tinted band with warm wash */
-  .section-glow {
-    @apply relative overflow-hidden bg-paper-200;
-  }
-
-  /* True dark band (event band, footer) */
-  .section-dark {
-    @apply relative overflow-hidden bg-midnight-800 text-cream;
-  }
-
-  /* ——— Photo grade — use on the wrapper of ALL photography ——— */
-
-  .media-grade {
-    @apply relative overflow-hidden;
-  }
-  /* Photos read true-colour: only a soft, neutral bottom scrim so captions or
-     titles overlaid on the lower edge stay legible — no navy cast, no multiply,
-     no desaturation. Places that need heavier darkening (the hero) layer their
-     own gradients on top. */
-  .media-grade::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgba(19, 32, 51, 0.16); /* flat scrim, no gradient (FRONTEND-RULES #1) */
-    opacity: 1;
-    pointer-events: none;
-    transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  /* Opt-out for plain photos that carry no overlaid text (portraits, galleries). */
-  .media-grade.media-plain::after {
-    display: none;
-  }
-  .media-grade img {
-    transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  @media (hover: hover) {
-    .media-grade:hover::after {
-      opacity: 0.72;
-    }
-    .media-grade:hover img {
-      transform: scale(1.03);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .media-grade:hover img {
-      transform: none;
-    }
-  }
-
-  /* ——— Ledger rows — directory lists on hairline rules ——— */
-
-  .ledger-row {
-    @apply border-b border-navy-950/[0.10] transition-colors duration-200 hover:bg-porcelain;
-  }
-
-  /* ——— Lines & frames ——— */
-
-  /* LEGACY — blueprint dialect retired; remove after page migration */
-  .dotted-rule {
-    @apply border-t border-dotted border-navy-950/20;
-  }
-  .dotted-rule-light {
-    @apply border-t border-dotted border-cream/25;
-  }
-  /* LEGACY — remove after page migration */
-  .frame-dashed {
-    @apply relative rounded-2xl border border-dashed border-navy-950/20;
-  }
-  .divider-soft {
-    @apply border-navy-950/10;
-  }
-
-  /* LEGACY — corner tick marks are retired dialect; remove after page migration */
-  .corner-ticks::before,
-  .corner-ticks::after {
-    content: "";
-    position: absolute;
-    width: 14px;
-    height: 14px;
-    border-color: rgba(251, 180, 32, 0.9);
-    border-style: solid;
-  }
-  .corner-ticks::before {
-    top: -1px;
-    left: -1px;
-    border-width: 2px 0 0 2px;
-    border-top-left-radius: 6px;
-  }
-  .corner-ticks::after {
-    bottom: -1px;
-    right: -1px;
-    border-width: 0 2px 2px 0;
-    border-bottom-right-radius: 6px;
-  }
-
-  /* ——— Buttons ——— */
-
-  .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-6 py-2.5 text-[13px] font-semibold uppercase tracking-[0.08em] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2;
-  }
-  .btn-primary {
-    @apply btn bg-gold text-midnight hover:bg-gold-light hover:shadow-glow-gold;
-  }
-  /* Light-context outline pill (aliases: btn-dark, btn-outline) */
-  .btn-ghost,
-  .btn-dark,
-  .btn-outline {
-    @apply btn text-navy-950 ring-1 ring-inset ring-navy-950/25 hover:bg-navy-50 hover:ring-navy-950/45;
-  }
-  /* Dark-band outline pill (alias: btn-ghost-light from v1 markup) */
-  .btn-ghost-dark,
-  .btn-ghost-light {
-    @apply btn text-cream ring-1 ring-inset ring-cream/25 hover:bg-cream/10 hover:ring-cream/50;
-  }
-
-  /* ——— Inputs ——— */
-
-  .input-dark,
-  .input-modern {
-    @apply h-11 w-full rounded-xl bg-white px-4 text-[14px] text-ink ring-1 ring-navy-950/15 transition-shadow duration-200 placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-gold-dark;
-  }
-
-  /* Native select restyle — one shared voice for every filter console */
-  .select-ui {
-    @apply h-11 w-full cursor-pointer appearance-none rounded-xl bg-white pl-4 pr-10 text-[14px] text-ink ring-1 ring-navy-950/15 transition-shadow duration-200 focus:outline-none focus:ring-2 focus:ring-gold-dark;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6472' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.85rem center;
-    background-size: 14px 14px;
-  }
-
-  /* ——— Chips ——— */
-
-  .chip-dark,
-  .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-900;
-  }
-  .chip-gold {
-    @apply inline-flex items-center gap-1.5 rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-gold-deep;
-  }
-
-  /* ——— Text effects ——— */
-
-  /* Gold glow — DARK bands only (fails contrast on paper) */
-  .text-glow-gold {
-    color: #F7A81B;
-  }
-  /* Accent words in LIGHT sections */
-  .text-accent-gold {
-    color: #B97A0B;
-  }
-
-  /* Editorial italic serif accent — max ONE accent word/phrase per viewport.
-     Usage: <em className="accent-serif text-accent-gold">lasting impact</em> */
-  .accent-serif {
-    font-family: var(--font-display), sans-serif;
-    font-style: normal;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-  /* LEGACY — outlined ghost lettering retired as decoration; still used by the
-     serif marquee hairline outline. */
-  .text-outline-cream {
-    color: transparent;
-    -webkit-text-stroke: 1px rgba(237, 241, 247, 0.35);
-  }
-  .text-outline-ink {
-    color: transparent;
-    -webkit-text-stroke: 1px rgba(0, 26, 68, 0.22);
-  }
-  /* Banner headings live on light paper: callers' gold accent spans render
-     contrast-safe deep gold with the serif italic accent voice. */
-  .banner-title :where(.text-gold) {
-    color: #B97A0B;
-    font-family: var(--font-display), sans-serif;
-    font-style: normal;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-  }
-  .text-gradient-gold {
-    color: #F7A81B;
-  }
-
-  /* ——— Scroll cue (lives on the dark hero) ——— */
-
-  .scroll-cue {
-    @apply inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-cream/60;
-  }
-  .scroll-cue > span:first-child {
-    @apply flex h-8 w-8 items-center justify-center rounded-full ring-1 ring-cream/25;
-  }
-}
-
-@layer components {
-  /* ——— v5 premium component utilities ——— */
-
-  /* LEGACY — gradient-border card; remove after page migration */
-  .g-border {
-    position: relative;
-    border-radius: 1rem;
-    background: #FCFDFE;
-    border: 1px solid rgba(27, 44, 66, 0.12);
-  }
-
-  /* Shine sweep on hover — for primary CTAs and feature tiles */
-  .shine {
-    position: relative;
-    overflow: hidden;
-  }
-  .shine::after {
-    content: "";
-    position: absolute;
-    inset: -150% auto -150% -60%;
-    width: 40%;
-    transform: rotate(18deg) translateX(-220%);
-    display: none; /* shine sweep retired: decorative gradient (FRONTEND-RULES #1) */
-    pointer-events: none;
-  }
-  .shine:hover::after {
-    transform: rotate(18deg) translateX(480%);
-  }
-
-  /* LEGACY — dot-grid pattern accents; remove after page migration */
-  .dots {
-    background-image: none; /* dot grids retired (FRONTEND-RULES #16) */
-  }
-  .dots-light {
-    background-image: none;
-  }
-
-  /* Ticker strip (infinite marquee, pauses on hover) */
-  .ticker {
-    @apply overflow-hidden whitespace-nowrap;
-    mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
-  }
-  .ticker > * {
-    @apply inline-flex w-max animate-marquee items-center;
-  }
-  .ticker:hover > * {
-    animation-play-state: paused;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .ticker > * {
-      animation: none;
-    }
-  }
-}
-
-@layer utilities {
-  /* Hide the scrollbar on horizontally-scrolling tab strips / filmstrips. */
-  .scrollbar-none {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-  .scrollbar-none::-webkit-scrollbar {
-    display: none;
-  }
-}
-
 /* Recharts paints legend labels in the series colour; orange/light series were unreadable on white. */
 .recharts-legend-item-text { color: hsl(var(--foreground)) !important; }
 
@@ -569,7 +1149,7 @@
 :root { --t-glide: 360ms; }
 @keyframes row-shimmer { to { transform: translateX(100%); } }
 
-@layer tw-components {
+@layer components {
   .row-page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; padding-bottom: 8px; }
   .row-h1 { font-family: var(--font-display), system-ui, sans-serif; font-size: 24px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; color: hsl(var(--foreground)); overflow-wrap: anywhere; }
   .row-page-description { margin-top: 8px; max-width: 60ch; font-size: 15px; color: hsl(var(--muted-foreground)); }

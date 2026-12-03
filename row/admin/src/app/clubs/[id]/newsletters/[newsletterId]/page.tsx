@@ -1,71 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { NewsletterDetail } from "@/types/newsletter";
 import { getClub, getNewsletter } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
 import ErrorAlert from "@/components/ErrorAlert";
-import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import Link from "next/link";
-import {
-  ArrowLeft, Pencil, FileText, Bell, Calendar, Link2, FileUp, ExternalLink, Download,
-} from "@/components/icons";
-
+import { ButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { Pencil } from "@/components/icons";
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
-function Section({ icon: Icon, title, number, children }: {
-  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
-}) {
-  return (
-    <div className="relative bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-primary/5 border-b">
-        <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground text-sm font-bold shrink-0">{number}</div>
-        <Icon className="h-5 w-5 text-primary shrink-0" />
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
-  );
-}
-
-function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
-  if (!value || value === "-") return null;
-  return (
-    <div className="space-y-0.5">
-      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label}</p>
-      <p className="text-sm font-medium">{value}</p>
-    </div>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    Published: "bg-green-100 text-green-700",
-    Expired: "bg-red-100 text-red-700",
-    Unpublished: "bg-yellow-100 text-yellow-700",
-  };
-  return (
-    <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>
-      {status}
-    </span>
-  );
-}
-
-function formatDateTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleString(appLocale(), {
-    day: "2-digit", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  });
-}
+import { RecordHero, HeroChip, HeroTile, RecordSplit, RecordCard, Facts, FileLink, YesNo, RecordLoading, RecordNotFound, API_BASE, fmtDate, fmtDateTime } from "../../recordParts";
 
 export default function NewsletterViewPage() {
   const params = useParams();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const clubId = Number(params.id);
   const newsletterId = Number(params.newsletterId);
@@ -99,117 +48,57 @@ export default function NewsletterViewPage() {
     init();
   }, [clubId, newsletterId]);
 
-  if (loading) {
-    return (
-      <ProtectedRoute>
-        <div className="flex items-center justify-center py-20">
-          <ListPageSkeleton />
-        </div>
-      </ProtectedRoute>
-    );
-  }
-
+  const back = listUrl;
+  if (loading) return <ProtectedRoute><RecordLoading /></ProtectedRoute>;
   if (!newsletter) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center justify-center py-20 space-y-4">
-          <p className="text-muted-foreground">Newsletter not found.</p>
-          <Button variant="outline" asChild>
-            <Link href={listUrl}>
-              <ArrowLeft className="mr-2 h-4 w-4" />Back to Newsletters
-            </Link>
-          </Button>
-        </div>
+        <RecordNotFound what="Newsletter" back={back} backLabel="Back to newsletters" />
+        <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
       </ProtectedRoute>
     );
   }
+  const loc = appLocale();
+  const toneOf = (s: string) => (s === "Published" ? "lime" : s === "Expired" ? "rose" : "yellow");
+  const isLink = newsletter.attachmentType === "link";
+  const live = Math.max(0, Math.round((new Date(newsletter.expiryDateTime).getTime() - new Date(newsletter.publishDateTime).getTime()) / 86400000));
 
   return (
     <ProtectedRoute>
-      <div className="space-y-5 max-w-4xl mx-auto pb-10">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={listUrl}>
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Newsletters` : "Newsletters"}
-              </h2>
-              <p className="text-muted-foreground text-base">Newsletter Details</p>
-            </div>
-          </div>
-          {canManage && newsletter.status !== "Expired" && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => router.push(`/clubs/${clubId}/newsletters/${newsletterId}/edit${fromParam}`)}
-            >
-              <Pencil className="mr-2 h-4 w-4" />Edit
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5 pb-10">
+        <RecordHero
+          back={back}
+          chips={<><HeroChip>Newsletter</HeroChip><Chip variant="bold" color={toneOf(newsletter.status)}>{newsletter.status}</Chip></>}
+          title={newsletter.title}
+          lead={clubName}
+          action={canManage && <ButtonLink href={`/clubs/${clubId}/newsletters/${newsletterId}/edit${fromParam}`} variant="secondary" leadingIcon={Pencil}>Edit</ButtonLink>}
+        >
+          <HeroTile label="Format" value={isLink ? "Link" : "PDF file"} />
+          <HeroTile label="Publishes" value={fmtDate(newsletter.publishDateTime, loc)} />
+          <HeroTile label="Expires" value={fmtDate(newsletter.expiryDateTime, loc)} />
+          <HeroTile label="Live for" value={`${live} ${live === 1 ? "day" : "days"}`} />
+        </RecordHero>
 
-        {/* 1. Newsletter Details */}
-        <Section icon={FileText} title="Newsletter Details" number={1}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DetailRow label="Title" value={newsletter.title} />
-            <DetailRow label="Status" value={<StatusBadge status={newsletter.status} />} />
-          </div>
-        </Section>
-
-        {/* 2. Dates */}
-        <Section icon={Calendar} title="Dates" number={2}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DetailRow label="Publish Date & Time" value={formatDateTime(newsletter.publishDateTime)} />
-          </div>
-        </Section>
-
-        {/* 3. Attachment */}
-        <Section icon={Link2} title="Attachment" number={3}>
-          <div className="space-y-2">
-            <DetailRow label="Type" value={newsletter.attachmentType === "link" ? "Link" : "File (PDF)"} />
-            {newsletter.attachmentType === "link" && newsletter.linkUrl && (
-              <div className="space-y-0.5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Link URL</p>
-                <a
-                  href={newsletter.linkUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                >
-                  {newsletter.linkUrl}
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            )}
-            {newsletter.attachmentType === "file" && newsletter.filePath && (
-              <div className="space-y-0.5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">File</p>
-                <a
-                  href={`${API_URL}${newsletter.filePath}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border bg-muted/30 hover:bg-muted/50 transition-colors text-sm font-medium text-primary"
-                >
-                  <FileUp className="h-4 w-4" />
-                  View / Download PDF
-                  <Download className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            )}
-          </div>
-        </Section>
-
-        {/* 4. Notification Settings */}
-        <Section icon={Bell} title="Notification Settings" number={4}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DetailRow label="Send Email" value={newsletter.isSendEmail ? "Yes" : "No"} />
-          </div>
-        </Section>
+        <RecordSplit
+          main={
+            <RecordCard title={isLink ? "Link" : "File"}>
+              {isLink && newsletter.linkUrl ? <FileLink href={newsletter.linkUrl} label={newsletter.linkUrl} sub="Opens in a new tab" />
+                : !isLink && newsletter.filePath ? <FileLink href={`${API_BASE}${newsletter.filePath}`} label="View or download PDF" sub={newsletter.filePath.split("/").pop()} />
+                : <p className="m-0 text-body-regular text-text-tertiary">No attachment was added.</p>}
+            </RecordCard>
+          }
+          side={
+            <RecordCard title="Details">
+              <Facts items={[
+                ["Status", <Chip key="s" variant="subtle" color={toneOf(newsletter.status)}>{newsletter.status}</Chip>],
+                ["Type", isLink ? "Link" : "File (PDF)"],
+                ["Publish date and time", fmtDateTime(newsletter.publishDateTime, loc)],
+                ["Expiry date and time", fmtDateTime(newsletter.expiryDateTime, loc)],
+                ["Email to members", <YesNo key="e" on={newsletter.isSendEmail} />],
+              ]} />
+            </RecordCard>
+          }
+        />
 
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
       </div>

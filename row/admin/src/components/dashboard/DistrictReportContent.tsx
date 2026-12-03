@@ -46,8 +46,10 @@ import {
   CheckSquare, Award, UserCircle, IndianRupee, Building2, Crown, UserCog, Shield, Trophy,
   ClipboardList, Star, Mail, Link2, MessageCircle, FileSpreadsheet, Loader2,
 } from "@/components/icons";
-import Link from "next/link";
 import RotaryLoader from "@/components/RotaryLoader";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { EmptyCard } from "@/app/districts/agAdminParts";
 
 import { appLocale } from "@/lib/appFormat";
 // Multi-district ("All Districts") mode. Fetches one report per district in the zone
@@ -207,13 +209,16 @@ function NetworkDownloadRow({
   );
 }
 
-// Compact section divider that groups download rows under Members / Clubs / District
-function SubsectionHeader({ title }: { title: string }) {
+// One report group (Members / Clubs / District): an AG card with a section head; the download rows inside sit as a
+// divided list. The rows (here and in the shared row components) are ui Cards, flattened by the selectors below, and
+// their decorative icon squares are hidden.
+const GROUP_ROWS = "flex flex-col divide-y divide-separator-border border-t border-separator-border [&>.rounded-2xl]:rounded-none [&>.rounded-2xl]:border-0 [&>.rounded-2xl]:bg-transparent [&_.h-10.w-10.rounded-lg]:hidden [&_.h-9.w-9.rounded-lg]:hidden [&_li]:px-4 sm:[&_li]:px-0 sm:[&>.rounded-2xl>div]:px-6";
+function ReportGroup({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
   return (
-    <div className="mt-2 pt-3 pb-1 px-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{title}</p>
-      <div className="mt-1 h-px bg-slate-200" />
-    </div>
+    <AgCard padded={false}>
+      <div className="px-4 pt-5 sm:px-6"><AgSectionHead title={title} hint={hint} /></div>
+      <div className={GROUP_ROWS}>{children}</div>
+    </AgCard>
   );
 }
 
@@ -1365,28 +1370,18 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
       {!servicesOnly && <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />}
 
       {reportLoading && (
-        <div className="flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-4 py-2.5 text-sm text-blue-800">
+        <div role="status" className="flex items-center gap-2 rounded-2lg border border-border-button-default bg-background-secondary-default px-4 py-2.5 text-body-regular text-text-secondary">
           <RotaryLoader size="sm" /> Preparing the report data… the download buttons work in a moment.
         </div>
       )}
       {!report ? (
-        <div className="text-center py-20 text-muted-foreground">No report data available.</div>
+        <EmptyCard title="No report data" text="The report data for this district and year could not be loaded. Pick another year or reload the page." />
       ) : (
         <>
           {showCommunicationLogs && (
-            <Card className="mb-4">
-              <CardContent className="p-0">
-                <div className="px-5 py-3 border-b border-slate-100">
-                  <h3 className="text-sm font-semibold text-slate-800">Communication Logs</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Delivery status of email sent to your district&apos;s members</p>
-                </div>
-                <div className="p-4 flex flex-wrap gap-3">
-                  <Link href="/district-admin-dashboard/email-log" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200">
-                    <Mail size={14} /> Email Log
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
+            <AgCard>
+              <AgSectionHead title="Communication logs" hint="Delivery status of email sent to your district's members." action={<ButtonLink href="/district-admin-dashboard/email-log" variant="secondary" size="small" leadingIcon={Mail}>Email log</ButtonLink>} />
+            </AgCard>
           )}
 
           {/* Summary stat-card grid removed — too slow to compute server-side
@@ -1402,7 +1397,7 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
           {!servicesOnly && <>
             {/* ── MEMBERS subsection ── hidden when hideMembers ── */}
             {!hideMembers && (<>
-            <SubsectionHeader title="Members" />
+            <ReportGroup title="Members" hint="Member lists, officers and app users, for all clubs or one club.">
 
             {/* Rotary Network — Terminated Members (club dropdown: All + each club). */}
             <NetworkDownloadRow
@@ -1577,12 +1572,12 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
               }}
               onDownload={exportWithFilename}
             />
-
+            </ReportGroup>
 
             </>)}
 
             {/* ── CLUBS subsection ──────────────────────────────────────── */}
-            <SubsectionHeader title="Clubs" />
+            <ReportGroup title="Clubs" hint="Attendance, service projects, monthly reports, dues and events across the clubs.">
 
             {/* 1. Attendance (All Clubs) */}
             <ClubFilterRow
@@ -1928,8 +1923,10 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
               onDownload={exportWithFilename}
             />
 
+            </ReportGroup>
+
             {/* ── DISTRICT subsection ───────────────────────────────────── */}
-            <SubsectionHeader title="District" />
+            <ReportGroup title="District" hint="The district's own projects, events, documents, committee and goals.">
 
             {/* District Goal Setting — the district's month-wise / till-date goals (all categories, 2 sheets). */}
             <DistrictGoalReports mode="district" districtId={effectiveDistrictId} yearId={Number(selectedYearId) || undefined} />
@@ -2251,6 +2248,7 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
             onEmpty={setErrorMessage}
           />
           )}
+          </ReportGroup>
 
           </>}
         </>

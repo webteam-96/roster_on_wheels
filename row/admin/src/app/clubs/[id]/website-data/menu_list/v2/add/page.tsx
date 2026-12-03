@@ -39,34 +39,34 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 
 function FieldLabel({
-  children, hint, dot, required = false,
+  children, hint, required = false,
 }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 mb-4 overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default mb-4 overflow-hidden">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -240,7 +240,7 @@ export default function MenuListV2AddPage() {
         banner={
           customMenuExists ? (
             <span>
-              <strong className="font-semibold text-rose-700">Notice:</strong>{" "}
+              <strong className="font-semibold text-status-rose-text">Notice:</strong>{" "}
               A custom menu already exists for this club. Only 1 custom menu is allowed
               (in addition to the 8 default menus). Saving will fail: edit or delete the
               existing custom menu first.
@@ -254,34 +254,34 @@ export default function MenuListV2AddPage() {
         }
       >
         {/* 1. Identity */}
-        <SectionCard number={1} icon={FileText} title="Menu Identity" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" required>Menu Name</FieldLabel>
+        <SectionCard number={1} icon={FileText} title="Menu Identity" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" required>Menu Name</FieldLabel>
           <input
             type="text"
             placeholder="e.g. Our Initiatives"
             value={formName}
             onChange={(e) => setFormName(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+            className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
             autoFocus
           />
         </SectionCard>
 
         {/* 2. Link target */}
-        <SectionCard number={2} icon={Link2} title="Link Target" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" required>Link Type</FieldLabel>
-          <select
+        <SectionCard number={2} icon={Link2} title="Link Target" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" required>Link Type</FieldLabel>
+          <V2Select
             value={formLinkType}
             onChange={(e) => { setFormLinkType(e.target.value); setFormLinkValue(""); setFormContentHtml(""); }}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] bg-card mb-4"
+            className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring bg-background-primary-default mb-4"
           >
             {LINK_TYPES.map((t) => (
               <option key={t.value} value={t.value}>{t.label}</option>
             ))}
-          </select>
+          </V2Select>
 
           {formLinkType === "html" && (
             <div>
-              <FieldLabel dot="bg-[#17458F]" required>Content</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required>Content</FieldLabel>
               <ReactQuill
                 theme="snow"
                 value={formContentHtml}
@@ -289,7 +289,7 @@ export default function MenuListV2AddPage() {
                 placeholder="Write the page content…"
                 modules={quillModules}
               />
-              <p className="text-[11px] text-slate-500 mt-1.5">
+              <p className="text-[11px] text-text-secondary mt-1.5">
                 This content will render as a standalone page on the public site.
               </p>
             </div>
@@ -297,15 +297,15 @@ export default function MenuListV2AddPage() {
 
           {formLinkType === "document" && (
             <div>
-              <FieldLabel dot="bg-[#17458F]" required>Document</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required>Document</FieldLabel>
               {formLinkValue ? (
-                <div className="flex items-center gap-2 p-2 border border-slate-200 rounded-md bg-slate-50">
-                  <FileText className="h-4 w-4 text-slate-500 flex-shrink-0" />
-                  <span className="text-sm truncate flex-1 text-slate-700">{formLinkValue.split("/").pop()}</span>
+                <div className="flex items-center gap-2 p-2 border border-separator-border rounded-md bg-background-secondary-default">
+                  <FileText className="h-4 w-4 text-text-secondary shrink-0" />
+                  <span className="text-sm truncate flex-1 text-text-primary">{formLinkValue.split("/").pop()}</span>
                   <button
                     type="button"
                     onClick={() => setFormLinkValue("")}
-                    className="inline-flex items-center justify-center h-6 w-6 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                    className="inline-flex items-center justify-center h-6 w-6 rounded text-text-tertiary hover:text-status-rose-text hover:bg-status-rose-background"
                     aria-label="Remove document"
                   >
                     <X size={12} />
@@ -321,14 +321,14 @@ export default function MenuListV2AddPage() {
                       onChange={handleFileUpload}
                       disabled={uploading}
                     />
-                    <div className="flex items-center gap-2 p-3 border-2 border-dashed border-slate-200 rounded-md hover:border-blue-300 transition-colors">
-                      <Upload className="h-4 w-4 text-slate-400" />
-                      <span className="text-sm text-slate-500">
+                    <div className="flex items-center gap-2 p-3 border-2 border-dashed border-separator-border rounded-md hover:border-blue-300 transition-colors">
+                      <Upload className="h-4 w-4 text-text-tertiary" />
+                      <span className="text-sm text-text-secondary">
                         {uploading ? "Uploading…" : "Click to upload document"}
                       </span>
                     </div>
                   </label>
-                  <p className="text-[11px] text-slate-500 mt-1.5">
+                  <p className="text-[11px] text-text-secondary mt-1.5">
                     Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX (max 10 MB)
                   </p>
                 </div>
@@ -338,18 +338,18 @@ export default function MenuListV2AddPage() {
 
           {formLinkType === "page" && (
             <div>
-              <FieldLabel dot="bg-[#17458F]" required>Page</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700" required>Page</FieldLabel>
+              <V2Select
                 value={formLinkValue}
                 onChange={(e) => setFormLinkValue(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] bg-card"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring bg-background-primary-default"
               >
                 <option value="">Select an existing page…</option>
                 {pageOptions.map((p) => (
                   <option key={p.value} value={p.value}>{p.label}</option>
                 ))}
-              </select>
-              <p className="text-[11px] text-slate-500 mt-1.5">
+              </V2Select>
+              <p className="text-[11px] text-text-secondary mt-1.5">
                 Links this menu to one of your website&apos;s existing pages.
               </p>
             </div>
@@ -357,16 +357,16 @@ export default function MenuListV2AddPage() {
 
           {formLinkType === "external" && (
             <div>
-              <FieldLabel dot="bg-[#17458F]" required>URL</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required>URL</FieldLabel>
               <input
                 type="url"
                 inputMode="url"
                 placeholder="https://example.com/page"
                 value={formLinkValue}
                 onChange={(e) => setFormLinkValue(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-[11px] text-slate-500 mt-1.5">
+              <p className="text-[11px] text-text-secondary mt-1.5">
                 Must be a full URL starting with <code>http://</code> or <code>https://</code>.
               </p>
             </div>
@@ -374,28 +374,28 @@ export default function MenuListV2AddPage() {
         </SectionCard>
 
         {/* 3. Display */}
-        <SectionCard number={3} icon={Settings} title="Display" dot="bg-[#17458F]">
+        <SectionCard number={3} icon={Settings} title="Display" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]"><Hash className="h-3 w-3 inline-block mr-0.5 -mt-0.5" />Sort Order</FieldLabel>
+              <FieldLabel dot="bg-accent-700"><Hash className="h-3 w-3 inline-block mr-0.5 -mt-0.5" />Sort Order</FieldLabel>
               <input
                 type="number"
                 min={1}
                 value={formSortOrder}
                 onChange={(e) => setFormSortOrder(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Status</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700">Status</FieldLabel>
+              <V2Select
                 value={formIsActive}
                 onChange={(e) => setFormIsActive(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] bg-card"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring bg-background-primary-default"
               >
                 <option value="1">Active</option>
                 <option value="0">Inactive</option>
-              </select>
+              </V2Select>
             </div>
           </div>
         </SectionCard>

@@ -1,5 +1,10 @@
 "use client";
 
+
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiArrowLeftLine } from "@remixicon/react";
+import { AgCard } from "@/components/ag/AgUi";
 /**
  * App Route Maintenance — SuperAdmin switchboard.
  *
@@ -24,21 +29,19 @@ import {
   Lock,
   Search,
   Settings,
-  Wrench,
 } from "@/components/icons";
 
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ErrorAlert from "@/components/ErrorAlert";
-import KpiCard from "@/components/dashboard/KpiCard";
 import RotaryLoader from "@/components/RotaryLoader";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
+import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Switch } from "@/app/settings/_ag/agUiCompat";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
 
 import {
   getAppRouteMaintenanceAll,
@@ -378,18 +381,18 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
 
   return (
     <div
-      className={`rounded-lg border ${
+      className={`self-start rounded-lg border ${
         isGlobal
-          ? "border-red-300 bg-red-50"
+          ? "border-red-300 bg-status-rose-background"
           : isOn
             ? "border-amber-300 bg-amber-50/40"
-            : "border-slate-200 bg-card"
+            : "border-separator-border bg-card"
       } px-3 py-2.5 transition-colors`}
     >
       <div className="flex items-center gap-3">
         <button
           type="button"
-          className="flex-shrink-0 text-slate-400 hover:text-slate-700 disabled:opacity-40"
+          className="shrink-0 text-text-tertiary hover:text-text-primary disabled:opacity-40"
           onClick={() => setExpanded((v) => !v)}
           disabled={locked}
           aria-label={expanded ? "Collapse" : "Expand"}
@@ -405,7 +408,7 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={`truncate font-medium ${
-                isGlobal ? "text-red-700 text-base" : "text-slate-800 text-sm"
+                isGlobal ? "text-status-rose-text text-base" : "text-text-primary text-sm"
               }`}
               title={row.label ?? row.routeKey}
             >
@@ -424,7 +427,7 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
           </div>
           <p
             className={`truncate text-xs font-mono ${
-              isGlobal ? "text-red-600" : "text-slate-500"
+              isGlobal ? "text-status-rose-text" : "text-text-secondary"
             }`}
             title={row.routeKey}
           >
@@ -432,12 +435,12 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
           </p>
         </div>
 
-        <div className="flex flex-shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {saving && (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-text-tertiary" />
           )}
           {savedFlash && !saving && (
-            <span className="flex items-center gap-1 text-xs font-medium text-emerald-600 animate-in fade-in">
+            <span className="flex items-center gap-1 text-xs font-medium text-status-lime-text animate-in fade-in">
               <CheckCircle2 className="h-3.5 w-3.5" /> Saved
             </span>
           )}
@@ -456,9 +459,9 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
       </div>
 
       {expanded && !locked && (
-        <div className="mt-3 grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-[1fr_220px]">
+        <div className="mt-3 grid grid-cols-1 gap-3 border-t border-separator-border pt-3 sm:grid-cols-[1fr_220px]">
           <div>
-            <Label className="text-xs text-slate-600">
+            <Label className="text-xs text-text-secondary">
               Maintenance message
             </Label>
             <Input
@@ -470,7 +473,7 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
             />
           </div>
           <div>
-            <Label className="text-xs text-slate-600">Maintenance until</Label>
+            <Label className="text-xs text-text-secondary">Maintenance until</Label>
             <Input
               type="datetime-local"
               value={until}
@@ -478,7 +481,7 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
               className="h-8 text-sm"
             />
           </div>
-          <p className="text-[11px] text-slate-400 sm:col-span-2">
+          <p className="text-[11px] text-text-tertiary sm:col-span-2">
             Last modified: {fmtDate(row.modifiedDate)}
             {row.modifiedDate && row.maintenanceUntil
               ? `  •  Until: ${fmtDate(row.maintenanceUntil)}`
@@ -578,10 +581,10 @@ export default function AppMaintenancePage() {
   if (!isSuperAdmin) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center py-20 text-center">
+        <div className="flex flex-col items-center rounded-2lg border border-border-button-default bg-background-primary-default px-6 py-14 text-center">
           <AlertTriangle className="h-12 w-12 text-amber-500 mb-3" />
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2 max-w-md">
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2 max-w-md">
             Only SuperAdmin can manage App Route Maintenance. This controls
             which mobile app routes are currently blocked for all users.
           </p>
@@ -600,7 +603,7 @@ export default function AppMaintenancePage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <ErrorAlert
           open={!!errorMessage}
           title="Error"
@@ -608,52 +611,22 @@ export default function AppMaintenancePage() {
           onOk={() => setErrorMessage(null)}
         />
 
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary flex items-center gap-2">
-              <Wrench className="h-6 w-6" /> App Route Maintenance
-            </h2>
-            <p className="text-muted-foreground text-base">
-              Mark mobile app routes as &quot;under maintenance.&quot; The mobile app
-              respects these flags in real time.
-            </p>
-          </div>
-        </div>
-
-        {/* KPI strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <KpiCard
-            title="Total Routes"
-            value={stats.total}
-            icon={Settings}
-            color="blue"
-          />
-          <KpiCard
-            title="Active Maintenance"
-            value={stats.active}
-            subtitle={stats.active > 0 ? "Mobile users will see blocks" : "All routes open"}
-            icon={Wrench}
-            color={stats.active > 0 ? "red" : "green"}
-          />
-          <KpiCard
-            title="Last Modified"
-            value={stats.lastModified ? fmtDate(stats.lastModified) : "–"}
-            icon={AlertTriangle}
-            color="gold"
-          />
-        </div>
+        <AgHero
+          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Mobile app</HeroChip></>}
+          title="App Route Maintenance"
+          lead={<>Mark mobile app routes as &quot;under maintenance&quot;. The mobile app respects these flags in real time.</>}
+          action={<ButtonLink href="/settings" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Settings</ButtonLink>}
+        >
+          <HeroTile label="Total routes" value={stats.total} />
+          <HeroTile label="Under maintenance" value={stats.active} sub={stats.active > 0 ? "Mobile users will see blocks" : "All routes open"} />
+          <HeroTile label="Last modified" value={stats.lastModified ? fmtDate(stats.lastModified) : "–"} />
+        </AgHero>
 
         {/* Search */}
-        <Card>
+        <AgCard padded={false}>
           <CardContent className="pt-4 pb-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
               <Input
                 placeholder="Search by label or route key..."
                 value={search}
@@ -662,7 +635,7 @@ export default function AppMaintenancePage() {
               />
             </div>
           </CardContent>
-        </Card>
+        </AgCard>
 
         {loading ? (
           <div className="flex justify-center py-16">
@@ -672,12 +645,12 @@ export default function AppMaintenancePage() {
           <>
             {/* Global switch — render at top, distinct red styling */}
             {globalRow && (
-              <Card className="border-red-200">
+              <AgCard padded={false} className="border-red-200">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center gap-2 text-red-700">
+                  <CardTitle className="text-base flex items-center gap-2 text-status-rose-text">
                     <AlertTriangle className="h-4 w-4" /> Global Kill Switch
                   </CardTitle>
-                  <p className="text-xs text-red-600">
+                  <p className="text-xs text-status-rose-text">
                     Turning this on blocks the ENTIRE mobile app. Use only for
                     emergency maintenance.
                   </p>
@@ -690,7 +663,7 @@ export default function AppMaintenancePage() {
                     onError={handleRowError}
                   />
                 </CardContent>
-              </Card>
+              </AgCard>
             )}
 
             {/* Per-group sections */}
@@ -698,11 +671,11 @@ export default function AppMaintenancePage() {
               const visibleRouteKeys = visibleByGroup.get(group.key) ?? [];
               if (visibleRouteKeys.length === 0 && search.trim()) return null;
               return (
-                <Card key={group.key}>
+                <AgCard padded={false} key={group.key}>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base flex items-center gap-2">
                       {group.locked ? (
-                        <Lock className="h-4 w-4 text-slate-500" />
+                        <Lock className="h-4 w-4 text-text-secondary" />
                       ) : (
                         <Settings className="h-4 w-4" />
                       )}
@@ -712,14 +685,14 @@ export default function AppMaintenancePage() {
                       </Badge>
                     </CardTitle>
                     {group.description && (
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-text-secondary">
                         {group.description}
                       </p>
                     )}
                   </CardHeader>
-                  <CardContent className="space-y-1.5">
+                  <CardContent className="grid gap-2 lg:grid-cols-2">
                     {visibleRouteKeys.length === 0 ? (
-                      <p className="text-xs text-slate-400 py-3 text-center">
+                      <p className="text-xs text-text-tertiary py-3 text-center lg:col-span-2">
                         No routes match the search.
                       </p>
                     ) : (
@@ -731,7 +704,7 @@ export default function AppMaintenancePage() {
                           return (
                             <div
                               key={rk}
-                              className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500"
+                              className="rounded-lg border border-dashed border-separator-border bg-background-secondary-default px-3 py-2 text-xs text-text-secondary"
                             >
                               <span className="font-mono">{rk}</span>
                               <span className="ml-2 italic">
@@ -752,7 +725,7 @@ export default function AppMaintenancePage() {
                       })
                     )}
                   </CardContent>
-                </Card>
+                </AgCard>
               );
             })}
           </>

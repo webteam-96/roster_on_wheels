@@ -1,6 +1,14 @@
 "use client";
 import LocalAmountNote from "@/components/payments/LocalAmountNote";
-import { CheckCircle2, AlertTriangle } from "@/components/icons";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { HintText } from "@/components/base/input/hint-text";
+import { InputBase, TextField } from "@/components/base/input/input";
+import { Label } from "@/components/base/input/label";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { AgCard, AgPill, AgSectionHead } from "@/components/ag/AgUi";
+import { RiCheckLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
 
 /**
  * Club Admin › Buy / Renew Club Website (Razorpay).
@@ -13,7 +21,8 @@ import { CheckCircle2, AlertTriangle } from "@/components/icons";
  * Flow (Renew): reminder days → pay → result  (subdomain fixed, shown read-only)
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
+import AgTabSwap from "@/components/ag/AgTabSwap";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -58,12 +67,11 @@ function WebsitePurchasePageBody() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<any>(null);
 
+  // Step changes run as a transition so AgTabSwap crossfades the step card; the stepper and summary stay still.
+  const go = (next: Step) => startTransition(() => setStep(next));
   const isRenewal = quote?.orderType === "Renewal";
   const parentDomain = quote?.parentDomain || "example.org";
   const prefix = quote?.subdomainPrefix || "rc";
-  const fullUrl = isRenewal
-    ? `${quote?.currentSubdomain || ""}.${parentDomain}`
-    : `${prefix}${subInput}.${parentDomain}`;
 
   const loadQuote = useCallback(async () => {
     if (!selectedClubId) return;
@@ -140,7 +148,7 @@ function WebsitePurchasePageBody() {
               razorpaySignature: resp.razorpay_signature,
             });
             if (v.isSuccess) {
-              setResult(v); setStep("done");
+              setResult(v); go("done");
               // Provisioning runs in the background — tell the global toast to start tracking it.
               try { window.dispatchEvent(new Event("rc-website-provisioning-started")); } catch { /* ignore */ }
             } else setError(v.message || "Payment verification failed. If money was deducted it will reconcile shortly.");
@@ -161,182 +169,254 @@ function WebsitePurchasePageBody() {
     }
   }
 
-  if (!selectedClubId) return <div className="p-6 text-sm text-slate-500">Select a club to buy or renew its website.</div>;
-  if (loadingQuote) return <div className="p-6 text-sm text-slate-500">Loading…</div>;
-  if (loadError) return <div className="p-6"><div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError}</div></div>;
-
-  // Active site with plenty of validity left — renewal isn't open yet.
-  if (quote && quote.canPurchase === false) return (
-    <div className="max-w-2xl mx-auto p-6">
-      <div className="rounded-[20px] border bg-card p-6 text-center space-y-3">
-        <CheckCircle2 className="h-8 w-8 text-green-600" aria-hidden />
-        <h1 className="text-lg font-semibold text-azure">Your club website is active</h1>
-        <p className="text-sm text-slate-600">{quote.purchaseBlockedReason || "Renewal opens closer to expiry."}</p>
+  if (!selectedClubId) return <AgCard className="text-body-regular text-text-secondary">Select a club to buy or renew its website.</AgCard>;
+  if (loadingQuote) return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true" aria-label="Loading">
+      <div className="flex flex-col gap-4 lg:col-span-8">
+        <Skeleton className="h-20 rounded-2lg" />
+        <Skeleton className="h-16 rounded-2lg" />
+        <Skeleton className="h-56 rounded-2lg" />
       </div>
+      <Skeleton className="h-72 rounded-2lg lg:col-span-4" />
+    </div>
+  );
+  if (loadError) return (
+    <div className="flex flex-col gap-5">
+      <header className="min-w-0">
+        <h1 className="m-0 text-title-1-semibold text-text-primary">Club Website</h1>
+        <p className="m-0 mt-1 text-body-regular text-text-secondary">Buy or renew your club&apos;s own website on your own domain.</p>
+      </header>
+      {/* One message for the failure: the reason from the API, then what the page does once it loads. */}
+      <AgCard className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
+        <div className="min-w-0" role="alert">
+          <h2 className="m-0 text-headline-semibold text-text-primary">The purchase cannot start yet</h2>
+          <p className="m-0 mt-1 text-body-medium text-status-rose-text">{loadError}</p>
+          <p className="m-0 mt-1 max-w-[640px] text-body-regular text-text-secondary">
+            Once pricing loads, this page walks you through four steps (address, confirm, expiry reminder, review and pay)
+            with the order summary and total payable beside them.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => router.push("/club-admin-dashboard/my-club-website")}>My Club Website</Button>
+          <Button onClick={loadQuote}>Try again</Button>
+        </div>
+      </AgCard>
     </div>
   );
 
+  // Active site with plenty of validity left: renewal isn't open yet.
+  if (quote && quote.canPurchase === false) return (
+    <AgCard className="flex flex-wrap items-center justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="m-0 text-headline-semibold text-text-primary">Your club website is active</h1>
+        <p className="m-0 mt-1 text-body-regular text-text-secondary">{quote.purchaseBlockedReason || "Renewal opens closer to expiry."}</p>
+      </div>
+      <Button variant="secondary" onClick={() => router.push("/club-admin-dashboard/my-club-website")}>Go to My Club Website</Button>
+    </AgCard>
+  );
+
+  const row = "flex justify-between gap-3";
+  const address = isRenewal ? `${quote.currentSubdomain}.${parentDomain}` : `${prefix}${subInput}.${parentDomain}`;
+
+  // Stepper: New = address, confirm, reminder, pay; Renew = reminder, pay. "done" marks every step complete.
+  const steps: { key: Step; label: string }[] = isRenewal
+    ? [{ key: "reminder", label: "Reminder" }, { key: "pay", label: "Review and pay" }]
+    : [{ key: "subdomain", label: "Address" }, { key: "confirm", label: "Confirm" }, { key: "reminder", label: "Reminder" }, { key: "pay", label: "Review and pay" }];
+  const current = step === "done" ? steps.length : steps.findIndex((s) => s.key === step);
+
   return (
-    <div className="max-w-2xl mx-auto p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-azure">{isRenewal ? "Renew Club Website" : "Buy Club Website"}</h1>
-        <p className="text-sm text-slate-500">
-          {isRenewal
-            ? "Extend your club website for another year."
-            : "Get your club's own website at rc<name>.example.org."}
-        </p>
-      </div>
-
-      {/* Price summary — always visible */}
-      <div className="rounded-[20px] border bg-card p-5 text-sm space-y-1.5">
-        {isRenewal && (
-          <>
-            <div className="flex justify-between"><span className="text-slate-600">Current site</span><span className="font-medium">{quote.currentSubdomain}.{parentDomain}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">Current expiry</span><span>{fmtDate(quote.currentEndDate)}</span></div>
-          </>
-        )}
-        <div className="flex justify-between"><span className="text-slate-600">New expiry after payment</span><span className="font-medium">{fmtDate(quote.newEndDate)}</span></div>
-        <div className="flex justify-between"><span className="text-slate-600">Website ({quote.validityMonths} months)</span><span>{inr(quote.baseAmount)}</span></div>
-        <div className="flex justify-between"><span className="text-slate-600">Tax ({quote.gstPercent}%)</span><span>{inr(quote.gstAmount)}</span></div>
-        <div className="flex justify-between border-t pt-1.5 font-semibold text-azure"><span>Total payable</span><span>{inr(quote.totalAmount)}</span></div>
-        <LocalAmountNote currency={quote.currency} localCurrency={quote.localCurrency} localTotal={quote.localTotal} rateDate={quote.rateDate} />
-      </div>
-
-      {/* Step: subdomain (New only) */}
-      {step === "subdomain" && (
-        <div className="rounded-[20px] border bg-card p-5 space-y-4">
-          <div className="font-semibold text-slate-800">Choose your website address</div>
-          <div className="flex items-stretch rounded-lg border border-slate-300 overflow-hidden focus-within:ring-2 focus-within:ring-azure">
-            <span className="flex items-center px-3 bg-slate-50 text-slate-500 text-sm border-r">{prefix}</span>
-            <input
-              autoFocus
-              value={subInput}
-              onChange={(e) => setSubInput(sanitize(e.target.value))}
-              placeholder="yourclub"
-              className="flex-1 px-3 py-2.5 outline-none text-sm"
-            />
-            <span className="flex items-center px-3 bg-slate-50 text-slate-500 text-sm border-l">.{parentDomain}</span>
-          </div>
-          <p className="text-xs text-slate-400">Lowercase letters and numbers only, 3–30 characters.</p>
-
-          {subInput.length >= 3 && (
-            <div className="text-sm">
-              {checking ? <span className="text-slate-400">Checking availability…</span>
-                : check?.available ? <span className="text-emerald-600 font-medium">✓ {prefix}{subInput}.{parentDomain} is available</span>
-                : <span className="text-red-600">✗ {check?.reason || "Not available."}</span>}
-            </div>
-          )}
-
-          <button
-            type="button"
-            disabled={!subValid}
-            onClick={() => setStep("confirm")}
-            className="px-6 py-2.5 rounded-lg bg-azure text-white font-medium disabled:opacity-50"
-          >
-            Continue
-          </button>
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="m-0 text-title-1-semibold text-text-primary">{isRenewal ? "Renew Club Website" : "Buy Club Website"}</h1>
+          <p className="m-0 mt-1 text-body-regular text-text-secondary">
+            {isRenewal
+              ? "Extend your club website for another year."
+              : "Get your club's own website on your own domain."}
+          </p>
         </div>
-      )}
+        <Button variant="secondary" size="small" onClick={() => router.push("/club-admin-dashboard/my-club-website")}>Back to My Club Website</Button>
+      </header>
 
-      {/* Step: confirm (hyper-focused, New only) */}
-      {step === "confirm" && (
-        <div className="rounded-[20px] border-2 border-azure bg-card p-6 space-y-5 text-center">
-          <div className="text-sm text-slate-500">Your website address will be</div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-azure break-all tracking-tight">
-            {prefix}{subInput}.{parentDomain}
-          </div>
-          <div className="rounded-lg bg-amber-50 border border-amber-300 text-amber-800 text-sm p-3 font-medium">
-            <AlertTriangle className="mr-1 inline h-4 w-4 align-[-2px]" aria-hidden />Please check this carefully. Once created, this address <span className="underline">cannot be changed</span>.
-          </div>
-          <label className="flex items-center justify-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" checked={confirmChecked} onChange={(e) => setConfirmChecked(e.target.checked)} />
-            The address above is correct.
-          </label>
-          <div className="flex justify-center gap-3">
-            <button type="button" onClick={() => { setConfirmChecked(false); setStep("subdomain"); }}
-              className="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 font-medium">Back</button>
-            <button type="button" disabled={!confirmChecked} onClick={() => setStep("reminder")}
-              className="px-6 py-2.5 rounded-lg bg-azure text-white font-medium disabled:opacity-50">Confirm &amp; Continue</button>
-          </div>
-        </div>
-      )}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+          <AgCard padded={false} className="px-6 py-4">
+            <ol className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-2 p-0" aria-label="Purchase steps">
+              {steps.map((s, i) => {
+                const doneStep = i < current;
+                const active = i === current;
+                return (
+                  <li key={s.key} className="flex items-center gap-3" aria-current={active ? "step" : undefined}>
+                    {i > 0 && <span aria-hidden className="h-px w-6 bg-separator-border sm:w-10" />}
+                    <span className="flex items-center gap-2">
+                      <span className={cx(
+                        "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-caption-1-medium tabular-nums",
+                        active ? "bg-accent-950 text-white" : doneStep ? "bg-accent-500 text-white" : "border border-border-button-default text-text-secondary",
+                      )}>
+                        {doneStep ? <RiCheckLine className="size-4" aria-hidden /> : i + 1}
+                      </span>
+                      <span className={cx("text-body-medium", active ? "text-text-primary" : "text-text-secondary")}>{s.label}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </AgCard>
 
-      {/* Step: reminder */}
-      {step === "reminder" && (
-        <div className="rounded-[20px] border bg-card p-5 space-y-4">
-          {!isRenewal && (
-            <div className="text-sm text-slate-600">Address: <span className="font-semibold text-slate-800">{prefix}{subInput}.{parentDomain}</span></div>
-          )}
-          <div className="font-semibold text-slate-800">Expiry reminder</div>
-          <div className="space-y-1.5">
-            <label className="text-sm text-slate-700">Remind me this many days before expiry</label>
-            <input
-              type="number" min={1} max={90} value={reminderDays}
-              onChange={(e) => setReminderDays(e.target.value)}
-              className="w-32 rounded-lg border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-azure"
-            />
-            {!reminderValid && reminderDays !== "" && <p className="text-xs text-red-600">Enter a value between 1 and 90 days.</p>}
-          </div>
-          <div className="flex gap-3">
-            {!isRenewal && (
-              <button type="button" onClick={() => setStep("confirm")}
-                className="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 font-medium">Back</button>
-            )}
-            <button type="button" disabled={!reminderValid} onClick={() => setStep("pay")}
-              className="px-6 py-2.5 rounded-lg bg-azure text-white font-medium disabled:opacity-50">Continue to Payment</button>
-          </div>
-        </div>
-      )}
+          <AgTabSwap id={step}>
+          <div className="flex flex-col gap-4">
+          {/* Step: subdomain (New only) */}
+          {step === "subdomain" && (
+            <AgCard>
+              <AgSectionHead title="Choose your website address" hint="This becomes the public address of your club site." />
+              <TextField aria-label="Choose your website address" autoFocus value={subInput} onChange={(v) => setSubInput(sanitize(v))}>
+                <InputBase
+                  placeholder="yourclub"
+                  leadingAddon={<span className="ps-1 text-body-regular text-text-secondary">{prefix}</span>}
+                  trailingAddon={<span className="text-body-regular text-text-secondary">.{parentDomain}</span>}
+                />
+                <HintText>Lowercase letters and numbers only, 3 to 30 characters.</HintText>
+              </TextField>
 
-      {/* Step: pay */}
-      {step === "pay" && (
-        <div className="rounded-[20px] border bg-card p-5 space-y-4">
-          <div className="font-semibold text-slate-800">Review &amp; pay</div>
-          <div className="text-sm space-y-1">
-            <div className="flex justify-between"><span className="text-slate-600">Website</span><span className="font-medium">{isRenewal ? quote.currentSubdomain : prefix + subInput}.{parentDomain}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">Valid until</span><span>{fmtDate(quote.newEndDate)}</span></div>
-            <div className="flex justify-between"><span className="text-slate-600">Reminder</span><span>{rem} days before expiry</span></div>
-            <div className="flex justify-between border-t pt-1 font-semibold text-azure"><span>Total payable</span><span>{inr(quote.totalAmount)}</span></div>
-          </div>
-          {error && <div className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm p-3">{error}</div>}
-          <div className="flex gap-3">
-            <button type="button" onClick={() => setStep("reminder")}
-              className="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 font-medium">Back</button>
-            <button type="button" disabled={busy} onClick={handlePay}
-              className="px-6 py-2.5 rounded-full bg-azure text-white font-medium disabled:opacity-50">
-              {busy ? "Processing…" : `Pay ${inr(quote.totalAmount)}`}
-            </button>
-          </div>
-          <p className="text-xs text-slate-400">Valid for {quote.validityMonths} months from payment.</p>
-        </div>
-      )}
-
-      {/* Step: done */}
-      {step === "done" && result && (
-        <div className="rounded-[20px] border bg-card p-6 space-y-4 text-center">
-          <CheckCircle2 className="h-10 w-10 text-green-600" aria-hidden />
-          <div className="text-lg font-semibold text-slate-800">Payment successful</div>
-          {result.provisionStatus === "Active" ? (
-            <>
-              <p className="text-sm text-slate-600">Your website is live{result.endDate ? ` until ${fmtDate(result.endDate)}` : ""}:</p>
-              {result.visitUrl && (
-                <a href={result.visitUrl} target="_blank" rel="noreferrer"
-                  className="inline-block text-azure font-semibold hover:underline break-all">{result.visitUrl}</a>
+              {subInput.length >= 3 && (
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-body-regular" aria-live="polite">
+                  {checking ? <span className="text-text-tertiary">Checking availability…</span>
+                    : check?.available ? <><AgPill tone="good">Available</AgPill><span className="text-text-primary">{prefix}{subInput}.{parentDomain}</span></>
+                    : <><AgPill tone="bad">Not available</AgPill><span className="text-text-error-primary">{check?.reason || "Not available."}</span></>}
+                </div>
               )}
-            </>
-          ) : (
-            <p className="text-sm text-slate-600">
-              Your website <span className="font-medium">{isRenewal ? quote.currentSubdomain : prefix + subInput}.{parentDomain}</span> is
-              being set up in the background. You can safely leave this page: a notification will appear at the top-right and
-              we&apos;ll <span className="font-medium">email you</span> as soon as it&apos;s live.
-            </p>
+
+              <div className="mt-6 flex justify-end">
+                <Button disabled={!subValid} onClick={() => go("confirm")}>Continue</Button>
+              </div>
+            </AgCard>
           )}
-          <div>
-            <button type="button" onClick={() => router.push("/club-admin-dashboard/my-club-website")}
-              className="px-6 py-2.5 rounded-lg bg-azure text-white font-medium">Go to My Club Website</button>
+
+          {/* Step: confirm (hyper-focused, New only) */}
+          {step === "confirm" && (
+            <AgCard>
+              <AgSectionHead title="Confirm the address" hint="Your website address will be" />
+              <div className="break-all rounded-2lg bg-background-secondary-default px-5 py-4 text-title-1-medium text-text-primary">
+                {prefix}{subInput}.{parentDomain}
+              </div>
+              <div className="mt-4 rounded-lg bg-status-orange-background p-3 text-body-medium text-status-orange-text">
+                Please check this carefully. Once created, this address <span className="underline">cannot be changed</span>.
+              </div>
+              <div className="mt-4">
+                <Checkbox isSelected={confirmChecked} onChange={setConfirmChecked}>
+                  The address above is correct.
+                </Checkbox>
+              </div>
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="secondary" onClick={() => { setConfirmChecked(false); go("subdomain"); }}>Back</Button>
+                <Button disabled={!confirmChecked} onClick={() => go("reminder")}>Confirm &amp; Continue</Button>
+              </div>
+            </AgCard>
+          )}
+
+          {/* Step: reminder */}
+          {step === "reminder" && (
+            <AgCard>
+              <AgSectionHead title="Expiry reminder" hint={isRenewal ? "We email you before the site expires." : `Address: ${address}`} />
+              <TextField
+                className="w-auto"
+                value={reminderDays}
+                onChange={setReminderDays}
+                isInvalid={!reminderValid && reminderDays !== ""}
+              >
+                <Label>Remind me this many days before expiry</Label>
+                <InputBase type="number" min={1} max={90} fieldClassName="w-32" />
+                {!reminderValid && reminderDays !== "" ? <HintText isInvalid>Enter a value between 1 and 90 days.</HintText> : <HintText>Between 1 and 90 days.</HintText>}
+              </TextField>
+              <div className="mt-6 flex justify-end gap-3">
+                {!isRenewal && (
+                  <Button variant="secondary" onClick={() => go("confirm")}>Back</Button>
+                )}
+                <Button disabled={!reminderValid} onClick={() => go("pay")}>Continue to Payment</Button>
+              </div>
+            </AgCard>
+          )}
+
+          {/* Step: pay */}
+          {step === "pay" && (
+            <AgCard>
+              <AgSectionHead title="Review &amp; pay" hint={`Valid for ${quote.validityMonths} months from payment.`} />
+              <dl className="m-0 grid gap-3 sm:grid-cols-3">
+                {[
+                  ["Website", address],
+                  ["Valid until", fmtDate(quote.newEndDate)],
+                  ["Reminder", `${rem} days before expiry`],
+                ].map(([k, v]) => (
+                  <div key={k} className="min-w-0 rounded-2lg bg-background-secondary-default p-4">
+                    <dt className="text-body-medium text-text-secondary">{k}</dt>
+                    <dd className="m-0 mt-1 break-all text-body-semibold text-text-primary">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {error && <div role="alert" className="mt-4 rounded-lg bg-status-rose-background p-3 text-body-regular text-status-rose-text">{error}</div>}
+              <div className="mt-6 flex justify-end gap-3">
+                <Button variant="secondary" onClick={() => go("reminder")}>Back</Button>
+                <Button disabled={busy} onClick={handlePay}>
+                  {busy ? "Processing…" : `Pay ${inr(quote.totalAmount)}`}
+                </Button>
+              </div>
+            </AgCard>
+          )}
+
+          {/* Step: done */}
+          {step === "done" && result && (
+            <AgCard>
+              <div className="flex flex-wrap items-center gap-2">
+                <AgPill tone="good">Paid</AgPill>
+                <h2 className="m-0 text-headline-semibold text-text-primary">Payment successful</h2>
+              </div>
+              {result.provisionStatus === "Active" ? (
+                <>
+                  <p className="m-0 mt-3 text-body-regular text-text-secondary">Your website is live{result.endDate ? ` until ${fmtDate(result.endDate)}` : ""}:</p>
+                  {result.visitUrl && (
+                    <a href={result.visitUrl} target="_blank" rel="noreferrer"
+                      className="mt-1 inline-block break-all text-body-medium text-accent-700 hover:underline">{result.visitUrl}</a>
+                  )}
+                </>
+              ) : (
+                <p className="m-0 mt-3 text-body-regular text-text-secondary">
+                  Your website <span className="font-medium text-text-primary">{address}</span> is
+                  being set up in the background. You can safely leave this page: a notification will appear at the top-right and
+                  we&apos;ll <span className="font-medium text-text-primary">email you</span> as soon as it&apos;s live.
+                </p>
+              )}
+              <div className="mt-6 flex justify-end">
+                <Button onClick={() => router.push("/club-admin-dashboard/my-club-website")}>Go to My Club Website</Button>
+              </div>
+            </AgCard>
+          )}
           </div>
+          </AgTabSwap>
         </div>
-      )}
+
+        {/* Order summary: always visible. Every figure comes from the server quote. */}
+        <AgCard dark className="lg:col-span-4" ariaLabel="Order summary">
+          <AgSectionHead dark title="Order summary" hint={isRenewal ? "Renewal" : "New website"} />
+          <div className="break-all rounded-2lg border border-white/10 bg-white/5 px-4 py-3 text-body-semibold text-white">
+            {isRenewal || subInput ? address : <span className="text-accent-300">{prefix}yourclub.{parentDomain}</span>}
+          </div>
+          <div className="mt-5 space-y-2.5 text-body-regular text-white">
+            {isRenewal && (
+              <div className={row}><span className="text-accent-300">Current expiry</span><span>{fmtDate(quote.currentEndDate)}</span></div>
+            )}
+            <div className={row}><span className="text-accent-300">New expiry after payment</span><span>{fmtDate(quote.newEndDate)}</span></div>
+            <div className={row}><span className="text-accent-300">Website ({quote.validityMonths} months)</span><span className="tabular-nums">{inr(quote.baseAmount)}</span></div>
+            <div className={row}><span className="text-accent-300">Tax ({quote.gstPercent}%)</span><span className="tabular-nums">{inr(quote.gstAmount)}</span></div>
+          </div>
+          <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-white/15 pt-4">
+            <span className="text-body-medium text-accent-300">Total payable</span>
+            <span className="text-title-1-medium tabular-nums text-white">{inr(quote.totalAmount)}</span>
+          </div>
+          <div className="mt-3 rounded-lg bg-background-primary-default p-3 empty:hidden">
+            <LocalAmountNote currency={quote.currency} localCurrency={quote.localCurrency} localTotal={quote.localTotal} rateDate={quote.rateDate} />
+          </div>
+        </AgCard>
+      </div>
     </div>
   );
 }
@@ -346,14 +426,14 @@ function WebsitePurchasePageBody() {
 export default function WebsitePurchasePage() {
   const [paidCount, setPaidCount] = useState(0);
   return (
-    <>
-      <div className="max-w-2xl mx-auto px-6 pt-6 empty:hidden">
+    <div className="flex flex-col gap-4">
+      <div className="empty:hidden">
         <CheckoutReturnNotice onPaid={() => {
           setPaidCount((n) => n + 1);
           window.dispatchEvent(new Event("rc-website-provisioning-started"));
         }} />
       </div>
       <WebsitePurchasePageBody key={paidCount} />
-    </>
+    </div>
   );
 }

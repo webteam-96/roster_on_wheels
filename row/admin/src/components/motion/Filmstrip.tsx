@@ -71,7 +71,7 @@ export function Filmstrip({
               layoutId={`${prefix}-${i}`}
               onClick={() => setIndex(i)}
               aria-label={img.caption ? `View: ${img.caption}` : `View image ${i + 1} of ${shown.length}`}
-              className="media-grade h-full shrink-0 cursor-zoom-in snap-start rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2"
+              className="media-grade h-full shrink-0 cursor-zoom-in snap-start rounded-xl focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2"
             >
               {/* Sources vary by API host — plain img keeps unknown domains working
                   and preserves each frame's natural width at h-72. */}

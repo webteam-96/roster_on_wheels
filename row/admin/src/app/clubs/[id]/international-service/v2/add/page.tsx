@@ -50,6 +50,7 @@ import { useImageCropQueue } from "@/hooks/useImageCropQueue";
 import { defaultCurrency } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import AgreeText from "@/components/AgreeText";
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 // Project photos are shown 16:9 on the public site (components/pages/projects/shared.tsx),
 // so the crop is locked to that shape. 1600×900 keeps the widest card retina-sharp.
 const PROJECT_PHOTO_ASPECT = 16 / 9;
@@ -74,31 +75,28 @@ type PhotoItem = {
   previewUrl?: string;
 };
 
-function FieldLabel({ children, hint, dot, required = true }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
+function FieldLabel({ children, hint, required = true }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      {/* The coloured bullet means "you must fill this" - an optional field gets none
-          (user 2026-10-05). */}
-      {required && <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />}
-      <label className="text-xs font-semibold text-slate-700">
-        {children}{required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
+        {children}{required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -474,58 +472,58 @@ export default function InternationalServiceV2AddPage() {
         saveLabel="Save Project"
         onSave={handleSave}
         banner={
-          <div className="flex items-start gap-2 text-blue-800">
+          <div className="flex items-start gap-2 text-status-blue-text">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{TOP_MESSAGE}</span>
           </div>
         }
       >
         {/* 1. Project Details */}
-        <SectionCard number={1} icon={MapPin} title="Project Details" dot="bg-[#17458F]">
+        <SectionCard number={1} icon={MapPin} title="Project Details" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]">Title</FieldLabel>
+              <FieldLabel hint="(max 50 chars)" dot="bg-accent-700">Title</FieldLabel>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Project title"
                 maxLength={50}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{title.length}/50</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{title.length}/50</p>
             </div>
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 1000 chars)" dot="bg-[#17458F]">Description</FieldLabel>
+              <FieldLabel hint="(max 1000 chars)" dot="bg-accent-700">Description</FieldLabel>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe the project, its objectives, and impact…"
                 rows={4}
                 maxLength={1000}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{description.length}/1000</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{description.length}/1000</p>
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Location of Project</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Location of Project</FieldLabel>
               <input
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="City, Venue, etc."
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Date of Project</FieldLabel>
-              <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : todayStr} min={frozenMonth ? frozenDateMin : undefined} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+              <FieldLabel dot="bg-accent-700">Date of Project</FieldLabel>
+              <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : todayStr} min={frozenMonth ? frozenDateMin : undefined} className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
           </div>
         </SectionCard>
 
         {/* 2. Classification */}
-        <SectionCard number={2} icon={Target} title="Category" dot="bg-[#17458F]">
+        <SectionCard number={2} icon={Target} title="Category" dot="bg-accent-700">
           <ClassificationAssist
             clubId={clubId}
             moduleId={moduleId}
@@ -540,11 +538,11 @@ export default function InternationalServiceV2AddPage() {
           />
           <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${classUnlocked ? "" : "opacity-50 pointer-events-none select-none"}`}>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Category</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700">Category</FieldLabel>
+              <V2Select
                 value={selectedAofId}
                 onChange={(e) => setSelectedAofId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <option value="">Select</option>
                 {areasOfFocus.map((a) => (
@@ -553,14 +551,14 @@ export default function InternationalServiceV2AddPage() {
                 {!areasOfFocus.some((a) => (a.name || "").trim().toLowerCase() === "others") && (
                   <option value="others">Others</option>
                 )}
-              </select>
+              </V2Select>
               {isOthersAof && (
                 <input
                   type="text"
                   value={otherAreaOfFocus}
                   onChange={(e) => setOtherAreaOfFocus(e.target.value)}
                   placeholder="Specify category"
-                  className="mt-2 w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="mt-2 w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               )}
             </div>
@@ -568,84 +566,84 @@ export default function InternationalServiceV2AddPage() {
         </SectionCard>
 
         {/* 3. Financial & Impact */}
-        <SectionCard number={3} icon={IndianRupee} title="Financial & Impact" dot="bg-[#17458F]">
+        <SectionCard number={3} icon={IndianRupee} title="Financial & Impact" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]">Currency</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700">Currency</FieldLabel>
+              <V2Select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {currencyOptions().map((c) => (
                   <option key={c.code} value={c.code}>{c.label}</option>
                 ))}
-              </select>
+              </V2Select>
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Project Cost ({getCurrencySymbol(currency)})</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Project Cost ({getCurrencySymbol(currency)})</FieldLabel>
               <input
                 type="number"
                 value={projectCost}
                 onChange={(e) => setProjectCost(e.target.value)}
                 placeholder="0"
                 min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Funding</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700">Funding</FieldLabel>
+              <V2Select
                 value={selectedFundingId}
                 onChange={(e) => handleFundingChange(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <option value="">Select</option>
                 {fundingList.map((f) => (
                   <option key={f.id} value={String(f.id)}>{f.name}</option>
                 ))}
-              </select>
+              </V2Select>
             </div>
 
             {showGlobalGrantBlock && (
-              <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-slate-200 bg-slate-50/40 rounded-md p-4 mt-1">
-                <h4 className="text-sm font-semibold text-slate-700">Global Grant Details</h4>
+              <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-separator-border bg-background-secondary-default rounded-md p-4 mt-1">
+                <h4 className="text-headline-semibold text-text-primary">Global Grant Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Global Grant Number</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Global Grant Number</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={globalGrantNumber}
                       onChange={(e) => setGlobalGrantNumber(onlyDigits(e.target.value))} placeholder="e.g., 2434521"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
                       onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
                       onChange={(e) => setAmountReceived(onlyDigits(e.target.value))} placeholder="0"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]" required={false}>Amount spent till date ({getCurrencySymbol(currency)})</FieldLabel>
+                    <FieldLabel dot="bg-accent-700" required={false}>Amount spent till date ({getCurrencySymbol(currency)})</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={amountSpent}
                       onChange={(e) => setAmountSpent(onlyDigits(e.target.value))} placeholder="0"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div className="md:col-span-2">
-                    <FieldLabel dot="bg-[#17458F]">Host Clubs/Districts</FieldLabel>
+                    <FieldLabel dot="bg-accent-700">Host Clubs/Districts</FieldLabel>
                     <input type="text" value={hostClubsDistricts}
                       onChange={(e) => setHostClubsDistricts(e.target.value)} placeholder="e.g., RC Chicago, RC Paris"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div className="md:col-span-2">
-                    <FieldLabel dot="bg-[#17458F]">Global Partner Clubs/Districts</FieldLabel>
+                    <FieldLabel dot="bg-accent-700">Global Partner Clubs/Districts</FieldLabel>
                     <input type="text" value={globalPartnerClubsDistricts}
                       onChange={(e) => setGlobalPartnerClubsDistricts(e.target.value)} placeholder="e.g., RC Tokyo"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                 </div>
               </div>
@@ -656,64 +654,64 @@ export default function InternationalServiceV2AddPage() {
                 <h4 className="text-sm font-semibold text-teal-700">CSR Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="md:col-span-2">
-                    <FieldLabel dot="bg-[#17458F]">Name of the CSR Company</FieldLabel>
+                    <FieldLabel dot="bg-accent-700">Name of the CSR Company</FieldLabel>
                     <input type="text" value={csrCompanyName}
                       onChange={(e) => setCsrCompanyName(e.target.value)} placeholder="e.g., ABC Industries Ltd"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]">Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
+                    <FieldLabel dot="bg-accent-700">Amount Sanctioned ({getCurrencySymbol(currency)})</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
                       onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                   <div>
-                    <FieldLabel dot="bg-[#17458F]">Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
+                    <FieldLabel dot="bg-accent-700">Amount Received ({getCurrencySymbol(currency)})</FieldLabel>
                     <input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
                       onChange={(e) => setAmountReceived(onlyDigits(e.target.value))} placeholder="0"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                 </div>
               </div>
             )}
             <div>
-              <FieldLabel dot="bg-[#17458F]">Direct Beneficiaries</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Direct Beneficiaries</FieldLabel>
               <input type="number" value={directBeneficiaries} onChange={(e) => setDirectBeneficiaries(e.target.value)} placeholder="0" min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
             <div>
-              <FieldLabel hint="(Rotarians x Hours)" dot="bg-[#17458F]">Man Hours</FieldLabel>
+              <FieldLabel hint="(Rotarians x Hours)" dot="bg-accent-700">Man Hours</FieldLabel>
               <input type="number" value={manHours} onChange={(e) => setManHours(e.target.value)} placeholder="0" min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Rotarians Involved</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Rotarians Involved</FieldLabel>
               <input type="number" value={rotariansInvolved} onChange={(e) => setRotariansInvolved(e.target.value)} placeholder="0" min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required={false}>Rotaractors Involved</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required={false}>Rotaractors Involved</FieldLabel>
               <input type="number" value={rotaractorsInvolved} onChange={(e) => setRotaractorsInvolved(e.target.value)} placeholder="0" min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required={false}>RCC Involved</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required={false}>RCC Involved</FieldLabel>
               <input type="number" value={rccInvolved} onChange={(e) => setRccInvolved(e.target.value)} placeholder="0" min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
           </div>
         </SectionCard>
 
         {/* 4. Photos */}
-        <SectionCard number={4} icon={Camera} title="Photos" dot="bg-[#17458F]">
+        <SectionCard number={4} icon={Camera} title="Photos" dot="bg-accent-700">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <FieldLabel dot="bg-[#17458F]">Upload Photos (1 mandatory, max 5)</FieldLabel>
-              <span className="text-xs text-slate-500">{photos.length}/5</span>
+              <FieldLabel dot="bg-accent-700">Upload Photos (1 mandatory, max 5)</FieldLabel>
+              <span className="text-xs text-text-secondary">{photos.length}/5</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {photos.map((photo) => (
-                <div key={photo.id} className="relative group rounded-lg overflow-hidden border border-slate-200">
+                <div key={photo.id} className="relative group rounded-lg overflow-hidden border border-separator-border">
                   <div className="relative aspect-square">
                     {photo.previewUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -729,7 +727,7 @@ export default function InternationalServiceV2AddPage() {
                         className={`p-1 rounded-full ${photo.isPrimary ? "bg-amber-400 text-amber-900" : "bg-black/50 text-white hover:bg-amber-400 hover:text-amber-900"}`}>
                         <Star className="h-3 w-3" />
                       </button>
-                      <button aria-label="Remove photo" type="button" onClick={() => removePhoto(photo.id)} className="p-1 rounded-full bg-black/50 text-white hover:bg-rose-500">
+                      <button aria-label="Remove photo" type="button" onClick={() => removePhoto(photo.id)} className="p-1 rounded-full bg-black/50 text-white hover:bg-status-rose-background0">
                         <X className="h-3 w-3" />
                       </button>
                     </div>
@@ -744,9 +742,9 @@ export default function InternationalServiceV2AddPage() {
                       placeholder="Photo description (max 500)"
                       rows={2}
                       maxLength={500}
-                      className="w-full px-2 py-1 text-xs border border-slate-200 rounded resize-none focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full px-2 py-1 text-xs border border-separator-border rounded resize-none focus:outline-hidden focus:ring-1 focus:ring-blue-500"
                     />
-                    <p className="text-[10px] text-slate-400 text-right">{photo.description.length}/500</p>
+                    <p className="text-[10px] text-text-tertiary text-right">{photo.description.length}/500</p>
                   </div>
                 </div>
               ))}
@@ -754,7 +752,7 @@ export default function InternationalServiceV2AddPage() {
                 <button
                   type="button"
                   onClick={() => photoInputRef.current?.click()}
-                  className="border-2 border-dashed border-slate-200 rounded-lg aspect-square flex flex-col items-center justify-center gap-1 text-slate-500 hover:border-blue-300 hover:text-blue-700"
+                  className="border-2 border-dashed border-separator-border rounded-lg aspect-square flex flex-col items-center justify-center gap-1 text-text-secondary hover:border-blue-300 hover:text-status-blue-text"
                 >
                   <Upload className="h-5 w-5" />
                   <span className="text-xs">Add Photo</span>
@@ -762,14 +760,14 @@ export default function InternationalServiceV2AddPage() {
               )}
             </div>
             <input ref={photoInputRef} type="file" className="hidden" accept=".jpg,.jpeg,.png,.gif,.webp" multiple onChange={handlePhotoSelect} />
-            <p className="text-xs text-slate-400">JPG, JPEG, PNG, GIF, WEBP · up to 5 MB · auto-compressed if larger</p>
+            <p className="text-xs text-text-tertiary">JPG, JPEG, PNG, GIF, WEBP · up to 5 MB · auto-compressed if larger</p>
           </div>
         </SectionCard>
 
-        <SectionCard number={5} icon={Users} title="Notification" dot="bg-[#17458F]">
+        <SectionCard number={5} icon={Users} title="Notification" dot="bg-accent-700">
           <label className="flex items-center gap-2.5 cursor-pointer select-none mt-2">
             <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} className="accent-emerald-600 h-4 w-4" />
-            <span className="text-sm font-medium text-slate-700">Send Email notification</span>
+            <span className="text-sm font-medium text-text-primary">Send Email notification</span>
             {sendEmail && <RecipientBadge scope="club" clubId={clubId} />}
           </label>
         </SectionCard>
@@ -789,7 +787,7 @@ export default function InternationalServiceV2AddPage() {
             </div>
             <button
               type="button"
-              className="w-full inline-flex items-center justify-center text-sm font-semibold px-4 py-2 rounded-full bg-blue-600 text-white hover:bg-blue-700"
+              className="w-full inline-flex items-center justify-center text-sm font-semibold px-4 py-2 rounded-full bg-accent-700 text-white hover:bg-accent-800"
               onClick={() => { setShowProjectSuccess(false); navigateAfterSave(); }}
             >
               OK
@@ -820,7 +818,7 @@ export default function InternationalServiceV2AddPage() {
               I Agree
             </DialogTitle>
           </DialogHeader>
-          <div className="whitespace-pre-line text-sm text-slate-700">
+          <div className="whitespace-pre-line text-sm text-text-primary">
             <AgreeText text={AGREE_MESSAGE} />
           </div>
           <DialogFooter>

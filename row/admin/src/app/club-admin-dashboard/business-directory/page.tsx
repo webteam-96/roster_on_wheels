@@ -7,13 +7,13 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export default function ClubBusinessDirectoryPage() {
   const { selectedClubId: clubId } = useAuth();
-  if (!clubId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  if (!clubId) return <p className="m-0 text-body-regular text-text-secondary">Choose a club first.</p>;
   return (
-    <div className="space-y-6 p-6">
+    <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-primary">Business directory</h2>
-        <p className="text-base text-muted-foreground">
-          Your members' businesses, listed for everyone in the district and on the club websites once you approve them.
+        <h2 className="m-0 text-title-2-semibold text-text-primary">Business directory</h2>
+        <p className="m-0 mt-1 text-body-regular text-text-secondary">
+          Your members&apos; businesses, listed for everyone in the district and on the club websites once you approve them.
         </p>
       </div>
       <BusinessDirectoryAdmin scope="club" id={clubId} />

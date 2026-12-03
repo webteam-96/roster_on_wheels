@@ -11,7 +11,7 @@ export function LeaderTable({ table }: { table: SubTable }) {
         <h3 className="microlabel-gold mb-1.5 min-w-0 leading-relaxed">{table.title}</h3>
       )}
 
-      <ul className="border-t border-navy-950/10">
+      <ul className="border-t divider-soft">
         {table.rows.map((row, i) => (
           <li key={`${row.dist}-${row.name}-${i}`} className="ledger-row">
             <div className="flex items-center gap-3.5 px-2 py-2.5 sm:gap-6 sm:px-3">

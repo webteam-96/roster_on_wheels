@@ -30,7 +30,7 @@ export function JoinBand() {
               potential for positive change with Rotary Clubs in the zones.
             </p>
 
-            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-5 border-t border-navy-950/10 pt-8">
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-5 border-t divider-soft pt-8">
               <p className="text-[15px] font-medium tracking-tight text-navy-950">
                 Come, together let&rsquo;s make the world a better place.
               </p>

@@ -259,10 +259,10 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
             : <p className="text-sm text-slate-600">Sign in with <strong>this district&apos;s District Governor My Rotary (Rotary.org) login</strong>. A login from another district is refused. We fetch the district&apos;s and all its clubs&apos; goals for this Rotary year in the background (about {st.estimateMinutes ?? 10} min).</p>}
           <label className="mt-3 block text-sm font-medium text-slate-800" htmlFor="ro-email">Login email address</label>
           <input id="ro-email" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none" />
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-hidden" />
           <label className="mt-3 block text-sm font-medium text-slate-800" htmlFor="ro-pass">Password</label>
           <input id="ro-pass" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-none" />
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-blue-600 focus:outline-hidden" />
           <label className="mt-3 flex items-start gap-2 text-sm text-slate-700">
             <input type="checkbox" className="mt-0.5" checked={save} onChange={(e) => setSave(e.target.checked)} />
             <span>Save this login (stored encrypted) - saved only after the sync succeeds</span>

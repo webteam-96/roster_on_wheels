@@ -2,36 +2,28 @@
 
 import { toast } from "@/hooks/use-toast";
 import { useState, useCallback } from "react";
-import DateField from "@/components/DateField";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
+import { parseDate, type CalendarDate } from "@internationalized/date";
 import { getLoginLogs } from "@/services/api";
 import { LoginAuditLog } from "@/types/auth";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import RotaryLoader from "@/components/RotaryLoader";
-import Pagination from "@/components/Pagination";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { Search, ArrowLeft, CheckCircle, XCircle, Monitor, FileSearch } from "@/components/icons";
-
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Chip } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
+import { DatePicker } from "@/components/base/date-picker/date-picker";
+import { Input } from "@/components/base/input/input";
+import { Label } from "@/components/base/input/label";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { RiArrowLeftLine, RiFileSearchLine, RiResetLeftLine, RiSearchLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
+
+const toCal = (s: string): CalendarDate | null => { try { return s ? parseDate(s) : null; } catch { return null; } };
+
 export default function LoginLogsPage() {
   const { isSuperAdmin } = useAuth();
   const router = useRouter();
@@ -78,181 +70,117 @@ export default function LoginLogsPage() {
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
+  const resetFilters = () => {
+    setSearch("");
+    setStatusFilter("");
+    setFromDate("");
+    setToDate("");
+    setLogs([]);
+    setTotalCount(0);
+    setHasSearched(false);
+    setPage(1);
+  };
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.back()}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Login Audit Logs</h2>
-            <p className="text-muted-foreground">Track all login attempts</p>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} onClick={() => router.back()} aria-label="Back" title="Back" />
+            <div className="min-w-0">
+              <h1 className="m-0 text-title-1-medium text-text-primary">Login Audit Logs</h1>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Every sign-in attempt, successful or failed.</p>
+            </div>
           </div>
-        </div>
+        </header>
 
-        {/* Filters */}
-        <div className="bg-card rounded-[20px] border shadow-sm p-4 space-y-3">
-          <p className="text-xs text-muted-foreground">
-            Apply at least one filter and click Search. Records are not loaded automatically.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <div className="lg:col-span-2 space-y-1">
-              <Label className="text-xs">Name / Mobile / Email</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search by name, mobile or email..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                  className="pl-9"
-                />
+        <AgCard>
+          <AgSectionHead title="Find login attempts" hint="Apply at least one filter and click Search. Records are not loaded automatically." />
+          <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+              <div className="sm:col-span-2 lg:col-span-5">
+                <Input label="Name, mobile or email" placeholder="Search by name, mobile or email" value={search} onChange={setSearch} />
+              </div>
+              <div className="flex flex-col gap-1 lg:col-span-2">
+                <Label>From date</Label>
+                <DatePicker aria-label="From date" value={toCal(fromDate)} onChange={(v) => setFromDate(v ? v.toString() : "")} />
+              </div>
+              <div className="flex flex-col gap-1 lg:col-span-2">
+                <Label>To date</Label>
+                <DatePicker aria-label="To date" value={toCal(toDate)} onChange={(v) => setToDate(v ? v.toString() : "")} />
+              </div>
+              <div className="lg:col-span-3">
+                <Select label="Status" selectedKey={statusFilter || "all"} onSelectionChange={(k) => setStatusFilter(k == null || k === "all" ? "" : String(k))}>
+                  <SelectItem id="all">All statuses</SelectItem>
+                  <SelectItem id="success">Success</SelectItem>
+                  <SelectItem id="failed">Failed</SelectItem>
+                </Select>
               </div>
             </div>
-            <div className="space-y-1">
-              <Label className="text-xs">From Date</Label>
-              <DateField value={fromDate} onChange={setFromDate} max={toDate || undefined} />
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="secondary" size="small" leadingIcon={RiResetLeftLine} onClick={resetFilters}>Reset</Button>
+              <Button type="submit" size="small" leadingIcon={RiSearchLine}>Search</Button>
             </div>
-            <div className="space-y-1">
-              <Label className="text-xs">To Date</Label>
-              <DateField value={toDate} onChange={setToDate} min={fromDate || undefined} />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Status</Label>
-              <Select
-                value={statusFilter || "all"}
-                onValueChange={(v) => setStatusFilter(v === "all" ? "" : v)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="success">Success</SelectItem>
-                  <SelectItem value="failed">Failed</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="flex gap-2 justify-end">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSearch("");
-                setStatusFilter("");
-                setFromDate("");
-                setToDate("");
-                setLogs([]);
-                setTotalCount(0);
-                setHasSearched(false);
-                setPage(1);
-              }}
-            >
-              Reset
-            </Button>
-            <Button onClick={handleSearch}>
-              <Search className="h-4 w-4 mr-2" />
-              Search
-            </Button>
-          </div>
-        </div>
+          </form>
+        </AgCard>
 
-        {/* Table */}
-        <div className="bg-card rounded-xl border shadow-sm">
+        <AgCard>
+          <AgSectionHead title="Login attempts" hint={loading ? "Loading" : hasSearched ? `${fmtInt(totalCount)} match the filters` : "Run a search to load records"} />
           {loading ? (
-            <div className="flex items-center justify-center py-16">
-              <ListPageSkeleton />
-            </div>
+            <SkeletonText lines={8} />
           ) : !hasSearched ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center">
-              <FileSearch className="h-12 w-12 text-muted-foreground mb-3" />
-              <p className="text-sm text-muted-foreground max-w-md">
-                Apply filters above (name/mobile/email, date range, or status) and click Search to load login records.
+            <div className="flex flex-col items-center py-12 text-center">
+              <RiFileSearchLine className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
+              <p className="m-0 max-w-md text-body-regular text-text-secondary">
+                Apply filters above (name, mobile or email, date range, or status) and click Search to load login records.
               </p>
             </div>
           ) : logs.length === 0 ? (
-            <p className="text-muted-foreground text-sm py-12 text-center">
-              No login logs found for the applied filters.
-            </p>
+            <p className="m-0 py-10 text-center text-body-regular text-text-secondary">No login logs found for the applied filters.</p>
           ) : (
             <>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-primary hover:bg-primary">
-                      <TableHead>Status</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Email / Mobile</TableHead>
-                      <TableHead>Login Time</TableHead>
-                      <TableHead>IP Address</TableHead>
-                      <TableHead>Reason</TableHead>
-                      <TableHead>Browser</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {logs.map((log) => (
-                      <TableRow key={log.id}>
-                        <TableCell>
-                          {log.loginStatus === "success" ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                              <CheckCircle className="h-3 w-3" />
-                              Success
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                              <XCircle className="h-3 w-3" />
-                              Failed
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {log.memberName || "–"}
-                        </TableCell>
-                        <TableCell className="text-sm">{log.emailOrMobile || "–"}</TableCell>
-                        <TableCell className="text-sm whitespace-nowrap">
-                          {new Date(log.loginTime).toLocaleString(appLocale(), {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            second: "2-digit",
-                          })}
-                        </TableCell>
-                        <TableCell className="text-sm font-mono">{log.ipAddress || "–"}</TableCell>
-                        <TableCell className="text-sm text-red-600">
-                          {log.failureReason || "–"}
-                        </TableCell>
-                        <TableCell>
-                          {log.userAgent ? (
-                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground max-w-[150px] truncate" title={log.userAgent}>
-                              <Monitor className="h-3 w-3 shrink-0" />
-                              {extractBrowser(log.userAgent)}
-                            </span>
-                          ) : "–"}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
+              <AgTable label="Login attempts">
+                <thead>
+                  <tr>
+                    <th scope="col" className={agTh}>Status</th>
+                    <th scope="col" className={agTh}>Name</th>
+                    <th scope="col" className={agTh}>Email or mobile</th>
+                    <th scope="col" className={agTh}>Login time</th>
+                    <th scope="col" className={agTh}>IP address</th>
+                    <th scope="col" className={agTh}>Reason</th>
+                    <th scope="col" className={agTh}>Browser</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {logs.map((log) => (
+                    <tr key={log.id}>
+                      <td className={agTd}>
+                        {log.loginStatus === "success"
+                          ? <Chip variant="caption" color="lime">Success</Chip>
+                          : <Chip variant="caption" color="rose">Failed</Chip>}
+                      </td>
+                      <td className={cx(agTd, "whitespace-nowrap")}>{log.memberName || "–"}</td>
+                      <td className={agTd}>{log.emailOrMobile || "–"}</td>
+                      <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>
+                        {new Date(log.loginTime).toLocaleString(appLocale(), {
+                          day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit",
+                        })}
+                      </td>
+                      <td className={cx(agTd, "whitespace-nowrap font-mono text-text-secondary")}>{log.ipAddress || "–"}</td>
+                      <td className={cx(agTd, log.failureReason ? "text-status-rose-text" : "text-text-tertiary")}>{log.failureReason || "–"}</td>
+                      <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>
+                        {log.userAgent ? <span title={log.userAgent}>{extractBrowser(log.userAgent)}</span> : "–"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </AgTable>
               {totalPages > 1 && (
-                <div className="p-4">
-                  <Pagination
-                    page={page}
-                    totalPages={totalPages}
-                    totalCount={totalCount}
-                    pageSize={pageSize}
-                    onPageChange={handlePageChange}
-                  />
-                </div>
+                <div className="mt-4"><Pagination page={page} totalPages={totalPages} onChange={handlePageChange} /></div>
               )}
             </>
           )}
-        </div>
+        </AgCard>
       </div>
     </ProtectedRoute>
   );

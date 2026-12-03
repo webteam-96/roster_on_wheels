@@ -15,8 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Share2, CheckCircle2, EyeOff, Link2, Loader2, Search, Plus, Edit3, Trash2,
-  ArrowLeft, AlertTriangle, Download, GripVertical, ExternalLink,
+  Search, Edit3, Trash2, AlertTriangle, Download, GripVertical, ExternalLink,
 } from "@/components/icons";
 import {
   getClub,
@@ -30,7 +29,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
@@ -41,40 +39,46 @@ import { fileTimestamp } from "@/lib/dateUtils";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { SkeletonRows } from "@/components/row/AppKit";
 
+import { V2Hero, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
 function getPlatformLabel(value: string): string {
   return SOCIAL_PLATFORMS.find((p) => p.value === value)?.label || value;
 }
 
 function platformChipStyle(platform: string): string {
   switch (platform) {
-    case "facebook":   return "bg-blue-50 text-blue-700 border-blue-200";
+    case "facebook":   return "bg-status-blue-background text-status-blue-text border-transparent";
     case "instagram":  return "bg-pink-50 text-pink-700 border-pink-200";
-    case "twitter":    return "bg-slate-100 text-slate-800 border-slate-200";
-    case "linkedin":   return "bg-sky-50 text-sky-700 border-sky-200";
-    case "youtube":    return "bg-rose-50 text-rose-700 border-rose-200";
+    case "twitter":    return "bg-background-tertiary-default text-text-primary border-separator-border";
+    case "linkedin":   return "bg-status-blue-background text-status-blue-text border-transparent";
+    case "youtube":    return "bg-status-rose-background text-status-rose-text border-transparent";
     case "telegram":   return "bg-cyan-50 text-cyan-700 border-cyan-200";
-    case "pinterest":  return "bg-red-50 text-red-700 border-red-200";
+    case "pinterest":  return "bg-status-rose-background text-status-rose-text border-transparent";
     case "threads":    return "bg-zinc-100 text-zinc-800 border-zinc-200";
-    case "googleplus": return "bg-orange-50 text-orange-700 border-orange-200";
-    case "website":    return "bg-slate-50 text-slate-700 border-slate-200";
-    default:           return "bg-slate-50 text-slate-700 border-slate-200";
+    case "googleplus": return "bg-status-orange-background text-status-orange-text border-transparent";
+    case "website":    return "bg-background-secondary-default text-text-primary border-separator-border";
+    default:           return "bg-background-secondary-default text-text-primary border-separator-border";
   }
 }
 
 function platformIconBg(platform: string): string {
   const map: Record<string, string> = {
-    facebook: "bg-blue-600",
+    facebook: "bg-accent-700",
     instagram: "bg-[#A9C6EA]",
     twitter: "bg-black",
-    linkedin: "bg-blue-700",
+    linkedin: "bg-accent-700",
     youtube: "bg-red-600",
-    telegram: "bg-sky-500",
+    telegram: "bg-status-blue-background0",
     pinterest: "bg-red-700",
     threads: "bg-black",
-    googleplus: "bg-red-500",
+    googleplus: "bg-status-rose-background0",
     website: "bg-slate-600",
   };
-  return map[platform] || "bg-slate-500";
+  return map[platform] || "bg-background-secondary-default0";
 }
 
 function exportToCsv(rows: ClubSocialLink[], clubName: string) {
@@ -226,66 +230,44 @@ export default function SocialMediaLinksV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={backHref}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Social Media Links</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {clubName || "–"} · public social-handle directory
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard title="Total Links"      value={fmtInt(totalLinks)}       subtitle="All platforms"        icon={Link2}        color="blue" />
-          <KpiCard title="Active"           value={fmtInt(activeLinks)}      subtitle="Visible on website"   icon={CheckCircle2} color="green" />
-          <KpiCard title="Inactive"         value={fmtInt(inactiveLinks)}    subtitle="Hidden"               icon={EyeOff}       color="gold" />
-          <KpiCard title="Unique Platforms" value={fmtInt(uniquePlatforms)}  subtitle="Distinct channels"    icon={Share2}       color="purple" />
-        </div>
+        <V2Hero title="Social Media Links" lead={<>{clubName || "–"} · public social-handle directory</>} backHref={backHref}>
+<HeroTile label="Total Links" value={fmtInt(totalLinks)} sub="All platforms" />
+<HeroTile label="Active" value={fmtInt(activeLinks)} sub="Visible on website" />
+<HeroTile label="Inactive" value={fmtInt(inactiveLinks)} sub="Hidden" />
+<HeroTile label="Unique Platforms" value={fmtInt(uniquePlatforms)} sub="Distinct channels" />
+</V2Hero>
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Social Media Links</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="text-headline-semibold text-text-primary">Social Media Links</h3>
+              <p className="text-xs text-text-secondary mt-0.5">
                 {clubName || "–"} · shown on the public club website
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-48 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => exportToCsv(filtered, clubName || "club")}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 <Download size={13} /> Export CSV
               </button>
               {canManage && (
-                <Link
+                <ButtonLink
                   href={addUrl}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Social Link
-                </Link>
+                 leadingIcon={RiAddLine}>Add Social Link</ButtonLink>
               )}
             </div>
           </div>
@@ -295,38 +277,38 @@ export default function SocialMediaLinksV2Page() {
             {loading || loadingRecords ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left w-12"></th>
-                    <th className="px-3 py-2.5 text-left">Platform</th>
-                    <th className="px-3 py-2.5 text-left">Link URL</th>
-                    <th className="px-3 py-2.5 text-left w-24">Status</th>
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
-                    {canManage && <th className="px-3 py-2.5 text-center w-16">Sort</th>}
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={cx(agTh, "w-12")}></th>
+                    <th className={agTh}>Platform</th>
+                    <th className={agTh}>Link URL</th>
+                    <th className={cx(agTh, "w-24")}>Status</th>
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Edit</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Delete</th>}
+                    {canManage && <th className={cx(agTh, "text-center! w-16")}>Sort</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {filtered.map((r, i) => {
                     const recordsIdx = records.findIndex((rec) => rec.id === r.id);
                     const dragEnabled = canManage && !search;
                     const label = getPlatformLabel(r.platform);
                     return (
-                      <tr key={r.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{i + 1}</td>
-                        <td className="px-3 py-2">
+                      <tr key={r.id} className="hover:bg-background-secondary-default">
+                        <td className={cx(agTd, "text-text-secondary")}>{i + 1}</td>
+                        <td className={agTd}>
                           <div className={`h-8 w-8 rounded-full ${platformIconBg(r.platform)} flex items-center justify-center text-white text-xs font-bold`}>
                             {label.charAt(0).toUpperCase()}
                           </div>
                         </td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${platformChipStyle(r.platform)}`}>
+                        <td className={agTd}>
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${platformChipStyle(r.platform)}`}>
                             {label}
                           </span>
                         </td>
-                        <td className="px-3 py-2 max-w-xs">
+                        <td className={cx(agTd, "max-w-xs")}>
                           <a
                             href={ensureHttp(r.linkUrl)}
                             target="_blank"
@@ -335,50 +317,50 @@ export default function SocialMediaLinksV2Page() {
                             title={r.linkUrl}
                           >
                             <span className="truncate">{r.linkUrl}</span>
-                            <ExternalLink size={11} className="flex-shrink-0" />
+                            <ExternalLink size={11} className="shrink-0" />
                           </a>
                         </td>
-                        <td className="px-3 py-2">
+                        <td className={agTd}>
                           {r.isActive ? (
-                            <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text border border-transparent">
                               Active
                             </span>
                           ) : (
-                            <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                            <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-secondary border border-separator-border">
                               Inactive
                             </span>
                           )}
                         </td>
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <Link
                               href={`/clubs/${clubId}/website-data/social_media_links/v2/${r.id}/edit?returnTo=${returnTo}`}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               aria-label="Edit social link"
                             >
-                              <Edit3 size={13} />
+                              <Edit3 size={16} />
                             </Link>
                           </td>
                         )}
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(r)}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                               aria-label="Delete social link"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={16} />
                             </button>
                           </td>
                         )}
                         {canManage && (
                           <td
-                            className="px-3 py-2 text-center"
+                            className={cx(agTd, "text-center")}
                             title={dragEnabled ? "Drag to reorder" : "Clear search to enable reorder"}
                             {...(dragEnabled ? dragProps(recordsIdx) : {})}
                           >
-                            <GripVertical className={`h-4 w-4 inline-block ${dragEnabled ? "text-slate-400 cursor-grab" : "text-slate-300 cursor-not-allowed"}`} />
+                            <GripVertical className={`h-4 w-4 inline-block ${dragEnabled ? "text-text-tertiary cursor-grab" : "text-text-tertiary cursor-not-allowed"}`} />
                           </td>
                         )}
                       </tr>
@@ -386,11 +368,11 @@ export default function SocialMediaLinksV2Page() {
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={canManage ? 8 : 5} className="px-4 py-10 text-center text-slate-400">
-                        {search
+                      <td colSpan={canManage ? 8 : 5} className="border-t border-separator-border">
+<V2Empty title={<>{search
                           ? "No social links match your search."
-                          : "No social media links added yet."}
-                      </td>
+                          : "No social media links added yet."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -398,7 +380,7 @@ export default function SocialMediaLinksV2Page() {
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
             {filtered.length} link{filtered.length === 1 ? "" : "s"}
             {records.length !== filtered.length && ` · filtered from ${records.length}`}
           </div>

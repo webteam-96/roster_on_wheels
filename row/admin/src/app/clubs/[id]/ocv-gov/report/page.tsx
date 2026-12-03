@@ -234,7 +234,7 @@ export default function OcvReportPage() {
               {/* Download All */}
               <div className="flex items-end">
                 <Button variant="outline" className="w-full" onClick={handleExcelDownload} disabled={filteredItems.length === 0 || downloadingExcel}>
-                  <FileSpreadsheet className="mr-2 h-4 w-4 text-green-600" />{downloadingExcel ? "Preparing…" : "Download All as Excel"}
+                  <FileSpreadsheet className="mr-2 h-4 w-4 text-status-lime-text" />{downloadingExcel ? "Preparing…" : "Download All as Excel"}
                 </Button>
               </div>
             </div>
@@ -282,9 +282,9 @@ export default function OcvReportPage() {
                         <TableCell>{item.typeName}</TableCell>
                         <TableCell className="text-center">
                           {item.isUploaded ? (
-                            <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Uploaded</Badge>
+                            <Badge className="bg-status-lime-background text-status-lime-text hover:bg-status-lime-background">Uploaded</Badge>
                           ) : (
-                            <Badge variant="destructive" className="bg-red-100 text-red-800 hover:bg-red-100">Pending</Badge>
+                            <Badge variant="destructive" className="bg-status-rose-background text-status-rose-text hover:bg-status-rose-background">Pending</Badge>
                           )}
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
@@ -317,11 +317,11 @@ export default function OcvReportPage() {
         {!isLoading && filteredItems.length > 0 && (
           <div className="flex gap-4 text-sm flex-wrap">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Uploaded</Badge>
+              <Badge className="bg-status-lime-background text-status-lime-text hover:bg-status-lime-background">Uploaded</Badge>
               <span className="text-muted-foreground">{uploadedCount}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="destructive" className="bg-red-100 text-red-800 hover:bg-red-100">Pending</Badge>
+              <Badge variant="destructive" className="bg-status-rose-background text-status-rose-text hover:bg-status-rose-background">Pending</Badge>
               <span className="text-muted-foreground">{pendingCount}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">

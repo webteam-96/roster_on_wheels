@@ -34,29 +34,28 @@ import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const TOP_MESSAGE = "Upload club documents (constitution, bylaws, forms, attachments). Choose 'View Only' to restrict downloads or 'Downloadable' to let members save the file locally.";
 
-function FieldLabel({ children, hint, dot }: { children: React.ReactNode; hint?: string; dot: string }) {
+function FieldLabel({ children, hint }: { children: React.ReactNode; hint?: string; dot: string }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
-        {children}<span className="text-rose-600 ml-0.5">*</span>
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
+        {children}<span className="ml-0.5 text-destructive">*</span>
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -68,13 +67,13 @@ function RadioPill({
     <label
       className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 cursor-pointer transition-all text-sm font-medium
         ${checked
-          ? "border-blue-500 bg-blue-50 text-blue-700"
-          : "border-slate-200 text-slate-600 hover:border-blue-300 hover:text-slate-800"
+          ? "border-blue-500 bg-status-blue-background text-status-blue-text"
+          : "border-separator-border text-text-secondary hover:border-blue-300 hover:text-text-primary"
         }`}
     >
       <input type="radio" checked={checked} onChange={onChange} className="sr-only" />
       <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${checked ? "border-blue-500" : "border-slate-400"}`}>
-        {checked && <div className="h-2 w-2 rounded-full bg-blue-500" />}
+        {checked && <div className="h-2 w-2 rounded-full bg-status-blue-background0" />}
       </div>
       <Icon className="h-3.5 w-3.5" />
       {label}
@@ -236,29 +235,29 @@ export default function DocumentsV2AddPage() {
         saveLabel="Save Document"
         onSave={handleSave}
         banner={
-          <div className="flex items-start gap-2 text-blue-800">
+          <div className="flex items-start gap-2 text-status-blue-text">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{TOP_MESSAGE}</span>
           </div>
         }
       >
         {/* 1. Document Details */}
-        <SectionCard number={1} icon={FileText} title="Document Details" dot="bg-[#17458F]">
+        <SectionCard number={1} icon={FileText} title="Document Details" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]">Title</FieldLabel>
+              <FieldLabel hint="(max 50 chars)" dot="bg-accent-700">Title</FieldLabel>
               <input
                 type="text"
                 value={title}
                 onChange={handleTitleChange}
                 placeholder="Document title"
                 maxLength={50}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{title.length}/50</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{title.length}/50</p>
             </div>
             <div className="sm:col-span-2">
-              <FieldLabel dot="bg-[#17458F]">Access Type</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Access Type</FieldLabel>
               <div className="flex flex-wrap gap-2 mt-1">
                 <RadioPill
                   checked={accessType === "view_only"}
@@ -278,18 +277,18 @@ export default function DocumentsV2AddPage() {
         </SectionCard>
 
         {/* 2. Attachment */}
-        <SectionCard number={2} icon={FileUp} title="Attachment" dot="bg-[#17458F]">
+        <SectionCard number={2} icon={FileUp} title="Attachment" dot="bg-accent-700">
           <div className="space-y-2">
-            <FieldLabel dot="bg-[#17458F]">File</FieldLabel>
+            <FieldLabel dot="bg-accent-700">File</FieldLabel>
             {fileName ? (
-              <div className="flex items-center gap-3 p-3 rounded-lg border border-emerald-200 bg-emerald-50">
-                <FileUp className="h-5 w-5 text-emerald-600 shrink-0" />
-                <span className="text-sm font-medium text-emerald-700 flex-1 truncate">{fileName}</span>
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-transparent bg-status-lime-background">
+                <FileUp className="h-5 w-5 text-status-lime-text shrink-0" />
+                <span className="text-sm font-medium text-status-lime-text flex-1 truncate">{fileName}</span>
                 {fileUploading && <RotaryLoader size="sm" />}
                 <button
                   type="button"
                   onClick={removeFile}
-                  className="p-1 rounded-full hover:bg-rose-100 text-rose-600"
+                  className="p-1 rounded-full hover:bg-status-rose-background text-status-rose-text"
                   aria-label="Remove file"
                 >
                   <X className="h-4 w-4" />
@@ -300,12 +299,12 @@ export default function DocumentsV2AddPage() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-200 rounded-lg hover:border-blue-300 transition-colors text-slate-500"
+                  className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-separator-border rounded-lg hover:border-blue-300 transition-colors text-text-secondary"
                 >
                   <Upload className="h-4 w-4" />
                   <span className="text-sm">Upload file</span>
                 </button>
-                <p className="text-xs text-slate-400 mt-1.5">{documentUploadHint(DOC_EXTENSIONS)}</p>
+                <p className="text-xs text-text-tertiary mt-1.5">{documentUploadHint(DOC_EXTENSIONS)}</p>
               </div>
             )}
             <input
@@ -319,32 +318,32 @@ export default function DocumentsV2AddPage() {
         </SectionCard>
 
         {/* 3. Schedule */}
-        <SectionCard number={3} icon={Calendar} title="Schedule" dot="bg-[#17458F]">
+        <SectionCard number={3} icon={Calendar} title="Schedule" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]">Publish Date</FieldLabel>
-              <DateField value={publishDate} onChange={setPublishDate} min={today} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+              <FieldLabel dot="bg-accent-700">Publish Date</FieldLabel>
+              <DateField value={publishDate} onChange={setPublishDate} min={today} className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Publish Time</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Publish Time</FieldLabel>
               <input
                 type="time"
                 value={publishTime}
                 onChange={(e) => setPublishTime(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Expiry Date</FieldLabel>
-              <DateField value={expiryDate} onChange={setExpiryDate} min={today} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+              <FieldLabel dot="bg-accent-700">Expiry Date</FieldLabel>
+              <DateField value={expiryDate} onChange={setExpiryDate} min={today} className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Expiry Time</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Expiry Time</FieldLabel>
               <input
                 type="time"
                 value={expiryTime}
                 onChange={(e) => setExpiryTime(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
           </div>

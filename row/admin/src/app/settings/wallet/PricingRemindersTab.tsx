@@ -14,12 +14,21 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import DateField from "@/components/DateField";
-import { RefreshCw, Loader2, Send, Pencil, Layers, Copy, Check, Wallet, Download } from "@/components/icons";
+import { RiCheckLine, RiFileCopyLine, RiGlobalLine, RiPencilLine, RiRefreshLine, RiSendPlaneLine, RiStackLine, RiWallet3Line } from "@remixicon/react";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Chip } from "@/components/base/badges/chip";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgShareBar, type AgShareItem } from "@/components/ag/AgCharts";
+import { SaEmpty } from "@/app/settings/_ag/SaParts";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+import { Loader2, Wallet, Download } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Checkbox } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
@@ -383,49 +392,62 @@ export default function PricingRemindersTab() {
     }
   };
 
-  const gatewayLabel = (r: ClubWebsitePricingRow) =>
-    (routeAll || r.gatewayType === "route") ? "Route" : "Normal";
+  const amountOf = (r: ClubWebsitePricingRow) => Number(r.orderType === "Renewal" ? r.renewalTotalAmount : r.totalAmount) || 0;
+  const renewRows = rows.filter((r) => r.orderType === "Renewal");
+  const newRows = rows.filter((r) => r.orderType !== "Renewal");
+  const typeShare: AgShareItem[] = [
+    { id: "new", name: `New (${newRows.length})`, value: newRows.reduce((t, r) => t + amountOf(r), 0), display: inr(newRows.reduce((t, r) => t + amountOf(r), 0)) },
+    { id: "renew", name: `Renewal (${renewRows.length})`, value: renewRows.reduce((t, r) => t + amountOf(r), 0), display: inr(renewRows.reduce((t, r) => t + amountOf(r), 0)) },
+  ];
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <SuccessAlert open={!!successMessage} title="Done" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-800">Club Wallet</h2>
-          <p className="text-sm text-slate-500">Club-website pricing &amp; pay-link reminders, plus shareable email credit top-up links.</p>
-        </div>
-        <Button variant="outline" onClick={openDefaultEdit} className="shrink-0">
-          <Pencil className="h-4 w-4 mr-1.5" /> Default Amount of Club Website
-          {defPricing && <span className="ml-1.5 text-xs text-slate-400">New {inr(defPricing.newTotal)} · Renew {inr(defPricing.renewalTotal)}</span>}
-        </Button>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <AgCard>
+          <AgSectionHead title="Default website price" hint="Used for every club without its own price." />
+          <dl className="m-0 grid grid-cols-2 gap-4">
+            <div><dt className="text-caption-medium text-text-secondary">New</dt><dd className="m-0 mt-1 text-title-2-medium tabular-nums text-text-primary">{defPricing ? inr(defPricing.newTotal) : "–"}</dd></div>
+            <div><dt className="text-caption-medium text-text-secondary">Renewal</dt><dd className="m-0 mt-1 text-title-2-medium tabular-nums text-text-primary">{defPricing ? inr(defPricing.renewalTotal) : "–"}</dd></div>
+          </dl>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-caption-regular text-text-tertiary">{defPricing ? `Totals include ${defPricing.gstPercent}% tax.` : ""}</span>
+            <BButton variant="secondary" size="small" leadingIcon={RiPencilLine} onClick={openDefaultEdit}>Edit default</BButton>
+          </div>
+        </AgCard>
+
+        <AgCard>
+          <AgSectionHead title="Links for any club" hint="Opens a search: the club leader picks their club, sees its status and pays. No expiry." />
+          {commonLinks ? (
+            <div className="flex flex-wrap gap-2">
+              {([["Club website", "website"], ["Email credits", "email"]] as const).map(([label, kind]) => {
+                const key = `common:${kind}`;
+                return (
+                  <BButton key={kind} variant="secondary" size="small" leadingIcon={copiedKey === key ? RiCheckLine : RiFileCopyLine}
+                    onClick={() => copyText(key, commonLinks[kind])}>{copiedKey === key ? "Copied" : label}</BButton>
+                );
+              })}
+            </div>
+          ) : <p className="m-0 text-body-regular text-text-secondary">Links are not available yet.</p>}
+        </AgCard>
+
+        <AgCard>
+          <AgSectionHead title="Clubs in this list" hint={rows.length > 0 ? `${fmtInt(rows.length)} of ${fmtInt(total)} clubs, by amount due` : undefined} />
+          {rows.length > 0 ? (
+            <AgShareBar items={typeShare} metric="due" total={inr(typeShare[0].value + typeShare[1].value)} />
+          ) : (
+            <p className="m-0 text-body-regular text-text-secondary">Pick a district, search, or set an expiry filter. The split between new and renewal clubs shows here.</p>
+          )}
+        </AgCard>
       </div>
 
-      {/* Common (pick-a-club) shareable links — open a search, payer picks their club, sees status, pays. */}
-      {commonLinks && (
-        <div className="rounded-[20px] border border-slate-200 bg-card p-4">
-          <div className="text-sm font-medium text-slate-700">Shareable links: any club</div>
-          <p className="text-[11px] text-slate-400 mt-0.5 mb-3">Each opens a search: the club leader picks their club, sees its status, and pays. Copy &amp; share. These links have no expiry.</p>
-          <div className="flex flex-wrap gap-2">
-            {([["Club Website", "website"], ["Email Credits", "email"]] as const).map(([label, kind]) => {
-              const key = `common:${kind}`;
-              return (
-                <Button key={kind} variant="outline" size="sm" onClick={() => copyText(key, commonLinks[kind])}>
-                  {copiedKey === key ? <Check className="h-4 w-4 mr-1.5 text-emerald-600" /> : <Copy className="h-4 w-4 mr-1.5" />}
-                  {label}
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* One global Route account for ALL club-website Route payments */}
-      <div className="hidden rounded-[20px] border border-slate-200 bg-card p-4">
+      <div className="hidden rounded-2xl border border-separator-border bg-card p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <Label className="text-xs text-slate-500">Club-website Route account</Label>
+            <Label className="text-xs text-text-secondary">Club-website Route account</Label>
             <Select value={routeAccountId || "none"} onValueChange={(v) => saveRouteAccount(v === "none" ? "" : v)}>
               <SelectTrigger className="w-72"><SelectValue placeholder="Select an account" /></SelectTrigger>
               <SelectContent>
@@ -436,152 +458,133 @@ export default function PricingRemindersTab() {
               </SelectContent>
             </Select>
           </div>
-          <label className={`flex items-center gap-2 text-sm pb-2 ${routeAccountId ? "text-slate-700" : "text-slate-400"}`}>
+          <label className={`flex items-center gap-2 text-sm pb-2 ${routeAccountId ? "text-text-primary" : "text-text-tertiary"}`}>
             <Checkbox checked={routeAll} disabled={!routeAccountId || savingRoute} onCheckedChange={(v) => saveRouteAll(!!v)} />
             Route <span className="font-medium">all</span> club-website payments through this account
           </label>
-          {savingRoute && <span className="text-xs text-slate-400 pb-2">Saving…</span>}
+          {savingRoute && <span className="text-xs text-text-tertiary pb-2">Saving…</span>}
         </div>
-        <p className="text-[11px] text-slate-400 mt-2">
+        <p className="text-[11px] text-text-tertiary mt-2">
           {routeAll
-            ? <><span className="font-medium text-slate-600">All</span> club-website payments settle to this one linked account (per-club gateway is overridden).</>
+            ? <><span className="font-medium text-text-secondary">All</span> club-website payments settle to this one linked account (per-club gateway is overridden).</>
             : <>Only clubs whose gateway is <span className="font-medium">Route</span> settle to this one linked account.</>}
           {routeAccounts.length === 0 && <> No active accounts yet: add one in Settings → Razorpay Route Accounts.</>}
         </p>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1">
-          <Label className="text-xs text-slate-500">Rotary Year</Label>
-          <Select value={yearId} onValueChange={setYearId}>
-            <SelectTrigger className="w-40"><SelectValue placeholder="Year" /></SelectTrigger>
-            <SelectContent>
-              {years.map((y) => (
-                <SelectItem key={y.id} value={String(y.id)}>{y.label}{y.isCurrent ? " (current)" : ""}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs text-slate-500">District</Label>
-          <Select value={districtId || "all"} onValueChange={(v) => setDistrictId(v === "all" ? "" : v)}>
-            <SelectTrigger className="w-48"><SelectValue placeholder="Select district" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All (search required)</SelectItem>
-              {districts.map((d: any) => (
-                <SelectItem key={d.id} value={String(d.id)}>{d.districtNumber}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs text-slate-500">Expiring within (days)</Label>
-          <Input type="number" min={0} value={expiringInDays} onChange={(e) => setExpiringInDays(e.target.value)}
-            placeholder="e.g. 30" className="w-32" />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs text-slate-500">Expiry from</Label>
-          <DateField value={expiryFrom} onChange={setExpiryFrom} className="w-40" />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs text-slate-500">Expiry to</Label>
-          <DateField value={expiryTo} onChange={setExpiryTo} className="w-40" />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs text-slate-500">Search club</Label>
-          <div className="flex flex-wrap gap-2">
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === "Enter" && load()} placeholder="Club name / Rotary ID" className="w-56" />
-            <Button variant="outline" onClick={load} disabled={loading}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            </Button>
+      <div className="flex flex-col gap-3 rounded-2lg border border-separator-border bg-background-secondary-default p-3">
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="flex flex-col gap-1">
+            <span className="text-caption-medium text-text-secondary">Rotary year</span>
+            <Select value={yearId} onValueChange={setYearId}>
+              <SelectTrigger aria-label="Rotary year"><SelectValue placeholder="Year" /></SelectTrigger>
+              <SelectContent>
+                {years.map((y) => (
+                  <SelectItem key={y.id} value={String(y.id)}>{y.label}{y.isCurrent ? " (current)" : ""}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-caption-medium text-text-secondary">District</span>
+            <Select value={districtId || "all"} onValueChange={(v) => setDistrictId(v === "all" ? "" : v)}>
+              <SelectTrigger aria-label="District"><SelectValue placeholder="Select district" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All (search required)</SelectItem>
+                {districts.map((d: any) => (
+                  <SelectItem key={d.id} value={String(d.id)}>{d.districtNumber}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="cw-expiring" className="text-caption-medium text-text-secondary">Expiring in (days)</label>
+            <Input id="cw-expiring" type="number" min={0} value={expiringInDays} onChange={(e) => setExpiringInDays(e.target.value)} placeholder="e.g. 30" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-caption-medium text-text-secondary">Expiry from</span>
+            <DateField value={expiryFrom} onChange={setExpiryFrom} className="w-full" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-caption-medium text-text-secondary">Expiry to</span>
+            <DateField value={expiryTo} onChange={setExpiryTo} className="w-full" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-caption-medium text-text-secondary">Search club</span>
+            <SearchField aria-label="Search club" placeholder="Club name / Rotary ID" value={search} onChange={setSearch} onSubmit={() => load()} />
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2 border-t border-separator-border pt-3">
+          <BButton variant="secondary" size="small" leadingIcon={RiRefreshLine} onClick={load} disabled={loading}>Load clubs</BButton>
+          <BButton variant="secondary" size="small" leadingIcon={RiWallet3Line} onClick={openBalances}>Check balance</BButton>
+          <span className="ms-auto" />
+          <BButton variant="secondary" size="small" leadingIcon={RiStackLine} onClick={openBatch} disabled={rows.length === 0}>
+            Set price for {selected.size > 0 ? `${selected.size} selected` : "district"}
+          </BButton>
+          <BButton size="small" leadingIcon={RiSendPlaneLine} onClick={sendReminders} disabled={selected.size === 0 || sending}>
+            {sending ? "Sending" : `Send reminders (${selected.size})`}
+          </BButton>
+        </div>
       </div>
 
-      {/* Bulk actions */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" onClick={openBalances}>
-          <Wallet className="h-4 w-4 mr-1.5" /> Check balance
-        </Button>
-        <Button variant="outline" onClick={openBatch} disabled={rows.length === 0}>
-          <Layers className="h-4 w-4 mr-1.5" /> Set price for {selected.size > 0 ? `${selected.size} selected` : "district"}
-        </Button>
-        <Button onClick={sendReminders} disabled={selected.size === 0 || sending}>
-          {sending ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Send className="h-4 w-4 mr-1.5" />}
-          Send reminders ({selected.size})
-        </Button>
-        {rows.length > 0 && <span className="text-xs text-slate-500">{rows.length} of {total} club(s)</span>}
-      </div>
-
-      {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-card">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr>
-              <th className="px-3 py-2.5 w-8"><Checkbox checked={allChecked} onCheckedChange={toggleAll} /></th>
-              <th className="text-left px-3 py-2.5 font-medium">Club</th>
-              <th className="text-left px-3 py-2.5 font-medium">Type</th>
-              <th className="text-right px-3 py-2.5 font-medium">Amount</th>
-              <th className="text-right px-3 py-2.5 font-medium">Tax %</th>
-              <th className="text-right px-3 py-2.5 font-medium">Total</th>
-              <th className="hidden text-left px-3 py-2.5 font-medium">Gateway</th>
-              <th className="text-left px-3 py-2.5 font-medium">President / Secretary</th>
-              <th className="text-right px-3 py-2.5 font-medium">
-                Copy links
-                <div className="text-[10px] font-normal text-slate-400">Valid for 30 days</div>
-              </th>
-            </tr>
-          </thead>
+      {loading ? (
+        <SkeletonRows />
+      ) : rows.length === 0 ? (
+        <div className="rounded-2lg border border-separator-border">
+          <SaEmpty icon={RiGlobalLine} title="No clubs listed yet"
+            text="Pick a district, search for a club, or set an expiring within filter. Then set prices, copy pay links, or send buy and renew reminders to each club's President and Secretary." />
+        </div>
+      ) : (
+        <AgTable label="Club website pricing">
+          <thead><tr>
+            <th className={cx(agTh, "w-10")}><Checkbox checked={allChecked} onCheckedChange={toggleAll} aria-label="Select all clubs" /></th>
+            <th className={agTh}>Club</th>
+            <th className={agTh}>Type</th>
+            <th className={cx(agTh, "text-end")}>Amount</th>
+            <th className={cx(agTh, "text-end")}>Tax</th>
+            <th className={cx(agTh, "text-end")}>Total</th>
+            <th className={agTh}>President / Secretary</th>
+            <th className={cx(agTh, "text-end")} title="Links are valid for 30 days">Pay links (30 days)</th>
+          </tr></thead>
           <tbody>
-            {loading ? (
-              <tr><td colSpan={9} className="px-4 py-3"><SkeletonRows /></td></tr>
-            ) : rows.length === 0 ? (
-              <tr><td colSpan={9} className="px-3 py-10 text-center text-slate-400">Pick a district, search, or set an “expiring within” filter to list clubs.</td></tr>
-            ) : rows.map((r) => (
-              <tr key={r.clubId} className="border-t border-slate-100 hover:bg-slate-50/60">
-                <td className="px-3 py-2 align-top"><Checkbox checked={selected.has(r.clubId)} onCheckedChange={() => toggleOne(r.clubId)} /></td>
-                <td className="px-3 py-2">
-                  <div className="font-medium text-slate-800">{r.clubName}</div>
-                  <div className="text-xs text-slate-400">D{r.districtNumber} · {r.clubRotaryId || "–"}</div>
+            {rows.map((r) => (
+              <tr key={r.clubId}>
+                <td className={agTd}><Checkbox checked={selected.has(r.clubId)} onCheckedChange={() => toggleOne(r.clubId)} aria-label={`Select ${r.clubName}`} /></td>
+                <td className={agTd}>
+                  <div className="font-medium">{r.clubName}</div>
+                  <div className="text-caption-regular text-text-tertiary">D{r.districtNumber} · {r.clubRotaryId || "–"}</div>
                 </td>
-                <td className="px-3 py-2">
-                  <span className={`inline-block rounded px-1.5 py-0.5 text-xs ${r.orderType === "Renewal" ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}`}>{r.orderType}</span>
-                  {r.orderType === "Renewal" && r.endDate && <div className="text-xs text-slate-400 mt-0.5">exp {fmtDate(r.endDate)}</div>}
+                <td className={cx(agTd, "whitespace-nowrap")}>
+                  <Chip variant="caption" color={r.orderType === "Renewal" ? "orange" : "lime"}>{r.orderType}</Chip>
+                  {r.orderType === "Renewal" && r.endDate && <div className="mt-0.5 text-caption-regular text-text-tertiary">exp {fmtDate(r.endDate)}</div>}
                 </td>
-                <td className="px-3 py-2 text-right whitespace-nowrap">
+                <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums")}>
                   {inr(r.orderType === "Renewal" ? r.renewalAmount : r.baseAmount)}
-                  {!r.isCustom && <span className="text-[10px] text-slate-400 ml-1">(default)</span>}
+                  {!r.isCustom && <div className="text-caption-regular text-text-tertiary">default</div>}
                 </td>
-                <td className="px-3 py-2 text-right">{Number(r.gstPercent)}%</td>
-                <td className="px-3 py-2 text-right font-medium whitespace-nowrap">
-                  {inr(r.orderType === "Renewal" ? r.renewalTotalAmount : r.totalAmount)}
+                <td className={cx(agTd, "text-end tabular-nums")}>{Number(r.gstPercent)}%</td>
+                <td className={cx(agTd, "whitespace-nowrap text-end font-medium tabular-nums")}>{inr(amountOf(r))}</td>
+                <td className={cx(agTd, "text-caption-regular text-text-secondary")}>
+                  <div>{r.presidentName || "–"}{r.presidentMobile ? ` · ${r.presidentMobile}` : ""}</div>
+                  <div className="text-text-tertiary">{r.secretaryName || "–"}{r.secretaryMobile ? ` · ${r.secretaryMobile}` : ""}</div>
                 </td>
-                <td className="hidden px-3 py-2">
-                  <span className={`text-xs ${(routeAll || r.gatewayType === "route") ? "text-slate-700" : "text-slate-600"}`}>{gatewayLabel(r)}</span>
-                </td>
-                <td className="px-3 py-2 text-xs text-slate-600">
-                  <div>{r.presidentName || "–"} {r.presidentMobile ? `· ${r.presidentMobile}` : ""}</div>
-                  <div className="text-slate-400">{r.secretaryName || "–"} {r.secretaryMobile ? `· ${r.secretaryMobile}` : ""}</div>
-                </td>
-                <td className="px-3 py-2 text-right whitespace-nowrap">
-                  <div className="inline-flex items-center gap-0.5">
+                <td className={cx(agTd, "whitespace-nowrap text-end")}>
+                  <div className="inline-flex items-center gap-1">
                     {([["Web", "website", r.payLink], ["Email", "email", r.emailPayLink]] as const).map(([lbl, kind, url]) => {
                       const key = `row:${r.clubId}:${kind}`;
                       return (
-                        <Button key={kind} variant="ghost" size="sm" className="h-7 px-2 text-xs" title={`Copy ${lbl} link`} onClick={() => copyText(key, url)}>
-                          {copiedKey === key ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <><Copy className="h-3.5 w-3.5 mr-1" />{lbl}</>}
-                        </Button>
+                        <BButton key={kind} variant="ghost" size="small" leadingIcon={copiedKey === key ? RiCheckLine : RiFileCopyLine}
+                          title={`Copy ${lbl} link`} onClick={() => copyText(key, url)}>{lbl}</BButton>
                       );
                     })}
-                    <Button variant="ghost" size="sm" className="h-7 px-2" title="Edit price" onClick={() => openSingle(r)}><Pencil className="h-4 w-4" /></Button>
+                    <BButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit price for ${r.clubName}`} title="Edit price" onClick={() => openSingle(r)} />
                   </div>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </AgTable>
+      )}
 
       {/* Edit / batch dialog */}
       <Dialog open={edit.open} onOpenChange={(o) => !o && setEdit(emptyEdit)}>
@@ -593,8 +596,8 @@ export default function PricingRemindersTab() {
                 `Set price for entire district`}
             </DialogTitle>
             {edit.mode === "batch" && defPricing && (
-              <p className="text-xs text-slate-500 mt-1">
-                Pre-filled with the system default: New <span className="font-medium text-slate-700">{inr(defPricing.newAmount)}</span> · Renewal <span className="font-medium text-slate-700">{inr(defPricing.renewalAmount)}</span> (+{defPricing.gstPercent}% tax). Change below to override for this district.
+              <p className="text-xs text-text-secondary mt-1">
+                Pre-filled with the system default: New <span className="font-medium text-text-primary">{inr(defPricing.newAmount)}</span> · Renewal <span className="font-medium text-text-primary">{inr(defPricing.renewalAmount)}</span> (+{defPricing.gstPercent}% tax). Change below to override for this district.
               </p>
             )}
           </DialogHeader>
@@ -608,25 +611,25 @@ export default function PricingRemindersTab() {
             <div className="grid grid-cols-2 gap-3">
               {showNew && (
               <div className="space-y-1">
-                <Label className="text-xs text-slate-500">New amount in {defaultCurrency()} (excl. tax)</Label>
+                <Label className="text-xs text-text-secondary">New amount in {defaultCurrency()} (excl. tax)</Label>
                 <Input type="number" min={0} value={edit.baseAmount} onChange={(e) => setEdit((s) => ({ ...s, baseAmount: e.target.value }))} />
               </div>
               )}
               {showRenewal && (
               <div className="space-y-1">
-                <Label className="text-xs text-slate-500">Renewal amount in {defaultCurrency()} (excl. tax)</Label>
+                <Label className="text-xs text-text-secondary">Renewal amount in {defaultCurrency()} (excl. tax)</Label>
                 <Input type="number" min={0} value={edit.renewalAmount} onChange={(e) => setEdit((s) => ({ ...s, renewalAmount: e.target.value }))} />
               </div>
               )}
               <div className="space-y-1">
-                <Label className="text-xs text-slate-500">Tax %</Label>
+                <Label className="text-xs text-text-secondary">Tax %</Label>
                 <Input type="number" min={0} max={100} value={edit.gstPercent} onChange={(e) => setEdit((s) => ({ ...s, gstPercent: e.target.value }))} />
               </div>
             </div>
               );
             })()}
             <div className="hidden space-y-1">
-              <Label className="text-xs text-slate-500">Payment gateway</Label>
+              <Label className="text-xs text-text-secondary">Payment gateway</Label>
               <Select
                 value={edit.gatewayType}
                 onValueChange={(v) => setEdit((s) => ({ ...s, gatewayType: v as "normal" | "route" }))}
@@ -638,22 +641,22 @@ export default function PricingRemindersTab() {
                 </SelectContent>
               </Select>
               {edit.gatewayType === "route" && !routeAccountId && (
-                <p className="text-xs text-red-600">Select the club-website Route account at the top of this tab first.</p>
+                <p className="text-xs text-status-rose-text">Select the club-website Route account at the top of this tab first.</p>
               )}
             </div>
-            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm space-y-1.5">
+            <div className="rounded-lg bg-background-secondary-default border border-separator-border p-3 text-sm space-y-1.5">
               {(edit.mode === "batch" || edit.orderType !== "Renewal") && (
               <div className="flex justify-between">
-                <span className="text-slate-500">New total payable</span>
-                <span className="font-semibold text-slate-800">
+                <span className="text-text-secondary">New total payable</span>
+                <span className="font-semibold text-text-primary">
                   {inr(Number(edit.baseAmount || 0) + Math.round(Number(edit.baseAmount || 0) * Number(edit.gstPercent || 0)) / 100)}
                 </span>
               </div>
               )}
               {(edit.mode === "batch" || edit.orderType === "Renewal") && (
               <div className="flex justify-between">
-                <span className="text-slate-500">Renewal total payable</span>
-                <span className="font-semibold text-slate-800">
+                <span className="text-text-secondary">Renewal total payable</span>
+                <span className="font-semibold text-text-primary">
                   {inr(Number(edit.renewalAmount || 0) + Math.round(Number(edit.renewalAmount || 0) * Number(edit.gstPercent || 0)) / 100)}
                 </span>
               </div>
@@ -676,35 +679,35 @@ export default function PricingRemindersTab() {
             <DialogTitle>Default pricing: system-wide</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="text-xs text-slate-500">These prices apply to every club that has no district- or club-specific override. Saving requires an OTP sent to the authorised approver.</p>
+            <p className="text-xs text-text-secondary">These prices apply to every club that has no district- or club-specific override. Saving requires an OTP sent to the authorised approver.</p>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs text-slate-500">New amount in {defaultCurrency()} (excl. tax)</Label>
+                <Label className="text-xs text-text-secondary">New amount in {defaultCurrency()} (excl. tax)</Label>
                 <Input type="number" min={0} value={defNew} onChange={(e) => setDefNew(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-slate-500">Renewal amount in {defaultCurrency()} (excl. tax)</Label>
+                <Label className="text-xs text-text-secondary">Renewal amount in {defaultCurrency()} (excl. tax)</Label>
                 <Input type="number" min={0} value={defRenewal} onChange={(e) => setDefRenewal(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs text-slate-500">Tax %</Label>
+                <Label className="text-xs text-text-secondary">Tax %</Label>
                 <Input type="number" min={0} max={100} value={defGst} onChange={(e) => setDefGst(e.target.value)} />
               </div>
             </div>
-            <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm space-y-1.5">
+            <div className="rounded-lg bg-background-secondary-default border border-separator-border p-3 text-sm space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-slate-500">New total payable</span>
-                <span className="font-semibold text-slate-800">{inr(Number(defNew || 0) + Math.round(Number(defNew || 0) * Number(defGst || 0)) / 100)}</span>
+                <span className="text-text-secondary">New total payable</span>
+                <span className="font-semibold text-text-primary">{inr(Number(defNew || 0) + Math.round(Number(defNew || 0) * Number(defGst || 0)) / 100)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Renewal total payable</span>
-                <span className="font-semibold text-slate-800">{inr(Number(defRenewal || 0) + Math.round(Number(defRenewal || 0) * Number(defGst || 0)) / 100)}</span>
+                <span className="text-text-secondary">Renewal total payable</span>
+                <span className="font-semibold text-text-primary">{inr(Number(defRenewal || 0) + Math.round(Number(defRenewal || 0) * Number(defGst || 0)) / 100)}</span>
               </div>
             </div>
-            <div className="space-y-2 border-t border-slate-200 pt-3">
+            <div className="space-y-2 border-t border-separator-border pt-3">
               <div className="flex items-end gap-2">
                 <div className="flex-1 space-y-1">
-                  <Label className="text-xs text-slate-500">OTP</Label>
+                  <Label className="text-xs text-text-secondary">OTP</Label>
                   <Input value={defOtp} inputMode="numeric" placeholder="6-digit code"
                     onChange={(e) => setDefOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} />
                 </div>
@@ -713,8 +716,8 @@ export default function PricingRemindersTab() {
                 </Button>
               </div>
               {defOtpInfo
-                ? <p className="text-[11px] text-emerald-600">{defOtpInfo}</p>
-                : <p className="text-[11px] text-slate-400">Click “Send OTP”: a code goes to the authorised approver to confirm the change.</p>}
+                ? <p className="text-[11px] text-status-lime-text">{defOtpInfo}</p>
+                : <p className="text-[11px] text-text-tertiary">Click “Send OTP”: a code goes to the authorised approver to confirm the change.</p>}
             </div>
           </div>
           <DialogFooter>
@@ -731,11 +734,11 @@ export default function PricingRemindersTab() {
         <DialogContent className="max-w-5xl">
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2">
-              <Wallet className="h-5 w-5 text-slate-600" /> Clubs with credit balance
+              <Wallet className="h-5 w-5 text-text-secondary" /> Clubs with credit balance
             </DialogTitle>
           </DialogHeader>
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-text-secondary">
               Clubs where email credits are &gt; 0.
               {balanceRows.length > 0 && <> {balanceRows.length} club(s).</>}
             </p>
@@ -743,37 +746,37 @@ export default function PricingRemindersTab() {
               <Download className="h-4 w-4 mr-1.5" /> Download CSV
             </Button>
           </div>
-          <div className="max-h-[60vh] overflow-auto rounded-lg border border-slate-200">
+          <div className="max-h-[60vh] overflow-auto rounded-2lg border border-separator-border">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-slate-600 sticky top-0">
+              <thead className="bg-background-secondary-default text-text-tertiary sticky top-0">
                 <tr>
-                  <th className="text-left px-3 py-2 font-medium">Club</th>
-                  <th className="text-right px-3 py-2 font-medium">Email</th>
-                  <th className="text-left px-3 py-2 font-medium">President</th>
-                  <th className="text-left px-3 py-2 font-medium">Secretary</th>
+                  <th className="text-left px-4 py-2.5 font-normal">Club</th>
+                  <th className="text-right px-4 py-2.5 font-normal">Email</th>
+                  <th className="text-left px-4 py-2.5 font-normal">President</th>
+                  <th className="text-left px-4 py-2.5 font-normal">Secretary</th>
                 </tr>
               </thead>
               <tbody>
                 {balanceLoading ? (
                   <tr><td colSpan={4} className="px-4 py-3"><SkeletonRows /></td></tr>
                 ) : balanceRows.length === 0 ? (
-                  <tr><td colSpan={4} className="px-3 py-10 text-center text-slate-400">No clubs with a credit balance.</td></tr>
+                  <tr><td colSpan={4} className="px-3 py-10 text-center text-text-tertiary">No clubs with a credit balance.</td></tr>
                 ) : balanceRows.map((r) => (
-                  <tr key={r.clubId} className="border-t border-slate-100 align-top">
-                    <td className="px-3 py-2">
-                      <div className="font-medium text-slate-800">{r.clubName}</div>
-                      <div className="text-xs text-slate-400">D{r.districtNumber}</div>
+                  <tr key={r.clubId} className="border-t border-separator-border align-top">
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-text-primary">{r.clubName}</div>
+                      <div className="text-xs text-text-tertiary">D{r.districtNumber}</div>
                     </td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap">{r.emailBalance.toLocaleString(appLocale())}</td>
-                    <td className="px-3 py-2 text-xs text-slate-600">
-                      <div className="font-medium text-slate-700">{r.presidentName || "–"}</div>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">{r.emailBalance.toLocaleString(appLocale())}</td>
+                    <td className="px-4 py-3 text-xs text-text-secondary">
+                      <div className="font-medium text-text-primary">{r.presidentName || "–"}</div>
                       <div>{r.presidentMobile || ""}</div>
-                      <div className="text-slate-400 break-all">{r.presidentEmail || ""}</div>
+                      <div className="text-text-tertiary break-all">{r.presidentEmail || ""}</div>
                     </td>
-                    <td className="px-3 py-2 text-xs text-slate-600">
-                      <div className="font-medium text-slate-700">{r.secretaryName || "–"}</div>
+                    <td className="px-4 py-3 text-xs text-text-secondary">
+                      <div className="font-medium text-text-primary">{r.secretaryName || "–"}</div>
                       <div>{r.secretaryMobile || ""}</div>
-                      <div className="text-slate-400 break-all">{r.secretaryEmail || ""}</div>
+                      <div className="text-text-tertiary break-all">{r.secretaryEmail || ""}</div>
                     </td>
                   </tr>
                 ))}

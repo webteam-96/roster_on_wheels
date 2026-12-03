@@ -27,7 +27,7 @@ export function ComingSoon({
         <div className="container-rotary">
           <div
             data-animate="up"
-            className="mx-auto flex max-w-2xl flex-col items-center rounded-2xl bg-porcelain px-6 py-14 text-center ring-1 ring-navy-950/[0.06] sm:px-12"
+            className="mx-auto flex max-w-2xl flex-col items-center rounded-2xl bg-porcelain px-6 py-14 text-center ring-1 ring-navy-950/6 sm:px-12"
           >
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gold/15 ring-1 ring-gold/30">
               <Hourglass className="h-6 w-6 text-gold-deep" strokeWidth={1.75} />

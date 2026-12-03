@@ -3,56 +3,33 @@ import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
-import {
-  getSubGroupCommitteeMembers, createSubGroupCommitteeMember, updateSubGroupCommitteeMember,
-  deleteSubGroupCommitteeMember, searchDistrictCommitteeMembers, uploadCommitteePhoto,
-  getDistrict, getPhotoUrl, getCommitteeGroups, getCommitteeSubGroups, reorderSubGroupMembers,
-} from "@/services/api";
+import { getSubGroupCommitteeMembers, createSubGroupCommitteeMember, updateSubGroupCommitteeMember, deleteSubGroupCommitteeMember, searchDistrictCommitteeMembers, uploadCommitteePhoto, getDistrict, getPhotoUrl, getCommitteeGroups, getCommitteeSubGroups, reorderSubGroupMembers } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
-import { GripVertical } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Users, Search, X, Upload } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Plus, AlertTriangle, Search, X, Upload } from "@/components/icons";
 import NonSyncRemovedCommitteeMembers from "@/components/dashboard/NonSyncRemovedCommitteeMembers";
 import CommitteeDocumentsCard from "@/components/membership/CommitteeDocumentsCard";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
-import Link from "next/link";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage, AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
+import { Button as BUIButton } from "@/components/base/buttons/button";
+import { CommitteeMembersTable } from "../../../committeeParts";
 
 // Committee photos render as small circular thumbnails in the list and on the
 // public site — square crop, 500×500 stored for retina.
 const PHOTO_ASPECT = 1;
 const PHOTO_MAX_OUTPUT = 500;
-
-// Member / Non-Member chips — mirrors the visual treatment used on the Past Presidents page
-// so the two modules stay consistent (green for member, slate for non-member).
-function MemberChip() {
-  return (
-    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-      Member
-    </span>
-  );
-}
-function NonMemberChip() {
-  return (
-    <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
-      Non-Member
-    </span>
-  );
-}
 
 export default function SubGroupDetailPage() {
   const params = useParams();
@@ -204,94 +181,29 @@ export default function SubGroupDetailPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/districts/${districtId}/district-committee/groups/${groupId}`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">{subGroupName || "Sub Group"}</h2>
-            <p className="text-muted-foreground text-base">{districtName} - {groupName} - Sub Group</p>
-          </div>
-        </div>
+      <AgPage>
+        <PageHead
+          back={`/districts/${districtId}/district-committee/groups/${groupId}`}
+          title={subGroupName || "Sub Group"}
+          lead={[districtName, groupName, "sub group"].filter(Boolean).join(", ")}
+          action={canManage && !loading ? <BUIButton leadingIcon={Plus} onClick={openAddDialog}>Add Member</BUIButton> : undefined}
+        />
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListSkeleton />}
 
         {!loading && (
           <>
-            {canManage && (
-              <div className="flex justify-end">
-                <Button onClick={openAddDialog}><Plus className="mr-2 h-4 w-4" />Add Member</Button>
-              </div>
-            )}
-
-            {members.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-16 text-center">
-                <Users className="h-12 w-12 text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold">No members yet</h3>
-                <p className="text-muted-foreground mt-2">{canManage ? "Add members to this sub group." : "No members in this sub group."}</p>
-              </div>
-            )}
-
-            {members.length > 0 && (
-              <Card>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-12">#</TableHead>
-                        <TableHead>Photo</TableHead>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Mobile</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Designation</TableHead>
-                        <TableHead>Club</TableHead>
-                        <TableHead>Remark</TableHead>
-                        {canManage && <TableHead className="text-right">Actions</TableHead>}
-                        {canManage && <TableHead className="text-center w-14">Sort</TableHead>}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {members.map((m: any, idx: number) => (
-                        <TableRow key={m.id} className={!m.isMember ? "bg-slate-100 hover:bg-slate-200" : ""}>
-                          <TableCell>{idx + 1}</TableCell>
-                          <TableCell>
-                            {m.profilePhoto ? (
-                              <img src={getPhotoUrl(m.profilePhoto)} alt={m.name} className="rounded-full object-cover w-9 h-9" />
-                            ) : (
-                              <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-xs font-bold">{m.name?.charAt(0)}</div>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-medium">{m.name}</span>
-                              {m.isMember ? <MemberChip /> : <NonMemberChip />}
-                            </div>
-                          </TableCell>
-                          <TableCell>{m.mobile || "-"}</TableCell>
-                          <TableCell>{m.email || "-"}</TableCell>
-                          <TableCell>{m.districtDesignation || "-"}</TableCell>
-                          <TableCell>{m.clubName || "-"}</TableCell>
-                          <TableCell className="max-w-[200px] truncate">{m.districtRemark || "-"}</TableCell>
-                          {canManage && (
-                            <TableCell className="text-right">
-                              <div className="flex items-center justify-end gap-1">
-                                <Button variant="ghost" size="icon" onClick={() => openEditDialog(m)}><Pencil className="h-4 w-4" /></Button>
-                                <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleteTarget(m)}><Trash2 className="h-4 w-4" /></Button>
-                              </div>
-                            </TableCell>
-                          )}
-                          {canManage && (
-                            <TableCell className="text-center" {...dragProps(idx)}>
-                              <GripVertical className="h-4 w-4 text-muted-foreground inline-block cursor-grab" />
-                            </TableCell>
-                          )}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
+            {members.length === 0 ? (
+              <EmptyCard
+                title="No members yet"
+                text={canManage ? "Sub group members show here with their designation and club. Add the first one to start the list." : "No members in this sub group."}
+                action={canManage ? <BUIButton leadingIcon={Plus} onClick={openAddDialog}>Add Member</BUIButton> : undefined}
+              />
+            ) : (
+              <AgCard>
+                <AgSectionHead title="Members" hint={`${members.length} ${members.length === 1 ? "person" : "people"} in this sub group`} />
+                <CommitteeMembersTable members={members} start={0} canManage={canManage} onEdit={openEditDialog} onDelete={setDeleteTarget} dragProps={dragProps} />
+              </AgCard>
             )}
             {canManage && (
               <NonSyncRemovedCommitteeMembers districtId={districtId} level="subgroup" subGroupId={subGroupId} onAdded={() => fetchMembers()} />
@@ -301,14 +213,14 @@ export default function SubGroupDetailPage() {
 
         {/* Member Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingMember ? "Edit Member" : "Add Member"}</DialogTitle>
               <DialogDescription>{editingMember ? "Update the member details." : "Search for a member or add a non-member."}</DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-2">
               {!editingMember && (
-                <div className="space-y-2">
+                <div className="space-y-2 sm:col-span-2">
                   <Label>Search Member</Label>
                   <div className="relative">
                     <div className="flex flex-wrap items-center gap-2">
@@ -323,7 +235,7 @@ export default function SubGroupDetailPage() {
                       )}
                     </div>
                     {showSearchResults && searchResults.length > 0 && (
-                      <div className="absolute z-50 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
+                      <div className="absolute z-50 w-full mt-1 bg-background border rounded-md max-h-48 overflow-y-auto">
                         {searchResults.map((r: any) => (
                           <div key={r.memberId} className="px-3 py-2 hover:bg-muted cursor-pointer flex items-center gap-2" onClick={() => selectMember(r)}>
                             {r.profilePhoto ? (
@@ -337,10 +249,10 @@ export default function SubGroupDetailPage() {
                       </div>
                     )}
                     {showSearchResults && memberSearch.length >= 2 && searchResults.length === 0 && !searchLoading && (
-                      <p className="text-sm text-amber-600 mt-1">No members found. Fill details below to add as non-member.</p>
+                      <p className="text-sm text-status-yellow-text mt-1">No members found. Fill details below to add as non-member.</p>
                     )}
                   </div>
-                  {formIsMember && formMemberId && <Badge className="bg-green-100 text-green-700 border-green-300">Member Selected: {formName}</Badge>}
+                  {formIsMember && formMemberId && <Badge className="bg-status-lime-background text-status-lime-text border-status-lime-background">Member Selected: {formName}</Badge>}
                 </div>
               )}
               <div className="space-y-2"><Label>Name *</Label><Input value={formName} onChange={(e) => setFormName(e.target.value)} disabled={formIsMember && !!formMemberId} placeholder="Enter full name" /></div>
@@ -352,7 +264,7 @@ export default function SubGroupDetailPage() {
                 : <div className="space-y-2"><Label>Club Name</Label><Input value={formClubName} onChange={(e) => setFormClubName(e.target.value)} placeholder="Enter club name" /></div>}
               <div className="space-y-2"><Label>District Remark</Label><Input value={formRemark} onChange={(e) => setFormRemark(e.target.value)} placeholder="Enter remark" /></div>
               {(!formIsMember || !formMemberId) && (
-                <div className="space-y-2">
+                <div className="space-y-2 sm:col-span-2">
                   <Label>Profile Photo</Label>
                   <div className="flex items-center gap-3">
                     {formPhoto && <img src={getPhotoUrl(formPhoto)} alt="Photo" className="rounded-full object-cover w-12 h-12" />}
@@ -390,7 +302,7 @@ export default function SubGroupDetailPage() {
         <AlertModal open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)} icon={AlertTriangle} iconClassName="text-destructive" title="Delete Member" description="Are you sure? This action cannot be undone." confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

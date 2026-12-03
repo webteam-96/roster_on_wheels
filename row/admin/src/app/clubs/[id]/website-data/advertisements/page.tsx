@@ -1,56 +1,29 @@
 "use client";
+import { SaBack, SaEmpty, SaRowActions, SaSearch, SaTableCard, SaToolbar, SaYearSelect } from "@/components/sa/SaModuleKit";
+import { AG, AgCard, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { RiEyeLine, RiEyeOffLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
 import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import { ClubAdvertisement } from "@/types/advertisement";
 import { RotaryYear } from "@/types/rotaryYear";
-import {
-  getClubAdvertisements,
-  createClubAdvertisement,
-  updateClubAdvertisement,
-  deleteClubAdvertisement,
-  uploadAdvertisementImage,
-  uploadAdvertisementDocument,
-  reorderClubAdvertisementsAll,
-  getRotaryYears,
-  getClubAdvertisementAvailableYears,
-  getClub,
-  getPhotoUrl,
-} from "@/services/api";
+import { getClubAdvertisements, createClubAdvertisement, updateClubAdvertisement, deleteClubAdvertisement, uploadAdvertisementImage, uploadAdvertisementDocument, reorderClubAdvertisementsAll, getRotaryYears, getClubAdvertisementAvailableYears, getClub, getPhotoUrl } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { fileNameOnly } from "@/lib/pathUtils";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button, Label, Textarea, Badge, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, ImageIcon,
-  AlertTriangle, Upload, X, Eye, EyeOff, GripVertical,
-  FileText, ExternalLink,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Plus, ImageIcon, AlertTriangle, Upload, X, GripVertical, FileText } from "@/components/icons";
+
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import DocumentOrLinkField from "@/components/website-data/DocumentOrLinkField";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
@@ -328,280 +301,129 @@ export default function AdvertisementsPage() {
     if (url) window.open(url, "_blank");
   };
 
+  const yearLabel = dataYears.find((y) => String(y.id) === selectedYearId)?.yearLabel;
+  const rowActions = (ad: ClubAdvertisement) => canManage ? (
+    <SaRowActions name={ad.description || "advertisement"} onEdit={() => openEditDialog(ad)} onDelete={() => setDeleteTarget(ad)}>
+      <IconButton size="small" icon={ad.isActive ? RiEyeOffLine : RiEyeLine} aria-label={ad.isActive ? "Deactivate advertisement" : "Activate advertisement"} onClick={() => handleToggleActive(ad)} />
+    </SaRowActions>
+  ) : null;
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Advertisements` : "Advertisements"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage club website advertisements by year</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={openAddDialog} disabled={allYears.length === 0}>
-              <Plus className="mr-2 h-4 w-4" />Add Advertisement
-            </Button>
-          )}
-        </div>
-
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/website-data`} label="Back to website data" />
+        {loading ? <ListPageSkeleton /> : (
+          <AgHero
+            chips={<>{yearLabel && <HeroChip dot={AG.gold}>RY {yearLabel}</HeroChip>}{clubName && <HeroChip>{clubName}</HeroChip>}</>}
+            title="Advertisements"
+            lead="Sponsor and partner adverts shown on the club website, per Rotary year. Drag rows to set the order."
+            action={canManage ? <Button variant="onDark" onClick={openAddDialog} disabled={allYears.length === 0}><Plus className="h-4 w-4" />Add advertisement</Button> : undefined}
+          >
+            <HeroTile label="Adverts" value={advertisements.length} sub={yearLabel ? `In ${yearLabel}` : "No year selected"} />
+            <HeroTile label="Active" value={`${activeCount} of ${maxActive}`} sub="Shown on the website" />
+            <HeroTile label="Inactive" value={advertisements.length - activeCount} sub="Kept, not shown" />
+          </AgHero>
         )}
 
-        {/* Year filter (data-only: years that have advertisements) + active count */}
         {!loading && dataYears.length > 0 && (
-          <div className="flex items-center gap-4 flex-wrap">
-            <div className="w-48">
-              <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select year" />
-                </SelectTrigger>
-                <SelectContent>
-                  {dataYears.map((y) => (
-                    <SelectItem key={y.id} value={String(y.id)}>
-                      {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {selectedYearId && !loadingAds && (
-              <Badge variant={activeCount >= maxActive ? "destructive" : "secondary"}>
-                {activeCount}/{maxActive} Active
-              </Badge>
-            )}
-          </div>
+          <SaToolbar>
+            <SaYearSelect years={dataYears} value={selectedYearId ? Number(selectedYearId) : null} onChange={(id) => setSelectedYearId(String(id))} />
+            {advertisements.length > 0 && <SaSearch value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Search advertisements" />}
+          </SaToolbar>
         )}
 
-        {loadingAds && (
-          <div className="flex items-center justify-center py-12">
-            <ListPageSkeleton />
-          </div>
+        {loadingAds && <ListPageSkeleton />}
+
+        {!loading && !loadingAds && (dataYears.length === 0 || (selectedYearId && advertisements.length === 0)) && (
+          <SaEmpty icon={ImageIcon} title="No advertisements yet"
+            body={canManage ? "Sponsor and partner adverts appear on the club website. Add the first one, pick its Rotary year, and it appears here." : "No advertisements have been added yet."}
+            action={canManage ? <Button onClick={openAddDialog} disabled={allYears.length === 0}><Plus className="h-4 w-4" />Add advertisement</Button> : undefined} />
         )}
 
-        {/* Empty state */}
-        {!loading && !loadingAds && selectedYearId && advertisements.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <ImageIcon className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No advertisements yet</h3>
-            <p className="text-muted-foreground mt-2">
-              {canManage ? 'Click "Add Advertisement" to upload your first advertisement.' : "No advertisements have been added yet."}
-            </p>
-          </div>
-        )}
-
-        {/* Advertisement list */}
         {!loading && !loadingAds && advertisements.length > 0 && (
-          <>
-            <SearchBox
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search advertisements..."
-            />
-            {filteredAdvertisements.length === 0 && searchQuery.trim() !== "" ? (
-              <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
-            ) : (
+          filteredAdvertisements.length === 0 && isSearching ? (
+            <SaEmpty title="No matching advertisements" body={<>Nothing matches &quot;{searchQuery}&quot;. Clear the search to see every ad.</>} />
+          ) : (
             <>
-            {/* Mobile card view */}
-            <div className="block sm:hidden space-y-3">
-              {filteredAdvertisements.map((ad, idx) => {
-                const photoUrl = getPhotoUrl(ad.advertisementImagePath);
-                return (
-                  <Card key={ad.id} className="border-primary/20 relative">
-                    {canManage && !isSearching && (
-                      <div
-                        {...dragProps(idx)}
-                        className="absolute top-2 left-2 z-10 bg-background rounded p-1 text-muted-foreground"
-                        title="Drag to reorder"
-                      >
-                        <GripVertical className="h-4 w-4 cursor-grab" />
+              <div className="flex flex-col gap-3 sm:hidden">
+                {filteredAdvertisements.map((ad, idx) => {
+                  const photoUrl = getPhotoUrl(ad.advertisementImagePath);
+                  return (
+                    <AgCard key={ad.id} className="p-3!">
+                      <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-background-tertiary-default">
+                        {photoUrl ? <Image src={photoUrl} alt={ad.description || "Advertisement"} fill className="object-cover" unoptimized />
+                          : <div className="flex h-full w-full items-center justify-center text-foreground-icon-tertiary"><ImageIcon className="h-6 w-6" /></div>}
                       </div>
-                    )}
-                    <CardContent className="p-4 space-y-3">
-                      <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
-                        {photoUrl ? (
-                          <Image src={photoUrl} alt={ad.description || "Advertisement"} fill className="object-cover" unoptimized />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
-                            <ImageIcon className="h-8 w-8" />
-                          </div>
+                      <div className="mt-3 flex items-center gap-2">
+                        {canManage && !isSearching && (
+                          <span {...dragProps(idx)} className="text-foreground-icon-tertiary" title="Drag to reorder"><GripVertical className="h-4 w-4 cursor-grab" /></span>
                         )}
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm text-muted-foreground truncate">{ad.description || "No description"}</p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Badge variant={ad.isActive ? "default" : "secondary"}>
-                              {ad.isActive ? "Active" : "Inactive"}
-                            </Badge>
-                            {ad.documentPath && (
-                              <Badge variant="outline" className="gap-1 cursor-pointer" onClick={() => handleViewDocument(ad.documentPath!)}>
-                                <FileText className="h-3 w-3" />Doc
-                              </Badge>
-                            )}
-                          </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="m-0 truncate text-body-medium text-text-primary">{ad.description || "No description"}</p>
+                          <Badge variant={ad.isActive ? "default" : "secondary"} className="mt-1">{ad.isActive ? "Active" : "Inactive"}</Badge>
                         </div>
-                        {canManage && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => openEditDialog(ad)}>
-                                <Pencil className="mr-2 h-4 w-4" />Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleToggleActive(ad)}>
-                                {ad.isActive ? (
-                                  <><EyeOff className="mr-2 h-4 w-4" />Deactivate</>
-                                ) : (
-                                  <><Eye className="mr-2 h-4 w-4" />Activate</>
-                                )}
-                              </DropdownMenuItem>
-                              {ad.documentPath && (
-                                <DropdownMenuItem onClick={() => handleViewDocument(ad.documentPath!)}>
-                                  <ExternalLink className="mr-2 h-4 w-4" />View Document
-                                </DropdownMenuItem>
-                              )}
-                              <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(ad)}>
-                                <Trash2 className="mr-2 h-4 w-4" />Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
+                        {rowActions(ad)}
                       </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
+                    </AgCard>
+                  );
+                })}
+              </div>
 
-            {/* Desktop table view */}
-            <div className="hidden sm:block rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-24">Thumbnail</TableHead>
-                    <TableHead className="text-base font-semibold">Description</TableHead>
-                    <TableHead className="w-24 text-base font-semibold">Document</TableHead>
-                    <TableHead className="w-24 text-base font-semibold">Status</TableHead>
-                    {canManage && <TableHead className="w-12"></TableHead>}
-                    {canManage && <TableHead className="w-20 text-base font-semibold text-center">Sorting</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredAdvertisements.map((ad, idx) => {
-                    const photoUrl = getPhotoUrl(ad.advertisementImagePath);
-                    return (
-                      <TableRow key={ad.id} className="hover:bg-primary/5 transition-colors">
-                        <TableCell>
-                          <div className="relative h-[45px] w-[80px] overflow-hidden rounded bg-muted">
-                            {photoUrl ? (
-                              <Image src={photoUrl} alt={ad.description || "Advertisement"} fill className="object-cover" unoptimized />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
-                                <ImageIcon className="h-4 w-4" />
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>{ad.description || "No description"}</TableCell>
-                        <TableCell>
-                          {ad.documentPath ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 gap-1 text-primary"
-                              onClick={() => handleViewDocument(ad.documentPath!)}
-                            >
-                              <FileText className="h-3.5 w-3.5" />
-                              <span className="text-xs">View</span>
-                            </Button>
-                          ) : (
-                            <span className="text-muted-foreground text-sm">None</span>
+              <div className="hidden sm:block">
+                <SaTableCard title="Advertisements" hint={yearLabel ? `Rotary year ${yearLabel}, in website order` : undefined} label="Advertisements">
+                  <thead><tr>
+                    {canManage && !isSearching && <th className={cx(agTh, "w-10")}><span className="sr-only">Order</span></th>}
+                    <th className={cx(agTh, "w-32")}>Photo</th>
+                    <th className={agTh}>Description</th>
+                    <th className={cx(agTh, "w-28")}>Document</th>
+                    <th className={cx(agTh, "w-28")}>Status</th>
+                    {canManage && <th className={cx(agTh, "w-36 text-end")}>Actions</th>}
+                  </tr></thead>
+                  <tbody>
+                    {filteredAdvertisements.map((ad, idx) => {
+                      const photoUrl = getPhotoUrl(ad.advertisementImagePath);
+                      return (
+                        <tr key={ad.id} className="hover:bg-background-secondary-default">
+                          {canManage && !isSearching && (
+                            <td className={agTd}><span {...dragProps(idx)} className="flex text-foreground-icon-tertiary" title="Drag to reorder"><GripVertical className="h-4 w-4 cursor-grab" /></span></td>
                           )}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={ad.isActive ? "default" : "secondary"}>
-                            {ad.isActive ? "Active" : "Inactive"}
-                          </Badge>
-                        </TableCell>
-                        {canManage && (
-                          <TableCell>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => openEditDialog(ad)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleToggleActive(ad)}>
-                                  {ad.isActive ? (
-                                    <><EyeOff className="mr-2 h-4 w-4" />Deactivate</>
-                                  ) : (
-                                    <><Eye className="mr-2 h-4 w-4" />Activate</>
-                                  )}
-                                </DropdownMenuItem>
-                                {ad.documentPath && (
-                                  <DropdownMenuItem onClick={() => handleViewDocument(ad.documentPath!)}>
-                                    <ExternalLink className="mr-2 h-4 w-4" />View Document
-                                  </DropdownMenuItem>
-                                )}
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(ad)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        )}
-                        {canManage && (
-                          <TableCell className="w-20">
-                            {!isSearching ? (
-                              <div {...dragProps(idx)} className="flex items-center justify-center text-muted-foreground" title="Drag to reorder">
-                                <GripVertical className="h-4 w-4 cursor-grab" />
-                              </div>
-                            ) : null}
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+                          <td className={agTd}>
+                            <div className="relative h-[45px] w-[80px] overflow-hidden rounded-md bg-background-tertiary-default">
+                              {photoUrl ? <Image src={photoUrl} alt={ad.description || "Advertisement"} fill className="object-cover" unoptimized />
+                                : <div className="flex h-full w-full items-center justify-center text-foreground-icon-tertiary"><ImageIcon className="h-4 w-4" /></div>}
+                            </div>
+                          </td>
+                          <td className={cx(agTd, "text-text-secondary")}>{ad.description || "No description"}</td>
+                          <td className={agTd}>{ad.documentPath ? (
+                            <Button variant="link" size="sm" onClick={() => handleViewDocument(ad.documentPath!)}><FileText className="h-3.5 w-3.5" />View</Button>
+                          ) : <span className="text-text-tertiary">None</span>}</td>
+                          <td className={agTd}><Badge variant={ad.isActive ? "default" : "secondary"}>{ad.isActive ? "Active" : "Inactive"}</Badge></td>
+                          {canManage && <td className={agTd}>{rowActions(ad)}</td>}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </SaTableCard>
+              </div>
             </>
-            )}
-          </>
+          )
         )}
 
         {/* Add/Edit Advertisement Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editingAd ? "Edit Advertisement" : "Add Advertisement"}</DialogTitle>
               <DialogDescription>
                 {editingAd ? "Update the advertisement details." : "Upload an image and fill in the details."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-2">
               {/* Advertisement Image */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label>Advertisement Image *</Label>
                 {formImagePath ? (
-                  <div className="relative aspect-video w-full overflow-hidden rounded-md border bg-muted">
+                  <div className="relative aspect-video w-full overflow-hidden rounded-md border bg-background-tertiary-default">
                     <Image src={getPhotoUrl(formImagePath)} alt="Advertisement preview" fill className="object-cover" unoptimized />
                     <Button aria-label="Remove image"
                       variant="destructive"
@@ -628,18 +450,18 @@ export default function AdvertisementsPage() {
                       onClick={() => fileInputRef.current?.click()}
                     >
                       <div className="flex flex-col items-center gap-1">
-                        <Upload className="h-6 w-6 text-muted-foreground" />
-                        <span className="text-sm text-muted-foreground">Click to upload image</span>
+                        <Upload className="h-6 w-6 text-text-tertiary" />
+                        <span className="text-sm text-text-tertiary">Click to upload image</span>
                       </div>
                     </Button>
-                    <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
-                    {adCrop.error && <p className="text-xs text-destructive mt-1.5">{adCrop.error}</p>}
+                    <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+                    {adCrop.error && <p className="text-xs text-text-error-primary mt-1.5">{adCrop.error}</p>}
                   </div>
                 )}
               </div>
 
               {/* Document Upload */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label>Document or Link (optional)</Label>
                 <DocumentOrLinkField
                   value={{ documentPath: formDocumentPath, documentName: formDocumentName, linkUrl: formLinkUrl }}
@@ -650,8 +472,8 @@ export default function AdvertisementsPage() {
               </div>
 
               {/* Description */}
-              <div className="space-y-2">
-                <Label>Description <span className="text-muted-foreground text-xs">(max 500 chars)</span></Label>
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <Label>Description <span className="text-text-tertiary text-xs">(max 500 chars)</span></Label>
                 <Textarea
                   placeholder="Optional description for this advertisement"
                   value={formDescription}
@@ -659,11 +481,11 @@ export default function AdvertisementsPage() {
                   rows={2}
                   maxLength={500}
                 />
-                <p className="text-xs text-muted-foreground text-right">{formDescription.length}/500</p>
+                <p className="m-0 text-end text-caption-1-regular tabular-nums text-text-tertiary">{formDescription.length}/500</p>
               </div>
 
               {/* Status */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Status</Label>
                 <Select value={formIsActive} onValueChange={setFormIsActive}>
                   <SelectTrigger>
@@ -678,7 +500,7 @@ export default function AdvertisementsPage() {
 
               {/* Rotary Year — only in Add mode */}
               {!editingAd && (
-                <div className="space-y-2">
+                <div className="flex flex-col gap-1.5">
                   <Label>Rotary Year</Label>
                   <Select value={formYearId} onValueChange={setFormYearId}>
                     <SelectTrigger>
@@ -696,7 +518,7 @@ export default function AdvertisementsPage() {
               )}
             </div>
             <RequiredNote missing={[!formImagePath && "Advertisement Image"]} />
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
                 Cancel
               </Button>
@@ -724,13 +546,13 @@ export default function AdvertisementsPage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Advertisement"
           description={
             <>
               Are you sure you want to delete this advertisement
               {deleteTarget?.description ? (
-                <> &mdash; <span className="font-semibold text-foreground">{deleteTarget.description}</span></>
+                <> &mdash; <span className="font-semibold text-text-primary">{deleteTarget.description}</span></>
               ) : null}
               ? This action cannot be undone.
             </>

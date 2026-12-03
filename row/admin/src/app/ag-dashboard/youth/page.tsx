@@ -341,7 +341,7 @@ export default function AgYouthPage() {
       </div>
 
       {/* Per-Club New Generation Service Count */}
-      <div className="bg-card rounded-[20px] border border-slate-200 p-6">
+      <div className="bg-card rounded-2lg border border-slate-200 p-6">
         <h3 className="text-base font-semibold text-slate-800 mb-1">
           Per-Club New Generation Service Count
         </h3>
@@ -364,7 +364,7 @@ export default function AgYouthPage() {
       </div>
 
       {/* Stacked Per-Club Service Breakdown */}
-      <div className="bg-card rounded-[20px] border border-slate-200 p-6">
+      <div className="bg-card rounded-2lg border border-slate-200 p-6">
         <h3 className="text-base font-semibold text-slate-800 mb-1">
           Per-Club Service Breakdown
         </h3>
@@ -402,17 +402,17 @@ export default function AgYouthPage() {
                 }}
               />
               <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-              <Bar
+              <Bar isAnimationActive={false}
                 dataKey="New Generation"
                 stackId="services"
                 fill={NEW_GEN_COLOR}
               />
-              <Bar
+              <Bar isAnimationActive={false}
                 dataKey="Vocational"
                 stackId="services"
                 fill={VOCATIONAL_COLOR}
               />
-              <Bar
+              <Bar isAnimationActive={false}
                 dataKey="International"
                 stackId="services"
                 fill={INTERNATIONAL_COLOR}
@@ -424,7 +424,7 @@ export default function AgYouthPage() {
       </div>
 
       {/* Club-wise Service Activity table */}
-      <div className="bg-card rounded-[20px] border border-slate-200 overflow-hidden">
+      <div className="bg-card rounded-2lg border border-slate-200 overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100">
           <h3 className="text-base font-semibold text-slate-800">
             Club-wise Service Activity

@@ -38,22 +38,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import {
-  Calendar, Target, IndianRupee, Heart, Sparkles, ClipboardList, Info, AlertTriangle,
-} from "@/components/icons";
-import { Button } from "@/components/ui/button";
+import { Calendar, Target, IndianRupee, Heart, Sparkles, ClipboardList, Info, AlertTriangle } from "@/components/icons";
+import { Button } from "@/components/sa/SaUi";
 import AlertModal from "@/components/AlertModal";
 import { clearDistrictFoundationGoal } from "@/services/districtGoalsApi";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  getDistrictFoundationGoal,
-  saveDistrictFoundationGoal,
-  getDistrictProjectTargets,
-  saveDistrictProjectTargets,
-  getDistrictAdminFoundation,
-  getRotaryYears,
-  getModules,
-} from "@/services/api";
+import { getDistrictFoundationGoal, saveDistrictFoundationGoal, getDistrictProjectTargets, saveDistrictProjectTargets, getDistrictAdminFoundation, getRotaryYears, getModules } from "@/services/api";
 import { RotaryYear } from "@/types/rotaryYear";
 import type {
   DistrictProjectTargetDto,
@@ -61,12 +51,13 @@ import type {
 import type { Module } from "@/types/module";
 import V2FormShell, { useV2ReturnTo } from "@/components/v2/V2FormShell";
 import DistrictAdminShell from "@/components/v2/DistrictAdminShell";
-import RotaryLoader from "@/components/RotaryLoader";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useSyncDistrictIdFromUrl } from "@/hooks/useSyncDistrictIdFromUrl";
 import { fmtInr, fmtInt } from "@/components/dashboard/formatters";
+import { FieldLabel, SectionCard, agField } from "@/app/districts/[id]/agFormParts";
+import { cx } from "@/utils/cx";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const DEFAULT_BACK = "/district-admin-dashboard/foundation";
@@ -81,36 +72,6 @@ const AVENUE_KEYS: { key: string; label: string }[] = [
   { key: "public_image_initiative", label: "Public Image" },
   { key: "new_generation_service",  label: "New Generation Service" },
 ];
-
-function FieldLabel({
-  children, hint, dot, required = false,
-}: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
-  return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
-        {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
-      </label>
-    </div>
-  );
-}
-
-function SectionCard({
-  number, icon: Icon, title, dot, children,
-}: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-slate-200 mb-4 overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-      </div>
-      <div className="p-4">{children}</div>
-    </div>
-  );
-}
 
 type FundFormKey = "annual" | "polio" | "endowment" | "other";
 type FundForm = Record<FundFormKey, string>;
@@ -129,10 +90,10 @@ const FUND_ROWS: {
   icon: React.ElementType;
   dot: string;
 }[] = [
-  { key: "annual",    label: "Annual Fund",         hint: "Unrestricted giving",          icon: Target,    dot: "bg-blue-500" },
+  { key: "annual",    label: "Annual Fund",         hint: "Unrestricted giving",          icon: Target,    dot: "bg-button-primary" },
   { key: "polio",     label: "PolioPlus",           hint: "Polio eradication",            icon: Heart,     dot: "bg-[#A9C6EA]" },
-  { key: "endowment", label: "Endowment",           hint: "Long-term programme funding",  icon: Sparkles,  dot: "bg-amber-500" },
-  { key: "other",     label: "Other Designated",    hint: "Restricted / other",           icon: IndianRupee, dot: "bg-emerald-500" },
+  { key: "endowment", label: "Endowment",           hint: "Long-term programme funding",  icon: Sparkles,  dot: "bg-status-yellow-background0" },
+  { key: "other",     label: "Other Designated",    hint: "Restricted / other",           icon: IndianRupee, dot: "bg-status-lime-background0" },
 ];
 
 function toUsd(v: string): number {
@@ -459,7 +420,7 @@ export default function DistrictFoundationGoalV2EditPage() {
           pageTitle="Set Foundation Goals"
           activeNavHref="/district-admin-dashboard/foundation"
         >
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <div className="rounded-xl border border-status-rose-background bg-status-rose-background p-4 text-sm text-status-rose-text">
             {bootError}
           </div>
         </DistrictAdminShell>
@@ -504,12 +465,13 @@ export default function DistrictFoundationGoalV2EditPage() {
           ) : undefined}
         >
           {/* 1. Rotary year ── */}
-          <SectionCard number={1} icon={Calendar} title="Rotary Year" dot="bg-[#17458F]">
-            <FieldLabel dot="bg-[#17458F]" required>Rotary Year</FieldLabel>
+          <SectionCard title="Rotary year" hint="Goals are stored one row per district and year. Switching the year loads the saved values for that RY.">
+            <div className="sm:max-w-sm">
+            <FieldLabel required>Rotary Year</FieldLabel>
             <select
               value={selectedYearId || ""}
               onChange={(e) => setSelectedYearId(Number(e.target.value))}
-              className="w-full rounded-[12px] border border-slate-200 bg-card px-3 py-2 text-sm text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+              className={agField}
             >
               <option value="" disabled>Select rotary year…</option>
               {allYears.map((y) => (
@@ -518,26 +480,23 @@ export default function DistrictFoundationGoalV2EditPage() {
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] text-slate-500">
-              Goals are stored one row per (district, year). Switching the year
-              loads the saved values for that RY (if any).
-            </p>
+            </div>
           </SectionCard>
 
           {/* 2. Tabbed targets ── */}
-          <SectionCard number={2} icon={Target} title="Targets" dot="bg-[#17458F]">
+          <SectionCard title="Targets" hint="Foundation collection goals in USD and project targets for each avenue.">
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "goals" | "targets")}>
-              <TabsList className="bg-slate-50 border border-slate-200 rounded-lg p-1 h-auto mb-4">
+              <TabsList className="mb-4 h-auto rounded-2lg bg-background-secondary-default p-1">
                 <TabsTrigger
                   value="goals"
-                  className="text-xs font-semibold data-[state=active]:bg-blue-600 data-[state=active]:text-white rounded-md px-3 py-1.5"
+                  className="rounded-lg px-3 py-1.5 text-body-medium text-text-secondary data-[state=active]:bg-background-primary-default data-[state=active]:text-text-primary"
                 >
                   <IndianRupee size={12} className="mr-1.5" />
                   Foundation Collection Goals
                 </TabsTrigger>
                 <TabsTrigger
                   value="targets"
-                  className="text-xs font-semibold data-[state=active]:bg-blue-600 data-[state=active]:text-white rounded-md px-3 py-1.5"
+                  className="rounded-lg px-3 py-1.5 text-body-medium text-text-secondary data-[state=active]:bg-background-primary-default data-[state=active]:text-text-primary"
                 >
                   <ClipboardList size={12} className="mr-1.5" />
                   Project Targets per Avenue
@@ -546,8 +505,8 @@ export default function DistrictFoundationGoalV2EditPage() {
 
               {/* ── Tab 1: Foundation collection goals ─────────────── */}
               <TabsContent value="goals" className="space-y-3 mt-0">
-                <div className="rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] text-blue-700 flex items-start gap-1.5">
-                  <Info size={12} className="mt-0.5 flex-shrink-0" />
+                <div className="rounded-md border border-separator-border bg-background-secondary-default px-3 py-2 text-caption-1-regular text-text-secondary flex items-start gap-1.5">
+                  <Info size={12} className="mt-0.5 shrink-0" />
                   <span>
                     Targets are stored in <span className="font-semibold">USD</span>.
                     &quot;Raised so far&quot; comes from this year&apos;s TRF contributions. The Save button
@@ -562,23 +521,23 @@ export default function DistrictFoundationGoalV2EditPage() {
                     return (
                       <div
                         key={row.key}
-                        className="border border-slate-100 rounded-lg p-3 grid grid-cols-1 sm:grid-cols-[1fr_minmax(160px,200px)_minmax(140px,180px)] sm:items-end gap-3"
+                        className="border border-separator-border rounded-lg p-3 grid grid-cols-1 sm:grid-cols-[1fr_minmax(160px,200px)_minmax(140px,180px)] sm:items-end gap-3"
                       >
                         <div>
                           <FieldLabel dot={row.dot}>
                             <span className="inline-flex items-center gap-1.5">
-                              <Icon size={12} className="text-slate-400" />
+                              <Icon size={12} className="text-text-tertiary" />
                               {row.label}
                             </span>
                           </FieldLabel>
-                          <p className="text-[11px] text-slate-500">{row.hint}</p>
+                          <p className="m-0 text-caption-1-regular text-text-secondary">{row.hint}</p>
                         </div>
                         <div>
-                          <label className="block text-[10px] uppercase tracking-wide text-slate-400 font-semibold mb-1">
+                          <label className="mb-1 block text-caption-1-medium text-text-secondary">
                             Target (USD)
                           </label>
                           <div className="relative">
-                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">$</span>
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-tertiary text-sm">$</span>
                             <input
                               type="number"
                               min={0}
@@ -589,15 +548,15 @@ export default function DistrictFoundationGoalV2EditPage() {
                                 setFundForm((p) => ({ ...p, [row.key]: e.target.value }))
                               }
                               placeholder="0"
-                              className="w-full rounded-[12px] border border-slate-200 bg-card pl-6 pr-3 py-2 text-sm text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                              className="w-full rounded-[12px] border border-border-button-default bg-card pl-6 pr-3 py-2 text-sm text-text-primary focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-accent-950"
                             />
                           </div>
                         </div>
                         <div>
-                          <label className="block text-[10px] uppercase tracking-wide text-slate-400 font-semibold mb-1">
+                          <label className="mb-1 block text-caption-1-medium text-text-secondary">
                             Raised so far
                           </label>
-                          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 tabular-nums">
+                          <div className="rounded-md border border-border-button-default bg-background-secondary-default px-3 py-2 text-sm text-text-primary tabular-nums">
                             {raised == null ? "–" : fmtInr(raised)}
                           </div>
                         </div>
@@ -606,11 +565,11 @@ export default function DistrictFoundationGoalV2EditPage() {
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                  <span className="text-xs text-slate-500">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-separator-border">
+                  <span className="text-xs text-text-secondary">
                     Total target across all funds
                   </span>
-                  <span className="text-base font-bold text-blue-700 tabular-nums">
+                  <span className="text-base font-bold text-accent-700 tabular-nums">
                     {fmtUsd(totalTargetUsd)}
                   </span>
                 </div>
@@ -618,8 +577,8 @@ export default function DistrictFoundationGoalV2EditPage() {
 
               {/* ── Tab 2: Project targets per avenue ──────────────── */}
               <TabsContent value="targets" className="space-y-3 mt-0">
-                <div className="rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] text-blue-700 flex items-start gap-1.5">
-                  <Info size={12} className="mt-0.5 flex-shrink-0" />
+                <div className="rounded-md border border-separator-border bg-background-secondary-default px-3 py-2 text-caption-1-regular text-text-secondary flex items-start gap-1.5">
+                  <Info size={12} className="mt-0.5 shrink-0" />
                   <span>
                     Set how many service projects each avenue should complete
                     this Rotary year. Current counts come from across all clubs
@@ -629,24 +588,24 @@ export default function DistrictFoundationGoalV2EditPage() {
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="min-w-full text-sm border border-slate-200 rounded-lg overflow-hidden">
-                    <thead className="bg-[#EDF4FB]">
+                  <table className="min-w-full text-body-medium border border-separator-border rounded-2lg overflow-hidden">
+                    <thead className="bg-background-secondary-default">
                       <tr>
-                        <th className="px-3 py-2 text-left text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                        <th className="whitespace-nowrap px-3 py-2.5 text-start text-body-medium font-normal text-text-tertiary">
                           Avenue
                         </th>
-                        <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500 whitespace-nowrap w-40">
+                        <th className="whitespace-nowrap px-3 py-2.5 text-end text-body-medium font-normal text-text-tertiary w-40">
                           Target
                         </th>
-                        <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500 whitespace-nowrap w-28">
+                        <th className="whitespace-nowrap px-3 py-2.5 text-end text-body-medium font-normal text-text-tertiary w-28">
                           Current
                         </th>
-                        <th className="px-3 py-2 text-right text-[11px] font-semibold text-slate-500 whitespace-nowrap w-20">
+                        <th className="whitespace-nowrap px-3 py-2.5 text-end text-body-medium font-normal text-text-tertiary w-20">
                           %
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-separator-border">
                       {avenueModules.map((a) => {
                         const completed = avenueCompleted[a.key] ?? 0;
                         const targetStr = targetForm[a.key] ?? "";
@@ -654,12 +613,12 @@ export default function DistrictFoundationGoalV2EditPage() {
                         const pct = target > 0 ? Math.min(999, Math.round((completed / target) * 100)) : null;
                         const unresolved = !a.moduleId;
                         return (
-                          <tr key={a.key} className="hover:bg-blue-50/40">
-                            <td className="px-3 py-2 font-medium text-slate-800">
+                          <tr key={a.key} className="hover:bg-background-primary-hover">
+                            <td className="px-3 py-2 font-medium text-text-primary">
                               <div className="flex flex-col">
                                 <span>{a.label}</span>
                                 {unresolved && (
-                                  <span className="text-[10px] text-rose-600 font-normal">
+                                  <span className="text-[10px] text-status-rose-text font-normal">
                                     Module not found: cannot save this row
                                   </span>
                                 )}
@@ -677,17 +636,17 @@ export default function DistrictFoundationGoalV2EditPage() {
                                   setTargetForm((p) => ({ ...p, [a.key]: e.target.value }))
                                 }
                                 placeholder="0"
-                                className="w-full rounded-[12px] border border-slate-200 bg-card px-2 py-1.5 text-sm text-slate-700 text-right tabular-nums focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50 disabled:text-slate-400"
+                                className={cx(agField, "text-right tabular-nums")}
                               />
                             </td>
-                            <td className="px-3 py-2 text-right tabular-nums text-slate-700">
+                            <td className="px-3 py-2 text-right tabular-nums text-text-primary">
                               {fmtInt(completed)}
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums">
                               {pct == null ? (
-                                <span className="text-slate-300">–</span>
+                                <span className="text-text-tertiary">–</span>
                               ) : (
-                                <span className={`font-semibold ${pct >= 100 ? "text-emerald-700" : pct >= 60 ? "text-blue-700" : pct >= 30 ? "text-amber-700" : "text-rose-700"}`}>
+                                <span className={`font-semibold ${pct >= 100 ? "text-status-lime-text" : pct >= 60 ? "text-accent-700" : pct >= 30 ? "text-status-yellow-text" : "text-status-rose-text"}`}>
                                   {pct}%
                                 </span>
                               )}
@@ -707,7 +666,7 @@ export default function DistrictFoundationGoalV2EditPage() {
           open={confirmClear}
           onOpenChange={(o) => !o && setConfirmClear(false)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Clear Foundation Goal"
           description="Remove the foundation fund targets for this rotary year? Project targets are kept. You can set new goals later."
           confirmLabel="Clear goal"

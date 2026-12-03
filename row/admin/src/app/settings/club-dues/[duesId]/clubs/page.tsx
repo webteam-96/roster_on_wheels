@@ -1,25 +1,32 @@
 "use client";
+import { AgCard, AgProgress, AgSectionHead, agTd, agTh } from "@/components/ag/AgUi";
+import { AgShareBar } from "@/components/ag/AgCharts";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+import { Checkbox } from "@/app/settings/_ag/agUiCompat";
+import { RiArrowLeftLine, RiDownloadLine, RiFileTextLine, RiNotification3Line, RiRefreshLine, RiSearchLine } from "@remixicon/react";
 
 import { useEffect, useState, useCallback, Fragment } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { getClubDuesClubs, updateClubDuesRate, recordClubDuesOffline, approveClubDuesPayment, sendClubDuesReminder, bulkClubDuesReminder, sendClubDuesReceipt, getClubDuesOfflineDetails, updateClubDuesOffline, getClubDuesClubVendors, saveClubDuesClubVendors, getRazorpayRouteAccounts, RazorpayRouteAccount, getClubDuesOfflineAccounts, ClubDuesOfflineAccountOption, getClubDuesPayLink, getClubDuesExportUrl, syncClubDues, getClubDuesDetail } from "@/services/api";
 import { getCurrencySymbol } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, RefreshCw, Download, Bell, Link2, Check, Receipt, Pencil, Split, Plus, X, FileText, Send } from "@/components/icons";
+import { Bell, Link2, Check, Receipt, Pencil, Split, Plus, X, Send } from "@/components/icons";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 import Pagination from "@/components/Pagination";
 import { BASE_PATH } from "@/lib/basePath";
 interface AccountBreakdown {
@@ -159,6 +166,12 @@ export default function ClubDuesClubsPage() {
     unpaidMembers: rows.reduce((s, r) => s + r.unpaidCount, 0),
     collected: rows.reduce((s, r) => s + Number(r.amountPaid || 0), 0),
   };
+  const statusItems = [
+    { id: "full", name: "Fully paid", value: rows.filter((r) => r.isSyncedFromRotaryOrg && r.status === "Fully Paid").length },
+    { id: "part", name: "Partial", value: rows.filter((r) => r.isSyncedFromRotaryOrg && r.status === "Partial").length },
+    { id: "unpaid", name: "Unpaid", value: rows.filter((r) => r.isSyncedFromRotaryOrg && r.status !== "Fully Paid" && r.status !== "Partial").length },
+    { id: "nosync", name: "Not synced", value: rows.filter((r) => !r.isSyncedFromRotaryOrg).length },
+  ].filter((i) => i.value > 0).map((i) => ({ ...i, display: fmtInt(i.value) }));
 
   const remind = async (r: ClubRow) => {
     try { await sendClubDuesReminder(duesId, r.fkClubId); setSuccess(`Reminder sent to ${r.clubName}.`); }
@@ -179,45 +192,52 @@ export default function ClubDuesClubsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-5">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" asChild><Link href="/settings/club-dues"><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">District Dues: Clubs</h2>
-              <p className="text-muted-foreground text-base">Each club owes members × rate. Track payment status and send reminders.</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={async () => { setBusy(true); try { await syncClubDues(duesId); await load(); } finally { setBusy(false); } }} disabled={busy}><RefreshCw className="mr-2 h-4 w-4" />Sync members</Button>
-            {notifyEmail && <Button variant="outline" size="sm" onClick={() => setBulkConfirmChannel("email")}><Bell className="mr-2 h-4 w-4" />Email all</Button>}
-            <Button variant="outline" size="sm" onClick={copyReportLink} title="Copy public report link"><FileText className="mr-2 h-4 w-4" />Copy report link</Button>
-            <a href={getClubDuesExportUrl(duesId)}><Button variant="outline" size="sm"><Download className="mr-2 h-4 w-4" />Export</Button></a>
-          </div>
-        </div>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <AgHero
+          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>District dues</HeroChip><HeroChip>Campaign {duesId}</HeroChip></>}
+          title="District Dues: Clubs"
+          lead="Each club owes members × rate. Track payment status and send reminders."
+          action={<div className="flex flex-wrap gap-2">
+            <BButtonLink href="/settings/club-dues" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>All campaigns</BButtonLink>
+            <BButton variant="secondary" size="small" leadingIcon={RiRefreshLine} onClick={async () => { setBusy(true); try { await syncClubDues(duesId); await load(); } finally { setBusy(false); } }} disabled={busy}>Sync members</BButton>
+            {notifyEmail && <BButton variant="secondary" size="small" leadingIcon={RiNotification3Line} onClick={() => setBulkConfirmChannel("email")}>Email all</BButton>}
+            <BButton variant="secondary" size="small" leadingIcon={RiFileTextLine} onClick={copyReportLink} title="Copy public report link">Copy report link</BButton>
+            <BButtonLink href={getClubDuesExportUrl(duesId)} variant="secondary" size="small" leadingIcon={RiDownloadLine}>Export</BButtonLink>
+          </div>}
+        >
+          <HeroTile label="Clubs fully paid" value={loading ? "–" : `${fmtInt(summary.fullyPaid)} / ${fmtInt(summary.totalClubs)}`} />
+          <HeroTile label="Members paid" value={loading ? "–" : fmtInt(summary.paidMembers)} sub={loading ? undefined : `of ${fmtInt(summary.totalMembers)}`} />
+          <HeroTile label="Members pending" value={loading ? "–" : fmtInt(summary.unpaidMembers)} />
+          <HeroTile label="Collected" value={loading ? "–" : `${cur}${summary.collected.toLocaleString(appLocale())}`} />
+        </AgHero>
 
         {!loading && rows.length > 0 && (
-          <div className="grid grid-cols-3 gap-3">
-            <Card><CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Clubs paid</p>
-              <p className="text-2xl font-bold text-primary">{summary.fullyPaid}<span className="text-base font-normal text-muted-foreground"> / {summary.totalClubs}</span></p>
-            </CardContent></Card>
-            <Card><CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Total members</p>
-              <p className="text-2xl font-bold text-primary">{summary.totalMembers.toLocaleString(appLocale())}</p>
-            </CardContent></Card>
-            <Card><CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Collected</p>
-              <p className="text-2xl font-bold text-primary">{cur}{summary.collected.toLocaleString(appLocale())}</p>
-            </CardContent></Card>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <AgCard className="lg:col-span-2">
+              <AgSectionHead title="Clubs by status" hint="Non-sync clubs have no members to bill until they are synced from Rotary.org." />
+              <AgShareBar
+                metric="clubs"
+                total={fmtInt(summary.totalClubs)}
+                items={statusItems}
+              />
+            </AgCard>
+            <AgCard>
+              <AgSectionHead title="Members paid" hint="Across every club in this campaign" />
+              <p className="m-0 text-display-3-medium tabular-nums text-text-primary">{summary.totalMembers ? Math.round((summary.paidMembers / summary.totalMembers) * 100) : 0}%</p>
+              <p className="m-0 mb-3 text-body-regular text-text-secondary">{fmtInt(summary.paidMembers)} paid, {fmtInt(summary.unpaidMembers)} pending</p>
+              <AgProgress value={summary.totalMembers ? (summary.paidMembers / summary.totalMembers) * 100 : 0} label="Members paid" />
+            </AgCard>
           </div>
         )}
 
-        <div className="flex gap-3 items-center flex-wrap">
-          <Input className="max-w-xs" placeholder="Search club" value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === "Enter" && load()} />
-          <Button variant="outline" size="sm" onClick={load}>Search</Button>
+        <AgCard>
+        <AgSectionHead title="Clubs" hint={loading ? "Loading" : `${fmtInt(filtered.length)} of ${fmtInt(rows.length)} clubs`} />
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="w-full sm:w-72"><Input placeholder="Search club" aria-label="Search club" value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === "Enter" && load()} /></div>
+          <BButton variant="secondary" size="medium" leadingIcon={RiSearchLine} onClick={load}>Search</BButton>
+          <div className="w-full sm:w-44">
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Status"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All statuses</SelectItem>
               <SelectItem value="Fully Paid">Fully Paid</SelectItem>
@@ -225,67 +245,70 @@ export default function ClubDuesClubsPage() {
               <SelectItem value="Unpaid">Unpaid</SelectItem>
             </SelectContent>
           </Select>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={includeNonSynced} onChange={(e) => setIncludeNonSynced(e.target.checked)} className="h-4 w-4" />
+          </div>
+          <label className="flex items-center gap-2 text-body-regular text-text-primary">
+            <Checkbox checked={includeNonSynced} onCheckedChange={(c) => setIncludeNonSynced(c === true)} aria-label="Include non-synced clubs" />
             Include non-synced clubs
           </label>
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-20"><ListPageSkeleton /></div>
+          <SkeletonText lines={8} />
         ) : (
-          <Card>
-            <CardContent className="p-0 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B] text-left">
+          <div>
+            <div className="overflow-x-auto rounded-2lg border border-separator-border">
+              <table className="w-full text-body-medium">
+                <thead className="text-start">
                   <tr>
-                    <th className="p-3">Club</th>
-                    <th className="p-3 text-center">Total Members</th>
-                    <th className="p-3 text-right">Offline Rate</th>
-                    <th className="p-3 text-right">Offline Amount</th>
+                    <th scope="col" className={cx(agTh, "min-w-56")}>Club</th>
+                    <th scope="col" className={cx(agTh, "text-center")}>Total Members</th>
+                    <th scope="col" className={cx(agTh, "text-right")}>Offline Rate</th>
+                    <th scope="col" className={cx(agTh, "text-right")}>Offline Amount</th>
                     {Array.from({ length: maxOfflineAccountCols }, (_, i) => (
                       <Fragment key={`off-${i}`}>
-                        <th className="p-3 text-right whitespace-nowrap">Off. A/C {i + 1} Amount</th>
-                        <th className="p-3 text-center whitespace-nowrap">Off. A/C {i + 1} Status</th>
+                        <th scope="col" className={cx(agTh, "text-right whitespace-nowrap")}>Off. A/C {i + 1} Amount</th>
+                        <th scope="col" className={cx(agTh, "text-center whitespace-nowrap")}>Off. A/C {i + 1} Status</th>
                       </Fragment>
                     ))}
-                    <th className="p-3 text-right">Offline Paid</th>
-                    <th className="p-3 text-right">Online Rate</th>
-                    <th className="p-3 text-right">Online Amount</th>
+                    <th scope="col" className={cx(agTh, "text-right")}>Offline Paid</th>
+                    <th scope="col" className={cx(agTh, "text-right")}>Online Rate</th>
+                    <th scope="col" className={cx(agTh, "text-right")}>Online Amount</th>
                     {Array.from({ length: maxOnlineAccountCols }, (_, i) => (
                       <Fragment key={`on-${i}`}>
-                        <th className="p-3 text-right whitespace-nowrap">On. A/C {i + 1} Amount</th>
-                        <th className="p-3 text-center whitespace-nowrap">On. A/C {i + 1} Status</th>
+                        <th scope="col" className={cx(agTh, "text-right whitespace-nowrap")}>On. A/C {i + 1} Amount</th>
+                        <th scope="col" className={cx(agTh, "text-center whitespace-nowrap")}>On. A/C {i + 1} Status</th>
                       </Fragment>
                     ))}
-                    <th className="p-3 text-right">Online Paid</th>
-                    <th className="p-3 text-right">Total Paid</th>
-                    <th className="p-3 text-center">Payment Type</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Actions</th>
+                    <th scope="col" className={cx(agTh, "text-right")}>Online Paid</th>
+                    <th scope="col" className={cx(agTh, "text-right")}>Total Paid</th>
+                    <th scope="col" className={cx(agTh, "text-center")}>Payment Type</th>
+                    <th scope="col" className={cx(agTh, "")}>Status</th>
+                    <th scope="col" className={cx(agTh, "")}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paged.map((r) => !r.isSyncedFromRotaryOrg ? (
                     // Non-sync club (no members synced from Rotary.org) — nothing to bill. Show one message
                     // spanning Total Members → Action instead of the empty numeric/action columns.
-                    <tr key={r.clubDuesClubId} className="border-t bg-amber-50/70 text-amber-900">
-                      <td className="p-3 align-top">
+                    <tr key={r.clubDuesClubId} className="bg-background-secondary-default">
+                      <td className={cx(agTd, "tabular-nums align-top")}>
                         {r.clubName}
-                        <span className="ml-2 text-xs rounded bg-amber-100 text-amber-700 px-1.5 py-0.5" title="This club is not synced from Rotary.org">non-sync</span>
+                        <span className="ms-2" title="This club is not synced from Rotary.org"><Chip variant="caption" color="orange">non-sync</Chip></span>
+                        {/* Phone: the spanning cell would sit off-screen, so the note goes under the name. */}
+                        <p className="m-0 mt-1 max-w-[16rem] whitespace-normal text-caption-regular text-text-secondary sm:hidden">Not synced from Rotary.org, so no members to bill. Sync this club first.</p>
                       </td>
-                      <td colSpan={10 + maxOfflineAccountCols * 2 + maxOnlineAccountCols * 2} className="p-3 text-sm italic text-amber-700">
+                      <td colSpan={10 + maxOfflineAccountCols * 2 + maxOnlineAccountCols * 2} className={cx(agTd, "hidden text-text-secondary sm:table-cell")}>
                         This club is not synced from Rotary.org, so it has no members to bill: sync this club first to track its dues.
                       </td>
                     </tr>
                   ) : (
-                    <tr key={r.clubDuesClubId} className="border-t">
-                      <td className="p-3">
+                    <tr key={r.clubDuesClubId}>
+                      <td className={cx(agTd, "tabular-nums")}>
                         {r.clubName}
-                        {r.hasPendingApproval && <span className="ml-2 text-xs rounded bg-blue-100 text-blue-700 px-1.5 py-0.5">pending approval</span>}
+                        {r.hasPendingApproval && <span className="ms-2"><Chip variant="caption" color="blue">pending approval</Chip></span>}
                       </td>
-                      <td className="p-3 text-center" title={`${r.paidCount} paid + ${r.unpaidCount} pending`}>{r.paidCount}+{r.unpaidCount}</td>
-                      <td className="p-3 text-right">
+                      <td className={cx(agTd, "tabular-nums text-center")} title={`${r.paidCount} paid + ${r.unpaidCount} pending`}>{r.paidCount}+{r.unpaidCount}</td>
+                      <td className={cx(agTd, "tabular-nums text-right")}>
                         <div className="flex items-center justify-end gap-1">
                           <Input className="h-8 w-20" type="number" value={offlineRateEdits[r.clubDuesClubId] ?? String(r.offlinePerMemberRate)}
                             onChange={(e) => setOfflineRateEdits((p) => ({ ...p, [r.clubDuesClubId]: e.target.value }))} />
@@ -294,26 +317,24 @@ export default function ClubDuesClubsPage() {
                           )}
                         </div>
                       </td>
-                      <td className="p-3 text-right font-medium">{r.paidOnline === true ? "-" : `${cur}${Number(r.offlineAmount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
+                      <td className={cx(agTd, "tabular-nums text-right font-medium")}>{r.paidOnline === true ? "-" : `${cur}${Number(r.offlineAmount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
                       {Array.from({ length: maxOfflineAccountCols }, (_, i) => {
                         const acc = r.paidOnline === true ? undefined : r.offlineAccountBreakdown?.[i];
                         return (
                           <Fragment key={`off-${i}`}>
-                            <td className="p-3 text-right whitespace-nowrap">
+                            <td className={cx(agTd, "tabular-nums text-right whitespace-nowrap")}>
                               {acc ? `${cur}${Number(acc.amount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}
                             </td>
-                            <td className="p-3 text-center whitespace-nowrap" title={acc?.accountLabel || ""}>
+                            <td className={cx(agTd, "tabular-nums text-center whitespace-nowrap")} title={acc?.accountLabel || ""}>
                               {acc ? (
-                                <span className={`text-xs font-medium px-2 py-0.5 rounded ${acc.isPaid ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                                  {acc.isPaid ? "Paid" : "Unpaid"}
-                                </span>
+                                <Chip variant="caption" color={acc.isPaid ? "lime" : "rose"}>{acc.isPaid ? "Paid" : "Unpaid"}</Chip>
                               ) : "-"}
                             </td>
                           </Fragment>
                         );
                       })}
-                      <td className="p-3 text-right">{r.paidOnline === true ? "-" : `${cur}${Number(r.offlinePaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
-                      <td className="p-3 text-right">
+                      <td className={cx(agTd, "tabular-nums text-right")}>{r.paidOnline === true ? "-" : `${cur}${Number(r.offlinePaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
+                      <td className={cx(agTd, "tabular-nums text-right")}>
                         <div className="flex items-center justify-end gap-1">
                           <Input className="h-8 w-20" type="number" value={onlineRateEdits[r.clubDuesClubId] ?? String(r.onlinePerMemberRate)}
                             onChange={(e) => setOnlineRateEdits((p) => ({ ...p, [r.clubDuesClubId]: e.target.value }))} />
@@ -322,29 +343,27 @@ export default function ClubDuesClubsPage() {
                           )}
                         </div>
                       </td>
-                      <td className="p-3 text-right font-medium">{r.paidOnline === false ? "-" : `${cur}${Number(r.onlineAmount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
+                      <td className={cx(agTd, "tabular-nums text-right font-medium")}>{r.paidOnline === false ? "-" : `${cur}${Number(r.onlineAmount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
                       {Array.from({ length: maxOnlineAccountCols }, (_, i) => {
                         const acc = r.paidOnline === false ? undefined : r.onlineAccountBreakdown?.[i];
                         return (
                           <Fragment key={`on-${i}`}>
-                            <td className="p-3 text-right whitespace-nowrap">
+                            <td className={cx(agTd, "tabular-nums text-right whitespace-nowrap")}>
                               {acc ? `${cur}${Number(acc.amount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}
                             </td>
-                            <td className="p-3 text-center whitespace-nowrap" title={acc?.accountLabel || ""}>
+                            <td className={cx(agTd, "tabular-nums text-center whitespace-nowrap")} title={acc?.accountLabel || ""}>
                               {acc ? (
-                                <span className={`text-xs font-medium px-2 py-0.5 rounded ${acc.isPaid ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                                  {acc.isPaid ? "Paid" : "Unpaid"}
-                                </span>
+                                <Chip variant="caption" color={acc.isPaid ? "lime" : "rose"}>{acc.isPaid ? "Paid" : "Unpaid"}</Chip>
                               ) : "-"}
                             </td>
                           </Fragment>
                         );
                       })}
-                      <td className="p-3 text-right">{r.paidOnline === false ? "-" : `${cur}${Number(r.onlinePaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
-                      <td className="p-3 text-right">{cur}{Number(r.totalPaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                      <td className="p-3 text-center">{r.paidOnline == null ? "-" : r.paidOnline ? "Online" : "Offline"}</td>
-                      <td className="p-3">{r.status}</td>
-                      <td className="p-3 whitespace-nowrap">
+                      <td className={cx(agTd, "tabular-nums text-right")}>{r.paidOnline === false ? "-" : `${cur}${Number(r.onlinePaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
+                      <td className={cx(agTd, "tabular-nums text-right")}>{cur}{Number(r.totalPaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                      <td className={cx(agTd, "tabular-nums text-center")}>{r.paidOnline == null ? "-" : r.paidOnline ? "Online" : "Offline"}</td>
+                      <td className={agTd}><Chip variant="caption" color={r.status === "Fully Paid" ? "lime" : r.status === "Partial" ? "orange" : "rose"}>{r.status}</Chip></td>
+                      <td className={cx(agTd, "tabular-nums whitespace-nowrap")}>
                         <div className="flex gap-1 flex-nowrap">
                           <Button size="sm" variant="outline" disabled={r.unpaidCount === 0} onClick={() => setOfflineFor(r)}>Offline</Button>
                           {r.lastOfflinePaymentId && <Button size="sm" variant="ghost" onClick={() => setEditOffline({ club: r, paymentId: r.lastOfflinePaymentId! })} title="Edit offline payment"><Pencil className="h-4 w-4" /></Button>}
@@ -370,15 +389,16 @@ export default function ClubDuesClubsPage() {
                       </td>
                     </tr>
                   ))}
-                  {filtered.length === 0 && <tr><td colSpan={11 + maxOfflineAccountCols * 2 + maxOnlineAccountCols * 2} className="p-8 text-center text-muted-foreground">No clubs.</td></tr>}
+                  {filtered.length === 0 && <tr><td colSpan={11 + maxOfflineAccountCols * 2 + maxOnlineAccountCols * 2} className={cx(agTd, "py-10 text-center text-text-secondary")}>No clubs match these filters.</td></tr>}
                 </tbody>
               </table>
-            </CardContent>
+            </div>
             {filtered.length > PAGE_SIZE && (
-              <div className="p-3 border-t"><Pagination page={page} totalPages={totalPages} totalCount={filtered.length} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>
+              <div className="pt-4"><Pagination page={page} totalPages={totalPages} totalCount={filtered.length} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>
             )}
-          </Card>
+          </div>
         )}
+        </AgCard>
       </div>
 
       {offlineFor && (
@@ -408,7 +428,7 @@ export default function ClubDuesClubsPage() {
         title="Send Email Reminder to All Clubs"
         description="Send an email reminder to every unpaid club in this campaign? This cannot be undone."
         confirmLabel="Send"
-        confirmClassName="bg-[#17458F] text-white hover:bg-[#17458F]"
+        confirmClassName="bg-accent-700 text-white hover:bg-accent-700"
         onConfirm={async () => {
           setBulkConfirmChannel(null);
           try {
@@ -426,8 +446,8 @@ export default function ClubDuesClubsPage() {
 function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="bg-background rounded-lg shadow-lg w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
-        <h3 className="text-lg font-semibold">{title}</h3>
+      <div className="bg-background-primary-default rounded-2lg border border-border-button-default w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+        <h3 className="m-0 text-headline-semibold text-text-primary">{title}</h3>
         {children}
       </div>
     </div>
@@ -478,7 +498,7 @@ function OfflineDialog({ cur, duesId, club, editPaymentId, onClose, onDone, onEr
   };
   return (
     <Modal title={`${isEdit ? "Edit" : "Record"} offline payment: ${club.clubName}`} onClose={onClose}>
-      {isEdit && <p className="text-xs text-amber-600">Saving a pending payment also approves it.</p>}
+      {isEdit && <p className="text-xs text-status-orange-text">Saving a pending payment also approves it.</p>}
       {accounts.length > 0 && (
         <div className="space-y-2">
           <Label>Account</Label>
@@ -491,15 +511,18 @@ function OfflineDialog({ cur, duesId, club, editPaymentId, onClose, onDone, onEr
         </div>
       )}
       {!isEdit && (accounts.length === 0 || accountId) && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-text-secondary">
           Amount: <b>{cur}{Number(accounts.length === 0 ? club.unpaidCount * club.offlinePerMemberRate : selectedAccount?.amount ?? 0).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>.
         </p>
       )}
       <div className="space-y-2">
         <Label>Mode</Label>
-        <select className="w-full border border-input bg-background rounded-md h-9 px-2 text-sm" value={transactionType} onChange={(e) => setType(e.target.value)}>
-          <option value="1">Cash</option><option value="2">Cheque</option><option value="3">NEFT</option><option value="4">UPI</option><option value="5">Other</option>
-        </select>
+        <Select value={transactionType} onValueChange={setType}>
+          <SelectTrigger aria-label="Payment type"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="1">Cash</SelectItem><SelectItem value="2">Cheque</SelectItem><SelectItem value="3">NEFT</SelectItem><SelectItem value="4">UPI</SelectItem><SelectItem value="5">Other</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
       <div className="space-y-2"><Label>Transaction / reference</Label><Input value={transactionId} onChange={(e) => setTid(e.target.value)} /></div>
       <div className="space-y-2"><Label>Remark</Label><Input value={remark} onChange={(e) => setRemark(e.target.value)} /></div>
@@ -555,12 +578,12 @@ function SplitDialog({ cur, duesId, club, isOnline, routeAccounts, onClose, onDo
 
   return (
     <Modal title={`${isOnline ? "Online" : "Offline"} split: ${club.clubName}`} onClose={onClose}>
-      <p className="text-sm text-muted-foreground">Overrides the campaign&apos;s {isOnline ? "online" : "offline"} split for this club only (rate {currencySymbol()}{rate}/member). Clear all to use the campaign default.</p>
+      <p className="text-sm text-text-secondary">Overrides the campaign&apos;s {isOnline ? "online" : "offline"} split for this club only (rate {currencySymbol()}{rate}/member). Clear all to use the campaign default.</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Label>Split by</Label>
         <div role="group" aria-label="Split by" className="inline-flex rounded-md border overflow-hidden text-sm">
-          <button type="button" onClick={() => setAmountType("2")} className={`px-3 py-1 ${amountType === "2" ? "bg-primary text-primary-foreground" : "bg-background"}`}>Percentage</button>
-          <button type="button" onClick={() => setAmountType("1")} className={`px-3 py-1 ${amountType === "1" ? "bg-primary text-primary-foreground" : "bg-background"}`}>Amount</button>
+          <button type="button" onClick={() => setAmountType("2")} className={`px-3 py-1 ${amountType === "2" ? "bg-button-primary text-text-white" : "bg-background-primary-default"}`}>Percentage</button>
+          <button type="button" onClick={() => setAmountType("1")} className={`px-3 py-1 ${amountType === "1" ? "bg-button-primary text-text-white" : "bg-background-primary-default"}`}>Amount</button>
         </div>
       </div>
       {rows.map((row, i) => (
@@ -608,13 +631,13 @@ function ApproveDialog({ cur, club, onClose, onDone, onError }: { cur: string; c
   };
   return (
     <Modal title={`Review offline payment: ${club.clubName}`} onClose={onClose}>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-text-secondary">
         Amount: <b>{cur}{Number(detail?.amount ?? club.unpaidCount * club.offlinePerMemberRate).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>{" "}
         for {detail?.memberCountCovered ?? club.unpaidCount} member(s).
       </p>
-      <p className="text-sm text-muted-foreground">Account: <b>{detail?.accountLabel || "-"}</b></p>
+      <p className="text-sm text-text-secondary">Account: <b>{detail?.accountLabel || "-"}</b></p>
       <div className="space-y-1">
-        <Label>Rejection reason <span className="text-muted-foreground">(required only to reject)</span></Label>
+        <Label>Rejection reason <span className="text-text-secondary">(required only to reject)</span></Label>
         <Input value={reason} onChange={(e) => { setReason(e.target.value); if (reasonErr) setReasonErr(false); }}
           className={reasonErr ? "border-red-500" : ""} placeholder="Why is this being rejected?" />
         {reasonErr && <p className="text-xs text-red-600">Please enter a reason to reject this payment.</p>}

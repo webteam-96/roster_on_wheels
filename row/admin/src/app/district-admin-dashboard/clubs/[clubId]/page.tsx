@@ -9,11 +9,10 @@
  *   - clubId still read from `useParams()`
  *   - Back button fallback is `/district-admin-dashboard/membership`
  *
- * Palette:
- *   Navy #17458f, Hover #1b2c42, Gold #F7A81B, Slate text.
+ * Design (3 Dec): AG design. Navy AgHero, club details card, then tabs whose content crossfades (AgTabSwap).
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { startTransition, useState, useEffect, useCallback, type ReactNode } from "react";
 import { useFeature } from "@/contexts/BrandContext";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,25 +23,22 @@ import {
   getClubProjectsAvailableYears, getPhotoUrl, getCurrentRotaryYear,
 } from "@/services/api";
 import { ClubMemberItem } from "@/types/club";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  ArrowLeft, Users, Newspaper, CalendarDays, FolderKanban, Building2,
-  MapPin, Clock, Calendar, Globe, Phone, Mail, Briefcase, Award,
-  ChevronDown, ChevronUp, FileText, ExternalLink,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Button as UiButton } from "@/components/base/buttons/button";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Chip } from "@/components/base/badges/chip";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import { AgCard, AgPage, AgPageSkeleton, AgPill, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, ClubAvatar, FilterSelect, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ArrowLeft, ChevronDown, ChevronUp, FileText, ExternalLink } from "@/components/icons";
 import SendStatusBadges from "@/components/SendStatusBadges";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ProjectDetailModal from "@/components/ProjectDetailModal";
 import { formatMoney } from "@/lib/currency";
 
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 function formatTime(t: string | null) {
   if (!t) return "";
   return t.substring(0, 5);
@@ -228,627 +224,328 @@ export default function DistrictAdminClubDetailPage() {
 
   if (loading) return (
     <ProtectedRoute>
-      <div className="flex items-center justify-center py-20">
-        <ListPageSkeleton />
-      </div>
+      <AgPageSkeleton />
     </ProtectedRoute>
   );
 
   if (!club) return (
     <ProtectedRoute>
-      <div className="text-center py-20 bg-card rounded-2xl border border-slate-200 shadow-sm">
-        <Building2 className="h-12 w-12 text-slate-400 mx-auto mb-4" />
-        <p className="text-slate-500">Club not found</p>
-      </div>
+      <AgCard className="flex flex-col items-center gap-3 py-14 text-center">
+        <p className="m-0 text-headline-semibold text-text-primary">Club not found</p>
+        <p className="m-0 max-w-[420px] text-body-regular text-text-secondary">This club is not in the selected district, or it was removed. Go back to the club list and pick another.</p>
+        <UiButton variant="secondary" size="small" onClick={goBack}>Back to clubs</UiButton>
+      </AgCard>
     </ProtectedRoute>
   );
 
+  const meetTime = [formatTime(club.meetingFromTime), formatTime(club.meetingToTime)].filter(Boolean).join(" to ");
+  const place = [club.city, club.state].filter(Boolean).join(", ") + (club.pincode ? ` ${club.pincode}` : "");
+  const site: string | null = club.clubWebsite || null;
+  const details: { k: string; v: ReactNode }[] = [
+    { k: "Rotary ID", v: club.clubRotaryId },
+    club.meetingDay && { k: "Meets", v: [club.meetingDay, meetTime].filter(Boolean).join(", ") },
+    club.meetingAddress && { k: "Venue", v: club.meetingAddress },
+    place.trim() && { k: "City", v: place },
+    club.clubCharterDate && { k: "Chartered", v: formatDate(club.clubCharterDate) },
+    site && {
+      k: "Website",
+      v: <a href={site.startsWith("http") ? site : `https://${site}`} target="_blank" rel="noopener noreferrer" className="break-all text-text-primary underline underline-offset-2">{site}</a>,
+    },
+  ].filter(Boolean) as { k: string; v: ReactNode }[];
+  const statusChip = (s: string) => <AgPill tone={s === "Published" ? "good" : s === "Expired" ? "bad" : "neutral"}>{s}</AgPill>;
+  const initials = (n?: string) => (n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+
   return (
     <ProtectedRoute>
-      <div className="space-y-4">
-        {/* Header */}
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-4">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={goBack}
-              className="border-slate-200 text-slate-700 hover:bg-slate-100"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex-1 min-w-0">
-              <h2 className="text-xl font-bold tracking-tight text-slate-800 truncate">
-                {club.clubName}
-              </h2>
-              <p className="text-slate-500 text-sm">
-                District {club.districtNumber}
-                {club.zoneName ? ` | ${club.zoneName}` : ""}
-              </p>
-            </div>
-          </div>
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<>
+            <HeroChip dot={club.isActive ? "#5EEAD4" : undefined}>{club.isActive ? "Active" : "Inactive"}</HeroChip>
+            {club.districtNumber && <HeroChip>District {club.districtNumber}</HeroChip>}
+            {club.zoneName && <HeroChip>{club.zoneName}</HeroChip>}
+          </>}
+          title={club.clubName}
+          lead={club.meetingDay ? `Meets on ${club.meetingDay}${meetTime ? `, ${meetTime}` : ""}${club.meetingAddress ? ` at ${club.meetingAddress}` : ""}.` : "Club profile, members, communication and projects."}
+          action={
+            <button type="button" onClick={goBack} className="inline-flex h-9 items-center gap-1.5 rounded-2lg border border-white/20 px-3 text-body-medium text-white hover:bg-white/10">
+              <ArrowLeft className="h-4 w-4" aria-hidden /> Back
+            </button>
+          }
+        >
+          <HeroTile label="Rotarians" value={club.totalMembers ?? 0} sub="Members on the roll" />
+          <HeroTile label="Meets" value={club.meetingDay || "Not set"} sub={meetTime || "Meeting day"} />
+          <HeroTile label="Chartered" value={club.clubCharterDate ? formatDate(club.clubCharterDate) : "Not set"} sub="Charter date" />
+        </AgHero>
 
-        {/* Club Info Card */}
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div className="flex flex-col md:flex-row gap-5">
-            <div className="flex-shrink-0">
-              {club.clubLogoPath ? (
-                <img
-                  src={getPhotoUrl(club.clubLogoPath)}
-                  alt={club.clubName}
-                  className="w-24 h-24 rounded-2xl object-cover ring-1 ring-slate-200"
-                />
+        <AgCard>
+          <div className="flex flex-col gap-6 md:flex-row md:items-start">
+            {club.clubLogoPath ? (
+              <img src={getPhotoUrl(club.clubLogoPath)} alt={club.clubName} className="size-20 shrink-0 rounded-2lg border border-separator-border object-cover" />
+            ) : (
+              <ClubAvatar name={club.clubName} index={0} size={64} />
+            )}
+            <dl className="m-0 grid flex-1 grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              {details.map((d) => (
+                <div key={d.k} className="min-w-0">
+                  <dt className="text-caption-1-medium text-text-secondary">{d.k}</dt>
+                  <dd className="m-0 mt-0.5 wrap-break-word text-body-medium text-text-primary">{d.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </AgCard>
+
+        <Tabs selectedKey={activeTab} onSelectionChange={(k) => startTransition(() => setActiveTab(String(k)))}>
+          <div className="overflow-x-auto">
+            <TabList aria-label="Club sections" className="w-max min-w-full">
+              <Tab id="members">Rotarians and board</Tab>
+              <Tab id="communication">Communication</Tab>
+              <Tab id="projects">Projects</Tab>
+            </TabList>
+          </div>
+
+          {/* AgTabSwap sits inside each panel: React Aria Tabs ignores panels wrapped in another component. */}
+          <TabPanel id="members" className="pt-6">
+            <AgTabSwap id="members">
+              <AgCard padded={false}>
+                <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-4">
+                  <div>
+                    <h2 className="m-0 text-headline-semibold text-text-primary">{memberFilter === "bod" ? "Board of directors" : "Rotarians"}</h2>
+                    <p className="m-0 mt-1 text-body-regular text-text-secondary">
+                      {memberFilter === "bod" ? "The board for the year in the top bar" : `${memberTotal || members.length} on the roll. Open a member for contact and business details.`}
+                    </p>
+                  </div>
+                  <SegmentedControl aria-label="Show" selectedKeys={[memberFilter]}
+                    onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) startTransition(() => setMemberFilter(k as "rotarians" | "bod")); }}>
+                    <SegmentedControlItem id="rotarians">All Rotarians</SegmentedControlItem>
+                    <SegmentedControlItem id="bod">Board of Directors</SegmentedControlItem>
+                  </SegmentedControl>
+                </div>
+
+                {loadingMembers && memberFilter === "rotarians" && (
+                  <div className="flex flex-col gap-2 px-6 pb-6">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 rounded-2lg" />)}</div>
+                )}
+
+                {memberFilter === "rotarians" && !loadingMembers && (
+                  members.length === 0 ? (
+                    <p className="m-0 border-t border-separator-border px-6 py-10 text-center text-body-regular text-text-secondary">No Rotarians on this club&apos;s roll yet.</p>
+                  ) : (
+                    <ul className="m-0 list-none p-0">
+                      {members.map((m) => {
+                        const open = expandedMemberId === m.id;
+                        const d = memberDetails[m.id];
+                        return (
+                          <li key={m.id} className="border-t border-separator-border">
+                            <button type="button" aria-expanded={open} onClick={() => toggleMemberDetail(m.id)}
+                              className="flex w-full cursor-pointer items-center gap-3 px-6 py-3 text-start hover:bg-background-secondary-default">
+                              <Avatar size="lg" src={m.profilePhotoPath ? getPhotoUrl(m.profilePhotoPath) : undefined} alt="" initials={initials(m.memberName)} />
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center gap-2">
+                                  <span className="truncate text-body-semibold text-text-primary">{m.memberName}</span>
+                                  {/* Role chips only from sm up: on phones they wrapped one per line. */}
+                                  <span className="hidden flex-wrap gap-1.5 sm:flex">{m.roles?.map((r) => <Chip key={r} variant="subtle" color="neutral">{r}</Chip>)}</span>
+                                </span>
+                                <span className="block text-caption-1-medium tabular-nums text-text-secondary">{m.primaryMobileNumber || "No mobile"}</span>
+                              </span>
+                              {open ? <ChevronUp className="h-4 w-4 text-text-tertiary" aria-hidden /> : <ChevronDown className="h-4 w-4 text-text-tertiary" aria-hidden />}
+                            </button>
+                            {open && (
+                              <div className="bg-background-secondary-default px-6 py-4">
+                                {loadingDetail === m.id ? (
+                                  <Skeleton className="h-12 rounded-2lg" />
+                                ) : d ? (
+                                  <dl className="m-0 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+                                    {([
+                                      ["Email", d.emailId],
+                                      ["Business", d.businessName],
+                                      ["Designation", d.designation],
+                                      ["Classification", d.classificationProfession],
+                                      ["Rotary ID", d.rotaryId],
+                                      ["Blood group", showBloodGroup ? d.bloodGroup : null],
+                                      ["Business phone", d.businessPhone],
+                                      ["Business city", d.businessCity ? [d.businessCity, d.businessState].filter(Boolean).join(", ") : null],
+                                    ] as [string, string | null | undefined][]).filter(([, v]) => v).map(([k, v]) => (
+                                      <div key={k} className="min-w-0">
+                                        <dt className="text-caption-1-medium text-text-secondary">{k}</dt>
+                                        <dd className="m-0 wrap-break-word text-body-medium text-text-primary">{v}</dd>
+                                      </div>
+                                    ))}
+                                  </dl>
+                                ) : (
+                                  <p className="m-0 text-body-regular text-text-secondary">No additional details.</p>
+                                )}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )
+                )}
+                {memberFilter === "rotarians" && !loadingMembers && memberTotal > 50 && members.length >= 50 && (
+                  <div className="flex justify-center border-t border-separator-border px-6 py-4">
+                    <UiButton variant="secondary" size="small" onClick={() => { setMemberPage((p) => p + 1); fetchMembers(memberPage + 1); }}>
+                      Load more
+                    </UiButton>
+                  </div>
+                )}
+
+                {memberFilter === "bod" && (
+                  bodMembers.length === 0 ? (
+                    <p className="m-0 border-t border-separator-border px-6 py-10 text-center text-body-regular text-text-secondary">No board of directors recorded for this year.</p>
+                  ) : (
+                    <ul className="m-0 grid list-none grid-cols-1 gap-3 border-t border-separator-border p-6 sm:grid-cols-2 xl:grid-cols-3">
+                      {bodMembers.map((b: any) => (
+                        <li key={b.id} className="flex min-w-0 items-center gap-3 rounded-2lg border border-separator-border p-3">
+                          <Avatar size="lg" src={b.profilePhotoPath ? getPhotoUrl(b.profilePhotoPath) : undefined} alt="" initials={initials(b.memberName)} />
+                          <span className="min-w-0">
+                            <span className="block truncate text-body-semibold text-text-primary">{b.memberName}</span>
+                            <span className="block truncate text-caption-1-medium text-text-secondary">{b.designationName}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                )}
+              </AgCard>
+            </AgTabSwap>
+          </TabPanel>
+
+          <TabPanel id="communication" className="pt-6">
+            <AgTabSwap id="communication">
+              {loadingComm ? (
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                  <Skeleton className="h-[260px] rounded-2lg lg:col-span-7" />
+                  <Skeleton className="h-[260px] rounded-2lg lg:col-span-5" />
+                </div>
               ) : (
-                <div
-                  className="w-24 h-24 rounded-2xl flex items-center justify-center border-b-2 border-marigold"
-                  style={{ backgroundColor: "#17458f" }}
-                >
-                  <Building2 className="h-10 w-10 text-white" />
-                </div>
-              )}
-            </div>
-            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <Award className="h-4 w-4 text-ink flex-shrink-0" />
-                <div>
-                  <span className="text-slate-500">Rotary ID:</span>{" "}
-                  <strong className="text-slate-800">{club.clubRotaryId}</strong>
-                </div>
-              </div>
-              {club.meetingDay && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Calendar className="h-4 w-4 text-ink flex-shrink-0" />
-                  <div>
-                    <span className="text-slate-500">Meeting:</span>{" "}
-                    <strong className="text-slate-800">{club.meetingDay}</strong>
-                  </div>
-                </div>
-              )}
-              {(club.meetingFromTime || club.meetingToTime) && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Clock className="h-4 w-4 text-ink flex-shrink-0" />
-                  <div>
-                    <span className="text-slate-500">Time:</span>{" "}
-                    <strong className="text-slate-800">
-                      {formatTime(club.meetingFromTime)}
-                      {club.meetingToTime ? ` - ${formatTime(club.meetingToTime)}` : ""}
-                    </strong>
-                  </div>
-                </div>
-              )}
-              {club.meetingAddress && (
-                <div className="flex items-center gap-2 sm:col-span-2">
-                  <MapPin className="h-4 w-4 text-ink flex-shrink-0" />
-                  <div>
-                    <span className="text-slate-500">Venue:</span>{" "}
-                    <span className="text-slate-700">{club.meetingAddress}</span>
-                  </div>
-                </div>
-              )}
-              {(club.city || club.state) && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <MapPin className="h-4 w-4 text-ink flex-shrink-0" />
-                  <div className="text-slate-700">
-                    {[club.city, club.state].filter(Boolean).join(", ")}
-                    {club.pincode ? ` - ${club.pincode}` : ""}
-                  </div>
-                </div>
-              )}
-              {club.clubCharterDate && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-ink flex-shrink-0" />
-                  <div>
-                    <span className="text-slate-500">Charter:</span>{" "}
-                    <span className="text-slate-700">{formatDate(club.clubCharterDate)}</span>
-                  </div>
-                </div>
-              )}
-              {club.clubWebsite && (
-                <div className="flex items-center gap-2 min-w-0">
-                  <Globe className="h-4 w-4 text-ink flex-shrink-0" />
-                  <a
-                    href={club.clubWebsite.startsWith("http") ? club.clubWebsite : `https://${club.clubWebsite}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-ink underline truncate"
-                  >
-                    {club.clubWebsite}
-                  </a>
-                </div>
-              )}
-              <div className="flex flex-wrap items-center gap-2">
-                <Users className="h-4 w-4 text-ink flex-shrink-0" />
-                <div>
-                  <strong className="text-slate-800">{club.totalMembers}</strong>{" "}
-                  <span className="text-slate-500">Rotarians</span>
-                </div>
-              </div>
-              <Badge
-                variant="outline"
-                className={`w-fit text-[10px] font-medium ${
-                  club.isActive
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-red-200 bg-red-50 text-red-700"
-                }`}
-              >
-                {club.isActive ? "Active" : "Inactive"}
-              </Badge>
-            </div>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-3">
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList
-              className="h-auto flex-wrap gap-1 p-1.5 rounded-full bg-muted"
-            >
-              <TabsTrigger
-                value="members"
-                className="text-sm font-semibold px-3.5 py-1.5 rounded-full"
-              >
-                <Users className="h-4 w-4 mr-2" />Rotarians &amp; BOD
-              </TabsTrigger>
-              <TabsTrigger
-                value="communication"
-                className="text-sm font-semibold px-3.5 py-1.5 rounded-full"
-              >
-                <Newspaper className="h-4 w-4 mr-2" />Communication
-              </TabsTrigger>
-              <TabsTrigger
-                value="projects"
-                className="text-sm font-semibold px-3.5 py-1.5 rounded-full"
-              >
-                <FolderKanban className="h-4 w-4 mr-2" />Projects
-              </TabsTrigger>
-            </TabsList>
-
-            {/* Members Tab */}
-            <TabsContent value="members" className="mt-4 space-y-4">
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className="flex rounded-md border border-slate-200 bg-card overflow-hidden">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className={`rounded-none ${
-                      memberFilter === "rotarians"
-                        ? "bg-azure text-white hover:bg-mint-ink hover:text-white"
-                        : "text-slate-600 hover:bg-slate-100"
-                    }`}
-                    onClick={() => setMemberFilter("rotarians")}
-                  >
-                    All Rotarians
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className={`rounded-none ${
-                      memberFilter === "bod"
-                        ? "bg-azure text-white hover:bg-mint-ink hover:text-white"
-                        : "text-slate-600 hover:bg-slate-100"
-                    }`}
-                    onClick={() => setMemberFilter("bod")}
-                  >
-                    Board of Directors
-                  </Button>
-                </div>
-                {/* BOD year Select removed — top-bar year drives the filter. */}
-              </div>
-
-              {loadingMembers && (
-                <div className="flex justify-center py-12"><ListPageSkeleton /></div>
-              )}
-
-              {/* Rotarians List */}
-              {memberFilter === "rotarians" && !loadingMembers && (
-                <div className="space-y-2">
-                  {members.length === 0 && (
-                    <div className="text-center py-12 text-slate-500">
-                      No rotarians found.
-                    </div>
-                  )}
-                  {members.map((m) => (
-                    <div
-                      key={m.id}
-                      className={`rounded-2xl border shadow-sm bg-card cursor-pointer transition-all hover:shadow-md ${
-                        expandedMemberId === m.id ? "border-azure/40 shadow-md" : "border-slate-200"
-                      }`}
-                      onClick={() => toggleMemberDetail(m.id)}
-                    >
-                      <div className="p-3">
-                        <div className="flex items-center gap-3">
-                          {m.profilePhotoPath ? (
-                            <img
-                              src={getPhotoUrl(m.profilePhotoPath)}
-                              alt={m.memberName}
-                              className="w-10 h-10 rounded-full object-cover ring-1 ring-slate-200"
-                            />
-                          ) : (
-                            <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-600">
-                              {m.memberName?.charAt(0)}
-                            </div>
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-semibold text-sm truncate text-slate-800">{m.memberName}</p>
-                              {m.roles && m.roles.length > 0 && m.roles.map((r) => (
-                                <Badge
-                                  key={r}
-                                  variant="outline"
-                                  className="text-[10px] border-slate-200 bg-slate-50 text-slate-700"
-                                >
-                                  {r}
-                                </Badge>
-                              ))}
-                            </div>
-                            <p className="text-xs text-slate-500">{m.primaryMobileNumber || "No mobile"}</p>
-                          </div>
-                          {expandedMemberId === m.id
-                            ? <ChevronUp className="h-4 w-4 text-slate-400" />
-                            : <ChevronDown className="h-4 w-4 text-slate-400" />}
-                        </div>
-
-                        {/* Expanded Detail */}
-                        {expandedMemberId === m.id && (
-                          <div
-                            className="mt-3 pt-3 border-t border-slate-100 space-y-2 text-sm"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {loadingDetail === m.id ? (
-                              <div className="flex justify-center py-4"><RotaryLoader size="sm" /></div>
-                            ) : memberDetails[m.id] ? (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                {memberDetails[m.id].emailId && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <Mail className="h-3.5 w-3.5 text-slate-400" />
-                                    <span>{memberDetails[m.id].emailId}</span>
-                                  </div>
-                                )}
-                                {memberDetails[m.id].businessName && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <Briefcase className="h-3.5 w-3.5 text-slate-400" />
-                                    <span className="font-medium">{memberDetails[m.id].businessName}</span>
-                                  </div>
-                                )}
-                                {memberDetails[m.id].designation && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <Award className="h-3.5 w-3.5 text-slate-400" />
-                                    <span>{memberDetails[m.id].designation}</span>
-                                  </div>
-                                )}
-                                {memberDetails[m.id].classificationProfession && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <FolderKanban className="h-3.5 w-3.5 text-slate-400" />
-                                    <span>{memberDetails[m.id].classificationProfession}</span>
-                                  </div>
-                                )}
-                                {memberDetails[m.id].rotaryId && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <Award className="h-3.5 w-3.5 text-slate-400" />
-                                    <span>Rotary ID: {memberDetails[m.id].rotaryId}</span>
-                                  </div>
-                                )}
-                                {showBloodGroup && memberDetails[m.id].bloodGroup && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <span className="text-slate-500">Blood:</span> {memberDetails[m.id].bloodGroup}
-                                  </div>
-                                )}
-                                {memberDetails[m.id].businessPhone && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <Phone className="h-3.5 w-3.5 text-slate-400" />
-                                    <span>{memberDetails[m.id].businessPhone}</span>
-                                  </div>
-                                )}
-                                {memberDetails[m.id].businessCity && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                                    <span>
-                                      {[memberDetails[m.id].businessCity, memberDetails[m.id].businessState]
-                                        .filter(Boolean).join(", ")}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
-                              <p className="text-slate-500 text-center py-2">No additional details.</p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                  {memberTotal > 50 && members.length >= 50 && (
-                    <div className="text-center pt-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-slate-200 text-slate-700 hover:bg-slate-100"
-                        onClick={() => {
-                          setMemberPage((p) => p + 1);
-                          fetchMembers(memberPage + 1);
-                        }}
-                      >
-                        Load more...
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* BOD List */}
-              {memberFilter === "bod" && (
-                <div className="space-y-2">
-                  {bodMembers.length === 0 && (
-                    <div className="text-center py-12 text-slate-500">
-                      No board of directors found for this year.
-                    </div>
-                  )}
-                  {bodMembers.map((b: any) => (
-                    <div
-                      key={b.id}
-                      className="rounded-2xl border border-slate-200 shadow-sm bg-card hover:shadow-md transition-all p-3 flex items-center gap-3"
-                    >
-                      {b.profilePhotoPath ? (
-                        <img
-                          src={getPhotoUrl(b.profilePhotoPath)}
-                          alt={b.memberName}
-                          className="w-10 h-10 rounded-full object-cover ring-1 ring-slate-200"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-600">
-                          {b.memberName?.charAt(0)}
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm text-slate-800">{b.memberName}</p>
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] mt-0.5 border-slate-200 bg-slate-50 text-slate-700"
-                        >
-                          {b.designationName}
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </TabsContent>
-
-            {/* Communication Tab */}
-            <TabsContent value="communication" className="mt-4 space-y-6">
-              {loadingComm && (
-                <div className="flex justify-center py-12"><ListPageSkeleton /></div>
-              )}
-
-              {!loadingComm && (
-                <>
-                  {/* Events */}
-                  <div>
-                    <h3 className="text-base font-semibold mb-3 flex items-center gap-2 text-slate-800">
-                      <CalendarDays className="h-5 w-5 text-ink" />Upcoming Events
-                    </h3>
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                  <AgCard className="lg:col-span-7">
+                    <AgSectionHead title="Upcoming events" hint={events.length ? `${events.length} on the club's calendar` : "What the club has planned next"} />
                     {events.length === 0 ? (
-                      <p className="text-slate-500 text-sm py-4">No upcoming events.</p>
+                      <p className="m-0 text-body-regular text-text-secondary">No upcoming events. Events the club publishes appear here with their date and venue.</p>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {events.map((ev: any) => (
-                          <div
-                            key={ev.id}
-                            className="rounded-2xl border border-slate-200 shadow-sm bg-card hover:shadow-md transition-all overflow-hidden"
-                          >
-                            <div className="flex gap-3">
-                              {ev.imagePath && (
-                                <img
-                                  src={getPhotoUrl(ev.imagePath)}
-                                  alt={ev.title}
-                                  className="w-24 h-24 object-cover flex-shrink-0"
-                                />
-                              )}
-                              <div className="p-3 flex-1 min-w-0">
-                                <p className="font-semibold text-sm truncate text-slate-800">{ev.title}</p>
-                                <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-                                  <CalendarDays className="h-3 w-3" />{formatDate(ev.eventDate)}
-                                </div>
-                                {ev.eventVenue && (
-                                  <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-                                    <MapPin className="h-3 w-3" />
-                                    <span className="truncate">{ev.eventVenue}</span>
-                                  </div>
-                                )}
-                                <Badge
-                                  variant="outline"
-                                  className={`text-[10px] mt-1.5 font-medium ${
-                                    ev.status === "Published"
-                                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                                      : ev.status === "Expired"
-                                      ? "border-red-200 bg-red-50 text-red-700"
-                                      : "border-slate-200 bg-slate-50 text-slate-700"
-                                  }`}
-                                >
-                                  {ev.status}
-                                </Badge>
+                      <ul className="m-0 flex list-none flex-col p-0">
+                        {events.map((ev: any) => {
+                          const dt = ev.eventDate ? new Date(ev.eventDate) : null;
+                          const ok = dt && !isNaN(dt.getTime());
+                          return (
+                            <li key={ev.id} className="flex items-center gap-4 border-t border-separator-border py-3 first:border-t-0 first:pt-0">
+                              <span className="flex w-14 shrink-0 flex-col items-center rounded-2lg border border-separator-border py-1.5">
+                                <span className="text-caption-1-medium uppercase text-text-secondary">{ok ? dt!.toLocaleDateString(appLocale(), { month: "short" }) : "TBC"}</span>
+                                <span className="text-title-2-medium tabular-nums text-text-primary">{ok ? dt!.getDate() : ""}</span>
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-body-semibold text-text-primary">{ev.title}</span>
+                                {ev.eventVenue && <span className="block truncate text-caption-1-medium text-text-secondary">{ev.eventVenue}</span>}
                                 <SendStatusBadges item={ev} />
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                              </span>
+                              {ev.status && statusChip(ev.status)}
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
-                  </div>
-
-                  {/* Newsletters */}
-                  <div>
-                    <h3 className="text-base font-semibold mb-3 flex items-center gap-2 text-slate-800">
-                      <Newspaper className="h-5 w-5 text-ink" />Newsletters
-                    </h3>
+                  </AgCard>
+                  <AgCard className="lg:col-span-5">
+                    <AgSectionHead title="Newsletters" hint="Bulletins for the selected year" />
                     {newsletters.length === 0 ? (
-                      <p className="text-slate-500 text-sm py-4">No newsletters.</p>
+                      <p className="m-0 text-body-regular text-text-secondary">No newsletters for this year. Bulletins the club publishes are listed here with a link to read them.</p>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {newsletters.map((nl: any) => (
-                          <div
-                            key={nl.id}
-                            className="rounded-2xl border border-slate-200 shadow-sm bg-card hover:shadow-md transition-all p-4"
-                          >
-                            <div className="flex items-start gap-3">
-                              <div className="w-10 h-10 rounded-xl bg-azure/10 flex items-center justify-center flex-shrink-0">
-                                {nl.attachmentType === "file"
-                                  ? <FileText className="h-5 w-5 text-ink" />
-                                  : <ExternalLink className="h-5 w-5 text-ink" />}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-semibold text-sm truncate text-slate-800">{nl.title}</p>
-                                <p className="text-xs text-slate-500 mt-0.5">{formatDate(nl.publishDateTime)}</p>
-                                <Badge
-                                  variant="outline"
-                                  className={`text-[10px] mt-1.5 font-medium ${
-                                    nl.status === "Published"
-                                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                                      : nl.status === "Expired"
-                                      ? "border-red-200 bg-red-50 text-red-700"
-                                      : "border-slate-200 bg-slate-50 text-slate-700"
-                                  }`}
-                                >
-                                  {nl.status}
-                                </Badge>
-                              </div>
-                            </div>
-                            {nl.attachmentType === "file" && nl.filePath && (
-                              <a
-                                href={getPhotoUrl(nl.filePath)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs text-ink underline mt-2 inline-block"
-                              >
-                                View PDF
-                              </a>
-                            )}
-                            {nl.attachmentType === "link" && nl.linkUrl && (
-                              <a
-                                href={nl.linkUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs text-ink underline mt-2 inline-block"
-                              >
-                                Open Link
-                              </a>
-                            )}
-                          </div>
-                        ))}
-                      </div>
+                      <ul className="m-0 flex list-none flex-col p-0">
+                        {newsletters.map((nl: any) => {
+                          const href = nl.attachmentType === "file" && nl.filePath ? getPhotoUrl(nl.filePath) : nl.attachmentType === "link" && nl.linkUrl ? nl.linkUrl : null;
+                          return (
+                            <li key={nl.id} className="flex items-center gap-3 border-t border-separator-border py-3 first:border-t-0 first:pt-0">
+                              {nl.attachmentType === "file" ? <FileText className="h-4 w-4 shrink-0 text-text-tertiary" aria-hidden /> : <ExternalLink className="h-4 w-4 shrink-0 text-text-tertiary" aria-hidden />}
+                              <span className="min-w-0 flex-1">
+                                {href ? (
+                                  <a href={href} target="_blank" rel="noopener noreferrer" className="block truncate text-body-semibold text-text-primary underline-offset-2 hover:underline">{nl.title}</a>
+                                ) : (
+                                  <span className="block truncate text-body-semibold text-text-primary">{nl.title}</span>
+                                )}
+                                <span className="block text-caption-1-medium text-text-secondary">
+                                  {formatDate(nl.publishDateTime)}{href ? (nl.attachmentType === "file" ? ", PDF" : ", link") : ""}
+                                </span>
+                              </span>
+                              {nl.status && statusChip(nl.status)}
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
+                  </AgCard>
+                </div>
+              )}
+            </AgTabSwap>
+          </TabPanel>
+
+          <TabPanel id="projects" className="pt-6">
+            <AgTabSwap id="projects">
+              <AgCard>
+                <AgSectionHead
+                  title="Projects"
+                  hint={loadingProjects ? "Loading projects" : `${projects.length} project${projects.length === 1 ? "" : "s"} for the year in the top bar`}
+                  action={
+                    // Projects year Select removed: the top-bar year drives the filter.
+                    <FilterSelect label="Avenue of Service" value={projectModuleFilter} onChange={setProjectModuleFilter} options={[
+                      { value: "all", label: "All avenues" },
+                      { value: "community_service", label: "Community Service" },
+                      { value: "vocational_service", label: "Vocational Service" },
+                      { value: "international_service", label: "International Service" },
+                      { value: "new_generation_service", label: "New Generation Service" },
+                      { value: "public_image_initiative", label: "Public Image Initiative" },
+                    ]} />
+                  }
+                />
+                {loadingProjects ? (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[180px] rounded-2lg" />)}</div>
+                ) : projects.length === 0 ? (
+                  <div className="rounded-2lg border border-dashed border-border-button-default px-5 py-10 text-center">
+                    <p className="m-0 text-body-semibold text-text-primary">No projects for this year</p>
+                    <p className="m-0 mx-auto mt-1 max-w-[460px] text-body-regular text-text-secondary">Projects the club records under this avenue show here with beneficiaries, hours and cost. Try All avenues or another year in the top bar.</p>
                   </div>
-                </>
-              )}
-            </TabsContent>
-
-            {/* Projects Tab */}
-            <TabsContent value="projects" className="mt-4 space-y-4">
-              <div className="flex items-center gap-4 flex-wrap">
-                {/* Projects year Select removed — top-bar year drives the filter. */}
-                <Select value={projectModuleFilter} onValueChange={setProjectModuleFilter}>
-                  <SelectTrigger className="w-56 border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
-                    <SelectValue placeholder="Avenue of Service" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All</SelectItem>
-                    <SelectItem value="community_service">Community Service</SelectItem>
-                    <SelectItem value="vocational_service">Vocational Service</SelectItem>
-                    <SelectItem value="international_service">International Service</SelectItem>
-                    <SelectItem value="new_generation_service">New Generation Service</SelectItem>
-                    <SelectItem value="public_image_initiative">Public Image Initiative</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {loadingProjects && (
-                <div className="flex justify-center py-12"><ListPageSkeleton /></div>
-              )}
-
-              {!loadingProjects && projects.length === 0 && (
-                <div className="text-center py-12 text-slate-500">
-                  <FolderKanban className="h-12 w-12 mx-auto mb-4 text-slate-400" />
-                  <p>No projects found for this year.</p>
-                </div>
-              )}
-
-              {!loadingProjects && projects.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                  {projects.map((p: any) => (
-                    <div
-                      key={p.id}
-                      onClick={() => setDetailProjectId(p.id)}
-                      className="rounded-2xl border border-slate-200 shadow-sm bg-card hover:shadow-md hover:border-slate-300 transition-all overflow-hidden cursor-pointer"
-                    >
-                      {p.primaryPhoto && (
-                        <img
-                          src={getPhotoUrl(p.primaryPhoto)}
-                          alt={p.title}
-                          className="w-full h-36 object-cover"
-                        />
-                      )}
-                      <div className="p-4 space-y-2">
-                        <p className="font-semibold text-sm text-slate-800">{p.title}</p>
-                        <div className="flex flex-wrap gap-1">
-                          {p.moduleName && (
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] border-slate-200 bg-slate-50 text-slate-700"
-                            >
-                              {p.moduleName}
-                            </Badge>
-                          )}
-                          {(p.areaOfFocusName || p.otherAreaOfFocus) && (
-                            <Badge
-                              variant="outline"
-                              className="text-[10px] border-azure/20 bg-azure/5 text-ink"
-                            >
-                              {p.areaOfFocusName || p.otherAreaOfFocus}
-                            </Badge>
-                          )}
-                        </div>
-                        {p.projectDate && (
-                          <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                            <CalendarDays className="h-3 w-3" />{formatDate(p.projectDate)}
-                          </div>
-                        )}
-                        {p.location && (
-                          <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                            <MapPin className="h-3 w-3" />
-                            <span className="truncate">{p.location}</span>
-                          </div>
-                        )}
-                        <div className="flex flex-wrap gap-3 text-xs text-slate-500 pt-1">
-                          {p.directBeneficiaries > 0 && (
-                            <span><strong className="text-slate-700">{p.directBeneficiaries}</strong> Beneficiaries</span>
-                          )}
-                          {p.manHours > 0 && (
-                            <span><strong className="text-slate-700">{p.manHours}</strong> Man Hours</span>
-                          )}
-                          {p.rotariansInvolved > 0 && (
-                            <span><strong className="text-slate-700">{p.rotariansInvolved}</strong> Rotarians</span>
-                          )}
-                          {p.projectCost > 0 && (
-                            <span>
-                              <strong className="text-slate-700">
-                                {formatMoney(p.projectCost, p.currency)}
-                              </strong>
+                ) : (
+                  <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 xl:grid-cols-3">
+                    {projects.map((p: any) => (
+                      <li key={p.id}>
+                        <button type="button" onClick={() => setDetailProjectId(p.id)}
+                          className="flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-2lg border border-separator-border text-start hover:border-border-button-default hover:bg-background-secondary-default">
+                          {p.primaryPhoto && <img src={getPhotoUrl(p.primaryPhoto)} alt="" className="h-36 w-full object-cover" />}
+                          <span className="flex flex-1 flex-col gap-2 p-4">
+                            <span className="text-body-semibold text-text-primary">{p.title}</span>
+                            <span className="flex flex-wrap gap-1.5">
+                              {p.moduleName && <Chip variant="subtle" color="neutral">{p.moduleName}</Chip>}
+                              {(p.areaOfFocusName || p.otherAreaOfFocus) && <Chip variant="subtle" color="blue">{p.areaOfFocusName || p.otherAreaOfFocus}</Chip>}
                             </span>
-                          )}
-                        </div>
-                        {p.description && (
-                          <p className="text-xs text-slate-500 line-clamp-2">{p.description}</p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </TabsContent>
-          </Tabs>
-        </div>
-      </div>
+                            {(p.projectDate || p.location) && (
+                              <span className="truncate text-caption-1-medium text-text-secondary">{[formatDate(p.projectDate), p.location].filter(Boolean).join(", ")}</span>
+                            )}
+                            {p.description && <span className="line-clamp-2 text-body-2-medium text-text-secondary">{p.description}</span>}
+                            <span className="mt-auto grid grid-cols-2 gap-2 border-t border-separator-border pt-3 sm:grid-cols-4">
+                              {[
+                                ["Beneficiaries", p.directBeneficiaries > 0 ? p.directBeneficiaries : null],
+                                ["Hours", p.manHours > 0 ? p.manHours : null],
+                                ["Rotarians", p.rotariansInvolved > 0 ? p.rotariansInvolved : null],
+                                ["Cost", p.projectCost > 0 ? formatMoney(p.projectCost, p.currency) : null],
+                              ].filter(([, v]) => v != null).map(([k, v]) => (
+                                <span key={k as string} className="min-w-0">
+                                  <span className="block truncate text-body-semibold tabular-nums text-text-primary">{v}</span>
+                                  <span className="block text-caption-1-medium text-text-secondary">{k}</span>
+                                </span>
+                              ))}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </AgCard>
+            </AgTabSwap>
+          </TabPanel>
+        </Tabs>
+      </AgPage>
       <ProjectDetailModal
         clubId={clubId}
         yearId={Number(projectYearId) || 0}

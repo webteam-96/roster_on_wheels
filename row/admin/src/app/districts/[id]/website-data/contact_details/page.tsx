@@ -1,12 +1,10 @@
 "use client";
 
+import { Button as AgButton } from "@/components/base/buttons/button";
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { RotaryYear } from "@/types/rotaryYear";
-import {
-  getDistrictContactDetails, createDistrictContactDetail, updateDistrictContactDetail,
-  deleteDistrictContactDetail, getDistrictContactDetailAvailableYears, getRotaryYears, getDistrict,
-} from "@/services/api";
+import { getDistrictContactDetails, createDistrictContactDetail, updateDistrictContactDetail, deleteDistrictContactDetail, getDistrictContactDetailAvailableYears, getRotaryYears, getDistrict } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,11 +16,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Eye, EyeOff, Phone, Mail } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Pencil, Trash2, AlertTriangle, Eye, EyeOff, Phone, Mail } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
 
 export default function DistrictContactDetailsPage() {
   const params = useParams();
@@ -113,24 +110,13 @@ export default function DistrictContactDetailsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName ? `${districtName} - Contact Details` : "Contact Details"}</h2>
-              <p className="text-muted-foreground text-base">Manage district contact details by year</p>
-            </div>
-          </div>
-          {canManage && !contact && !loading && !loadingContact && selectedYearId && (
-            <Button onClick={openAddDialog}><Plus className="mr-2 h-4 w-4" />Add Contact</Button>
-          )}
-        </div>
+      <AgPage>
+        <PageHead back={`/districts/${districtId}/website-data`} title="Contact details" lead={`${districtName ? districtName + ": the" : "The"} email and phone shown on the public district website, per Rotary year.`} action={<>{canManage && !contact && !loading && !loadingContact && selectedYearId && <AgButton size="small" onClick={openAddDialog}>Add contact</AgButton>}</>} />
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListSkeleton />}
 
         {!loading && allYears.length > 0 && (
-          <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
             <div className="w-48">
               <Select value={selectedYearId} onValueChange={setSelectedYearId}>
                 <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
@@ -140,14 +126,10 @@ export default function DistrictContactDetailsPage() {
           </div>
         )}
 
-        {loadingContact && <div className="flex items-center justify-center py-12"><ListPageSkeleton /></div>}
+        {loadingContact && <ListSkeleton />}
 
         {!loading && !loadingContact && selectedYearId && !contact && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Phone className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No contact details yet</h3>
-            <p className="text-muted-foreground mt-2">{canManage ? 'Click "Add Contact" to add contact details.' : "No contact details added yet."}</p>
-          </div>
+          <EmptyCard title="No contact details yet" text={<>{canManage ? 'Click "Add Contact" to add contact details.' : "No contact details added yet."}</>} />
         )}
 
         {!loading && !loadingContact && contact && (
@@ -165,11 +147,11 @@ export default function DistrictContactDetailsPage() {
               </div>
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0"><Mail className="h-4 w-4 text-primary" /></div>
+                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Mail className="h-4 w-4 text-primary" /></div>
                   <div><p className="text-xs text-muted-foreground">Email</p><p className="font-medium">{contact.email}</p></div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0"><Phone className="h-4 w-4 text-primary" /></div>
+                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Phone className="h-4 w-4 text-primary" /></div>
                   <div><p className="text-xs text-muted-foreground">Phone</p><p className="font-medium">{contact.phone}</p></div>
                 </div>
               </div>
@@ -195,7 +177,7 @@ export default function DistrictContactDetailsPage() {
         <AlertModal open={showDeleteConfirm} onOpenChange={(o) => !o && setShowDeleteConfirm(false)} icon={AlertTriangle} iconClassName="text-destructive" title="Delete Contact Detail" description="Are you sure? This action cannot be undone." confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setShowDeleteConfirm(false)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

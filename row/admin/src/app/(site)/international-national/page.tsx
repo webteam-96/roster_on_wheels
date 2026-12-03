@@ -112,7 +112,7 @@ export default function InternationalNationalPage() {
               target="_blank"
               rel="noopener noreferrer"
               data-animate="up"
-              className="group flex flex-col rounded-[24px] bg-azure p-7 text-white transition-colors duration-300 hover:bg-royal-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 sm:col-span-2 lg:col-span-5 lg:row-span-2 lg:p-9"
+              className="group flex flex-col rounded-[24px] bg-azure p-7 text-white transition-colors duration-300 hover:bg-royal-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 sm:col-span-2 lg:col-span-5 lg:row-span-2 lg:p-9"
             >
               <div className="flex items-start justify-between gap-4">
                 <span
@@ -142,7 +142,7 @@ export default function InternationalNationalPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 data-animate="up"
-                className="group flex flex-col rounded-[24px] bg-card p-6 shadow-soft ring-1 ring-navy-950/[0.08] transition-shadow duration-300 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark lg:col-span-4 lg:p-7"
+                className="group flex flex-col rounded-[24px] bg-card p-6 shadow-soft ring-1 ring-navy-950/8 transition-shadow duration-300 hover:shadow-lift focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark lg:col-span-4 lg:p-7"
               >
                 <div className="flex items-start justify-between gap-4">
                   <span

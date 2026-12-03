@@ -107,7 +107,7 @@ export default function DistrictGoalMessages({
             maxLength={4000}
             disabled={sending}
             placeholder={`Write your ${catName} message…`}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50"
+            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50"
           />
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] text-slate-400">{text.length}/4000</span>

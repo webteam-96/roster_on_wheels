@@ -15,29 +15,22 @@ import {
   getPhotoUrl,
 } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { RiAddLine } from "@remixicon/react";
+import { agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaRowActions, SaSearch, SaTableCard, SaThumb, SaToolbar } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, Crown, User, Search, AlertTriangle, UserPlus, Camera as ImageIcon } from "@/components/icons";
+import { Crown, User, Search, AlertTriangle, UserPlus, Camera as ImageIcon } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ImageCropDialog from "@/components/ImageCropDialog";
@@ -52,14 +45,14 @@ const PHOTO_MAX_WIDTH = 500;
 // Small chip helpers — keep visual treatment consistent across cards + table.
 function MemberChip() {
   return (
-    <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
+    <span className="inline-flex items-center rounded-full bg-notification-success-background px-2 py-0.5 text-xs font-medium text-state-success-text">
       Member
     </span>
   );
 }
 function NonMemberChip() {
   return (
-    <span className="inline-flex items-center rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
+    <span className="inline-flex items-center rounded-full bg-background-tertiary-default px-2 py-0.5 text-xs font-medium text-text-secondary">
       Non-Member
     </span>
   );
@@ -327,199 +320,86 @@ export default function PastPresidentsPage() {
     !!selectedYearId &&
     (selectedMemberId !== null || nonMemberName.trim().length > 0);
 
+  const memberCount = records.filter((r) => r.isMember).length;
+  const earliest = records.reduce<string | null>((min, r) => (!min || (r.yearLabel || "") < min ? r.yearLabel || min : min), null);
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Past Presidents` : "Past Presidents"}
-              </h2>
-              <p className="text-muted-foreground text-base">Historical record of club presidents by year</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={openAddDialog}>
-              <Plus className="mr-2 h-4 w-4" />Add Past President
-            </Button>
-          )}
-        </div>
-
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<><HeroChip>{clubName || "Club"}</HeroChip><HeroChip>Club history</HeroChip></>}
+          title="Past Presidents"
+          lead="The club's presidents by Rotary year. Members link to their club profile; non-members are kept by name."
+          action={canManage ? <BButton variant="secondary" leadingIcon={RiAddLine} onClick={openAddDialog}>Add past president</BButton> : undefined}
+        >
+          <HeroTile label="Presidents recorded" value={loading ? "-" : records.length} />
+          <HeroTile label="Club members" value={loading ? "-" : memberCount} sub="Linked to a member profile" />
+          <HeroTile label="Non-members" value={loading ? "-" : records.length - memberCount} sub="Kept by name only" />
+          <HeroTile label="Earliest year" value={loading ? "-" : earliest ?? "-"} />
+        </AgHero>
 
         {!loading && records.length > 0 && (
-          <SearchBox
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search by member name, year..."
+          <SaToolbar>
+            <SaSearch value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Member name or year" />
+          </SaToolbar>
+        )}
+
+        {loading && <ListPageSkeleton />}
+
+        {!loading && records.length === 0 && (
+          <SaEmpty
+            icon={Crown}
+            title="No past presidents recorded"
+            body="Each Rotary year's president appears here with their photo, so the club keeps its history in one place."
+            action={canManage ? <BButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add the first record</BButton> : undefined}
           />
         )}
 
-        {!loading && records.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Crown className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No past presidents recorded</h3>
-            <p className="text-muted-foreground mt-2">
-              {canManage ? "Click \"Add Past President\" to add a record." : "No records have been added yet."}
-            </p>
-          </div>
-        )}
-
         {!loading && filteredRecords.length === 0 && records.length > 0 && searchQuery && (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Crown className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No results found</h3>
-            <p className="text-muted-foreground mt-2">No past presidents match your search &quot;{searchQuery}&quot;.</p>
-          </div>
+          <SaEmpty
+            icon={Crown}
+            title="No results found"
+            body={`No past presidents match "${searchQuery}".`}
+            action={<BButton variant="secondary" onClick={() => setSearchQuery("")}>Clear search</BButton>}
+          />
         )}
 
         {!loading && filteredRecords.length > 0 && (
-          <>
-            {/* Mobile card view */}
-            <div className="block sm:hidden space-y-3">
-              {filteredRecords.map((rec) => {
-                const photoUrl = getPhotoUrl(rec.profilePhotoPath);
-                return (
-                  <Card
-                    key={rec.id}
-                    className={rec.isMember ? "border-primary/20" : "border-slate-300 bg-slate-100"}
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-full ${
-                            rec.isMember ? "bg-muted" : "bg-slate-200"
-                          }`}
-                        >
-                          {photoUrl ? (
-                            <Image src={photoUrl} alt={rec.memberName} fill className="object-cover" unoptimized />
-                          ) : (
-                            <div
-                              className={`flex h-full w-full items-center justify-center ${
-                                rec.isMember ? "bg-primary/10 text-primary" : "bg-slate-200 text-slate-500"
-                              }`}
-                            >
-                              <User className="h-6 w-6" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold text-primary truncate">{rec.memberName}</p>
-                            {rec.isMember ? <MemberChip /> : <NonMemberChip />}
-                          </div>
-                          <p className="text-sm text-muted-foreground">{rec.yearLabel}</p>
-                        </div>
-                        {canManage && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => openEditDialog(rec)}>
-                                <Pencil className="mr-2 h-4 w-4" />Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(rec)}>
-                                <Trash2 className="mr-2 h-4 w-4" />Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-
-            {/* Desktop table view */}
-            <div className="hidden sm:block rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12"></TableHead>
-                    <TableHead className="text-base font-semibold">Member Name</TableHead>
-                    <TableHead className="text-base font-semibold">Rotary Year</TableHead>
-                    {canManage && <TableHead className="w-12"></TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredRecords.map((rec) => {
-                    const photoUrl = getPhotoUrl(rec.profilePhotoPath);
-                    // Non-Member rows get the grey muted background for the whole row.
-                    const rowClass = rec.isMember
-                      ? "hover:bg-primary/5 transition-colors"
-                      : "bg-slate-100 hover:bg-slate-200 transition-colors";
-                    return (
-                      <TableRow key={rec.id} className={rowClass}>
-                        <TableCell>
-                          <div
-                            className={`relative h-8 w-8 overflow-hidden rounded-full ${
-                              rec.isMember ? "bg-muted" : "bg-slate-200"
-                            }`}
-                          >
-                            {photoUrl ? (
-                              <Image src={photoUrl} alt={rec.memberName} fill className="object-cover" unoptimized />
-                            ) : (
-                              <div
-                                className={`flex h-full w-full items-center justify-center ${
-                                  rec.isMember ? "bg-primary/10 text-primary" : "bg-slate-200 text-slate-500"
-                                }`}
-                              >
-                                <User className="h-4 w-4" />
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-semibold text-primary">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span>{rec.memberName}</span>
-                            {rec.isMember ? <MemberChip /> : <NonMemberChip />}
-                          </div>
-                        </TableCell>
-                        <TableCell>{rec.yearLabel}</TableCell>
-                        {canManage && (
-                          <TableCell>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => openEditDialog(rec)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(rec)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </>
+          <SaTableCard title="Presidents by year" hint={`${filteredRecords.length} of ${records.length} records, newest first`} label="Past presidents">
+            <thead>
+              <tr>
+                <th scope="col" className={agTh}>President</th>
+                <th scope="col" className={agTh}>Type</th>
+                <th scope="col" className={agTh}>Rotary year</th>
+                {canManage && <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRecords.map((rec) => (
+                <tr key={rec.id}>
+                  <td className={agTd}>
+                    <div className="flex min-w-[200px] items-center gap-3">
+                      <SaThumb src={getPhotoUrl(rec.profilePhotoPath)} name={rec.memberName} size={36} />
+                      <span className="text-body-semibold text-text-primary">{rec.memberName}</span>
+                    </div>
+                  </td>
+                  <td className={agTd}>{rec.isMember ? <Chip variant="subtle" color="blue">Member</Chip> : <Chip variant="subtle" color="neutral">Non-member</Chip>}</td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>{rec.yearLabel}</td>
+                  {canManage && (
+                    <td className={agTd}>
+                      <SaRowActions name={rec.memberName} onEdit={() => openEditDialog(rec)} onDelete={() => setDeleteTarget(rec)} />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* Add/Edit Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editingRecord ? "Edit Past President" : "Add Past President"}</DialogTitle>
               <DialogDescription>
@@ -530,19 +410,19 @@ export default function PastPresidentsPage() {
                   : "Search for a club member, or add a non-member by name. Then pick a past rotary year."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-2">
               {/* Member / Non-Member section */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label>{editingLockedMember ? "Member" : "Member / Non-Member"}</Label>
 
                 {/* Case 1: Editing a Member entry — show read-only card, no change allowed. */}
                 {editingLockedMember ? (
-                  <div className="flex items-center gap-3 p-3 border rounded-md bg-primary/5">
-                    <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-muted">
+                  <div className="flex items-center gap-3 rounded-2lg border border-separator-border bg-background-secondary-default p-3">
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                       {selectedMemberPhoto ? (
                         <Image src={getPhotoUrl(selectedMemberPhoto)} alt={selectedMemberName} fill className="object-cover" unoptimized />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
+                        <div className="flex h-full w-full items-center justify-center bg-background-secondary-default text-primary">
                           <User className="h-5 w-5" />
                         </div>
                       )}
@@ -554,12 +434,12 @@ export default function PastPresidentsPage() {
                   <>
                     {/* Case 2: a Member has been picked from search — show the picked member card with Change. */}
                     {selectedMemberId !== null ? (
-                      <div className="flex items-center gap-3 p-3 border rounded-md bg-primary/5">
-                        <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-muted">
+                      <div className="flex items-center gap-3 rounded-2lg border border-separator-border bg-background-secondary-default p-3">
+                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                           {selectedMemberPhoto ? (
                             <Image src={getPhotoUrl(selectedMemberPhoto)} alt={selectedMemberName} fill className="object-cover" unoptimized />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
+                            <div className="flex h-full w-full items-center justify-center bg-background-secondary-default text-primary">
                               <User className="h-5 w-5" />
                             </div>
                           )}
@@ -586,7 +466,7 @@ export default function PastPresidentsPage() {
                       <>
                         {/* Smart search input — debounced 300ms via useEffect above. */}
                         <div className="relative">
-                          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
                           <Input
                             placeholder="Search Member by Name"
                             value={memberSearch}
@@ -600,21 +480,21 @@ export default function PastPresidentsPage() {
                             </div>
                           )}
                           {showResults && memberResults.length > 0 && (
-                            <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto rounded-md border bg-popover shadow-md">
+                            <div className="absolute z-10 mt-1 w-full max-h-56 overflow-y-auto rounded-md border bg-background-primary-default shadow-md">
                               {memberResults.map((m) => {
                                 const photoUrl = getPhotoUrl(m.profilePhotoPath);
                                 return (
                                   <button
                                     key={m.id}
                                     type="button"
-                                    className="flex items-center gap-3 w-full px-3 py-2 hover:bg-accent text-left transition-colors"
+                                    className="flex items-center gap-3 w-full px-3 py-2 hover:bg-background-secondary-hover text-left transition-colors"
                                     onClick={() => handleSelectMember(m)}
                                   >
-                                    <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-muted">
+                                    <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                                       {photoUrl ? (
                                         <Image src={photoUrl} alt={m.memberName} fill className="object-cover" unoptimized />
                                       ) : (
-                                        <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
+                                        <div className="flex h-full w-full items-center justify-center bg-background-secondary-default text-primary">
                                           <User className="h-4 w-4" />
                                         </div>
                                       )}
@@ -627,8 +507,8 @@ export default function PastPresidentsPage() {
                           )}
                           {/* No-results state — offer "Add as Non-Member" */}
                           {showResults && memberResults.length === 0 && memberSearch.trim() && !searchLoading && (
-                            <div className="absolute z-10 mt-1 w-full rounded-md border bg-popover p-3 shadow-md">
-                              <p className="text-sm text-muted-foreground mb-2">No members found.</p>
+                            <div className="absolute z-10 mt-1 w-full rounded-md border bg-background-primary-default p-3 shadow-md">
+                              <p className="text-sm text-text-tertiary mb-2">No members found.</p>
                               <Button
                                 type="button"
                                 variant="outline"
@@ -645,7 +525,7 @@ export default function PastPresidentsPage() {
 
                         {/* Editable non-member name (always available; also lets edit-mode user tweak the existing NM name). */}
                         <div className="space-y-1">
-                          <Label className="text-xs text-muted-foreground">Or enter a Non-Member name</Label>
+                          <Label className="text-xs text-text-tertiary">Or enter a Non-Member name</Label>
                           <Input
                             placeholder="Non-Member full name"
                             value={nonMemberName}
@@ -656,7 +536,7 @@ export default function PastPresidentsPage() {
                         {/* Selection preview chip */}
                         {(selectedMemberId !== null || nonMemberName.trim().length > 0) && (
                           <div className="flex items-center gap-2 text-sm">
-                            <span className="text-muted-foreground">Selected:</span>
+                            <span className="text-text-tertiary">Selected:</span>
                             <span className="font-medium">
                               {selectedMemberId !== null ? selectedMemberName : nonMemberName.trim()}
                             </span>
@@ -669,19 +549,19 @@ export default function PastPresidentsPage() {
                           const shownPhoto = photoPreview || (!removePhoto ? getPhotoUrl(existingPhotoUrl) : "");
                           return (
                             <div className="space-y-1">
-                              <Label className="text-xs text-muted-foreground">Profile Photo (optional)</Label>
+                              <Label className="text-xs text-text-tertiary">Profile Photo (optional)</Label>
                               <div className="flex items-center gap-3">
-                                <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-full bg-muted">
+                                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                                   {shownPhoto ? (
                                     <Image src={shownPhoto} alt={nonMemberName} fill className="object-cover" unoptimized />
                                   ) : (
-                                    <div className="flex h-full w-full items-center justify-center bg-slate-200 text-slate-500">
+                                    <div className="flex h-full w-full items-center justify-center bg-background-tertiary-default text-text-tertiary">
                                       <ImageIcon className="h-5 w-5" />
                                     </div>
                                   )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <label className="cursor-pointer text-xs font-medium px-3 py-1.5 rounded-full border text-foreground hover:bg-accent">
+                                  <label className="cursor-pointer text-xs font-medium px-3 py-1.5 rounded-full border text-text-primary hover:bg-background-secondary-hover">
                                     {shownPhoto ? "Change" : "Upload"}
                                     <input
                                       type="file"
@@ -691,14 +571,14 @@ export default function PastPresidentsPage() {
                                     />
                                   </label>
                                   {shownPhoto && (
-                                    <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={removePhotoNow}>
+                                    <Button type="button" variant="ghost" size="sm" className="text-text-error-primary" onClick={removePhotoNow}>
                                       Remove
                                     </Button>
                                   )}
                                 </div>
                               </div>
-                              <p className="text-xs text-muted-foreground">JPG, PNG, WEBP or GIF · cropped square.</p>
-                              {photoCrop.error && <p className="text-xs text-destructive">{photoCrop.error}</p>}
+                              <p className="text-xs text-text-tertiary">JPG, PNG, WEBP or GIF · cropped square.</p>
+                              {photoCrop.error && <p className="text-xs text-text-error-primary">{photoCrop.error}</p>}
                             </div>
                           );
                         })()}
@@ -711,7 +591,7 @@ export default function PastPresidentsPage() {
               {/* Year dropdown — past years only (current + future are intentionally hidden).
                   When editing, also include the row's existing year even if it now equals or exceeds today,
                   so the dropdown still shows a value for legacy/in-flight records. */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Rotary Year</Label>
                 <Select value={selectedYearId} onValueChange={setSelectedYearId}>
                   <SelectTrigger>
@@ -732,7 +612,7 @@ export default function PastPresidentsPage() {
                 </Select>
               </div>
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
                 Cancel
               </Button>
@@ -758,12 +638,12 @@ export default function PastPresidentsPage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Past President"
           description={
             <>
               Are you sure you want to delete the record for{" "}
-              <span className="font-semibold text-foreground">{deleteTarget?.memberName}</span> ({deleteTarget?.yearLabel})?
+              <span className="font-semibold text-text-primary">{deleteTarget?.memberName}</span> ({deleteTarget?.yearLabel})?
             </>
           }
           confirmLabel="Delete"

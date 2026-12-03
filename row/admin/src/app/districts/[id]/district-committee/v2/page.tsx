@@ -15,11 +15,11 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { getDistrict } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, Users, UsersRound, AlertCircle } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Button as AgButton } from "@/components/base/buttons/button";
+import { Users, UsersRound } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage, AgCard } from "@/components/ag/AgUi";
+import { PageHead, EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 const COMMITTEE_MODULES = [
   { key: "committee", name: "District Committee", description: "Manage direct committee members", icon: "Users", route: "committee" },
@@ -28,10 +28,10 @@ const COMMITTEE_MODULES = [
 
 function getIcon(iconName: string) {
   const map: Record<string, React.ReactNode> = {
-    Users: <Users className="h-10 w-10 text-ink" />,
-    UsersRound: <UsersRound className="h-10 w-10 text-ink" />,
+    Users: <Users className="h-6 w-6" />,
+    UsersRound: <UsersRound className="h-6 w-6" />,
   };
-  return map[iconName] || <Users className="h-10 w-10 text-ink" />;
+  return map[iconName] || <Users className="h-6 w-6" />;
 }
 
 export default function DistrictCommitteeV2Page() {
@@ -41,7 +41,6 @@ export default function DistrictCommitteeV2Page() {
   const searchParams = useSearchParams();
   const returnTo = searchParams.get("returnTo");
   const fallbackBack = `/districts/${districtId}/dashboard`;
-  const goBack = () => router.push(returnTo || fallbackBack);
 
   // Propagate returnTo forward so committee/groups sub-pages know where to
   // return the user after Save/Cancel.
@@ -68,61 +67,36 @@ export default function DistrictCommitteeV2Page() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={goBack}
-            className="border-slate-200 bg-card hover:bg-slate-50 text-slate-700"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-ink">
-              {districtNumber ? `District ${districtNumber} - Committee` : "District Committee"}
-            </h2>
-            <p className="text-slate-600 text-base">Manage district committee members and groups</p>
-          </div>
-        </div>
+      <AgPage>
+        <PageHead
+          back={returnTo || fallbackBack}
+          title={districtNumber ? `District ${districtNumber} committee` : "District committee"}
+          lead="Two ways the district organises its committee: direct members, or groups with their own members and sub-groups."
+        />
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListSkeleton rows={2} />}
 
-        {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
-            <AlertCircle className="h-12 w-12 text-red-600 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">Error</h3>
-            <p className="text-slate-600 mt-2 max-w-md">{error}</p>
-          </div>
-        )}
+        {error && <EmptyCard title="The committee could not load" text={error} />}
 
         {!loading && !error && (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid gap-4 md:grid-cols-2">
             {COMMITTEE_MODULES.map((mod) => (
-              <div
-                key={mod.key}
-                className={`cursor-pointer rounded-2xl border border-slate-200 shadow-sm bg-card transition-all hover:shadow-md hover:border-azure/30 ${navigatingKey === mod.key ? "opacity-70 pointer-events-none" : ""}`}
-                onClick={() => {
-                  setNavigatingKey(mod.key);
-                  router.push(`/districts/${districtId}/district-committee/v2/${mod.route}${suffix}`);
-                }}
-              >
-                <div className="flex flex-col items-center justify-center p-6 text-center gap-3">
-                  {navigatingKey === mod.key ? <RotaryLoader size="sm" /> : getIcon(mod.icon)}
-                  <div>
-                    <p className="font-semibold text-sm text-slate-800">{mod.name}</p>
-                    <p className="text-xs text-slate-500">{mod.description}</p>
-                  </div>
+              <AgCard key={mod.key} className="flex flex-col gap-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-accent-700">{getIcon(mod.icon)}</span>
+                  <h2 className="m-0 text-headline-semibold text-text-primary">{mod.name}</h2>
                 </div>
-              </div>
+                <p className="m-0 flex-1 text-body-regular text-text-secondary">{mod.description}</p>
+                <div className="flex justify-end">
+                  <AgButton size="small" disabled={navigatingKey === mod.key} onClick={() => { setNavigatingKey(mod.key); router.push(`/districts/${districtId}/district-committee/v2/${mod.route}${suffix}`); }}>
+                    {navigatingKey === mod.key ? "Opening" : `Open ${mod.name.toLowerCase()}`}
+                  </AgButton>
+                </div>
+              </AgCard>
             ))}
           </div>
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

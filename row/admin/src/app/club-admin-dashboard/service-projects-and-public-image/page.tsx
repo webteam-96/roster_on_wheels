@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+// BoardUI edition (2026-12-02): AgCard / AgKpi / AgTable / Chip / Tabs / SegmentedControl / Button. Data and behaviour as before.
+import { startTransition, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import AgTabSwap from "@/components/ag/AgTabSwap";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {
-  Briefcase, Users, IndianRupee, Coins, DollarSign, Clock4, CalendarDays, Search,
-  Plus, Edit3, Trash2, Eye, Puzzle,
-  CheckCircle2, ChevronDown, ChevronRight, AlertTriangle, RotateCcw } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+  RiArrowDownSLine, RiArrowRightSLine, RiDeleteBinLine, RiEdit2Line, RiEyeLine, RiPuzzleLine, RiRestartLine,
+} from "@remixicon/react";
+import { AlertTriangle } from "@/components/icons";
 import ProjectDetailModal from "@/components/ProjectDetailModal";
 import AlertModal from "@/components/AlertModal";
 import AddToOrgConfirmDialog from "@/components/AddToOrgConfirmDialog";
@@ -26,19 +26,27 @@ import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { shortMoney, moneyIconName } from "@/lib/currency";
+import { shortMoney } from "@/lib/currency";
 import type {
   ServiceProjectsOverviewResponse,
   ServiceProjectsAvenueDetailResponse,
   ServiceProjectsProjectRow,
   ServiceProjectsMeetingRow,
 } from "@/types/clubAdminDashboard";
-import KpiCard from "@/components/dashboard/KpiCard";
-import { fmtInt, fmtInr, fmtDate } from "@/components/dashboard/formatters";
-
-import { defaultCurrency } from "@/lib/appFormat";
+import { fmtInt, fmtDate } from "@/components/dashboard/formatters";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-import Pagination from "@/components/Pagination";
+import { AG, AgCard, AgError, AgKpi, AgPageSkeleton, AgPill, AgProgress, AgSectionHead, AgTable, agTd, agTh, type AgTone } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { Counter } from "@/components/base/badges/counter";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { Tab, TabList, Tabs } from "@/components/base/tabs/tabs";
+import { cx } from "@/utils/cx";
 // Base URL the RI Flow-Bot export uses to build absolute photo URLs for the extension.
 const SYNC_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -67,45 +75,34 @@ const SLUG_MAP: Record<string, string> = {
   public_image_initiative: "public-image-initiative/v2",
 };
 
-function avenueBadgeStyle(key: string): string {
-  switch (key) {
-    case "club_service":            return "bg-blue-50 text-blue-700 border-blue-200";
-    case "community_service":       return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    case "vocational_service":      return "bg-amber-50 text-amber-700 border-amber-200";
-    case "international_service":   return "bg-slate-50 text-slate-700 border-slate-200";
-    case "new_generation_service":  return "bg-pink-50 text-pink-700 border-pink-200";
-    case "public_image_initiative": return "bg-orange-50 text-orange-700 border-orange-200";
-    default:                        return "bg-slate-50 text-slate-700 border-slate-200";
-  }
-}
+const AVENUE_CHIP: Record<string, ChipColor> = {
+  club_service:            "blue",
+  community_service:       "lime",
+  vocational_service:      "yellow",
+  international_service:   "neutral",
+  new_generation_service:  "purple",
+  public_image_initiative: "orange",
+};
 
-function projectTypeChipStyle(t: string) {
+function projectTypeChipColor(t: string): ChipColor {
   const lo = t.toLowerCase();
-  if (lo.includes("one"))     return "bg-blue-50 text-blue-700 border-blue-200";
-  if (lo.includes("recur"))   return "bg-slate-50 text-slate-700 border-slate-200";
-  if (lo.includes("annual"))  return "bg-amber-50 text-amber-700 border-amber-200";
-  return "bg-slate-50 text-slate-700 border-slate-200";
+  if (lo.includes("one"))     return "blue";
+  if (lo.includes("annual"))  return "yellow";
+  return "neutral";
 }
 
-// Dollar currencies get the dollar glyph, every other currency a neutral coin.
-function moneyIcon(code?: string | null) {
-  const which = moneyIconName(code);
-  return which === "dollar" ? DollarSign : Coins;
+function attendanceTone(pct: number): AgTone {
+  if (pct >= 75) return "good";
+  if (pct >= 50) return "warn";
+  return "bad";
 }
-
-function attendancePercentChip(pct: number) {
-  if (pct >= 75) return "bg-emerald-100 text-emerald-700";
-  if (pct >= 50) return "bg-amber-100 text-amber-700";
-  return "bg-rose-100 text-rose-700";
-}
-
-// Compact money in the instance currency by default; currency-aware totals/rows pass the district or project currency.
-const shortInr = (value: number): string => shortMoney(value, defaultCurrency());
 
 // Whitelist guard — keeps URL params safe when reading ?tab=
 function isAvenueTab(v: string | null): v is AvenueTab {
   return !!v && AVENUE_TABS.some((t) => t.key === v);
 }
+
+const num = cx(agTd, "text-end tabular-nums");
 
 export default function ServiceProjectsAndPublicImagePage() {
   const { serviceProjectsOverview, status } = useClubAdminCache();
@@ -133,7 +130,7 @@ export default function ServiceProjectsAndPublicImagePage() {
   // click does not push a new history entry. Omits ?tab= for "all" (default)
   // so the URL stays clean on first paint.
   const handleTabChange = (next: AvenueTab) => {
-    setActiveTab(next);
+    startTransition(() => setActiveTab(next)); // a transition, so AgTabSwap crossfades the section
     const params = new URLSearchParams(Array.from(searchParams?.entries() ?? []));
     if (next === "all") params.delete("tab");
     else params.set("tab", next);
@@ -155,6 +152,20 @@ export default function ServiceProjectsAndPublicImagePage() {
   // Club is part of the cache key so a multi-club admin swapping clubs never sees
   // another club's cached avenue data.
   const cacheKey = `${activeTab}|${yearId ?? 0}|${selectedClubId ?? 0}`;
+
+  // Every avenue tab loads in the background once the page is open, so opening a tab shows it at once (owner 3 Dec:
+  // no loading on tab switches). Same call and cache key as the effect below; a tab opened first wins.
+  useEffect(() => {
+    let cancelled = false;
+    for (const t of AVENUE_TABS) {
+      if (t.key === "all") continue;
+      const k = `${t.key}|${yearId ?? 0}|${selectedClubId ?? 0}`;
+      getServiceProjectsAvenue(t.key, yearId, selectedClubId)
+        .then((d) => { if (!cancelled) setAvenueCache((prev) => (prev.has(k) ? prev : new Map(prev).set(k, d))); })
+        .catch(() => { /* the tab shows its own error when opened */ });
+    }
+    return () => { cancelled = true; };
+  }, [yearId, selectedClubId]);
 
   // Avenue detail loads when a non-All tab is selected. Cached results render
   // instantly; only a cache miss triggers a fresh fetch.
@@ -209,94 +220,104 @@ export default function ServiceProjectsAndPublicImagePage() {
     }
   }, [activeTab, yearId, cacheKey]);
 
-  if (status === "loading" && !overview) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <ListPageSkeleton />
-      </div>
-    );
-  }
+  if (status === "loading" && !overview) return <AgPageSkeleton />;
 
-  if (error) {
-    return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>;
-  }
-  if (status === "error" && !overview) {
-    return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Failed to load.</div>;
-  }
+  if (error) return <AgError message={error} />;
+  if (status === "error" && !overview) return <AgError message="Failed to load." />;
   if (!overview) return null;
 
   return (
-    <div className="space-y-5">
-      <PageHeader club={overview.club} />
+    <div className="flex flex-col gap-5">
+      <PageHeader overview={overview} />
       {/* "Sync Projects to Rotary.org" also here (user 2026-11-26; the Dashboard keeps its card): to the right of the tabs,
-          only on the avenues the extension syncs. The space is kept on every tab so nothing moves. */}
+          only on the avenues the extension syncs. The space is kept on every tab so nothing moves (phones: no empty gap). */}
       <div className="flex flex-wrap items-center gap-3">
         <AvenueTabBar active={activeTab} onChange={handleTabChange} />
-        <div className="ml-auto flex min-h-[3.25rem] items-center">
+        <div className="ml-auto flex items-center sm:min-h-13 max-sm:empty:hidden">
           {(isSuperAdmin || isAdmin) && activeTab in AVENUE_LABELS && activeTab !== "club_service" && (selectedClubId ?? (overview.club as any)?.clubId) && (
             <SyncProjectsToRotaryOrgCard compact clubId={Number(selectedClubId ?? (overview.club as any)?.clubId)} />
           )}
         </div>
       </div>
 
-      {activeTab === "all" ? (
-        <OverviewSection overview={overview} />
-      ) : (
-        <AvenueSection
-          tab={activeTab}
-          data={avenueData}
-          loading={loading}
-          yearId={yearId}
-          clubId={overview.club.clubId}
-          onRefresh={refreshCurrentAvenue}
-        />
-      )}
+      <AgTabSwap id={activeTab}>
+        {activeTab === "all" ? (
+          <OverviewSection overview={overview} />
+        ) : (
+          <AvenueSection
+            tab={activeTab}
+            data={avenueData}
+            loading={loading}
+            yearId={yearId}
+            clubId={overview.club.clubId}
+            onRefresh={refreshCurrentAvenue}
+          />
+        )}
+      </AgTabSwap>
     </div>
   );
 }
 
 // ── Top header ─────────────────────────────────────────────────────────
 
-function PageHeader({ club }: { club: ServiceProjectsOverviewResponse["club"] }) {
+// AG design (owner 3 Dec): navy lead card with the year's totals; the avenue tabs and tables follow.
+function PageHeader({ overview }: { overview: ServiceProjectsOverviewResponse }) {
+  const k = overview.kpis;
   return (
-    <div>
-      <h1 className="text-lg font-semibold text-slate-800">Service Projects &amp; Public Image</h1>
-      <p className="text-xs text-slate-500 mt-0.5">
-        {club.clubName} · RY {club.yearLabel}
-      </p>
-    </div>
+    <AgHero
+      chips={<>
+        <HeroChip dot="#5EEAD4">RY {overview.club.yearLabel}</HeroChip>
+        <HeroChip>Meetings held {fmtInt(k.meetingsHeld)}</HeroChip>
+      </>}
+      title="Service Projects & Public Image"
+      lead={<>Every project {overview.club.clubName} ran this Rotary year across the avenues of service, and the people it reached.</>}
+    >
+      <HeroTile label="Projects" value={fmtInt(k.totalProjects)} sub="Across all avenues" />
+      <HeroTile label="Beneficiaries" value={fmtInt(k.totalBeneficiaries)} sub="Lives impacted" />
+      <HeroTile label="Project Cost" value={shortMoney(Number(k.totalCost), overview.targetCurrency)} sub="Amount invested" />
+      <HeroTile label="Man Hours" value={fmtInt(k.totalManHours)} sub="Volunteer time" />
+    </AgHero>
   );
 }
 
 // ── Horizontal tab bar ─────────────────────────────────────────────────
 
 function AvenueTabBar({ active, onChange }: { active: AvenueTab; onChange: (k: AvenueTab) => void }) {
-  // Tab bar bg = #17458f (navy blue — same tone the sidebar uses as ACTIVE_TEXT).
-  // Inactive tabs = white, active tab = Rotary gold (#F7A81B) with navy text.
-  // Container wraps to its own content width (not the whole page); tab font is
-  // sized so the labels are easily readable.
+  // BoardUI underline tabs; each tab only switches the section below (no panels), the URL keeps ?tab=.
   return (
-    <div className="overflow-x-auto">
-      <div
-        className="inline-flex items-center gap-1 rounded-full p-1.5 bg-muted"
-      >
-        {AVENUE_TABS.map((t) => {
-          const isActive = active === t.key;
-          return (
-            <button
-              key={t.key}
-              onClick={() => onChange(t.key)}
-              className={`inline-flex h-9 items-center px-4 text-sm font-semibold rounded-full whitespace-nowrap transition-colors ${
-                isActive
-                  ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
+    <div className="min-w-0 overflow-x-auto">
+      <Tabs selectedKey={active} onSelectionChange={(k) => onChange(k as AvenueTab)}>
+        <TabList aria-label="Avenues" className="w-max">
+          {AVENUE_TABS.map((t) => <Tab key={t.key} id={t.key}>{t.label}</Tab>)}
+        </TabList>
+      </Tabs>
+    </div>
+  );
+}
+
+/** One card with the figures side by side, hairline dividers between them (not a row of separate boxes). */
+function KpiGrid({ items, className }: { items: { label: string; value: string; sub: string }[]; className: string }) {
+  return (
+    <AgCard padded={false}>
+      <div className={cx("grid", className)}>
+        {items.map((i) => (
+          <div key={i.label} className="border-separator-border p-5 [&:not(:first-child)]:border-s max-sm:[&:nth-child(odd)]:border-s-0 max-sm:[&:nth-child(n+3)]:border-t">
+            <AgKpi label={i.label} value={i.value} sub={i.sub} />
+          </div>
+        ))}
       </div>
+    </AgCard>
+  );
+}
+
+function SectionBar({ title, hint, children }: { title: string; hint: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h3 className="m-0 text-headline-semibold text-text-primary">{title}</h3>
+        <p className="m-0 mt-1 text-body-regular text-text-secondary">{hint}</p>
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   );
 }
@@ -305,50 +326,88 @@ function AvenueTabBar({ active, onChange }: { active: AvenueTab; onChange: (k: A
 
 function OverviewSection({ overview }: { overview: ServiceProjectsOverviewResponse }) {
   const k = overview.kpis;
+  const byProjects = [...overview.avenues].sort((a, b) => b.projects - a.projects);
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        <KpiCard title="Total Projects"       value={fmtInt(k.totalProjects)}       subtitle="Across all avenues"  icon={Briefcase}    color="blue" />
-        <KpiCard title="Total Beneficiaries"  value={fmtInt(k.totalBeneficiaries)}  subtitle="Lives impacted"      icon={Users}        color="green" />
-        <KpiCard title="Total Project Cost"   value={shortMoney(Number(k.totalCost), overview.targetCurrency)} subtitle="Amount invested"     icon={moneyIcon(overview.targetCurrency)}  color="gold" />
-        <KpiCard title="Man Hours"            value={fmtInt(k.totalManHours)}       subtitle="Volunteer time"      icon={Clock4}       color="purple" />
-        <KpiCard title="Meetings Held"        value={fmtInt(k.meetingsHeld)}        subtitle="Club service"        icon={CalendarDays} color="blue" />
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <AgCard className="lg:col-span-7">
+          <AgSectionHead title="Projects by Avenue" hint={`Highest first · ${overview.selectedYearLabel}`} />
+          {byProjects.every((a) => a.projects === 0) ? (
+            <p className="m-0 py-12 text-center text-body-regular text-text-secondary">No projects entered for this year yet.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={byProjects.length * 40 + 16}>
+              <BarChart data={byProjects} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }}>
+                <CartesianGrid horizontal={false} stroke={AG.line} />
+                <XAxis type="number" allowDecimals={false} hide />
+                <YAxis type="category" dataKey="avenueName" width={130} tick={{ fontSize: 12, fill: AG.muted }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: `1px solid ${AG.line}`, boxShadow: "none" }} cursor={false} />
+                <Bar dataKey="projects" name="Projects" fill={AG.blue} radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false}>
+                  <LabelList dataKey="projects" position="right" style={{ fontSize: 12, fill: AG.ink }} />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </AgCard>
+        <AgCard className="lg:col-span-5">
+          <AgSectionHead title="Where the money went" hint="Project cost by avenue" />
+          {Number(k.totalCost) > 0 ? (
+            <div className="flex flex-col gap-4">
+              <div className="flex items-baseline gap-2">
+                <span className="text-display-4-medium tabular-nums text-text-primary">{shortMoney(Number(k.totalCost), overview.targetCurrency)}</span>
+                <span className="text-body-medium text-text-secondary">in total</span>
+              </div>
+              {/* Ranked list, not a legend: avenue names are long and must not truncate. */}
+              <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
+                {[...overview.avenues].filter((a) => a.cost > 0).sort((x, y) => y.cost - x.cost).map((a) => {
+                  const share = (Number(a.cost) / Number(k.totalCost)) * 100;
+                  return (
+                    <li key={a.avenueKey} className="flex flex-col gap-1.5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-body-medium text-text-primary">{a.avenueName}</span>
+                        <span className="shrink-0 text-body-semibold tabular-nums text-text-primary">
+                          {shortMoney(Number(a.cost), overview.targetCurrency)}
+                          <span className="ms-2 inline-block w-10 text-end text-body-2-medium text-text-secondary">{share < 1 ? "<1" : Math.round(share)}%</span>
+                        </span>
+                      </div>
+                      <AgProgress value={share} label={`${a.avenueName}: ${Math.round(share)}% of project cost`} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : (
+            <p className="m-0 py-12 text-center text-body-regular text-text-secondary">No project cost recorded this year.</p>
+          )}
+        </AgCard>
       </div>
 
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100">
-          <h3 className="text-sm font-semibold text-slate-800">All Avenues</h3>
-          <p className="text-xs text-slate-500 mt-0.5">Summary by avenue · {overview.selectedYearLabel}</p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+      <AgCard padded={false}>
+        <SectionBar title="All Avenues" hint={`Summary by avenue · ${overview.selectedYearLabel}`} />
+        <div className="px-6 pb-6">
+          <AgTable label="All Avenues">
+            <thead>
               <tr>
-                <th className="px-4 py-2.5 text-left">Avenue</th>
-                <th className="px-4 py-2.5 text-right">Projects</th>
-                <th className="px-4 py-2.5 text-right">Beneficiaries</th>
-                <th className="px-4 py-2.5 text-right">Cost</th>
-                <th className="px-4 py-2.5 text-right">Man-Hours</th>
+                <th scope="col" className={agTh}>Avenue</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Projects</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Beneficiaries</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Cost</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Man-Hours</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {overview.avenues.map((a) => (
-                <tr key={a.avenueKey} className="hover:bg-blue-50/40">
-                  <td className="px-4 py-2">
-                    <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${avenueBadgeStyle(a.avenueKey)}`}>
-                      {a.avenueName}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2 text-right font-medium text-slate-800">{fmtInt(a.projects)}</td>
-                  <td className="px-4 py-2 text-right text-slate-600">{a.beneficiaries > 0 ? fmtInt(a.beneficiaries) : "–"}</td>
-                  <td className="px-4 py-2 text-right text-slate-600">{a.cost > 0 ? shortMoney(Number(a.cost), overview.targetCurrency) : "–"}</td>
-                  <td className="px-4 py-2 text-right text-slate-600">{a.manHours > 0 ? fmtInt(a.manHours) : "–"}</td>
+                <tr key={a.avenueKey}>
+                  <td className={agTd}><Chip variant="caption" color={AVENUE_CHIP[a.avenueKey] ?? "neutral"}>{a.avenueName}</Chip></td>
+                  <td className={num}>{fmtInt(a.projects)}</td>
+                  <td className={num}>{a.beneficiaries > 0 ? fmtInt(a.beneficiaries) : "–"}</td>
+                  <td className={num}>{a.cost > 0 ? shortMoney(Number(a.cost), overview.targetCurrency) : "–"}</td>
+                  <td className={num}>{a.manHours > 0 ? fmtInt(a.manHours) : "–"}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </AgTable>
         </div>
-      </div>
+      </AgCard>
     </div>
   );
 }
@@ -378,6 +437,83 @@ function AvenueSection({
     return <ClubServiceSection data={data} yearId={yearId} clubId={clubId} onRefresh={onRefresh} />;
   }
   return <NonClubAvenueSection data={data} yearId={yearId} clubId={clubId} onRefresh={onRefresh} />;
+}
+
+// ── Row bits shared by the meeting, project and child rows ─────────────
+
+/** View is always offered — a year you cannot edit is still a year you can read. Opens in place so the year
+ *  selector and filters stay as the context you are reading the row in. Edit and Delete need rights for the year. */
+function RowActions({ canManage, editHref, onView, onDelete, deleteLabel }: {
+  canManage: boolean;
+  editHref: string;
+  onView: () => void;
+  onDelete: () => void;
+  deleteLabel: string;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-0.5">
+      <Button variant="ghost" size="small" iconOnly leadingIcon={RiEyeLine} onClick={onView} title="View" aria-label="View" />
+      {canManage && (
+        <ButtonLink href={editHref} variant="ghost" size="small" iconOnly leadingIcon={RiEdit2Line} title="Edit" aria-label="Edit" />
+      )}
+      {canManage && (
+        <Button variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} onClick={onDelete} title="Delete" aria-label={deleteLabel} />
+      )}
+    </div>
+  );
+}
+
+function SyncCell({ row, canSync, isSuperAdmin, onSync, onReset }: {
+  row: ServiceProjectsProjectRow;
+  canSync: boolean;
+  isSuperAdmin: boolean;
+  onSync: () => void;
+  onReset: () => void;
+}) {
+  if (row.syncedToOrg) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <span title="Marked as added to Rotary International's Service Project Center"><AgPill tone="good">Synced</AgPill></span>
+        {/* SuperAdmin only: clear the flag so the club can sync again. A club
+            admin who finds a project marked Synced that never reached
+            Rotary.org calls support, and support resets it here. */}
+        {isSuperAdmin && (
+          <Button variant="ghost" size="small" iconOnly leadingIcon={RiRestartLine} onClick={onReset}
+            aria-label="Reset sync status" title="Reset sync status (SuperAdmin)" />
+        )}
+      </span>
+    );
+  }
+  if (canSync) {
+    return (
+      <Button variant="ghost" size="xs" leadingIcon={RiPuzzleLine} onClick={onSync} aria-label="Sync to Rotary Org" title="Sync to Rotary Org">
+        Sync
+      </Button>
+    );
+  }
+  return <span className="text-text-tertiary">–</span>;
+}
+
+/** Fixed bottom-right error note with a Dismiss button. */
+function ErrorNote({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+  return (
+    <div role="alert" className="fixed right-6 bottom-6 z-50 flex items-center gap-2 rounded-2lg border border-separator-border bg-status-rose-background px-3 py-2 text-body-medium text-status-rose-text">
+      {message}
+      <Button variant="ghost" size="xs" onClick={onDismiss}>Dismiss</Button>
+    </div>
+  );
+}
+
+/** Page-level overlay between "user confirms Delete" and "list refresh done". */
+function DeletingOverlay() {
+  return (
+    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/40">
+      <div className="flex items-center gap-3 rounded-2lg border border-border-button-default bg-background-primary-default px-5 py-4">
+        <Spinner size="sm" aria-hidden />
+        <span className="text-body-semibold text-text-primary">Deleting…</span>
+      </div>
+    </div>
+  );
 }
 
 // ── Club Service: meetings ─────────────────────────────────────────────
@@ -453,117 +589,82 @@ function ClubServiceSection({
   const addUrl = `/clubs/${clubId}/club-service/v2/add?returnTo=${returnTo}${(data.selectedYearId ?? yearId) ? `&yearId=${data.selectedYearId ?? yearId}` : ""}`;
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       {!canManage && (
         <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
       )}
       {/* Club Service KPIs — "Avg Attendance Stayed" and "Members on Roll"
           removed per user request 2026-06-12 (item #10). */}
-      <div className="grid grid-cols-2 lg:grid-cols-2 gap-4">
-        <KpiCard title="Meetings Held"   value={fmtInt(k.meetingsHeld ?? 0)}                           subtitle={`RY ${data.selectedYearLabel || "–"}`} icon={CalendarDays} color="blue" />
-        <KpiCard title="Avg Attendance"  value={`${Math.round(Number(k.avgAttendancePercent ?? 0))}%`} subtitle="Across meetings"                       icon={Users}        color="green" />
-      </div>
+      <KpiGrid
+        className="grid-cols-2"
+        items={[
+          { label: "Meetings Held",  value: fmtInt(k.meetingsHeld ?? 0),                           sub: `RY ${data.selectedYearLabel || "–"}` },
+          { label: "Avg Attendance", value: `${Math.round(Number(k.avgAttendancePercent ?? 0))}%`, sub: "Across meetings" },
+        ]}
+      />
 
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-800">Club Service</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Meeting record · {data.selectedYearLabel}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Local YearSelect removed — use global topbar year selector. */}
-            <SearchBox value={search} onChange={setSearch} />
-            {canManage && (
-              <AgreeAddButton message={AGREE_MESSAGES.club_service} href={addUrl} label="Add Club Service" />
-            )}
-          </div>
-        </div>
+      <AgCard padded={false}>
+        <SectionBar title="Club Service" hint={`Meeting record · ${data.selectedYearLabel}`}>
+          {/* Local YearSelect removed — use global topbar year selector. */}
+          <SearchBox value={search} onChange={setSearch} />
+          {canManage && (
+            <AgreeAddButton message={AGREE_MESSAGES.club_service} href={addUrl} label="Add Club Service" />
+          )}
+        </SectionBar>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+        <div className="px-6 pb-6">
+          <AgTable label="Club Service meetings">
+            <thead>
               <tr>
-                <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                <th className="px-3 py-2.5 text-left">Date</th>
-                <th className="px-3 py-2.5 text-left">Meeting Type</th>
-                <th className="px-3 py-2.5 text-left">Type</th>
-                <th className="px-3 py-2.5 text-left">Attendance</th>
-                <th className="px-3 py-2.5 text-left">Att %</th>
+                <th scope="col" className={cx(agTh, "w-10")}>Sr</th>
+                <th scope="col" className={agTh}>Date</th>
+                <th scope="col" className={agTh}>Meeting Type</th>
+                <th scope="col" className={agTh}>Type</th>
+                <th scope="col" className={agTh}>Attendance</th>
+                <th scope="col" className={agTh}>Att %</th>
                 {/* One actions column. Delete used to be its own <th>, which left a
                     header with nothing under it whenever the year was read-only. */}
-                <th className="px-3 py-2.5 text-right w-24 whitespace-nowrap">Actions</th>
+                <th scope="col" className={cx(agTh, "w-24 text-end")}>Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {visibleRows.map((m, i) => (
-                <tr key={m.id} className="hover:bg-blue-50/40">
-                  <td className="px-3 py-2 text-slate-500">{m.sr ?? (safePage - 1) * PAGE_SIZE + i + 1}</td>
-                  <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{fmtDate(m.date)}</td>
-                  <td className="px-3 py-2">
-                    <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-                      {m.meetingType || "–"}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-slate-700">{m.title || "–"}</td>
-                  <td className="px-3 py-2 text-slate-600" title={`${m.attendance} of ${m.membersOnRoll || 0} ${m.attendanceBase || "Total Members"}`}>
+                <tr key={m.id}>
+                  <td className={cx(agTd, "text-text-secondary")}>{m.sr ?? (safePage - 1) * PAGE_SIZE + i + 1}</td>
+                  <td className={cx(agTd, "whitespace-nowrap")}>{fmtDate(m.date)}</td>
+                  <td className={agTd}><Chip variant="caption" color="blue">{m.meetingType || "–"}</Chip></td>
+                  <td className={agTd}>{m.title || "–"}</td>
+                  <td className={cx(agTd, "tabular-nums")} title={`${m.attendance} of ${m.membersOnRoll || 0} ${m.attendanceBase || "Total Members"}`}>
                     {m.attendance}/{m.membersOnRoll || "–"}
                     {m.attendanceBase === "BOD Members" && (
-                      <span className="ml-1 text-[10px] text-slate-400">BOD</span>
+                      <span className="ml-1 text-caption-2-medium text-text-tertiary">BOD</span>
                     )}
                   </td>
-                  <td className="px-3 py-2">
-                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${attendancePercentChip(Number(m.attendancePercent))}`}>
-                      {Number(m.attendancePercent).toFixed(2)}%
-                    </span>
+                  <td className={agTd}>
+                    <AgPill tone={attendanceTone(Number(m.attendancePercent))}>{Number(m.attendancePercent).toFixed(2)}%</AgPill>
                   </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center justify-end gap-0.5">
-                        {/* View is always offered — a year you cannot edit is still a
-                            year you can read. Opens in place so the year selector and
-                            filters stay as the context you are reading the row in. */}
-                        <button
-                          type="button"
-                          onClick={() => setViewTarget(m)}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-teal-700 hover:bg-teal-50"
-                          title="View"
-                        >
-                          <Eye size={14} />
-                        </button>
-                        {canManage && (
-                          <Link
-                            href={`/clubs/${clubId}/club-service/v2/${m.id}/edit?returnTo=${returnTo}&yearId=${data.selectedYearId ?? yearId ?? ""}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
-                            title="Edit"
-                          >
-                            <Edit3 size={14} />
-                          </Link>
-                        )}
-                        {canManage && (
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(m)}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
-                            title="Delete"
-                            aria-label="Delete meeting"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
+                  <td className={agTd}>
+                    <RowActions
+                      canManage={canManage}
+                      editHref={`/clubs/${clubId}/club-service/v2/${m.id}/edit?returnTo=${returnTo}&yearId=${data.selectedYearId ?? yearId ?? ""}`}
+                      onView={() => setViewTarget(m)}
+                      onDelete={() => setDeleteTarget(m)}
+                      deleteLabel="Delete meeting"
+                    />
+                  </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">No meetings recorded.</td></tr>
+                <tr><td colSpan={7} className={cx(agTd, "py-8 text-center text-text-tertiary")}>No meetings recorded.</td></tr>
               )}
             </tbody>
-          </table>
-        </div>
+          </AgTable>
 
-        {filtered.length > PAGE_SIZE && (
-          <div className="px-5 py-3 border-t border-slate-100"><Pagination page={safePage} totalPages={totalPages} totalCount={filtered.length} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>
-        )}
-      </div>
+          {filtered.length > PAGE_SIZE && (
+            <Pagination className="mt-4" page={safePage} totalPages={totalPages} onChange={setPage} />
+          )}
+        </div>
+      </AgCard>
 
       {/* Read-only detail popup. The attendance figures are handed over so the popup prints exactly
           what the row shows - BOD meetings against the board, everything else against the roll. */}
@@ -598,21 +699,9 @@ function ClubServiceSection({
         onCancel={() => setDeleteTarget(null)}
       />
 
-      {deleteError && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs px-3 py-2 shadow-lg">
-          {deleteError}
-          <button onClick={() => setDeleteError(null)} className="ml-2 font-semibold underline">Dismiss</button>
-        </div>
-      )}
+      {deleteError && <ErrorNote message={deleteError} onDismiss={() => setDeleteError(null)} />}
 
-      {isDeleting && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40">
-          <div className="flex items-center gap-3 rounded-lg bg-card px-5 py-4 shadow-xl">
-            <RotaryLoader size="sm" />
-            <span className="text-sm font-semibold text-slate-700">Deleting…</span>
-          </div>
-        </div>
-      )}
+      {isDeleting && <DeletingOverlay />}
     </div>
   );
 }
@@ -801,74 +890,66 @@ function NonClubAvenueSection({
   // The year goes with it: the photo upload needs it, or a past-year admin is
   // allowed to add the project but refused its picture (uploadProjectImage).
   const addUrl = `/clubs/${clubId}/${slug}/add?returnTo=${returnTo}${(data.selectedYearId ?? yearId) ? `&yearId=${data.selectedYearId ?? yearId}` : ""}`;
+  const editHref = (id: number) => `/clubs/${clubId}/${slug}/${id}/edit?returnTo=${returnTo}&yearId=${data.selectedYearId ?? yearId ?? ""}`;
+  const syncCell = (r: ServiceProjectsProjectRow) => (
+    <td className={cx(agTd, "text-end")}>
+      <SyncCell row={r} canSync={canSync} isSuperAdmin={isSuperAdmin} onSync={() => setSyncTarget(r)} onReset={() => setResetTarget(r)} />
+    </td>
+  );
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       {!canManage && (
         <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
       )}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard title="Projects"      value={fmtInt(k.projects ?? 0)}                  subtitle={data.avenueName}     icon={Briefcase}   color="blue" />
-        <KpiCard title="Beneficiaries" value={fmtInt(k.beneficiaries ?? 0)}             subtitle="Lives impacted"      icon={Users}       color="green" />
-        <KpiCard title="Amount Spent"  value={shortMoney(Number(k.amountSpent ?? 0), data.targetCurrency)}     subtitle="Project investment"  icon={moneyIcon(data.targetCurrency)} color="gold" />
-        <KpiCard title="Man Hours"     value={fmtInt(k.manHours ?? 0)}                  subtitle="Volunteer time"      icon={Clock4}      color="purple" />
-      </div>
+      <KpiGrid
+        className="grid-cols-2 lg:grid-cols-4"
+        items={[
+          { label: "Projects",      value: fmtInt(k.projects ?? 0),      sub: data.avenueName },
+          { label: "Beneficiaries", value: fmtInt(k.beneficiaries ?? 0), sub: "Lives impacted" },
+          { label: "Amount Spent",  value: shortMoney(Number(k.amountSpent ?? 0), data.targetCurrency), sub: "Project investment" },
+          { label: "Man Hours",     value: fmtInt(k.manHours ?? 0),      sub: "Volunteer time" },
+        ]}
+      />
 
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-800">{data.avenueName}</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Project records · {data.selectedYearLabel}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {showTypeFilter && (
-              <div
-                className="inline-flex rounded-full overflow-hidden text-xs p-1 gap-1 bg-muted"
-              >
-                <button
-                  onClick={() => setSubTab("one_time")}
-                  className={`px-3 py-1 rounded-md font-semibold transition ${
-                    subTab === "one_time" ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  One time Project
-                </button>
-                <button
-                  onClick={() => setSubTab("ongoing")}
-                  className={`px-3 py-1 rounded-md font-semibold transition ${
-                    subTab === "ongoing" ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  Ongoing/Repeat Projects
-                </button>
-              </div>
-            )}
-            {/* Local YearSelect removed — use global topbar year selector. */}
-            <SearchBox value={search} onChange={setSearch} />
-            {canManage && (
-              <AgreeAddButton message={AGREE_MESSAGES[data.avenueKey] ?? ""} href={addUrl} label="Add Project" />
-            )}
-          </div>
-        </div>
+      <AgCard padded={false}>
+        <SectionBar title={data.avenueName} hint={`Project records · ${data.selectedYearLabel}`}>
+          {showTypeFilter && (
+            <SegmentedControl
+              aria-label="Project type"
+              selectedKeys={[subTab]}
+              onSelectionChange={(keys) => { const k = [...keys][0]; if (k) setSubTab(k as "one_time" | "ongoing"); }}
+            >
+              {/* Short labels on phones so the control fits a 375 card */}
+              <SegmentedControlItem id="one_time">One time<span className="max-sm:hidden"> Project</span></SegmentedControlItem>
+              <SegmentedControlItem id="ongoing">Ongoing<span className="max-sm:hidden">/Repeat Projects</span></SegmentedControlItem>
+            </SegmentedControl>
+          )}
+          {/* Local YearSelect removed — use global topbar year selector. */}
+          <SearchBox value={search} onChange={setSearch} />
+          {canManage && (
+            <AgreeAddButton message={AGREE_MESSAGES[data.avenueKey] ?? ""} href={addUrl} label="Add Project" />
+          )}
+        </SectionBar>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+        <div className="px-6 pb-6">
+          <AgTable label={`${data.avenueName} projects`}>
+            <thead>
               <tr>
-                <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Date</th>
-                <th className="px-3 py-2.5 text-left">Title</th>
-                {showTypeFilter && <th className="px-3 py-2.5 text-left">Type</th>}
-                <th className="px-3 py-2.5 text-right">Cost</th>
-                <th className="px-3 py-2.5 text-right">Direct Benf</th>
-                <th className="px-3 py-2.5 text-right">Man Hours</th>
+                <th scope="col" className={cx(agTh, "w-10")}>Sr</th>
+                <th scope="col" className={agTh}>Date</th>
+                <th scope="col" className={agTh}>Title</th>
+                {showTypeFilter && <th scope="col" className={agTh}>Type</th>}
+                <th scope="col" className={cx(agTh, "text-end")}>Cost</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Direct Benf</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Man Hours</th>
                 {/* One actions column. Delete used to be its own <th>, which left a
                     header with nothing under it whenever the year was read-only. */}
-                <th className="px-3 py-2.5 text-right w-24 whitespace-nowrap">Actions</th>
-                {syncColumnVisible && <th className="px-3 py-2.5 text-right w-16">Rotary.org</th>}
+                <th scope="col" className={cx(agTh, "w-24 text-end")}>Actions</th>
+                {syncColumnVisible && <th scope="col" className={cx(agTh, "w-16 text-end")}>Rotary.org</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {visibleRows.flatMap((r, i) => {
                 const children = ongoingChildMap.get(r.id) ?? [];
                 const isOngoingParent =
@@ -879,226 +960,77 @@ function NonClubAvenueSection({
                 const isExpanded = expandedParents.has(r.id);
 
                 const parentRow = (
-                  <tr key={r.id} className="hover:bg-blue-50/40">
-                    <td className="px-3 py-2 text-slate-500">{r.sr ?? (safePage - 1) * PAGE_SIZE + i + 1}</td>
-                    <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{fmtDate(r.date)}</td>
-                    <td className="px-3 py-2 font-medium text-slate-800">
-                      {r.title || "–"}
-                    </td>
+                  <tr key={r.id}>
+                    <td className={cx(agTd, "text-text-secondary")}>{r.sr ?? (safePage - 1) * PAGE_SIZE + i + 1}</td>
+                    <td className={cx(agTd, "whitespace-nowrap")}>{fmtDate(r.date)}</td>
+                    <td className={cx(agTd, "text-body-semibold")}>{r.title || "–"}</td>
                     {showTypeFilter && (
-                      <td className="px-3 py-2">
+                      <td className={agTd}>
                         {isOngoingParent ? (
-                          <button
-                            type="button"
-                            onClick={() => childCount > 0 && toggleExpand(r.id)}
-                            disabled={childCount === 0}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700 hover:bg-emerald-200 disabled:hover:bg-emerald-100 disabled:opacity-80 disabled:cursor-default transition-colors"
-                          >
-                            Ongoing
-                            {childCount > 0 && (
-                              <>
-                                <span className="bg-emerald-600 text-white rounded-full px-1.5 py-0 text-[10px] ml-0.5">{childCount}</span>
-                                {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-                              </>
-                            )}
-                          </button>
-                        ) : (
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${projectTypeChipStyle(r.type)}`}>
-                            {r.type}
-                          </span>
-                        )}
-                      </td>
-                    )}
-                    <td className="px-3 py-2 text-right text-slate-600 whitespace-nowrap">{r.cost > 0 ? shortMoney(Number(r.cost), r.currency) : "–"}</td>
-                    <td className="px-3 py-2 text-right text-slate-600">{r.directBeneficiaries > 0 ? fmtInt(r.directBeneficiaries) : "–"}</td>
-                    <td className="px-3 py-2 text-right text-slate-600">{r.manHours > 0 ? fmtInt(r.manHours) : "–"}</td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center justify-end gap-0.5">
-                        {/* View is always offered — a year you cannot edit is still a
-                            year you can read. Opens in place so the year selector and
-                            filters stay as the context you are reading the row in. */}
-                        <button
-                          type="button"
-                          onClick={() => setViewTarget(r)}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-teal-700 hover:bg-teal-50"
-                          title="View"
-                        >
-                          <Eye size={14} />
-                        </button>
-                        {canManage && (
-                          <Link
-                            href={`/clubs/${clubId}/${slug}/${r.id}/edit?returnTo=${returnTo}&yearId=${data.selectedYearId ?? yearId ?? ""}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
-                            title="Edit"
-                          >
-                            <Edit3 size={14} />
-                          </Link>
-                        )}
-                        {canManage && (
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(r)}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
-                            title="Delete"
-                            aria-label="Delete project"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                    {syncColumnVisible && (
-                      <td className="px-3 py-2 text-right">
-                        {r.syncedToOrg ? (
-                          <span className="inline-flex items-center gap-1">
-                            <span
-                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-emerald-700"
-                              title="Marked as added to Rotary International's Service Project Center"
+                          childCount > 0 ? (
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => toggleExpand(r.id)}
+                              aria-expanded={isExpanded}
+                              trailingIcon={isExpanded ? RiArrowDownSLine : RiArrowRightSLine}
                             >
-                              <CheckCircle2 size={12} /> Synced
-                            </span>
-                            {/* SuperAdmin only: clear the flag so the club can sync again. A club
-                                admin who finds a project marked Synced that never reached
-                                Rotary.org calls support, and support resets it here. */}
-                            {isSuperAdmin && (
-                              <button
-                                type="button"
-                                onClick={() => setResetTarget(r)}
-                                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-amber-700 hover:bg-amber-50"
-                                aria-label="Reset sync status"
-                                title="Reset sync status (SuperAdmin)"
-                              >
-                                <RotateCcw size={13} />
-                              </button>
-                            )}
-                          </span>
-                        ) : canSync ? (
-                          <button
-                            type="button"
-                            onClick={() => setSyncTarget(r)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-blue-700 hover:bg-blue-50"
-                            aria-label="Sync to Rotary Org"
-                            title="Sync to Rotary Org"
-                          >
-                            <Puzzle size={12} /> Sync
-                          </button>
+                              Ongoing <Counter className="ml-0.5">{childCount}</Counter>
+                            </Button>
+                          ) : (
+                            <AgPill tone="good">Ongoing</AgPill>
+                          )
                         ) : (
-                          <span className="text-xs text-slate-300">–</span>
+                          <Chip variant="caption" color={projectTypeChipColor(r.type)}>{r.type}</Chip>
                         )}
                       </td>
                     )}
+                    <td className={cx(num, "whitespace-nowrap")}>{r.cost > 0 ? shortMoney(Number(r.cost), r.currency) : "–"}</td>
+                    <td className={num}>{r.directBeneficiaries > 0 ? fmtInt(r.directBeneficiaries) : "–"}</td>
+                    <td className={num}>{r.manHours > 0 ? fmtInt(r.manHours) : "–"}</td>
+                    <td className={agTd}>
+                      <RowActions canManage={canManage} editHref={editHref(r.id)} onView={() => setViewTarget(r)}
+                        onDelete={() => setDeleteTarget(r)} deleteLabel="Delete project" />
+                    </td>
+                    {syncColumnVisible && syncCell(r)}
                   </tr>
                 );
 
                 if (!isOngoingParent || !isExpanded || childCount === 0) return [parentRow];
 
                 const childRows = children.map((c) => (
-                  <tr key={`child-${c.id}`} className="bg-slate-50/60 hover:bg-blue-50/40">
-                    <td className="px-3 py-2 text-slate-400"></td>
-                    <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{fmtDate(c.date)}</td>
-                    <td className="px-3 py-2 text-slate-700">
-                      <span className="text-slate-400 mr-1">↳</span>{c.title || "–"}
+                  <tr key={`child-${c.id}`} className="bg-background-secondary-default">
+                    <td className={agTd}></td>
+                    <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{fmtDate(c.date)}</td>
+                    <td className={agTd}>
+                      <span className="mr-1 text-text-tertiary">↳</span>{c.title || "–"}
                     </td>
                     {showTypeFilter && (
-                      <td className="px-3 py-2">
-                        <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200">
-                          Child
-                        </span>
-                      </td>
+                      <td className={agTd}><Chip variant="caption" color="yellow">Child</Chip></td>
                     )}
-                    <td className="px-3 py-2 text-right text-slate-500 whitespace-nowrap">{c.cost > 0 ? shortMoney(Number(c.cost), c.currency) : "–"}</td>
-                    <td className="px-3 py-2 text-right text-slate-500">{c.directBeneficiaries > 0 ? fmtInt(c.directBeneficiaries) : "–"}</td>
-                    <td className="px-3 py-2 text-right text-slate-500">{c.manHours > 0 ? fmtInt(c.manHours) : "–"}</td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center justify-end gap-0.5">
-                        {/* View is always offered — a year you cannot edit is still a
-                            year you can read. Opens in place so the year selector and
-                            filters stay as the context you are reading the row in. */}
-                        <button
-                          type="button"
-                          onClick={() => setViewTarget(c)}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-teal-700 hover:bg-teal-50"
-                          title="View"
-                        >
-                          <Eye size={14} />
-                        </button>
-                        {canManage && (
-                          <Link
-                            href={`/clubs/${clubId}/${slug}/${c.id}/edit?returnTo=${returnTo}&yearId=${data.selectedYearId ?? yearId ?? ""}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
-                            title="Edit"
-                          >
-                            <Edit3 size={14} />
-                          </Link>
-                        )}
-                        {canManage && (
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(c)}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
-                            title="Delete"
-                            aria-label="Delete project"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
+                    <td className={cx(num, "whitespace-nowrap text-text-secondary")}>{c.cost > 0 ? shortMoney(Number(c.cost), c.currency) : "–"}</td>
+                    <td className={cx(num, "text-text-secondary")}>{c.directBeneficiaries > 0 ? fmtInt(c.directBeneficiaries) : "–"}</td>
+                    <td className={cx(num, "text-text-secondary")}>{c.manHours > 0 ? fmtInt(c.manHours) : "–"}</td>
+                    <td className={agTd}>
+                      <RowActions canManage={canManage} editHref={editHref(c.id)} onView={() => setViewTarget(c)}
+                        onDelete={() => setDeleteTarget(c)} deleteLabel="Delete project" />
                     </td>
-                    {syncColumnVisible && (
-                      <td className="px-3 py-2 text-right">
-                        {c.syncedToOrg ? (
-                          <span className="inline-flex items-center gap-1">
-                            <span
-                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-emerald-700"
-                              title="Marked as added to Rotary International's Service Project Center"
-                            >
-                              <CheckCircle2 size={12} /> Synced
-                            </span>
-                            {/* SuperAdmin only: clear the flag so the club can sync again. A club
-                                admin who finds a project marked Synced that never reached
-                                Rotary.org calls support, and support resets it here. */}
-                            {isSuperAdmin && (
-                              <button
-                                type="button"
-                                onClick={() => setResetTarget(c)}
-                                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-amber-700 hover:bg-amber-50"
-                                aria-label="Reset sync status"
-                                title="Reset sync status (SuperAdmin)"
-                              >
-                                <RotateCcw size={13} />
-                              </button>
-                            )}
-                          </span>
-                        ) : canSync ? (
-                          <button
-                            type="button"
-                            onClick={() => setSyncTarget(c)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium text-blue-700 hover:bg-blue-50"
-                            aria-label="Sync to Rotary Org"
-                            title="Sync to Rotary Org"
-                          >
-                            <Puzzle size={12} /> Sync
-                          </button>
-                        ) : (
-                          <span className="text-xs text-slate-300">–</span>
-                        )}
-                      </td>
-                    )}
+                    {syncColumnVisible && syncCell(c)}
                   </tr>
                 ));
                 return [parentRow, ...childRows];
               })}
               {filtered.length === 0 && (
-                <tr><td colSpan={syncColumnVisible ? 11 : 10} className="px-4 py-8 text-center text-slate-400">No projects in this section.</td></tr>
+                <tr><td colSpan={syncColumnVisible ? 11 : 10} className={cx(agTd, "py-8 text-center text-text-tertiary")}>No projects in this section.</td></tr>
               )}
             </tbody>
-          </table>
-        </div>
+          </AgTable>
 
-        {filtered.length > PAGE_SIZE && (
-          <div className="px-5 py-3 border-t border-slate-100"><Pagination page={safePage} totalPages={totalPages} totalCount={filtered.length} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>
-        )}
-      </div>
+          {filtered.length > PAGE_SIZE && (
+            <Pagination className="mt-4" page={safePage} totalPages={totalPages} onChange={setPage} />
+          )}
+        </div>
+      </AgCard>
 
       <ProjectDetailModal
         clubId={clubId}
@@ -1125,66 +1057,35 @@ function NonClubAvenueSection({
         onCancel={() => setDeleteTarget(null)}
       />
 
-      {deleteError && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs px-3 py-2 shadow-lg">
-          {deleteError}
-          <button onClick={() => setDeleteError(null)} className="ml-2 font-semibold underline">Dismiss</button>
-        </div>
-      )}
+      {deleteError && <ErrorNote message={deleteError} onDismiss={() => setDeleteError(null)} />}
 
-      {isDeleting && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40">
-          <div className="flex items-center gap-3 rounded-lg bg-card px-5 py-4 shadow-xl">
-            <RotaryLoader size="sm" />
-            <span className="text-sm font-semibold text-slate-700">Deleting…</span>
-          </div>
-        </div>
-      )}
+      {isDeleting && <DeletingOverlay />}
 
       {/* RI Flow-Bot: confirm before handing the project to the extension. */}
       {/* SuperAdmin reset confirm. Spelled out because a reset + re-sync puts a SECOND
           initiative on Rotary.org when the first one really was published - support has to
           check there before confirming. */}
       {resetTarget && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/40 p-4">
-          <div className="w-full max-w-md rounded-xl bg-card p-5 shadow-xl">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-                <AlertTriangle size={18} />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-base font-semibold text-slate-800">Reset the Rotary.org sync status?</h3>
-                <p className="mt-1 text-sm text-slate-600 break-words">
-                  <span className="font-medium">{resetTarget.title || "This project"}</span> is marked{" "}
-                  <span className="font-medium text-emerald-700">Synced</span>. Resetting puts the{" "}
-                  <span className="font-medium">Sync</span> button back so the club can send it to
-                  Rotary.org again.
-                </p>
-                <p className="mt-2 text-sm font-medium text-rose-700">
-                  Check on Rotary.org first. If the project is already published there, syncing again
-                  creates a duplicate that the club has to delete on Rotary.org.
-                </p>
-              </div>
-            </div>
+        <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/40 p-4">
+          <AgCard className="w-full max-w-md p-5" ariaLabel="Reset the Rotary.org sync status">
+            <h3 className="m-0 text-headline-semibold text-text-primary">Reset the Rotary.org sync status?</h3>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary wrap-break-word">
+              <span className="text-body-medium text-text-primary">{resetTarget.title || "This project"}</span> is marked{" "}
+              <span className="text-body-medium text-status-lime-text">Synced</span>. Resetting puts the{" "}
+              <span className="text-body-medium text-text-primary">Sync</span> button back so the club can send it to
+              Rotary.org again.
+            </p>
+            <p className="m-0 mt-2 text-body-medium text-status-rose-text">
+              Check on Rotary.org first. If the project is already published there, syncing again
+              creates a duplicate that the club has to delete on Rotary.org.
+            </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setResetTarget(null)}
-                disabled={resetting}
-                className="px-3 py-2 rounded-full text-sm font-medium text-slate-600 hover:bg-slate-100"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleResetConfirm}
-                disabled={resetting}
-                className="px-4 py-2 rounded-full text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:opacity-60"
-              >
+              <Button variant="secondary" onClick={() => setResetTarget(null)} disabled={resetting}>Cancel</Button>
+              <Button variant="danger" onClick={handleResetConfirm} disabled={resetting}>
                 {resetting ? "Resetting…" : "OK, reset"}
-              </button>
+              </Button>
             </div>
-          </div>
+          </AgCard>
         </div>
       )}
 
@@ -1194,50 +1095,15 @@ function NonClubAvenueSection({
         onConfirm={handleSyncConfirm}
       />
 
-      {syncError && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-md border border-rose-200 bg-rose-50 text-rose-700 text-xs px-3 py-2 shadow-lg">
-          {syncError}
-          <button onClick={() => setSyncError(null)} className="ml-2 font-semibold underline">Dismiss</button>
-        </div>
-      )}
+      {syncError && <ErrorNote message={syncError} onDismiss={() => setSyncError(null)} />}
     </div>
   );
 }
 
 // ── Small shared bits ──────────────────────────────────────────────────
 
-function YearSelect({
-  data, yearId, onYearChange,
-}: {
-  data: ServiceProjectsAvenueDetailResponse;
-  yearId: number | null;
-  onYearChange: (id: number | null) => void;
-}) {
-  return (
-    <select
-      value={yearId ?? data.selectedYearId ?? ""}
-      onChange={(e) => onYearChange(e.target.value ? Number(e.target.value) : null)}
-      className="px-2 h-10 py-0 text-xs border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-    >
-      {data.availableYears.length === 0 && <option value="">No years</option>}
-      {data.availableYears.map((y) => (
-        <option key={y.id} value={y.id}>{y.yearLabel}{y.isCurrent ? " · current" : ""}</option>
-      ))}
-    </select>
-  );
-}
-
 function SearchBox({ value, onChange }: { value: string; onChange: (s: string) => void }) {
   return (
-    <div className="relative">
-      <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-      <input
-        type="text"
-        placeholder="Search…"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="pl-7 pr-3 h-10 py-0 text-xs border border-slate-200 rounded-[12px] w-44 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-      />
-    </div>
+    <SearchField aria-label="Search" placeholder="Search…" value={value} onChange={onChange} className="w-44" />
   );
 }

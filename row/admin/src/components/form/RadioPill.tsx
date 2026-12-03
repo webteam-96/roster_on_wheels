@@ -16,7 +16,7 @@ export default function RadioPill({ label, checked, onChange, icon: Icon, name, 
   return (
     <label
       className={cn(
-        "row-btn row-btn-secondary focus-within:outline focus-within:outline-2 focus-within:outline-azure",
+        "row-btn row-btn-secondary focus-within:outline-solid focus-within:outline-2 focus-within:outline-azure",
         checked && "border-azure bg-blue-100 text-azure",
         disabled && "cursor-not-allowed opacity-60",
       )}

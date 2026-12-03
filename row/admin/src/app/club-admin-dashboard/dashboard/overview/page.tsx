@@ -2,28 +2,32 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ClipboardCheck } from "@/components/icons";
 import {
-  Users, Heart, Briefcase, Award, AlertCircle, Calendar,
-  BadgeCheck, Crown, UserCircle2, UserSquare2, Mail, ClipboardCheck,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import {
-  AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend,
+  AreaChart, Area, Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
-import KpiCard from "@/components/dashboard/KpiCard";
-import {
-  fmtInt, fmtInr, fmtInrShort, fmtUsd, fmtUsdShort, fmtDate, ROTARY_BLUE,
-} from "@/components/dashboard/formatters";
+import { fmtInt, fmtUsd, fmtUsdShort, fmtDate } from "@/components/dashboard/formatters";
 import AlertModal from "@/components/AlertModal";
 import { getClubPendingOfflineApprovals } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import SyncProjectsToRotaryOrgCard from "@/components/dashboard/SyncProjectsToRotaryOrgCard";
 import GrowthCard from "@/components/growth/GrowthCard";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { Chip } from "@/components/base/badges/chip";
+import { AG, AgCard, AgError, AgPageSkeleton, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { appLocale } from "@/lib/appFormat";
+import { AgDonut, AgShareBar } from "@/components/ag/AgCharts";
 
-// Series colours are tuned for bars; as small text on white the orange and green are too faint (<3:1).
-const textShade = (c: string) => (c === "#F7A81B" ? "#8A5B08" : c === "#16a34a" ? "#15803D" : c);
+// Club overview, BoardUI edition: same design as the AG dashboard (owner 3 Dec): navy lead card with figure tiles,
+// donut, share bar, ranked award bars and date tiles. Same data and numbers as before.
+const axisTick = { fontSize: 12, fill: AG.muted };
+const GROWTH_SERIES = [
+  { key: "male", name: "Male", color: AG.blueDark },
+  { key: "female", name: "Female", color: AG.gold },
+  { key: "honorary", name: "Honorary", color: AG.blue },
+] as const;
+const tooltipStyle = { fontSize: 12, borderRadius: 8, border: `1px solid ${AG.line}`, boxShadow: "none" };
 
 export default function ClubAdminDashboardOverviewPage() {
   const { overview, status, yearId } = useClubAdminCache();
@@ -52,16 +56,8 @@ export default function ClubAdminDashboardOverviewPage() {
     return () => { cancelled = true; };
   }, [clubIdForPending, canManage]);
 
-  if (status === "loading" && !overview) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <ListPageSkeleton />
-      </div>
-    );
-  }
-  if (status === "error" && !overview) {
-    return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Failed to load overview.</div>;
-  }
+  if (status === "loading" && !overview) return <AgPageSkeleton />;
+  if (status === "error" && !overview) return <AgError message="Failed to load overview." />;
   if (!overview) return null;
   const data = overview;
 
@@ -75,8 +71,18 @@ export default function ClubAdminDashboardOverviewPage() {
     (user?.scopedRoles ?? []).some((r) => (r.roleName === "Admin" || r.roleName === "Club Admin") && r.scope === "club" && r.clubId === data.club.clubId)
     || (user?.districtClubAccess ?? []).some((d) => d.number === data.club.districtNumber);
 
+  // The API already leaves honorary OUT of totalMembers (user 2026-09-29), so subtracting them
+  // here took them off twice - the tile read 117 for a club of 121 + 4 honorary.
+  const websiteLabel = websiteWarning ? "Website overdue" : data.club.clubWebsiteActive ? "Website active" : "Website not configured";
+  const websiteDot = websiteWarning ? "#F87171" : data.club.clubWebsiteActive ? "#4ADE80" : "#94A3B8";
+  const dayMonth = (s: string | null) => {
+    const d = s ? new Date(s) : null;
+    return !d || Number.isNaN(d.getTime()) ? null : { day: d.getDate(), month: d.toLocaleDateString(appLocale(), { month: "short" }) };
+  };
+  const awards = [...data.citationChecklist].sort((a, b) => b.earned - a.earned);
+
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <AlertModal
         open={pendingDialogOpen}
         onOpenChange={setPendingDialogOpen}
@@ -99,208 +105,181 @@ export default function ClubAdminDashboardOverviewPage() {
         cancelLabel="Cancel"
         onCancel={() => setPendingDialogOpen(false)}
       />
-      <div className="flex flex-wrap items-center gap-3 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl">
-        {/* Rotary.org Sync — now dynamic, sourced from club_master.IsRotaryOrgSyncEnabled */}
-        <div className="flex items-center gap-2 min-w-0">
-          <div className={`w-2 h-2 rounded-full ${data.club.rotaryOrgSyncEnabled ? "bg-emerald-500" : "bg-amber-500"} animate-pulse`} />
-          <span className={`text-xs font-semibold whitespace-nowrap ${data.club.rotaryOrgSyncEnabled ? "text-emerald-700" : "text-amber-700"}`}>
-            Rotary.org Sync: {data.club.rotaryOrgSyncEnabled ? "Enabled" : "Disabled"}
-          </span>
-        </div>
-        <div className="w-px h-5 bg-slate-300 hidden sm:block" />
-        <div className="flex items-center gap-1.5 min-w-0" title="Available Email credits">
-          <Mail className="h-3.5 w-3.5 text-blue-600" />
-          <span className="text-xs font-semibold text-slate-700 whitespace-nowrap">
-            Email: <span className="tabular-nums">{fmtInt(data.club.emailCreditBalance ?? 0)}</span>
-          </span>
-        </div>
-        <div className="w-px h-5 bg-slate-300 hidden sm:block" />
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <div className={`w-2 h-2 rounded-full ${websiteWarning ? "bg-red-500 animate-pulse" : data.club.clubWebsiteActive ? "bg-emerald-500" : "bg-slate-400"}`} />
-          <span className={`text-xs font-semibold whitespace-nowrap ${websiteWarning ? "text-red-700" : data.club.clubWebsiteActive ? "text-emerald-700" : "text-slate-600"}`}>
-            Club Website: {websiteWarning ? "Overdue" : data.club.clubWebsiteActive ? "Active" : "Not Configured"}
-          </span>
-          {data.club.clubWebsiteExpiry && (
-            <span className="text-xs text-slate-400 whitespace-nowrap">· Expiry {fmtDate(data.club.clubWebsiteExpiry)}</span>
-          )}
-        </div>
-      </div>
+
+      {/* Lead card, same design as the AG dashboard (owner 3 Dec). Rotary.org Sync is club_master.IsRotaryOrgSyncEnabled. */}
+      <AgHero
+        chips={<>
+          <HeroChip dot="#5EEAD4">RY {data.club.yearLabel || "–"}</HeroChip>
+          {data.club.districtNumber && <HeroChip>District {data.club.districtNumber}</HeroChip>}
+          <HeroChip dot={websiteDot}>
+            {websiteLabel}{data.club.clubWebsiteExpiry ? `, expires ${fmtDate(data.club.clubWebsiteExpiry)}` : ""}
+          </HeroChip>
+          <HeroChip dot={data.club.rotaryOrgSyncEnabled ? "#4ADE80" : AG.gold}>
+            Rotary.org Sync {data.club.rotaryOrgSyncEnabled ? "enabled" : "disabled"}
+          </HeroChip>
+          <HeroChip>Email credits {fmtInt(data.club.emailCreditBalance ?? 0)}</HeroChip>
+        </>}
+        title={data.club.clubName || "Club Dashboard"}
+        lead={<>Members, attendance, The Rotary Foundation and district awards for RY {data.club.yearLabel}.</>}
+      >
+        <HeroTile label="Active Members" value={fmtInt(data.totalMembers)} sub={`+${data.newMembersThisYear} this RY · honorary not counted`} />
+        <HeroTile label="Avg Attendance" value={`${data.avgAttendance.toFixed(1)}%`} sub="From meeting records" />
+        <HeroTile
+          label="TRF Raised"
+          value={fmtUsdShort(data.trfRaisedInr)}
+          sub={data.trfGoalInr ? (
+            <span className="flex flex-col gap-2">
+              <span>{trfPct}% of {fmtUsdShort(data.trfGoalInr)} goal</span>
+              <AgProgress dark value={trfPct} label="TRF raised against goal" />
+            </span>
+          ) : "No goal set"}
+        />
+        <HeroTile label="Awards Score" value={fmtInt(data.districtCitationScore)} sub="District awards" />
+      </AgHero>
 
       {adminsThisClub && <SyncProjectsToRotaryOrgCard clubId={data.club.clubId} />}
 
-      {/* 9-card strip: 5 per row on lg+, wraps to next row for the remaining 4.
-          Order: Active, Male, Female, Honorary, Total, Avg Attendance, TRF Raised,
-          Service Projects (4 avenues only), Citation Score. */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {/* The API already leaves honorary OUT of totalMembers (user 2026-09-29), so subtracting them
-            here took them off twice - the tile read 117 for a club of 121 + 4 honorary. */}
-        <KpiCard title="Active Members"    value={fmtInt(data.totalMembers)}                      subtitle="Non-honorary"                                                              icon={BadgeCheck}  color="green" />
-        <KpiCard title="Male"            value={fmtInt(data.maleMembers)}                          subtitle="Members"                                                                  icon={UserCircle2} color="blue" />
-        <KpiCard title="Female"          value={fmtInt(data.femaleMembers)}                        subtitle="Members"                                                                  icon={UserSquare2} color="purple" />
-        <KpiCard title="Honorary"        value={fmtInt(data.honoraryMembers)}                      subtitle="Members"                                                                  icon={Crown}       color="gold" />
-        <KpiCard title="Total Members"   value={fmtInt(data.totalMembers)}                         subtitle={`+${data.newMembersThisYear} this RY`}                                    icon={Users}       color="blue" />
-        <KpiCard title="Avg Attendance"  value={`${data.avgAttendance.toFixed(1)}%`}               subtitle="From meeting records"                                                     icon={Calendar}    color="green" />
-        <KpiCard title="TRF Raised"      value={fmtUsdShort(data.trfRaisedInr)}                    subtitle={data.trfGoalInr ? `${trfPct}% of ${fmtUsdShort(data.trfGoalInr)}` : "No goal set"} icon={Heart}    color="gold" />
-        <KpiCard title="Awards Score"    value={fmtInt(data.districtCitationScore)}               subtitle="District awards"                                                        icon={Award}       color="red" />
-      </div>
-
       <GrowthCard clubId={data.club.clubId} yearId={yearId} canManage={canManage} />
 
-      <div className="grid grid-cols-1 xl:grid-cols-4 gap-4 items-stretch">
-        <div className="rounded-[20px] border border-slate-200 bg-card p-5">
-          <h3 className="text-sm font-semibold text-slate-800 mb-1">Membership</h3>
-          <p className="text-xs text-slate-500 mb-3">RY {data.club.yearLabel} snapshot</p>
-          <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{data.totalMembers} <span className="text-xs text-slate-400 font-normal">total members</span></p>
-          <div className="mt-3 space-y-2">
-            {[
-              { label: "Male", value: data.maleMembers, color: "#17458F" },
-              { label: "Female", value: data.femaleMembers, color: "#F7A81B" },
-              { label: "Honorary", value: data.honoraryMembers, color: "#0067C8" },
-            ].map((s) => (
-              <div key={s.label}>
-                <div className="flex justify-between mb-0.5">
-                  <span className="text-xs text-slate-500">{s.label}</span>
-                  <span className="text-xs font-semibold" style={{ color: textShade(s.color) }}>{s.value}</span>
-                </div>
-                <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full rounded-full" style={{ width: `${data.totalMembers > 0 ? (s.value / data.totalMembers) * 100 : 0}%`, backgroundColor: s.color }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
+        <AgCard>
+          <AgSectionHead title="Membership" hint={`RY ${data.club.yearLabel} · ${fmtInt(data.totalMembers)} members; chart counts those with a gender on record, plus honorary`} />
+          <AgDonut
+            metric="on record"
+            total={fmtInt(data.maleMembers + data.femaleMembers + data.honoraryMembers)}
+            items={[
+              { id: "male", name: "Male", value: data.maleMembers, display: fmtInt(data.maleMembers) },
+              { id: "female", name: "Female", value: data.femaleMembers, display: fmtInt(data.femaleMembers) },
+              { id: "honorary", name: "Honorary", value: data.honoraryMembers, display: fmtInt(data.honoraryMembers) },
+            ]}
+          />
+        </AgCard>
 
-        <div className="rounded-[20px] border border-slate-200 bg-card p-5">
-          <h3 className="text-sm font-semibold text-slate-800 mb-1">TRF Breakdown</h3>
-          <p className="text-xs text-slate-500 mb-3">By fund type · RY {data.club.yearLabel}</p>
-          {[
-            { label: "Annual Fund", val: data.trfAnnualFund, color: ROTARY_BLUE },
-            { label: "Polio Fund", val: data.trfPolioFund, color: "#F7A81B" },
-            { label: "Endowment", val: data.trfEndowment, color: "#0067C8" },
-            { label: "Major Donors", val: data.trfMajorDonors, color: "#2A3F5C", suffix: " donors" },
-            { label: "Contributors", val: data.phfContributors, color: "#16a34a", suffix: " members" },
-          ].map((r) => (
-            <div key={r.label} className="mb-2.5">
-              <div className="flex justify-between mb-1">
-                <span className="text-xs text-slate-500">{r.label}</span>
-                <span className="text-xs font-semibold" style={{ color: textShade(r.color) }}>
-                  {r.suffix ? `${r.val}${r.suffix}` : fmtUsd(r.val)}
-                </span>
-              </div>
-              <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div className="h-full rounded-full" style={{
-                  width: `${data.trfRaisedInr > 0 ? Math.min(100, (Number(r.val) / Math.max(data.trfRaisedInr, 1)) * 100) : 0}%`,
-                  backgroundColor: r.color
-                }} />
-              </div>
+        <AgCard>
+          <AgSectionHead title="TRF Breakdown" hint={`By fund type · RY ${data.club.yearLabel}`} />
+          <AgShareBar
+            metric="TRF raised"
+            total={fmtUsd(data.trfRaisedInr)}
+            items={[
+              { id: "annual", name: "Annual Fund", value: Number(data.trfAnnualFund), display: fmtUsd(data.trfAnnualFund) },
+              { id: "polio", name: "Polio Fund", value: Number(data.trfPolioFund), display: fmtUsd(data.trfPolioFund) },
+              { id: "endowment", name: "Endowment", value: Number(data.trfEndowment), display: fmtUsd(data.trfEndowment) },
+            ]}
+          />
+          <dl className="m-0 mt-5 grid grid-cols-2 gap-3">
+            <div className="rounded-2lg bg-background-secondary-default p-4">
+              <dt className="text-body-medium text-text-secondary">Major Donors</dt>
+              <dd className="m-0 mt-1 text-title-1-medium tabular-nums text-text-primary">{fmtInt(data.trfMajorDonors)}</dd>
             </div>
-          ))}
-        </div>
+            <div className="rounded-2lg bg-background-secondary-default p-4">
+              <dt className="text-body-medium text-text-secondary">Contributors</dt>
+              <dd className="m-0 mt-1 text-title-1-medium tabular-nums text-text-primary">{fmtInt(data.phfContributors)}</dd>
+            </div>
+          </dl>
+        </AgCard>
 
-        <div className="rounded-[20px] border border-slate-200 bg-card p-5">
-          <h3 className="text-sm font-semibold text-slate-800 mb-1">Service Projects & Avenues</h3>
-          <p className="text-xs text-slate-500 mb-3">By module this RY</p>
+        <AgCard>
+          <AgSectionHead
+            title="Service Projects & Avenues"
+            hint="By module this RY"
+            action={<Chip variant="subtle" color="gray">Total projects <span className="ms-1 tabular-nums">{fmtInt(data.serviceProjects)}</span></Chip>}
+          />
           {data.avenues.length === 0 ? (
-            <p className="text-xs text-slate-400">No project data yet.</p>
+            <p className="m-0 text-body-regular text-text-secondary">No project data yet.</p>
           ) : (
-            <div className="space-y-2.5">
-              {data.avenues.map((a) => (
-                <div key={a.avenue}>
-                  <div className="flex justify-between mb-1">
-                    <span className="text-xs font-medium text-slate-700 truncate" title={a.avenue}>{a.avenue}</span>
-                    <span className="text-xs font-semibold text-slate-700">{a.completed}</span>
-                  </div>
-                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${data.serviceProjects > 0 ? (a.completed / data.serviceProjects) * 100 : 0}%`, background: ROTARY_BLUE }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="mt-3 pt-3 border-t border-slate-100 flex justify-between text-xs">
-            <span className="text-slate-500">Total projects</span>
-            <span className="text-sm font-extrabold text-slate-800">{fmtInt(data.serviceProjects)}</span>
-          </div>
-        </div>
-
-        <div className="rounded-[20px] border border-slate-200 bg-card p-5">
-          <h3 className="text-sm font-semibold text-slate-800 mb-1">District Awards</h3>
-          <p className="text-xs text-slate-500 mb-3">Points by category</p>
-          {data.citationChecklist.length === 0 ? (
-            <p className="text-xs text-slate-400">No citation entries yet.</p>
-          ) : (
-            <div className="space-y-2.5">
-              {data.citationChecklist.map((c) => (
-                <div key={c.criterion}>
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs text-slate-600 truncate" title={c.criterion}>{c.criterion}</span>
-                    <span className="text-xs font-bold text-rose-600">{fmtInt(c.earned)}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="mt-3 pt-3 border-t border-slate-100 flex justify-between text-xs">
-            <span className="text-slate-500">Total score</span>
-            <span className="text-sm font-extrabold text-rose-600">{fmtInt(data.districtCitationScore)}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="xl:col-span-2 rounded-[20px] border border-slate-200 bg-card p-5">
-          <h3 className="text-sm font-semibold text-slate-800 mb-1">Membership: Monthly Growth</h3>
-          <p className="text-xs text-slate-500 mb-3">New joiners by month · RY {data.club.yearLabel}</p>
-          {data.memberGrowth.length === 0 ? (
-            <p className="text-xs text-slate-400">No data.</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={data.memberGrowth}>
-                <defs>
-                  <linearGradient id="grMale" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#17458F" stopOpacity={0.3} />
-                    <stop offset="100%" stopColor="#17458F" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="grFemale" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#F7A81B" stopOpacity={0.3} />
-                    <stop offset="100%" stopColor="#F7A81B" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="#edf4fb" />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#66768C" }} />
-                <YAxis tick={{ fontSize: 11, fill: "#66768C" }} width={28} />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 6 }} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Area type="monotone" dataKey="male" name="Male" stroke="#17458F" fill="url(#grMale)" strokeWidth={2} />
-                <Area type="monotone" dataKey="female" name="Female" stroke="#F7A81B" fill="url(#grFemale)" strokeWidth={2} />
-                <Area type="monotone" dataKey="honorary" name="Honorary" stroke="#0067C8" fill="transparent" strokeWidth={2} />
-              </AreaChart>
+            <ResponsiveContainer width="100%" height={data.avenues.length * 40 + 16}>
+              <BarChart data={data.avenues} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }}>
+                <CartesianGrid horizontal={false} stroke={AG.line} />
+                <XAxis type="number" allowDecimals={false} hide />
+                <YAxis type="category" dataKey="avenue" width={150} tick={axisTick} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={tooltipStyle} cursor={false} />
+                <Bar dataKey="completed" name="Projects" fill={AG.blue} radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false}>
+                  <LabelList dataKey="completed" position="right" style={{ fontSize: 12, fill: AG.ink }} />
+                </Bar>
+              </BarChart>
             </ResponsiveContainer>
           )}
-        </div>
+        </AgCard>
 
-        <div className="rounded-[20px] border border-slate-200 bg-card p-5">
-          <h3 className="text-sm font-semibold text-slate-800 mb-1">Upcoming Events</h3>
-          <p className="text-xs text-slate-500 mb-3">Next 8</p>
-          {data.upcomingEvents.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-slate-400">
-              <AlertCircle size={28} className="opacity-40 mb-2" />
-              <p className="text-xs">No upcoming events</p>
-            </div>
+        <AgCard>
+          <AgSectionHead
+            title="District Awards"
+            hint="Points by category, highest first"
+            action={<Chip variant="subtle" color="gray">Total score <span className="ms-1 tabular-nums">{fmtInt(data.districtCitationScore)}</span></Chip>}
+          />
+          {awards.length === 0 ? (
+            <p className="m-0 text-body-regular text-text-secondary">
+              No category breakdown recorded yet{data.districtCitationScore > 0 ? `, so the total score of ${fmtInt(data.districtCitationScore)} cannot be split by category.` : "."}
+            </p>
           ) : (
-            <ul className="space-y-2 max-h-72 overflow-y-auto">
-              {data.upcomingEvents.map((ev, i) => (
-                <li key={i} className="flex items-start gap-2 text-xs p-2 rounded-lg bg-slate-50">
-                  <span className="text-[10px] font-semibold uppercase rounded px-1.5 py-0.5 bg-slate-200 text-slate-600 flex-shrink-0">{ev.type}</span>
-                  <div className="min-w-0">
-                    <p className="font-medium text-slate-800 truncate">{ev.title}</p>
-                    <p className="text-slate-500">{fmtDate(ev.date)}{ev.location ? ` · ${ev.location}` : ""}</p>
+            <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
+              {awards.map((c) => (
+                <li key={c.criterion} className="flex flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="truncate text-body-medium text-text-primary" title={c.criterion}>{c.criterion}</span>
+                    <span className="shrink-0 text-body-semibold tabular-nums text-text-primary">
+                      {fmtInt(c.earned)}{c.maxPoints > 0 && <span className="text-body-medium text-text-secondary"> / {fmtInt(c.maxPoints)}</span>}
+                    </span>
                   </div>
+                  {c.maxPoints > 0 && <AgProgress value={(c.earned / c.maxPoints) * 100} label={`${c.criterion}: ${c.earned} of ${c.maxPoints} points`} />}
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </AgCard>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <AgCard className="xl:col-span-2">
+          <AgSectionHead title="Membership: Monthly Growth" hint={`New joiners by month · RY ${data.club.yearLabel}`} />
+          {data.memberGrowth.length === 0 ? (
+            <p className="m-0 text-body-regular text-text-secondary">No data.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={260}>
+              <AreaChart data={data.memberGrowth}>
+                <CartesianGrid vertical={false} stroke={AG.line} />
+                <XAxis dataKey="month" tick={axisTick} axisLine={false} tickLine={false} />
+                <YAxis tick={axisTick} width={28} allowDecimals={false} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={tooltipStyle} />
+                {/* Stacked, and only the series that have joiners, so every legend entry is a visible band. */}
+                {GROWTH_SERIES.filter((g) => data.memberGrowth.some((r) => Number(r[g.key]) > 0)).map((g) => (
+                  <Area key={g.key} type="monotone" stackId="g" dataKey={g.key} name={g.name} stroke={g.color} fill={g.color} fillOpacity={0.15} strokeWidth={2} isAnimationActive={false} />
+                ))}
+                {GROWTH_SERIES.filter((g) => data.memberGrowth.some((r) => Number(r[g.key]) > 0)).length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
+        </AgCard>
+
+        <AgCard>
+          <AgSectionHead title="Upcoming Events" hint="Next 8" />
+          {data.upcomingEvents.length === 0 ? (
+            <p className="m-0 py-8 text-center text-body-regular text-text-secondary">No upcoming events</p>
+          ) : (
+            <ul className="m-0 max-h-80 list-none overflow-y-auto p-0">
+              {data.upcomingEvents.map((ev, i) => {
+                const dm = dayMonth(ev.date);
+                return (
+                  <li key={i} className="flex items-center gap-3 border-t border-separator-border py-3 first:border-t-0 first:pt-0">
+                    <span className="inline-flex w-12 shrink-0 flex-col items-center rounded-2lg bg-background-secondary-default py-1">
+                      {dm ? (
+                        <>
+                          <span className="text-body-semibold leading-none text-text-primary">{dm.day}</span>
+                          <span className="mt-0.5 text-caption-1-medium text-text-secondary">{dm.month}</span>
+                        </>
+                      ) : <span className="text-caption-1-medium text-text-secondary">–</span>}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="m-0 truncate text-body-medium text-text-primary">{ev.title}</p>
+                      <p className="m-0 truncate text-body-2-medium text-text-secondary">{fmtDate(ev.date)}{ev.location ? ` · ${ev.location}` : ""}</p>
+                    </div>
+                    <Chip variant="caption" color="neutral" className="shrink-0">{ev.type}</Chip>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </AgCard>
       </div>
     </div>
   );

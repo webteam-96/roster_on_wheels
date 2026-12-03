@@ -4,10 +4,9 @@
 // Sync from Rotary.org, Report) showing ONLY the 26 Rotary.org goals, read only for everyone (they come from
 // Rotary.org). Super Admin only until tested (menu item superAdminOnly).
 
-import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Download, Loader2 } from "@/components/icons";
+import { RiDownloadLine } from "@remixicon/react";
 import { saveAs } from "file-saver";
 import { useAuth } from "@/contexts/AuthContext";
 import { fileTimestamp } from "@/lib/dateUtils";
@@ -22,6 +21,10 @@ import { dayLabel, withRag, withRotaryFields, buildSections, type SectionView, S
 import { getGoalCategories, getClubGoalForm, getClubMonthlyGoals } from "@/services/api";
 import { downloadRotaryClubReport } from "@/services/goalFlowApi";
 import type { GoalCategoryFormDto } from "@/types/goalSetting";
+import { AgError } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button } from "@/components/base/buttons/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 export default function ClubRccGoalsPage() {
   return <ClubRcc />;
@@ -89,14 +92,15 @@ function ClubRcc() {
   }, [fetchForm, selectedClubId, syncTick]);
   // Same height and corners as the Sync button next to it.
   const reportBtn = (
-    <Button type="button" onClick={downloadReport} disabled={dl.busy || forms.length === 0}>
-      {dl.is("report") ? dl.bar("report") : <><Download size={15} /> Report</>}
+    <Button onClick={downloadReport} disabled={dl.busy || forms.length === 0}
+      leadingIcon={dl.is("report") ? undefined : RiDownloadLine}>
+      {dl.is("report") ? dl.bar("report") : "Report"}
     </Button>
   );
   const title = (
     <div className="min-w-0">
-      <h2 className="text-go-kpi font-bold text-go-navy-900">RCC Goals</h2>
-      <div className="text-go-body text-go-text-secondary">{forms[0] ? `${forms[0].entityName} · RY ${forms[0].yearLabel}` : "Synced from Rotary.org, read only."}</div>
+      <h2 className="m-0 text-headline-semibold text-text-primary">Rotary Club Central</h2>
+      <div className="mt-1 text-body-regular text-text-secondary">Synced from Rotary.org, read only.</div>
     </div>
   );
   // Membership / Foundation Quarterly + Month-wise on their section's heading bar (user 2026-11-20).
@@ -109,6 +113,19 @@ function ClubRcc() {
 
   return (
     <div className="space-y-4">
+      {/* AG lead card (owner 3 Dec): counts from the loaded sections; the sync bar and table follow. */}
+      <AgHero
+        chips={<>
+          {forms[0] && <HeroChip dot="#5EEAD4">RY {forms[0].yearLabel}</HeroChip>}
+          <HeroChip>Read only</HeroChip>
+        </>}
+        title="RCC Goals"
+        lead={<>The goals {forms[0]?.entityName ?? "the club"} set in Rotary Club Central, with what it has achieved, straight from Rotary.org.</>}
+      >
+        <HeroTile label="Goals Tracked" value={sections ? sections.reduce((t, x) => t + x.cards.length, 0) : "–"} sub="From Rotary.org" />
+        <HeroTile label="Sections" value={sections ? sections.length : "–"} sub="Rotary priorities" />
+        <HeroTile label="Last Synced" value={updatedOn ?? "Never"} sub="Sync below to refresh" />
+      </AgHero>
       {/* Header (user 2026-11-20): title + club / year left, Sync from Rotary.org + Report right, one line;
           the info text under them in one yellow alert. */}
       {selectedClubId ? (   // every year: the server decides who may sync that year (user 2026-11-23)
@@ -116,12 +133,17 @@ function ClubRcc() {
       ) : (
         <div className="flex flex-col items-stretch gap-2">
           <div className="flex flex-wrap items-center gap-2.5">{title}<span className="flex-1" />{reportBtn}</div>
-          {updatedOn && <p className="rounded-go-md border border-amber-300 bg-amber-50 px-4 py-3 text-go-body font-semibold text-amber-900">Updated from Rotary.org as on {updatedOn}</p>}
+          {updatedOn && <p className="m-0 rounded-2lg bg-status-orange-background px-4 py-3 text-body-semibold text-status-orange-text">Updated from Rotary.org as on {updatedOn}</p>}
         </div>
       )}
-      {!selectedClubId && <p className="p-6 text-go-body text-go-text-muted">Select a club.</p>}
-      {error && <div className="rounded-go-md border border-go-danger-600 bg-go-danger-50 p-4 text-go-body text-go-danger-600">{error}</div>}
-      {selectedClubId && !sections && !error && <div className="p-6 flex items-center gap-2 text-go-body text-go-text-muted"><Loader2 size={14} className="animate-spin" /> Loading goals…</div>}
+      {!selectedClubId && <p className="m-0 p-6 text-body-regular text-text-secondary">Select a club.</p>}
+      {error && <AgError message={error} />}
+      {selectedClubId && !sections && !error && (
+        <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading goals">
+          <Skeleton className="h-12 rounded-2lg" />
+          <Skeleton className="h-[320px] rounded-2lg" />
+        </div>
+      )}
       {sections && <RccGoalsTable sections={sections} headingExtras={splitOf} />}
     </div>
   );

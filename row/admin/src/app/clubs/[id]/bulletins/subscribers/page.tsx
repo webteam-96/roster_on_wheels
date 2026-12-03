@@ -6,9 +6,7 @@ import { useParams } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button, Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/sa/SaUi";
 import { ErrorState, PageHeader, Panel, SkeletonRows } from "@/components/row/AppKit";
 import { ArrowLeft, Trash2 } from "@/components/icons";
 import { getBulletinSubscribers, removeBulletinSubscriber, type BulletinSubscriber } from "@/services/api";
@@ -108,7 +106,7 @@ export default function BulletinSubscribersPage() {
             </Panel>
           )}
       </div>
-      <AlertModal open={removeId !== null} icon={Trash2} iconClassName="text-red-700" title="Remove this subscriber?"
+      <AlertModal open={removeId !== null} icon={Trash2} iconClassName="text-text-error-primary" title="Remove this subscriber?"
         description="They stop receiving bulletins. They can sign up again on the website and confirm by email."
         confirmLabel="Remove" cancelLabel="Cancel" onConfirm={remove} onCancel={() => setRemoveId(null)} />
       <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />

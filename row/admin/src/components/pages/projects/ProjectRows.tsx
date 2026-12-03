@@ -14,12 +14,12 @@ import {
  */
 export function ProjectRows({ cards }: { cards: CardData[] }) {
   return (
-    <ul className="mt-5 divide-y divide-navy-950/10 overflow-hidden rounded-2xl bg-white ring-1 ring-navy-950/[0.08]">
+    <ul className="mt-5 divide-y divide-navy-950/10 overflow-hidden rounded-2xl bg-white ring-1 ring-navy-950/8">
       {cards.map((p) => (
         <li key={p.key}>
           <Link
             href={p.href}
-            className="grid gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-porcelain focus-visible:bg-porcelain focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+            className="grid gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-porcelain focus-visible:bg-porcelain focus-visible:outline-hidden sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2.5">

@@ -8,27 +8,35 @@ import { getMembershipDuesMembers, getMembershipDuesDetail, allocateMembershipDu
 import { useAuth } from "@/contexts/AuthContext";
 import { getCurrencySymbol } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgShareBar } from "@/components/ag/AgCharts";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { RiArrowLeftLine, RiMailLine, RiUserAddLine } from "@remixicon/react";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/settings/_ag/agUiCompat";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+} from "@/app/settings/_ag/agUiCompat";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Textarea } from "@/app/settings/_ag/agUiCompat";
+import { Checkbox } from "@/app/settings/_ag/agUiCompat";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+} from "@/app/settings/_ag/agUiCompat";
 import {
-  ArrowLeft, Mail, MoreHorizontal, Receipt, CreditCard,
-  Pencil, Send, UserPlus, Check, X, Upload, Lock, Info, Globe, Banknote,
+  Mail, MoreHorizontal, Receipt, CreditCard,
+  Pencil, Send, Check, X, Upload, Lock, Info, Globe, Banknote,
   Undo2, AlertTriangle,
 } from "@/components/icons";
 import {
@@ -38,12 +46,10 @@ import RotaryLoader from "@/components/RotaryLoader";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 // Read-only preview of the member's submitted offline payment, shown inside
@@ -54,8 +60,8 @@ function PendingDetailsPanel({ details, currency }: { details: any; currency?: s
     if (value === null || value === undefined || value === "") return null;
     return (
       <div className="grid grid-cols-[120px_1fr] gap-2 text-sm">
-        <div className="text-muted-foreground">{label}</div>
-        <div className="font-medium break-words">{value}</div>
+        <div className="text-text-secondary">{label}</div>
+        <div className="font-medium wrap-break-word">{value}</div>
       </div>
     );
   };
@@ -69,8 +75,8 @@ function PendingDetailsPanel({ details, currency }: { details: any; currency?: s
     ? (String(details.attachment).startsWith("/") ? `${API_BASE_URL}${details.attachment}` : `${API_BASE_URL}/${details.attachment}`)
     : null;
   return (
-    <div className="rounded-md border border-amber-200 bg-amber-50/60 p-3 space-y-1.5">
-      <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide mb-1">Member's submitted details</p>
+    <div className="rounded-md border border-separator-border bg-status-orange-background p-3 space-y-1.5">
+      <p className="text-xs font-semibold text-status-orange-text uppercase tracking-wide mb-1">Member&apos;s submitted details</p>
       <Row label="Member" value={details.memberName} />
       <Row label="Fee Type" value={details.feeTypeLabel} />
       <Row label="Amount" value={amountStr} />
@@ -81,8 +87,8 @@ function PendingDetailsPanel({ details, currency }: { details: any; currency?: s
       <Row label="Member Remark" value={details.remark} />
       {attachUrl && (
         <div className="grid grid-cols-[120px_1fr] gap-2 text-sm">
-          <div className="text-muted-foreground">Attachment</div>
-          <a href={attachUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline break-all font-medium">View attachment</a>
+          <div className="text-text-secondary">Attachment</div>
+          <a href={attachUrl} target="_blank" rel="noopener noreferrer" className="text-text-link hover:underline break-all font-medium">View attachment</a>
         </div>
       )}
     </div>
@@ -314,7 +320,7 @@ export default function MembershipDuesMembersPage() {
 
   const balanceClass = (balance: number | undefined) => {
     if (balance === undefined || balance === null) return "";
-    return balance > 0 ? "text-red-600 font-semibold" : "text-green-600 font-semibold";
+    return balance > 0 ? "text-status-rose-text font-semibold" : "text-status-lime-text font-semibold";
   };
 
   const cur = getCurrencySymbol(duesDetail?.currency);
@@ -326,8 +332,8 @@ export default function MembershipDuesMembersPage() {
   };
 
   const rowBgClass = (m: DuesMember) => {
-    if (m.hasPendingApproval) return "bg-yellow-100";
-    if (m.isNewMember) return "bg-green-200";
+    if (m.hasPendingApproval) return "bg-status-yellow-background";
+    if (m.isNewMember) return "";
     return "";
   };
 
@@ -340,7 +346,7 @@ export default function MembershipDuesMembersPage() {
   };
 
   const renderVendorCell = (vendors?: VendorSplit[]) => {
-    if (!vendors || vendors.length === 0) return <span className="text-muted-foreground">-</span>;
+    if (!vendors || vendors.length === 0) return <span className="text-text-secondary">-</span>;
     const displayText = vendors.map(v => {
       const name = v.vendorName || (v.vendorId?.length > 10 ? v.vendorId.substring(0, 10) + "..." : v.vendorId);
       return `${name}: ${cur}${v.amount}`;
@@ -871,14 +877,14 @@ export default function MembershipDuesMembersPage() {
     if (mode === "Payment Gateway") {
       return (
         <span title={`Online${dateStr ? " · " + dateStr : ""}`}
-              className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-blue-600">
+              className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-text-link">
           <Globe className="h-3 w-3" />Online
         </span>
       );
     }
     return (
       <span title={`Offline · ${mode}${dateStr ? " · " + dateStr : ""}`}
-            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-slate-600">
+            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-text-secondary">
         <Banknote className="h-3 w-3" />Offline
       </span>
     );
@@ -900,6 +906,8 @@ export default function MembershipDuesMembersPage() {
   const unpaidCount = members.filter(m => hasUnpaidBalance(m)).length;
   const pendingCount = members.filter(m => m.hasPendingApproval).length;
 
+  const outstanding = members.reduce((t, m) => t + (duesDetail?.isFees1 ? (m.fees1Balance ?? 0) : 0) + (duesDetail?.isFees2 ? (m.fees2Balance ?? 0) : 0) + (duesDetail?.isFees3 ? (m.fees3Balance ?? 0) : 0), 0);
+
   // Column count for empty row colspan
   let colCount = 3; // Sr.No, Name, Category Type
   if (duesDetail?.isFees1) colCount += 3;
@@ -914,42 +922,48 @@ export default function MembershipDuesMembersPage() {
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
 
-        {/* Header */}
-        <div className="flex items-start gap-3">
-          <Button variant="outline" size="icon" asChild className="mt-1">
-            <Link href="/settings/membership-dues"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Club Dues - Members</h2>
-            {detailLoading ? (
-              <div className="flex items-center gap-2 mt-1"><RotaryLoader size="sm" /><span className="text-sm text-muted-foreground">Loading details...</span></div>
-            ) : duesDetail ? (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mt-1">
-                <span><strong>Purpose:</strong> {duesDetail.purpose || "-"}</span>
-                <span><strong>District:</strong> {duesDetail.districtNumber || "-"}</span>
-                <span><strong>Club:</strong> {duesDetail.clubName || "-"}</span>
-                <span><strong>Rotary Year:</strong> {duesDetail.rotaryYear || "-"}</span>
-              </div>
-            ) : null}
+        <AgHero
+          chips={<><HeroChip>Super Admin</HeroChip>{duesDetail?.districtNumber && <HeroChip>District {duesDetail.districtNumber}</HeroChip>}{duesDetail?.rotaryYear && <HeroChip>RY {duesDetail.rotaryYear}</HeroChip>}</>}
+          title={duesDetail?.clubName || "Club Dues: Members"}
+          lead={detailLoading ? "Loading details" : duesDetail?.purpose ? `Club dues: ${duesDetail.purpose}` : "Club dues for every member of the club."}
+          action={<div className="flex flex-wrap gap-2">
+            <BButtonLink href="/settings/membership-dues" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>All club dues</BButtonLink>
+            <BButton size="small" variant="secondary" leadingIcon={RiUserAddLine} onClick={handleAllocate} disabled={allocating}>{allocating ? "Allocating..." : "Allocate to New Members"}</BButton>
+            {emailOn && <BButton size="small" variant="secondary" leadingIcon={RiMailLine} onClick={openBulkEmailDialog}>Bulk Email Reminder</BButton>}
+          </div>}
+        >
+          <HeroTile label="Members" value={loading ? "–" : fmtInt(allCount)} />
+          <HeroTile label="Fully paid" value={loading ? "–" : fmtInt(paidCount)} sub={allCount ? `${Math.round((paidCount / allCount) * 100)}% of members` : undefined} />
+          <HeroTile label="Balance due" value={loading ? "–" : formatCurrency(outstanding)} sub={loading ? undefined : `${fmtInt(unpaidCount)} members`} />
+          <HeroTile label="Pending approval" value={loading ? "–" : fmtInt(pendingCount)} />
+        </AgHero>
+
+        {!loading && allCount > 0 && (
+          <div className="grid gap-6 lg:grid-cols-3">
+            <AgCard className="lg:col-span-2">
+              <AgSectionHead title="Where members stand" hint="Every member counted once: fully paid, waiting for approval, or with a balance." />
+              <AgShareBar metric="members" total={fmtInt(allCount)} items={[
+                { id: "paid", name: "Fully paid", value: paidCount },
+                { id: "pending", name: "Pending approval", value: pendingCount },
+                { id: "due", name: "Balance due", value: Math.max(0, allCount - paidCount - pendingCount) },
+              ].filter((i) => i.value > 0).map((i) => ({ ...i, display: fmtInt(i.value) }))} />
+            </AgCard>
+            <AgCard>
+              <AgSectionHead title="Fee types" hint={offlineOnly ? "Offline payment only" : "Online and offline"} />
+              <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                {[duesDetail?.isFees1 && fees1Label, duesDetail?.isFees2 && fees2Label, duesDetail?.isFees3 && fees3Label].filter(Boolean).map((l) => (
+                  <li key={String(l)} className="flex items-center justify-between gap-3 border-b border-separator-border pb-3 last:border-0 last:pb-0">
+                    <span className="text-body-medium text-text-primary">{l}</span>
+                    <Chip variant="caption" color="neutral">enabled</Chip>
+                  </li>
+                ))}
+              </ul>
+            </AgCard>
           </div>
-        </div>
+        )}
 
-        {/* Action buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={handleAllocate} disabled={allocating} size="sm">
-            <UserPlus className="h-4 w-4 mr-1" />
-            {allocating ? "Allocating..." : "Allocate to New Members"}
-          </Button>
-          {emailOn && (
-          <Button variant="outline" size="sm" onClick={openBulkEmailDialog}>
-            <Mail className="h-4 w-4 mr-1" />Bulk Email Reminder
-          </Button>
-          )}
-        </div>
-
-        {/* Search */}
-        <SearchBox value={search} onChange={setSearch} placeholder="Search by name..." />
-
+        <AgCard>
+        <AgSectionHead title="Members" hint="Rows waiting for approval are tinted. New members carry a New tag." action={<div className="w-full sm:w-72"><SearchBox value={search} onChange={setSearch} placeholder="Search by name..." /></div>} />
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList>
@@ -962,7 +976,7 @@ export default function MembershipDuesMembersPage() {
           {["all", "paid", "unpaid", "pending"].map(tab => (
             <TabsContent key={tab} value={tab}>
               {loading ? (
-                <div className="flex justify-center py-10"><ListPageSkeleton /></div>
+                <SkeletonText lines={8} />
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
@@ -998,7 +1012,7 @@ export default function MembershipDuesMembersPage() {
                     <TableBody>
                       {sortedMembers.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={colCount} className="text-center text-muted-foreground py-8">
+                          <TableCell colSpan={colCount} className="text-center text-text-secondary py-8">
                             No members found
                           </TableCell>
                         </TableRow>
@@ -1008,7 +1022,7 @@ export default function MembershipDuesMembersPage() {
                           <TableCell className="font-medium whitespace-nowrap">
                             {m.memberName || "-"}
                             {m.isNewMember && <Badge variant="secondary" className="ml-2 text-xs">New</Badge>}
-                            {m.hasPendingApproval && <Badge variant="outline" className="ml-2 text-xs border-yellow-500 text-yellow-700">Pending</Badge>}
+                            {m.hasPendingApproval && <Badge variant="outline" className="ml-2 text-xs  ">Pending</Badge>}
                           </TableCell>
                           <TableCell>{m.categoryType || "-"}</TableCell>
                           {duesDetail?.isFees1 && (
@@ -1047,7 +1061,7 @@ export default function MembershipDuesMembersPage() {
                               </TableCell>
                             </>
                           )}
-                          <TableCell>
+                          <TableCell className="py-1.5">
                             {/* Per-row busy check: when any action for this row is in flight,
                                 show the spinner inline (the dropdown trigger gets replaced).
                                 Match keys defined in handleSendReceipt. */}
@@ -1059,7 +1073,7 @@ export default function MembershipDuesMembersPage() {
                                 );
                               if (rowBusy) {
                                 return (
-                                  <div className="flex items-center justify-center w-10 h-10">
+                                  <div className="flex items-center justify-center size-8">
                                     <RotaryLoader size="sm" />
                                   </div>
                                 );
@@ -1067,7 +1081,7 @@ export default function MembershipDuesMembersPage() {
                               return (
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
-                                    <Button aria-label="More actions" variant="ghost" size="icon" disabled={busyAction !== null}>
+                                    <Button aria-label="More actions" variant="ghost" size="icon" className="size-8" disabled={busyAction !== null}>
                                       <MoreHorizontal className="h-4 w-4" />
                                     </Button>
                                   </DropdownMenuTrigger>
@@ -1104,10 +1118,10 @@ export default function MembershipDuesMembersPage() {
                                     )}
                                     {m.hasPendingApproval && m.pendingPaymentId && (
                                       <>
-                                        <DropdownMenuItem onClick={() => openApproveDialog(m.pendingPaymentId!, "approve", m)} className="text-green-600">
+                                        <DropdownMenuItem onClick={() => openApproveDialog(m.pendingPaymentId!, "approve", m)} className="text-status-lime-text">
                                           <Check className="h-4 w-4 mr-2" />Approve
                                         </DropdownMenuItem>
-                                        <DropdownMenuItem onClick={() => openApproveDialog(m.pendingPaymentId!, "reject", m)} className="text-red-600">
+                                        <DropdownMenuItem onClick={() => openApproveDialog(m.pendingPaymentId!, "reject", m)} className="text-status-rose-text">
                                           <X className="h-4 w-4 mr-2" />Reject
                                         </DropdownMenuItem>
                                       </>
@@ -1120,7 +1134,7 @@ export default function MembershipDuesMembersPage() {
                                         key={`revert-${ft.value}`}
                                         disabled={ft.isOnline}
                                         onClick={() => { if (!ft.isOnline) openRevertDialog(m, ft); }}
-                                        className={ft.isOnline ? "" : "text-orange-600"}
+                                        className={ft.isOnline ? "" : "text-status-orange-text"}
                                       >
                                         <Undo2 className="h-4 w-4 mr-2" />
                                         {ft.isOnline
@@ -1142,6 +1156,7 @@ export default function MembershipDuesMembersPage() {
             </TabsContent>
           ))}
         </Tabs>
+        </AgCard>
 
         {/* Remark Dialog (for bulk email / individual reminder) */}
         <Dialog open={remarkDialogOpen} onOpenChange={setRemarkDialogOpen}>
@@ -1183,7 +1198,7 @@ export default function MembershipDuesMembersPage() {
               </DialogTitle>
             </DialogHeader>
             {offlineMember && (
-              <div className="text-sm text-muted-foreground mb-2">
+              <div className="text-sm text-text-secondary mb-2">
                 <strong>Member:</strong> {offlineMember.memberName}
               </div>
             )}
@@ -1199,7 +1214,7 @@ export default function MembershipDuesMembersPage() {
                   </SelectContent>
                 </Select>
                 {offlineUpdatePaymentId > 0 && (
-                  <p className="text-xs text-amber-700 mt-1">
+                  <p className="text-xs text-status-orange-text mt-1">
                     {offlineUpdateIsApproved
                       ? "Editing a paid offline payment: status stays Approved."
                       : "Saving will approve this payment and email the receipt to the member. If CP/Secretary later clicks Approve/Reject from their email, they'll see “already approved”."}
@@ -1207,8 +1222,8 @@ export default function MembershipDuesMembersPage() {
                 )}
               </div>
               {offlineOnlineView ? (
-                <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 space-y-1.5">
-                  <p className="text-sm font-medium text-emerald-800">Paid via Payment Gateway (online)</p>
+                <div className="rounded-md border border-separator-border bg-status-lime-background p-3 space-y-1.5">
+                  <p className="text-sm font-medium text-status-lime-text">Paid via Payment Gateway (online)</p>
                   <p className="text-sm"><strong>Mode:</strong> {offlineOnlineView.mode}</p>
                   {offlineOnlineView.txnId && (
                     <p className="text-sm"><strong>Transaction ID:</strong> {offlineOnlineView.txnId}</p>
@@ -1220,7 +1235,7 @@ export default function MembershipDuesMembersPage() {
                     <p className="text-sm"><strong>Date:</strong> {new Date(offlineOnlineView.date).toLocaleDateString(appLocale())}</p>
                   )}
                   <p className="text-sm"><strong>Status:</strong> Paid (Online)</p>
-                  <p className="text-xs text-emerald-700 mt-1">Gateway payments can't be edited offline: viewing only.</p>
+                  <p className="text-xs text-status-lime-text mt-1">Gateway payments can&apos;t be edited offline: viewing only.</p>
                 </div>
               ) : (
                 <>
@@ -1276,22 +1291,22 @@ export default function MembershipDuesMembersPage() {
                       <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
                         <Upload className="h-4 w-4 mr-1" />Choose File
                       </Button>
-                      <span className="text-sm text-muted-foreground truncate max-w-[200px]">
+                      <span className="text-sm text-text-secondary truncate max-w-[200px]">
                         {offlineAttachment ? offlineAttachment.name : "No file selected"}
                       </span>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX</p>
+                    <p className="text-xs text-text-secondary mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX</p>
                   </div>
                   {offlineUpdatePaymentId > 0 && offlineExistingAttachment && (
-                    <div className="rounded-md border border-amber-200 bg-amber-50/60 p-2 text-xs">
+                    <div className="rounded-md border border-separator-border bg-status-orange-background p-2 text-xs">
                       Existing attachment:{" "}
-                      <a href={`${API_BASE_URL}${offlineExistingAttachment}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">view</a>{" "}
+                      <a href={`${API_BASE_URL}${offlineExistingAttachment}`} target="_blank" rel="noopener noreferrer" className="text-text-link hover:underline">view</a>{" "}
                       (uploading a new one replaces it)
                     </div>
                   )}
                   {offlineUpdatePaymentId > 0 && !offlineUpdateIsApproved && (
                     <div>
-                      <Label>Approval Remark <span className="text-muted-foreground text-xs">(optional)</span></Label>
+                      <Label>Approval Remark <span className="text-text-secondary text-xs">(optional)</span></Label>
                       <Input
                         value={offlineApprovalRemark}
                         onChange={e => setOfflineApprovalRemark(e.target.value)}
@@ -1347,7 +1362,7 @@ export default function MembershipDuesMembersPage() {
               <DialogTitle>Edit Member Fee</DialogTitle>
             </DialogHeader>
             {editMember && (
-              <div className="text-sm text-muted-foreground mb-2">
+              <div className="text-sm text-text-secondary mb-2">
                 <strong>Member:</strong> {editMember.memberName}
               </div>
             )}
@@ -1364,12 +1379,12 @@ export default function MembershipDuesMembersPage() {
                   </div>
                   {!offlineOnly && editMember?.annualVendors && editMember.annualVendors.length > 0 && (
                     <div className="border rounded-md p-3 bg-muted/30 space-y-2">
-                      <Label className="text-xs font-semibold text-muted-foreground">{fees1Label} Vendor Accounts</Label>
+                      <Label className="text-xs font-semibold text-text-secondary">{fees1Label} Vendor Accounts</Label>
                       {editMember.annualVendors.map(v => (
                         <div key={v.vendorId} className="flex flex-wrap items-center gap-2">
                           <span className="text-xs w-32 truncate" title={v.vendorName || v.vendorId}>
                             {v.vendorName || v.vendorId}
-                            {v.isDefault && <Lock className="h-3 w-3 inline ml-1 text-muted-foreground" />}
+                            {v.isDefault && <Lock className="h-3 w-3 inline ml-1 text-text-secondary" />}
                           </span>
                           <Input
                             type="number"
@@ -1382,7 +1397,7 @@ export default function MembershipDuesMembersPage() {
                               }));
                             }}
                             disabled={v.isDefault}
-                            className={`h-8 text-xs ${v.isDefault ? "bg-gray-100 text-muted-foreground cursor-not-allowed" : ""}`}
+                            className={`h-8 text-xs ${v.isDefault ? "bg-background-secondary-default text-text-secondary cursor-not-allowed" : ""}`}
                           />
                         </div>
                       ))}
@@ -1398,12 +1413,12 @@ export default function MembershipDuesMembersPage() {
                   </div>
                   {!offlineOnly && editMember?.semi1Vendors && editMember.semi1Vendors.length > 0 && (
                     <div className="border rounded-md p-3 bg-muted/30 space-y-2">
-                      <Label className="text-xs font-semibold text-muted-foreground">{fees2Label} Vendor Accounts</Label>
+                      <Label className="text-xs font-semibold text-text-secondary">{fees2Label} Vendor Accounts</Label>
                       {editMember.semi1Vendors.map(v => (
                         <div key={v.vendorId} className="flex flex-wrap items-center gap-2">
                           <span className="text-xs w-32 truncate" title={v.vendorName || v.vendorId}>
                             {v.vendorName || v.vendorId}
-                            {v.isDefault && <Lock className="h-3 w-3 inline ml-1 text-muted-foreground" />}
+                            {v.isDefault && <Lock className="h-3 w-3 inline ml-1 text-text-secondary" />}
                           </span>
                           <Input
                             type="number"
@@ -1416,7 +1431,7 @@ export default function MembershipDuesMembersPage() {
                               }));
                             }}
                             disabled={v.isDefault}
-                            className={`h-8 text-xs ${v.isDefault ? "bg-gray-100 text-muted-foreground cursor-not-allowed" : ""}`}
+                            className={`h-8 text-xs ${v.isDefault ? "bg-background-secondary-default text-text-secondary cursor-not-allowed" : ""}`}
                           />
                         </div>
                       ))}
@@ -1432,12 +1447,12 @@ export default function MembershipDuesMembersPage() {
                   </div>
                   {!offlineOnly && editMember?.semi2Vendors && editMember.semi2Vendors.length > 0 && (
                     <div className="border rounded-md p-3 bg-muted/30 space-y-2">
-                      <Label className="text-xs font-semibold text-muted-foreground">{fees3Label} Vendor Accounts</Label>
+                      <Label className="text-xs font-semibold text-text-secondary">{fees3Label} Vendor Accounts</Label>
                       {editMember.semi2Vendors.map(v => (
                         <div key={v.vendorId} className="flex flex-wrap items-center gap-2">
                           <span className="text-xs w-32 truncate" title={v.vendorName || v.vendorId}>
                             {v.vendorName || v.vendorId}
-                            {v.isDefault && <Lock className="h-3 w-3 inline ml-1 text-muted-foreground" />}
+                            {v.isDefault && <Lock className="h-3 w-3 inline ml-1 text-text-secondary" />}
                           </span>
                           <Input
                             type="number"
@@ -1450,7 +1465,7 @@ export default function MembershipDuesMembersPage() {
                               }));
                             }}
                             disabled={v.isDefault}
-                            className={`h-8 text-xs ${v.isDefault ? "bg-gray-100 text-muted-foreground cursor-not-allowed" : ""}`}
+                            className={`h-8 text-xs ${v.isDefault ? "bg-background-secondary-default text-text-secondary cursor-not-allowed" : ""}`}
                           />
                         </div>
                       ))}
@@ -1479,9 +1494,9 @@ export default function MembershipDuesMembersPage() {
               <PendingDetailsPanel details={pendingDetails} currency={duesDetail?.currency} />
               {approveAction === "approve" ? (
                 <>
-                  <p className="text-sm text-muted-foreground">Are you sure you want to approve this payment?</p>
+                  <p className="text-sm text-text-secondary">Are you sure you want to approve this payment?</p>
                   <div>
-                    <Label>Approval Remark <span className="text-muted-foreground text-xs">(optional)</span></Label>
+                    <Label>Approval Remark <span className="text-text-secondary text-xs">(optional)</span></Label>
                     <Textarea
                       value={approveRemark}
                       onChange={e => setApproveRemark(e.target.value)}
@@ -1492,7 +1507,7 @@ export default function MembershipDuesMembersPage() {
                 </>
               ) : (
                 <div>
-                  <Label>Rejection Reason <span className="text-red-600">*</span></Label>
+                  <Label>Rejection Reason <span className="text-status-rose-text">*</span></Label>
                   <Textarea
                     value={rejectReason}
                     onChange={e => setRejectReason(e.target.value)}
@@ -1506,7 +1521,7 @@ export default function MembershipDuesMembersPage() {
             <DialogFooter>
               <Button variant="outline" onClick={() => setApproveDialogOpen(false)} disabled={approveSaving}>Cancel</Button>
               {approveAction === "approve" ? (
-                <Button onClick={handleApproveReject} disabled={approveSaving} className="bg-green-600 hover:bg-green-700">
+                <Button onClick={handleApproveReject} disabled={approveSaving}>
                   {approveSaving ? <RotaryLoader size="sm" className="mr-2" /> : <Check className="h-4 w-4 mr-2" />}
                   {approveSaving ? "Approving..." : "Approve"}
                 </Button>
@@ -1527,7 +1542,7 @@ export default function MembershipDuesMembersPage() {
               <DialogTitle>Revert Payment to Unpaid</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
-              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              <div className="rounded-md border border-separator-border bg-status-orange-background p-3 text-sm text-status-orange-text">
                 <p className="font-semibold flex items-center gap-1.5">
                   <AlertTriangle className="h-4 w-4" />This does NOT refund any money.
                 </p>
@@ -1540,21 +1555,21 @@ export default function MembershipDuesMembersPage() {
               {revertTarget && (
                 <div className="rounded-md border p-3 space-y-1.5 text-sm">
                   <div className="grid grid-cols-[120px_1fr] gap-2">
-                    <div className="text-muted-foreground">Member</div>
-                    <div className="font-medium break-words">{revertTarget.memberName}</div>
+                    <div className="text-text-secondary">Member</div>
+                    <div className="font-medium wrap-break-word">{revertTarget.memberName}</div>
                   </div>
                   <div className="grid grid-cols-[120px_1fr] gap-2">
-                    <div className="text-muted-foreground">Fee Type</div>
+                    <div className="text-text-secondary">Fee Type</div>
                     <div className="font-medium">{revertTarget.feeLabel}</div>
                   </div>
                   <div className="grid grid-cols-[120px_1fr] gap-2">
-                    <div className="text-muted-foreground">Amount Recorded</div>
+                    <div className="text-text-secondary">Amount Recorded</div>
                     <div className="font-medium">{formatCurrency(revertTarget.amount)}</div>
                   </div>
                 </div>
               )}
               <div>
-                <Label>Reason <span className="text-red-600">*</span></Label>
+                <Label>Reason <span className="text-status-rose-text">*</span></Label>
                 <Textarea
                   value={revertReason}
                   onChange={e => setRevertReason(e.target.value)}
@@ -1563,7 +1578,7 @@ export default function MembershipDuesMembersPage() {
                   placeholder="Why is this payment being reverted? e.g. approved against the wrong member (required)"
                   required
                 />
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-text-secondary mt-1">
                   Recorded against the payment entry and in the audit log. Max 500 characters.
                 </p>
               </div>

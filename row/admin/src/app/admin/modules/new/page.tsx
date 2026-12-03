@@ -1,21 +1,23 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CreateModuleRequest, ModuleCategory } from "@/types/module";
 import { createModule, getModuleCategories, uploadModuleIcon, getPhotoUrl } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ArrowLeft, Upload, X } from "@/components/icons";
@@ -143,8 +145,8 @@ export default function NewModulePage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can create modules.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can create modules.</p>
         </div>
       </ProtectedRoute>
     );
@@ -166,11 +168,11 @@ export default function NewModulePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" asChild>
-              <Link href="/admin/modules"><ArrowLeft className="h-4 w-4" /></Link>
+              <Link href="/admin/modules" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
             </Button>
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">New Module</h2>
-              <p className="text-muted-foreground text-base">Create a new system module</p>
+              <h1 className="m-0 text-title-1-medium text-text-primary">New Module</h1>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Create a new system module</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -182,11 +184,11 @@ export default function NewModulePage() {
           </div>
         </div>
 
-        <Card>
+        <AgCard padded={false}>
           <CardHeader><CardTitle>Module Details</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-6">
-              <div className="grid gap-4 max-w-lg mx-auto">
+              <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="moduleName">Module Name<span className="text-destructive ml-1">*</span></Label>
                   <Input
@@ -209,7 +211,7 @@ export default function NewModulePage() {
                     maxLength={200}
                     required
                   />
-                  <p className="text-xs text-muted-foreground">Auto-generated from name. Can be edited manually.</p>
+                  <p className="text-xs text-text-secondary">Auto-generated from name. Can be edited manually.</p>
                 </div>
 
                 <div className="space-y-2">
@@ -242,7 +244,7 @@ export default function NewModulePage() {
                   </Select>
                 </div>
 
-                <div className="rounded-md border p-3 space-y-2 bg-muted/30">
+                <div className="space-y-2 rounded-2lg border border-separator-border bg-background-secondary-default p-4 sm:col-span-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="checkbox"
@@ -253,7 +255,7 @@ export default function NewModulePage() {
                     />
                     <Label htmlFor="assignToAll" className="font-medium">Assign to all districts / clubs</Label>
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-text-secondary">
                     Checked: the module is added to every district and/or club (per the Module Level above).
                     Unchecked: it is created but assigned to no one. Use this for a scoped module you will
                     hand-pick (e.g. Club Dues for district 5656 only), then assign it from that district / club.
@@ -292,8 +294,8 @@ export default function NewModulePage() {
                       />
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground">Upload a custom icon image (optional). Takes priority over icon class.</p>
-                  <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP, SVG</p>
+                  <p className="text-xs text-text-secondary">Upload a custom icon image (optional). Takes priority over icon class.</p>
+                  <p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP, SVG</p>
                 </div>
 
                 <div className="space-y-2">
@@ -305,10 +307,10 @@ export default function NewModulePage() {
                     placeholder="e.g., Users (Lucide icon name)"
                     maxLength={100}
                   />
-                  <p className="text-xs text-muted-foreground">Lucide icon name, used when no icon image is uploaded</p>
+                  <p className="text-xs text-text-secondary">Lucide icon name, used when no icon image is uploaded</p>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="description">Description</Label>
                   <Input
                     id="description"
@@ -381,7 +383,7 @@ export default function NewModulePage() {
               </div>
             </div>
           </CardContent>
-        </Card>
+        </AgCard>
       </form>
       <SuccessAlert open={showSuccess} title="Module Created" description="Module created successfully." onOk={() => router.push("/admin/modules")} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />

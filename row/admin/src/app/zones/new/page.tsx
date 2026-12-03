@@ -5,15 +5,14 @@ import { useRouter } from "next/navigation";
 import { createZone } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { Button as BUIButton } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { PageHead } from "@/app/districts/agAdminParts";
 
 export default function NewZonePage() {
   const router = useRouter();
@@ -61,45 +60,23 @@ export default function NewZonePage() {
 
   return (
     <ProtectedRoute>
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">New Zone</h2>
-              <p className="text-muted-foreground text-base">Create a new Rotary zone</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => router.push("/")}>Cancel</Button>
-            <Button type="submit" disabled={loading}>
-              {loading && <RotaryLoader size="sm" />}
-              Create Zone
-            </Button>
-          </div>
-        </div>
-
-        <Card>
-          <CardHeader><CardTitle>Zone Details</CardTitle></CardHeader>
-          <CardContent>
-            <div className="space-y-6">
-              <div className="grid gap-4 max-w-md mx-auto">
-                <div className="space-y-2">
-                  <Label htmlFor="zoneName">Zone Name<span className="text-destructive ml-1">*</span></Label>
-                  <Input id="zoneName" value={zoneName} onChange={(e) => setZoneName(e.target.value)} placeholder="e.g., South Asia" maxLength={100} required />
-                  <p className="text-xs text-muted-foreground">Zone Name is required</p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <input type="checkbox" id="isActive" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4" />
-                  <Label htmlFor="isActive">Active</Label>
-                </div>
+      <form onSubmit={handleSubmit}>
+        <AgPage>
+          <PageHead title="New zone" lead="Create a new Rotary zone" back="/" />
+          <AgCard className="max-w-[720px]">
+            <AgSectionHead title="Zone details" hint="Fields marked * are required." />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input label="Zone name" value={zoneName} onChange={setZoneName} placeholder="e.g., South Asia" maxLength={100} isRequired hint="Zone Name is required" />
+              <div className="flex items-end pb-7">
+                <Checkbox isSelected={isActive} onChange={setIsActive}>Active</Checkbox>
               </div>
             </div>
-          </CardContent>
-        </Card>
+            <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-separator-border pt-4">
+              <BUIButton variant="secondary" onClick={() => router.push("/")}>Cancel</BUIButton>
+              <BUIButton type="submit" disabled={loading}>{loading ? "Saving" : "Create zone"}</BUIButton>
+            </div>
+          </AgCard>
+        </AgPage>
       </form>
       <SuccessAlert open={showSuccess} title="Zone Created" description="Zone created successfully." onOk={() => router.push("/")} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />

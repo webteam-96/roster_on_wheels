@@ -7,6 +7,12 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Download, MessagesSquare, Calendar, Building2 } from "@/components/icons";
+import { AgCard, AgSectionHead, AgTable, AgProgress, AgError, agTh, agTd } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 import { saveAs } from "file-saver";
 import { getDistrictSummaryMatrix, downloadGoalDistrictReport, downloadGoalOversightDistrictReport, getGoalMessagesHasUnread, getDistrictMonthlyGoals, downloadGoalMessagesReport } from "@/services/api";
 import { fileTimestamp } from "@/lib/dateUtils";
@@ -17,13 +23,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import type { GoalDistrictSummaryMatrixDto, GoalSummaryCategoryDto } from "@/types/goalSetting";
 import { isAnnualOnlyCategory } from "@/lib/goalCategories";
 
-// Membership RAG bands render as ONE solid-coloured column each (club count inside).
-const RAG_CELL: Record<string, string> = {
-  Red: "bg-red-500 text-white",
-  Amber: "bg-amber-500 text-white",
-  Green: "bg-emerald-700 text-white",
-  SuperGreen: "bg-emerald-800 text-white",
-};
+// Membership RAG bands show as a chip in the band's status colour (club count inside).
+const RAG_CHIP: Record<string, ChipColor> = { Red: "rose", Amber: "yellow", Green: "lime", SuperGreen: "lime" };
 // Single-value metrics (RAG bands, Summary figures) are 1 column; every other metric is the
 // 4-column baseline / target / achieved / % block.
 const isSingle = (mt: { ragBand?: string | null; singleValue?: boolean }) => !!mt.ragBand || !!mt.singleValue;
@@ -169,234 +170,204 @@ export default function GoalOversightMatrix({
   const showRagLegend = shownCats.some((c) => c.metrics.some((mt) => mt.ragBand));
   const zoneName = zones.find((z) => z.id === zoneId)?.zoneName ?? "";
 
-  const selCls = "h-9 rounded-md border border-slate-300 bg-card px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-400";
+  // Percentage text ("45.5%") as a number for the progress bar; null when the API sent none.
+  const pctNum = (v: string | null | undefined) => { const n = v == null ? NaN : parseFloat(v); return Number.isFinite(n) ? n : null; };
+  const th = `${agTh} border-s border-separator-border`;
+  const busyIcon = (on: boolean) => (on ? Loader2 : Download);
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-[20px] border border-slate-200 bg-card p-4">
-        <div className="text-sm font-semibold text-slate-800">{title}: districts (read-only)</div>
-        <p className="text-xs text-slate-500 mt-0.5 mb-3">Pick a zone to see every district&apos;s Membership / Foundation / Youth Service / Public Image progress. Click a district row to see its month-wise collection.</p>
-        <div className="flex flex-wrap gap-3">
-          <label className="flex flex-col gap-1 text-xs text-slate-500">
-            Zone
-            <select className={selCls} value={zoneId ?? ""} onChange={(e) => setZoneId(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">Select zone</option>
-              {zones.map((z) => <option key={z.id} value={z.id}>{z.zoneName}</option>)}
-            </select>
-          </label>
+    <div className="flex flex-col gap-4">
+      <AgCard>
+        <AgSectionHead
+          title={`${title}: districts`}
+          hint="Pick a zone to see each district's goals. Open a district row for its month-wise collection."
+        />
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
+          <Select aria-label="Zone" label="Zone" placeholder="Select zone" className="w-full lg:w-56"
+            selectedKey={zoneId != null ? String(zoneId) : null}
+            onSelectionChange={(k) => setZoneId(k != null ? Number(k) : null)}>
+            {zones.map((z) => <SelectItem key={z.id} id={String(z.id)}>{z.zoneName}</SelectItem>)}
+          </Select>
           {canFilterDistrict && (
-            <label className="flex flex-col gap-1 text-xs text-slate-500">
-              District
-              <select className={selCls} value={districtFilter ?? ""} disabled={!matrix || matrix.districts.length === 0}
-                onChange={(e) => setDistrictFilter(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">All districts</option>
-                {(matrix?.districts || []).map((d) => <option key={d.districtId} value={d.districtId}>{d.districtNumber}</option>)}
-              </select>
-            </label>
+            <Select aria-label="District" label="District" className="w-full lg:w-44"
+              isDisabled={!matrix || matrix.districts.length === 0}
+              selectedKey={districtFilter != null ? String(districtFilter) : "all"}
+              onSelectionChange={(k) => setDistrictFilter(k == null || k === "all" ? null : Number(k))}>
+              {[<SelectItem key="all" id="all">All districts</SelectItem>,
+                ...(matrix?.districts || []).map((d) => <SelectItem key={d.districtId} id={String(d.districtId)}>{`D ${d.districtNumber}`}</SelectItem>)]}
+            </Select>
           )}
-          {(zoneId || (matrix && matrix.districts.length > 0)) && (
-            <div className="flex flex-col justify-end">
-              <button
-                type="button"
+          <div className="flex flex-wrap items-center gap-2 lg:ms-auto">
+            {(zoneId || (matrix && matrix.districts.length > 0)) && (
+              <Button variant="secondary" size="small" leadingIcon={busyIcon(dl === "scope" || (districtFilter != null && dl === districtFilter))}
                 onClick={() => districtFilter ? downloadDistrictSetting(districtFilter) : downloadReport(null)}
-                disabled={dl !== null}
-                className="inline-flex items-center gap-1.5 h-9 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-40"
-                title="Download report for the current selection"
-              >
-                {(dl === "scope" || (districtFilter != null && dl === districtFilter)) ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                {districtFilter ? "Download this district" : zoneId ? "Download report (zone)" : "Download report (all)"}
-              </button>
-            </div>
-          )}
-          {showMessages && zoneId && (
-            <div className="flex flex-col justify-end">
-              <button
-                type="button"
-                onClick={openMessages}
-                className="relative inline-flex items-center gap-1.5 h-9 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-medium text-blue-700 hover:bg-blue-100"
-                title="Read messages from District Admins and Governors"
-              >
-                <MessagesSquare size={14} /> Messages
-                {hasUnread && <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" title="New message" />}
-              </button>
-            </div>
-          )}
+                disabled={dl !== null} title="Download the YTD and month-wise report for the current selection">
+                {districtFilter ? "Download this district" : zoneId ? "Download zone report" : "Download report"}
+              </Button>
+            )}
+            {showMessages && zoneId && (
+              <span className="relative inline-flex">
+                <Button variant="secondary" size="small" leadingIcon={MessagesSquare} onClick={openMessages}
+                  title="Read messages from District Admins and Governors">Messages</Button>
+                {hasUnread && <span className="absolute -end-0.5 -top-0.5 size-2.5 rounded-full bg-status-rose-text ring-2 ring-background-primary-default" role="status" aria-label="New message" />}
+              </span>
+            )}
+          </div>
         </div>
-        <p className="text-[11px] text-slate-400 mt-2">Report = YTD + Month-wise, districts &amp; categories horizontal. No zone → all your districts; a zone → that zone; a district → just that district.</p>
         {cats.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {cats.map((c) => (
-              <button
-                key={c.categoryId}
-                type="button"
-                onClick={() => setCatFilter(c.categoryId)}
-                className={`inline-flex items-center h-9 rounded-md border px-3 text-xs font-medium ${
-                  catFilter === c.categoryId
-                    ? "border-blue-600 bg-blue-600 text-white"
-                    : "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
-                }`}
-              >
-                {c.name}
-              </button>
-            ))}
-            <span className="text-[11px] text-slate-400">The grid below shows the selected category only.</span>
+          <div className="mt-4 flex flex-col gap-2 border-t border-separator-border pt-4 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="max-w-full overflow-x-auto">
+              <SegmentedControl aria-label="Goal category" selectedKeys={catFilter != null ? [String(catFilter)] : []}
+                onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) setCatFilter(Number(k)); }}>
+                {cats.map((c) => <SegmentedControlItem key={c.categoryId} id={String(c.categoryId)}>{c.name}</SegmentedControlItem>)}
+              </SegmentedControl>
+            </div>
+            {showRagLegend && (
+              <div className="flex flex-wrap items-center gap-2 text-caption-1-medium text-text-secondary sm:ms-auto">
+                <span>Clubs by active members:</span>
+                <Chip color="rose">Red 10 to 25</Chip><Chip color="yellow">Amber 26 to 40</Chip><Chip color="lime">Green 41+</Chip>
+              </div>
+            )}
           </div>
         )}
-        {showRagLegend && (
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-            <span className="font-semibold text-slate-600">RAG: clubs by active members:</span>
-            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-red-500" /> Red 10–25</span>
-            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-amber-500" /> Amber 26–40</span>
-            <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> Green 41+</span>
-          </p>
-        )}
-      </div>
+      </AgCard>
 
-      {loading && <div className="flex items-center gap-2 text-sm text-slate-400 px-1"><Loader2 size={14} className="animate-spin" /> Loading…</div>}
-      {!loading && error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-      {!loading && !error && !zoneId && <p className="text-sm text-slate-400 px-1">Select a zone to view its districts.</p>}
+      {loading && <ListSkeleton rows={5} />}
+      {!loading && error && <AgError message={error} />}
+      {!loading && !error && !zoneId && (
+        <EmptyCard title="Choose a zone" text="The grid lists every district of the zone with its target, achieved figure and progress for the selected goal category. The report download also works for all your districts." />
+      )}
       {!loading && !error && zoneId && matrix && matrix.districts.length === 0 && (
-        <p className="text-sm text-slate-400 px-1">No districts to show for this zone / year.</p>
+        <EmptyCard title="No districts for this zone and year" text="No district of this zone has goals in this Rotary year. Pick another zone or year." />
       )}
 
       {!loading && !error && matrix && matrix.districts.length > 0 && cats.length > 0 && (
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="text-sm border-collapse w-full">
-              <thead>
-                {/* Tier 1 — category (spans all its metric×4 columns). */}
-                <tr className="border-b border-marigold" style={{ backgroundColor: "#17458f" }}>
-                  <th rowSpan={3} className="sticky left-0 z-20 bg-azure text-left px-4 py-2 text-white text-xs font-semibold uppercase tracking-wide border-r border-white/20">District</th>
-                  <th rowSpan={3} className="bg-azure text-center px-3 py-2 text-white text-[11px] font-semibold uppercase tracking-wide border-r border-white/20 whitespace-normal break-words min-w-[92px] max-w-[110px]">Club Goal Setting</th>
-                  {shownCats.map((c) => (
-                    <th key={c.categoryId} colSpan={Math.max(1, catColSpan(c))} className="px-3 py-2 text-white text-xs font-semibold uppercase tracking-wide text-center border-l border-white/20">
-                      {c.name}
-                    </th>
+        <AgTable label={`${title} matrix`}>
+          <thead>
+            <tr>
+              <th rowSpan={3} className={`${agTh} sticky start-0 z-20`}>District</th>
+              <th rowSpan={3} className={th}>Clubs</th>
+              {shownCats.map((c) => (
+                <th key={c.categoryId} colSpan={Math.max(1, catColSpan(c))} className={`${th} text-center text-text-primary`}>{c.name}</th>
+              ))}
+            </tr>
+            <tr>
+              {shownCats.map((c) => (
+                <Fragment key={c.categoryId}>
+                  {groupSegments(c).map((seg, si) => (
+                    <th key={si} colSpan={seg.span} className={`${th} border-t text-center whitespace-normal`}>{seg.label}</th>
                   ))}
-                </tr>
-                {/* Tier 2 — metric group (New Clubs / Total Members / Women …). */}
-                <tr style={{ backgroundColor: "#17458f" }}>
-                  {shownCats.map((c) => (
-                    <Fragment key={c.categoryId}>
-                      {groupSegments(c).map((seg, si) => (
-                        <th key={si} colSpan={seg.span} className="px-2 py-1.5 text-white text-[11px] font-semibold text-center border-l border-white/20 whitespace-normal break-words">{seg.label}</th>
-                      ))}
+                </Fragment>
+              ))}
+            </tr>
+            <tr>
+              {shownCats.map((c) => (
+                <Fragment key={c.categoryId}>
+                  {c.metrics.map((mt, mi) => isSingle(mt) ? (
+                    <th key={mi} className={`${th} border-t text-center whitespace-normal min-w-[88px]`}>{mt.baselineLabel}</th>
+                  ) : (
+                    <Fragment key={mi}>
+                      {mt.hasBaseline !== false && <th className={`${th} border-t text-end whitespace-normal min-w-[96px]`}>{mt.baselineLabel}</th>}
+                      <th className={`${agTh} border-t border-separator-border text-end ${mt.hasBaseline === false ? "border-s" : ""}`}>Target</th>
+                      <th className={`${agTh} border-t border-separator-border text-end`}>Achieved</th>
+                      <th className={`${agTh} border-t border-separator-border min-w-[132px]`}>Progress</th>
                     </Fragment>
                   ))}
-                </tr>
-                {/* Tier 3 — the four fields (exact form labels). */}
-                <tr style={{ backgroundColor: "#17458f" }}>
-                  {shownCats.map((c) => (
+                </Fragment>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {visibleDistricts.map((d) => (
+              <tr key={d.districtId}
+                onClick={monthWiseOff ? undefined : () => setMonthDistrict({ id: d.districtId, number: d.districtNumber })}
+                className={`group ${monthWiseOff ? "" : "cursor-pointer"}`}
+                title={monthWiseOff ? `${selectedCatName} is not collected month-wise` : "Open this district's month-wise collection"}>
+                {/* Solid background, never inherit: the frozen District column must hide the cells scrolling under it. */}
+                <td className={`${agTd} sticky start-0 z-10 bg-background-primary-default group-hover:bg-background-primary-hover whitespace-nowrap`}>
+                  <span className="inline-flex items-center gap-2">
+                    <Button variant="ghost" size="xs" iconOnly leadingIcon={dl === d.districtId ? Loader2 : Download}
+                      aria-label={`Download report for D ${d.districtNumber}`} title={`Download report for D ${d.districtNumber}`}
+                      disabled={dl !== null} onClick={(e) => { e.stopPropagation(); downloadDistrictSetting(d.districtId); }} />
+                    <span className="text-body-semibold">D {d.districtNumber}</span>
+                  </span>
+                </td>
+                <td className={`${agTd} border-s group-hover:bg-background-primary-hover`}>
+                  <Button variant="secondary" size="xs" leadingIcon={Building2}
+                    title={`Every club's goal setting for D ${d.districtNumber}`}
+                    onClick={(e) => { e.stopPropagation(); setClubDistrict({ id: d.districtId, number: d.districtNumber }); }}>View clubs</Button>
+                </td>
+                {shownCats.map((c) => {
+                  const cells = d.cells[c.categoryId] || [];
+                  return (
                     <Fragment key={c.categoryId}>
-                      {c.metrics.map((mt, mi) => isSingle(mt) ? (
-                        <th key={mi} className="px-2 py-1.5 text-white text-[11px] font-semibold text-center border-l border-white/10 align-bottom whitespace-normal break-words min-w-[80px]">{mt.baselineLabel}</th>
-                      ) : (
-                        <Fragment key={mi}>
-                          {mt.hasBaseline !== false && (
-                            <th className="px-2 py-1.5 text-white text-[11px] font-medium text-right border-l border-white/10 align-bottom whitespace-normal break-words min-w-[80px] max-w-[130px]">{mt.baselineLabel}</th>
-                          )}
-                          <th className={`px-2 py-1.5 text-white text-[11px] font-medium text-right align-bottom whitespace-normal break-words min-w-[76px] max-w-[110px] ${mt.hasBaseline === false ? "border-l border-white/10" : ""}`}>{"Target"}</th>
-                          <th className="px-2 py-1.5 text-white text-[11px] font-medium text-right align-bottom whitespace-normal break-words min-w-[60px]">Achieved</th>
-                          <th className="px-2 py-1.5 text-white text-[11px] font-medium text-right align-bottom whitespace-normal break-words min-w-[80px] max-w-[100px]">Percentage Achieved</th>
-                        </Fragment>
-                      ))}
+                      {c.metrics.map((mt, mi) => {
+                        const cell = cells[mi];
+                        if (isSingle(mt)) return (
+                          <td key={mi} className={`${agTd} border-s text-center whitespace-pre-line tabular-nums group-hover:bg-background-primary-hover`}>
+                            {mt.ragBand && cell?.value ? <Chip color={RAG_CHIP[mt.ragBand] ?? "neutral"}>{cell.value}</Chip> : (cell?.value ?? "–")}
+                          </td>
+                        );
+                        const p = pctNum(cell?.pct);
+                        return (
+                          <Fragment key={mi}>
+                            {mt.hasBaseline !== false && <td className={`${agTd} border-s text-end tabular-nums text-text-secondary whitespace-nowrap group-hover:bg-background-primary-hover`}>{cell?.asOnJul1 ?? "–"}</td>}
+                            <td className={`${agTd} text-end tabular-nums whitespace-nowrap group-hover:bg-background-primary-hover ${mt.hasBaseline === false ? "border-s" : ""}`}>{cell?.target ?? "–"}</td>
+                            <td className={`${agTd} text-end tabular-nums whitespace-nowrap group-hover:bg-background-primary-hover`}>{cell?.achieved ?? "–"}</td>
+                            <td className={`${agTd} group-hover:bg-background-primary-hover`}>
+                              {p == null ? <span className="text-text-tertiary">{cell?.pct ?? "–"}</span> : (
+                                <div className="flex items-center gap-2">
+                                  <div className="min-w-[56px] flex-1"><AgProgress value={p} label={`${c.name} ${mt.groupName}: ${cell?.pct}`} tone={p >= 100 ? "navy" : "blue"} /></div>
+                                  <span className="w-12 text-end text-body-semibold tabular-nums">{cell?.pct}</span>
+                                </div>
+                              )}
+                            </td>
+                          </Fragment>
+                        );
+                      })}
                     </Fragment>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visibleDistricts.map((d) => (
-                  <tr key={d.districtId}
-                    onClick={monthWiseOff ? undefined : () => setMonthDistrict({ id: d.districtId, number: d.districtNumber })}
-                    className={`group border-b border-slate-100 hover:bg-blue-50/60 ${monthWiseOff ? "" : "cursor-pointer"}`}
-                    title={monthWiseOff ? `${selectedCatName} is not collected month-wise` : "Click to see this district's month-wise collection"}>
-                    {/* SOLID background, never bg-inherit: the row carries no background of its own, so an
-                        inheriting sticky cell is transparent and the value cells scroll UNDER the frozen
-                        District column when the grid is dragged sideways (2026-09-16 fix). */}
-                    <td className="sticky left-0 z-10 bg-card group-hover:bg-blue-50 px-4 py-2 font-medium text-blue-700 whitespace-nowrap border-r border-slate-100">
-                      <span className="inline-flex items-center gap-2">
-                        <button aria-label={`Download report for D ${d.districtNumber}`}
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); downloadDistrictSetting(d.districtId); }}
-                          disabled={dl !== null}
-                          title={`Download report for D ${d.districtNumber}`}
-                          className="text-slate-400 hover:text-blue-600 disabled:opacity-40"
-                        >
-                          {dl === d.districtId ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                        </button>
-                        {d.districtNumber}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-center whitespace-nowrap border-r border-slate-100">
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); setClubDistrict({ id: d.districtId, number: d.districtNumber }); }}
-                        className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100"
-                        title={`View all clubs' goal setting for D ${d.districtNumber}`}
-                      >
-                        <Building2 size={12} /> View clubs
-                      </button>
-                    </td>
-                    {shownCats.map((c) => {
-                      const cells = d.cells[c.categoryId] || [];
+                  );
+                })}
+              </tr>
+            ))}
+            {/* Total row, only meaningful when not filtered to one district. */}
+            {!districtFilter && (
+              <tr>
+                <td className={`${agTd} sticky start-0 z-10 bg-background-secondary-default text-body-semibold`}>Total</td>
+                <td className={`${agTd} border-s bg-background-secondary-default`} />
+                {shownCats.map((c) => (
+                  <Fragment key={c.categoryId}>
+                    {c.metrics.map((mt, mi) => {
+                      const t = c.totals[mi];
+                      if (isSingle(mt)) return (
+                        <td key={mi} className={`${agTd} border-s bg-background-secondary-default text-center text-body-semibold tabular-nums`}>
+                          {/* Text and percentage columns carry no total: the API sends none. */}
+                          {mt.notSummable ? "" : (mt.ragBand && t?.value ? <Chip color={RAG_CHIP[mt.ragBand] ?? "neutral"}>{t.value}</Chip> : (t?.value ?? "–"))}
+                        </td>
+                      );
+                      const p = pctNum(t?.pct);
                       return (
-                        <Fragment key={c.categoryId}>
-                          {c.metrics.map((mt, mi) => {
-                            const cell = cells[mi];
-                            if (isSingle(mt)) return (
-                              <td key={mi} className={`px-3 py-2 text-center font-semibold border-l border-slate-100 whitespace-pre-line ${mt.ragBand ? (RAG_CELL[mt.ragBand] ?? "") : "text-slate-800"}`}>{cell?.value ?? "–"}</td>
-                            );
-                            return (
-                              <Fragment key={mi}>
-                                {mt.hasBaseline !== false && (
-                                  <td className="px-3 py-2 text-right text-slate-500 whitespace-nowrap border-l border-slate-100">{cell?.asOnJul1 ?? "–"}</td>
-                                )}
-                                <td className={`px-3 py-2 text-right text-slate-700 whitespace-nowrap ${mt.hasBaseline === false ? "border-l border-slate-100" : ""}`}>{cell?.target ?? "–"}</td>
-                                <td className="px-3 py-2 text-right text-slate-700 whitespace-nowrap">{cell?.achieved ?? "–"}</td>
-                                <td className="px-3 py-2 text-right font-medium text-slate-800 whitespace-nowrap">{cell?.pct ?? "–"}</td>
-                              </Fragment>
-                            );
-                          })}
+                        <Fragment key={mi}>
+                          {mt.hasBaseline !== false && <td className={`${agTd} border-s bg-background-secondary-default text-end tabular-nums`}>{t?.asOnJul1 ?? "–"}</td>}
+                          <td className={`${agTd} bg-background-secondary-default text-end text-body-semibold tabular-nums ${mt.hasBaseline === false ? "border-s" : ""}`}>{t?.target ?? "–"}</td>
+                          <td className={`${agTd} bg-background-secondary-default text-end text-body-semibold tabular-nums`}>{t?.achieved ?? "–"}</td>
+                          <td className={`${agTd} bg-background-secondary-default`}>
+                            {p == null ? (t?.pct ?? "–") : (
+                              <div className="flex items-center gap-2">
+                                <div className="min-w-[56px] flex-1"><AgProgress value={p} label={`${c.name} ${mt.groupName} total: ${t?.pct}`} tone="navy" /></div>
+                                <span className="w-12 text-end text-body-semibold tabular-nums">{t?.pct}</span>
+                              </div>
+                            )}
+                          </td>
                         </Fragment>
                       );
                     })}
-                  </tr>
+                  </Fragment>
                 ))}
-                {/* Total row — only meaningful when not filtered to one district. */}
-                {!districtFilter && (
-                  <tr className="border-t-2 border-slate-300 bg-slate-50 font-semibold">
-                    <td className="sticky left-0 z-10 bg-slate-50 px-4 py-2 text-slate-800 border-r border-slate-200">TOTAL</td>
-                    <td className="bg-slate-50 border-r border-slate-200" />
-                    {shownCats.map((c) => (
-                      <Fragment key={c.categoryId}>
-                        {c.metrics.map((mt, mi) => {
-                          const t = c.totals[mi];
-                          if (isSingle(mt)) return (
-                            <td key={mi} className={`px-3 py-2 text-center font-semibold border-l border-slate-100 ${mt.ragBand ? (RAG_CELL[mt.ragBand] ?? "") : "text-slate-800"}`}>
-                              {/* Suggestions (text) and percentage columns carry no total - the API
-                                  sends none, and adding them up would be meaningless. */}
-                              {mt.notSummable ? "" : (t?.value ?? "–")}
-                            </td>
-                          );
-                          return (
-                            <Fragment key={mi}>
-                              {mt.hasBaseline !== false && (
-                                <td className="px-3 py-2 text-right text-slate-700 border-l border-slate-100">{t?.asOnJul1 ?? "–"}</td>
-                              )}
-                              <td className={`px-3 py-2 text-right text-slate-800 ${mt.hasBaseline === false ? "border-l border-slate-100" : ""}`}>{t?.target ?? "–"}</td>
-                              <td className="px-3 py-2 text-right text-slate-800">{t?.achieved ?? "–"}</td>
-                              <td className="px-3 py-2 text-right text-slate-800">{t?.pct ?? "–"}</td>
-                            </Fragment>
-                          );
-                        })}
-                      </Fragment>
-                    ))}
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+              </tr>
+            )}
+          </tbody>
+        </AgTable>
       )}
 
       {/* Row click → that district's month-wise collection (read-only), category tabs inside the panel. */}
@@ -449,35 +420,26 @@ export default function GoalOversightMatrix({
         <DialogContent className="max-w-4xl w-[95vw] h-[85vh] flex flex-col overflow-hidden">
           <DialogHeader className="shrink-0">
             <DialogTitle className="flex flex-wrap items-center gap-2">
-              <MessagesSquare size={18} className="text-blue-600" /> Messages{zoneName ? `: ${zoneName}` : ""}
+              <MessagesSquare size={18} className="text-foreground-icon-secondary" /> Messages{zoneName ? `: ${zoneName}` : ""}
             </DialogTitle>
           </DialogHeader>
           {/* Report filter bar: pick category (all/one) + district (all/one) → download an Excel of all
               matching messages (category · district · role · from · message · date & time). */}
-          <div className="shrink-0 flex flex-wrap items-end gap-2 border-b border-slate-100 pb-3 pr-8">
-            <label className="flex flex-col gap-1 text-[11px] text-slate-500">
-              Category
-              <select value={rptCat} onChange={(e) => setRptCat(Number(e.target.value))} className="h-8 rounded-[12px] border border-slate-300 bg-card px-2 text-xs text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]">
-                <option value={0}>All categories</option>
-                {cats.map((c) => <option key={c.categoryId} value={c.categoryId}>{c.name}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] text-slate-500">
-              District
-              <select value={rptDistrict} onChange={(e) => setRptDistrict(Number(e.target.value))} className="h-8 rounded-[12px] border border-slate-300 bg-card px-2 text-xs text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]">
-                <option value={0}>All districts</option>
-                {(matrix?.districts || []).map((d) => <option key={d.districtId} value={d.districtId}>{d.districtNumber}</option>)}
-              </select>
-            </label>
-            <button
-              type="button"
-              onClick={downloadMessagesReport}
-              disabled={rptBusy}
-              className="inline-flex items-center gap-1.5 h-8 rounded-full border border-blue-200 bg-blue-50 px-3 text-xs font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-40"
-              title="Download the goal messages report for the selected filters"
-            >
-              {rptBusy ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} Download report
-            </button>
+          <div className="shrink-0 flex flex-col gap-3 border-b border-separator-border pb-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select label="Category" selectedKey={String(rptCat)} onSelectionChange={(k) => setRptCat(k != null ? Number(k) : 0)}>
+                {[<SelectItem key="0" id="0">All categories</SelectItem>,
+                  ...cats.map((c) => <SelectItem key={c.categoryId} id={String(c.categoryId)}>{c.name}</SelectItem>)]}
+              </Select>
+              <Select label="District" selectedKey={String(rptDistrict)} onSelectionChange={(k) => setRptDistrict(k != null ? Number(k) : 0)}>
+                {[<SelectItem key="0" id="0">All districts</SelectItem>,
+                  ...(matrix?.districts || []).map((d) => <SelectItem key={d.districtId} id={String(d.districtId)}>{`D ${d.districtNumber}`}</SelectItem>)]}
+              </Select>
+            </div>
+            <div className="flex justify-end">
+              <Button variant="secondary" size="small" leadingIcon={rptBusy ? Loader2 : Download} onClick={downloadMessagesReport} disabled={rptBusy}
+                title="Download the goal messages report for the selected filters">Download report</Button>
+            </div>
           </div>
           {/* District Admins / Governors writing up the chain (user 2026-10-09). Honours the Category +
               District filter above. */}
@@ -485,7 +447,7 @@ export default function GoalOversightMatrix({
             {zoneId && yearId ? (
               <DistrictMessagesInbox zoneId={zoneId} yearId={yearId} categoryId={rptCat} districtId={rptDistrict} />
             ) : (
-              <p className="text-sm text-slate-400 py-6 text-center">Select a zone to see its messages.</p>
+              <p className="py-6 text-center text-body-regular text-text-tertiary">Select a zone to see its messages.</p>
             )}
           </div>
         </DialogContent>

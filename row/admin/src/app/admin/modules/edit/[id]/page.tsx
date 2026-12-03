@@ -1,21 +1,23 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { UpdateModuleRequest, ModuleCategory } from "@/types/module";
 import { getModule, updateModule, getModuleCategories, uploadModuleIcon, getPhotoUrl } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ArrowLeft, Upload, X } from "@/components/icons";
@@ -146,8 +148,8 @@ export default function EditModulePage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can edit modules.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can edit modules.</p>
         </div>
       </ProtectedRoute>
     );
@@ -169,11 +171,11 @@ export default function EditModulePage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" asChild>
-              <Link href="/admin/modules"><ArrowLeft className="h-4 w-4" /></Link>
+              <Link href="/admin/modules" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
             </Button>
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Edit Module</h2>
-              <p className="text-muted-foreground text-base">Update module details</p>
+              <h1 className="m-0 text-title-1-medium text-text-primary">Edit Module</h1>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Update module details</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -185,11 +187,11 @@ export default function EditModulePage() {
           </div>
         </div>
 
-        <Card>
+        <AgCard padded={false}>
           <CardHeader><CardTitle>Module Details</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-6">
-              <div className="grid gap-4 max-w-lg mx-auto">
+              <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="moduleName">Module Name<span className="text-destructive ml-1">*</span></Label>
                   <Input
@@ -244,7 +246,7 @@ export default function EditModulePage() {
                   </Select>
                 </div>
 
-                <div className="rounded-md border p-3 space-y-2 bg-muted/30">
+                <div className="space-y-2 rounded-2lg border border-separator-border bg-background-secondary-default p-4 sm:col-span-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="checkbox"
@@ -255,7 +257,7 @@ export default function EditModulePage() {
                     />
                     <Label htmlFor="assignToAll" className="font-medium">Assign to all districts / clubs now</Label>
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-text-secondary">
                     Leave unchecked for a normal edit: existing per-district/club assignments stay untouched.
                     Check it only if you want to push this module to every district and/or club (per the Module
                     Level above) right now. It never removes existing assignments.
@@ -294,8 +296,8 @@ export default function EditModulePage() {
                       />
                     </div>
                   )}
-                  <p className="text-xs text-muted-foreground">Upload a custom icon image (optional). Takes priority over icon class.</p>
-                  <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP, SVG</p>
+                  <p className="text-xs text-text-secondary">Upload a custom icon image (optional). Takes priority over icon class.</p>
+                  <p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP, SVG</p>
                 </div>
 
                 <div className="space-y-2">
@@ -307,10 +309,10 @@ export default function EditModulePage() {
                     placeholder="e.g., Users (Lucide icon name)"
                     maxLength={100}
                   />
-                  <p className="text-xs text-muted-foreground">Lucide icon name, used when no icon image is uploaded</p>
+                  <p className="text-xs text-text-secondary">Lucide icon name, used when no icon image is uploaded</p>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-2 sm:col-span-2">
                   <Label htmlFor="description">Description</Label>
                   <Input
                     id="description"
@@ -394,7 +396,7 @@ export default function EditModulePage() {
               </div>
             </div>
           </CardContent>
-        </Card>
+        </AgCard>
       </form>
       <SuccessAlert open={showSuccess} title="Module Updated" description="Module updated successfully." onOk={() => router.push("/admin/modules")} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />

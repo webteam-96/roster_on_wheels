@@ -40,7 +40,7 @@ export default async function EventDetailPage(props: { params: Promise<{ slug: s
         <div className="container-wide pt-6 lg:pt-8">
           <Link
             href="/past-events"
-            className="group inline-flex min-h-11 items-center gap-2 rounded-full text-sm font-semibold text-muted transition-colors hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2"
+            className="group inline-flex min-h-11 items-center gap-2 rounded-full text-sm font-semibold text-muted transition-colors hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1" />
             Back to past events
@@ -48,7 +48,7 @@ export default async function EventDetailPage(props: { params: Promise<{ slug: s
           <div
             data-animate="mask"
             data-animate-duration="1.1"
-            className="media-grade mt-5 aspect-[16/9] w-full rounded-2xl sm:aspect-[16/7] lg:aspect-[16/6]"
+            className="media-grade mt-5 aspect-video w-full rounded-2xl sm:aspect-16/7 lg:aspect-16/6"
           >
             <Image
               src={event.image}
@@ -77,11 +77,11 @@ export default async function EventDetailPage(props: { params: Promise<{ slug: s
             </h1>
             <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-2 text-[14px] text-cream/70">
               <span className="flex flex-wrap items-center gap-2">
-                <CalendarDays className="h-4 w-4 flex-shrink-0 text-gold" />
+                <CalendarDays className="h-4 w-4 shrink-0 text-gold" />
                 <span className="figure">{event.date}</span>
               </span>
               <span className="flex flex-wrap items-center gap-2">
-                <MapPin className="h-4 w-4 flex-shrink-0 text-gold" />
+                <MapPin className="h-4 w-4 shrink-0 text-gold" />
                 {event.venue}
               </span>
             </div>
@@ -142,7 +142,7 @@ export default async function EventDetailPage(props: { params: Promise<{ slug: s
               href="/past-events"
               data-animate="up"
               data-animate-duration="0.7"
-              className="group inline-flex min-h-11 items-center gap-2 rounded-full text-sm font-semibold text-gold-deep transition-colors hover:text-navy-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2"
+              className="group inline-flex min-h-11 items-center gap-2 rounded-full text-sm font-semibold text-gold-deep transition-colors hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2"
             >
               All events
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />

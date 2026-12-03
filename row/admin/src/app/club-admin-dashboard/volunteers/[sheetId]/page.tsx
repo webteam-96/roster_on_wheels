@@ -9,16 +9,16 @@ import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Copy, Loader2, Plus, Save, Trash2 } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine, RiFileCopyLine, RiSaveLine } from "@remixicon/react";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Input } from "@/components/base/input/input";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { SpinnerGlyph } from "@/components/base/spinner/spinner";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import ErrorAlert from "@/components/ErrorAlert";
 import VolunteerSheetExtras from "@/components/volunteers/VolunteerSheetExtras";
-import { Skeleton, TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { FieldInput, FieldSelect, FieldTextArea } from "../boardFields";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
 import {
@@ -30,7 +30,6 @@ import type { SheetStatus, VolunteerSheet, VolunteerTargets } from "@/types/volu
 import type { RotaryYear } from "@/types/rotaryYear";
 import { BASE_PATH } from "@/lib/basePath";
 
-const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 const message = (err: any, fallback: string) => err?.response?.data?.message || fallback;
 const emptySlot = (): SlotRow => ({ id: null, task: "", startsAt: "", endsAt: "", capacity: "1", filled: 0 });
 
@@ -99,21 +98,21 @@ export default function VolunteerSheetPage() {
       .catch(() => setError("Could not load the club's events and projects."));
   }, [clubId, yearId]);
 
-  if (!clubId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  if (!clubId) return <p className="m-0 text-body-regular text-text-secondary">Choose a club first.</p>;
   if (missing) {
     return (
-      <div className="space-y-3 p-6">
-        <p className="text-sm">This sign-up sheet was not found for your club.</p>
-        <Link href="/club-admin-dashboard/volunteers" className="text-sm text-primary underline">Back to the sign-up sheets</Link>
+      <div className="flex flex-col gap-3">
+        <p className="m-0 text-body-regular text-text-primary">This sign-up sheet was not found for your club.</p>
+        <Link href="/club-admin-dashboard/volunteers" className="text-body-medium text-accent-500 underline">Back to the sign-up sheets</Link>
       </div>
     );
   }
   if (!form) {
     return (
-      <div className="space-y-4 p-6" aria-busy="true">
+      <div className="flex flex-col gap-4" aria-busy="true">
         <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-64 w-full" />
-        <TableSkeleton rows={4} />
+        <Skeleton className="h-64 w-full rounded-2lg" />
+        <Skeleton className="h-56 w-full rounded-2lg" />
       </div>
     );
   }
@@ -176,207 +175,168 @@ export default function VolunteerSheetPage() {
   const link = sheet ? `${window.location.origin}${BASE_PATH}/public/volunteer/${sheet.publicToken}` : "";
 
   return (
-    <div className="space-y-5 p-6">
-      <Button variant="outline" size="sm" asChild className="gap-1.5">
-        <Link href="/club-admin-dashboard/volunteers"><ArrowLeft className="h-4 w-4" /> All sign-up sheets</Link>
-      </Button>
+    <div className="flex flex-col gap-5">
+      <ButtonLink href="/club-admin-dashboard/volunteers" variant="secondary" size="small" leadingIcon={RiArrowLeftLine} className="self-start">
+        All sign-up sheets
+      </ButtonLink>
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-primary">{isNew ? "New sign-up sheet" : sheet?.title}</h2>
-        <p className="text-base text-muted-foreground">
+        <h2 className="m-0 text-title-2-semibold text-text-primary">{isNew ? "New sign-up sheet" : sheet?.title}</h2>
+        <p className="m-0 mt-1 text-body-regular text-text-secondary">
           Slots with a task, a time and a number of places. Each person gets an email reminder in the 24 hours before
           their slot; members also see it in the app.
         </p>
       </div>
-      {notice && <p className="text-sm text-emerald-700" role="status">{notice}</p>}
+      {notice && <p className="m-0 text-body-medium text-status-lime-text" role="status">{notice}</p>}
 
-      <Card>
-        <CardContent className="space-y-4 p-5">
+      <AgCard className="flex flex-col gap-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="title">Title</Label>
-              <Input id="title" maxLength={200} value={form.title} onChange={(e) => set({ title: e.target.value })} />
-            </div>
-            <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="description">What volunteers should know</Label>
-              <Textarea id="description" maxLength={4000} rows={3} value={form.description} onChange={(e) => set({ description: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="event">Event</Label>
-              <select id="event" className={SELECT} value={form.eventId} onChange={(e) => set({ eventId: e.target.value })}>
-                <option value="">No event</option>
-                {targets?.events.map((e) => <option key={e.id} value={e.id}>{e.title}{e.date ? `, ${fmt.date(e.date)}` : ""}</option>)}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="status">Status</Label>
-              <select id="status" className={SELECT} value={form.status} onChange={(e) => set({ status: e.target.value as SheetStatus })}>
-                <option value="open">Open for sign-ups</option>
-                <option value="closed">Closed to new sign-ups (reminders still go out)</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="year">Service project: Rotary year</Label>
-              <select id="year" className={SELECT} value={form.yearId} onChange={(e) => set({ yearId: e.target.value, projectId: "" })}>
-                <option value="">No project</option>
-                {years.map((y) => <option key={y.id} value={y.id}>{y.yearLabel}</option>)}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="project">Service project</Label>
-              <select id="project" className={SELECT} value={form.projectId} disabled={!form.yearId}
-                onChange={(e) => set({ projectId: e.target.value })}>
-                <option value="">{form.yearId ? "Choose a project" : "Choose the year first"}</option>
-                {form.yearId && targets?.projects.map((p) => (
-                  <option key={p.id} value={p.id}>{p.title}{p.date ? `, ${fmt.date(p.date)}` : ""}</option>
-                ))}
-              </select>
-              <p className="text-xs text-muted-foreground">Hours recorded on this sheet are added to the project&apos;s man-hours.</p>
-            </div>
+            <Input className="md:col-span-2" label="Title" maxLength={200} value={form.title} onChange={(v) => set({ title: v })} />
+            <FieldTextArea className="md:col-span-2" label="What volunteers should know" maxLength={4000} rows={3} value={form.description} onChange={(v) => set({ description: v })} />
+            <FieldSelect label="Event" value={form.eventId} onChange={(v) => set({ eventId: v })} options={[
+              { value: "", label: "No event" },
+              ...(targets?.events ?? []).map((e) => ({ value: String(e.id), label: `${e.title}${e.date ? `, ${fmt.date(e.date)}` : ""}` })),
+            ]} />
+            <FieldSelect label="Status" value={form.status} onChange={(v) => set({ status: v as SheetStatus })} options={[
+              { value: "open", label: "Open for sign-ups" },
+              { value: "closed", label: "Closed to new sign-ups (reminders still go out)" },
+            ]} />
+            <FieldSelect label="Service project: Rotary year" value={form.yearId} onChange={(v) => set({ yearId: v, projectId: "" })} options={[
+              { value: "", label: "No project" },
+              ...years.map((y) => ({ value: String(y.id), label: y.yearLabel })),
+            ]} />
+            <FieldSelect label="Service project" value={form.projectId} isDisabled={!form.yearId} onChange={(v) => set({ projectId: v })}
+              hint="Hours recorded on this sheet are added to the project's man-hours."
+              options={[
+                { value: "", label: form.yearId ? "Choose a project" : "Choose the year first" },
+                ...(form.yearId ? targets?.projects ?? [] : []).map((p) => ({ value: String(p.id), label: `${p.title}${p.date ? `, ${fmt.date(p.date)}` : ""}` })),
+              ]} />
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={form.isPublic} onCheckedChange={(v) => set({ isPublic: v === true })} />
+          <Checkbox isSelected={form.isPublic} onChange={(v) => set({ isPublic: v })}>
             Public link: anyone with the link can sign up with their name and email
-          </label>
+          </Checkbox>
 
-          <div className="space-y-2">
-            <h3 className="text-base font-semibold">Slots</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                  <tr className="text-left text-muted-foreground">
-                    <th className="pb-2 pr-2 font-medium">Task</th>
-                    <th className="pb-2 pr-2 font-medium">Starts</th>
-                    <th className="pb-2 pr-2 font-medium">Ends (optional)</th>
-                    <th className="pb-2 pr-2 font-medium">Places</th>
-                    <th className="pb-2 pr-2 font-medium">Taken</th>
-                    <th className="pb-2"><span className="sr-only">Remove</span></th>
+          <div className="flex flex-col gap-2">
+            <h3 className="m-0 text-headline-semibold text-text-primary">Slots</h3>
+            <AgTable label="Slots">
+                <thead>
+                  <tr>
+                    <th className={agTh}>Task</th>
+                    <th className={agTh}>Starts</th>
+                    <th className={agTh}>Ends (optional)</th>
+                    <th className={agTh}>Places</th>
+                    <th className={agTh}>Taken</th>
+                    <th className={agTh}><span className="sr-only">Remove</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {form.slots.map((s, i) => (
                     <tr key={s.id ?? `new-${i}`}>
-                      <td className="py-1 pr-2"><Input aria-label="Task" maxLength={200} value={s.task} onChange={(e) => setSlot(i, { task: e.target.value })} /></td>
-                      <td className="py-1 pr-2"><Input aria-label="Starts" type="datetime-local" value={s.startsAt} onChange={(e) => setSlot(i, { startsAt: e.target.value })} /></td>
-                      <td className="py-1 pr-2"><Input aria-label="Ends" type="datetime-local" value={s.endsAt} onChange={(e) => setSlot(i, { endsAt: e.target.value })} /></td>
-                      <td className="py-1 pr-2 w-24">
-                        <Input aria-label="Places" type="number" min={Math.max(1, s.filled)} max={1000} value={s.capacity}
-                          onChange={(e) => setSlot(i, { capacity: e.target.value })} />
+                      <td className={agTd}><Input aria-label="Task" maxLength={200} value={s.task} onChange={(v) => setSlot(i, { task: v })} /></td>
+                      <td className={agTd}><FieldInput aria-label="Starts" type="datetime-local" value={s.startsAt} onChange={(v) => setSlot(i, { startsAt: v })} /></td>
+                      <td className={agTd}><FieldInput aria-label="Ends" type="datetime-local" value={s.endsAt} onChange={(v) => setSlot(i, { endsAt: v })} /></td>
+                      <td className={`${agTd} w-24`}>
+                        <FieldInput aria-label="Places" type="number" min={Math.max(1, s.filled)} max={1000} value={s.capacity}
+                          onChange={(v) => setSlot(i, { capacity: v })} />
                       </td>
-                      <td className="py-1 pr-2 tabular-nums">{s.filled}</td>
-                      <td className="py-1">
-                        <Button type="button" variant="ghost" size="sm" aria-label="Remove slot" disabled={s.filled > 0 || form.slots.length === 1}
+                      <td className={`${agTd} tabular-nums`}>{s.filled}</td>
+                      <td className={agTd}>
+                        <Button type="button" variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label="Remove slot" disabled={s.filled > 0 || form.slots.length === 1}
                           title={s.filled > 0 ? "Remove its sign-ups first" : undefined}
-                          onClick={() => set({ slots: form.slots.filter((_, j) => j !== i) })}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                          onClick={() => set({ slots: form.slots.filter((_, j) => j !== i) })} />
                       </td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
-            <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={form.slots.length >= 50}
+            </AgTable>
+            <Button type="button" variant="secondary" size="small" className="self-start" leadingIcon={RiAddLine} disabled={form.slots.length >= 50}
               onClick={() => set({ slots: [...form.slots, emptySlot()] })}>
-              <Plus className="h-3.5 w-3.5" /> Add a slot
+              Add a slot
             </Button>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button onClick={save} disabled={busy || !form.title.trim()} className="gap-1.5">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {isNew ? "Create sheet" : "Save sheet"}
+            <Button onClick={save} disabled={busy || !form.title.trim()} leadingIcon={busy ? undefined : RiSaveLine}>
+              {busy && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}{isNew ? "Create sheet" : "Save sheet"}
             </Button>
             {!isNew && (
-              <Button variant="outline" onClick={removeSheet} disabled={busy} className="gap-1.5 text-destructive">
-                <Trash2 className="h-4 w-4" /> Delete sheet
+              <Button variant="secondary" onClick={removeSheet} disabled={busy} leadingIcon={RiDeleteBinLine} className="text-text-destructive">
+                Delete sheet
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
+      </AgCard>
 
       {sheet && sheet.isPublic && sheet.status === "open" && (
-        <Card>
-          <CardContent className="space-y-2 p-5">
-            <h3 className="text-base font-semibold">Public sign-up link</h3>
-            <p className="text-sm text-muted-foreground">
-              Share it by email or on your website. People give their name and email and agree to the club keeping them
-              for this sign-up.
-            </p>
+        <AgCard>
+            <AgSectionHead title="Public sign-up link" hint="Share it by email or on your website. People give their name and email and agree to the club keeping them for this sign-up." />
             <div className="flex flex-wrap items-center gap-2">
-              <Input readOnly value={link} className="max-w-xl" aria-label="Public sign-up link" onFocus={(e) => e.target.select()} />
-              <Button variant="outline" size="sm" className="gap-1.5"
+              <FieldInput isReadOnly value={link} onChange={() => {}} className="max-w-xl" aria-label="Public sign-up link" onFocus={(e) => e.target.select()} />
+              <Button variant="secondary" size="small" leadingIcon={RiFileCopyLine}
                 onClick={() => navigator.clipboard.writeText(link).then(() => setNotice("Link copied."), () => setError("Could not copy the link."))}>
-                <Copy className="h-3.5 w-3.5" /> Copy link
+                Copy link
               </Button>
             </div>
-          </CardContent>
-        </Card>
+        </AgCard>
       )}
 
       {sheet && (
-        <Card>
-          <CardContent className="space-y-5 p-5">
+        <AgCard className="flex flex-col gap-5">
             <div>
-              <h3 className="text-base font-semibold">Sign-ups and hours</h3>
-              <p className="text-sm text-muted-foreground">After the event, record each person&apos;s hours and save.</p>
+              <h3 className="m-0 text-headline-semibold text-text-primary">Sign-ups and hours</h3>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">After the event, record each person&apos;s hours and save.</p>
             </div>
             {sheet.slots.map((slot) => (
-              <div key={slot.id} className="space-y-2">
-                <p className="text-sm">
-                  <span className="font-medium">{slot.task}</span>{" "}
-                  <span className="text-muted-foreground">{fmt.dateTime(slot.startsAt)}, {slot.filled} of {slot.capacity} places taken</span>
+              <div key={slot.id} className="flex flex-col gap-2">
+                <p className="m-0 text-body-regular">
+                  <span className="text-body-semibold text-text-primary">{slot.task}</span>{" "}
+                  <span className="text-text-secondary">{fmt.dateTime(slot.startsAt)}, {slot.filled} of {slot.capacity} places taken</span>
                 </p>
                 {slot.signups.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No sign-ups yet.</p>
+                  <p className="m-0 text-body-regular text-text-secondary">No sign-ups yet.</p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[640px] text-sm">
-                      <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                        <tr className="border-b text-left text-muted-foreground">
-                          <th className="p-2 font-medium">Name</th>
-                          <th className="p-2 font-medium">Signed up as</th>
-                          <th className="p-2 font-medium">Reminder</th>
-                          <th className="p-2 font-medium">Hours</th>
-                          <th className="p-2"><span className="sr-only">Remove</span></th>
+                  <AgTable label={`Sign-ups for ${slot.task}`}>
+                      <thead>
+                        <tr>
+                          <th className={agTh}>Name</th>
+                          <th className={agTh}>Signed up as</th>
+                          <th className={agTh}>Reminder</th>
+                          <th className={agTh}>Hours</th>
+                          <th className={agTh}><span className="sr-only">Remove</span></th>
                         </tr>
                       </thead>
                       <tbody>
                         {slot.signups.map((su) => (
-                          <tr key={su.id} className="border-b last:border-0">
-                            <td className="p-2">{su.name}</td>
-                            <td className="p-2">{su.memberId ? "Member" : su.email}</td>
-                            <td className="p-2">{su.reminderSentAt ? fmt.dateTime(su.reminderSentAt) : "Not yet"}</td>
-                            <td className="w-28 p-2">
-                              <Input aria-label={`Hours for ${su.name}`} type="number" min={0} max={999} step={0.25} value={hours[su.id] ?? ""}
-                                onChange={(e) => setHours({ ...hours, [su.id]: e.target.value })} />
+                          <tr key={su.id}>
+                            <td className={agTd}>{su.name}</td>
+                            <td className={agTd}>{su.memberId ? "Member" : su.email}</td>
+                            <td className={agTd}>{su.reminderSentAt ? fmt.dateTime(su.reminderSentAt) : "Not yet"}</td>
+                            <td className={`${agTd} w-28`}>
+                              <FieldInput aria-label={`Hours for ${su.name}`} type="number" min={0} max={999} step={0.25} value={hours[su.id] ?? ""}
+                                onChange={(v) => setHours({ ...hours, [su.id]: v })} />
                             </td>
-                            <td className="p-2">
-                              <Button variant="ghost" size="sm" aria-label={`Remove ${su.name}`} disabled={busy} onClick={() => removeSignup(su.id)}>
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
+                            <td className={agTd}>
+                              <Button variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Remove ${su.name}`} disabled={busy} onClick={() => removeSignup(su.id)} />
                             </td>
                           </tr>
                         ))}
                       </tbody>
-                    </table>
-                  </div>
+                  </AgTable>
                 )}
               </div>
             ))}
-            <div className="space-y-2 border-t pt-4 text-sm">
-              <p>Hours on this sheet: <span className="font-medium tabular-nums">{fmt.number(typedTotal(hours))}</span></p>
-              <p className="text-muted-foreground">
+            <div className="flex flex-col items-start gap-2 border-t border-separator-border pt-4 text-body-regular text-text-primary">
+              <p className="m-0">Hours on this sheet: <span className="text-body-semibold tabular-nums">{fmt.number(typedTotal(hours))}</span></p>
+              <p className="m-0 text-text-secondary">
                 {sheet.projectTitle
                   ? `${fmt.number(sheet.hoursApplied)} of them are in the man-hours of "${sheet.projectTitle}", which now records ${fmt.number(sheet.projectManHours ?? 0)} man-hours.`
                   : "Link a service project above to add these hours to its man-hours."}
               </p>
               <Button onClick={() => run(() => saveVolunteerHours(clubId, id, hoursEntries(hours)), "Hours saved.")}
-                disabled={busy || Object.keys(hours).length === 0} className="gap-1.5">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save hours
+                disabled={busy || Object.keys(hours).length === 0} leadingIcon={busy ? undefined : RiSaveLine}>
+                {busy && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}Save hours
               </Button>
             </div>
-          </CardContent>
-        </Card>
+        </AgCard>
       )}
 
       {sheet && (

@@ -1,14 +1,12 @@
 "use client";
 
+import { Button as AgButton } from "@/components/base/buttons/button";
 import DOMPurify from "dompurify";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import {
-  getDistrictAbout, createDistrictAbout, updateDistrictAbout, deleteDistrictAbout,
-  uploadDistrictAboutImage, getDistrict,
-} from "@/services/api";
+import { getDistrictAbout, createDistrictAbout, updateDistrictAbout, deleteDistrictAbout, uploadDistrictAboutImage, getDistrict } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,12 +17,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Eye, EyeOff, Info } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Pencil, Trash2, AlertTriangle, Eye, EyeOff } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import "react-quill-new/dist/quill.snow.css";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 
@@ -174,28 +171,13 @@ export default function DistrictAboutPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName ? `${districtName} - About Us` : "About Us"}</h2>
-              <p className="text-muted-foreground text-base">Manage district about content</p>
-            </div>
-          </div>
-          {canManage && !about && !loading && (
-            <Button onClick={openAddDialog}><Plus className="mr-2 h-4 w-4" />Add About</Button>
-          )}
-        </div>
+      <AgPage>
+        <PageHead back={`/districts/${districtId}/website-data`} title="About" lead={`${districtName ? districtName + ": the" : "The"} district story on the public website. One record per district.`} action={<>{canManage && !about && !loading && <AgButton size="small" onClick={openAddDialog}>Add about</AgButton>}</>} />
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListSkeleton />}
 
         {!loading && !about && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Info className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No about content yet</h3>
-            <p className="text-muted-foreground mt-2">{canManage ? 'Click "Add About" to add content.' : "No about content has been added yet."}</p>
-          </div>
+          <EmptyCard title="No about content yet" text={<>{canManage ? 'Click "Add About" to add content.' : "No about content has been added yet."}</>} />
         )}
 
         {!loading && about && (
@@ -214,7 +196,7 @@ export default function DistrictAboutPage() {
                 )}
               </div>
               <div
-                className="prose prose-sm max-w-none dark:prose-invert break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_a]:break-all"
+                className="prose prose-sm max-w-none dark:prose-invert wrap-break-word wrap-anywhere **:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:wrap-break-word [&_a]:break-all"
                 dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(about.content) }}
               />
             </CardContent>
@@ -262,7 +244,7 @@ export default function DistrictAboutPage() {
         <AlertModal open={showDeleteConfirm} onOpenChange={(o) => !o && setShowDeleteConfirm(false)} icon={AlertTriangle} iconClassName="text-destructive" title="Delete About Content" description="Are you sure? This action cannot be undone." confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setShowDeleteConfirm(false)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

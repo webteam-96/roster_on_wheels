@@ -24,25 +24,30 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { stackOnMobile } from "@/app/club-admin-dashboard/stackTable";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Wallet, Pencil, FileSpreadsheet, Users, Plus,
-  IndianRupee, DollarSign, BadgeCheck, AlertCircle, TrendingUp,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { RiAddLine, RiExternalLinkLine, RiFileCopyLine, RiFileExcel2Line, RiGroupLine, RiLinksLine, RiPencilLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { AG, AgCard, AgPill, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgDonut } from "@/components/ag/AgCharts";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, yearIdForLabel, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 import { getMembershipDuesList, exportMembershipDuesReport, getRotaryYears, duesPayPath } from "@/services/api";
 import { fileTimestamp } from "@/lib/dateUtils";
-import SectionHeader from "@/components/dashboard/SectionHeader";
-import KpiCard from "@/components/dashboard/KpiCard";
-import { fmtInr, fmtInrShort } from "@/components/dashboard/formatters";
+import { appFormat } from "@/lib/appFormat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import { withBase, BASE_PATH } from "@/lib/basePath";
+
+// Icon-only row action that can swap its icon for a spinner while busy.
+const rowIconBtn = "size-8 p-0";
 
 interface DuesSetup {
   id: number;
@@ -187,7 +192,7 @@ export default function ClubAdminMembershipDuesPage() {
 
   if (!clubId) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-2lg bg-status-rose-background p-4 text-body-regular text-status-rose-text">
         Unable to resolve club id.
       </div>
     );
@@ -220,271 +225,268 @@ export default function ClubAdminMembershipDuesPage() {
   // match: only paidCount, not partials (partial payments contribute to
   // neither this dollar figure nor this member count).
   const collectedByCount = paidCount;
-  // Currency sign (user 2026-11-09): $ only when every dues of the year is set to USD.
-  const isUsd = currentYearDues.length > 0 && currentYearDues.every((d) => (d.currency ?? "INR").toUpperCase() === "USD");
-  const fmtMoney = (n: number | null | undefined) => (isUsd ? fmtInr(n).replace(/^₹/, "$") : fmtInr(n));
+  // The hero figures come from ONE record: the newest active dues of the year over the whole roster
+  // (ClubAdminDashboardService.GetPaymentsAsync). Its row in the table shows those same counts so they agree.
+  const summaryRecord = currentYearDues.filter((d) => d.isActive).reduce<DuesSetup | undefined>((a, d) => (!a || d.id > a.id ? d : a), undefined);
+  // Show the dues' own currency, not the instance currency.
+  const duesCurrency = (summaryRecord?.currency ?? currentYearDues[0]?.currency ?? "INR").toUpperCase();
+  const fmtMoney = (n: number | null | undefined) => appFormat().money(Math.round(n ?? 0), duesCurrency);
   const collectionPct = totalDue > 0 ? Math.round((totalCollected / totalDue) * 100) : 0;
 
+  const backTo = selectedYearId
+    ? `/club-admin-dashboard/membership-dues?yearId=${selectedYearId}`
+    : `/club-admin-dashboard/membership-dues`;
+  const plural = (n: number) => `${n} member${n === 1 ? "" : "s"}`;
+  const hasFigures = totalDue > 0 || totalCollected > 0;
+  const otherYears = yearOptions.filter((y) => y.label !== selectedYearLabel);
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       {duesSetups.length > 0 && !duesSetups.some((d) => canEditSetup(d.rotaryYear)) && (
-        <ViewOnlyBadge editableYears={editableYears} className="mb-4" />
+        <ViewOnlyBadge editableYears={editableYears} />
       )}
 
       <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-      {/* Header + year selector */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SectionHeader
-          title="Club Dues"
-          subtitle={selectedYearLabel ? `Rotary Year ${selectedYearLabel}` : "Rotary Year"}
-          icon={Wallet}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Local year dropdown removed — the global rotary-year selector in
-              the Club Admin Shell drives ?yearId= for every page, and
-              ClubAdminDashboardCacheContext refetches membershipDues whenever
-              that URL param changes. Filter below keys off the cached
-              membershipDues.club.yearLabel which is always in sync. */}
-          {isSuperAdmin && (
-            <button
-              type="button"
-              onClick={() => router.push("/settings/membership-dues/create")}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#17458F] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#17458F]"
-            >
-              <Plus size={13} /> Create Dues Setup
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* KPI cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard
-          title="Total Amount"
+      {/* Lead card. The year comes from the global year picker in the shell (?yearId=), so no local year dropdown. */}
+      <AgHero
+        chips={<>
+          <HeroChip dot="#5EEAD4">RY {selectedYearLabel ?? "–"}</HeroChip>
+          <HeroChip>{currentYearDues.length} dues record{currentYearDues.length === 1 ? "" : "s"}</HeroChip>
+          <HeroChip>{duesCurrency}</HeroChip>
+          {honoraryCount > 0 && <HeroChip>{honoraryCount} honorary excluded</HeroChip>}
+        </>}
+        title="Club Dues"
+        lead={<>Membership fees billed to members for RY {selectedYearLabel ?? "this year"}, what has come in and what is still owed.</>}
+        action={isSuperAdmin ? (
+          <Button size="small" variant="secondary" leadingIcon={RiAddLine} onClick={() => router.push("/settings/membership-dues/create")}>
+            Create Dues Setup
+          </Button>
+        ) : undefined}
+      >
+        <HeroTile
+          label="Total Amount"
           value={fmtMoney(totalDue)}
-          subtitle={
-            `from ${totalMembers} member${totalMembers === 1 ? "" : "s"}` +
-            (honoraryCount > 0 ? ` (excludes ${honoraryCount} honorary)` : "")
+          sub={`from ${plural(totalMembers)}` + (honoraryCount > 0 ? ` (excludes ${honoraryCount} honorary)` : "")}
+        />
+        <HeroTile label="Collected" value={fmtMoney(totalCollected)} sub={`from ${plural(collectedByCount)}`} />
+        <HeroTile label="Pending" value={fmtMoney(pendingAmount)} sub={`from ${plural(pendingCount)}`} />
+        <HeroTile
+          label="Collection Rate"
+          value={`${collectionPct}%`}
+          sub={
+            <span className="flex flex-col gap-2">
+              <span>{collectedByCount} of {totalMembers} members fully paid</span>
+              <AgProgress dark value={collectionPct} label="Collection rate" />
+            </span>
           }
-          icon={isUsd ? DollarSign : IndianRupee}
-          color="gold"
         />
-        <KpiCard
-          title="Collected"
-          value={fmtMoney(totalCollected)}
-          subtitle={`from ${collectedByCount} member${collectedByCount === 1 ? "" : "s"}`}
-          icon={BadgeCheck}
-          color="green"
-        />
-        <KpiCard
-          title="Pending"
-          value={fmtMoney(pendingAmount)}
-          subtitle={`from ${pendingCount} member${pendingCount === 1 ? "" : "s"}`}
-          icon={AlertCircle}
-          color="red"
-        />
-        <div className="rounded-2xl border border-slate-200 bg-card p-4 shadow-sm">
-          <div className="mb-2 flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700 ring-1 ring-blue-100">
-              <TrendingUp size={18} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Collection Rate</p>
-              <p className="mt-0.5 text-xl font-bold leading-tight tabular-nums text-slate-800">
-                {collectedByCount} of {totalMembers} <span className="text-blue-600">({collectionPct}%)</span>
-              </p>
-            </div>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-            <div
-              className="h-full rounded-full transition-all"
-              style={{ width: `${collectionPct}%`, background: "#0067C8" }}
-            />
-          </div>
-        </div>
-      </div>
+      </AgHero>
 
-      {/* Dues records table — new-design styling: slate-50 header, light rows */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+      {hasFigures ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <AgCard className="lg:col-span-5">
+            <AgSectionHead title="Collected vs Pending" hint={`Amount billed for RY ${selectedYearLabel ?? ""}`} />
+            <AgDonut
+              metric="Billed"
+              total={fmtMoney(totalDue)}
+              items={[
+                { id: "collected", name: "Collected", value: totalCollected, display: fmtMoney(totalCollected) },
+                { id: "pending", name: "Pending", value: pendingAmount, display: fmtMoney(pendingAmount) },
+              ]}
+            />
+          </AgCard>
+          <AgCard className="lg:col-span-7">
+            <AgSectionHead title="Members by payment status" hint="Honorary members are not billed" />
+            <StatusSplit
+              total={totalMembers}
+              items={[
+                { id: "paid", name: "Fully paid", value: paidCount, color: AG.blue },
+                { id: "partial", name: "Part paid", value: partialCount, color: AG.gold },
+                { id: "unpaid", name: "Not paid", value: unpaidCount, color: AG.lineStrong },
+              ]}
+            />
+          </AgCard>
+        </div>
+      ) : !loadingExtras && currentYearDues.length === 0 && (
+        <AgCard className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
+          <div className="min-w-0">
+            <h2 className="m-0 text-headline-semibold text-text-primary">No Club Dues for RY {selectedYearLabel ?? "this year"} yet</h2>
+            <p className="m-0 mt-1 max-w-[640px] text-body-regular text-text-secondary">
+              Once a dues record is set up for this year, members get a pay page, and this page shows the amount billed,
+              what has been collected, who is still pending and a downloadable report for each record.
+            </p>
+            {otherYears.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span className="text-body-medium text-text-secondary">Years with dues:</span>
+                {otherYears.map((y) => (
+                  <Button key={y.id} size="small" variant="secondary" onClick={() => handleYearChange(y.id)}>RY {y.label}</Button>
+                ))}
+              </div>
+            )}
+          </div>
+          {isSuperAdmin && (
+            <Button leadingIcon={RiAddLine} onClick={() => router.push("/settings/membership-dues/create")}>Create Dues Setup</Button>
+          )}
+        </AgCard>
+      )}
+
+      <AgCard>
+        <AgSectionHead
+          title="Dues records"
+          hint={`RY ${selectedYearLabel ?? ""} · pay page, report and Google Sheet for each record`}
+          action={<Chip variant="subtle" color="gray">Records <span className="ms-1 tabular-nums">{currentYearDues.length}</span></Chip>}
+        />
+        <div className={stackOnMobile}><AgTable label="Club Dues">
+          <thead>
+            <tr>
+              <th className={`${agTh} w-12`}>#</th>
+              <th className={`${agTh} min-w-[200px]`}>Title</th>
+              <th className={`${agTh} text-end!`}>Paid</th>
+              <th className={`${agTh} text-end!`}>Unpaid</th>
+              <th className={agTh}>Pay page</th>
+              <th className={agTh}>Report</th>
+              <th className={agTh}>Google Sheet</th>
+              <th className={`${agTh} text-end!`}>Manage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loadingExtras && currentYearDues.length === 0 ? (
               <tr>
-                <th className="px-3 py-2.5 text-left font-semibold w-[60px]">Sr. No.</th>
-                <th className="px-3 py-2.5 text-left font-semibold">Year</th>
-                <th className="px-3 py-2.5 text-left font-semibold">Title</th>
-                <th className="px-3 py-2.5 text-center font-semibold">Paid</th>
-                <th className="px-3 py-2.5 text-center font-semibold">Unpaid</th>
-                <th className="px-3 py-2.5 text-center font-semibold">Members</th>
-                <th className="px-3 py-2.5 text-center font-semibold">Edit</th>
-                <th className="px-3 py-2.5 text-center font-semibold">View | Copy URL</th>
-                <th className="px-3 py-2.5 text-center font-semibold">Report</th>
-                <th className="px-3 py-2.5 text-center font-semibold">Report Link</th>
-                <th className="px-3 py-2.5 text-center font-semibold">GoogleSheet</th>
+                <td colSpan={8} className={agTd}>
+                  <div className="space-y-2" aria-busy="true" aria-label="Loading">
+                    {[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 rounded-lg" />)}
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loadingExtras && currentYearDues.length === 0 ? (
-                <tr>
-                  <td colSpan={11} className="px-4 py-10 text-center">
-                    <RotaryLoader size="md" />
+            ) : currentYearDues.length === 0 ? (
+              <tr>
+                <td colSpan={8} className={`${agTd} py-10 text-center text-text-secondary`}>
+                  No Club Dues configured for {selectedYearLabel ?? "the current year"} yet.
+                </td>
+              </tr>
+            ) : currentYearDues.map((item, index) => {
+              const editable = canEditSetup(item.rotaryYear);
+              // The record the hero summarises uses the hero's counts (whole roster); other records keep their own.
+              const counts = item.id === summaryRecord?.id && membershipDues
+                ? { paid: paidCount, unpaid: unpaidCount, partial: partialCount }
+                : { paid: item.paidCount, unpaid: item.unpaidCount, partial: 0 };
+              return (
+                <tr key={item.id}>
+                  <td className={`${agTd} tabular-nums text-text-secondary`}>{index + 1}</td>
+                  <td className={agTd}>
+                    <p className="m-0 text-body-medium text-text-primary">{item.purpose ?? ""}</p>
+                    <p className="m-0 text-caption-1-medium text-text-secondary">RY {item.rotaryYear ?? ""}</p>
                   </td>
-                </tr>
-              ) : currentYearDues.length === 0 ? (
-                <tr>
-                  <td colSpan={11} className="px-4 py-10 text-center text-slate-500">
-                    No Club Dues configured for {selectedYearLabel ?? "the current year"} yet.
+                  <td className={`${agTd} text-end`}><AgPill tone="good">{counts.paid}</AgPill></td>
+                  <td className={`${agTd} text-end`}>
+                    <AgPill tone={counts.unpaid > 0 ? "bad" : "neutral"}>{counts.unpaid}</AgPill>
+                    {counts.partial > 0 && <p className="m-0 mt-1 text-caption-1-medium text-text-secondary">+{counts.partial} part paid</p>}
                   </td>
-                </tr>
-              ) : currentYearDues.map((item, index) => (
-                <tr key={item.id} className="hover:bg-blue-50/40">
-                  <td className="px-3 py-2.5 text-center text-slate-600">{index + 1}</td>
-                  <td className="px-3 py-2.5 text-slate-700">{item.rotaryYear ?? ""}</td>
-                  <td className="px-3 py-2.5 font-medium text-slate-800">{item.purpose ?? ""}</td>
-                  <td className="px-3 py-2.5 text-center font-semibold text-emerald-700">{item.paidCount}</td>
-                  <td className="px-3 py-2.5 text-center font-semibold text-rose-700">{item.unpaidCount}</td>
-                  <td className="px-3 py-2.5 text-center">
-                    {!canEditSetup(item.rotaryYear) ? (
-                      <span className="text-xs text-slate-300">-</span>
-                    ) : (
-                    <button
-                      type="button"
-                      title="Open members list"
-                      aria-label="Open members list"
-                      disabled={membersNavigatingId === item.id}
-                      onClick={() => {
-                        if (membersNavigatingId !== null) return;
-                        setMembersNavigatingId(item.id);
-                        // Preserve ?yearId= in returnTo so the dashboard cache
-                        // sees the same yearId on return and skips a refetch
-                        // (otherwise we'd see two "Loading…" flashes).
-                        const back = selectedYearId
-                          ? `/club-admin-dashboard/membership-dues?yearId=${selectedYearId}`
-                          : `/club-admin-dashboard/membership-dues`;
-                        const returnTo = encodeURIComponent(back);
-                        router.push(`/clubs/${clubId}/membership-dues/v2/${item.id}/members?returnTo=${returnTo}`);
-                      }}
-                      className="inline-flex items-center justify-center disabled:opacity-60"
-                    >
-                      {membersNavigatingId === item.id ? (
-                        <RotaryLoader size="sm" />
-                      ) : (
-                        <Users className="h-4 w-4 text-blue-600 hover:text-blue-800" />
-                      )}
-                    </button>
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5 text-center">
-                    {!canEditSetup(item.rotaryYear) ? (
-                      // Not this member's year. Every figure is already on the row,
-                      // so there is nothing further to open.
-                      <span className="text-xs text-slate-300">-</span>
-                    ) : (
-                    <button
-                      type="button"
-                      title="Edit dues setup"
-                      aria-label="Edit dues setup"
-                      disabled={editNavigatingId === item.id}
-                      onClick={() => {
-                        if (editNavigatingId !== null) return;
-                        setEditNavigatingId(item.id);
-                        const back = selectedYearId
-                          ? `/club-admin-dashboard/membership-dues?yearId=${selectedYearId}`
-                          : `/club-admin-dashboard/membership-dues`;
-                        const returnTo = encodeURIComponent(back);
-                        router.push(`/clubs/${clubId}/membership-dues/v2/edit/${item.id}?returnTo=${returnTo}`);
-                      }}
-                      className="inline-flex items-center justify-center disabled:opacity-60"
-                    >
-                      {editNavigatingId === item.id ? (
-                        <RotaryLoader size="sm" />
-                      ) : (
-                        <Pencil className="h-4 w-4 text-blue-600 hover:text-blue-800" />
-                      )}
-                    </button>
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5 text-center">
-                    <div className="flex items-center justify-center gap-1 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => window.open(withBase(duesPayPath(item)), "_blank")}
-                        className="text-blue-600 hover:underline"
-                      >
-                        View
-                      </button>
-                      <span className="text-slate-300">|</span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyUrl(item)}
-                        className="text-blue-600 hover:underline"
-                      >
-                        Copy URL
-                      </button>
+                  <td className={agTd}>
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="small" iconOnly leadingIcon={RiExternalLinkLine} title="View pay page" aria-label="View pay page"
+                        onClick={() => window.open(withBase(duesPayPath(item)), "_blank")} />
+                      <Button variant="ghost" size="small" iconOnly leadingIcon={RiFileCopyLine} title="Copy pay page URL" aria-label="Copy pay page URL"
+                        onClick={() => handleCopyUrl(item)} />
                     </div>
                   </td>
-                  <td className="px-3 py-2.5 text-center">
-                    <button
-                      type="button"
-                      title="Download CSV report"
-                      aria-label="Download CSV report"
-                      disabled={reportDownloadingId === item.id}
-                      onClick={() => handleDownloadReport(item)}
-                      className="inline-flex items-center justify-center disabled:opacity-60"
-                    >
-                      {reportDownloadingId === item.id ? (
-                        <RotaryLoader size="sm" />
-                      ) : (
-                        <FileSpreadsheet className="h-4 w-4 text-rose-600 hover:text-rose-800" />
-                      )}
-                    </button>
+                  <td className={agTd}>
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="small" className={rowIconBtn} title="Download CSV report" aria-label="Download CSV report"
+                        disabled={reportDownloadingId === item.id} onClick={() => handleDownloadReport(item)}>
+                        {reportDownloadingId === item.id ? <Spinner size="sm" aria-hidden /> : <RiFileExcel2Line className="size-[18px]" aria-hidden />}
+                      </Button>
+                      <Button variant="ghost" size="small" iconOnly leadingIcon={RiLinksLine} title="Copy report link" aria-label="Copy report link"
+                        onClick={() => {
+                          const url = `${window.location.origin}${BASE_PATH}/report/dues/${item.id}`;
+                          navigator.clipboard.writeText(url);
+                          setSuccessMessage("Report link copied.");
+                        }} />
+                    </div>
                   </td>
-                  <td className="px-3 py-2.5 text-center">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const url = `${window.location.origin}${BASE_PATH}/report/dues/${item.id}`;
-                        navigator.clipboard.writeText(url);
-                        setSuccessMessage("Report link copied.");
-                      }}
-                      className="text-xs text-blue-600 hover:underline"
-                    >
-                      Copy URL
-                    </button>
-                  </td>
-                  <td className="px-3 py-2.5 text-center">
+                  <td className={agTd}>
                     {item.googleSheetId ? (
-                      <div className="flex flex-col items-center gap-0.5 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`, "_blank")}
-                          className="text-blue-600 hover:underline"
-                        >
-                          Open
-                        </button>
-                        <button
-                          type="button"
+                      <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="small" iconOnly leadingIcon={RiExternalLinkLine} title="Open Google Sheet" aria-label="Open Google Sheet"
+                          onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`, "_blank")} />
+                        <Button variant="ghost" size="small" iconOnly leadingIcon={RiFileCopyLine} title="Copy Google Sheet URL" aria-label="Copy Google Sheet URL"
                           onClick={() => {
                             navigator.clipboard.writeText(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`);
                             setSuccessMessage("Google Sheet URL copied.");
-                          }}
-                          className="text-blue-600 hover:underline"
-                        >
-                          Copy URL
-                        </button>
+                          }} />
                       </div>
                     ) : (
-                      <span className="text-slate-400">–</span>
+                      <span className="text-text-tertiary">Not linked</span>
+                    )}
+                  </td>
+                  <td className={`${agTd} text-end`}>
+                    {!editable ? (
+                      // Not this member's year. Every figure is already on the row, so there is nothing further to open.
+                      <span className="text-text-tertiary">View only</span>
+                    ) : (
+                      <div className="flex items-center justify-end gap-1">
+                        <Button variant="secondary" size="small" title="Open members list" aria-label="Open members list"
+                          leadingIcon={membersNavigatingId === item.id ? undefined : RiGroupLine}
+                          disabled={membersNavigatingId === item.id}
+                          onClick={() => {
+                            if (membersNavigatingId !== null) return;
+                            setMembersNavigatingId(item.id);
+                            // Preserve ?yearId= in returnTo so the dashboard cache sees the same yearId on return.
+                            router.push(`/clubs/${clubId}/membership-dues/v2/${item.id}/members?returnTo=${encodeURIComponent(backTo)}`);
+                          }}>
+                          {membersNavigatingId === item.id ? <Spinner size="sm" aria-hidden /> : "Members"}
+                        </Button>
+                        <Button variant="ghost" size="small" className={rowIconBtn} title="Edit dues setup" aria-label="Edit dues setup"
+                          disabled={editNavigatingId === item.id}
+                          onClick={() => {
+                            if (editNavigatingId !== null) return;
+                            setEditNavigatingId(item.id);
+                            router.push(`/clubs/${clubId}/membership-dues/v2/edit/${item.id}?returnTo=${encodeURIComponent(backTo)}`);
+                          }}>
+                          {editNavigatingId === item.id ? <Spinner size="sm" aria-hidden /> : <RiPencilLine className="size-[18px]" aria-hidden />}
+                        </Button>
+                      </div>
                     )}
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              );
+            })}
+          </tbody>
+        </AgTable></div>
+      </AgCard>
+    </div>
+  );
+}
+
+/** Members split by payment status on one bar, coloured by meaning (paid blue, part paid marigold, not paid grey). */
+function StatusSplit({ total, items }: { total: number; items: { id: string; name: string; value: number; color: string }[] }) {
+  const sum = items.reduce((a, i) => a + i.value, 0);
+  const pct = (v: number) => (sum > 0 ? Math.round((v / sum) * 100) : 0);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-baseline gap-2">
+        <span className="text-display-4-medium tabular-nums text-text-primary">{total}</span>
+        <span className="text-body-medium text-text-secondary">members billed</span>
       </div>
+      <div role="img" aria-label={items.map((i) => `${i.name} ${i.value} (${pct(i.value)}%)`).join(", ")}
+        className="flex h-4 w-full gap-0.5 overflow-hidden rounded-full bg-background-tertiary-default">
+        {items.map((i) => i.value > 0 && <span key={i.id} className="h-full" style={{ width: `${pct(i.value)}%`, background: i.color }} />)}
+      </div>
+      <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3">
+        {items.map((i) => (
+          <li key={i.id} className="rounded-2lg bg-background-secondary-default p-4">
+            <span className="flex items-center gap-2 text-body-medium text-text-secondary">
+              <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: i.color }} />{i.name}
+            </span>
+            <span className="mt-1 flex items-baseline gap-2">
+              <span className="text-title-1-medium tabular-nums text-text-primary">{i.value}</span>
+              <span className="text-body-2-medium tabular-nums text-text-secondary">{pct(i.value)}%</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

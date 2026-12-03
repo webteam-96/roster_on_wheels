@@ -12,14 +12,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import {
-  Megaphone, CheckCircle2, Clock, Image as ImageIcon, Loader2, Search, Plus,
-  Trash2, ArrowLeft, AlertTriangle, X, MoreHorizontal, Eye, Pencil,
+  Search, Trash2, AlertTriangle, X, Eye, Pencil,
 } from "@/components/icons";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   getClub,
   getAnnouncements,
@@ -27,19 +22,23 @@ import {
 } from "@/services/api";
 import { AnnouncementListItem } from "@/types/announcement";
 import { useAuth } from "@/contexts/AuthContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import Pagination from "@/components/Pagination";
+import { V2Pager as Pagination, V2Hero, V2Select, V2Empty, V2Action, V2Actions } from "@/app/clubs/[id]/v2/ClubV2Kit";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import SendStatusBadges from "@/components/SendStatusBadges";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 
 import { appLocale } from "@/lib/appFormat";
 import { SkeletonRows } from "@/components/row/AppKit";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
 const STATUS_OPTIONS = [
   { value: "all",         label: "All" },
   { value: "Published",   label: "Published" },
@@ -49,17 +48,17 @@ const STATUS_OPTIONS = [
 
 function statusChipStyle(status: string): string {
   switch ((status || "").toLowerCase()) {
-    case "published":   return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    case "unpublished": return "bg-amber-50 text-amber-700 border-amber-200";
-    case "expired":     return "bg-rose-50 text-rose-700 border-rose-200";
-    default:            return "bg-slate-50 text-slate-700 border-slate-200";
+    case "published":   return "bg-status-lime-background text-status-lime-text border-transparent";
+    case "unpublished": return "bg-status-orange-background text-status-orange-text border-transparent";
+    case "expired":     return "bg-status-rose-background text-status-rose-text border-transparent";
+    default:            return "bg-background-secondary-default text-text-primary border-separator-border";
   }
 }
 
 function yesNoChip(value: boolean): string {
   return value
-    ? "bg-blue-50 text-blue-700 border-blue-200"
-    : "bg-slate-50 text-slate-500 border-slate-200";
+    ? "bg-status-blue-background text-status-blue-text border-transparent"
+    : "bg-background-secondary-default text-text-secondary border-separator-border";
 }
 
 function formatDateTime(dateStr: string | null | undefined): string {
@@ -245,79 +244,57 @@ export default function AnnouncementsV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={parentReturnTo ? decodeURIComponent(parentReturnTo) : `/clubs/${clubId}/dashboard`}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Announcements</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {clubName || "–"} · Broadcast messages to members
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard title="Total Announcements" value={fmtInt(kpiTotal)}     subtitle="All-time"             icon={Megaphone}    color="blue" />
-          <KpiCard title="Published"           value={fmtInt(kpiPublished)} subtitle="Active in window"     icon={CheckCircle2} color="green" />
-          <KpiCard title="Expired"             value={fmtInt(kpiExpired)}   subtitle="Past expiry"          icon={Clock}        color="red" />
-          <KpiCard title="Banners"             value={fmtInt(kpiBanners)}   subtitle="Display on banner"    icon={ImageIcon}    color="gold" />
-        </div>
+        <V2Hero title="Announcements" lead={<>{clubName || "–"} · Broadcast messages to members</>} backHref={parentReturnTo ? decodeURIComponent(parentReturnTo) : `/clubs/${clubId}/dashboard`}>
+<HeroTile label="Total Announcements" value={fmtInt(kpiTotal)} sub="All-time" />
+<HeroTile label="Published" value={fmtInt(kpiPublished)} sub="Active in window" />
+<HeroTile label="Expired" value={fmtInt(kpiExpired)} sub="Past expiry" />
+<HeroTile label="Banners" value={fmtInt(kpiBanners)} sub="Display on banner" />
+</V2Hero>
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Announcement Records</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="text-headline-semibold text-text-primary">Announcement Records</h3>
+              <p className="text-xs text-text-secondary mt-0.5">
                 Manage announcements · {totalCount} total
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <V2Select
                 value={statusFilter}
                 onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {STATUS_OPTIONS.map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
-              </select>
+              </V2Select>
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search title…"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitSearch(); } }}
-                  className="pl-7 pr-7 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-7 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-48 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
                 {searchInput && (
                   <button
                     type="button"
                     onClick={clearSearch}
                     aria-label="Clear search"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary"
                   >
                     <X size={13} />
                   </button>
                 )}
               </div>
               {canManage && (
-                <Link
+                <ButtonLink
                   href={addUrl}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Announcement
-                </Link>
+                 leadingIcon={RiAddLine}>Add Announcement</ButtonLink>
               )}
             </div>
           </div>
@@ -327,92 +304,70 @@ export default function AnnouncementsV2Page() {
             {loading ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left">Title</th>
-                    <th className="px-3 py-2.5 text-left">Status</th>
-                    <th className="px-3 py-2.5 text-left">Publish Date</th>
-                    <th className="px-3 py-2.5 text-left">Expiry Date</th>
-                    <th className="px-3 py-2.5 text-center">Banner</th>
-                    {canManage && <th className="px-3 py-2.5 text-right w-12"></th>}
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={agTh}>Title</th>
+                    <th className={agTh}>Status</th>
+                    <th className={agTh}>Publish Date</th>
+                    <th className={agTh}>Expiry Date</th>
+                    <th className={cx(agTh, "text-center!")}>Banner</th>
+                    {canManage && <th className={cx(agTh, "text-end! w-12")}></th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {announcements.map((a, i) => {
                     const detailHref = `/clubs/${clubId}/announcements/${a.id}`;
                     const imgSrc = a.imagePath
                       ? `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${a.imagePath}`
                       : null;
                     return (
-                      <tr key={a.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{(page - 1) * pageSize + i + 1}</td>
-                        <td className="px-3 py-2 font-medium text-slate-800">
+                      <tr key={a.id} className="hover:bg-background-secondary-default">
+                        <td className={cx(agTd, "text-text-secondary")}>{(page - 1) * pageSize + i + 1}</td>
+                        <td className={cx(agTd, "text-text-primary")}>
                           <div
                             role="link"
                             tabIndex={0}
                             onClick={() => router.push(detailHref)}
                             onKeyDown={(e) => { if (e.key === "Enter") router.push(detailHref); }}
-                            className="flex items-center gap-2 cursor-pointer hover:text-blue-700"
+                            className="flex items-center gap-2 cursor-pointer hover:text-status-blue-text"
                           >
                             {imgSrc && (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
                                 src={imgSrc}
                                 alt=""
-                                className="h-10 w-10 rounded object-cover border border-slate-200"
+                                className="h-10 w-10 rounded object-cover border border-separator-border"
                               />
                             )}
                             <span>{a.title || "–"}</span>
                           </div>
                         </td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${statusChipStyle(a.status)}`}>
+                        <td className={agTd}>
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${statusChipStyle(a.status)}`}>
                             {a.status || "–"}
                           </span>
                           <SendStatusBadges item={a} />
                         </td>
-                        <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{formatDateTime(a.publishDateTime)}</td>
-                        <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{formatDateTime(a.expiryDateTime)}</td>
-                        <td className="px-3 py-2 text-center">
-                          <span className={`inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full border ${yesNoChip(a.isDisplayOnBanner)}`}>
+                        <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{formatDateTime(a.publishDateTime)}</td>
+                        <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{formatDateTime(a.expiryDateTime)}</td>
+                        <td className={cx(agTd, "text-center")}>
+                          <span className={`inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${yesNoChip(a.isDisplayOnBanner)}`}>
                             {a.isDisplayOnBanner ? "Yes" : "No"}
                           </span>
                         </td>
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <button
-                                  type="button"
-                                  className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-slate-800 hover:bg-slate-100"
-                                  aria-label="Open actions menu"
-                                >
-                                  <MoreHorizontal size={14} />
-                                </button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => router.push(detailHref)}>
-                                  <Eye className="mr-2 h-4 w-4" />View
-                                </DropdownMenuItem>
+                          <td className={cx(agTd, "text-end")}>
+                            <V2Actions>
+                                <V2Action icon={Eye} label="View" onClick={() => router.push(detailHref)} />
                                 {a.status !== "Expired" && (
-                                  <DropdownMenuItem
-                                    onClick={() =>
+                                  <V2Action icon={Pencil} label="Edit" onClick={() =>
                                       router.push(`/clubs/${clubId}/announcements/v2/${a.id}/edit?returnTo=${returnTo}`)
-                                    }
-                                  >
-                                    <Pencil className="mr-2 h-4 w-4" />Edit
-                                  </DropdownMenuItem>
+                                    } />
                                 )}
-                                <DropdownMenuItem
-                                  className="text-destructive"
-                                  onClick={() => setDeleteTarget(a)}
-                                >
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                                <V2Action icon={Trash2} label="Delete" onClick={() => setDeleteTarget(a)} danger />
+                              </V2Actions>
                           </td>
                         )}
                       </tr>
@@ -420,11 +375,11 @@ export default function AnnouncementsV2Page() {
                   })}
                   {announcements.length === 0 && (
                     <tr>
-                      <td colSpan={canManage ? 8 : 7} className="px-4 py-10 text-center text-slate-400">
-                        {search || statusFilter !== "all"
+                      <td colSpan={canManage ? 8 : 7} className="border-t border-separator-border">
+<V2Empty title={<>{search || statusFilter !== "all"
                           ? "No announcements match your filters."
-                          : "No announcements yet."}
-                      </td>
+                          : "No announcements yet."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -432,7 +387,7 @@ export default function AnnouncementsV2Page() {
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
             {totalCount} announcement{totalCount === 1 ? "" : "s"}
           </div>
         </div>

@@ -16,9 +16,10 @@
  */
 
 import { useCallback, useMemo, type ReactNode } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Save, X, Send } from "@/components/icons";
+import { RiArrowLeftLine, RiCloseLine, RiSave3Line, RiSendPlaneLine } from "@remixicon/react";
+import { Button, ButtonLink, buttonStyles } from "@/components/base/buttons/button";
+import { cx } from "@/utils/cx";
 import LoadingButton from "./LoadingButton";
 
 export interface V2FormShellProps {
@@ -46,7 +47,7 @@ export interface V2FormShellProps {
 }
 
 // Default primary-button tone — generic v2 blue. Overridable per-page via `saveTone`.
-const SAVE_TONE_DEFAULT = "bg-blue-600 text-white hover:bg-blue-700";
+const SAVE_TONE_DEFAULT = "bg-button-primary text-text-white hover:bg-accent-800";
 
 export function useV2ReturnTo(defaultBack: string) {
   const router = useRouter();
@@ -95,58 +96,47 @@ export default function V2FormShell({
   const cancelHref = returnTo || defaultBack;
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2">
-          <Link
-            href={cancelHref}
-            className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-            aria-label="Back"
-          >
-            <ArrowLeft size={15} />
-          </Link>
-          <div>
-            <h1 className="text-lg font-semibold text-slate-800">{title}</h1>
-            {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
-          </div>
+    <div className="flex w-full flex-col gap-5">
+      {/* Page header: back, title, one line (AG design, 3 Dec). */}
+      <div className="flex items-start gap-3">
+        <ButtonLink href={cancelHref} variant="secondary" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back" className="mt-1 shrink-0" />
+        <div className="min-w-0">
+          <h1 className="m-0 wrap-break-word text-title-1-medium text-text-primary">{title}</h1>
+          {subtitle && <p className="m-0 mt-1 text-body-regular text-text-secondary">{subtitle}</p>}
         </div>
       </div>
 
       {banner && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600">
+        <div className="rounded-2lg border border-separator-border bg-background-secondary-default px-4 py-3 text-body-regular text-text-secondary">
           {banner}
         </div>
       )}
 
-      <div className="rounded-[20px] border border-[color:var(--row-line)] bg-card p-5 pb-8 md:p-6">
+      {/* No frame here: every form section is its own AgCard (a frame around them drew two borders). */}
+      <section className="flex min-w-0 flex-col gap-5 pb-8 text-text-primary">
         {children}
-      </div>
+      </section>
 
       {!hideFooter && (
-      <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-[color:var(--row-line)] bg-[#F7F9FC] px-4 py-3 md:-mx-8 md:px-8">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-separator-border bg-background-primary-default px-4 py-3 md:-mx-8 md:px-8">
         {footerStart && (
           <div className="flex flex-wrap items-center gap-2">{footerStart}</div>
         )}
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           {!hideCancel && (
-            <Link
-              href={cancelHref}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-300 px-4 py-2.5 text-[15px] font-semibold text-slate-700 hover:bg-slate-100"
-            >
-              <X size={17} /> Cancel
-            </Link>
+            <ButtonLink href={cancelHref} variant="secondary" leadingIcon={RiCloseLine}>Cancel</ButtonLink>
           )}
           {secondaryAction && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              leadingIcon={RiSendPlaneLine}
               onClick={secondaryAction.onClick}
               disabled={secondaryAction.disabled || saving}
               title={secondaryAction.disabled ? "Install the Add-to-Org extension to use this" : undefined}
-              className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-[15px] font-bold text-blue-950 shadow-sm ring-1 ring-amber-500/50 hover:bg-amber-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none disabled:ring-0"
             >
-              <Send size={17} />
               {secondaryAction.label}
-            </button>
+            </Button>
           )}
           <LoadingButton
             type="button"
@@ -154,9 +144,9 @@ export default function V2FormShell({
             forcePending={saving}
             loadingLabel="Saving…"
             spinnerSize={17}
-            className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[15px] font-bold shadow-sm disabled:opacity-50 ${saveTone}`}
+            className={cx(buttonStyles.base, buttonStyles.size.medium, "gap-1.5 px-3 disabled:opacity-50", saveTone)}
           >
-            {!saving && <Save size={17} />}
+            {!saving && <RiSave3Line className="size-5 shrink-0" aria-hidden />}
             {saveLabel}
           </LoadingButton>
         </div>

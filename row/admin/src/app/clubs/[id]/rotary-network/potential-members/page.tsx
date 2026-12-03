@@ -1,36 +1,19 @@
 "use client";
 
+import { SaBack, SaEmpty, SaFormHeader, SaSearch, SaToolbar } from "@/components/sa/SaModuleKit";
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { PotentialMember } from "@/types/potentialMember";
-import {
-  getClub,
-  getPotentialMembers,
-  createPotentialMember,
-  updatePotentialMember,
-  deletePotentialMember,
-} from "@/services/api";
+import { getClub, getPotentialMembers, createPotentialMember, updatePotentialMember, deletePotentialMember } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from "@/components/ui/dialog";
+import { Button, Input, Label, Card, CardContent, Textarea, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/sa/SaUi";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import Pagination from "@/components/Pagination";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Search, UserPlus, X, Plus, Pencil, Trash2, AlertTriangle,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { UserPlus, Plus, Pencil, Trash2, AlertTriangle } from "@/components/icons";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
@@ -189,17 +172,7 @@ export default function PotentialMembersPage() {
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/rotary-network`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Potential Members` : "Potential Members"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage potential members for this club</p>
-            </div>
-          </div>
+          <SaFormHeader back={<SaBack href={`/clubs/${clubId}/rotary-network`} label="Back" />} title="Potential members" lead={<>Prospects the club is following up, from first contact to joining.</>} />
           {canManage && (
             <Button onClick={openAddDialog}>
               <Plus className="mr-2 h-4 w-4" />Add Potential Member
@@ -207,57 +180,33 @@ export default function PotentialMembersPage() {
           )}
         </div>
 
-        {/* Search */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by name, email or mobile..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              className="pl-9"
-            />
-            {searchInput && (
-              <button aria-label="Clear search" onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
-                <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-              </button>
-            )}
-          </div>
-          <Button onClick={handleSearch} size="sm">Search</Button>
-        </div>
+        <SaToolbar>
+          <SaSearch value={searchInput} onChange={setSearchInput} onSubmit={handleSearch} onClear={clearSearch} placeholder="Name, email or mobile, then Enter" />
+        </SaToolbar>
 
         {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+          <ListPageSkeleton />
         )}
 
         {/* Empty state */}
         {!loading && members.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <UserPlus className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No potential members</h3>
-            <p className="text-muted-foreground mt-2">
-              {search ? "No potential members found matching your search." : canManage ? 'Click "Add Potential Member" to add one.' : "No potential members found for this club."}
-            </p>
-          </div>
+          <SaEmpty icon={UserPlus} title={"No potential members"} body={<>{search ? "No potential members found matching your search." : canManage ? 'Click "Add Potential Member" to add one.' : "No potential members found for this club."}</>} />
         )}
 
         {/* Table */}
         {!loading && members.length > 0 && (
           <Card>
-            <CardContent className="p-0">
+            <CardContent className="p-5!">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-16 text-base font-semibold">S.No.</TableHead>
-                    <TableHead className="text-base font-semibold">Name</TableHead>
-                    <TableHead className="text-base font-semibold">Email</TableHead>
-                    <TableHead className="text-base font-semibold">Mobile Number</TableHead>
-                    <TableHead className="text-base font-semibold">Reference Details</TableHead>
+                    <TableHead className="w-16">S.No.</TableHead>
+                    <TableHead className="">Name</TableHead>
+                    <TableHead className="">Email</TableHead>
+                    <TableHead className="">Mobile Number</TableHead>
+                    <TableHead className="">Reference Details</TableHead>
                     {canManage && (
-                      <TableHead className="w-24 text-base font-semibold">Actions</TableHead>
+                      <TableHead className="w-24">Actions</TableHead>
                     )}
                   </TableRow>
                 </TableHeader>
@@ -275,7 +224,7 @@ export default function PotentialMembersPage() {
                             <Button aria-label="Edit" variant="ghost" size="icon" onClick={() => openEditDialog(member)}>
                               <Pencil className="h-4 w-4" />
                             </Button>
-                            <Button aria-label="Delete" variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => confirmDelete(member)}>
+                            <Button aria-label="Delete" variant="ghost" size="icon" className="text-text-error-primary hover:text-text-error-primary" onClick={() => confirmDelete(member)}>
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </div>
@@ -302,15 +251,15 @@ export default function PotentialMembersPage() {
 
         {/* Add/Edit Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editing ? "Edit Potential Member" : "Add Potential Member"}</DialogTitle>
               <DialogDescription>
                 {editing ? "Update the potential member details." : "Enter the potential member details."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
-              <div className="space-y-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label>Name *</Label>
                 <Input
                   placeholder="Full name"
@@ -318,7 +267,7 @@ export default function PotentialMembersPage() {
                   onChange={(e) => setFormName(e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Email ID</Label>
                 <Input
                   type="email"
@@ -327,7 +276,7 @@ export default function PotentialMembersPage() {
                   onChange={(e) => setFormEmail(e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Mobile Number</Label>
                 <Input
                   placeholder="+1 555 123 4567"
@@ -335,7 +284,7 @@ export default function PotentialMembersPage() {
                   onChange={(e) => setFormMobile(e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label>Reference Details</Label>
                 <Textarea
                   placeholder="Who referred this person, any notes..."
@@ -345,7 +294,7 @@ export default function PotentialMembersPage() {
                 />
               </div>
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
                 Cancel
               </Button>
@@ -361,11 +310,11 @@ export default function PotentialMembersPage() {
           open={showDeleteConfirm}
           onOpenChange={(o) => !o && setShowDeleteConfirm(false)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Potential Member"
           description={
             <>
-              Are you sure you want to delete <span className="font-semibold text-foreground">{deletingMember?.name}</span>? This action cannot be undone.
+              Are you sure you want to delete <span className="font-semibold text-text-primary">{deletingMember?.name}</span>? This action cannot be undone.
             </>
           }
           confirmLabel="Delete"

@@ -1,37 +1,29 @@
 "use client";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { SaEmpty, SaHeader } from "@/app/settings/_ag/SaParts";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { RiAddLine, RiDeleteBinLine, RiImageLine, RiPaletteLine, RiPencilLine, RiSearchLine } from "@remixicon/react";
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Theme } from "@/types/theme";
-import {
-  getThemes,
-  createTheme,
-  updateTheme,
-  deleteTheme,
-  uploadThemeImage,
-} from "@/services/api";
+import { getThemes, createTheme, updateTheme, deleteTheme, uploadThemeImage } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Textarea } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, Palette, AlertTriangle, Upload, X } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { AlertTriangle, Upload, X } from "@/components/icons";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -150,8 +142,8 @@ export default function ThemesPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can manage themes.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can manage themes.</p>
         </div>
       </ProtectedRoute>
     );
@@ -159,156 +151,58 @@ export default function ThemesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Themes</h2>
-              <p className="text-muted-foreground text-base">Manage website themes and images</p>
-            </div>
-          </div>
-          <Button onClick={openAddDialog}>
-            <Plus className="mr-2 h-4 w-4" />Add Theme
-          </Button>
-        </div>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <SaHeader title="Themes" lead="Website themes clubs and districts can pick, with their preview image."
+          actions={<BButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add Theme</BButton>} />
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {!loading && themes.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Palette className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No themes found</h3>
-            <p className="text-muted-foreground mt-2">Click &quot;Add Theme&quot; to create your first one.</p>
-          </div>
-        )}
-
-        {!loading && themes.length > 0 && (
-          <>
-            <SearchBox
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search themes..."
-            />
-            {filteredThemes.length === 0 && searchQuery.trim() !== "" ? (
-              <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
-            ) : (
-            <>
-            {/* Mobile card view */}
-            <div className="block sm:hidden space-y-2">
-              {filteredThemes.map((theme) => (
-                <div key={theme.id} className="flex items-center gap-3 border rounded-md p-3">
-                  {theme.themeImagePath ? (
-                    <img
-                      src={`${API_BASE_URL}${theme.themeImagePath}`}
-                      alt={theme.themeName}
-                      className="h-12 w-12 rounded object-cover flex-shrink-0"
-                    />
-                  ) : (
-                    <div className="h-12 w-12 rounded bg-muted flex items-center justify-center flex-shrink-0">
-                      <Palette className="h-6 w-6 text-muted-foreground" />
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">{theme.themeName}</p>
-                    {theme.description && (
-                      <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{theme.description}</p>
+        <AgCard ariaLabel="Themes">
+          <AgSectionHead title="All themes" hint={loading ? "Loading" : `${fmtInt(themes.length)} themes, ${fmtInt(themes.filter((t) => !t.themeImagePath).length)} without a preview image.`}
+            action={!loading && themes.length > 0 ? <SearchField aria-label="Search themes" placeholder="Search themes" value={searchQuery} onChange={setSearchQuery} className="w-full sm:w-[260px]" /> : undefined} />
+          {loading ? <SkeletonText lines={8} /> : themes.length === 0 ? (
+            <SaEmpty icon={RiPaletteLine} title="No themes yet" text="Themes give club and district websites their look. Add the first one."
+              action={<BButton size="small" leadingIcon={RiAddLine} onClick={openAddDialog}>Add Theme</BButton>} />
+          ) : filteredThemes.length === 0 ? (
+            <SaEmpty icon={RiSearchLine} title="No results" text={<>Nothing matches &quot;{searchQuery}&quot;.</>} />
+          ) : (
+            <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredThemes.map((theme, i) => (
+                <li key={theme.id} className="flex min-w-0 flex-col overflow-hidden rounded-2lg border border-separator-border">
+                  <div className="flex aspect-[16/10] items-center justify-center bg-background-secondary-default">
+                    {theme.themeImagePath ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`${API_BASE_URL}${theme.themeImagePath}`} alt={theme.themeName} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="flex flex-col items-center gap-1 text-caption-regular text-text-tertiary">
+                        <RiImageLine className="size-6 text-foreground-icon-tertiary" aria-hidden />No preview image
+                      </span>
                     )}
                   </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => openEditDialog(theme)}>
-                        <Pencil className="mr-2 h-4 w-4" />Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(theme)}>
-                        <Trash2 className="mr-2 h-4 w-4" />Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                  <div className="flex flex-1 items-start gap-2 p-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="m-0 text-body-medium text-text-primary"><span className="me-1.5 tabular-nums text-text-tertiary">{i + 1}.</span>{theme.themeName}</p>
+                      <p className="m-0 mt-1 line-clamp-2 text-caption-regular text-text-secondary" title={theme.description ?? undefined}>{theme.description || "No description"}</p>
+                    </div>
+                    <div className="flex shrink-0">
+                      <BButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${theme.themeName}`} title="Edit" onClick={() => openEditDialog(theme)} />
+                      <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${theme.themeName}`} title="Delete" onClick={() => setDeleteTarget(theme)} />
+                    </div>
+                  </div>
+                </li>
               ))}
-            </div>
+            </ul>
+          )}
+        </AgCard>
 
-            {/* Desktop table view */}
-            <div className="hidden sm:block rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12">#</TableHead>
-                    <TableHead className="text-base font-semibold">Theme Name</TableHead>
-                    <TableHead className="text-base font-semibold">Description</TableHead>
-                    <TableHead className="text-base font-semibold">Image</TableHead>
-                    <TableHead className="w-12"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredThemes.map((theme, i) => (
-                    <TableRow key={theme.id} className="hover:bg-primary/5 transition-colors">
-                      <TableCell>{i + 1}</TableCell>
-                      <TableCell className="font-medium">{theme.themeName}</TableCell>
-                      <TableCell className="max-w-[360px]">
-                        {theme.description ? (
-                          <span className="line-clamp-2 text-sm text-muted-foreground" title={theme.description}>{theme.description}</span>
-                        ) : (
-                          <span className="text-muted-foreground text-sm">–</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {theme.themeImagePath ? (
-                          <img
-                            src={`${API_BASE_URL}${theme.themeImagePath}`}
-                            alt={theme.themeName}
-                            className="h-10 w-10 rounded object-cover"
-                          />
-                        ) : (
-                          <span className="text-muted-foreground text-sm">No image</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => openEditDialog(theme)}>
-                              <Pencil className="mr-2 h-4 w-4" />Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(theme)}>
-                              <Trash2 className="mr-2 h-4 w-4" />Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            </>
-            )}
-          </>
-        )}
-
-        {/* Add/Edit Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editingTheme ? "Edit Theme" : "Add Theme"}</DialogTitle>
               <DialogDescription>
                 {editingTheme ? "Update the theme details." : "Enter the new theme details."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid gap-5 py-2 sm:grid-cols-5">
+              <div className="flex flex-col gap-4 sm:col-span-3">
               <div className="space-y-2">
                 <Label>Theme Name<span className="text-destructive ml-1">*</span></Label>
                 <Input value={themeName} onChange={(e) => setThemeName(e.target.value)} placeholder="e.g. Peace & Conflict Resolution" autoFocus />
@@ -322,28 +216,30 @@ export default function ThemesPage() {
                   rows={3}
                   maxLength={1000}
                 />
-                <p className="text-xs text-muted-foreground">Optional. Helps SuperAdmins remember what this theme is for. ({themeDescription.length}/1000)</p>
+                <p className="text-xs text-text-secondary">Optional. Helps SuperAdmins remember what this theme is for. ({themeDescription.length}/1000)</p>
               </div>
-              <div className="space-y-2">
+              </div>
+              <div className="space-y-2 sm:col-span-2">
                 <Label>Theme Image</Label>
                 {themeImagePath ? (
-                  <div className="relative inline-block">
+                  <div className="relative aspect-16/10 w-full overflow-hidden rounded-2lg border border-separator-border">
                     <img
                       src={`${API_BASE_URL}${themeImagePath}`}
                       alt="Theme preview"
-                      className="h-24 w-auto rounded border object-cover"
+                      className="h-full w-full object-cover"
                     />
                     <Button
                       variant="destructive"
                       size="icon"
-                      className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                      className="absolute top-2 right-2 h-7 w-7 rounded-full"
+                      aria-label="Remove image"
                       onClick={() => setThemeImagePath(null)}
                     >
                       <X className="h-3 w-3" />
                     </Button>
                   </div>
                 ) : (
-                  <div>
+                  <div className="flex aspect-16/10 w-full flex-col items-center justify-center gap-2 rounded-2lg border border-dashed border-border-button-default bg-background-secondary-default p-4 text-center">
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -360,7 +256,7 @@ export default function ThemesPage() {
                       <Upload className="mr-2 h-4 w-4" />
                       {uploading ? "Uploading..." : "Upload Image"}
                     </Button>
-                    <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+                    <p className="m-0 text-caption-regular text-text-secondary">JPG, PNG, GIF or WEBP</p>
                   </div>
                 )}
               </div>

@@ -22,21 +22,19 @@ import { useCallback, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
-import {
-  CalendarDays, Megaphone, Folder, FileText,
-  Plus, Search, Filter, MoreHorizontal, Pencil, Trash2, Eye,
-  AlertTriangle, Loader2, ExternalLink, Bell,
-  Repeat, ImageIcon, Link as LinkIcon, MapPin, Calendar,
-} from "@/components/icons";
+import { ExternalLink, AlertTriangle } from "@/components/icons";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Popover, PopoverContent, PopoverTrigger,
-} from "@/components/ui/popover";
+import { AgCard } from "@/components/ag/AgUi";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { RiAddLine } from "@remixicon/react";
+import { RowMenu, ItemRow, EmptyList } from "./commsUi";
 import AlertModal from "@/components/AlertModal";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, canEditYearless, isCurrentYearSelected, yearIdForDate, heldYearLabels } from "@/lib/adminYears";
@@ -68,6 +66,8 @@ const STATUS_OPTIONS = [
 ];
 
 const PAGE_SIZE_PREVIEW = 8;
+// Last loaded page per section + filter, so a tab revisit shows its list at once and refreshes quietly.
+const listCache = new Map<string, { items: unknown[]; total: number }>();
 // SQL fetch size — trimmed from 50 so the initial-load payload matches what
 // the card actually needs to render. The full-page V2 listing is a click away
 // for anyone who wants more than the preview count.
@@ -92,37 +92,25 @@ function fmtDate(s: string | null | undefined): string {
   return d.toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function statusChipStyle(status: string): string {
+function statusChipColor(status: string): ChipColor {
   switch ((status || "").toLowerCase()) {
-    case "published":   return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    case "unpublished": return "bg-amber-50 text-amber-700 border-amber-200";
-    case "expired":     return "bg-rose-50 text-rose-700 border-rose-200";
-    default:            return "bg-slate-50 text-slate-700 border-slate-200";
+    case "published":   return "lime";
+    case "unpublished": return "orange";
+    case "expired":     return "rose";
+    default:            return "neutral";
   }
 }
 
 function StatusChip({ status }: { status: string }) {
-  return (
-    <span className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${statusChipStyle(status)}`}>
-      {status || "–"}
-    </span>
-  );
-}
-
-function YesNoPill({ value, label }: { value: boolean; label: string }) {
-  return (
-    <span className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${value ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-slate-50 text-slate-500 border-slate-200"}`}>
-      {label}: {value ? "Yes" : "No"}
-    </span>
-  );
+  return <Chip variant="bold" color={statusChipColor(status)}>{status || "–"}</Chip>;
 }
 
 // ── Shared section shell ─────────────────────────────────────────────────
 
 interface SectionShellProps {
-  icon: React.ElementType;
-  iconClass: string;
   title: string;
+  /** One plain line under the title. */
+  hint?: string;
   count: number;
   status: string;
   onStatusChange: (s: string) => void;
@@ -145,82 +133,50 @@ interface SectionShellProps {
 }
 
 function SectionShell({
-  icon: Icon, iconClass, title, count,
+  title, hint, count,
   status, onStatusChange, search, onSearchChange,
   addHref, canAdd = true, editableYears = [], currentYearOnly, loading, children,
 }: SectionShellProps) {
-  const activeStatusLabel = STATUS_OPTIONS.find((o) => o.value === status)?.label ?? "All";
-  // Controlled Popover so picking a filter option auto-closes it. Without this
-  // the shadcn Popover only closes on outside click / Escape, and users have
-  // to click away after making a selection — which felt broken.
-  const [filterOpen, setFilterOpen] = useState(false);
   return (
-    <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden flex flex-col">
-      <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2 flex-wrap">
-        <Icon size={16} className={iconClass} />
-        <h3 className="text-sm font-semibold text-slate-800 truncate">{title}</h3>
-        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">
-          {count}
-        </span>
-        {loading && <Loader2 size={12} className="text-slate-400 animate-spin" />}
-
-        <div className="ml-auto flex items-center gap-1.5 flex-wrap">
-          <Popover open={filterOpen} onOpenChange={setFilterOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-slate-200 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
-                title="Filter by status"
-              >
-                <Filter size={11} />
-                <span className="whitespace-nowrap">{activeStatusLabel}</span>
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-40 p-1">
-              {STATUS_OPTIONS.map((o) => (
-                <button
-                  key={o.value}
-                  type="button"
-                  onClick={() => {
-                    onStatusChange(o.value);
-                    setFilterOpen(false);
-                  }}
-                  className={`w-full text-left px-2 py-1.5 text-xs rounded hover:bg-slate-100 ${
-                    status === o.value ? "bg-slate-100 font-semibold text-slate-800" : "text-slate-600"
-                  }`}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </PopoverContent>
-          </Popover>
-
-          <div className="relative">
-            <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search…"
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className="pl-6 pr-2 py-1 text-[11px] border border-slate-200 rounded-[12px] w-28 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-            />
+    <AgCard padded={false} className="flex flex-col overflow-hidden">
+      <div className="flex flex-col gap-4 border-b border-separator-border px-6 pb-4 pt-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="m-0 truncate text-headline-semibold text-text-primary">{title}</h2>
+              <Chip variant="bold" color="neutral" className="tabular-nums">{count}</Chip>
+              {loading && <Spinner size="xs" />}
+            </div>
+            {hint && <p className="m-0 mt-1 text-body-regular text-text-secondary">{hint}</p>}
           </div>
+          {canAdd && <ButtonLink href={addHref} size="small" leadingIcon={RiAddLine}>Add</ButtonLink>}
+        </div>
 
-          {canAdd && (
-            <Link
-              href={addHref}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#17458F] hover:bg-[#17458F] text-white text-[11px] font-semibold"
-            >
-              <Plus size={12} /> Add
-            </Link>
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchField
+            aria-label={`Search ${title}`}
+            size="small"
+            placeholder={`Search ${title.toLowerCase()}`}
+            value={search}
+            onChange={onSearchChange}
+            className="min-w-0 basis-full sm:max-w-xs sm:flex-1 sm:basis-auto"
+          />
+          <Select
+            aria-label="Filter by status"
+            size="sm"
+            className="w-40"
+            selectedKey={status}
+            onSelectionChange={(k) => { if (k != null) onStatusChange(String(k)); }}
+          >
+            {STATUS_OPTIONS.map((o) => <SelectItem key={o.value} id={o.value}>{o.label}</SelectItem>)}
+          </Select>
         </div>
       </div>
       {!canAdd && (currentYearOnly !== undefined
-        ? <ViewOnlyBadge currentYearOnly={currentYearOnly} className="mb-3" />
-        : <ViewOnlyBadge editableYears={editableYears} className="mb-3" />)}
+        ? <ViewOnlyBadge currentYearOnly={currentYearOnly} className="mx-6 mt-4" />
+        : <ViewOnlyBadge editableYears={editableYears} className="mx-6 mt-4" />)}
       {children}
-    </div>
+    </AgCard>
   );
 }
 
@@ -237,38 +193,11 @@ interface RowActionsProps {
 
 function RowActions({ onView, editHref, onDelete, canEdit, canDelete }: RowActionsProps) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          onClick={(e) => e.stopPropagation()}
-          className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex-shrink-0"
-          aria-label="Row actions"
-        >
-          <MoreHorizontal size={14} />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-32">
-        <DropdownMenuItem onClick={onView} className="text-xs cursor-pointer">
-          <Eye size={12} className="mr-1.5" /> View
-        </DropdownMenuItem>
-        {canEdit && (
-          <DropdownMenuItem asChild className="text-xs cursor-pointer">
-            <Link href={editHref}>
-              <Pencil size={12} className="mr-1.5" /> Edit
-            </Link>
-          </DropdownMenuItem>
-        )}
-        {canDelete && (
-          <DropdownMenuItem
-            onClick={onDelete}
-            className="text-xs text-rose-600 focus:text-rose-700 focus:bg-rose-50 cursor-pointer"
-          >
-            <Trash2 size={12} className="mr-1.5" /> Delete
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <RowMenu items={[
+      { label: "View", onSelect: onView },
+      canEdit && { label: "Edit", href: editHref },
+      canDelete && { label: "Delete", onSelect: onDelete, danger: true },
+    ]} />
   );
 }
 
@@ -298,9 +227,9 @@ function DetailModal({
               close X (right-4 top-4) so long titles + the status chip can't
               overlap it. */}
           <DialogTitle className="flex items-start gap-3 flex-wrap pr-8">
-            <span className="min-w-0 flex-1 break-words">{title || "–"}</span>
+            <span className="min-w-0 flex-1 wrap-break-word">{title || "–"}</span>
             {status && (
-              <span className="flex-shrink-0">
+              <span className="shrink-0">
                 <StatusChip status={status} />
               </span>
             )}
@@ -308,7 +237,7 @@ function DetailModal({
         </DialogHeader>
         <div className="space-y-4">
           {imagePath && (
-            <div className="w-full aspect-[4/3] rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
+            <div className="w-full aspect-4/3 rounded-2lg overflow-hidden border border-separator-border bg-background-secondary-default">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getPhotoUrl(imagePath) || ""}
@@ -323,8 +252,8 @@ function DetailModal({
                 key={i}
                 className={`min-w-0 ${f.full ? "sm:col-span-2" : ""}`}
               >
-                <p className="text-[10px] uppercase text-slate-400 font-semibold tracking-wide">{f.label}</p>
-                <div className="text-sm text-slate-800 mt-0.5 break-words">{f.value ?? "–"}</div>
+                <p className="m-0 text-caption-1-medium text-text-secondary">{f.label}</p>
+                <div className="mt-0.5 text-body-medium text-text-primary wrap-break-word">{f.value ?? "–"}</div>
               </div>
             ))}
           </div>
@@ -379,9 +308,10 @@ export function UpcomingEventsSection({ clubId }: { clubId: number }) {
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
-  const [items, setItems] = useState<UpcomingEventListItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const cached = listCache.get(`ev:${clubId}:${status}:${debSearch}`);
+  const [items, setItems] = useState<UpcomingEventListItem[]>(() => (cached?.items as UpcomingEventListItem[] | undefined) ?? []);
+  const [total, setTotal] = useState(() => cached?.total ?? 0);
+  const [loading, setLoading] = useState(() => !cached);
 
   const [viewItem, setViewItem] = useState<UpcomingEventListItem | null>(null);
   const [viewDetail, setViewDetail] = useState<UpcomingEventDetail | null>(null);
@@ -396,6 +326,7 @@ export function UpcomingEventsSection({ clubId }: { clubId: number }) {
       const res = await getUpcomingEvents(clubId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
       setTotal(res.totalCount ?? (res.items?.length ?? 0));
+      listCache.set(`ev:${clubId}:${status}:${debSearch}`, { items: res.items || [], total: res.totalCount ?? (res.items?.length ?? 0) });
     } catch {
       setItems([]);
       setTotal(0);
@@ -435,9 +366,8 @@ export function UpcomingEventsSection({ clubId }: { clubId: number }) {
   return (
     <>
       <SectionShell
-        icon={CalendarDays}
-        iconClass="text-blue-600"
         title="Upcoming Events"
+        hint="Dated events members see in the app calendar."
         count={total}
         status={status}
         onStatusChange={setStatus}
@@ -450,53 +380,50 @@ export function UpcomingEventsSection({ clubId }: { clubId: number }) {
         loading={loading}
       >
         {banner && (
-          <div className={`mx-4 mt-2 rounded-md text-xs px-2.5 py-1.5 border ${
+          <div role="alert" className={`mx-6 mt-4 rounded-lg px-2.5 py-1.5 text-body-medium ${
             banner.tone === "success"
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-              : "bg-rose-50 text-rose-700 border-rose-200"
+              ? "bg-status-lime-background text-status-lime-text"
+              : "bg-status-rose-background text-status-rose-text"
           }`}>
             {banner.text}
           </div>
         )}
-        {items.length === 0 ? (
-          <div className="px-5 py-10 text-center flex-1 flex flex-col items-center justify-center gap-2">
-            <CalendarDays className="h-10 w-10 text-slate-300" />
-            <p className="text-xs text-slate-400">No events for this filter.</p>
+        {items.length === 0 && loading ? (
+          <div className="flex flex-col gap-3 px-6 py-4" aria-busy="true" aria-label="Loading">
+            {[0, 1, 2].map((n) => <Skeleton key={n} className="h-14 rounded-lg" />)}
           </div>
+        ) : items.length === 0 ? (
+          <EmptyList
+            title={status === "Published" && !search ? "No upcoming events yet" : "Nothing matches this filter"}
+            body={status === "Published" && !search ? "Events you add here appear in the member app calendar and can notify members when published." : "Try another status or clear the search."}
+            addHref={canManage && status === "Published" && !search ? `/clubs/${clubId}/upcoming-events/v2/add${returnQs("events")}` : undefined}
+            addLabel="Add Event"
+          />
         ) : (
-          <ul className="divide-y divide-slate-100 flex-1">
+          <ul className="m-0 flex-1 list-none divide-y divide-separator-border p-0">
             {items.slice(0, PAGE_SIZE_PREVIEW).map((e) => (
-              <li
+              <ItemRow
                 key={e.id}
-                className="px-4 py-2.5 hover:bg-slate-50 flex items-start gap-2"
-              >
-                <div
-                  className="min-w-0 flex-1 cursor-pointer"
-                  onClick={() => openView(e)}
-                >
-                  <p className="text-sm font-medium text-slate-800 truncate">{e.title || "–"}</p>
-                  <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
-                    <span>{fmtDate(e.eventDate)}</span>
-                    <StatusChip status={e.status} />
-                    <SendStatusBadges item={e} />
-                  </div>
-                </div>
-                <RowActions
+                date={e.eventDate}
+                title={e.title}
+                onOpen={() => openView(e)}
+                meta={<><StatusChip status={e.status} />{e.eventVenue && <span className="truncate">{e.eventVenue}</span>}<SendStatusBadges item={e} /></>}
+                actions={<RowActions
                   onView={() => openView(e)}
                   editHref={`/clubs/${clubId}/upcoming-events/v2/${e.id}/edit${returnQs("events")}`}
                   onDelete={() => setDeleteTarget(e)}
                   canEdit={canManage}
                   canDelete={canDelete}
-                />
-              </li>
+                />}
+              />
             ))}
             {total > PAGE_SIZE_PREVIEW && (
-              <li className="px-4 py-2 text-center">
+              <li className="px-6 py-3">
                 <Link
                   href={`/clubs/${clubId}/upcoming-events/v2${returnQs("events")}`}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                  className="text-body-medium text-accent-500 hover:underline"
                 >
-                  View all {total} events →
+                  View all {total} events
                 </Link>
               </li>
             )}
@@ -517,10 +444,10 @@ export function UpcomingEventsSection({ clubId }: { clubId: number }) {
           { label: "Expiry Date", value: fmtDateTime(viewItem?.expiryDate) },
           { label: "Venue", value: viewItem?.eventVenue || "–" },
           { label: "Registration Link", value: viewItem?.registrationLink
-              ? <a href={viewItem.registrationLink} target="_blank" rel="noreferrer" className="text-blue-600 underline inline-flex items-center gap-1">Open <ExternalLink size={11}/></a>
+              ? <a href={viewItem.registrationLink} target="_blank" rel="noreferrer" className="text-accent-500 underline inline-flex items-center gap-1">Open <ExternalLink size={11}/></a>
               : "–" },
           { label: "Repeat Notification", value: viewItem?.isRepeatNotification ? "Yes" : "No" },
-          ...(detailLoading ? [{ label: "Loading full details…", value: <Loader2 className="animate-spin h-4 w-4 text-slate-400" />, full: true }] : []),
+          ...(detailLoading ? [{ label: "Loading full details…", value: <Spinner size="sm" />, full: true }] : []),
         ] : [
           { label: "Description", value: viewDetail.description ?? "–", full: true },
           { label: "Event Date", value: fmtDateTime(viewDetail.eventDate) },
@@ -528,12 +455,12 @@ export function UpcomingEventsSection({ clubId }: { clubId: number }) {
           { label: "Expiry Date", value: fmtDateTime(viewDetail.expiryDate) },
           { label: "Venue", value: viewDetail.eventVenue || "–" },
           { label: "Registration Link", value: viewDetail.registrationLink
-              ? <a href={viewDetail.registrationLink} target="_blank" rel="noreferrer" className="text-blue-600 underline inline-flex items-center gap-1">Open <ExternalLink size={11}/></a>
+              ? <a href={viewDetail.registrationLink} target="_blank" rel="noreferrer" className="text-accent-500 underline inline-flex items-center gap-1">Open <ExternalLink size={11}/></a>
               : "–" },
           { label: "Repeat Notification", value: viewDetail.isRepeatNotification ? "Yes" : "No" },
           { label: "Reminders", full: true, value: viewDetail.reminders.length === 0
               ? "None"
-              : <ul className="space-y-1 mt-0.5">{viewDetail.reminders.map((r) => <li key={r.id} className="text-xs">• {fmtDateTime(r.reminderDateTime)}</li>)}</ul>
+              : <ul className="m-0 mt-0.5 list-none space-y-1 p-0">{viewDetail.reminders.map((r) => <li key={r.id} className="text-caption-1-medium">• {fmtDateTime(r.reminderDateTime)}</li>)}</ul>
           },
         ]}
       />
@@ -589,9 +516,10 @@ export function AnnouncementsSection({ clubId }: { clubId: number }) {
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
-  const [items, setItems] = useState<AnnouncementListItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const cached = listCache.get(`an:${clubId}:${status}:${debSearch}`);
+  const [items, setItems] = useState<AnnouncementListItem[]>(() => (cached?.items as AnnouncementListItem[] | undefined) ?? []);
+  const [total, setTotal] = useState(() => cached?.total ?? 0);
+  const [loading, setLoading] = useState(() => !cached);
 
   const [viewItem, setViewItem] = useState<AnnouncementListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AnnouncementListItem | null>(null);
@@ -603,6 +531,7 @@ export function AnnouncementsSection({ clubId }: { clubId: number }) {
       const res = await getAnnouncements(clubId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
       setTotal(res.totalCount ?? (res.items?.length ?? 0));
+      listCache.set(`an:${clubId}:${status}:${debSearch}`, { items: res.items || [], total: res.totalCount ?? (res.items?.length ?? 0) });
     } catch {
       setItems([]);
       setTotal(0);
@@ -628,9 +557,8 @@ export function AnnouncementsSection({ clubId }: { clubId: number }) {
   return (
     <>
       <SectionShell
-        icon={Megaphone}
-        iconClass="text-slate-600"
         title="Announcements"
+        hint="Notices for members, newest first."
         count={total}
         status={status}
         onStatusChange={setStatus}
@@ -643,67 +571,54 @@ export function AnnouncementsSection({ clubId }: { clubId: number }) {
         loading={loading}
       >
         {banner && (
-          <div className={`mx-4 mt-2 rounded-md text-xs px-2.5 py-1.5 border ${
+          <div role="alert" className={`mx-6 mt-4 rounded-lg px-2.5 py-1.5 text-body-medium ${
             banner.tone === "success"
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-              : "bg-rose-50 text-rose-700 border-rose-200"
+              ? "bg-status-lime-background text-status-lime-text"
+              : "bg-status-rose-background text-status-rose-text"
           }`}>
             {banner.text}
           </div>
         )}
-        {items.length === 0 ? (
-          <div className="px-5 py-10 text-center flex-1 flex flex-col items-center justify-center gap-2">
-            <Megaphone className="h-10 w-10 text-slate-300" />
-            <p className="text-xs text-slate-400">No announcements.</p>
+        {items.length === 0 && loading ? (
+          <div className="flex flex-col gap-3 px-6 py-4" aria-busy="true" aria-label="Loading">
+            {[0, 1, 2].map((n) => <Skeleton key={n} className="h-14 rounded-lg" />)}
           </div>
+        ) : items.length === 0 ? (
+          <EmptyList
+            title={status === "Published" && !search ? "No announcements yet" : "Nothing matches this filter"}
+            body={status === "Published" && !search ? "Announcements reach members in the app and can show on the club banner. Publish one to start." : "Try another status or clear the search."}
+            addHref={canManage && status === "Published" && !search ? `/clubs/${clubId}/announcements/v2/add${returnQs("announcements")}` : undefined}
+            addLabel="Add Announcement"
+          />
         ) : (
-          <ul className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto flex-1">
+          <ul className="m-0 flex-1 list-none divide-y divide-separator-border p-0">
             {items.slice(0, PAGE_SIZE_PREVIEW).map((a) => (
-              <li
+              <ItemRow
                 key={a.id}
-                className="px-4 py-2.5 hover:bg-slate-50 flex items-start gap-2"
-              >
-                <div
-                  className="flex items-start gap-2 min-w-0 flex-1 cursor-pointer"
-                  onClick={() => setViewItem(a)}
-                >
-                  {a.imagePath ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={getPhotoUrl(a.imagePath) || ""}
-                      alt=""
-                      className="w-10 h-10 rounded-md object-cover flex-shrink-0 border border-slate-200"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-md bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0 border border-slate-100">
-                      <Megaphone size={14} />
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-slate-800 truncate">{a.title || "–"}</p>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
-                      <span>{fmtDate(a.publishDateTime)}</span>
-                      <StatusChip status={a.status} />
-                      <SendStatusBadges item={a} />
-                    </div>
-                  </div>
-                </div>
-                <RowActions
+                date={a.publishDateTime}
+                thumb={a.imagePath ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={getPhotoUrl(a.imagePath) || ""} alt="" className="size-12 shrink-0 rounded-lg border border-separator-border object-cover" />
+                ) : undefined}
+                title={a.title}
+                onOpen={() => setViewItem(a)}
+                meta={<><StatusChip status={a.status} /><SendStatusBadges item={a} /></>}
+                actions={<RowActions
                   onView={() => setViewItem(a)}
                   editHref={`/clubs/${clubId}/announcements/v2/${a.id}/edit${returnQs("announcements")}`}
                   onDelete={() => setDeleteTarget(a)}
                   canEdit={canManage}
                   canDelete={canDelete}
-                />
-              </li>
+                />}
+              />
             ))}
             {total > PAGE_SIZE_PREVIEW && (
-              <li className="px-4 py-2 text-center">
+              <li className="px-6 py-3">
                 <Link
                   href={`/clubs/${clubId}/announcements/v2${returnQs("announcements")}`}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                  className="text-body-medium text-accent-500 hover:underline"
                 >
-                  View all {total} announcements →
+                  View all {total} announcements
                 </Link>
               </li>
             )}
@@ -778,9 +693,10 @@ export function DocumentsSection({ clubId }: { clubId: number }) {
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
-  const [items, setItems] = useState<DocumentListItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const cached = listCache.get(`dc:${clubId}:${status}:${debSearch}`);
+  const [items, setItems] = useState<DocumentListItem[]>(() => (cached?.items as DocumentListItem[] | undefined) ?? []);
+  const [total, setTotal] = useState(() => cached?.total ?? 0);
+  const [loading, setLoading] = useState(() => !cached);
 
   const [viewItem, setViewItem] = useState<DocumentListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DocumentListItem | null>(null);
@@ -792,6 +708,7 @@ export function DocumentsSection({ clubId }: { clubId: number }) {
       const res = await getDocuments(clubId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
       setTotal(res.totalCount ?? (res.items?.length ?? 0));
+      listCache.set(`dc:${clubId}:${status}:${debSearch}`, { items: res.items || [], total: res.totalCount ?? (res.items?.length ?? 0) });
     } catch {
       setItems([]);
       setTotal(0);
@@ -817,9 +734,8 @@ export function DocumentsSection({ clubId }: { clubId: number }) {
   return (
     <>
       <SectionShell
-        icon={Folder}
-        iconClass="text-amber-600"
         title="Documents"
+        hint="Files shared with members."
         count={total}
         status={status}
         onStatusChange={setStatus}
@@ -832,55 +748,50 @@ export function DocumentsSection({ clubId }: { clubId: number }) {
         loading={loading}
       >
         {banner && (
-          <div className={`mx-4 mt-2 rounded-md text-xs px-2.5 py-1.5 border ${
+          <div role="alert" className={`mx-6 mt-4 rounded-lg px-2.5 py-1.5 text-body-medium ${
             banner.tone === "success"
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-              : "bg-rose-50 text-rose-700 border-rose-200"
+              ? "bg-status-lime-background text-status-lime-text"
+              : "bg-status-rose-background text-status-rose-text"
           }`}>
             {banner.text}
           </div>
         )}
-        {items.length === 0 ? (
-          <div className="px-5 py-10 text-center flex-1 flex flex-col items-center justify-center gap-2">
-            <Folder className="h-10 w-10 text-slate-300" />
-            <p className="text-xs text-slate-400">No documents.</p>
+        {items.length === 0 && loading ? (
+          <div className="flex flex-col gap-3 px-6 py-4" aria-busy="true" aria-label="Loading">
+            {[0, 1, 2].map((n) => <Skeleton key={n} className="h-14 rounded-lg" />)}
           </div>
+        ) : items.length === 0 ? (
+          <EmptyList
+            title={status === "Published" && !search ? "No documents shared yet" : "Nothing matches this filter"}
+            body={status === "Published" && !search ? "Shared documents (bylaws, minutes, forms) are listed for members in the app. Upload the first one to start." : "Try another status or clear the search."}
+            addHref={canManage && status === "Published" && !search ? `/clubs/${clubId}/documents/v2/add${returnQs("documents")}` : undefined}
+            addLabel="Add Document"
+          />
         ) : (
-          <ul className="divide-y divide-slate-100 flex-1 max-h-[420px] overflow-y-auto">
+          <ul className="m-0 flex-1 list-none divide-y divide-separator-border p-0">
             {items.slice(0, PAGE_SIZE_PREVIEW).map((d) => (
-              <li
+              <ItemRow
                 key={d.id}
-                className="px-4 py-2.5 hover:bg-slate-50 flex items-start gap-2"
-              >
-                <div
-                  className="min-w-0 flex-1 cursor-pointer"
-                  onClick={() => setViewItem(d)}
-                >
-                  <p className="text-sm font-medium text-slate-800 truncate">{d.title || "–"}</p>
-                  <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
-                    <span>{fmtDate(d.publishDateTime)}</span>
-                    <StatusChip status={d.status} />
-                    {d.accessType && (
-                      <span className="uppercase tracking-wide text-[9px] font-semibold text-slate-500">{d.accessType.replace(/_/g, " ")}</span>
-                    )}
-                  </div>
-                </div>
-                <RowActions
+                date={d.publishDateTime}
+                title={d.title}
+                onOpen={() => setViewItem(d)}
+                meta={<><StatusChip status={d.status} />{d.accessType && <span>{d.accessType.replace(/_/g, " ")}</span>}</>}
+                actions={<RowActions
                   onView={() => setViewItem(d)}
                   editHref={`/clubs/${clubId}/documents/v2/${d.id}/edit${returnQs("documents")}`}
                   onDelete={() => setDeleteTarget(d)}
                   canEdit={canManage}
                   canDelete={canDelete}
-                />
-              </li>
+                />}
+              />
             ))}
             {total > PAGE_SIZE_PREVIEW && (
-              <li className="px-4 py-2 text-center">
+              <li className="px-6 py-3">
                 <Link
                   href={`/clubs/${clubId}/documents/v2${returnQs("documents")}`}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                  className="text-body-medium text-accent-500 hover:underline"
                 >
-                  View all {total} documents →
+                  View all {total} documents
                 </Link>
               </li>
             )}
@@ -899,7 +810,7 @@ export function DocumentsSection({ clubId }: { clubId: number }) {
           { label: "Publish Date", value: fmtDateTime(viewItem?.publishDateTime) },
           { label: "Expiry Date", value: fmtDateTime(viewItem?.expiryDateTime) },
           { label: "File", full: true, value: viewItem?.filePath
-              ? <a href={getPhotoUrl(viewItem.filePath) || "#"} target="_blank" rel="noreferrer" className="text-blue-600 underline inline-flex items-center gap-1">Open file <ExternalLink size={11}/></a>
+              ? <a href={getPhotoUrl(viewItem.filePath) || "#"} target="_blank" rel="noreferrer" className="text-accent-500 underline inline-flex items-center gap-1">Open file <ExternalLink size={11}/></a>
               : "–" },
         ]}
       />
@@ -955,9 +866,10 @@ export function NewslettersSection({ clubId }: { clubId: number }) {
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
-  const [items, setItems] = useState<NewsletterListItem[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const cached = listCache.get(`nl:${clubId}:${status}:${debSearch}`);
+  const [items, setItems] = useState<NewsletterListItem[]>(() => (cached?.items as NewsletterListItem[] | undefined) ?? []);
+  const [total, setTotal] = useState(() => cached?.total ?? 0);
+  const [loading, setLoading] = useState(() => !cached);
 
   const [viewItem, setViewItem] = useState<NewsletterListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<NewsletterListItem | null>(null);
@@ -972,6 +884,7 @@ export function NewslettersSection({ clubId }: { clubId: number }) {
       const res = await getNewsletters(clubId, yearId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
       setTotal(res.totalCount ?? (res.items?.length ?? 0));
+      listCache.set(`nl:${clubId}:${status}:${debSearch}`, { items: res.items || [], total: res.totalCount ?? (res.items?.length ?? 0) });
     } catch {
       setItems([]);
       setTotal(0);
@@ -997,9 +910,8 @@ export function NewslettersSection({ clubId }: { clubId: number }) {
   return (
     <>
       <SectionShell
-        icon={FileText}
-        iconClass="text-emerald-600"
         title="Newsletters"
+        hint="Published issues, newest first."
         count={total}
         status={status}
         onStatusChange={setStatus}
@@ -1011,59 +923,50 @@ export function NewslettersSection({ clubId }: { clubId: number }) {
         loading={loading}
       >
         {banner && (
-          <div className={`mx-4 mt-2 rounded-md text-xs px-2.5 py-1.5 border ${
+          <div role="alert" className={`mx-6 mt-4 rounded-lg px-2.5 py-1.5 text-body-medium ${
             banner.tone === "success"
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-              : "bg-rose-50 text-rose-700 border-rose-200"
+              ? "bg-status-lime-background text-status-lime-text"
+              : "bg-status-rose-background text-status-rose-text"
           }`}>
             {banner.text}
           </div>
         )}
-        {items.length === 0 ? (
-          <div className="px-5 py-10 text-center flex-1 flex flex-col items-center justify-center gap-2">
-            <FileText className="h-10 w-10 text-slate-300" />
-            <p className="text-xs text-slate-400">No newsletters.</p>
+        {items.length === 0 && loading ? (
+          <div className="flex flex-col gap-3 px-6 py-4" aria-busy="true" aria-label="Loading">
+            {[0, 1, 2].map((n) => <Skeleton key={n} className="h-14 rounded-lg" />)}
           </div>
+        ) : items.length === 0 ? (
+          <EmptyList
+            title={status === "Published" && !search ? "No newsletters yet" : "Nothing matches this filter"}
+            body={status === "Published" && !search ? "Newsletters you publish are sent to members and kept here as the club archive." : "Try another status or clear the search."}
+            addHref={canManage && status === "Published" && !search ? `/clubs/${clubId}/newsletters/v2/add${returnQs("newsletters")}` : undefined}
+            addLabel="Add Newsletter"
+          />
         ) : (
-          <ul className="divide-y divide-slate-100 flex-1 max-h-[420px] overflow-y-auto">
+          <ul className="m-0 flex-1 list-none divide-y divide-separator-border p-0">
             {items.slice(0, PAGE_SIZE_PREVIEW).map((n) => (
-              <li
+              <ItemRow
                 key={n.id}
-                className="px-4 py-2.5 hover:bg-slate-50 flex items-start gap-2"
-              >
-                <div
-                  className="flex items-start gap-2 min-w-0 flex-1 cursor-pointer"
-                  onClick={() => setViewItem(n)}
-                >
-                  <div className="w-10 h-10 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 border border-emerald-100">
-                    <FileText size={14} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-slate-800 truncate">{n.title || "–"}</p>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
-                      <span>{fmtDate(n.publishDateTime)}</span>
-                      <StatusChip status={n.status} />
-                      <span className="uppercase tracking-wide text-[9px] font-semibold text-slate-500">{n.attachmentType}</span>
-                      <SendStatusBadges item={n} />
-                    </div>
-                  </div>
-                </div>
-                <RowActions
+                date={n.publishDateTime}
+                title={n.title}
+                onOpen={() => setViewItem(n)}
+                meta={<><StatusChip status={n.status} />{n.attachmentType && <span>{n.attachmentType}</span>}<SendStatusBadges item={n} /></>}
+                actions={<RowActions
                   onView={() => setViewItem(n)}
                   editHref={`/clubs/${clubId}/newsletters/v2/${n.id}/edit${returnQs("newsletters")}`}
                   onDelete={() => setDeleteTarget(n)}
                   canEdit={canEditRow(n.publishDateTime)}
                   canDelete={canEditRow(n.publishDateTime)}
-                />
-              </li>
+                />}
+              />
             ))}
             {total > PAGE_SIZE_PREVIEW && (
-              <li className="px-4 py-2 text-center">
+              <li className="px-6 py-3">
                 <Link
                   href={`/clubs/${clubId}/newsletters/v2${returnQs("newsletters")}`}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                  className="text-body-medium text-accent-500 hover:underline"
                 >
-                  View all {total} newsletters →
+                  View all {total} newsletters
                 </Link>
               </li>
             )}
@@ -1085,10 +988,10 @@ export function NewslettersSection({ clubId }: { clubId: number }) {
             full: true,
             value: viewItem?.attachmentType === "file"
               ? (viewItem.filePath
-                  ? <a href={getPhotoUrl(viewItem.filePath) || "#"} target="_blank" rel="noreferrer" className="text-blue-600 underline inline-flex items-center gap-1">Open file <ExternalLink size={11}/></a>
+                  ? <a href={getPhotoUrl(viewItem.filePath) || "#"} target="_blank" rel="noreferrer" className="text-accent-500 underline inline-flex items-center gap-1">Open file <ExternalLink size={11}/></a>
                   : "–")
               : (viewItem?.linkUrl
-                  ? <a href={viewItem.linkUrl} target="_blank" rel="noreferrer" className="text-blue-600 underline inline-flex items-center gap-1">{viewItem.linkUrl} <ExternalLink size={11}/></a>
+                  ? <a href={viewItem.linkUrl} target="_blank" rel="noreferrer" className="text-accent-500 underline inline-flex items-center gap-1">{viewItem.linkUrl} <ExternalLink size={11}/></a>
                   : "–"),
           },
         ]}

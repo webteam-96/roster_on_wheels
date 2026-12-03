@@ -1,28 +1,33 @@
 "use client";
 
+
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { RiArrowLeftLine, RiRefreshLine } from "@remixicon/react";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, AlertTriangle, Plus, Trash2, Eye, ArrowRightCircle, RefreshCw, Loader2 } from "@/components/icons";
+import { AlertTriangle, Plus, Trash2, Eye, ArrowRightCircle, Loader2 } from "@/components/icons";
 import {
   getDistricts, getDistrictClubs, compareMembers, addMemberFromOrg,
   updateMemberManual, deleteMemberFromClubManual, getMemberOrgDetail,
   refreshMembersCache,
 } from "@/services/api";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 interface DistrictOption { id: number; districtNumber: string }
 interface ClubOption { id: number; clubName: string }
@@ -42,7 +47,7 @@ function FieldRowComponent({
   return (
     <div className="grid grid-cols-12 gap-2 items-center">
       <div className="col-span-3 text-xs">{row.label}</div>
-      <div className="col-span-4 text-xs bg-muted p-2 rounded text-muted-foreground truncate" title={row.orgValue || ""}>
+      <div className="col-span-4 text-xs bg-background-secondary-default p-2 rounded-lg text-text-secondary truncate" title={row.orgValue || ""}>
         {row.orgValue || "–"}
       </div>
       <div className="col-span-1 flex justify-center">
@@ -66,8 +71,8 @@ function PopupSection({
   setEditForm: React.Dispatch<React.SetStateAction<any>>;
 }) {
   return (
-    <div className="border rounded p-3 space-y-2">
-      <h4 className="font-semibold text-sm text-primary border-b pb-1">{title}</h4>
+    <div className="rounded-2lg border border-separator-border p-3 space-y-2">
+      <h4 className="m-0 border-b border-separator-border pb-1 text-body-medium text-text-primary">{title}</h4>
       {fields.map((row) => (
         <FieldRowComponent
           key={row.key}
@@ -248,7 +253,7 @@ export default function RotaryOrgMembersPage() {
   if (!isSuperAdmin) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3></div>
+        <div className="flex flex-col items-center justify-center py-20"><h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3></div>
       </ProtectedRoute>
     );
   }
@@ -302,86 +307,83 @@ export default function RotaryOrgMembersPage() {
   const orgBusinessAddr = orgAddresses.find((a: any) => a.addressType?.toLowerCase() === "business");
   const formatAddr = (a: any) => a ? [a.addressLine1, a.addressLine2, a.addressLine3].filter(Boolean).join(", ") : "";
 
+  const clubName = clubs.find((c) => String(c.id) === clubId)?.clubName;
+  const dash = (n: number | undefined) => (data && !loading && n != null ? fmtInt(n) : "–");
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings/rotary-org"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Member Sync</h2>
-              <p className="text-muted-foreground text-base">Compare members in a club side-by-side and sync manually</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <div>
-              <Label className="text-xs text-muted-foreground">District</Label>
-              <Select value={districtId} onValueChange={setDistrictId}>
-                <SelectTrigger className="w-40"><SelectValue placeholder="Select district" /></SelectTrigger>
-                <SelectContent>
-                  {districts.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.districtNumber}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-xs text-muted-foreground">Club</Label>
-              <Select value={clubId} onValueChange={setClubId} disabled={!districtId}>
-                <SelectTrigger className="w-56"><SelectValue placeholder={districtId ? "Select club" : "Pick district first"} /></SelectTrigger>
-                <SelectContent>
-                  {clubs.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.clubName}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <Button onClick={onRefresh} disabled={!clubId || refreshing}>
-              <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? "animate-spin" : ""}`} />
-              {refreshing ? "Refreshing..." : "Refresh from Rotary.org"}
-            </Button>
-          </div>
-        </div>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <AgHero
+          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Rotary.org sync</HeroChip>{clubName && <HeroChip>{clubName}</HeroChip>}</>}
+          title="Member Sync"
+          lead="Compare the members of one club in ROW with Rotary.org, side by side, and sync them by hand."
+          action={<div className="flex flex-wrap gap-2">
+            <BButtonLink href="/settings/rotary-org" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Rotary.org</BButtonLink>
+            <BButton size="small" variant="secondary" leadingIcon={RiRefreshLine} onClick={onRefresh} disabled={!clubId || refreshing}>{refreshing ? "Refreshing..." : "Refresh from Rotary.org"}</BButton>
+          </div>}
+        >
+          <HeroTile label="In ROW" value={dash(data?.counts.ROW)} sub={data ? `${fmtInt(data.counts.onlyIndia)} only in ROW` : undefined} />
+          <HeroTile label="On Rotary.org" value={dash(data?.counts.rotaryOrg)} sub={data ? `${fmtInt(data.counts.onlyOrg)} only on Rotary.org` : undefined} />
+          <HeroTile label="Matched" value={dash(data?.counts.matched)} sub={data && data.counts.ROW ? `${Math.round((data.counts.matched / Math.max(data.counts.ROW, data.counts.rotaryOrg || 0, 1)) * 100)}% of the larger list` : undefined} />
+        </AgHero>
 
-        {loading && <div className="flex justify-center py-12"><ListPageSkeleton /></div>}
+        <AgCard className="flex flex-wrap items-end gap-4">
+          <div className="w-full sm:w-48">
+            <Label className="mb-1.5 block text-text-secondary">District</Label>
+            <Select value={districtId} onValueChange={setDistrictId}>
+              <SelectTrigger aria-label="District"><SelectValue placeholder="Select district" /></SelectTrigger>
+              <SelectContent>
+                {districts.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.districtNumber}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="w-full sm:w-80">
+            <Label className="mb-1.5 block text-text-secondary">Club</Label>
+            <Select value={clubId} onValueChange={setClubId} disabled={!districtId}>
+              <SelectTrigger aria-label="Club"><SelectValue placeholder={districtId ? "Select club" : "Pick district first"} /></SelectTrigger>
+              <SelectContent>
+                {clubs.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.clubName}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          {!loading && data?.lastFetchedUtc && (
+            <span className="pb-2 text-body-regular text-text-secondary sm:ms-auto">Cache refreshed {new Date(data.lastFetchedUtc).toLocaleString()}</span>
+          )}
+          {!loading && data && !data.lastFetchedUtc && data.counts.rotaryOrg === 0 && (
+            <span className="pb-2 text-body-regular text-status-orange-text sm:ms-auto">Cache empty for this club. Use Refresh from Rotary.org.</span>
+          )}
+        </AgCard>
+
+        {!clubId && (
+          <AgCard className="flex flex-col items-center py-14 text-center">
+            <p className="m-0 text-headline-medium text-text-primary">Pick a district and a club</p>
+            <p className="m-0 mt-1 max-w-lg text-body-regular text-text-secondary">Every member of the club is lined up against Rotary.org: matched members, members only in ROW, and members only on Rotary.org that you can add.</p>
+          </AgCard>
+        )}
+
+        {loading && <AgCard><SkeletonText lines={8} /></AgCard>}
 
         {!loading && data && (
           <>
-            <div className="flex flex-wrap gap-2 items-center">
-              <Badge variant="secondary">ROW: {data.counts.ROW}</Badge>
-              <Badge variant="secondary">Rotary.org: {data.counts.rotaryOrg}</Badge>
-              <Badge className="bg-green-100 text-green-800 border-green-300">Matched: {data.counts.matched}</Badge>
-              <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300">Only ROW: {data.counts.onlyIndia}</Badge>
-              <Badge className="bg-blue-100 text-blue-800 border-blue-300">Only Rotary.org: {data.counts.onlyOrg}</Badge>
-              {data.lastFetchedUtc && (
-                <span className="text-xs text-muted-foreground ml-auto">
-                  Cache last refreshed: {new Date(data.lastFetchedUtc).toLocaleString()}
-                </span>
-              )}
-              {!data.lastFetchedUtc && data.counts.rotaryOrg === 0 && (
-                <span className="text-xs text-amber-600 ml-auto">
-                  Cache empty for this club. Click "Refresh from Rotary.org".
-                </span>
-              )}
-            </div>
-
-            <Card>
-              <CardContent className="p-0">
+            <AgCard>
+              <AgSectionHead title="Members side by side" hint="Tinted rows are on one side only: the empty side says Not in ROW or Not on Rotary.org." action={<Chip variant="caption" color="neutral">{fmtInt(rows.length)} rows</Chip>} />
+              <div>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-1/2 border-r bg-muted/40">ROW</TableHead>
+                      <TableHead className="w-1/2 border-r border-separator-border">ROW</TableHead>
                       <TableHead className="w-1/2">Rotary.org</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {rows.map((row) => {
                       const rowBg =
-                        row.status === "matched" ? "bg-green-50" :
-                        row.status === "onlyIndia" ? "bg-yellow-50" :
-                        "bg-blue-50";
+                        row.status === "matched" ? undefined :
+                        "bg-background-secondary-default"; // the missing side carries a chip saying which way
                       const formatDate = (d: any) => d ? String(d).substring(0, 10) : "–";
                       const Field = ({ label, value }: { label: string; value: any }) => (
                         <div className="flex gap-2 text-xs">
-                          <span className="text-muted-foreground w-20 flex-shrink-0">{label}:</span>
+                          <span className="text-text-secondary w-20 shrink-0">{label}:</span>
                           <span className="truncate" title={String(value || "")}>{value || "–"}</span>
                         </div>
                       );
@@ -390,12 +392,12 @@ export default function RotaryOrgMembersPage() {
                       const orgAddress = row.org ? [row.org.address, row.org.city, row.org.state, row.org.postalCode].filter(Boolean).join(", ") : "";
                       return (
                         <TableRow key={row.key} className={rowBg}>
-                          <TableCell className="border-r align-top">
+                          <TableCell className="border-r border-separator-border align-top">
                             {row.india ? (
-                              <div className="space-y-1">
-                                <div className="flex items-start justify-between gap-2 mb-1">
+                              <div className="grid gap-x-6 gap-y-1 lg:grid-cols-2">
+                                <div className="mb-1 flex items-start justify-between gap-2 lg:col-span-2">
                                   <p className="font-semibold text-sm">{row.india.memberName}</p>
-                                  <div className="flex-shrink-0">
+                                  <div className="shrink-0">
                                     <Button variant="ghost" size="icon" onClick={() => openEdit(row.india)} disabled={viewingId === row.india.memberId}>
                                       {viewingId === row.india.memberId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
                                     </Button>
@@ -413,21 +415,21 @@ export default function RotaryOrgMembersPage() {
                                 <Field label="Business" value={indiaBusAddress} />
                               </div>
                             ) : (
-                              <span className="text-xs text-muted-foreground italic">,  not in ROW , </span>
+                              <Chip variant="caption" color="blue">Not in ROW</Chip>
                             )}
                           </TableCell>
                           <TableCell className="align-top">
                             {row.org ? (
-                              <div className="space-y-1">
-                                <div className="flex items-start justify-between gap-2 mb-1">
+                              <div className="grid gap-x-6 gap-y-1 lg:grid-cols-2">
+                                <div className="mb-1 flex items-start justify-between gap-2 lg:col-span-2">
                                   <p className="font-semibold text-sm">{row.org.memberName}</p>
-                                  <div className="flex-shrink-0">
+                                  <div className="shrink-0">
                                     {row.status === "onlyOrg" && (
                                       <Button size="sm" variant="outline" onClick={() => onAdd(row.org.rotaryMemberId)} disabled={busyKey === `add-${row.org.rotaryMemberId}`}>
                                         <Plus className="h-3 w-3 mr-1" />Add
                                       </Button>
                                     )}
-                                    {row.status === "matched" && <Badge variant="secondary">Matched</Badge>}
+                                    {row.status === "matched" && <Chip variant="caption" color="lime">Matched</Chip>}
                                   </div>
                                 </div>
                                 <Field label="Rotary ID" value={row.org.rotaryMemberId} />
@@ -441,17 +443,17 @@ export default function RotaryOrgMembersPage() {
                                 <Field label="Member Type" value={row.org.memberType} />
                               </div>
                             ) : (
-                              <span className="text-xs text-muted-foreground italic">,  not on Rotary.org , </span>
+                              <Chip variant="caption" color="orange">Not on Rotary.org</Chip>
                             )}
                           </TableCell>
                         </TableRow>
                       );
                     })}
-                    {rows.length === 0 && <TableRow><TableCell colSpan={2} className="text-center text-muted-foreground py-8">No members</TableCell></TableRow>}
+                    {rows.length === 0 && <TableRow><TableCell colSpan={2} className="text-center text-text-secondary py-8">No members</TableCell></TableRow>}
                   </TableBody>
                 </Table>
-              </CardContent>
-            </Card>
+              </div>
+            </AgCard>
           </>
         )}
 
@@ -464,7 +466,7 @@ export default function RotaryOrgMembersPage() {
             </DialogHeader>
             {editTarget && (
               <div className="space-y-3">
-                <div className="grid grid-cols-12 gap-2 text-xs font-semibold text-muted-foreground sticky top-0 bg-background z-10 py-1 border-b">
+                <div className="grid grid-cols-12 gap-2 text-xs font-semibold text-text-secondary sticky top-0 bg-background z-10 py-1 border-b">
                   <div className="col-span-3">Field</div>
                   <div className="col-span-4">Rotary.org</div>
                   <div className="col-span-1 text-center">Copy</div>
@@ -486,15 +488,15 @@ export default function RotaryOrgMembersPage() {
 
                 {(ind?.classification || ind?.youthFlag !== undefined || ind?.prefix || ind?.firstName || ind?.middleName || ind?.lastName || ind?.suffix) && (
                   <div className="border rounded p-3 space-y-1 bg-muted/20">
-                    <h4 className="font-semibold text-sm text-muted-foreground border-b pb-1">Rotary.org additional (info only)</h4>
-                    {ind?.prefix && <p className="text-xs"><span className="text-muted-foreground">Prefix:</span> {ind.prefix}</p>}
-                    {ind?.firstName && <p className="text-xs"><span className="text-muted-foreground">First Name:</span> {ind.firstName}</p>}
-                    {ind?.middleName && <p className="text-xs"><span className="text-muted-foreground">Middle Name:</span> {ind.middleName}</p>}
-                    {ind?.lastName && <p className="text-xs"><span className="text-muted-foreground">Last Name:</span> {ind.lastName}</p>}
-                    {ind?.suffix && <p className="text-xs"><span className="text-muted-foreground">Suffix:</span> {ind.suffix}</p>}
-                    {ind?.classification && <p className="text-xs"><span className="text-muted-foreground">Classification:</span> {ind.classification}</p>}
+                    <h4 className="font-semibold text-sm text-text-secondary border-b pb-1">Rotary.org additional (info only)</h4>
+                    {ind?.prefix && <p className="text-xs"><span className="text-text-secondary">Prefix:</span> {ind.prefix}</p>}
+                    {ind?.firstName && <p className="text-xs"><span className="text-text-secondary">First Name:</span> {ind.firstName}</p>}
+                    {ind?.middleName && <p className="text-xs"><span className="text-text-secondary">Middle Name:</span> {ind.middleName}</p>}
+                    {ind?.lastName && <p className="text-xs"><span className="text-text-secondary">Last Name:</span> {ind.lastName}</p>}
+                    {ind?.suffix && <p className="text-xs"><span className="text-text-secondary">Suffix:</span> {ind.suffix}</p>}
+                    {ind?.classification && <p className="text-xs"><span className="text-text-secondary">Classification:</span> {ind.classification}</p>}
                     {ind?.youthFlag !== undefined && ind?.youthFlag !== null && (
-                      <p className="text-xs"><span className="text-muted-foreground">Youth:</span> {ind.youthFlag ? "Yes" : "No"}</p>
+                      <p className="text-xs"><span className="text-text-secondary">Youth:</span> {ind.youthFlag ? "Yes" : "No"}</p>
                     )}
                   </div>
                 )}
@@ -509,7 +511,7 @@ export default function RotaryOrgMembersPage() {
                 />
                 {orgEmails.length > 1 && (
                   <div className="border rounded p-2 bg-muted/20 text-xs space-y-1">
-                    <p className="text-muted-foreground font-semibold">All Rotary.org emails:</p>
+                    <p className="text-text-secondary font-semibold">All Rotary.org emails:</p>
                     {orgEmails.map((e: any, i: number) => (
                       <p key={i}>· {e.emailType || "?"}: {e.emailAddress} {e.isPrimary && "(primary)"}</p>
                     ))}
@@ -527,7 +529,7 @@ export default function RotaryOrgMembersPage() {
                 />
                 {orgPhones.length > 0 && (
                   <div className="border rounded p-2 bg-muted/20 text-xs space-y-1">
-                    <p className="text-muted-foreground font-semibold">All Rotary.org phones:</p>
+                    <p className="text-text-secondary font-semibold">All Rotary.org phones:</p>
                     {orgPhones.map((p: any, i: number) => (
                       <p key={i}>· {p.phoneType || "?"}: {p.countryCode || ""} {p.phoneNumber} {p.isPrimary && "(primary)"}</p>
                     ))}
@@ -546,7 +548,7 @@ export default function RotaryOrgMembersPage() {
                   ]}
                 />
                 {orgHomeAddr?.country && (
-                  <p className="text-xs text-muted-foreground -mt-2 ml-3">Country (Rotary.org): {orgHomeAddr.country}</p>
+                  <p className="text-xs text-text-secondary -mt-2 ml-3">Country (Rotary.org): {orgHomeAddr.country}</p>
                 )}
 
                 <PopupSection
@@ -561,10 +563,10 @@ export default function RotaryOrgMembersPage() {
                   ]}
                 />
                 {orgBusinessAddr?.country && (
-                  <p className="text-xs text-muted-foreground -mt-2 ml-3">Country (Rotary.org): {orgBusinessAddr.country}</p>
+                  <p className="text-xs text-text-secondary -mt-2 ml-3">Country (Rotary.org): {orgBusinessAddr.country}</p>
                 )}
 
-                {!editTarget.org && <p className="text-sm text-amber-600">Rotary.org details could not be loaded.</p>}
+                {!editTarget.org && <p className="text-sm text-status-orange-text">Rotary.org details could not be loaded.</p>}
               </div>
             )}
             <DialogFooter>

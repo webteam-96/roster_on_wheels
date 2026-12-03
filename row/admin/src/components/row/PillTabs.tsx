@@ -13,7 +13,7 @@ export default function PillTabs<K extends string>({ items, active, onChange }: 
   return (
     <div className="max-w-full overflow-x-auto">
       <div className="relative inline-flex items-center rounded-full bg-muted p-1">
-        <Glide className="rounded-full bg-card ring-1 ring-[color:var(--row-line)]" />
+        <Glide className="rounded-full bg-card ring-1 ring-(--row-line)" />
         {items.map((t) => (
           <button
             key={t.key}

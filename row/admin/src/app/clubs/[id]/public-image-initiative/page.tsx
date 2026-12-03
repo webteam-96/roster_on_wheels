@@ -13,30 +13,19 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import Pagination from "@/components/Pagination";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Search, X, Plus, Pencil, Trash2, Eye,
-  MoreHorizontal, FolderOpen, AlertTriangle, Info,
-  ChevronDown, ChevronRight,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { AlertTriangle, Info } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { Button } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { Chip } from "@/components/base/badges/chip";
+import { RiAddLine, RiArrowDownSLine, RiArrowRightSLine } from "@remixicon/react";
+import { AG, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaPager, SaRowActions, SaSearch, SaSelect, SaTableCard, SaThumb, SaToolbar, SaYearSelect, saApi } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -133,7 +122,6 @@ export default function PublicImageInitiativePage() {
 
   const handleSearch = () => { setPage(1); setSearch(searchInput); };
   const clearSearch = () => { setSearchInput(""); setSearch(""); setPage(1); };
-  const totalPages = Math.ceil(totalCount / pageSize);
 
   // Separate parent/one-time projects from child projects
   const parentProjects = projects.filter(p => !(p.parentProjectId != null && p.parentProjectId > 0));
@@ -191,227 +179,129 @@ export default function PublicImageInitiativePage() {
     return new Date(dateStr).toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" });
   };
 
+  const pageCost = projects.reduce((sum, p) => sum + (p.projectCost || 0), 0);
+  const ongoingCount = parentProjects.filter((p) => p.projectType === "ongoing_repeat").length;
+
   const renderProjectRow = (project: ProjectListItem, index: number, isChild = false) => {
     const childCount = childProjectsMap.get(project.id)?.length || 0;
     const isOngoingParent = project.projectType === "ongoing_repeat" && !(project.parentProjectId != null && project.parentProjectId > 0);
     const isExpanded = expandedParents.has(project.id);
 
     return (
-      <TableRow key={project.id} className={isChild ? "bg-muted/30" : ""}>
-        <TableCell className="font-medium">
-          {isChild ? "" : (page - 1) * pageSize + index + 1}
-        </TableCell>
-        <TableCell>
-          <div className="flex flex-wrap items-center gap-2">
-            {isChild && <span className="text-muted-foreground ml-2">&#8627;</span>}
-            {project.primaryPhotoPath && (
-              <img
-                src={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${project.primaryPhotoPath}`}
-                alt=""
-                className="h-10 w-10 rounded object-cover"
-              />
-            )}
-            <div>
-              <p className="font-medium">{project.title}</p>
+      <tr key={project.id} className={isChild ? "bg-background-secondary-default" : undefined}>
+        <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{isChild ? "" : (page - 1) * pageSize + index + 1}</td>
+        <td className={agTd}>
+          <div className={cx("flex min-w-[220px] items-center gap-3", isChild && "ps-6")}>
+            <SaThumb src={saApi(project.primaryPhotoPath)} name={project.title} size={isChild ? 32 : 40} />
+            <div className="min-w-0">
+              <div className="text-body-semibold text-text-primary">{project.title}</div>
+              <div className="text-caption-1-medium text-text-secondary">{project.location || "No location"}</div>
             </div>
           </div>
-        </TableCell>
-        <TableCell>
+        </td>
+        <td className={cx(agTd, "whitespace-nowrap")}>
           {project.projectType === "one_time" ? (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">One Time</span>
+            <Chip variant="subtle" color="blue">One time</Chip>
           ) : isChild ? (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Child</span>
-          ) : (
-            <button
-              onClick={() => childCount > 0 && toggleExpand(project.id)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700 hover:bg-green-200 transition-colors"
-            >
-              Ongoing
-              {childCount > 0 && (
-                <>
-                  <span className="bg-green-600 text-white rounded-full px-1.5 py-0 text-[10px] ml-0.5">{childCount}</span>
-                  {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-                </>
-              )}
+            <Chip variant="subtle" color="orange">Child entry</Chip>
+          ) : childCount > 0 ? (
+            <button type="button" onClick={() => toggleExpand(project.id)} aria-expanded={isExpanded} className="cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+              <Chip variant="subtle" color="lime">
+                <span className="inline-flex items-center gap-1">Ongoing, {childCount} {isExpanded ? <RiArrowDownSLine className="size-3.5" aria-hidden /> : <RiArrowRightSLine className="size-3.5" aria-hidden />}</span>
+              </Chip>
             </button>
+          ) : (
+            <Chip variant="subtle" color="lime">Ongoing</Chip>
           )}
-        </TableCell>
-        <TableCell>{project.areaOfFocusName || project.otherAreaOfFocus || "-"}</TableCell>
-        <TableCell>{formatDate(project.projectDate)}</TableCell>
-        <TableCell>{project.location || "-"}</TableCell>
-        <TableCell className="text-right">{project.projectCost?.toLocaleString(appLocale()) || "-"}</TableCell>
+        </td>
+        <td className={cx(agTd, "min-w-[220px]")}>{project.areaOfFocusName || project.otherAreaOfFocus || "-"}</td>
+        <td className={cx(agTd, "whitespace-nowrap")}>{formatDate(project.projectDate)}</td>
+        <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums")}>{project.projectCost?.toLocaleString(appLocale()) || "-"}</td>
         {canView && (
-          <TableCell>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/public-image-initiative/${project.id}?yearId=${selectedYearId}`)}>
-                  <Eye className="mr-2 h-4 w-4" />View
-                </DropdownMenuItem>
-                {canManage && (
-                  <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/public-image-initiative/${project.id}/edit?yearId=${selectedYearId}`)}>
-                    <Pencil className="mr-2 h-4 w-4" />Edit
-                  </DropdownMenuItem>
-                )}
-                {canManage && (
-                  <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(project)}>
-                    <Trash2 className="mr-2 h-4 w-4" />Delete
-                  </DropdownMenuItem>
-                )}
-                {isOngoingParent && childCount > 0 && (
-                  <DropdownMenuItem onClick={() => toggleExpand(project.id)}>
-                    {isExpanded ? <ChevronDown className="mr-2 h-4 w-4" /> : <ChevronRight className="mr-2 h-4 w-4" />}
-                    {isExpanded ? "Hide" : "Show"} Child Projects ({childCount})
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </TableCell>
+          <td className={agTd}>
+            <SaRowActions
+              name={project.title}
+              onView={() => router.push(`/clubs/${clubId}/public-image-initiative/${project.id}?yearId=${selectedYearId}`)}
+              onEdit={canManage ? () => router.push(`/clubs/${clubId}/public-image-initiative/${project.id}/edit?yearId=${selectedYearId}`) : undefined}
+              onDelete={canManage ? () => setDeleteTarget(project) : undefined}
+            >
+              {isOngoingParent && childCount > 0 && (
+                <IconButton size="small" icon={isExpanded ? RiArrowDownSLine : RiArrowRightSLine} aria-label={`${isExpanded ? "Hide" : "Show"} child projects (${childCount})`} onClick={() => toggleExpand(project.id)} />
+              )}
+            </SaRowActions>
+          </td>
         )}
-      </TableRow>
+      </tr>
     );
   };
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Public Image Initiative` : "Public Image Initiative"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage public image initiative projects</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={handleAddClick}>
-              <Plus className="mr-2 h-4 w-4" />Add Project
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<>{viewingYearLabel && <HeroChip dot={AG.gold}>RY {viewingYearLabel}</HeroChip>}<HeroChip>{clubName || "Club"}</HeroChip>{isClubAdmin && !canManage && selectedYearId ? <HeroChip>View only</HeroChip> : null}</>}
+          title={"Public Image Initiative"}
+          lead={"Hoardings, marathons, media stories and other public image work this club has posted. They appear on the district website, the club monthly report and the club website."}
+          action={canManage ? <Button variant="secondary" leadingIcon={RiAddLine} onClick={handleAddClick}>Add project</Button> : undefined}
+        >
+          <HeroTile label="Projects this year" value={loading ? "-" : totalCount} sub={viewingYearLabel ? `Rotary year ${viewingYearLabel}` : undefined} />
+          <HeroTile label="Ongoing on this page" value={loading ? "-" : ongoingCount} sub={`${projects.length - ongoingCount} other entr${projects.length - ongoingCount === 1 ? "y" : "ies"} listed`} />
+          <HeroTile label="Cost on this page" value={loading ? "-" : `${currencySymbol()}${pageCost.toLocaleString(appLocale())}`} sub="Sum of the projects listed" />
+        </AgHero>
 
         {isClubAdmin && !canManage && selectedYearId && (
-          <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} className="mb-4" />
+          <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
         )}
 
-        {/* Year selector + Type filter + Search */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="w-full sm:w-48">
-            <Select
-              value={selectedYearId ? String(selectedYearId) : ""}
-              onValueChange={(v) => { setSelectedYearId(Number(v)); setPage(1); }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select year" />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map((y) => (
-                  <SelectItem key={y.id} value={String(y.id)}>
-                    {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="w-full sm:w-48">
-            <Select
-              value={projectTypeFilter}
-              onValueChange={(v) => setProjectTypeFilter(v)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Project type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Projects</SelectItem>
-                <SelectItem value="one_time">One Time Projects</SelectItem>
-                <SelectItem value="ongoing_repeat">Ongoing Projects</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2 flex-1">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by title or location..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-9"
-              />
-              {searchInput && (
-                <button aria-label="Clear search" onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                </button>
-              )}
-            </div>
-            <Button onClick={handleSearch} size="sm">Search</Button>
-          </div>
-        </div>
+        <SaToolbar end={search ? <Button variant="ghost" size="small" onClick={clearSearch}>Clear search</Button> : undefined}>
+          <SaYearSelect years={years} value={selectedYearId} onChange={(id) => { setSelectedYearId(id); setPage(1); }} />
+          <SaSelect
+            label="Project type"
+            value={projectTypeFilter}
+            onChange={(v) => setProjectTypeFilter(v)}
+            options={[{ id: "all", label: "All projects" }, { id: "one_time", label: "One time" }, { id: "ongoing_repeat", label: "Ongoing" }]}
+          />
+          <SaSearch value={searchInput} onChange={setSearchInput} onSubmit={handleSearch} onClear={clearSearch} placeholder="Title or location, then Enter" />
+        </SaToolbar>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListPageSkeleton />}
 
         {!loading && typeFilteredProjects.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No projects found</h3>
-            <p className="text-muted-foreground mt-2">
-              {search ? "No projects match your search." : canManage ? `Click "Add Project" to create one.` : "No projects for this year."}
-            </p>
-          </div>
+          <SaEmpty
+            title={search ? "No projects match your search" : "No projects for this year yet"}
+            body={search ? `Nothing matches "${search}" in ${viewingYearLabel ?? "this year"}. Try another word or clear the search.` : `Projects the club posts for ${viewingYearLabel ?? "this year"} will be listed here with their type, date, place and cost.`}
+            action={search ? <Button variant="secondary" onClick={clearSearch}>Clear search</Button> : canManage ? <Button leadingIcon={RiAddLine} onClick={handleAddClick}>Add the first project</Button> : undefined}
+          />
         )}
 
         {!loading && typeFilteredProjects.length > 0 && (
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                    <TableHead className="text-base font-semibold">Title</TableHead>
-                    <TableHead className="text-base font-semibold">Type</TableHead>
-                    <TableHead className="text-base font-semibold">Category</TableHead>
-                    <TableHead className="text-base font-semibold">Date</TableHead>
-                    <TableHead className="text-base font-semibold">Location</TableHead>
-                    <TableHead className="text-base font-semibold text-right">Cost ({currencySymbol()})</TableHead>
-                    {canView && (
-                      <TableHead className="w-12"></TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {typeFilteredProjects.map((project, index) => (
-                    <Fragment key={project.id}>
-                      {renderProjectRow(project, index)}
-                      {expandedParents.has(project.id) && childProjectsMap.get(project.id)?.map((child) => (
-                        renderProjectRow(child, 0, true)
-                      ))}
-                    </Fragment>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {!loading && totalPages > 1 && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          <SaTableCard
+            title="Projects"
+            hint={`${totalCount} in ${viewingYearLabel ?? "the selected year"}${search ? `, matching "${search}"` : ""}. Open an ongoing project to see its child entries.`}
+            label="Public image initiative projects"
+            footer={<SaPager page={page} pageSize={pageSize} totalCount={totalCount} onChange={setPage} />}
+          >
+            <thead>
+              <tr>
+                <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                <th scope="col" className={agTh}>Project</th>
+                <th scope="col" className={agTh}>Type</th>
+                <th scope="col" className={agTh}>Area of focus</th>
+                <th scope="col" className={agTh}>Date</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Cost ({currencySymbol()})</th>
+                {canView && <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {typeFilteredProjects.map((project, index) => (
+                <Fragment key={project.id}>
+                  {renderProjectRow(project, index)}
+                  {expandedParents.has(project.id) && childProjectsMap.get(project.id)?.map((child) => renderProjectRow(child, 0, true))}
+                </Fragment>
+              ))}
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* I Agree Dialog */}
@@ -419,10 +309,10 @@ export default function PublicImageInitiativePage() {
           open={showAgreeDialog}
           onOpenChange={(o) => !o && setShowAgreeDialog(false)}
           icon={Info}
-          iconClassName="text-blue-500"
+          iconClassName="text-status-blue-text"
           title="I Agree"
           description={
-            <div className="whitespace-pre-line text-sm text-muted-foreground">
+            <div className="whitespace-pre-line text-sm text-text-tertiary">
               <AgreeText text={AGREE_MESSAGE} />
             </div>
           }
@@ -437,10 +327,10 @@ export default function PublicImageInitiativePage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Project"
           description={
-            <>Are you sure you want to delete <span className="font-semibold text-foreground">{deleteTarget?.title}</span>? This action cannot be undone.</>
+            <>Are you sure you want to delete <span className="font-semibold text-text-primary">{deleteTarget?.title}</span>? This action cannot be undone.</>
           }
           confirmLabel="Delete"
           confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"

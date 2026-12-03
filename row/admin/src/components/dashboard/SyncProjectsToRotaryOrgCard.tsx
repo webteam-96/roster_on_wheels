@@ -6,6 +6,8 @@ import { useExtensionStatus } from "@/hooks/useExtensionStatus";
 import { isFlowBotEnabled, ADD_TO_ORG_WEBSTORE_URL } from "@/lib/addToOrg";
 import { getClubRotaryOrgCredentials } from "@/services/api";
 import AddToOrgInstallDialog from "@/components/AddToOrgInstallDialog";
+import { StatusDot } from "@/components/base/badges/status-dot";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
 
 /** Tri-state of the club's saved rotary.org login (club_rotary_org_credentials). */
 type CredState = "loading" | "yes" | "no" | "unknown";
@@ -16,14 +18,13 @@ type CredState = "loading" | "yes" | "no" | "unknown";
  * "todo" pulses like the hero's amber chips — it's the state that wants action.
  */
 function StatusChip({ tone, label }: { tone: "ok" | "todo" | "pending"; label: string }) {
-  const dot =
-    tone === "ok" ? "bg-emerald-500" : tone === "todo" ? "bg-amber-500 animate-pulse" : "bg-slate-300";
-  const text =
-    tone === "ok" ? "text-emerald-700" : tone === "todo" ? "text-amber-700" : "text-slate-500";
+  // BoardUI status dot, no pulse (owner: nothing moves on its own).
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
-      <span className={`whitespace-nowrap text-xs font-semibold ${text}`}>{label}</span>
+      {tone === "pending"
+        ? <span aria-hidden className="size-2 shrink-0 rounded-full bg-border-button-default" />
+        : <StatusDot color={tone === "ok" ? "green" : "yellow"} aria-hidden />}
+      <span className="whitespace-nowrap text-body-2-medium text-text-primary">{label}</span>
     </span>
   );
 }
@@ -114,54 +115,32 @@ export default function SyncProjectsToRotaryOrgCard({ clubId, compact = false }:
       </>
     );
 
+  // Full card on the club Overview, AG design (3 Dec): hairline card, no shadow or hover lift, BoardUI status dots.
   return (
     <>
-      <div className="rounded-xl border border-slate-200 bg-card shadow-sm transition-shadow hover:border-blue-300 hover:shadow-md">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="flex w-full items-center gap-3 p-4 text-left"
-        >
-          <div className="relative shrink-0">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50">
-              <Puzzle className="h-5 w-5 text-blue-600" />
-            </div>
-            <div className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 ring-2 ring-white">
-              <Zap className="h-3 w-3 text-blue-950" />
-            </div>
-          </div>
+      <section className="rounded-2lg border border-border-button-default bg-background-primary-default">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-6 py-4">
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold text-slate-800">Sync Projects to Rotary.org</div>
-            <div className="text-xs text-slate-500">ROW -&gt; Rotary.org</div>
+            <h2 className="m-0 text-headline-semibold text-text-primary">Sync Projects to Rotary.org</h2>
+            <p className="m-0 mt-0.5 text-body-regular text-text-secondary">Send ROW service projects to Rotary.org with the browser extension.</p>
           </div>
-          <span className="hidden shrink-0 text-xs font-semibold text-blue-600 sm:block">Manage setup</span>
-        </button>
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 px-4 py-2.5">
-          <StatusChip tone={extTone} label={extLabel} />
-          <div className="hidden h-4 w-px bg-slate-200 sm:block" />
-          <StatusChip tone={credTone} label={credLabel} />
-          {installed === false && (
-            <a
-              href={ADD_TO_ORG_WEBSTORE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ml-auto inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-            >
-              Install extension <ExternalLink className="h-3 w-3" />
-            </a>
-          )}
-          {installed === true && creds === "no" && (
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
-              className="ml-auto inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-            >
-              Add Rotary.org login
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <StatusChip tone={extTone} label={extLabel} />
+            <StatusChip tone={credTone} label={credLabel} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {installed === false && (
+              <ButtonLink href={ADD_TO_ORG_WEBSTORE_URL} target="_blank" rel="noopener noreferrer" trailingIcon={ExternalLink}>
+                Install extension
+              </ButtonLink>
+            )}
+            {installed === true && creds === "no" && (
+              <Button onClick={() => setOpen(true)}>Add Rotary.org login</Button>
+            )}
+            <Button variant="secondary" onClick={() => setOpen(true)}>Manage setup</Button>
+          </div>
         </div>
-      </div>
+      </section>
 
       {dialog}
     </>

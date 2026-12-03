@@ -9,26 +9,36 @@ import { getCurrencySymbol } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+} from "@/app/settings/_ag/agUiCompat";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, Users, AlertTriangle, FileSpreadsheet, Mail, RefreshCw, BarChart3, Send } from "@/components/icons";
-import { Input } from "@/components/ui/input";
+import { AlertTriangle } from "@/components/icons";
+import { Input } from "@/app/settings/_ag/agUiCompat";
 
-import { Label } from "@/components/ui/label";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
 
-import { appLocale, currencySymbol } from "@/lib/appFormat";
+import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import { withBase, BASE_PATH } from "@/lib/basePath";
+import { AgCard, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import { Select as BSelect, SelectItem as BSelectItem } from "@/components/base/select/select";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Switch } from "@/components/base/switch/switch";
+import { Chip } from "@/components/base/badges/chip";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { RowMenu } from "@/app/club-admin-dashboard/communication/commsUi";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+import { RiAddLine, RiArrowLeftLine, RiExternalLinkLine, RiLinkM, RiPencilLine } from "@remixicon/react";
 interface MembershipDuesItem {
   id: number;
   districtNumber?: string;
@@ -164,244 +174,153 @@ export default function MembershipDuesPage() {
     return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3></div></ProtectedRoute>);
   }
 
+  const totals = filtered.reduce((a, i) => ({ members: a.members + (i.memberCount || 0), paid: a.paid + (i.paidCount || 0), active: a.active + (i.isActive ? 1 : 0) }), { members: 0, paid: 0, active: 0 });
+  const paidPct = totals.members ? Math.round((totals.paid / totals.members) * 100) : 0;
+
+  const createSheet = async (item: MembershipDuesItem) => {
+    try {
+      setCreatingSheetId(item.id);
+      const res = await createMembershipDuesGoogleSheet(item.id);
+      item.googleSheetId = res.googleSheetId;
+      setSuccessMessage("Google Sheet created successfully.");
+      fetchData();
+    } catch (err: any) {
+      setErrorMessage(err?.response?.data?.message || "Failed to create Google Sheet.");
+    } finally { setCreatingSheetId(null); }
+  };
+  const deleteSheet = async (item: MembershipDuesItem) => {
+    if (!(await confirmDialog({ message: "Delete this Google Sheet from Drive?", destructive: true }))) return;
+    try {
+      setCreatingSheetId(item.id);
+      await deleteMembershipDuesGoogleSheet(item.id);
+      setSuccessMessage("Google Sheet deleted.");
+      fetchData();
+    } catch (err: any) {
+      setErrorMessage(err?.response?.data?.message || "Failed to delete Google Sheet.");
+    } finally { setCreatingSheetId(null); }
+  };
+  const reportUrl = (id: number) => `${window.location.origin}${BASE_PATH}/report/dues/${id}`;
+  const sheetUrl = (sid: string) => `https://docs.google.com/spreadsheets/d/${sid}`;
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3 flex-wrap">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings/payments-and-dues"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Club Dues</h2>
-          </div>
-          <select
-            value={districtFilter}
-            onChange={(e) => setDistrictFilter(e.target.value)}
-            className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-          >
-            <option value="">All Districts</option>
-            {availableDistricts.map(d => (
-              <option key={d} value={d}>{d}</option>
-            ))}
-          </select>
-          <select
-            value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
-            className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-          >
-            <option value="">All Years</option>
-            {availableYears.map(y => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-          <SearchBox value={search} onChange={setSearch} placeholder="Search..." className="w-64" />
-          <Button asChild>
-            <Link href="/settings/membership-dues/create"><Plus className="h-4 w-4 mr-2" />Add</Link>
-          </Button>
-        </div>
+        <AgHero
+          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Payments and dues</HeroChip></>}
+          title="Club Dues"
+          lead="Payment links clubs send to members for their dues, with collection, settlements and reminders."
+          action={<div className="flex gap-2">
+            <BButtonLink href="/settings/payments-and-dues" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Payments</BButtonLink>
+            <BButtonLink href="/settings/membership-dues/create" size="small" leadingIcon={RiAddLine}>New club dues</BButtonLink>
+          </div>}
+        >
+          <HeroTile label="Dues links" value={fmtInt(filtered.length)} sub={`${fmtInt(totals.active)} active`} />
+          <HeroTile label="Members billed" value={fmtInt(totals.members)} />
+          <HeroTile label="Paid" value={fmtInt(totals.paid)} sub={`${paidPct}% of billed`} />
+          <HeroTile label="Unpaid" value={fmtInt(Math.max(totals.members - totals.paid, 0))} />
+        </AgHero>
 
         <DuesDraftsCard kind="club" stepLabels={["Basic Info & Payment", "Fee Types & Amounts", "Vendor Splits", "Member List", "Images & Email"]} />
 
-        {loading ? (
-          <div className="flex justify-center py-10"><ListPageSkeleton /></div>
-        ) : (
-          <div className="overflow-x-auto border rounded-lg">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-primary text-primary-foreground hover:bg-primary">
-                  <TableHead className="w-[50px]">Sr. No.</TableHead>
-                  <TableHead>District Number</TableHead>
-                  <TableHead>Club Name</TableHead>
-                  <TableHead>Year</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead className="text-center">Edit</TableHead>
-                  <TableHead className="text-center">View | Copy URL</TableHead>
-                  <TableHead className="text-center">Delete</TableHead>
-                  <TableHead className="text-center">Report</TableHead>
-                  <TableHead className="text-center">Report Link</TableHead>
-                  <TableHead className="text-center">Disable Link</TableHead>
-                  <TableHead className="text-center">Settlement Refresh</TableHead>
-                  <TableHead className="text-center">Settlement Report</TableHead>
-                  <TableHead className="text-center">GoogleSheet</TableHead>
-                  <TableHead className="text-center">Reminder</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.length === 0 ? (
-                  <TableRow><TableCell colSpan={15} className="text-center text-muted-foreground py-8">No Club Dues found</TableCell></TableRow>
-                ) : filtered.map((item, index) => (
-                  <TableRow key={item.id} className="border-b">
-                    {/* Sr. No. */}
-                    <TableCell className="text-center">{index + 1}</TableCell>
-
-                    {/* District Number */}
-                    <TableCell>{item.districtNumber || ""}</TableCell>
-
-                    {/* Club Name */}
-                    <TableCell>{item.clubName || ""}</TableCell>
-
-                    {/* Year */}
-                    <TableCell>{item.rotaryYear || ""}</TableCell>
-
-                    {/* Title */}
-                    <TableCell className="font-medium">{item.purpose || ""}</TableCell>
-
-                    {/* Edit */}
-                    <TableCell className="text-center">
-                      <button aria-label="Edit" onClick={() => router.push(`/settings/membership-dues/create?editId=${item.id}`)}
-                        className="inline-flex items-center justify-center">
-                        <Pencil className="h-5 w-5 text-blue-500 hover:text-blue-700 cursor-pointer" />
-                      </button>
-                    </TableCell>
-
-                    {/* View | Copy URL */}
-                    <TableCell className="text-center">
-                      <div className="flex items-center justify-center gap-1 text-sm">
-                        <button onClick={() => {
-                          window.open(withBase(duesPayPath(item)), "_blank");
-                        }}
-                          className="text-blue-600 hover:text-blue-800 hover:underline">View</button>
-                        <span className="text-muted-foreground">|</span>
-                        <button onClick={() => handleCopyUrl(item)}
-                          className="text-blue-600 hover:text-blue-800 hover:underline">Copy URL</button>
-                      </div>
-                    </TableCell>
-
-                    {/* Delete */}
-                    <TableCell className="text-center">
-                      <button aria-label="Delete" onClick={() => !item.isActive && setDeleteItem(item)}
-                        className={`inline-flex items-center justify-center ${item.isActive ? "opacity-30 cursor-not-allowed" : ""}`}
-                        disabled={item.isActive}
-                        title={item.isActive ? "Deactivate link first to delete" : "Delete"}>
-                        <Trash2 className="h-5 w-5 text-red-500 hover:text-red-700 cursor-pointer" />
-                      </button>
-                    </TableCell>
-
-                    {/* Report — opens the public dues report page (which has its own Download button) */}
-                    <TableCell className="text-center">
-                      <button
-                        onClick={() => window.open(`${window.location.origin}${BASE_PATH}/report/dues/${item.id}`, "_blank", "noopener,noreferrer")}
-                        title="Open dues report"
-                        className="inline-flex items-center justify-center">
-                        <FileSpreadsheet className="h-5 w-5 text-red-600 hover:text-red-800 cursor-pointer" />
-                      </button>
-                    </TableCell>
-
-                    {/* Report Link */}
-                    <TableCell className="text-center">
-                      <button onClick={() => {
-                        const url = `${window.location.origin}${BASE_PATH}/report/dues/${item.id}`;
-                        navigator.clipboard.writeText(url);
-                        setSuccessMessage("Report link copied.");
-                      }} className="text-sm text-blue-600 hover:text-blue-800 hover:underline">
-                        Copy URL
-                      </button>
-                    </TableCell>
-
-                    {/* Disable Link */}
-                    <TableCell className="text-center">
-                      <button onClick={() => handleToggle(item)}
-                        className={`text-sm font-medium ${item.isActive ? "text-green-600 hover:text-green-800" : "text-red-600 hover:text-red-800"} hover:underline`}>
-                        {item.isActive ? "Activate" : "Deactivate"}
-                      </button>
-                    </TableCell>
-
-                    {/* Settlement Refresh */}
-                    <TableCell className="text-center">
-                      <button
-                        onClick={() => handleRefreshSettlements(item.id)}
-                        disabled={refreshingSettlementId === item.id}
-                        className="inline-flex items-center justify-center"
-                        title="Refresh Settlements"
-                      >
-                        {refreshingSettlementId === item.id ? (
-                          <RotaryLoader size="sm" />
-                        ) : (
-                          <RefreshCw className="h-5 w-5 text-blue-500 hover:text-blue-700 cursor-pointer" />
-                        )}
-                      </button>
-                    </TableCell>
-
-                    {/* Settlement Report */}
-                    <TableCell className="text-center">
-                      <button
-                        onClick={() => handleViewSettlementReport(item.id)}
-                        className="inline-flex items-center justify-center"
-                        title="View Settlement Report"
-                      >
-                        <BarChart3 className="h-5 w-5 text-slate-500 hover:text-slate-700 cursor-pointer" />
-                      </button>
-                    </TableCell>
-
-                    {/* GoogleSheet */}
-                    <TableCell className="text-center">
-                      {item.googleSheetId ? (
-                        <div className="flex flex-col items-center gap-0.5 text-sm">
-                          <button onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`, "_blank")}
-                            className="text-blue-600 hover:text-blue-800 hover:underline">Open</button>
-                          <button onClick={() => { navigator.clipboard.writeText(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`); setSuccessMessage("Google Sheet URL copied."); }}
-                            className="text-blue-600 hover:text-blue-800 hover:underline">Copy URL</button>
-                          <button onClick={async () => {
-                            if (!(await confirmDialog({ message: "Delete this Google Sheet from Drive?", destructive: true }))) return;
-                            try {
-                              setCreatingSheetId(item.id);
-                              await deleteMembershipDuesGoogleSheet(item.id);
-                              setSuccessMessage("Google Sheet deleted.");
-                              fetchData();
-                            } catch (err: any) {
-                              setErrorMessage(err?.response?.data?.message || "Failed to delete Google Sheet.");
-                            } finally { setCreatingSheetId(null); }
-                          }} className="text-red-600 hover:text-red-800 hover:underline">Delete</button>
-                        </div>
-                      ) : creatingSheetId === item.id ? (
-                        <div className="flex justify-center"><RotaryLoader size="sm" /></div>
-                      ) : (
-                        <button onClick={async () => {
-                          try {
-                            setCreatingSheetId(item.id);
-                            const res = await createMembershipDuesGoogleSheet(item.id);
-                            item.googleSheetId = res.googleSheetId;
-                            setSuccessMessage("Google Sheet created successfully.");
-                            fetchData();
-                          } catch (err: any) {
-                            setErrorMessage(err?.response?.data?.message || "Failed to create Google Sheet.");
-                          } finally {
-                            setCreatingSheetId(null);
-                          }
-                        }} className="text-green-600 hover:text-green-800" title="Create Google Sheet">
-                          <FileSpreadsheet className="h-5 w-5 mx-auto" />
-                        </button>
-                      )}
-                    </TableCell>
-
-                    <TableCell className="text-center">
-                      <div className="flex gap-2 justify-center">
-                        {item.notifyEmail !== false && (
-                        <button className="text-orange-600 hover:text-orange-800" title="Bulk Email Reminder"
-                          onClick={() => { setBulkEmailRemarkDuesId(item.id); setBulkEmailRemark(""); setBulkEmailRemarkOpen(true); }}>
-                          <Mail className="h-4 w-4" />
-                        </button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+        <AgCard>
+          <AgSectionHead title="All club dues" hint={loading ? "Loading" : `${fmtInt(filtered.length)} of ${fmtInt(items.length)}`} />
+          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="sm:col-span-2 lg:col-span-6"><SearchField aria-label="Search club dues" placeholder="Search title, club or district" value={search} onChange={setSearch} /></div>
+            <div className="lg:col-span-2">
+              <BSelect aria-label="District" selectedKey={districtFilter || "all"} onSelectionChange={(k) => setDistrictFilter(k == null || k === "all" ? "" : String(k))}>
+                {[<BSelectItem key="all" id="all">All districts</BSelectItem>, ...availableDistricts.map(d => <BSelectItem key={d} id={d}>{d}</BSelectItem>)]}
+              </BSelect>
+            </div>
+            <div className="lg:col-span-2">
+              <BSelect aria-label="Rotary year" selectedKey={yearFilter || "all"} onSelectionChange={(k) => setYearFilter(k == null || k === "all" ? "" : String(k))}>
+                {[<BSelectItem key="all" id="all">All years</BSelectItem>, ...availableYears.map(y => <BSelectItem key={y} id={y}>{y}</BSelectItem>)]}
+              </BSelect>
+            </div>
+            <div className="lg:col-span-2">
+              <BSelect aria-label="Status" selectedKey={statusFilter} onSelectionChange={(k) => k != null && setStatusFilter(String(k))}>
+                <BSelectItem id="all">All statuses</BSelectItem>
+                <BSelectItem id="active">Active</BSelectItem>
+                <BSelectItem id="inactive">Inactive</BSelectItem>
+              </BSelect>
+            </div>
           </div>
-        )}
+
+          {loading ? (
+            <SkeletonText lines={8} />
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center py-12 text-center">
+              <p className="m-0 text-headline-medium text-text-primary">No club dues found</p>
+              <p className="m-0 mt-1 max-w-md text-body-regular text-text-secondary">{items.length ? "Nothing matches these filters. Clear them to see every dues link." : "Create the first dues link: members get a payment page and you get collection reports."}</p>
+              {!items.length && <div className="mt-4"><BButtonLink href="/settings/membership-dues/create" size="small" leadingIcon={RiAddLine}>New club dues</BButtonLink></div>}
+            </div>
+          ) : (
+            <AgTable label="Club dues">
+              <thead>
+                <tr>
+                  <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                  <th scope="col" className={agTh}>Dues</th>
+                  <th scope="col" className={agTh}>Year</th>
+                  <th scope="col" className={cx(agTh, "min-w-44")}>Paid</th>
+                  <th scope="col" className={agTh}>Link active</th>
+                  <th scope="col" className={cx(agTh, "text-end")}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((item, index) => {
+                  const pct = item.memberCount ? Math.round((item.paidCount / item.memberCount) * 100) : 0;
+                  const busy = creatingSheetId === item.id || refreshingSettlementId === item.id;
+                  return (
+                    <tr key={item.id}>
+                      <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{index + 1}</td>
+                      <td className={cx(agTd, "min-w-56")}>
+                        <div className="text-body-medium text-text-primary">{item.purpose || "Untitled dues"}</div>
+                        <div className="text-caption-1-regular text-text-secondary">{[item.clubName, item.districtNumber && `District ${item.districtNumber}`].filter(Boolean).join(" · ")}</div>
+                      </td>
+                      <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>{item.rotaryYear || "–"}</td>
+                      <td className={agTd}>
+                        <div className="flex items-baseline justify-between gap-2 text-caption-1-regular text-text-secondary">
+                          <span className="tabular-nums text-text-primary">{fmtInt(item.paidCount)} / {fmtInt(item.memberCount)}</span>
+                          <span className="tabular-nums">{pct}%</span>
+                        </div>
+                        <div className="mt-1"><AgProgress value={pct} label={`${item.purpose || "Dues"} paid`} tone="blue" /></div>
+                      </td>
+                      <td className={agTd}>
+                        <div className="flex items-center gap-2">
+                          <Switch aria-label={`Link active: ${item.purpose || item.id}`} isSelected={item.isActive} onChange={() => handleToggle(item)} size="sm" />
+                          <Chip variant="caption" color={item.isActive ? "lime" : "neutral"}>{item.isActive ? "Active" : "Off"}</Chip>
+                        </div>
+                      </td>
+                      <td className={cx(agTd, "whitespace-nowrap")}>
+                        <div className="flex items-center justify-end gap-1">
+                          {busy && <RotaryLoader size="sm" />}
+                          <BButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label="Edit" title="Edit" onClick={() => router.push(`/settings/membership-dues/create?editId=${item.id}`)} />
+                          <BButton variant="ghost" size="small" iconOnly leadingIcon={RiExternalLinkLine} aria-label="View payment page" title="View payment page" onClick={() => window.open(withBase(duesPayPath(item)), "_blank")} />
+                          <BButton variant="ghost" size="small" iconOnly leadingIcon={RiLinkM} aria-label="Copy payment URL" title="Copy payment URL" onClick={() => handleCopyUrl(item)} />
+                          <RowMenu label={`More actions: ${item.purpose || item.id}`} items={[
+                            { label: "Open dues report", onSelect: () => window.open(reportUrl(item.id), "_blank", "noopener,noreferrer") },
+                            { label: "Copy report link", onSelect: () => { navigator.clipboard.writeText(reportUrl(item.id)); setSuccessMessage("Report link copied."); } },
+                            { label: "Refresh settlements", onSelect: () => handleRefreshSettlements(item.id) },
+                            { label: "Settlement report", onSelect: () => handleViewSettlementReport(item.id) },
+                            ...(item.googleSheetId ? [
+                              { label: "Open Google Sheet", onSelect: () => window.open(sheetUrl(item.googleSheetId!), "_blank") },
+                              { label: "Copy Google Sheet URL", onSelect: () => { navigator.clipboard.writeText(sheetUrl(item.googleSheetId!)); setSuccessMessage("Google Sheet URL copied."); } },
+                              { label: "Delete Google Sheet", onSelect: () => deleteSheet(item), danger: true },
+                            ] : [{ label: "Create Google Sheet", onSelect: () => createSheet(item) }]),
+                            item.notifyEmail !== false && { label: "Email reminder", onSelect: () => { setBulkEmailRemarkDuesId(item.id); setBulkEmailRemark(""); setBulkEmailRemarkOpen(true); } },
+                            !item.isActive && { label: "Delete", onSelect: () => setDeleteItem(item), danger: true },
+                          ]} />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </AgTable>
+          )}
+        </AgCard>
 
         <AlertModal
           open={!!deleteItem}

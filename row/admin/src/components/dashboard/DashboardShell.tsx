@@ -253,12 +253,12 @@ export default function DashboardShell({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex h-screen overflow-hidden bg-[#F7F9FC]"
+      className="fixed inset-0 z-60 flex h-screen overflow-hidden bg-[#F7F9FC]"
       style={{ top: 0, left: 0 }}
     >
       {/* Desktop sidebar */}
       <aside
-        className="hidden lg:flex flex-col w-[264px] flex-shrink-0 border-r border-[color:var(--row-line)]"
+        className="hidden lg:flex flex-col w-[264px] shrink-0 border-r border-(--row-line)"
         style={{ background: SIDEBAR_BG }}
       >
         {sidebar}
@@ -272,7 +272,7 @@ export default function DashboardShell({
             onClick={() => setOpen(false)}
           />
           <aside
-            className="relative flex flex-col w-[264px] z-10 border-r border-[color:var(--row-line)]"
+            className="relative flex flex-col w-[264px] z-10 border-r border-(--row-line)"
             style={{ background: SIDEBAR_BG }}
           >
             <button
@@ -295,7 +295,7 @@ export default function DashboardShell({
         <HelplineBar />
 
         <header
-          className="bg-[#F7F9FC] border-b border-[color:var(--row-line)] px-4 md:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between flex-shrink-0 gap-x-3 gap-y-2"
+          className="bg-[#F7F9FC] border-b border-(--row-line) px-4 md:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between shrink-0 gap-x-3 gap-y-2"
         >
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -400,7 +400,7 @@ export default function DashboardShell({
               <button
                 onClick={handleBack}
                 title="Back to search"
-                className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold shadow-sm ring-1 ring-black/5 hover:brightness-95 active:brightness-90 transition-all flex-shrink-0"
+                className="flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold shadow-sm ring-1 ring-black/5 hover:brightness-95 active:brightness-90 transition-all shrink-0"
                 style={{ background: ACTIVE_BG, color: ACTIVE_TEXT }}
               >
                 <ArrowLeft size={16} strokeWidth={2.5} />

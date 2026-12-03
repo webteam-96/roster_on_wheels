@@ -1,9 +1,11 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
 import { toast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent } from "@/components/ui/card";
+import { CardContent } from "@/app/settings/_ag/agUiCompat";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Target, Download } from "@/components/icons";
 import Link from "next/link";
@@ -60,8 +62,8 @@ export default function ProjectCategorizationPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can access settings.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can access settings.</p>
         </div>
       </ProtectedRoute>
     );
@@ -69,15 +71,15 @@ export default function ProjectCategorizationPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
+            <Button variant="ghost" size="icon" asChild>
+              <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
             </Button>
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Project Categorization</h2>
-              <p className="text-muted-foreground text-base">Manage areas of focus</p>
+              <h1 className="m-0 text-title-1-medium text-text-primary">Project Categorization</h1>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Manage areas of focus</p>
             </div>
           </div>
           <Button variant="outline" onClick={handleExportFullReport} disabled={exporting}>
@@ -88,15 +90,15 @@ export default function ProjectCategorizationPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {cards.map((card) => (
             <Link key={card.href} href={card.href}>
-              <Card className="hover:border-primary/50 hover:shadow-md transition-all cursor-pointer h-full">
+              <AgCard padded={false} className="hover:border-primary/50 hover:shadow-md transition-all cursor-pointer h-full">
                 <CardContent className="p-6 flex flex-col items-center text-center gap-3">
                   <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
                     <card.icon className="h-7 w-7" />
                   </div>
                   <h3 className="text-lg font-semibold text-primary">{card.title}</h3>
-                  <p className="text-sm text-muted-foreground">{card.description}</p>
+                  <p className="text-sm text-text-secondary">{card.description}</p>
                 </CardContent>
-              </Card>
+              </AgCard>
             </Link>
           ))}
         </div>

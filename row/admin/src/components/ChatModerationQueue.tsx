@@ -132,7 +132,7 @@ export default function ChatModerationQueue({ scope, ownerId }: Props) {
                     {r.hidden && <Badge variant="secondary">Hidden from members</Badge>}
                     {r.senderMuted && <Badge variant="secondary">Sender muted in this chat</Badge>}
                   </div>
-                  <p className="whitespace-pre-wrap break-words rounded-md border bg-muted/40 p-3 text-sm" data-no-translate>
+                  <p className="whitespace-pre-wrap wrap-break-word rounded-md border bg-muted/40 p-3 text-sm" data-no-translate>
                     {r.messageBody}
                   </p>
                   <p className="text-sm text-muted-foreground">

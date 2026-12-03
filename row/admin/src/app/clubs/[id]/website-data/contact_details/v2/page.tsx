@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/base/buttons/button";
 
 /**
  * Contact Details v2 — frontend overhaul module (single-record-per-year).
@@ -22,11 +23,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
-  ArrowLeft, Phone, Mail, Calendar, CheckCircle2, ShieldCheck, Save,
-  Trash2, Plus, Loader2, Eye, EyeOff, AlertTriangle,
+  Phone, Mail, Save, Trash2, Plus, Loader2, Eye, EyeOff, AlertTriangle,
 } from "@/components/icons";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 
@@ -44,7 +43,6 @@ import { RotaryYear } from "@/types/rotaryYear";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
@@ -53,15 +51,17 @@ import ErrorAlert from "@/components/ErrorAlert";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { SkeletonRows } from "@/components/row/AppKit";
 
+import { V2Hero, V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { RiAddLine, RiSave3Line } from "@remixicon/react";
 function FieldLabel({
-  children, dot, required = false,
+  children, required = false,
 }: { children: React.ReactNode; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
       </label>
     </div>
   );
@@ -325,66 +325,47 @@ export default function ContactDetailsV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={backHref}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Contact Details</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                RY {yearLabel} · {clubName || "–"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard title="Years Covered"  value={fmtInt(totalYearsCovered)} subtitle="With contact details" icon={Calendar}     color="blue" />
-          <KpiCard title="Selected Year"  value={yearLabel}                 subtitle={hasContact ? "Has contact" : "No contact yet"} icon={CheckCircle2} color="green" />
-          <KpiCard title="Active Now"     value={fmtInt(isActiveNow)}       subtitle={contact?.isActive ? "Showing on site" : "Hidden"} icon={ShieldCheck}  color="gold" />
-          <KpiCard title="Total Records"  value={fmtInt(hasContact)}        subtitle="For this year"    icon={Phone}        color="purple" />
-        </div>
+        <V2Hero title="Contact Details" lead={<>RY {yearLabel} · {clubName || "–"}</>} backHref={backHref}>
+<HeroTile label="Years Covered" value={fmtInt(totalYearsCovered)} sub="With contact details" />
+<HeroTile label="Selected Year" value={yearLabel} sub={hasContact ? "Has contact" : "No contact yet"} />
+<HeroTile label="Active Now" value={fmtInt(isActiveNow)} sub={contact?.isActive ? "Showing on site" : "Hidden"} />
+<HeroTile label="Total Records" value={fmtInt(hasContact)} sub="For this year" />
+</V2Hero>
 
         {/* Form / record card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
           {/* Header bar */}
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-blue-50">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between bg-status-blue-background">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg bg-status-blue-background text-status-blue-text flex items-center justify-center">
                 <Phone size={18} />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-800">Public Contact Details</h3>
-                <p className="text-xs text-slate-500">One contact per Rotary year · {clubName || "–"}</p>
+                <h3 className="text-headline-semibold text-text-primary">Public Contact Details</h3>
+                <p className="text-xs text-text-secondary">One contact per Rotary year · {clubName || "–"}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {dataYears.length > 0 && (
-                <select
+                <V2Select
                   value={selectedYearId}
                   onChange={(e) => setSelectedYearId(e.target.value)}
-                  className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 >
                   {dataYears.map((y) => (
                     <option key={y.id} value={String(y.id)}>
                       {y.yearLabel}{y.isCurrent ? " · current" : ""}
                     </option>
                   ))}
-                </select>
+                </V2Select>
               )}
               {contact ? (
-                <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full border ${contact.isActive ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200"}`}>
+                <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full border ${contact.isActive ? "bg-status-lime-background text-status-lime-text border-transparent" : "bg-background-tertiary-default text-text-secondary border-separator-border"}`}>
                   {contact.isActive ? <Eye size={11} /> : <EyeOff size={11} />}
                   {contact.isActive ? "Active" : "Inactive"}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-amber-50 text-amber-700 border-amber-200">
+                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-status-orange-background text-status-orange-text border-transparent">
                   <Plus size={11} /> No record · Add new
                 </span>
               )}
@@ -398,59 +379,59 @@ export default function ContactDetailsV2Page() {
             <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Email */}
               <div>
-                <FieldLabel dot="bg-[#17458F]" required>Email</FieldLabel>
+                <FieldLabel dot="bg-accent-700" required>Email</FieldLabel>
                 <div className="relative">
-                  <Mail size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Mail size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-tertiary" />
                   <input
                     type="email"
                     placeholder="email@example.com"
                     value={formEmail}
                     disabled={!canManage || saving}
                     onChange={(e) => setFormEmail(e.target.value)}
-                    className="w-full pl-7 pr-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50 disabled:cursor-not-allowed"
+                    className="w-full pl-7 pr-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:bg-background-secondary-default disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
 
               {/* Phone */}
               <div>
-                <FieldLabel dot="bg-[#17458F]" required>Phone</FieldLabel>
+                <FieldLabel dot="bg-accent-700" required>Phone</FieldLabel>
                 <div className="relative">
-                  <Phone size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Phone size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-tertiary" />
                   <input
                     type="text"
                     placeholder="+1 555 123 4567"
                     value={formPhone}
                     disabled={!canManage || saving}
                     onChange={(e) => setFormPhone(e.target.value)}
-                    className="w-full pl-7 pr-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50 disabled:cursor-not-allowed"
+                    className="w-full pl-7 pr-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:bg-background-secondary-default disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
 
               {/* Status */}
               <div>
-                <FieldLabel dot="bg-[#17458F]">Status</FieldLabel>
-                <select
+                <FieldLabel dot="bg-accent-700">Status</FieldLabel>
+                <V2Select
                   value={formIsActive}
                   onChange={(e) => setFormIsActive(e.target.value)}
                   disabled={!canManage || saving}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] bg-card disabled:bg-slate-50 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring bg-background-primary-default disabled:bg-background-secondary-default disabled:cursor-not-allowed"
                 >
                   <option value="1">Active</option>
                   <option value="0">Inactive</option>
-                </select>
+                </V2Select>
               </div>
 
               {/* Rotary Year — only when no record yet AND nothing is selected (first add). */}
               {!contact && !selectedYearId && (
                 <div>
-                  <FieldLabel dot="bg-[#17458F]" required>Rotary Year</FieldLabel>
-                  <select
+                  <FieldLabel dot="bg-accent-700" required>Rotary Year</FieldLabel>
+                  <V2Select
                     value={formYearId}
                     onChange={(e) => setFormYearId(e.target.value)}
                     disabled={!canManage || saving}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] bg-card disabled:bg-slate-50 disabled:cursor-not-allowed"
+                    className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring bg-background-primary-default disabled:bg-background-secondary-default disabled:cursor-not-allowed"
                   >
                     <option value="">Select a year</option>
                     {allYears.map((y) => (
@@ -458,7 +439,7 @@ export default function ContactDetailsV2Page() {
                         {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
                       </option>
                     ))}
-                  </select>
+                  </V2Select>
                 </div>
               )}
             </div>
@@ -466,12 +447,12 @@ export default function ContactDetailsV2Page() {
 
           {/* Footer actions */}
           {canManage && (
-            <div className="px-5 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50">
-              <div className="text-xs text-slate-500">
+            <div className="px-5 py-3 border-t border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-background-secondary-default">
+              <div className="text-xs text-text-secondary">
                 {contact
-                  ? <>Editing existing contact for <span className="font-medium text-slate-700">RY {yearLabel}</span></>
+                  ? <>Editing existing contact for <span className="font-medium text-text-primary">RY {yearLabel}</span></>
                   : selectedYearId
-                    ? <>Adding new contact for <span className="font-medium text-slate-700">RY {yearLabel}</span></>
+                    ? <>Adding new contact for <span className="font-medium text-text-primary">RY {yearLabel}</span></>
                     : isFreshAdd
                       ? "Pick a Rotary year above to create the first contact"
                       : "Adding new contact"}
@@ -483,7 +464,7 @@ export default function ContactDetailsV2Page() {
                       type="button"
                       onClick={handleToggleActive}
                       disabled={saving}
-                      className="inline-flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default disabled:opacity-50"
                     >
                       {contact.isActive ? <EyeOff size={13} /> : <Eye size={13} />}
                       {contact.isActive ? "Deactivate" : "Activate"}
@@ -492,21 +473,18 @@ export default function ContactDetailsV2Page() {
                       type="button"
                       onClick={() => setShowDeleteConfirm(true)}
                       disabled={saving}
-                      className="inline-flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full border border-rose-200 text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full border border-transparent text-status-rose-text hover:bg-status-rose-background disabled:opacity-50"
                     >
                       <Trash2 size={13} /> Delete
                     </button>
                   </>
                 )}
-                <button
+                <Button
                   type="button"
                   onClick={handleSave}
                   disabled={saving || !formEmail.trim() || !formPhone.trim() || (!contact && !selectedYearId && !formYearId)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full bg-[#17458F] text-white hover:bg-[#17458F] disabled:opacity-50"
-                >
-                  {saving ? <Loader2 className="animate-spin" size={13} /> : (contact ? <Save size={13} /> : <Plus size={13} />)}
-                  {saving ? "Saving…" : (contact ? "Save Changes" : "Add Contact")}
-                </button>
+                 leadingIcon={saving ? undefined : contact ? RiSave3Line : RiAddLine}>{saving && <Loader2 className="animate-spin" size={13} />}
+                  {saving ? "Saving…" : (contact ? "Save Changes" : "Add Contact")}</Button>
               </div>
             </div>
           )}

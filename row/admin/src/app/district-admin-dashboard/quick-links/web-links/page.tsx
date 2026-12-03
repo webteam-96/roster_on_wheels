@@ -15,7 +15,7 @@
  *     the tree, else falls back to the Quick Links landing.
  *   - Web Links are NOT year-wise (same as V1) — yearId is only forwarded so
  *     the shell top-bar year picker stays in sync; never filtered on.
- *   - Palette: navy #17458f / gold #F7A81B / slate tokens; rounded-2xl cards.
+ *   - Palette: navy #17458f / gold #F7A81B / slate tokens; rounded-2lg cards.
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -31,25 +31,23 @@ import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYearless, isCurrentYearSelected, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import SearchBox from "@/components/SearchBox";
-import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AlertTriangle } from "@/components/icons";
 import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, FolderOpen,
-  AlertTriangle, ChevronRight, ChevronDown, Link2, Folder, ExternalLink,
-} from "@/components/icons";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+  RiAddLine, RiArrowLeftLine, RiArrowRightSLine, RiDeleteBinLine, RiExternalLinkLine, RiFolder3Line, RiPencilLine,
+} from "@remixicon/react";
+import { AgCard, AgPage, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgShareBar } from "@/components/ag/AgCharts";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button } from "@/components/base/buttons/button";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Switch } from "@/components/base/switch/switch";
+import { cx } from "@/utils/cx";
 
 const WEB_LINKS_BASE = "/district-admin-dashboard/quick-links/web-links";
 
@@ -71,22 +69,9 @@ function buildPath(nodes: WeblinkTree[], id: number): WeblinkTree[] {
   return [];
 }
 
-function TypeBadge({ w }: { w: Weblink }) {
-  const isFolder = w.childCount > 0;
-  const type = isFolder ? "Folder" : w.linkType;
-  const colors: Record<string, string> = {
-    Folder: "border-amber-200 bg-amber-50 text-amber-700",
-    None: "border-slate-200 bg-slate-50 text-slate-600",
-    Page: "border-blue-200 bg-blue-50 text-blue-700",
-    URL: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    PDF: "border-rose-200 bg-rose-50 text-rose-700",
-  };
-  return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${colors[type] || colors.None}`}>
-      {type}
-    </span>
-  );
-}
+const TYPE_COLOR: Record<string, ChipColor> = {
+  Folder: "yellow", Page: "blue", URL: "lime", PDF: "rose", None: "neutral",
+};
 
 function targetText(w: Weblink): string {
   if (w.childCount > 0) return "-";
@@ -229,198 +214,153 @@ export default function DistrictAdminWebLinksPage() {
 
   if (!districtId) return null;
 
+  const typeOf = (w: Weblink) => (w.childCount > 0 ? "Folder" : w.linkType || "None");
+  const typeCounts = weblinks.reduce<Record<string, number>>((m, w) => { const t = typeOf(w); m[t] = (m[t] ?? 0) + 1; return m; }, {});
+  const active = weblinks.filter((w) => w.isActive).length;
+  const folders = typeCounts.Folder ?? 0;
+  const here = breadcrumb.length > 0 ? breadcrumb[breadcrumb.length - 1].title : "Top level";
+
   return (
     <ProtectedRoute>
-      {!canManage && (
-        <ViewOnlyBadge currentYearOnly={currentYearLabel} className="mb-4" />
-      )}
+      <AgPage>
+        {!canManage && <ViewOnlyBadge currentYearOnly={currentYearLabel} />}
 
-      <div className="space-y-6">
-        {/* ── Header ────────────────────────────────────────────────── */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3 min-w-0">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={goBack}
-              className="border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800 shrink-0"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex items-start gap-3 min-w-0">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-azure/10 text-ink">
-                <Link2 size={20} />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-lg font-bold text-slate-800 leading-tight">Web Links</h1>
-                {breadcrumb.length > 0 ? (
-                  <div className="mt-1 flex items-center gap-1 flex-wrap text-xs">
-                    <button onClick={() => navTo(null)} className="text-slate-500 hover:text-ink hover:underline">Home</button>
-                    {breadcrumb.map((item, index) => (
-                      <span key={item.id} className="flex items-center gap-1">
-                        <ChevronRight className="h-3 w-3 text-slate-400" />
-                        <button
-                          onClick={() => navTo(item.id)}
-                          className={index === breadcrumb.length - 1
-                            ? "font-semibold text-ink"
-                            : "text-slate-500 hover:text-ink hover:underline"}
-                        >
-                          {item.title}
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 mt-1">Manage web links and folder navigation</p>
-                )}
-              </div>
+        <AgHero
+          chips={<>
+            <HeroChip dot="#4ADE80">Quick Links</HeroChip>
+            <HeroChip>{here}</HeroChip>
+            {currentYearLabel && <HeroChip>RY {currentYearLabel}</HeroChip>}
+          </>}
+          title="Web Links"
+          lead="Curated URLs, PDFs, pages and folders that members open from the app. Folders hold more links inside."
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" leadingIcon={RiArrowLeftLine} onClick={goBack}>Back</Button>
+              {canManage && <Button leadingIcon={RiAddLine} onClick={goAdd}>Add link</Button>}
             </div>
-          </div>
-          {canManage && (
-            <Button onClick={goAdd} className="bg-azure hover:bg-mint-ink text-white shrink-0">
-              <Plus className="mr-2 h-4 w-4" />Add Link
-            </Button>
-          )}
-        </div>
+          }
+        >
+          <HeroTile label="Links here" value={loading ? "..." : weblinks.length} sub={breadcrumb.length ? "In this folder" : "At the top level"} />
+          <HeroTile label="Shown in the app" value={loading ? "..." : active} sub={loading ? undefined : `${weblinks.length - active} switched off`} />
+          <HeroTile label="Folders" value={loading ? "..." : folders} sub="Open one to see its links" />
+        </AgHero>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+        {breadcrumb.length > 0 && (
+          <nav aria-label="Folder path" className="flex flex-wrap items-center gap-1 text-body-medium">
+            <button type="button" onClick={() => navTo(null)} className="text-text-secondary hover:text-text-primary hover:underline">Top level</button>
+            {breadcrumb.map((item, index) => (
+              <span key={item.id} className="flex items-center gap-1">
+                <RiArrowRightSLine aria-hidden className="size-4 text-text-tertiary" />
+                <button type="button" onClick={() => navTo(item.id)}
+                  className={index === breadcrumb.length - 1 ? "text-body-semibold text-text-primary" : "text-text-secondary hover:text-text-primary hover:underline"}>
+                  {item.title}
+                </button>
+              </span>
+            ))}
+          </nav>
         )}
 
-        {!loading && weblinks.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
-            <FolderOpen className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">No web links here</h3>
-            <p className="text-slate-500 mt-2 text-sm">
-              {canManage ? 'Click "Add Link" to create one.' : "No web links available."}
-            </p>
+        {loading ? (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
+            <Skeleton className="h-[420px] rounded-2lg lg:col-span-8" />
+            <Skeleton className="h-[260px] rounded-2lg lg:col-span-4" />
           </div>
-        )}
-
-        {!loading && weblinks.length > 0 && (
-          <>
-            <SearchBox
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Quick filter by title, type..."
-              className="max-w-md"
-            />
-
-            {filtered.length === 0 && isSearching ? (
-              <p className="text-slate-500 text-sm py-8 text-center">
-                No results found for &quot;{searchQuery}&quot;
+        ) : weblinks.length === 0 ? (
+          <AgCard>
+            <div className="rounded-2lg border border-dashed border-border-primary p-8">
+              <p className="m-0 text-headline-semibold text-text-primary">No web links here</p>
+              <p className="m-0 mt-1 max-w-[520px] text-body-regular text-text-secondary">
+                Web links are shortcuts members open from the app: a website, a PDF, a page you write, or a folder of more links.
               </p>
-            ) : (
-              <div className="rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:opacity-100 border-b-2 border-marigold" style={{ backgroundColor: "#17458f" }}>
-                      <TableHead className="w-12 text-xs font-semibold uppercase tracking-wide">#</TableHead>
-                      <TableHead className="text-xs font-semibold uppercase tracking-wide">Title</TableHead>
-                      <TableHead className="w-28 text-xs font-semibold uppercase tracking-wide">Type</TableHead>
-                      <TableHead className="text-xs font-semibold uppercase tracking-wide">Target</TableHead>
-                      <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide text-center">Status</TableHead>
-                      {canManage && <TableHead className="w-12/90"></TableHead>}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filtered.map((w, index) => {
+              {canManage && <div className="mt-4"><Button leadingIcon={RiAddLine} onClick={goAdd}>Add link</Button></div>}
+            </div>
+          </AgCard>
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            <AgCard className="min-w-0 lg:col-span-8">
+              <AgSectionHead title={breadcrumb.length ? here : "All links"} hint="Click a folder to open it, or a link to try it."
+                action={<SearchField aria-label="Filter links" placeholder="Filter by title or type" className="w-[240px]" value={searchQuery} onChange={setSearchQuery} />} />
+              {filtered.length === 0 && isSearching ? (
+                <p className="m-0 rounded-2lg bg-background-secondary-default p-4 text-body-regular text-text-secondary">No results for &quot;{searchQuery}&quot;.</p>
+              ) : (
+                <AgTable label="Web links">
+                  <thead><tr>
+                    <th className={agTh}>Title</th>
+                    <th className={agTh}>Type</th>
+                    <th className={agTh}>Target</th>
+                    <th className={cx(agTh, "text-center")}>In app</th>
+                    {canManage && <th className={agTh}><span className="sr-only">Actions</span></th>}
+                  </tr></thead>
+                  <tbody>
+                    {filtered.map((w) => {
                       const isFolder = w.childCount > 0;
                       const isUrl = (w.linkType === "URL" && !!w.linkUrl) || !!w.youtubeUrl;
                       return (
-                        <TableRow key={w.id} className="hover:bg-slate-50/70 transition-colors border-slate-100">
-                          <TableCell className="font-medium text-slate-500">{index + 1}</TableCell>
-                          <TableCell className="font-semibold text-slate-800">
+                        <tr key={w.id}>
+                          <td className={cx(agTd, "min-w-[180px] text-body-semibold")}>
                             {isFolder ? (
-                              <button
-                                type="button"
-                                onClick={() => navTo(w.id)}
-                                className="inline-flex items-center gap-2 text-ink hover:underline text-left"
-                                title="Open folder"
-                              >
-                                <Folder className="h-4 w-4 shrink-0 text-amber-500" />
-                                {w.title}
-                                <ChevronDown className="h-3.5 w-3.5 -rotate-90 text-slate-400" />
+                              <button type="button" onClick={() => navTo(w.id)} title="Open folder"
+                                className="inline-flex items-center gap-2 text-start text-text-primary hover:underline">
+                                <RiFolder3Line aria-hidden className="size-4 shrink-0 text-text-tertiary" />{w.title}
+                                <span className="text-body-regular text-text-tertiary">({w.childCount})</span>
                               </button>
                             ) : isUrl ? (
-                              <button
-                                type="button"
-                                onClick={() => openTarget(w)}
-                                className="inline-flex items-center gap-2 text-ink hover:underline text-left"
-                                title="Open link"
-                              >
-                                {w.title}
-                                <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                              <button type="button" onClick={() => openTarget(w)} title="Open link"
+                                className="inline-flex items-center gap-2 text-start text-text-primary hover:underline">
+                                {w.title}<RiExternalLinkLine aria-hidden className="size-3.5 text-text-tertiary" />
                               </button>
-                            ) : (
-                              <span>{w.title}</span>
-                            )}
-                          </TableCell>
-                          <TableCell><TypeBadge w={w} /></TableCell>
-                          <TableCell className="max-w-xs">
-                            <span className="text-sm text-slate-600 truncate block" title={targetText(w)}>
-                              {targetText(w)}
-                            </span>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <Switch aria-label={`Active: ${w.title}`}
-                              checked={w.isActive}
-                              onCheckedChange={() => handleToggleActive(w)}
-                              disabled={!canManage}
-                            />
-                          </TableCell>
+                            ) : <span>{w.title}</span>}
+                          </td>
+                          <td className={agTd}><Chip variant="subtle" color={TYPE_COLOR[typeOf(w)] ?? "neutral"}>{typeOf(w)}</Chip></td>
+                          <td className={cx(agTd, "max-w-[200px]")}>
+                            <span className="block truncate text-text-secondary" title={targetText(w)}>{targetText(w)}</span>
+                          </td>
+                          <td className={cx(agTd, "text-center")}>
+                            <Switch aria-label={`Active: ${w.title}`} isSelected={w.isActive} onChange={() => handleToggleActive(w)} isDisabled={!canManage} />
+                          </td>
                           {canManage && (
-                            <TableCell>
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-800 hover:bg-slate-100">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  {isFolder && (
-                                    <DropdownMenuItem onClick={() => navTo(w.id)}>
-                                      <FolderOpen className="mr-2 h-4 w-4" />Open Folder
-                                    </DropdownMenuItem>
-                                  )}
-                                  <DropdownMenuItem onClick={() => goEdit(w)}>
-                                    <Pencil className="mr-2 h-4 w-4" />Edit
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem className="text-red-600 focus:text-red-700" onClick={() => setDeleteTarget(w)}>
-                                    <Trash2 className="mr-2 h-4 w-4" />Delete
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
+                            <td className={cx(agTd, "whitespace-nowrap text-end")}>
+                              <span className="inline-flex gap-1">
+                                <Button size="small" variant="secondary" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${w.title}`} onClick={() => goEdit(w)} />
+                                <Button size="small" variant="secondary" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${w.title}`} onClick={() => setDeleteTarget(w)} />
+                              </span>
+                            </td>
                           )}
-                        </TableRow>
+                        </tr>
                       );
                     })}
-                  </TableBody>
-                </Table>
+                  </tbody>
+                </AgTable>
+              )}
+            </AgCard>
+
+            <AgCard className="lg:col-span-4">
+              <AgSectionHead title="By type" hint={`${weblinks.length} item${weblinks.length === 1 ? "" : "s"} ${breadcrumb.length ? "in this folder" : "at the top level"}`} />
+              <AgShareBar metric="Links" total={weblinks.length}
+                items={Object.entries(typeCounts).sort((a, b) => b[1] - a[1]).map(([t, n]) => ({ id: t, name: t, value: n, display: String(n) }))} />
+              <div className="mt-5 border-t border-separator-border pt-4">
+                <AgProgress value={weblinks.length ? (active / weblinks.length) * 100 : 0} label="Share shown in the app" />
+                <p className="m-0 mt-2 text-body-regular text-text-secondary">{active} of {weblinks.length} are switched on and show in the app.</p>
               </div>
-            )}
-          </>
+            </AgCard>
+          </div>
         )}
 
         <AlertModal
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-red-500"
+          iconClassName="text-text-error-primary"
           title="Delete Web Link"
           description={
             <>
               Are you sure you want to delete{" "}
-              <span className="font-semibold text-slate-800">{deleteTarget?.title}</span>?
+              <span className="font-semibold text-text-primary">{deleteTarget?.title}</span>?
               This will also delete all child links.
             </>
           }
           confirmLabel="Delete"
-          confirmClassName="bg-red-600 text-white hover:bg-red-700"
+          confirmClassName="bg-button-danger text-text-white"
           onConfirm={handleDelete}
           cancelLabel="Cancel"
           onCancel={() => setDeleteTarget(null)}
@@ -428,7 +368,7 @@ export default function DistrictAdminWebLinksPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

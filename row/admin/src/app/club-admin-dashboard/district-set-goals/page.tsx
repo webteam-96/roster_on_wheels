@@ -11,6 +11,6 @@ export default function ClubDistrictSetGoalsPage() {
   const { selectedClubId } = useAuth();
   const sp = useSearchParams();
   const yearId = sp.get("yearId") ? Number(sp.get("yearId")) : null;
-  if (!selectedClubId) return <p className="p-6 text-sm text-slate-500">Select a club.</p>;
+  if (!selectedClubId) return <p className="m-0 p-6 text-body-regular text-text-secondary">Select a club.</p>;
   return <ClubDsgTabs clubId={selectedClubId} yearId={yearId} />;
 }

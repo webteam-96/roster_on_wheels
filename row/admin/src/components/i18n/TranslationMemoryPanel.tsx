@@ -102,8 +102,8 @@ export default function TranslationMemoryPanel({ locale }: { locale: string }) {
       {!data ? (
         !error && (
           <div className="space-y-3" aria-busy="true">
-            <div className="h-16 animate-pulse rounded-xl bg-[color:var(--row-cream-2)]" />
-            <div className="h-16 animate-pulse rounded-xl bg-[color:var(--row-cream-2)]" />
+            <div className="h-16 animate-pulse rounded-xl bg-(--row-cream-2)" />
+            <div className="h-16 animate-pulse rounded-xl bg-(--row-cream-2)" />
           </div>
         )
       ) : (
@@ -121,7 +121,7 @@ export default function TranslationMemoryPanel({ locale }: { locale: string }) {
                   </div>
                   <textarea
                     aria-label={`Translation of ${row.source}`}
-                    className="min-h-[2.5rem] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    className="min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                     value={draft}
                     onChange={(e) => setDrafts((d) => ({ ...d, [row.hash]: e.target.value }))}
                   />

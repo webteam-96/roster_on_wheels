@@ -164,7 +164,7 @@ function MonthlyChart({
   // plot one <Line> per club via dataKey.
   const flat = data.map((p) => ({ month: p.month, ...p.byClub }));
   return (
-    <div className="bg-card rounded-2xl border border-slate-200 p-5">
+    <div className="bg-card rounded-2lg border border-slate-200 p-5">
       <div className="flex items-center justify-between mb-3">
         <div>
           <h3 className="text-base font-semibold text-slate-800">{title}</h3>
@@ -182,7 +182,7 @@ function MonthlyChart({
             <Tooltip contentStyle={{ borderRadius: 10, fontSize: 12 }} />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 11, paddingTop: 12 }} />
             {clubNames.map((name, i) => (
-              <Line
+              <Line isAnimationActive={false}
                 key={name}
                 type="monotone"
                 dataKey={name}
@@ -333,7 +333,7 @@ export default function AgExcellencePage() {
           <h2 className="text-base font-semibold text-slate-800">District Awards Scores</h2>
         </div>
 
-        <div className="bg-card rounded-2xl border border-slate-200 p-5">
+        <div className="bg-card rounded-2lg border border-slate-200 p-5">
           <h3 className="text-base font-semibold text-slate-800 mb-1">District Awards Scores by Club</h3>
           <p className="text-xs text-slate-400 mb-4">Stacked bar: each colour is a scoring category</p>
           {citationBarData.length === 0 ? (
@@ -350,7 +350,7 @@ export default function AgExcellencePage() {
                 />
                 <Legend iconType="square" wrapperStyle={{ fontSize: 11, paddingTop: 12 }} />
                 {CITATION_CATEGORIES.map((cat) => (
-                  <Bar
+                  <Bar isAnimationActive={false}
                     key={cat.key}
                     dataKey={cat.key}
                     name={cat.label}
@@ -364,7 +364,7 @@ export default function AgExcellencePage() {
           )}
         </div>
 
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden mt-4">
+        <div className="bg-card rounded-2lg border border-slate-200 overflow-hidden mt-4">
           <div className="px-5 py-3 border-b border-slate-100">
             <h3 className="text-sm font-semibold text-slate-800">Category Breakdown</h3>
           </div>
@@ -424,7 +424,7 @@ export default function AgExcellencePage() {
         </p>
 
         {data.goals.length === 0 ? (
-          <div className="bg-card rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-400">
+          <div className="bg-card rounded-2lg border border-slate-200 p-6 text-center text-xs text-slate-400">
             No goal data yet.
           </div>
         ) : (
@@ -443,7 +443,7 @@ export default function AgExcellencePage() {
               return (
                 <div
                   key={club.clubId}
-                  className="bg-card rounded-2xl border border-slate-200 p-5 flex flex-col gap-4"
+                  className="bg-card rounded-2lg border border-slate-200 p-5 flex flex-col gap-4"
                 >
                   <div>
                     <div
@@ -483,7 +483,7 @@ export default function AgExcellencePage() {
           <h2 className="text-base font-semibold text-slate-800">Club Excellence Award Status</h2>
         </div>
 
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="bg-card rounded-2lg border border-slate-200 overflow-hidden">
           {awardStatusIsPending || awardStatusList.length === 0 ? (
             // The whole table degrades to a single explanatory placeholder
             // when `awardStatusIsPending` flag is set (or no rows arrived).
@@ -551,7 +551,7 @@ export default function AgExcellencePage() {
                 key={m}
                 onClick={() => setMetric(m)}
                 className={`text-sm font-semibold px-3.5 py-1.5 rounded-md transition ${
-                  isActive ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"
+                  isActive ? "bg-card text-foreground ring-1 ring-(--row-line)" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {m === "projects" ? "Service Projects" : m === "meetings" ? "Meetings Held" : "TRF"}

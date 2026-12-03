@@ -1,38 +1,30 @@
 "use client";
+import { AgCard, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { SaEmpty, SaHeader } from "@/app/settings/_ag/SaParts";
+import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Chip } from "@/components/base/badges/chip";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+import { RiAddLine, RiDeleteBinLine, RiErrorWarningLine, RiFolderOpenLine, RiPencilLine, RiSearchLine } from "@remixicon/react";
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { ModuleCategory, CreateModuleCategoryRequest, UpdateModuleCategoryRequest } from "@/types/module";
 import { getModuleCategories, createModuleCategory, updateModuleCategory, deleteModuleCategory } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import DeleteDialog from "@/components/DeleteDialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Plus, Pencil, Trash2, AlertCircle, ArrowLeft, FolderOpen } from "@/components/icons";
+
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 export default function ModuleCategoriesPage() {
   const { isSuperAdmin } = useAuth();
@@ -153,8 +145,8 @@ export default function ModuleCategoriesPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can manage module categories.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can manage module categories.</p>
         </div>
       </ProtectedRoute>
     );
@@ -162,107 +154,80 @@ export default function ModuleCategoriesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings/module-master"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Module Categories</h2>
-              <p className="text-muted-foreground text-base">Manage module categories</p>
-            </div>
-          </div>
-          <Button onClick={openAddDialog}>
-            <Plus className="mr-2 h-4 w-4" />Add Category
-          </Button>
-        </div>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <SaHeader title="Module Categories" back="/settings/module-master" lead="Categories that group modules on the module lists and switch grids."
+          actions={<BButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add Category</BButton>} />
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-            <h3 className="text-lg font-semibold">Error</h3>
-            <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
-            <Button variant="outline" className="mt-4" onClick={() => fetchCategories()}>Try Again</Button>
-          </div>
-        )}
-
-        {!loading && !error && categories.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No categories found</h3>
-            <p className="text-muted-foreground mt-2">Create your first module category.</p>
-          </div>
-        )}
-
-        {!loading && !error && categories.length > 0 && (
-          <>
-            <SearchBox
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search categories..."
-            />
-            {filteredCategories.length === 0 && searchQuery.trim() !== "" ? (
-              <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <AgCard className="lg:col-span-2" ariaLabel="Categories">
+            <AgSectionHead title="Categories" hint={loading ? "Loading" : `${fmtInt(categories.length)} categories, by sort order.`}
+              action={!loading && !error && categories.length > 0 ? <SearchField aria-label="Search categories" placeholder="Search categories" value={searchQuery} onChange={setSearchQuery} className="w-full sm:w-[260px]" /> : undefined} />
+            {loading ? <SkeletonText lines={8} /> : error ? (
+              <SaEmpty icon={RiErrorWarningLine} title="Could not load categories" text={error}
+                action={<BButton size="small" variant="secondary" onClick={() => fetchCategories()}>Try Again</BButton>} />
+            ) : categories.length === 0 ? (
+              <SaEmpty icon={RiFolderOpenLine} title="No categories found" text="Create the first module category. Modules are grouped by it on the module lists."
+                action={<BButton size="small" leadingIcon={RiAddLine} onClick={openAddDialog}>Add Category</BButton>} />
+            ) : filteredCategories.length === 0 ? (
+              <SaEmpty icon={RiSearchLine} title="No results" text={<>Nothing matches &quot;{searchQuery}&quot;.</>} />
             ) : (
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Category Name</TableHead>
-                  <TableHead className="w-28">Sort Order</TableHead>
-                  <TableHead className="w-24">Status</TableHead>
-                  <TableHead className="w-28">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCategories.map((category, index) => (
-                  <TableRow key={category.id}>
-                    <TableCell>{index + 1}</TableCell>
-                    <TableCell className="font-medium">{category.categoryName}</TableCell>
-                    <TableCell>{category.sortOrder}</TableCell>
-                    <TableCell>
-                      <Badge variant={category.isActive ? "default" : "secondary"}>
-                        {category.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(category)} title="Edit">
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(category)} title="Delete">
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              <AgTable label="Module categories">
+                <thead>
+                  <tr>
+                    <th scope="col" className={cx(agTh, "hidden w-12 text-end! sm:table-cell")}>#</th>
+                    <th scope="col" className={agTh}>Category</th>
+                    <th scope="col" className={cx(agTh, "w-24 text-end!")}>Sort order</th>
+                    <th scope="col" className={cx(agTh, "w-24")}>Status</th>
+                    <th scope="col" className={cx(agTh, "w-24")}><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredCategories.map((category, index) => (
+                    <tr key={category.id}>
+                      <td className={cx(agTd, "hidden text-end tabular-nums text-text-tertiary sm:table-cell")}>{index + 1}</td>
+                      <td className={agTd}>{category.categoryName}</td>
+                      <td className={cx(agTd, "text-end tabular-nums")}>{category.sortOrder}</td>
+                      <td className={agTd}><Chip variant="caption" color={category.isActive ? "lime" : "gray"}>{category.isActive ? "Active" : "Inactive"}</Chip></td>
+                      <td className={cx(agTd, "whitespace-nowrap text-end")}>
+                        <BButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${category.categoryName}`} title="Edit" onClick={() => openEditDialog(category)} />
+                        <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${category.categoryName}`} title="Delete" onClick={() => setDeleteTarget(category)} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </AgTable>
             )}
-          </>
-        )}
+          </AgCard>
+
+          <AgCard ariaLabel="Where categories show">
+            <AgSectionHead title="Where they show" hint="Categories order the module lists." />
+            {loading ? <SkeletonText lines={4} /> : (
+              <div className="flex flex-col gap-5">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-display-3-medium tabular-nums text-text-primary">{fmtInt(categories.filter((c) => c.isActive).length)}</span>
+                  <span className="text-body-regular text-text-secondary">of {fmtInt(categories.length)} active</span>
+                </div>
+                <AgProgress value={categories.length ? Math.round((categories.filter((c) => c.isActive).length / categories.length) * 100) : 0} label="Active share" />
+                <div className="flex flex-col gap-2 border-t border-separator-border pt-4">
+                  <ButtonLink href="/admin/club-modules" variant="secondary" size="small">Club modules</ButtonLink>
+                  <ButtonLink href="/admin/district-modules" variant="secondary" size="small">District modules</ButtonLink>
+                </div>
+              </div>
+            )}
+          </AgCard>
+        </div>
 
         {/* Add/Edit Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent onCloseAutoFocus={(e) => { if (openerRef.current?.isConnected) { e.preventDefault(); openerRef.current.focus(); } }}>
+          <DialogContent className="max-w-lg" onCloseAutoFocus={(e) => { if (openerRef.current?.isConnected) { e.preventDefault(); openerRef.current.focus(); } }}>
             <DialogHeader>
               <DialogTitle>{editingCategory ? "Edit Category" : "Add Category"}</DialogTitle>
               <DialogDescription>
                 {editingCategory ? "Update the category details below." : "Fill in the details to create a new category."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-3">
+              <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="categoryName">Category Name<span className="text-destructive ml-1">*</span></Label>
                 <Input
                   id="categoryName"

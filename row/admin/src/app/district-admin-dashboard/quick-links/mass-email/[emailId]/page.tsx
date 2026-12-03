@@ -26,22 +26,25 @@ import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import CampaignTrackingCard from "@/components/comms/CampaignTrackingCard";
-import {
-  ArrowLeft, Send, Pencil, Trash2, CheckCircle2, XCircle, Clock, Loader2, AlertTriangle,
-} from "@/components/icons";
+import { Send, AlertTriangle } from "@/components/icons";
+import Pagination from "@/components/Pagination";
+import { RiArrowLeftLine, RiDeleteBinLine, RiPencilLine, RiSendPlaneLine } from "@remixicon/react";
+import { AgCard, AgPage, AgPill, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgShareBar } from "@/components/ag/AgCharts";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { cx } from "@/utils/cx";
 
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 const BASE = "/district-admin-dashboard/quick-links/mass-email";
+const REC_PAGE = 25;
 
 function withSearch(base: string, extra: Record<string, string | null | undefined>) {
   const p = new URLSearchParams();
@@ -92,6 +95,7 @@ export default function DistrictAdminMassEmailDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [recPage, setRecPage] = useState(1);
 
   useEffect(() => {
     if (!districtId) return;
@@ -124,31 +128,36 @@ export default function DistrictAdminMassEmailDetailPage() {
     } catch (err: any) { setErrorMessage(err?.response?.data?.message || "Failed to delete."); setProcessing(false); }
   };
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "Sent": return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
-      case "Failed": return <XCircle className="h-4 w-4 text-red-500" />;
-      default: return <Clock className="h-4 w-4 text-amber-500" />;
-    }
-  };
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "Draft": return <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-600">Draft</Badge>;
-      case "Sending": return <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">Sending</Badge>;
-      case "Sent": return <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">Sent</Badge>;
-      case "Failed": return <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">Failed</Badge>;
-      default: return <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-600">{status}</Badge>;
-    }
-  };
+  const statusTone = (status: string) => (status === "Sent" ? "good" : status === "Failed" ? "bad" : status === "Sending" ? "info" : "neutral") as "good" | "bad" | "info" | "neutral";
   const getRecipientTypeLabel = (type: number) => {
-    switch (type) { case 1: return "All Members"; case 2: return "Clubs"; case 3: return "Subgroups"; default: return "–"; }
+    switch (type) { case 1: return "All Members"; case 2: return "Clubs"; case 3: return "Subgroups"; default: return "-"; }
   };
 
   if (!districtId) return null;
-  if (loading) return <div className="flex justify-center py-20"><ListPageSkeleton /></div>;
-  if (!detail) return <div className="text-center py-20 text-slate-500">Email not found.</div>;
+  if (loading) return (
+    <AgPage>
+      <Skeleton className="h-[260px] rounded-2lg" />
+      <Skeleton className="h-[320px] rounded-2lg" />
+    </AgPage>
+  );
+  if (!detail) return (
+    <AgPage>
+      <AgCard>
+        <div className="flex flex-col items-start gap-3 p-4">
+          <p className="m-0 text-headline-semibold text-text-primary">Email not found</p>
+          <p className="m-0 text-body-regular text-text-secondary">It may have been deleted. Go back to the list to pick another email.</p>
+          <BButton variant="secondary" leadingIcon={RiArrowLeftLine} onClick={goBack}>Back to mass email</BButton>
+        </div>
+      </AgCard>
+    </AgPage>
+  );
 
   const isDraft = detail.status === "Draft";
+  const fmt = (n: number) => n.toLocaleString(appLocale());
+  const notDelivered = Math.max(0, detail.totalRecipients - detail.sentCount - detail.failedCount);
+  const when = new Date(detail.sentDate || detail.createdDate).toLocaleString(appLocale());
+  const shown = detail.recipients.slice((recPage - 1) * REC_PAGE, recPage * REC_PAGE);
+  const recPages = Math.max(1, Math.ceil(detail.recipients.length / REC_PAGE));
 
   return (
     <ProtectedRoute>
@@ -159,122 +168,111 @@ export default function DistrictAdminMassEmailDetailPage() {
         <ViewOnlyBadge currentYearOnly={ywarCurrentYearLabel} className="mb-4" />
       )}
 
-      <div className="space-y-6 max-w-5xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={goBack}
-              className="border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-ink">Mass Email Detail</h2>
-              <p className="text-slate-500 text-sm mt-0.5">{districtName}</p>
+      <AgPage>
+        <AgHero
+          chips={<>
+            <HeroChip dot={detail.status === "Sent" ? "#4ADE80" : undefined}>{detail.status}</HeroChip>
+            <HeroChip>{getRecipientTypeLabel(detail.recipientType)}{detail.subgroupName ? `: ${detail.subgroupName}` : ""}</HeroChip>
+            {districtName && <HeroChip>{districtName}</HeroChip>}
+          </>}
+          title={detail.subject}
+          lead={`From ${detail.fromName}. ${detail.sentDate ? "Sent" : "Created"} ${when}.`}
+          action={
+            <div className="flex flex-wrap gap-2">
+              <BButton variant="secondary" leadingIcon={RiArrowLeftLine} onClick={goBack}>Back</BButton>
+              {canManage && isDraft && (<>
+                <BButton variant="secondary" leadingIcon={RiPencilLine}
+                  onClick={() => router.push(withSearch(`${BASE}/compose`, { editId: String(detail.id), returnTo, yearId }))}>Edit</BButton>
+                <BButton variant="secondary" leadingIcon={RiDeleteBinLine} onClick={() => setConfirmDelete(true)} disabled={processing}>Delete</BButton>
+                <BButton leadingIcon={RiSendPlaneLine} onClick={() => setConfirmSend(true)} disabled={processing}>{processing ? "Working..." : "Send"}</BButton>
+              </>)}
             </div>
-          </div>
-          {canManage && isDraft && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                className="border-slate-200 text-slate-700 hover:bg-slate-50"
-                onClick={() => router.push(withSearch(`${BASE}/compose`, { editId: String(detail.id), returnTo, yearId }))}
-              >
-                <Pencil className="h-4 w-4 mr-2" />Edit
-              </Button>
-              <Button className="bg-azure hover:bg-mint-ink text-white" onClick={() => setConfirmSend(true)} disabled={processing}>
-                {processing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}Send
-              </Button>
-              <Button
-                variant="outline"
-                className="border-red-200 text-red-700 hover:bg-red-50"
-                onClick={() => setConfirmDelete(true)}
-                disabled={processing}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />Delete
-              </Button>
-            </div>
-          )}
-        </div>
+          }
+        >
+          <HeroTile label="Recipients" value={fmt(detail.totalRecipients)} sub={getRecipientTypeLabel(detail.recipientType)} />
+          {isDraft ? (
+            <HeroTile label="Status" value="Draft" sub="Not sent yet" />
+          ) : (<>
+            <HeroTile label="Sent" value={fmt(detail.sentCount)} sub={detail.totalRecipients ? `${Math.round((detail.sentCount / detail.totalRecipients) * 100)}% delivered` : undefined} />
+            <HeroTile label="Failed" value={fmt(detail.failedCount)} sub={notDelivered ? `${fmt(notDelivered)} not delivered yet` : "None pending"} />
+          </>)}
+        </AgHero>
 
-        {/* Summary card */}
-        <div className="rounded-2xl border border-slate-200 shadow-sm bg-card overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3 bg-azure/5">
-            <h3 className="text-sm font-semibold text-slate-800 truncate">{detail.subject}</h3>
-            {getStatusBadge(detail.status)}
-          </div>
-          <div className="p-5 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <div><span className="text-slate-500">From: </span><span className="font-medium text-slate-800">{detail.fromName}</span></div>
-              {detail.replyEmail && <div><span className="text-slate-500">Reply To: </span><span className="font-medium text-slate-800">{detail.replyName || detail.replyEmail} &lt;{detail.replyEmail}&gt;</span></div>}
-              <div><span className="text-slate-500">Recipients: </span><span className="font-medium text-slate-800">{detail.totalRecipients} ({getRecipientTypeLabel(detail.recipientType)}{detail.subgroupName ? ` - ${detail.subgroupName}` : ""})</span></div>
-              <div><span className="text-slate-500">Date: </span><span className="font-medium text-slate-800">{detail.sentDate ? new Date(detail.sentDate).toLocaleString(appLocale()) : new Date(detail.createdDate).toLocaleString(appLocale())}</span></div>
-            </div>
-
-            {!isDraft && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-center"><p className="text-2xl font-bold text-blue-700">{detail.totalRecipients}</p><p className="text-xs text-blue-600">Total</p></div>
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center"><p className="text-2xl font-bold text-emerald-700">{detail.sentCount}</p><p className="text-xs text-emerald-600">Sent</p></div>
-                <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-center"><p className="text-2xl font-bold text-red-700">{detail.failedCount}</p><p className="text-xs text-red-600">Failed</p></div>
-                <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 text-center"><p className="text-2xl font-bold text-orange-700">{Math.max(0, detail.totalRecipients - detail.sentCount - detail.failedCount)}</p><p className="text-xs text-orange-600">Not Delivered</p></div>
-              </div>
-            )}
-
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          <AgCard className="min-w-0 lg:col-span-8">
+            <AgSectionHead title="Message" />
+            <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+              <div className="min-w-0"><dt className="text-caption-1-medium text-text-secondary">From</dt><dd className="m-0 truncate text-body-medium text-text-primary">{detail.fromName}</dd></div>
+              <div className="min-w-0"><dt className="text-caption-1-medium text-text-secondary">Reply to</dt><dd className="m-0 truncate text-body-medium text-text-primary">{detail.replyEmail ? `${detail.replyName || detail.replyEmail} <${detail.replyEmail}>` : "-"}</dd></div>
+              <div className="min-w-0"><dt className="text-caption-1-medium text-text-secondary">Recipients</dt><dd className="m-0 text-body-medium text-text-primary">{fmt(detail.totalRecipients)} ({getRecipientTypeLabel(detail.recipientType)}{detail.subgroupName ? `: ${detail.subgroupName}` : ""})</dd></div>
+              <div className="min-w-0"><dt className="text-caption-1-medium text-text-secondary">Date</dt><dd className="m-0 text-body-medium tabular-nums text-text-primary">{when}</dd></div>
+            </dl>
             {detail.emailBody && (
-              <div className="border-t border-slate-100 pt-4">
-                <p className="text-sm text-slate-500 mb-2">Email Body:</p>
-                <div
-                  className={
-                    "bg-slate-50 rounded-lg p-4 prose prose-sm max-w-none break-words " +
-                    "[overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:h-auto " +
-                    "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:break-all"
-                  }
-                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(detail.emailBody) }}
-                />
-              </div>
+              <div
+                className={
+                  "mt-5 rounded-2lg border border-separator-border bg-background-secondary-default p-5 prose prose-sm max-w-none wrap-break-word " +
+                  "wrap-anywhere **:max-w-full [&_img]:h-auto " +
+                  "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:break-all"
+                }
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(detail.emailBody) }}
+              />
             )}
-          </div>
+          </AgCard>
+
+          <AgCard className="min-w-0 lg:col-span-4">
+            <AgSectionHead title="Delivery" />
+            {isDraft ? (
+              <div className="rounded-2lg border border-dashed border-border-primary p-5">
+                <p className="m-0 text-body-semibold text-text-primary">Not sent yet</p>
+                <p className="m-0 mt-1 text-body-regular text-text-secondary">Delivery figures appear here once the email is sent.</p>
+              </div>
+            ) : (
+              <AgShareBar metric="recipients" total={fmt(detail.totalRecipients)} items={[
+                { id: "sent", name: "Sent", value: detail.sentCount, display: fmt(detail.sentCount) },
+                { id: "failed", name: "Failed", value: detail.failedCount, display: fmt(detail.failedCount) },
+                { id: "pending", name: "Not delivered", value: notDelivered, display: fmt(notDelivered) },
+              ].filter((i) => i.value > 0)} />
+            )}
+          </AgCard>
         </div>
 
         <CampaignTrackingCard scope="districts" ownerId={districtId} emailId={emailId} />
 
-        {/* Recipients table */}
-        <div className="rounded-2xl border border-slate-200 shadow-sm bg-card overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 bg-azure/5">
-            <h3 className="text-sm font-semibold text-slate-800">Recipients ({detail.recipients.length})</h3>
-          </div>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:opacity-100 border-b-2 border-marigold" style={{ backgroundColor: "#17458f" }}>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Name</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Email</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Status</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Sent Date</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Error</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {detail.recipients.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} className="text-center text-slate-500 py-10">No recipients.</TableCell></TableRow>
-                ) : detail.recipients.map((r, i) => (
-                  <TableRow key={i} className="hover:bg-slate-50/70 transition-colors border-slate-100">
-                    <TableCell className="font-medium text-slate-800">{r.memberName}</TableCell>
-                    <TableCell className="text-sm text-slate-600">{r.email || "No email"}</TableCell>
-                    <TableCell><div className="flex items-center gap-1.5">{getStatusIcon(r.status)}<span className="text-sm text-slate-700">{r.status}</span></div></TableCell>
-                    <TableCell className="text-sm text-slate-600">{r.sentDate ? new Date(r.sentDate).toLocaleString(appLocale()) : "-"}</TableCell>
-                    <TableCell className="text-sm text-red-600 max-w-[200px] truncate">{r.errorMessage || "-"}</TableCell>
-                  </TableRow>
+        <AgCard>
+          <AgSectionHead title={`Recipients (${fmt(detail.recipients.length)})`} />
+          {detail.recipients.length === 0 ? (
+            <p className="m-0 rounded-2lg border border-dashed border-border-primary p-6 text-body-regular text-text-secondary">No recipients.</p>
+          ) : (<>
+            <AgTable label="Recipients">
+              <thead><tr>
+                <th className={agTh}>Name</th><th className={agTh}>Email</th><th className={agTh}>Status</th>
+                <th className={agTh}>Sent date</th><th className={agTh}>Error</th>
+              </tr></thead>
+              <tbody>
+                {shown.map((r, i) => (
+                  <tr key={`${r.memberId}-${i}`}>
+                    <td className={agTd}>
+                      <span className="flex items-center gap-2.5">
+                        <Avatar size="sm" initials={(r.memberName || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("")} alt="" />
+                        <span className="text-body-semibold">{r.memberName}</span>
+                      </span>
+                    </td>
+                    <td className={cx(agTd, "max-w-[260px] truncate text-text-secondary")} title={r.email || undefined}>{r.email || "No email"}</td>
+                    <td className={agTd}><AgPill tone={statusTone(r.status)}>{r.status}</AgPill></td>
+                    <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{r.sentDate ? new Date(r.sentDate).toLocaleString(appLocale()) : "-"}</td>
+                    <td className={cx(agTd, "max-w-[220px] truncate", r.errorMessage ? "text-text-error-primary" : "text-text-tertiary")} title={r.errorMessage || undefined}>{r.errorMessage || "-"}</td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
-          </div>
-        </div>
-      </div>
+              </tbody>
+            </AgTable>
+            {recPages > 1 && (
+              <div className="mt-4 border-t border-separator-border pt-3">
+                <Pagination page={recPage} totalPages={recPages} totalCount={detail.recipients.length} pageSize={REC_PAGE} onPageChange={setRecPage} />
+              </div>
+            )}
+          </>)}
+        </AgCard>
+      </AgPage>
 
       <AlertModal
         open={confirmSend}

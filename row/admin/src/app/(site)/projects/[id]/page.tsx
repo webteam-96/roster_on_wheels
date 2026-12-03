@@ -178,7 +178,7 @@ export default async function ProjectDetailPage(
             alt={primary.description || titleCase(p.title)}
             keepFrame
             eager
-            className="media-grade aspect-[4/3] sm:aspect-[16/8] lg:aspect-[16/6]"
+            className="media-grade aspect-4/3 sm:aspect-16/8 lg:aspect-16/6"
           />
           <div className="container-rotary">
             <div
@@ -188,7 +188,7 @@ export default async function ProjectDetailPage(
             >
               <Link
                 href="/projects"
-                className="microlabel-on-dark group inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                className="microlabel-on-dark group inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-gold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold"
               >
                 <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1" />
                 All projects
@@ -219,7 +219,7 @@ export default async function ProjectDetailPage(
               data-animate="up"
               data-animate-duration="0.7"
               href="/projects"
-              className="microlabel group inline-flex min-h-11 items-center gap-1.5 !text-ink/60 transition-colors hover:!text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+              className="microlabel group inline-flex min-h-11 items-center gap-1.5 text-ink/60! transition-colors hover:text-gold-deep! focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
             >
               <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1" />
               All projects
@@ -256,7 +256,7 @@ export default async function ProjectDetailPage(
             <div
               data-animate="up"
               data-animate-duration="0.7"
-              className="grid grid-cols-1 divide-y divide-navy-950/10 border-y border-navy-950/10 sm:grid-flow-col sm:auto-cols-fr sm:divide-x sm:divide-y-0"
+              className="grid grid-cols-1 divide-y divide-navy-950/10 border-y divider-soft sm:grid-flow-col sm:auto-cols-fr sm:divide-x sm:divide-y-0"
             >
               {numberRow.map((s) => (
                 <div key={s.label} className="py-7 sm:px-10 sm:py-9 sm:first:pl-0">
@@ -316,7 +316,7 @@ export default async function ProjectDetailPage(
             {notes.length > 0 && (
               <aside className="mt-12 lg:mt-0" data-animate="up" data-animate-duration="0.7">
                 {notes.map((n) => (
-                  <div key={n.label} className="border-t border-navy-950/10 py-4">
+                  <div key={n.label} className="border-t divider-soft py-4">
                     <p className="microlabel">{n.label}</p>
                     <p
                       className={
@@ -354,7 +354,7 @@ export default async function ProjectDetailPage(
               {" · "}{fmt((p.directBeneficiaries ?? 0) + children.reduce((t, c) => t + (c.directBeneficiaries ?? 0), 0))} people served
               {" · "}{fmt((p.manHours ?? 0) + children.reduce((t, c) => t + (c.manHours ?? 0), 0))} volunteer man-hours
             </p>
-            <ul className="mt-8 divide-y divide-navy-950/10 rounded-2xl bg-porcelain ring-1 ring-navy-950/[0.06]">
+            <ul className="mt-8 divide-y divide-navy-950/10 rounded-2xl bg-porcelain ring-1 ring-navy-950/6">
               {children.map((c) => (
                 <li key={c.id} className="flex items-center gap-4 p-4 sm:p-5">
                   {c.primaryPhoto && (
@@ -407,7 +407,7 @@ export default async function ProjectDetailPage(
       {/* ——— Explore more — fetch-free links into the hub ——— */}
       <section className="bg-paper pb-24 lg:pb-28">
         <div className="container-rotary">
-          <div className="flex flex-wrap items-center justify-between gap-6 border-t border-navy-950/10 pt-10">
+          <div className="flex flex-wrap items-center justify-between gap-6 border-t divider-soft pt-10">
             <h2
               data-animate="up"
               data-animate-duration="0.7"
@@ -428,7 +428,7 @@ export default async function ProjectDetailPage(
               )}
               <Link
                 href="/projects"
-                className="group inline-flex min-h-11 items-center gap-1.5 px-2 text-[13px] font-semibold text-gold-deep transition-colors hover:text-gold-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+                className="group inline-flex min-h-11 items-center gap-1.5 px-2 text-[13px] font-semibold text-gold-deep transition-colors hover:text-gold-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
               >
                 All projects
                 <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

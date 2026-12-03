@@ -16,12 +16,11 @@
  *     listing URL) + yearId. Back honours ?returnTo=, else the Quick Links
  *     landing.
  *   - Member list per group is shown via inline expand (no separate route).
- *   - Navy #17458f / gold #F7A81B / slate palette, rounded-2xl bg-card cards.
+ *   - Navy #17458f / gold #F7A81B / slate palette, rounded-2lg bg-card cards.
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Image from "next/image";
 import { SubGroup, SubGroupDetail } from "@/types/subGroup";
 import {
   getDistrictSubGroups,
@@ -33,19 +32,19 @@ import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, Users, User,
-  AlertTriangle, ChevronDown, ChevronRight, CalendarClock,
-} from "@/components/icons";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AlertTriangle } from "@/components/icons";
+import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
+import { AgCard, AgPage, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Button } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { cx } from "@/utils/cx";
 
 function withSearch(base: string, extra: Record<string, string | null | undefined>) {
   const p = new URLSearchParams();
@@ -134,197 +133,146 @@ export default function DistrictAdminSubGroupsPage() {
     !searchQuery.trim() || (g.groupName || "").toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
+  // Open the largest group's members once the list arrives, so the detail pane is never blank.
+  useEffect(() => {
+    if (expandedId == null && groups.length > 0) void toggleExpand(groups.reduce((m, g) => (g.memberCount > m.memberCount ? g : m), groups[0]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups]);
+
   if (!districtId) return null;
+
+  const totalMembers = groups.reduce((n, g) => n + g.memberCount, 0);
+  const largest = groups.reduce<SubGroup | null>((m, g) => (!m || g.memberCount > m.memberCount ? g : m), null);
+  const yearLabel = rotaryYears.find((y) => String(y.id) === yearId)?.yearLabel ?? groups[0]?.yearLabel;
+  const selected = groups.find((g) => g.id === expandedId) ?? null;
+  const detail = selected ? detailCache[selected.id] : undefined;
 
   return (
     <ProtectedRoute>
-      {!canManage && (
-        <ViewOnlyBadge editableYears={editableYears} className="mb-4" />
-      )}
+      <AgPage>
+        {!canManage && <ViewOnlyBadge editableYears={editableYears} />}
 
-      <div className="space-y-6">
-        {/* ── Header ─────────────────────────────────────────────────── */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={goBack}
-              className="border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-azure/10 text-ink">
-                <Users size={22} />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold tracking-tight text-ink">Sub Groups</h2>
-                <div className="h-0.5 w-16 bg-marigold rounded mt-1.5" />
-                <p className="text-sm text-slate-500 mt-1.5">Manage district sub groups and their members</p>
-              </div>
+        <AgHero
+          chips={<>
+            <HeroChip dot="#4ADE80">Quick Links</HeroChip>
+            {yearLabel && <HeroChip>RY {yearLabel}</HeroChip>}
+          </>}
+          title="Sub Groups"
+          lead="Member groupings for this Rotary year. Pick a group as the recipients of a mass email."
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" leadingIcon={RiArrowLeftLine} onClick={goBack}>Back</Button>
+              {canManage && yearId && <Button leadingIcon={RiAddLine} onClick={goAdd}>Add sub group</Button>}
             </div>
+          }
+        >
+          <HeroTile label="Groups" value={loading ? "..." : groups.length} sub={yearLabel ? `RY ${yearLabel}` : "This year"} />
+          <HeroTile label="Members in groups" value={loading ? "..." : totalMembers} sub="A member can be in more than one" />
+          <HeroTile label="Largest group" value={loading ? "..." : largest ? largest.memberCount : 0} sub={largest?.groupName ?? "No groups yet"} />
+        </AgHero>
+
+        {!yearId ? (
+          <AgCard>
+            <p className="m-0 text-headline-semibold text-text-primary">Select a year to continue</p>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Pick a Rotary year in the top bar to view its sub groups.</p>
+          </AgCard>
+        ) : loading ? (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
+            <Skeleton className="h-[360px] rounded-2lg lg:col-span-4" />
+            <Skeleton className="h-[360px] rounded-2lg lg:col-span-8" />
           </div>
-          {canManage && yearId && (
-            <Button onClick={goAdd} className="bg-azure hover:bg-mint-ink text-white">
-              <Plus className="mr-2 h-4 w-4" />Add Sub Group
-            </Button>
-          )}
-        </div>
+        ) : groups.length === 0 ? (
+          <AgCard>
+            <div className="rounded-2lg border border-dashed border-border-primary p-8">
+              <p className="m-0 text-headline-semibold text-text-primary">No sub groups yet</p>
+              <p className="m-0 mt-1 max-w-[520px] text-body-regular text-text-secondary">
+                A sub group is a named list of members, for example a committee or a project team, that you can email in one go.
+              </p>
+              {canManage && <div className="mt-4"><Button leadingIcon={RiAddLine} onClick={goAdd}>Add sub group</Button></div>}
+            </div>
+          </AgCard>
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            <AgCard className="lg:col-span-4">
+              <AgSectionHead title="Groups" hint={`${groups.length} group${groups.length === 1 ? "" : "s"}`} />
+              <SearchField aria-label="Search groups" placeholder="Search by group name" value={searchQuery} onChange={setSearchQuery} />
+              {filteredGroups.length === 0 ? (
+                <p className="m-0 mt-3 text-body-regular text-text-secondary">No results for &quot;{searchQuery}&quot;.</p>
+              ) : (
+                <ul className="m-0 mt-3 flex max-h-[560px] list-none flex-col gap-1 overflow-y-auto p-0">
+                  {filteredGroups.map((g) => {
+                    const on = g.id === expandedId;
+                    return (
+                      <li key={g.id}>
+                        <button type="button" aria-pressed={on} onClick={() => { if (!on) void toggleExpand(g); }}
+                          className={cx("w-full rounded-2lg px-3 py-2.5 text-start", on ? "bg-background-secondary-default" : "hover:bg-background-secondary-default")}>
+                          <span className="flex items-center justify-between gap-2">
+                            <span className={cx("min-w-0 truncate text-body-medium text-text-primary", on && "text-body-semibold")}>{g.groupName}</span>
+                            <span className="shrink-0 tabular-nums text-body-medium text-text-secondary">{g.memberCount}</span>
+                          </span>
+                          <span className="mt-1.5 block">
+                            <AgProgress value={largest && largest.memberCount > 0 ? (g.memberCount / largest.memberCount) * 100 : 0} label={`${g.groupName}: ${g.memberCount} members`} />
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </AgCard>
 
-        {/* No year selected in the top bar */}
-        {!yearId && (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
-            <CalendarClock className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">Select a year to continue</h3>
-            <p className="text-slate-500 mt-2 text-sm">Pick a Rotary year in the top bar to view its sub groups.</p>
+            <AgCard className="min-w-0 lg:col-span-8">
+              {selected && (
+                <AgSectionHead title={selected.groupName} hint={`${selected.memberCount} member${selected.memberCount === 1 ? "" : "s"}`}
+                  action={canManage ? (
+                    <span className="flex gap-2">
+                      <Button size="small" variant="secondary" leadingIcon={RiPencilLine} onClick={() => goEdit(selected)}>Edit</Button>
+                      <Button size="small" variant="secondary" leadingIcon={RiDeleteBinLine} onClick={() => setDeleteTarget(selected)}>Delete</Button>
+                    </span>
+                  ) : undefined} />
+              )}
+              {!selected || loadingDetailId === selected.id || !detail ? (
+                <div className="flex flex-col gap-2" aria-busy="true">{[0, 1, 2, 3].map((n) => <Skeleton key={n} className="h-11 rounded-lg" />)}</div>
+              ) : detail.members.length === 0 ? (
+                <p className="m-0 rounded-2lg bg-background-secondary-default p-4 text-body-regular text-text-secondary">No members in this group.{canManage ? " Edit the group to add members." : ""}</p>
+              ) : (
+                <AgTable label={`Members of ${selected.groupName}`}>
+                  <thead><tr><th className={agTh}>Member</th><th className={agTh}>Club</th><th className={agTh}>Mobile</th><th className={agTh}>Email</th></tr></thead>
+                  <tbody>
+                    {detail.members.map((m) => (
+                      <tr key={m.memberId}>
+                        <td className={agTd}>
+                          <span className="flex items-center gap-2.5">
+                            <Avatar size="sm" src={getPhotoUrl(m.profilePhotoPath) || undefined} initials={m.memberName} alt="" />
+                            <span className="text-body-semibold">{m.memberName}</span>
+                          </span>
+                        </td>
+                        <td className={cx(agTd, "text-text-secondary")}>{m.clubName || "-"}</td>
+                        <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{m.mobileNumber || "-"}</td>
+                        <td className={cx(agTd, "max-w-[220px] truncate text-text-secondary")} title={m.email ?? undefined}>{m.email || "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </AgTable>
+              )}
+            </AgCard>
           </div>
-        )}
-
-        {yearId && (
-          <>
-            {loading && (
-              <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>
-            )}
-
-            {!loading && groups.length > 0 && (
-              <div className="flex items-center gap-4 flex-wrap">
-                <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-700 font-medium">
-                  {groups.length} Group{groups.length !== 1 ? "s" : ""}
-                </Badge>
-              </div>
-            )}
-
-            {!loading && groups.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
-                <Users className="h-12 w-12 text-slate-400 mb-4" />
-                <h3 className="text-lg font-semibold text-slate-800">No sub groups yet</h3>
-                <p className="text-slate-500 mt-2 text-sm">
-                  {canManage ? 'Click "Add Sub Group" to create your first group.' : "No sub groups have been added yet."}
-                </p>
-              </div>
-            )}
-
-            {!loading && groups.length > 0 && (
-              <>
-                <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search by group name..." />
-                {filteredGroups.length === 0 && searchQuery.trim() !== "" ? (
-                  <p className="text-slate-500 text-sm py-8 text-center">
-                    No results found for &quot;{searchQuery}&quot;
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredGroups.map((group) => {
-                      const isExpanded = expandedId === group.id;
-                      const detail = detailCache[group.id];
-                      const isLoadingDetail = loadingDetailId === group.id;
-                      return (
-                        <div key={group.id} className="rounded-2xl border border-slate-200 shadow-sm bg-card overflow-hidden">
-                          <div className="p-4">
-                            <div className="flex items-start gap-3">
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-azure/10 text-ink">
-                                <Users className="h-5 w-5" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-semibold text-slate-800 truncate">{group.groupName}</p>
-                                <Badge variant="outline" className="mt-1 border-slate-200 bg-slate-50 text-slate-700">
-                                  <Users className="mr-1 h-3 w-3" />
-                                  {group.memberCount} member{group.memberCount !== 1 ? "s" : ""}
-                                </Badge>
-                              </div>
-                            </div>
-                            <div className="mt-3 flex items-center gap-2 flex-wrap">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => toggleExpand(group)}
-                                className="border-slate-200 text-slate-700 hover:bg-slate-50"
-                              >
-                                {isExpanded ? <ChevronDown className="mr-1 h-4 w-4" /> : <ChevronRight className="mr-1 h-4 w-4" />}
-                                View Members
-                              </Button>
-                              {canManage && (
-                                <>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => goEdit(group)}
-                                    className="border-slate-200 text-slate-700 hover:bg-slate-50"
-                                  >
-                                    <Pencil className="mr-1 h-4 w-4" />Edit
-                                  </Button>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setDeleteTarget(group)}
-                                    className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
-                                  >
-                                    <Trash2 className="mr-1 h-4 w-4" />Delete
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          </div>
-
-                          {isExpanded && (
-                            <div className="border-t border-slate-100 bg-slate-50/50 px-4 py-3">
-                              {isLoadingDetail ? (
-                                <div className="flex items-center justify-center py-6"><RotaryLoader size="sm" /></div>
-                              ) : detail && detail.members.length === 0 ? (
-                                <p className="text-sm text-slate-500 py-2 text-center">No members in this group.</p>
-                              ) : detail ? (
-                                <div className="space-y-1 max-h-64 overflow-y-auto">
-                                  {detail.members.map((member) => {
-                                    const photoUrl = getPhotoUrl(member.profilePhotoPath);
-                                    return (
-                                      <div key={member.memberId} className="flex items-center gap-3 py-1.5">
-                                        <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-slate-100">
-                                          {photoUrl ? (
-                                            <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
-                                          ) : (
-                                            <div className="flex h-full w-full items-center justify-center bg-azure/10 text-ink">
-                                              <User className="h-4 w-4" />
-                                            </div>
-                                          )}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                          <p className="text-sm font-medium text-slate-800 truncate">{member.memberName}</p>
-                                          <p className="text-xs text-slate-500 truncate">
-                                            {[member.clubName, member.mobileNumber, member.email].filter(Boolean).join(" | ") || "–"}
-                                          </p>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              ) : null}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            )}
-          </>
         )}
 
         <AlertModal
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-red-500"
+          iconClassName="text-text-error-primary"
           title="Delete Sub Group"
           description={
             <>
               Are you sure you want to delete{" "}
-              <span className="font-semibold text-slate-800">{deleteTarget?.groupName}</span>? This action cannot be undone.
+              <span className="font-semibold text-text-primary">{deleteTarget?.groupName}</span>? This action cannot be undone.
             </>
           }
           confirmLabel="Delete"
-          confirmClassName="bg-red-600 text-white hover:bg-red-700"
+          confirmClassName="bg-button-danger text-text-white"
           onConfirm={handleDelete}
           cancelLabel="Cancel"
           onCancel={() => setDeleteTarget(null)}
@@ -332,7 +280,7 @@ export default function DistrictAdminSubGroupsPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

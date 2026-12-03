@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 /**
  * Club Monthly Report v2 — 4-step wizard (Meetings → TRF → Projects → Members).
@@ -22,7 +23,6 @@
 import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
-import Link from "next/link";
 import {
   ArrowLeft, ArrowRight, Plus, Pencil, Trash2, Calendar, DollarSign,
   FolderOpen, Users, FileText, CheckCircle2, Loader2, ChevronDown, RefreshCw,
@@ -54,6 +54,9 @@ import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 
 import { appLocale } from "@/lib/appFormat";
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 // ── Constants (parity with v1) ─────────────────────────────────────────────
 
 const STEPS = [
@@ -72,11 +75,11 @@ const MEETING_TYPE_LABELS: Record<string, string> = {
 };
 
 const MEETING_TYPE_COLORS: Record<string, string> = {
-  regular:    "bg-blue-50    text-blue-700    border-blue-200",
-  fellowship: "bg-slate-50  text-slate-700  border-slate-200",
-  bod:        "bg-amber-50   text-amber-700   border-amber-200",
-  assembly:   "bg-emerald-50 text-emerald-700 border-emerald-200",
-  trust:      "bg-rose-50    text-rose-700    border-rose-200",
+  regular:    "bg-status-blue-background text-status-blue-text border-transparent",
+  fellowship: "bg-background-secondary-default text-text-primary border-separator-border",
+  bod:        "bg-status-orange-background text-status-orange-text border-transparent",
+  assembly:   "bg-status-lime-background text-status-lime-text border-transparent",
+  trust:      "bg-status-rose-background text-status-rose-text border-transparent",
 };
 
 const PROJECT_LABELS: Record<string, string> = {
@@ -120,15 +123,15 @@ function SectionCard({
   icon: Icon, title, action, children,
 }: { icon: React.ElementType; title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-separator-border">
         <div className="flex flex-wrap items-center gap-2">
-          <Icon className="h-4 w-4 text-slate-500" />
-          <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+          <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+          <h3 className="text-headline-semibold text-text-primary">{title}</h3>
         </div>
         {action}
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -500,14 +503,14 @@ function ClubMonthlyReportV2WizardInner() {
         <div className="flex items-start gap-2">
           <LoadingLink
             href={cmrLandingHref}
-            className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+            className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default"
             aria-label="Back to Monthly Reports"
           >
             <ArrowLeft size={15} />
           </LoadingLink>
           <div>
-            <h1 className="text-lg font-semibold text-slate-800">Monthly Report</h1>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h1 className="text-title-3-medium text-text-primary">Monthly Report</h1>
+            <p className="text-xs text-text-secondary mt-0.5">
               {clubName || "–"} · {MONTH_NAMES[month] || `Month ${month}`}
             </p>
           </div>
@@ -515,7 +518,7 @@ function ClubMonthlyReportV2WizardInner() {
       </div>
 
       {/* Step indicator */}
-      <div className="bg-card rounded-2xl border border-slate-200 p-4">
+      <div className="bg-background-primary-default rounded-2lg border border-separator-border p-4">
         <div className="flex items-center justify-between gap-2">
           {STEPS.map((step, index) => {
             const StepIcon = step.icon;
@@ -526,23 +529,23 @@ function ClubMonthlyReportV2WizardInner() {
                 <button
                   type="button"
                   onClick={() => { setCurrentStep(index); loadStepData(index); }}
-                  className="flex flex-col items-center flex-1 group focus:outline-none"
+                  className="flex flex-col items-center flex-1 group focus:outline-hidden"
                 >
                   <div
                     className={`
                       flex items-center justify-center w-10 h-10 rounded-full border-2 mb-2 transition-colors
-                      ${isActive    ? "border-blue-600 bg-blue-600 text-white" : ""}
+                      ${isActive    ? "border-blue-600 bg-accent-700 text-white" : ""}
                       ${isCompleted ? "border-emerald-500 bg-emerald-700 text-white" : ""}
-                      ${!isActive && !isCompleted ? "border-slate-300 text-slate-400 group-hover:border-slate-400" : ""}
+                      ${!isActive && !isCompleted ? "border-border-button-default text-text-tertiary group-hover:border-slate-400" : ""}
                     `}
                   >
                     {isCompleted ? <CheckCircle2 size={18} /> : <StepIcon size={18} />}
                   </div>
                   <span
                     className={`text-xs font-medium ${
-                      isActive    ? "text-blue-700"
-                      : isCompleted ? "text-emerald-600"
-                      : "text-slate-500"
+                      isActive    ? "text-status-blue-text"
+                      : isCompleted ? "text-status-lime-text"
+                      : "text-text-secondary"
                     }`}
                   >
                     {step.label}
@@ -550,8 +553,8 @@ function ClubMonthlyReportV2WizardInner() {
                 </button>
                 {index < STEPS.length - 1 && (
                   <div
-                    className={`h-0.5 flex-1 mx-2 mt-[-1.5rem] ${
-                      index < currentStep ? "bg-emerald-500" : "bg-slate-200"
+                    className={`h-0.5 flex-1 mx-2 -mt-6 ${
+                      index < currentStep ? "bg-status-lime-background0" : "bg-background-tertiary-default"
                     }`}
                   />
                 )}
@@ -582,57 +585,57 @@ function ClubMonthlyReportV2WizardInner() {
             </LoadingLink>
           }
         >
-          <div className="mb-3 text-xs text-slate-600">
+          <div className="mb-3 text-xs text-text-secondary">
             <span className="font-medium">Assistant Governor: </span>
-            <span className="font-semibold text-slate-800">{reportDetail?.assistantGovernor || "N/A"}</span>
+            <span className="font-semibold text-text-primary">{reportDetail?.assistantGovernor || "N/A"}</span>
           </div>
 
           {meetings.length === 0 ? (
             <div className="text-center py-12">
-              <Calendar size={32} className="mx-auto mb-3 text-slate-300" />
-              <p className="text-sm font-medium text-slate-700">No meetings for this month</p>
-              <p className="text-xs text-slate-500 mt-1">Click &quot;Add Meeting&quot; to create one</p>
+              <Calendar size={32} className="mx-auto mb-3 text-text-tertiary" />
+              <p className="text-sm font-medium text-text-primary">No meetings for this month</p>
+              <p className="text-xs text-text-secondary mt-1">Click &quot;Add Meeting&quot; to create one</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-cream-2 text-[13px] text-ink-soft">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-12">#</th>
-                    <th className="px-3 py-2.5 text-left">Date</th>
-                    <th className="px-3 py-2.5 text-left">Title</th>
-                    <th className="px-3 py-2.5 text-left">Type</th>
-                    <th className="px-3 py-2.5 text-right">Attendance</th>
-                    <th className="px-3 py-2.5 text-right">Attendance %</th>
-                    <th className="px-3 py-2.5 text-right w-24">Actions</th>
+                    <th className={cx(agTh, "w-12")}>#</th>
+                    <th className={agTh}>Date</th>
+                    <th className={agTh}>Title</th>
+                    <th className={agTh}>Type</th>
+                    <th className={cx(agTh, "text-end!")}>Attendance</th>
+                    <th className={cx(agTh, "text-end!")}>Attendance %</th>
+                    <th className={cx(agTh, "text-end! w-24")}>Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {meetings.map((meeting, idx) => (
-                    <tr key={meeting.projectId} className="hover:bg-blue-50/40">
-                      <td className="px-3 py-2 text-slate-500 tabular-nums">{idx + 1}</td>
-                      <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{formatDate(meeting.projectDate)}</td>
-                      <td className="px-3 py-2 font-medium text-slate-800">{meeting.title}</td>
-                      <td className="px-3 py-2">
+                    <tr key={meeting.projectId} className="hover:bg-background-secondary-default">
+                      <td className={cx(agTd, "text-text-secondary tabular-nums")}>{idx + 1}</td>
+                      <td className={cx(agTd, "text-text-primary whitespace-nowrap")}>{formatDate(meeting.projectDate)}</td>
+                      <td className={cx(agTd, "text-text-primary")}>{meeting.title}</td>
+                      <td className={agTd}>
                         {meeting.meetingType ? (
                           <span
-                            className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${
-                              MEETING_TYPE_COLORS[meeting.meetingType] || "bg-slate-50 text-slate-700 border-slate-200"
+                            className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${
+                              MEETING_TYPE_COLORS[meeting.meetingType] || "bg-background-secondary-default text-text-primary border-separator-border"
                             }`}
                           >
                             {MEETING_TYPE_LABELS[meeting.meetingType] || meeting.meetingType}
                           </span>
                         ) : "-"}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{meeting.attendance ?? "-"}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
+                      <td className={cx(agTd, "text-end tabular-nums")}>{meeting.attendance ?? "-"}</td>
+                      <td className={cx(agTd, "text-end tabular-nums")}>
                         {meeting.attendancePercentage != null ? `${meeting.attendancePercentage}%` : "-"}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className={agTd}>
                         <div className="flex items-center justify-end gap-1">
                           <LoadingLink
                             href={editMeetingHref(meeting.projectId)}
-                            className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                            className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default hover:text-status-blue-text"
                             aria-label="Edit"
                           >
                             <Pencil size={12} />
@@ -641,7 +644,7 @@ function ClubMonthlyReportV2WizardInner() {
                             type="button"
                             onClick={() => handleDeleteMeeting(meeting.projectId)}
                             disabled={deletingId === meeting.projectId}
-                            className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                            className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-separator-border text-status-rose-text hover:bg-status-rose-background disabled:opacity-50"
                             aria-label="Delete"
                           >
                             {deletingId === meeting.projectId
@@ -674,38 +677,38 @@ function ClubMonthlyReportV2WizardInner() {
         >
           {trfContributions.length === 0 ? (
             <div className="text-center py-12">
-              <DollarSign size={32} className="mx-auto mb-3 text-slate-300" />
-              <p className="text-sm font-medium text-slate-700">No TRF contributions for this month</p>
-              <p className="text-xs text-slate-500 mt-1">Click &quot;Add TRF&quot; to manage</p>
+              <DollarSign size={32} className="mx-auto mb-3 text-text-tertiary" />
+              <p className="text-sm font-medium text-text-primary">No TRF contributions for this month</p>
+              <p className="text-xs text-text-secondary mt-1">Click &quot;Add TRF&quot; to manage</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-cream-2 text-[13px] text-ink-soft">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-12">#</th>
-                    <th className="px-3 py-2.5 text-left">Date</th>
-                    <th className="px-3 py-2.5 text-left">Name</th>
-                    <th className="px-3 py-2.5 text-right">Amount (USD)</th>
-                    <th className="px-3 py-2.5 text-left">Fund Type</th>
-                    <th className="px-3 py-2.5 text-right w-24">Actions</th>
+                    <th className={cx(agTh, "w-12")}>#</th>
+                    <th className={agTh}>Date</th>
+                    <th className={agTh}>Name</th>
+                    <th className={cx(agTh, "text-end!")}>Amount (USD)</th>
+                    <th className={agTh}>Fund Type</th>
+                    <th className={cx(agTh, "text-end! w-24")}>Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {trfContributions.map((entry, idx) => (
-                    <tr key={entry.id} className="hover:bg-blue-50/40">
-                      <td className="px-3 py-2 text-slate-500 tabular-nums">{idx + 1}</td>
-                      <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{formatDate(entry.trfDate)}</td>
-                      <td className="px-3 py-2 font-medium text-slate-800">{entry.donorName}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">${entry.amountUSD.toLocaleString()}</td>
-                      <td className="px-3 py-2 text-slate-700">
+                    <tr key={entry.id} className="hover:bg-background-secondary-default">
+                      <td className={cx(agTd, "text-text-secondary tabular-nums")}>{idx + 1}</td>
+                      <td className={cx(agTd, "text-text-primary whitespace-nowrap")}>{formatDate(entry.trfDate)}</td>
+                      <td className={cx(agTd, "text-text-primary")}>{entry.donorName}</td>
+                      <td className={cx(agTd, "text-end tabular-nums")}>${entry.amountUSD.toLocaleString()}</td>
+                      <td className={cx(agTd, "text-text-primary")}>
                         {entry.fundType === "Others" ? entry.otherFundName || "Others" : entry.fundType}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className={agTd}>
                         <div className="flex items-center justify-end gap-1">
                           <LoadingLink
                             href={editTrfHref(entry.id)}
-                            className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                            className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default hover:text-status-blue-text"
                             aria-label="Edit"
                           >
                             <Pencil size={12} />
@@ -714,7 +717,7 @@ function ClubMonthlyReportV2WizardInner() {
                             type="button"
                             onClick={() => handleDeleteTrf(entry.id)}
                             disabled={deletingTrfId === entry.id}
-                            className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                            className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-separator-border text-status-rose-text hover:bg-status-rose-background disabled:opacity-50"
                             aria-label="Delete"
                           >
                             {deletingTrfId === entry.id
@@ -726,10 +729,10 @@ function ClubMonthlyReportV2WizardInner() {
                     </tr>
                   ))}
                 </tbody>
-                <tfoot className="bg-slate-50">
+                <tfoot className="bg-background-secondary-default">
                   <tr>
-                    <td colSpan={3} className="px-3 py-2.5 text-right text-xs font-semibold text-slate-700">Total</td>
-                    <td className="px-3 py-2.5 text-right text-sm font-bold tabular-nums text-blue-700">
+                    <td colSpan={3} className="px-3 py-2.5 text-right text-xs font-semibold text-text-primary">Total</td>
+                    <td className={cx(agTd, "text-end font-bold tabular-nums text-status-blue-text")}>
                       ${trfContributions.reduce((sum, e) => sum + e.amountUSD, 0).toLocaleString()} USD
                     </td>
                     <td colSpan={2}></td>
@@ -747,16 +750,16 @@ function ClubMonthlyReportV2WizardInner() {
           title="Projects"
           action={
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <V2Select
                 value={addProjectType}
                 onChange={(e) => setAddProjectType(e.target.value)}
-                className="px-2 py-1 text-xs border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="px-2 py-1 text-xs border border-separator-border rounded-2lg bg-background-primary-default focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
               >
                 <option value="">Select service type…</option>
                 {Object.entries(PROJECT_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>{label}</option>
                 ))}
-              </select>
+              </V2Select>
               <LoadingLink
                 href={addProjectType ? getAddProjectUrl(addProjectType) : "#"}
                 onClick={(e) => {
@@ -768,7 +771,7 @@ function ClubMonthlyReportV2WizardInner() {
                 className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg ${
                   addProjectType
                     ? "bg-azure text-white hover:bg-navy-900"
-                    : "bg-slate-200 text-slate-500 cursor-not-allowed"
+                    : "bg-background-tertiary-default text-text-secondary cursor-not-allowed"
                 }`}
               >
                 <Plus size={12} /> Add Project
@@ -778,9 +781,9 @@ function ClubMonthlyReportV2WizardInner() {
         >
           {Object.keys(PROJECT_LABELS).every((key) => !projects[key] || projects[key].length === 0) ? (
             <div className="text-center py-12">
-              <FolderOpen size={32} className="mx-auto mb-3 text-slate-300" />
-              <p className="text-sm font-medium text-slate-700">No projects for this month</p>
-              <p className="text-xs text-slate-500 mt-1">Select a service type and click &quot;Add Project&quot; to create one</p>
+              <FolderOpen size={32} className="mx-auto mb-3 text-text-tertiary" />
+              <p className="text-sm font-medium text-text-primary">No projects for this month</p>
+              <p className="text-xs text-text-secondary mt-1">Select a service type and click &quot;Add Project&quot; to create one</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -790,66 +793,66 @@ function ClubMonthlyReportV2WizardInner() {
                 const isCollapsed = collapsedSections[serviceType];
                 const isCommunity = serviceType === "community_service";
                 return (
-                  <div key={serviceType} className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div key={serviceType} className="border border-separator-border rounded-2lg overflow-hidden">
                     <button
                       type="button"
-                      className="w-full flex items-center justify-between px-4 py-2.5 bg-slate-50 hover:bg-slate-100 transition-colors"
+                      className="w-full flex items-center justify-between px-4 py-2.5 bg-background-secondary-default hover:bg-background-secondary-default transition-colors"
                       onClick={() => toggleSection(serviceType)}
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-800">{label}</span>
-                        <span className="inline-flex items-center text-xs font-medium px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                        <span className="text-headline-semibold text-text-primary">{label}</span>
+                        <span className="inline-flex items-center text-xs font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-blue-background text-status-blue-text">
                           {items.length}
                         </span>
                       </div>
                       <ChevronDown
                         size={14}
-                        className={`text-slate-400 transition-transform ${isCollapsed ? "" : "rotate-180"}`}
+                        className={`text-text-tertiary transition-transform ${isCollapsed ? "" : "rotate-180"}`}
                       />
                     </button>
                     {!isCollapsed && (
                       <div className="overflow-x-auto">
-                        <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                          <thead className="bg-cream-2 text-[13px] text-ink-soft border-b border-slate-100">
+                        <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                          <thead>
                             <tr>
-                              <th className="px-3 py-2.5 text-left w-12">#</th>
-                              <th className="px-3 py-2.5 text-left">Date</th>
-                              <th className="px-3 py-2.5 text-left">Title</th>
+                              <th className={cx(agTh, "w-12")}>#</th>
+                              <th className={agTh}>Date</th>
+                              <th className={agTh}>Title</th>
                               {isCommunity ? (
                                 <>
-                                  <th className="px-3 py-2.5 text-left">Area of Focus</th>
+                                  <th className={agTh}>Area of Focus</th>
                                 </>
                               ) : (
                                 <>
-                                  <th className="px-3 py-2.5 text-left">Category</th>
+                                  <th className={agTh}>Category</th>
                                 </>
                               )}
-                              <th className="px-3 py-2.5 text-right w-24">Actions</th>
+                              <th className={cx(agTh, "text-end! w-24")}>Actions</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody>
                             {items.map((project, idx) => (
-                              <tr key={project.projectId} className="hover:bg-blue-50/40">
-                                <td className="px-3 py-2 text-slate-500 tabular-nums">{idx + 1}</td>
-                                <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{formatDate(project.projectDate)}</td>
-                                <td className="px-3 py-2 font-medium text-slate-800">
+                              <tr key={project.projectId} className="hover:bg-background-secondary-default">
+                                <td className={cx(agTd, "text-text-secondary tabular-nums")}>{idx + 1}</td>
+                                <td className={cx(agTd, "text-text-primary whitespace-nowrap")}>{formatDate(project.projectDate)}</td>
+                                <td className={cx(agTd, "text-text-primary")}>
                                   <span className="inline-flex items-center gap-1.5 flex-wrap">
                                     {project.title}
                                     {(serviceType === "community_service" || serviceType === "public_image_initiative") && (
                                       <>
                                         {project.projectType && (
                                           <span
-                                            className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${
+                                            className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${
                                               project.projectType === "one_time"
-                                                ? "bg-blue-50 text-blue-700 border-blue-200"
-                                                : "bg-slate-50 text-slate-700 border-slate-200"
+                                                ? "bg-status-blue-background text-status-blue-text border-transparent"
+                                                : "bg-background-secondary-default text-text-primary border-separator-border"
                                             }`}
                                           >
                                             {project.projectType === "one_time" ? "One Time" : "Ongoing"}
                                           </span>
                                         )}
                                         {project.parentProjectId && (
-                                          <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-amber-200 bg-amber-50 text-amber-700">
+                                          <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap border-transparent bg-status-orange-background text-status-orange-text">
                                             Child Project
                                           </span>
                                         )}
@@ -859,18 +862,18 @@ function ClubMonthlyReportV2WizardInner() {
                                 </td>
                                 {isCommunity ? (
                                   <>
-                                    <td className="px-3 py-2 text-slate-700">{project.areaOfFocusName || "-"}</td>
+                                    <td className={cx(agTd, "text-text-primary")}>{project.areaOfFocusName || "-"}</td>
                                   </>
                                 ) : (
                                   <>
-                                    <td className="px-3 py-2 text-slate-700">{project.areaOfFocusName || "-"}</td>
+                                    <td className={cx(agTd, "text-text-primary")}>{project.areaOfFocusName || "-"}</td>
                                   </>
                                 )}
-                                <td className="px-3 py-2">
+                                <td className={agTd}>
                                   <div className="flex items-center justify-end gap-1">
                                     <LoadingLink
                                       href={getEditProjectUrl(serviceType, project.projectId)}
-                                      className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                                      className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default hover:text-status-blue-text"
                                       aria-label="Edit"
                                     >
                                       <Pencil size={12} />
@@ -879,7 +882,7 @@ function ClubMonthlyReportV2WizardInner() {
                                       type="button"
                                       onClick={() => handleDeleteProject(project.projectId, serviceType)}
                                       disabled={deletingId === project.projectId}
-                                      className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                                      className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-separator-border text-status-rose-text hover:bg-status-rose-background disabled:opacity-50"
                                       aria-label="Delete"
                                     >
                                       {deletingId === project.projectId
@@ -911,63 +914,63 @@ function ClubMonthlyReportV2WizardInner() {
               type="button"
               onClick={recalcMemberStats}
               disabled={recalculating}
-              className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text disabled:opacity-50"
             >
               {recalculating ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
               Recalculate from members
             </button>
           }
         >
-          <p className="text-xs text-slate-500 mb-5">
+          <p className="text-xs text-text-secondary mb-5">
             Auto-filled from the club&apos;s member records: last-month count (as at the 1st),
             plus joins and terminations dated within this month. Adjust if needed; the current
             count auto-calculates below.
           </p>
           <div className="grid gap-4 max-w-xl">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Member count as on last month <span className="text-rose-600">*</span>
+              <label className="block text-xs font-semibold text-text-primary mb-1">
+                Member count as on last month <span className="text-status-rose-text">*</span>
               </label>
               <input
                 type="number"
                 min={0}
                 value={memberCountLastMonth}
                 onChange={(e) => setMemberCountLastMonth(parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Members Deleted/Terminated <span className="text-rose-600">*</span>
+              <label className="block text-xs font-semibold text-text-primary mb-1">
+                Members Deleted/Terminated <span className="text-status-rose-text">*</span>
               </label>
               <input
                 type="number"
                 min={0}
                 value={membersDeleted}
                 onChange={(e) => setMembersDeleted(parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Members Added <span className="text-rose-600">*</span>
+              <label className="block text-xs font-semibold text-text-primary mb-1">
+                Members Added <span className="text-status-rose-text">*</span>
               </label>
               <input
                 type="number"
                 min={0}
                 value={membersAdded}
                 onChange={(e) => setMembersAdded(parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
             </div>
-            <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 flex items-center justify-between">
-              <span className="text-sm font-medium text-slate-700">Current No. Of Members</span>
-              <span className="text-2xl font-bold text-blue-700 tabular-nums">
+            <div className="rounded-2lg border border-transparent bg-status-blue-background px-4 py-3 flex items-center justify-between">
+              <span className="text-sm font-medium text-text-primary">Current No. Of Members</span>
+              <span className="text-2xl font-bold text-status-blue-text tabular-nums">
                 {memberCountLastMonth - membersDeleted + membersAdded}
               </span>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-text-primary mb-1">
                 Additional achievement / participation / hosting of events / projects above club if any
               </label>
               <textarea
@@ -976,9 +979,9 @@ function ClubMonthlyReportV2WizardInner() {
                 value={additionalRemarks}
                 onChange={(e) => setAdditionalRemarks(e.target.value)}
                 placeholder="Please input details of participation /hosting of events or projects above club level with Date, short description, Participated Rotarians etc."
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
-              <p className="text-[10px] text-slate-500 mt-1 text-right tabular-nums">
+              <p className="text-[10px] text-text-secondary mt-1 text-right tabular-nums">
                 {additionalRemarks.length}/1000 characters
               </p>
             </div>
@@ -987,14 +990,14 @@ function ClubMonthlyReportV2WizardInner() {
       )}
 
       {/* Sticky bottom action bar */}
-      <div className="sticky bottom-0 -mx-2 sm:-mx-0 bg-card border-t border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="sticky bottom-0 -mx-2 sm:mx-0 bg-background-primary-default border-t border-separator-border px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         {currentStep > 0 ? (
           <LoadingButton
             type="button"
             onAction={handlePrevious}
             forcePending={saving}
             spinnerSize={14}
-            className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default disabled:opacity-50"
           >
             <ArrowLeft size={14} /> Previous
           </LoadingButton>
@@ -1003,7 +1006,7 @@ function ClubMonthlyReportV2WizardInner() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={cmrLandingHref}
-            className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
           >
             <ArrowLeft size={14} /> Back
           </Link>

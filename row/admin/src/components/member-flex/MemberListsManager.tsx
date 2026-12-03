@@ -6,7 +6,8 @@
  * fields are managed on the Settings tab. Every filter is checked and run on the server.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
+import AgTabSwap from "@/components/ag/AgTabSwap";
 import Link from "next/link";
 import {
   getClubTags, getProfileFields, getClubCommittees, getSmartLists, previewSmartList, createSmartList, updateSmartList,
@@ -16,8 +17,24 @@ import {
 import type { PagedResult } from "@/types/member";
 import { errorText } from "@/lib/contacts";
 import { fmtDate } from "@/components/dashboard/formatters";
-import { ErrorState, PageHeader, Panel, SkeletonRows, rowTable as t } from "@/components/row/AppKit";
-import Pagination from "@/components/Pagination";
+import { ErrorState, SkeletonRows } from "@/components/row/AppKit";
+import { parseDate } from "@internationalized/date";
+import {
+  RiAddLine, RiArrowDownSLine, RiArrowUpSLine, RiCloseLine, RiDeleteBinLine, RiDownloadLine, RiEdit2Line, RiFilter3Line,
+  RiMailLine, RiSaveLine,
+} from "@remixicon/react";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Chip } from "@/components/base/badges/chip";
+import { DatePicker } from "@/components/base/date-picker/date-picker";
+import { Input as BInput } from "@/components/base/input/input";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { cx } from "@/utils/cx";
 import AlertModal from "@/components/AlertModal";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -25,13 +42,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AlertTriangle, Download, Filter, Loader2, Mail, Pencil, Plus, Save, Trash2, X } from "@/components/icons";
+import { AlertTriangle, Loader2 } from "@/components/icons";
 import TagChip from "./TagChip";
 import MemberProfileDialog from "./MemberProfileDialog";
 import TagsAndFieldsSettings from "./TagsAndFieldsSettings";
 
 const PAGE_SIZE = 25;
-const SELECT = "h-9 rounded-md border border-input bg-background px-3 text-sm";
 const OPS: Record<string, { value: string; label: string }[]> = {
   text: [{ value: "eq", label: "is" }, { value: "contains", label: "contains" }],
   number: [{ value: "eq", label: "=" }, { value: "gt", label: "more than" }, { value: "lt", label: "less than" }],
@@ -128,191 +144,252 @@ export default function MemberListsManager({ clubId }: { clubId: number }) {
   const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / PAGE_SIZE)) : 1;
   const dirty = JSON.stringify(draft) !== JSON.stringify(applied);
 
-  const tabButton = (key: "lists" | "settings", text: string) => (
-    <button type="button" onClick={() => setTab(key)} aria-pressed={tab === key}
-      className={`h-9 rounded-full px-4 text-sm font-medium ${tab === key ? "bg-azure text-white" : "border border-slate-200 text-slate-700 hover:bg-slate-50"}`}>
-      {text}
-    </button>
-  );
+  const conditionCount = (f: SmartListFilter) =>
+    (f.search ? 1 : 0) + (f.memberType ? 1 : 0) + (f.joinedFrom || f.joinedTo ? 1 : 0) + (f.tagIds?.length ? 1 : 0)
+    + (f.subGroupIds?.length ? 1 : 0) + (f.fields?.length ?? 0);
+  const fieldLabel = "mb-1.5 block text-body-medium text-text-secondary";
 
   return (
-    <div className="space-y-5">
-      <PageHeader title="Member Lists" description="Tags, profile fields and saved member lists for email and exports."
-        actions={<div className="flex gap-2">{tabButton("lists", "Lists")}{tabButton("settings", "Settings")}</div>} />
+    <div className="flex w-full flex-col gap-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="m-0 text-title-2-semibold text-text-primary">Member Lists</h1>
+          <p className="m-0 mt-1 text-body-regular text-text-secondary">Filter members, save the filter as a list, then export it or email it.</p>
+        </div>
+        <SegmentedControl aria-label="Member lists view" selectedKeys={[tab]}
+          onSelectionChange={(keys) => { const k = [...keys][0]; if (k) startTransition(() => setTab(k as "lists" | "settings")); }}>
+          <SegmentedControlItem id="lists">Lists</SegmentedControlItem>
+          <SegmentedControlItem id="settings">Tags and fields</SegmentedControlItem>
+        </SegmentedControl>
+      </header>
 
       {setupError && <ErrorState message={setupError} onRetry={loadSetup} retryLabel="Try again" />}
 
+      <AgTabSwap id={tab}>
       {tab === "settings" ? (
         <TagsAndFieldsSettings clubId={clubId} tags={tags} fields={fields} onChanged={done} onError={setError} />
       ) : (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-4">
-          <aside className="space-y-4 xl:col-span-1">
-            <Panel title="Saved lists" subtitle="Click a list to load its filter.">
-              {lists === null ? <SkeletonRows rows={3} /> : lists.length === 0 ? (
-                <p className="py-3 text-sm text-slate-500">No saved lists yet. Build a filter and save it.</p>
-              ) : (
-                <ul className="space-y-1">
-                  {lists.map((l) => (
-                    <li key={l.id} className="flex items-center gap-1">
-                      <button type="button" onClick={() => openList(l)}
-                        className={`flex-1 truncate rounded px-2 py-1.5 text-left text-sm ${current?.id === l.id ? "bg-[#EDF4FB] font-semibold text-azure" : "text-slate-700 hover:bg-slate-50"}`}>
-                        {l.name}
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          <AgCard padded={false} className="lg:col-span-4 xl:col-span-3">
+            <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
+              <h2 className="m-0 text-headline-semibold text-text-primary">Saved lists</h2>
+              {lists && lists.length > 0 && <Chip variant="caption" color="soft">{lists.length}</Chip>}
+            </div>
+            {lists === null ? <div className="px-5 pb-5"><SkeletonRows rows={3} /></div> : lists.length === 0 ? (
+              <div className="mx-5 mb-5 rounded-2lg border border-dashed border-border-button-default bg-background-secondary-default p-5">
+                <p className="m-0 text-body-medium text-text-primary">No saved lists yet</p>
+                <p className="m-0 mt-1 text-body-regular text-text-secondary">Set a filter, then choose Save as list. Saved lists can be exported or emailed.</p>
+              </div>
+            ) : (
+              <ul className="m-0 list-none border-t border-separator-border p-0">
+                {lists.map((l) => {
+                  const active = current?.id === l.id;
+                  const n = conditionCount(l.filter);
+                  return (
+                    <li key={l.id} className={cx("flex items-center gap-1 border-b border-separator-border pr-2 last:border-b-0", active && "bg-background-secondary-default")}>
+                      <button type="button" onClick={() => openList(l)} aria-current={active ? "true" : undefined}
+                        className="min-w-0 flex-1 cursor-pointer px-5 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+                        <span className={cx("block truncate text-body-medium", active ? "text-accent-700" : "text-text-primary")}>{l.name}</span>
+                        <span className="block truncate text-caption-1-medium text-text-tertiary">
+                          {n === 0 ? "All members" : `${n} condition${n === 1 ? "" : "s"}`}
+                          {(l.modifiedDate || l.createdDate) ? `, updated ${fmtDate((l.modifiedDate || l.createdDate)!)}` : ""}
+                        </span>
                       </button>
-                      <button type="button" aria-label={`Delete ${l.name}`} className="p-1 text-slate-400 hover:text-rose-700" onClick={() => setListToDelete(l)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <BButton variant="ghost" size="xs" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${l.name}`} onClick={() => setListToDelete(l)} />
                     </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
-          </aside>
+                  );
+                })}
+              </ul>
+            )}
+          </AgCard>
 
-          <div className="space-y-4 xl:col-span-3">
-            <Panel title={current ? current.name : "Filter members"} subtitle="All parts of the filter must match."
-              headerRight={(current || Object.keys(applied).length > 0) ? <Button size="sm" variant="outline" onClick={clear}><X className="mr-1.5 h-4 w-4" />Clear</Button> : undefined}>
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="space-y-1"><Label htmlFor="f-search">Name or email</Label>
-                    <Input id="f-search" className="h-9 w-56" value={draft.search ?? ""} maxLength={100} onChange={(e) => setD({ search: e.target.value || undefined })} /></div>
-                  <div className="space-y-1"><Label htmlFor="f-type">Member type</Label>
-                    <select id="f-type" className={SELECT} value={draft.memberType ?? ""} onChange={(e) => setD({ memberType: (e.target.value || undefined) as SmartListFilter["memberType"] })}>
-                      <option value="">All</option><option value="active">Active</option><option value="honorary">Honorary</option>
-                    </select></div>
-                  <div className="space-y-1"><Label htmlFor="f-from">Joined from</Label>
-                    <Input id="f-from" type="date" className="h-9" value={draft.joinedFrom ?? ""} onChange={(e) => setD({ joinedFrom: e.target.value || undefined })} /></div>
-                  <div className="space-y-1"><Label htmlFor="f-to">Joined to</Label>
-                    <Input id="f-to" type="date" className="h-9" value={draft.joinedTo ?? ""} onChange={(e) => setD({ joinedTo: e.target.value || undefined })} /></div>
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-8 xl:col-span-9">
+            <AgCard>
+              <AgSectionHead title={current ? current.name : "Filter members"}
+                hint={current ? "Saved list. Change the filter and choose Update list to keep it." : "Every part of the filter must match."}
+                action={(current || Object.keys(applied).length > 0) ? <BButton variant="secondary" size="small" leadingIcon={RiCloseLine} onClick={clear}>Clear</BButton> : undefined} />
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-12">
+                <div className="sm:col-span-2 xl:col-span-4">
+                  <span className={fieldLabel} id="f-search-l">Name or email</span>
+                  <SearchField aria-labelledby="f-search-l" placeholder="Search members" value={draft.search ?? ""} maxLength={100}
+                    onChange={(v) => setD({ search: v || undefined })} onSubmit={() => apply(draft)} />
                 </div>
+                <div className="xl:col-span-3">
+                  <Select label="Member type" className="w-full" selectedKey={draft.memberType || "all"}
+                    onSelectionChange={(k) => setD({ memberType: (k === "all" || k == null ? undefined : String(k)) as SmartListFilter["memberType"] })}>
+                    <SelectItem id="all" textValue="All members">All members</SelectItem>
+                    <SelectItem id="active" textValue="Active">Active</SelectItem>
+                    <SelectItem id="honorary" textValue="Honorary">Honorary</SelectItem>
+                  </Select>
+                </div>
+                <div className="xl:col-span-5">
+                  <span className={fieldLabel}>Joined between</span>
+                  <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
+                    <DatePicker aria-label="Joined from" className="min-w-0 flex-1" value={draft.joinedFrom ? parseDate(draft.joinedFrom) : null}
+                      onChange={(d) => setD({ joinedFrom: d ? d.toString() : undefined })} />
+                    <span className="hidden text-body-medium text-text-tertiary sm:inline">to</span>
+                    <DatePicker aria-label="Joined to" className="min-w-0 flex-1" value={draft.joinedTo ? parseDate(draft.joinedTo) : null}
+                      onChange={(d) => setD({ joinedTo: d ? d.toString() : undefined })} />
+                    {(draft.joinedFrom || draft.joinedTo) && (
+                      <BButton variant="ghost" size="xs" iconOnly leadingIcon={RiCloseLine} aria-label="Clear join dates"
+                        onClick={() => setD({ joinedFrom: undefined, joinedTo: undefined })} />
+                    )}
+                  </div>
+                </div>
+              </div>
 
-                {!!tags?.length && (
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-3">
-                      <p className="text-sm font-medium text-slate-700">Tags</p>
-                      <select aria-label="Tag match" className="h-7 rounded border border-input bg-background px-2 text-xs" value={draft.tagMode ?? "any"}
-                        onChange={(e) => setD({ tagMode: e.target.value as "any" | "all" })}>
-                        <option value="any">any of these</option><option value="all">all of these</option>
-                      </select>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {tags.map((tg) => (
-                        <button key={tg.id} type="button" aria-pressed={draft.tagIds?.includes(tg.id) ?? false}
-                          onClick={() => setD({ tagIds: toggle(draft.tagIds, tg.id) })}
-                          className={`rounded-sm p-0.5 ${draft.tagIds?.includes(tg.id) ? "ring-2 ring-azure" : "opacity-70 hover:opacity-100"}`}>
+              {!!tags?.length && (
+                <div className="mt-5 border-t border-separator-border pt-5">
+                  <div className="mb-2 flex flex-wrap items-center gap-3">
+                    <span className="text-body-medium text-text-secondary">Tags</span>
+                    <Select aria-label="Tag match" size="sm" selectedKey={draft.tagMode ?? "any"}
+                      onSelectionChange={(k) => { if (k != null) setD({ tagMode: String(k) as "any" | "all" }); }}>
+                      <SelectItem id="any" textValue="any of these">any of these</SelectItem>
+                      <SelectItem id="all" textValue="all of these">all of these</SelectItem>
+                    </Select>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {tags.map((tg) => {
+                      const on = draft.tagIds?.includes(tg.id) ?? false;
+                      return (
+                        <button key={tg.id} type="button" aria-pressed={on} onClick={() => setD({ tagIds: toggle(draft.tagIds, tg.id) })}
+                          className={cx("cursor-pointer rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring", on ? "ring-2 ring-accent-500" : "opacity-70")}>
                           <TagChip tag={tg} />
                         </button>
-                      ))}
-                    </div>
+                      );
+                    })}
                   </div>
-                )}
+                </div>
+              )}
 
-                {committees.length > 0 && (
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-slate-700">Committees (any of)</p>
-                    <div className="flex flex-wrap gap-2">
-                      {committees.map((c) => (
-                        <button key={c.id} type="button" aria-pressed={draft.subGroupIds?.includes(c.id) ?? false}
-                          onClick={() => setD({ subGroupIds: toggle(draft.subGroupIds, c.id) })}
-                          className={`rounded-full border px-3 py-1 text-xs ${draft.subGroupIds?.includes(c.id) ? "border-azure bg-[#EDF4FB] text-azure" : "border-slate-200 text-slate-600"}`}>
-                          {c.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              {committees.length > 0 && (
+                <div className="mt-5 border-t border-separator-border pt-5">
+                  <CommitteePicker committees={committees} selected={draft.subGroupIds ?? []}
+                    onChange={(ids) => setD({ subGroupIds: ids.length ? ids : undefined })} />
+                </div>
+              )}
 
-                {!!fields?.length && (
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-slate-700">Profile fields</p>
+              {!!fields?.length && (
+                <div className="mt-5 border-t border-separator-border pt-5">
+                  <p className="m-0 mb-2 text-body-medium text-text-secondary">Profile fields</p>
+                  <div className="flex flex-col gap-2">
                     {(draft.fields ?? []).map((c, i) => {
                       const f = fieldById(c.fieldId);
                       const ops = [...(f ? OPS[f.fieldType] : []), ...ANY_VALUE_OPS];
                       const needsValue = c.op !== "set" && c.op !== "notset";
                       return (
-                        <div key={i} className="flex flex-wrap items-center gap-2">
-                          <select aria-label="Field" className={SELECT} value={c.fieldId}
-                            onChange={(e) => setCond(i, { fieldId: Number(e.target.value), op: "eq", value: "" })}>
-                            {!f && <option value={c.fieldId}>Deleted field</option>}
-                            {fields.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-                          </select>
-                          <select aria-label="Condition" className={SELECT} value={c.op} onChange={(e) => setCond(i, { op: e.target.value })}>
-                            {ops.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                          </select>
-                          {needsValue && f && (f.fieldType === "choice" || f.fieldType === "yesno" ? (
-                            <select aria-label="Value" className={SELECT} value={c.value ?? ""} onChange={(e) => setCond(i, { value: e.target.value })}>
-                              <option value="">Pick</option>
-                              {(f.fieldType === "yesno" ? ["yes", "no"] : f.options).map((o) => <option key={o} value={o}>{f.fieldType === "yesno" ? (o === "yes" ? "Yes" : "No") : o}</option>)}
-                            </select>
+                        <div key={i} className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto]">
+                          <Select aria-label="Field" className="w-full" selectedKey={String(c.fieldId)}
+                            onSelectionChange={(k) => { if (k != null) setCond(i, { fieldId: Number(k), op: "eq", value: "" }); }}>
+                            {[...(!f ? [{ id: c.fieldId, label: "Deleted field" }] : []), ...fields].map((x) => (
+                              <SelectItem key={x.id} id={String(x.id)} textValue={x.label}>{x.label}</SelectItem>
+                            ))}
+                          </Select>
+                          <Select aria-label="Condition" className="w-full" selectedKey={c.op} onSelectionChange={(k) => { if (k != null) setCond(i, { op: String(k) }); }}>
+                            {ops.map((o) => <SelectItem key={o.value} id={o.value} textValue={o.label}>{o.label}</SelectItem>)}
+                          </Select>
+                          {needsValue && f ? (f.fieldType === "choice" || f.fieldType === "yesno" ? (
+                            <Select aria-label="Value" className="w-full" placeholder="Pick" selectedKey={c.value || null}
+                              onSelectionChange={(k) => setCond(i, { value: k == null ? "" : String(k) })}>
+                              {(f.fieldType === "yesno" ? ["yes", "no"] : f.options).map((o) => (
+                                <SelectItem key={o} id={o} textValue={o}>{f.fieldType === "yesno" ? (o === "yes" ? "Yes" : "No") : o}</SelectItem>
+                              ))}
+                            </Select>
+                          ) : f.fieldType === "date" ? (
+                            <DatePicker aria-label="Value" className="w-full" value={c.value ? safeDate(c.value) : null}
+                              onChange={(d) => setCond(i, { value: d ? d.toString() : "" })} />
                           ) : (
-                            <Input aria-label="Value" className="h-9 w-48" value={c.value ?? ""} onChange={(e) => setCond(i, { value: e.target.value })}
-                              type={f.fieldType === "number" ? "number" : f.fieldType === "date" ? "date" : "text"} />
-                          ))}
-                          <button type="button" aria-label="Remove condition" className="p-1 text-slate-400 hover:text-rose-700"
-                            onClick={() => setD({ fields: (draft.fields ?? []).filter((_, j) => j !== i) })}><X className="h-4 w-4" /></button>
+                            <BInput aria-label="Value" type={f.fieldType === "number" ? "number" : "text"} value={c.value ?? ""}
+                              onChange={(v) => setCond(i, { value: v })} />
+                          )) : <span />}
+                          <BButton variant="ghost" size="small" iconOnly leadingIcon={RiCloseLine} aria-label="Remove condition"
+                            onClick={() => setD({ fields: (draft.fields ?? []).filter((_, j) => j !== i) })} />
                         </div>
                       );
                     })}
-                    <Button size="sm" variant="outline" onClick={() => setD({ fields: [...(draft.fields ?? []), { fieldId: fields[0].id, op: "eq", value: "" }] })}>
-                      <Plus className="mr-1.5 h-4 w-4" />Add field condition
-                    </Button>
+                    <div>
+                      <BButton variant="ghost" size="small" leadingIcon={RiAddLine}
+                        onClick={() => setD({ fields: [...(draft.fields ?? []), { fieldId: fields[0].id, op: "eq", value: "" }] })}>
+                        Add field condition
+                      </BButton>
+                    </div>
                   </div>
-                )}
+                </div>
+              )}
 
-                <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                  <Button size="sm" className="bg-azure text-white hover:bg-mint-ink" onClick={() => apply(draft)} disabled={!dirty}>
-                    <Filter className="mr-1.5 h-4 w-4" />Apply filter
-                  </Button>
-                  {current && <Button size="sm" variant="outline" disabled={busy} onClick={saveCurrent}><Save className="mr-1.5 h-4 w-4" />Update list</Button>}
-                  <Button size="sm" variant="outline" onClick={() => setNameDialog("")}><Save className="mr-1.5 h-4 w-4" />Save as new list</Button>
-                  {current && <Button size="sm" variant="outline" onClick={() => download(current)}><Download className="mr-1.5 h-4 w-4" />Export CSV</Button>}
-                  {current && <Button size="sm" variant="outline" onClick={() => setEmailDialog({ subject: current.name, draftId: null })}><Mail className="mr-1.5 h-4 w-4" />Email this list</Button>}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-separator-border pt-5">
+                <div className="flex flex-wrap gap-2">
+                  {current && <BButton variant="secondary" size="small" leadingIcon={RiDownloadLine} onClick={() => download(current)}>Export CSV</BButton>}
+                  {current && <BButton variant="secondary" size="small" leadingIcon={RiMailLine} onClick={() => setEmailDialog({ subject: current.name, draftId: null })}>Email this list</BButton>}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {current && <BButton variant="secondary" size="small" leadingIcon={RiSaveLine} disabled={busy} onClick={saveCurrent}>Update list</BButton>}
+                  <BButton variant="secondary" size="small" leadingIcon={RiSaveLine} onClick={() => setNameDialog("")}>Save as list</BButton>
+                  <BButton variant="primary" size="small" leadingIcon={RiFilter3Line} onClick={() => apply(draft)} disabled={!dirty}>Apply filter</BButton>
                 </div>
               </div>
-            </Panel>
+            </AgCard>
 
-            <Panel title="Members" subtitle={data ? `${data.totalCount} match` : "Loading"}>
+            <AgCard>
+              <AgSectionHead title="Members" hint={data ? `${data.totalCount} member${data.totalCount === 1 ? "" : "s"} match${data.totalCount === 1 ? "es" : ""} this filter${totalPages > 1 ? `, showing ${(page - 1) * PAGE_SIZE + 1} to ${Math.min(page * PAGE_SIZE, data.totalCount)}` : ""}` : "Loading"} />
               {dataError ? <ErrorState message={dataError} onRetry={loadMembers} retryLabel="Try again" />
-                : data === null ? <SkeletonRows rows={6} /> : (
-                <>
-                  <div className={`-mx-6 ${t.wrap}`}>
-                    <table className={t.table}>
-                      <thead className={t.head}>
-                        <tr>
-                          <th className={t.th}>Name</th>
-                          <th className={t.th}>Email</th>
-                          <th className={t.th}>Joined</th>
-                          <th className={t.th}>Tags</th>
-                          <th className={t.th}><span className="sr-only">Actions</span></th>
-                        </tr>
-                      </thead>
-                      <tbody className={t.body}>
-                        {data.items.map((m) => (
-                          <tr key={m.memberId} className={t.tr}>
-                            <td className={`${t.td} font-semibold`}>{m.name}{m.isHonorary && <span className="ml-2 text-xs font-normal text-slate-500">Honorary</span>}</td>
-                            <td className={t.tdMuted}>{m.email ?? "-"}</td>
-                            <td className={t.tdMuted}>{m.joinedDate ? fmtDate(m.joinedDate) : "-"}</td>
-                            <td className={t.td}>
-                              <div className="flex flex-wrap gap-1">
-                                {m.tagIds.map(tagById).filter((x): x is ClubTag => !!x).map((x) => <TagChip key={x.id} tag={x} />)}
-                              </div>
-                            </td>
-                            <td className={`${t.td} text-right`}>
-                              <button type="button" aria-label={`Edit tags and fields of ${m.name}`} className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-500 hover:bg-slate-100"
-                                onClick={() => setEditing(m)}><Pencil className="h-3.5 w-3.5" /></button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                : data === null ? <SkeletonRows rows={6} /> : data.items.length === 0 ? (
+                  <div className="rounded-2lg border border-dashed border-border-button-default bg-background-secondary-default px-6 py-10 text-center">
+                    <p className="m-0 text-body-medium text-text-primary">No members match this filter</p>
+                    <p className="m-0 mt-1 text-body-regular text-text-secondary">Loosen a condition or choose Clear to see every member.</p>
                   </div>
-                  {data.items.length === 0 && <p className="py-10 text-center text-[15px] text-[#64748B]">No members match this filter.</p>}
-                  {totalPages > 1 && <div className="pt-3"><Pagination page={page} totalPages={totalPages} totalCount={data.totalCount} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>}
+                ) : (
+                <>
+                  <AgTable label="Members">
+                    <thead>
+                      <tr>
+                        <th scope="col" className={agTh}>Member</th>
+                        <th scope="col" className={agTh}>Joined</th>
+                        <th scope="col" className={agTh}>Tags</th>
+                        <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.items.map((m) => (
+                        <tr key={m.memberId}>
+                          <td className={agTd}>
+                            <div className="flex min-w-[220px] items-center gap-3">
+                              <Avatar size="md" color={m.isHonorary ? "lime" : "blue"} initials={initials(m.name)} />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="truncate text-body-medium text-text-primary">{m.name}</span>
+                                  {m.isHonorary && <Chip variant="caption" color="lime">Honorary</Chip>}
+                                </div>
+                                <div className="truncate text-caption-1-medium text-text-tertiary">{m.email ?? "No email"}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{m.joinedDate ? fmtDate(m.joinedDate) : "-"}</td>
+                          <td className={agTd}>
+                            <div className="flex flex-wrap gap-1">
+                              {m.tagIds.map(tagById).filter((x): x is ClubTag => !!x).map((x) => <TagChip key={x.id} tag={x} />)}
+                            </div>
+                          </td>
+                          <td className={cx(agTd, "text-end")}>
+                            <BButton variant="ghost" size="xs" iconOnly leadingIcon={RiEdit2Line} aria-label={`Edit tags and fields of ${m.name}`} onClick={() => setEditing(m)} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </AgTable>
+                  {totalPages > 1 && (
+                    <div className="mt-4">
+                      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+                    </div>
+                  )}
                 </>
               )}
-            </Panel>
+            </AgCard>
           </div>
         </div>
       )}
+      </AgTabSwap>
 
       <MemberProfileDialog clubId={clubId} member={editing} tags={tags ?? []} onClose={() => setEditing(null)}
         onSaved={(message) => { setEditing(null); done(message); }} />
@@ -371,6 +448,57 @@ export default function MemberListsManager({ clubId }: { clubId: number }) {
         cancelLabel="Cancel" onCancel={() => setListToDelete(null)} />
       <SuccessAlert open={!!success} title="Done" description={success || ""} onOk={() => setSuccess(null)} />
       <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />
+    </div>
+  );
+}
+
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+const safeDate = (v: string) => { try { return parseDate(v.slice(0, 10)); } catch { return null; } };
+
+/** Committees as a searchable multi-select: chosen ones show as removable chips; the full list opens on demand. */
+function CommitteePicker({ committees, selected, onChange }: {
+  committees: { id: number; name: string }[]; selected: number[]; onChange: (ids: number[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const chosen = committees.filter((c) => selected.includes(c.id));
+  const shown = committees.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-body-medium text-text-secondary">
+          Committees <span className="text-text-tertiary">(member is on any of them)</span>
+        </span>
+        <BButton variant="secondary" size="small" trailingIcon={open ? RiArrowUpSLine : RiArrowDownSLine} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? "Close list" : `Choose committees (${committees.length})`}
+        </BButton>
+      </div>
+      {chosen.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {chosen.map((c) => (
+            <span key={c.id} className="inline-flex items-center gap-1 rounded-md bg-background-secondary-default py-1 ps-2 pe-1 text-body-medium text-text-primary">
+              {c.name}
+              <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onChange(selected.filter((x) => x !== c.id))}
+                className="inline-flex size-5 cursor-pointer items-center justify-center rounded text-foreground-icon-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+                <RiCloseLine className="size-4" aria-hidden />
+              </button>
+            </span>
+          ))}
+          <BButton variant="ghost" size="xs" onClick={() => onChange([])}>Clear all</BButton>
+        </div>
+      ) : !open && <p className="m-0 text-body-regular text-text-tertiary">Any committee</p>}
+      {open && (
+        <div className="mt-3 rounded-2lg border border-border-button-default">
+          <div className="border-b border-separator-border p-3">
+            <SearchField aria-label="Search committees" placeholder="Search committees" value={q} onChange={setQ} />
+          </div>
+          <div className="grid max-h-64 grid-cols-1 gap-x-4 gap-y-2 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-3">
+            {shown.length === 0 ? <p className="m-0 text-body-regular text-text-tertiary">No committee matches.</p> : shown.map((c) => (
+              <Checkbox key={c.id} isSelected={selected.includes(c.id)} onChange={() => onChange(toggle(selected, c.id))}>{c.name}</Checkbox>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -9,7 +9,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Undo2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { AgCard } from "@/components/ag/AgUi";
+import { Select, SelectItem } from "@/components/base/select/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
@@ -23,7 +24,6 @@ import {
 } from "@/services/api";
 import type { RotaryYear } from "@/types/rotaryYear";
 
-const SELECT = "h-10 rounded-md border border-input bg-background px-3 text-sm";
 const message = (err: any, fallback: string) => err?.response?.data?.message || fallback;
 const ACTION_LABEL: Record<RolloverAction, string> = { add: "Will be added", exists: "Already there", left: "No longer in the club" };
 
@@ -93,23 +93,21 @@ export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope
   const tick = (patch: Partial<RolloverSelection>) => setSel((s) => (s ? { ...s, ...patch } : s));
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="space-y-1 text-sm">
-          <span className="block font-medium">Roll over from</span>
-          <select className={SELECT} value={fromYearId ?? ""} onChange={(e) => setFromYearId(e.target.value ? Number(e.target.value) : undefined)}>
-            <option value="">Current Rotary year</option>
-            {years.map((y) => <option key={y.id} value={y.id}>{y.yearLabel}</option>)}
-          </select>
-        </label>
-        {preview && <p className="pb-2 text-sm text-muted-foreground">Into {preview.toYear.label}. Nothing changes until you apply.</p>}
+        <Select label="Roll over from" className="w-full sm:w-64" selectedKey={fromYearId ? String(fromYearId) : "current"}
+          onSelectionChange={(k) => setFromYearId(k == null || k === "current" ? undefined : Number(k))}>
+          {[<SelectItem key="current" id="current">Current Rotary year</SelectItem>,
+            ...years.map((y) => <SelectItem key={y.id} id={String(y.id)}>{y.yearLabel}</SelectItem>)]}
+        </Select>
+        {preview && <p className="m-0 pb-2 text-body-medium text-text-secondary">Into {preview.toYear.label}. Nothing changes until you apply.</p>}
       </div>
 
       {loadError ? (
-        <Card><CardContent className="space-y-3 p-6">
+        <AgCard className="space-y-3">
           <p className="text-sm">{loadError}</p>
           <Button variant="outline" size="sm" onClick={load}>Try again</Button>
-        </CardContent></Card>
+        </AgCard>
       ) : !preview || !sel ? (
         <div className="space-y-4" aria-busy="true">
           <Skeleton className="h-24 w-full" />
@@ -117,12 +115,12 @@ export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope
         </div>
       ) : (
         <>
-          <Card><CardContent className="space-y-4 p-6">
-            <h3 className="text-lg font-semibold">Committees</h3>
+          <AgCard className="space-y-4">
+            <h3 className="m-0 text-headline-semibold text-text-primary">Committees</h3>
             {preview.committees.length === 0 ? (
               <p className="text-sm text-muted-foreground">No committees in {preview.fromYear.label} to carry over.</p>
-            ) : preview.committees.map((c) => (
-              <div key={c.sourceId} className="space-y-2 border-t pt-3 first:border-t-0 first:pt-0">
+            ) : <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{preview.committees.map((c) => (
+              <div key={c.sourceId} className="min-w-0 space-y-2 rounded-2lg border border-separator-border p-4">
                 <label className="flex items-center gap-3">
                   <Checkbox checked={!!sel.committees[c.sourceId]} onCheckedChange={(v) => tick({ committees: { ...sel.committees, [c.sourceId]: v === true } })} />
                   <span className="font-medium" data-no-translate={c.sourceId === 0 ? undefined : true}>{c.name}</span>
@@ -130,7 +128,7 @@ export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope
                 </label>
                 {c.subGroups.length > 0 && <p className="pl-8 text-xs text-muted-foreground">Sub-groups: <span data-no-translate>{c.subGroups.join(", ")}</span></p>}
                 {sel.committees[c.sourceId] && (
-                  <ul className="grid gap-1 pl-8 sm:grid-cols-2">
+                  <ul className="grid gap-1 pl-8">
                     {c.members.length === 0 && <li className="text-sm text-muted-foreground">No members.</li>}
                     {c.members.map((m) => (
                       <li key={m.key}>
@@ -145,12 +143,12 @@ export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope
                   </ul>
                 )}
               </div>
-            ))}
-          </CardContent></Card>
+            ))}</div>}
+          </AgCard>
 
           {scope === "club" && (
-            <Card><CardContent className="space-y-4 p-6">
-              <h3 className="text-lg font-semibold">Officers</h3>
+            <AgCard className="space-y-4">
+              <h3 className="m-0 text-headline-semibold text-text-primary">Officers</h3>
               {preview.ipp ? (
                 <label className="flex items-center gap-3">
                   <Checkbox disabled={preview.ipp.action !== "add"} checked={preview.ipp.action === "add" && sel.includeIpp}
@@ -178,11 +176,11 @@ export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope
                   </ul>
                 </div>
               )}
-            </CardContent></Card>
+            </AgCard>
           )}
 
-          <Card><CardContent className="space-y-3 p-6">
-            <h3 className="text-lg font-semibold">Already in place for {preview.toYear.label}</h3>
+          <AgCard className="space-y-3">
+            <h3 className="m-0 text-headline-semibold text-text-primary">Already in place for {preview.toYear.label}</h3>
             {preview.incoming.length === 0 ? (
               <p className="text-sm text-muted-foreground">No officers entered for {preview.toYear.label} yet.</p>
             ) : (
@@ -203,7 +201,7 @@ export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope
                 )}
               </div>
             )}
-          </CardContent></Card>
+          </AgCard>
 
           <div className="flex flex-wrap items-center gap-3">
             {!confirming ? (
@@ -219,8 +217,8 @@ export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope
             )}
           </div>
 
-          <Card><CardContent className="space-y-3 p-6">
-            <h3 className="text-lg font-semibold">Earlier rollovers</h3>
+          <AgCard className="space-y-3">
+            <h3 className="m-0 text-headline-semibold text-text-primary">Earlier rollovers</h3>
             <p className="text-sm text-muted-foreground">
               Undo removes only what that run added. It is refused while anything added or edited since then hangs off
               it (for example a member added to a committee the run created); remove those first.
@@ -245,7 +243,7 @@ export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope
                 ))}
               </ul>
             )}
-          </CardContent></Card>
+          </AgCard>
         </>
       )}
 

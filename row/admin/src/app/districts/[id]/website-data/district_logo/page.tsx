@@ -1,25 +1,20 @@
 "use client";
 
+import { PageHead } from "@/app/districts/agAdminParts";
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
-import {
-  getDistrictLogo,
-  uploadDistrictWebsiteLogo,
-  getDistrict,
-  getPhotoUrl,
-} from "@/services/api";
+import { getDistrictLogo, uploadDistrictWebsiteLogo, getDistrict, getPhotoUrl } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Upload, ImageIcon, X } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Upload, ImageIcon } from "@/components/icons";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { ListSkeleton } from "@/app/districts/agAdminParts";
 
 export default function DistrictLogoPage() {
   const params = useParams();
@@ -87,23 +82,11 @@ export default function DistrictLogoPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/districts/${districtId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {districtNumber ? `District ${districtNumber} - District Logo` : "District Logo"}
-            </h2>
-            <p className="text-muted-foreground text-base">Manage the district logo image</p>
-          </div>
-        </div>
+      <AgPage>
+        <PageHead back={`/districts/${districtId}/website-data`} title="District logo" lead={`${districtNumber ? `District ${districtNumber}: the` : "The"} logo shown in the website header and on shared links.`} />
 
         {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+          <ListSkeleton />
         )}
 
         {!loading && (
@@ -157,7 +140,7 @@ export default function DistrictLogoPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

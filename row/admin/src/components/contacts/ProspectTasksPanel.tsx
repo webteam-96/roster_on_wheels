@@ -15,7 +15,7 @@ import { CONTACTS_FEATURE, errorText } from "@/lib/contacts";
 import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
 import { ClipboardList, Plus, Trash2, RotateCcw, CheckCircle2 } from "@/components/icons";
 
-const FIELD = "w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
+const FIELD = "w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500";
 const REMIND = [
   { value: "", label: "No reminder" },
   { value: "0", label: "On the due date" },

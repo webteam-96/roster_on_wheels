@@ -1,31 +1,21 @@
 "use client";
 import RequiredNote from "@/components/form/RequiredNote";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
-import {
-  getGroupMembers, createGroupMember, updateGroupMember, deleteGroupMember,
-  getCommitteeSubGroups, createCommitteeSubGroup, updateCommitteeSubGroup, deleteCommitteeSubGroup,
-  searchDistrictCommitteeMembers, uploadCommitteePhoto, getDistrict, getPhotoUrl,
-  getCommitteeGroupById, reorderGroupMembers, reorderSubGroups,
-} from "@/services/api";
+import { useState, useEffect, useRef, startTransition } from "react";
+import { useParams } from "next/navigation";
+import { getGroupMembers, createGroupMember, updateGroupMember, deleteGroupMember, getCommitteeSubGroups, createCommitteeSubGroup, updateCommitteeSubGroup, deleteCommitteeSubGroup, searchDistrictCommitteeMembers, uploadCommitteePhoto, getDistrict, getPhotoUrl, getCommitteeGroupById, reorderGroupMembers, reorderSubGroups } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { GripVertical } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Users, Layers, Search, X, Upload, MoreHorizontal, Lock } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Plus, Pencil, Trash2, AlertTriangle, Users, Layers, Search, X, Upload, Lock, ChevronRight } from "@/components/icons";
 import Link from "next/link";
 import Pagination from "@/components/Pagination";
 import NonSyncRemovedCommitteeMembers from "@/components/dashboard/NonSyncRemovedCommitteeMembers";
@@ -34,7 +24,14 @@ import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage, AgCard, AgSectionHead, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
+import { Button as BUIButton, ButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Chip } from "@/components/base/badges/chip";
+import { CommitteeMembersTable, agThEnd } from "../committeeParts";
 
 const PAGE_SIZE = 20;
 
@@ -42,23 +39,6 @@ const PAGE_SIZE = 20;
 // public site — square crop, 500×500 stored for retina.
 const PHOTO_ASPECT = 1;
 const PHOTO_MAX_OUTPUT = 500;
-
-// Member / Non-Member chips — mirrors the visual treatment used on the Past Presidents page
-// so the two modules stay consistent (green for member, slate for non-member).
-function MemberChip() {
-  return (
-    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-      Member
-    </span>
-  );
-}
-function NonMemberChip() {
-  return (
-    <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
-      Non-Member
-    </span>
-  );
-}
 
 // Auto-managed CP/CS groups — populated only via BOD; member add/edit/delete blocked in UI.
 // Pattern matches backend DcAutoGroupService.AutoGroupPattern (singular: "Club President" / "Club Secretary").
@@ -71,7 +51,6 @@ export default function GroupDetailPage() {
   const params = useParams();
   const districtId = Number(params.id);
   const groupId = Number(params.groupId);
-  const router = useRouter();
   const { isSuperAdmin, isAdmin } = useAuth();
   const canManage = isSuperAdmin || isAdmin;
 
@@ -135,7 +114,6 @@ export default function GroupDetailPage() {
   const [savingSubGroup, setSavingSubGroup] = useState(false);
   const [deleteSubGroupTarget, setDeleteSubGroupTarget] = useState<any>(null);
   const [formSubGroupName, setFormSubGroupName] = useState("");
-  const [navigatingSubGroupId, setNavigatingSubGroupId] = useState<number | null>(null);
 
   useEffect(() => {
     async function fetchInitial() {
@@ -175,7 +153,6 @@ export default function GroupDetailPage() {
 
   const handleMemberPageChange = (newPage: number) => setMemberPage(newPage);
   const runMemberSearch = () => { setMemberPage(1); setMemberSearchTerm(memberSearchDraft.trim()); };
-  const handleMemberSearchKey = (e: React.KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); runMemberSearch(); } };
   const clearMemberSearch = () => { setMemberSearchDraft(""); setMemberSearchTerm(""); setMemberPage(1); };
 
   const fetchSubGroups = async () => {
@@ -298,212 +275,126 @@ export default function GroupDetailPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/districts/${districtId}/district-committee/groups`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{groupName || "Group"}</h2>
-              {isAutoManaged && (
-                <Badge variant="secondary" className="flex items-center gap-1" title="Auto-managed by BOD: members are added/removed via Board of Directors">
-                  <Lock className="h-3 w-3" />Auto
-                </Badge>
-              )}
-            </div>
-            <p className="text-muted-foreground text-base">
-              {districtName} - Group Committee
-              {isAutoManaged && <span className="ml-2 text-amber-600">(Members managed via BOD)</span>}
-            </p>
-          </div>
-        </div>
+      <AgPage>
+        <PageHead
+          back={`/districts/${districtId}/district-committee/groups`}
+          title={groupName || "Group"}
+          lead={<>{districtName ? `${districtName}, group committee` : "Group committee"}{isAutoManaged && <span className="text-status-yellow-text">. Members are managed through the Board of Directors</span>}</>}
+          action={isAutoManaged ? <Chip color="yellow" title="Auto-managed by BOD: members are added/removed via Board of Directors"><Lock className="me-1 inline size-3" />Auto</Chip> : undefined}
+        />
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListSkeleton />}
 
         {!loading && (
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList>
-              <TabsTrigger value="members"><Users className="h-4 w-4 mr-2" />Members ({memberTotalCount})</TabsTrigger>
-              <TabsTrigger value="subgroups"><Layers className="h-4 w-4 mr-2" />Sub Groups ({subGroups.length})</TabsTrigger>
-            </TabsList>
+          <Tabs selectedKey={activeTab} onSelectionChange={(k) => startTransition(() => setActiveTab(String(k)))}>
+            <div className="overflow-x-auto">
+              <TabList aria-label="Group sections" className="w-max min-w-full">
+                <Tab id="members" icon={Users} count={memberTotalCount}>Members</Tab>
+                <Tab id="subgroups" icon={Layers} count={subGroups.length}>Sub Groups</Tab>
+              </TabList>
+            </div>
 
-            {/* Members Tab */}
-            <TabsContent value="members" className="space-y-4">
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className="relative w-full sm:w-72">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    className="pl-9 pr-8"
-                    placeholder="Search by name, mobile, email, club..."
-                    value={memberSearchDraft}
-                    onChange={(e) => setMemberSearchDraft(e.target.value)}
-                    onKeyDown={handleMemberSearchKey}
-                  />
-                  {memberSearchTerm && (
-                    <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6" onClick={clearMemberSearch} type="button">
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-                <Button variant="outline" size="sm" onClick={runMemberSearch} type="button">Search</Button>
-                {canManageMembers && (
-                  <div className="ml-auto">
-                    <Button onClick={openAddMemberDialog}><Plus className="mr-2 h-4 w-4" />Add Member</Button>
+            {/* AgTabSwap sits inside each panel: React Aria Tabs ignores panels wrapped in another component. */}
+            <TabPanel id="members" className="pt-4">
+              <AgTabSwap id="members" className="flex flex-col gap-4">
+                <AgCard>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <SearchField aria-label="Search group members" placeholder="Search by name, mobile, email, club" value={memberSearchDraft} onChange={setMemberSearchDraft} onSubmit={runMemberSearch} onClear={clearMemberSearch} className="min-w-[200px] flex-1 sm:max-w-[420px]" />
+                    <BUIButton variant="secondary" leadingIcon={Search} onClick={runMemberSearch}>Search</BUIButton>
+                    {canManageMembers && <BUIButton className="ms-auto" leadingIcon={Plus} onClick={openAddMemberDialog}>Add Member</BUIButton>}
                   </div>
-                )}
-              </div>
-              {members.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-16 text-center">
-                  <Users className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold">{memberSearchTerm ? "No matches found" : "No members yet"}</h3>
-                  <p className="text-muted-foreground mt-2">
-                    {memberSearchTerm
+                </AgCard>
+                {members.length === 0 ? (
+                  <EmptyCard
+                    title={memberSearchTerm ? "No matches found" : "No members yet"}
+                    text={memberSearchTerm
                       ? `No members match "${memberSearchTerm}". Try a different search.`
                       : (isAutoManaged
-                        ? "Members appear automatically when Club President/Secretary is assigned in Board of Directors."
-                        : canManage ? "Add members to this group." : "No members in this group.")}
-                  </p>
-                </div>
-              )}
-              {members.length > 0 && (
-                <>
-                <Card>
-                  <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-12">#</TableHead>
-                          <TableHead>Photo</TableHead>
-                          <TableHead>Name</TableHead>
-                          <TableHead>Mobile</TableHead>
-                          <TableHead>Email</TableHead>
-                          <TableHead>Designation</TableHead>
-                          <TableHead>Club</TableHead>
-                          <TableHead>Remark</TableHead>
-                          {canManageMembers && <TableHead className="text-right">Actions</TableHead>}
-                          {canManageMembers && <TableHead className="text-center w-14">Sort</TableHead>}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {members.map((m: any, idx: number) => (
-                          <TableRow key={m.id} className={!m.isMember ? "bg-slate-100 hover:bg-slate-200" : ""}>
-                            <TableCell>{(memberPage - 1) * PAGE_SIZE + idx + 1}</TableCell>
-                            <TableCell>
-                              {m.profilePhoto ? (
-                                <img src={getPhotoUrl(m.profilePhoto)} alt={m.name} className="rounded-full object-cover w-9 h-9" />
-                              ) : (
-                                <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-xs font-bold">{m.name?.charAt(0)}</div>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-medium">{m.name}</span>
-                                {m.isMember ? <MemberChip /> : <NonMemberChip />}
-                              </div>
-                            </TableCell>
-                            <TableCell>{m.mobile || "-"}</TableCell>
-                            <TableCell>{m.email || "-"}</TableCell>
-                            <TableCell>{m.districtDesignation || "-"}</TableCell>
-                            <TableCell>{m.clubName || "-"}</TableCell>
-                            <TableCell className="max-w-[200px] truncate">{m.districtRemark || "-"}</TableCell>
-                            {canManageMembers && (
-                              <TableCell className="text-right">
-                                <div className="flex items-center justify-end gap-1">
-                                  <Button variant="ghost" size="icon" onClick={() => openEditMemberDialog(m)}><Pencil className="h-4 w-4" /></Button>
-                                  <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleteMemberTarget(m)}><Trash2 className="h-4 w-4" /></Button>
-                                </div>
-                              </TableCell>
-                            )}
-                            {canManageMembers && (
-                              <TableCell className="text-center" {...memberDragProps(idx)}>
-                                <GripVertical className="h-4 w-4 text-muted-foreground inline-block cursor-grab" />
-                              </TableCell>
-                            )}
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
-                <Pagination page={memberPage} totalPages={memberTotalPages} totalCount={memberTotalCount} pageSize={PAGE_SIZE} onPageChange={handleMemberPageChange} />
-                {canManageMembers && (
-                  <NonSyncRemovedCommitteeMembers districtId={districtId} level="group" groupId={groupId} onAdded={() => fetchMembers()} />
+                        ? "Members appear automatically when a Club President or Secretary is assigned in Board of Directors."
+                        : canManageMembers ? "Group members show here with their designation and club. Add the first one to start the list." : "No members in this group.")}
+                    action={memberSearchTerm
+                      ? <BUIButton variant="secondary" onClick={clearMemberSearch}>Clear search</BUIButton>
+                      : canManageMembers ? <BUIButton leadingIcon={Plus} onClick={openAddMemberDialog}>Add Member</BUIButton> : undefined}
+                  />
+                ) : (
+                  <>
+                    <CommitteeMembersTable members={members} start={(memberPage - 1) * PAGE_SIZE} canManage={canManageMembers} onEdit={openEditMemberDialog} onDelete={setDeleteMemberTarget} dragProps={memberDragProps} />
+                    <Pagination page={memberPage} totalPages={memberTotalPages} totalCount={memberTotalCount} pageSize={PAGE_SIZE} onPageChange={handleMemberPageChange} />
+                    {canManageMembers && (
+                      <NonSyncRemovedCommitteeMembers districtId={districtId} level="group" groupId={groupId} onAdded={() => fetchMembers()} />
+                    )}
+                  </>
                 )}
-                </>
-              )}
-            </TabsContent>
+              </AgTabSwap>
+            </TabPanel>
 
-            {/* Sub Groups Tab */}
-            <TabsContent value="subgroups" className="space-y-4">
-              {canManage && (
-                <div className="flex justify-end">
-                  <Button onClick={openAddSubGroupDialog}><Plus className="mr-2 h-4 w-4" />Add Sub Group</Button>
-                </div>
-              )}
-              {subGroups.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-16 text-center">
-                  <Layers className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold">No sub-groups yet</h3>
-                  <p className="text-muted-foreground mt-2">{canManage ? "Add sub-groups to this group." : "No sub-groups in this group."}</p>
-                </div>
-              )}
-              {subGroups.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {subGroups.map((sg: any, idx: number) => (
-                    <Card
-                      key={sg.id}
-                      className={`cursor-pointer hover:shadow-md hover:border-primary/30 transition-all ${navigatingSubGroupId === sg.id ? "opacity-70 pointer-events-none" : ""}`}
-                      onClick={() => {
-                        setNavigatingSubGroupId(sg.id);
-                        router.push(`/districts/${districtId}/district-committee/groups/${groupId}/sub-groups/${sg.id}`);
-                      }}
-                    >
-                      <CardContent className="p-5">
-                        <div className="flex items-start justify-between">
-                          {canManage && <div {...subGroupDragProps(idx)} onClick={(e) => e.stopPropagation()} className="flex-shrink-0 mr-2 mt-1"><GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" /></div>}
-                          <div className="flex items-center gap-3">
-                            {navigatingSubGroupId === sg.id ? <RotaryLoader size="sm" /> : <Layers className="h-7 w-7 text-primary flex-shrink-0" />}
-                            <p className="font-semibold">{sg.subGroupName}</p>
-                          </div>
-                          {canManage && (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openEditSubGroupDialog(sg); }}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="text-destructive" onClick={(e) => { e.stopPropagation(); setDeleteSubGroupTarget(sg); }}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-2">
-                          <Users className="h-4 w-4" /><span>{sg.memberCount || 0} Members</span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </TabsContent>
+            <TabPanel id="subgroups" className="pt-4">
+              <AgTabSwap id="subgroups" className="flex flex-col gap-4">
+                {subGroups.length === 0 ? (
+                  <EmptyCard
+                    title="No sub groups yet"
+                    text={canManage ? "Sub groups split this group into smaller teams, each with its own members. Add one to start." : "No sub groups in this group."}
+                    action={canManage ? <BUIButton leadingIcon={Plus} onClick={openAddSubGroupDialog}>Add Sub Group</BUIButton> : undefined}
+                  />
+                ) : (
+                  <AgCard>
+                    <AgSectionHead
+                      title="Sub groups"
+                      hint={`${subGroups.length} sub ${subGroups.length === 1 ? "group" : "groups"}, ${subGroups.reduce((t, sg) => t + Number(sg.memberCount || 0), 0)} members in all`}
+                      action={canManage ? <BUIButton size="small" leadingIcon={Plus} onClick={openAddSubGroupDialog}>Add Sub Group</BUIButton> : undefined}
+                    />
+                    <AgTable label="Sub groups">
+                      <thead>
+                        <tr>
+                          {canManage && <th className={`${agTh} w-10`}><span className="sr-only">Sort</span></th>}
+                          <th className={agTh}>Sub group</th>
+                          <th className={`${agThEnd}`}>Members</th>
+                          <th className={`${agThEnd}`}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {subGroups.map((sg: any, idx: number) => {
+                          const href = `/districts/${districtId}/district-committee/groups/${groupId}/sub-groups/${sg.id}`;
+                          return (
+                            <tr key={sg.id}>
+                              {canManage && (
+                                <td className={`${agTd} text-center`} {...subGroupDragProps(idx)} title="Drag to reorder">
+                                  <GripVertical className="inline-block size-4 cursor-grab text-foreground-icon-tertiary" />
+                                </td>
+                              )}
+                              <td className={agTd}>
+                                <Link href={href} className="text-body-semibold text-text-primary hover:underline">{sg.subGroupName}</Link>
+                              </td>
+                              <td className={`${agTd} text-right tabular-nums`}>{sg.memberCount || 0}</td>
+                              <td className={`${agTd} text-right`}>
+                                <div className="flex items-center justify-end gap-1">
+                                  <ButtonLink href={href} variant="ghost" size="small" iconOnly leadingIcon={ChevronRight} aria-label={`Open ${sg.subGroupName}`} title="Open" />
+                                  {canManage && <BUIButton variant="ghost" size="small" iconOnly leadingIcon={Pencil} aria-label={`Edit ${sg.subGroupName}`} title="Edit" onClick={() => openEditSubGroupDialog(sg)} />}
+                                  {canManage && <BUIButton variant="ghost" size="small" iconOnly leadingIcon={Trash2} aria-label={`Delete ${sg.subGroupName}`} title="Delete" className="text-status-rose-text" onClick={() => setDeleteSubGroupTarget(sg)} />}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </AgTable>
+                  </AgCard>
+                )}
+              </AgTabSwap>
+            </TabPanel>
           </Tabs>
         )}
 
         {/* Member Dialog */}
         <Dialog open={memberDialogOpen} onOpenChange={setMemberDialogOpen}>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingMember ? "Edit Member" : "Add Member"}</DialogTitle>
               <DialogDescription>{editingMember ? "Update the member details." : "Search for a member or add a non-member."}</DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-2">
               {!editingMember && (
-                <div className="space-y-2">
+                <div className="space-y-2 sm:col-span-2">
                   <Label>Search Member</Label>
                   <div className="relative">
                     <div className="flex flex-wrap items-center gap-2">
@@ -518,7 +409,7 @@ export default function GroupDetailPage() {
                       )}
                     </div>
                     {showSearchResults && searchResults.length > 0 && (
-                      <div className="absolute z-50 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
+                      <div className="absolute z-50 w-full mt-1 bg-background border rounded-md max-h-48 overflow-y-auto">
                         {searchResults.map((r: any) => (
                           <div key={r.memberId} className="px-3 py-2 hover:bg-muted cursor-pointer flex items-center gap-2" onClick={() => selectMember(r)}>
                             {r.profilePhoto ? (
@@ -532,10 +423,10 @@ export default function GroupDetailPage() {
                       </div>
                     )}
                     {showSearchResults && memberSearch.length >= 2 && searchResults.length === 0 && !searchLoading && (
-                      <p className="text-sm text-amber-600 mt-1">No members found. Fill details below to add as non-member.</p>
+                      <p className="text-sm text-status-yellow-text mt-1">No members found. Fill details below to add as non-member.</p>
                     )}
                   </div>
-                  {formIsMember && formMemberId && <Badge className="bg-green-100 text-green-700 border-green-300">Member Selected: {formName}</Badge>}
+                  {formIsMember && formMemberId && <Badge className="bg-status-lime-background text-status-lime-text border-status-lime-background">Member Selected: {formName}</Badge>}
                 </div>
               )}
               <div className="space-y-2"><Label>Name *</Label><Input value={formName} onChange={(e) => setFormName(e.target.value)} disabled={formIsMember && !!formMemberId} placeholder="Enter full name" /></div>
@@ -547,7 +438,7 @@ export default function GroupDetailPage() {
                 : <div className="space-y-2"><Label>Club Name</Label><Input value={formClubName} onChange={(e) => setFormClubName(e.target.value)} placeholder="Enter club name" /></div>}
               <div className="space-y-2"><Label>District Remark</Label><Input value={formRemark} onChange={(e) => setFormRemark(e.target.value)} placeholder="Enter remark" /></div>
               {(!formIsMember || !formMemberId) && (
-                <div className="space-y-2">
+                <div className="space-y-2 sm:col-span-2">
                   <Label>Profile Photo</Label>
                   <div className="flex items-center gap-3">
                     {formPhoto && <img src={getPhotoUrl(formPhoto)} alt="Photo" className="rounded-full object-cover w-12 h-12" />}
@@ -609,7 +500,7 @@ export default function GroupDetailPage() {
         <AlertModal open={!!deleteSubGroupTarget} onOpenChange={(o) => !o && setDeleteSubGroupTarget(null)} icon={AlertTriangle} iconClassName="text-destructive" title="Delete Sub Group" description="Are you sure? This will delete the sub group and all its members." confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDeleteSubGroup} cancelLabel="Cancel" onCancel={() => setDeleteSubGroupTarget(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

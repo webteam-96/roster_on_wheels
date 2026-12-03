@@ -1,37 +1,36 @@
 "use client";
 
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, FontSizeSelect } from "@/app/settings/_ag/SaParts";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { RiAddLine, RiDeleteBinLine, RiEyeLine, RiEyeOffLine, RiMegaphoneLine, RiPencilLine } from "@remixicon/react";
+import { AgCard } from "@/components/ag/AgUi";
 import DOMPurify from "dompurify";
 
 import { useState, useEffect, useCallback, useRef, type ChangeEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  getLoginAnnouncements, createLoginAnnouncement, updateLoginAnnouncement,
-  toggleLoginAnnouncement, deleteLoginAnnouncement, getZones, getDistricts, getDistrictClubs,
-} from "@/services/api";
+import { getLoginAnnouncements, createLoginAnnouncement, updateLoginAnnouncement, toggleLoginAnnouncement, deleteLoginAnnouncement, getZones, getDistricts, getDistrictClubs } from "@/services/api";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+
+import { Badge } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, Megaphone, Eye, EyeOff, AlertTriangle, Users, Filter, MessageSquare,
-  Globe, Wallet, Landmark, Building2, Mail, Info, Check, MapPin, Map as MapIcon, Search, Camera, ArrowRight } from "@/components/icons";
+import { ArrowLeft, AlertTriangle, Users, Filter, MessageSquare, Globe, Wallet, Landmark, Building2, Mail, Info, Check, MapPin, Map as MapIcon, Search, Camera, ArrowRight } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import type { ZoneListItem } from "@/types/zone";
 import type { DistrictListItem } from "@/types/district";
 import type { ClubListItem } from "@/types/club";
-import {
-  ALL_ROLES_KEY, LOGIN_ANNOUNCEMENT_ROLE_GROUPS, LOGIN_ANNOUNCEMENT_ROLES, LOGIN_ANNOUNCEMENT_FILTERS,
-  describeLocationSelection, describeLoginAnnouncementAudience, loginAnnouncementFilterLabel, loginAnnouncementRoleLabel,
-  type LoginAnnouncementFilters, type LoginAnnouncementFilterValue,
-} from "@/utils/loginAnnouncementRoles";
+import { ALL_ROLES_KEY, LOGIN_ANNOUNCEMENT_ROLE_GROUPS, LOGIN_ANNOUNCEMENT_ROLES, LOGIN_ANNOUNCEMENT_FILTERS, describeLocationSelection, describeLoginAnnouncementAudience, loginAnnouncementFilterLabel, loginAnnouncementRoleLabel, type LoginAnnouncementFilters, type LoginAnnouncementFilterValue } from "@/utils/loginAnnouncementRoles";
 
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+
 // Read an image file, downscale to a sane max width and re-compress, and return a
 // data: URL. Embedding inline (base64) keeps the announcement self-contained — no
 // upload endpoint, no host/media-routing juggling, no broken links for any viewer.
@@ -82,14 +81,14 @@ function StepSection({ number, icon: Icon, title, subtitle, action, children }: 
   action?: React.ReactNode; children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-[20px] border bg-card overflow-hidden">
+    <section className="rounded-2xl border bg-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-muted/40 border-b">
         <div className="flex items-center gap-3 min-w-0">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</span>
           <Icon className="h-4 w-4 shrink-0 text-primary" />
           <div className="min-w-0">
             <h3 className="text-sm font-semibold leading-tight">{title}</h3>
-            {subtitle && <p className="text-xs text-muted-foreground leading-tight">{subtitle}</p>}
+            {subtitle && <p className="text-xs text-text-secondary leading-tight">{subtitle}</p>}
           </div>
         </div>
         {action}
@@ -133,19 +132,19 @@ function CheckList({ title, icon: Icon, options, selected, onChange, loading, em
       </div>
       <div className="px-3 pt-2 space-y-2">
         <div className="relative">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-secondary" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={`Search ${title.toLowerCase()}…`}
-            className="w-full rounded-md border bg-background pl-7 pr-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="w-full rounded-md border bg-background pl-7 pr-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <div className="flex items-center justify-between text-xs">
           <button type="button" onClick={selectShown} disabled={shown.length === 0} className="font-medium text-primary hover:underline disabled:opacity-40 disabled:no-underline">
             Select all{q ? " shown" : ""}
           </button>
-          <button type="button" onClick={clearShown} disabled={selected.length === 0} className="text-muted-foreground hover:underline disabled:opacity-40 disabled:no-underline">
+          <button type="button" onClick={clearShown} disabled={selected.length === 0} className="text-text-secondary hover:underline disabled:opacity-40 disabled:no-underline">
             Clear{q ? " shown" : ""}
           </button>
         </div>
@@ -154,7 +153,7 @@ function CheckList({ title, icon: Icon, options, selected, onChange, loading, em
         {loading ? (
           <div className="flex h-full items-center justify-center"><RotaryLoader size="sm" /></div>
         ) : shown.length === 0 ? (
-          <p className="px-3 py-6 text-center text-xs text-muted-foreground">{q ? "No matches." : emptyText}</p>
+          <p className="px-3 py-6 text-center text-xs text-text-secondary">{q ? "No matches." : emptyText}</p>
         ) : (
           <ul className="divide-y">
             {shown.map((o) => (
@@ -162,13 +161,13 @@ function CheckList({ title, icon: Icon, options, selected, onChange, loading, em
                 <label className={`flex items-start gap-2 px-3 py-2 text-sm cursor-pointer transition-colors ${selectedSet.has(o.id) ? "bg-blue-50/60" : "hover:bg-muted/50"}`}>
                   <input
                     type="checkbox"
-                    className="h-4 w-4 mt-0.5 shrink-0 rounded border-gray-300"
+                    className="h-4 w-4 mt-0.5 shrink-0 rounded border-separator-border"
                     checked={selectedSet.has(o.id)}
                     onChange={() => toggle(o.id)}
                   />
                   <span className="min-w-0">
                     <span className="block leading-tight">{o.label}</span>
-                    {o.sub && <span className="block text-xs text-muted-foreground leading-tight">{o.sub}</span>}
+                    {o.sub && <span className="block text-xs text-text-secondary leading-tight">{o.sub}</span>}
                   </span>
                 </label>
               </li>
@@ -491,8 +490,8 @@ export default function LoginAnnouncementPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can manage announcements.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can manage announcements.</p>
         </div>
       </ProtectedRoute>
     );
@@ -525,33 +524,32 @@ export default function LoginAnnouncementPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Login Announcement</h2>
-              <p className="text-muted-foreground text-base">Show a popup to selected roles after login: optionally filtered by purchases and location</p>
-            </div>
-          </div>
-          <Button onClick={openAdd}><Plus className="mr-2 h-4 w-4" />Add Announcement</Button>
-        </div>
+        <SaBack />
+        <AgHero
+          chips={<><HeroChip>Super admin</HeroChip><HeroChip>Popup after sign-in</HeroChip></>}
+          title="Login Announcement"
+          lead="A popup shown to selected roles after they sign in, optionally limited by purchases and location."
+          action={<BButton leadingIcon={RiAddLine} onClick={openAdd}>Add Announcement</BButton>}
+        >
+          <HeroTile label="Announcements" value={loading ? "–" : fmtInt(items.length)} sub="All, active or not" />
+          <HeroTile label="Active" value={loading ? "–" : fmtInt(items.filter((x: any) => x.isActive).length)} sub="Shown at the next sign-in" />
+          <HeroTile label="With filters" value={loading ? "–" : fmtInt(items.filter((x: any) => x.targetFilters && Object.values(x.targetFilters).some(Boolean)).length)} sub="Limited by purchases" />
+          <HeroTile label="By location" value={loading ? "–" : fmtInt(items.filter((x: any) => { const l = x.targetLocations ?? {}; return (l.zones?.length ?? 0) + (l.districts?.length ?? 0) + (l.clubs?.length ?? 0) > 0; }).length)} sub="Zones, districts or clubs" />
+        </AgHero>
 
         {loading ? (
-          <div className="flex justify-center py-20"><ListPageSkeleton /></div>
+          <AgCard><SkeletonText lines={8} /></AgCard>
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center py-20 text-center">
-            <Megaphone className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No announcements yet</h3>
-            <p className="text-muted-foreground mt-2">Click &quot;Add Announcement&quot; to create one.</p>
-          </div>
+          <AgCard>
+            <SaEmpty icon={RiMegaphoneLine} title="No announcements yet" text="Write a message, pick who sees it after sign-in, and switch it on."
+              action={<BButton size="small" leadingIcon={RiAddLine} onClick={openAdd}>Add Announcement</BButton>} />
+          </AgCard>
         ) : (
-          <div className="grid gap-4">
+          <div className="grid gap-6 lg:grid-cols-2">
             {items.map((item: any) => {
               const roles: string[] = Array.isArray(item.targetRoles) && item.targetRoles.length > 0 ? item.targetRoles : [ALL_ROLES_KEY];
               const filters: Record<string, string> = item.targetFilters && typeof item.targetFilters === "object" ? item.targetFilters : {};
@@ -562,38 +560,31 @@ export default function LoginAnnouncementPage() {
               const locClubs: any[] = loc.clubs ?? [];
               const shortList = (names: string[]) => names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", ");
               return (
-                <Card key={item.id} className={`${item.isActive ? "border-green-300" : "border-gray-200 opacity-70"}`}>
-                  <CardHeader className="pb-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Megaphone className="h-5 w-5 text-primary" />
-                        <CardTitle className="text-base">Announcement #{item.id}</CardTitle>
-                        <Badge className={item.isActive ? "bg-green-500 hover:bg-green-600" : "bg-gray-400"}>
-                          {item.isActive ? "Active" : "Inactive"}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Button variant="outline" size="sm" onClick={() => handleToggle(item)} title={item.isActive ? "Deactivate" : "Activate"}>
-                          {item.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </Button>
-                        <Button variant="outline" size="sm" onClick={() => openEdit(item)} title="Edit"><Pencil className="h-4 w-4" /></Button>
-                        <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDeleteTarget(item)} title="Delete"><Trash2 className="h-4 w-4" /></Button>
-                      </div>
+                <AgCard padded={false} key={item.id} className={item.isActive ? "" : "opacity-70"}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-5 pb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="m-0 text-headline-medium text-text-primary">Announcement #{item.id}</h2>
+                      <Chip variant="caption" color={item.isActive ? "lime" : "gray"}>{item.isActive ? "Active" : "Inactive"}</Chip>
                     </div>
-                  </CardHeader>
-                  <CardContent>
+                    <div className="flex items-center gap-1">
+                      <BButton variant="ghost" size="small" iconOnly leadingIcon={item.isActive ? RiEyeOffLine : RiEyeLine} onClick={() => handleToggle(item)} title={item.isActive ? "Deactivate" : "Activate"} aria-label={item.isActive ? "Deactivate" : "Activate"} />
+                      <BButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} onClick={() => openEdit(item)} title="Edit" aria-label="Edit" />
+                      <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} onClick={() => setDeleteTarget(item)} title="Delete" aria-label="Delete" />
+                    </div>
+                  </div>
+                  <div className="px-5 pb-5">
                     <div className="space-y-1.5 mb-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"><Users className="h-3.5 w-3.5" />Show to:</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-text-secondary"><Users className="h-3.5 w-3.5" />Show to:</span>
                         {roles.map((k) => (
                           <Badge key={k} variant="outline" className="text-xs font-normal">{loginAnnouncementRoleLabel(k)}</Badge>
                         ))}
                       </div>
                       {filterEntries.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"><Filter className="h-3.5 w-3.5" />Only where:</span>
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-text-secondary"><Filter className="h-3.5 w-3.5" />Only where:</span>
                           {filterEntries.map((f) => (
-                            <Badge key={f.key} variant="outline" className="text-xs font-normal border-amber-300 bg-amber-50 text-amber-800">
+                            <Badge key={f.key} variant="outline" className="bg-status-orange-background">
                               {loginAnnouncementFilterLabel(f.key, filters[f.key])}
                             </Badge>
                           ))}
@@ -601,32 +592,32 @@ export default function LoginAnnouncementPage() {
                       )}
                       {(locZones.length > 0 || locDistricts.length > 0 || locClubs.length > 0) && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"><MapPin className="h-3.5 w-3.5" />Location:</span>
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-text-secondary"><MapPin className="h-3.5 w-3.5" />Location:</span>
                           {locZones.length > 0 && (
-                            <Badge variant="outline" className="text-xs font-normal border-blue-300 bg-blue-50 text-blue-800" title={locZones.map((z) => z.name).join(", ")}>
+                            <Badge variant="outline" className="bg-blue-50" title={locZones.map((z) => z.name).join(", ")}>
                               Zones: {shortList(locZones.map((z) => z.name))}
                             </Badge>
                           )}
                           {locDistricts.length > 0 && (
-                            <Badge variant="outline" className="text-xs font-normal border-blue-300 bg-blue-50 text-blue-800" title={locDistricts.map((d) => d.name).join(", ")}>
+                            <Badge variant="outline" className="bg-blue-50" title={locDistricts.map((d) => d.name).join(", ")}>
                               Districts: {shortList(locDistricts.map((d) => d.name))}
                             </Badge>
                           )}
                           {locClubs.length > 0 && (
-                            <Badge variant="outline" className="text-xs font-normal border-blue-300 bg-blue-50 text-blue-800" title={locClubs.map((c) => c.name).join(", ")}>
+                            <Badge variant="outline" className="bg-blue-50" title={locClubs.map((c) => c.name).join(", ")}>
                               Clubs: {locClubs.length === 1 ? locClubs[0].name : `${locClubs.length} selected`}
                             </Badge>
                           )}
                         </div>
                       )}
                     </div>
-                    <div className="border rounded-lg p-4 bg-muted/30 prose prose-sm max-w-none [&_img]:max-w-full [&_img]:h-auto" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(item.content) }} />
-                    <p className="text-xs text-muted-foreground mt-2">
+                    <div className="max-h-64 overflow-y-auto rounded-2lg border border-separator-border bg-background-secondary-default p-4 prose prose-sm max-w-none [&_img]:max-w-full [&_img]:h-auto" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(item.content) }} />
+                    <p className="m-0 mt-2 text-caption-regular text-text-tertiary">
                       Created: {new Date(item.createdDate).toLocaleString(appLocale(), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                       {item.modifiedDate && ` · Modified: ${new Date(item.modifiedDate).toLocaleString(appLocale(), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}`}
                     </p>
-                  </CardContent>
-                </Card>
+                  </div>
+                </AgCard>
               );
             })}
           </div>
@@ -663,7 +654,7 @@ export default function LoginAnnouncementPage() {
                 <div className="space-y-4">
                   {LOGIN_ANNOUNCEMENT_ROLE_GROUPS.map((group) => (
                     <div key={group.title}>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">{group.title}</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary mb-2">{group.title}</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                         {group.roles.map((role) => {
                           const checked = isAllRoles || targetRoles.includes(role.key);
@@ -676,7 +667,7 @@ export default function LoginAnnouncementPage() {
                             >
                               <input
                                 type="checkbox"
-                                className="h-4 w-4 shrink-0 rounded border-gray-300"
+                                className="h-4 w-4 shrink-0 rounded border-separator-border"
                                 checked={checked}
                                 onChange={() => toggleRole(role.key)}
                               />
@@ -687,7 +678,7 @@ export default function LoginAnnouncementPage() {
                       </div>
                     </div>
                   ))}
-                  <p className="text-xs text-muted-foreground">Family Login users never see login announcements.</p>
+                  <p className="text-xs text-text-secondary">Family Login users never see login announcements.</p>
                 </div>
               </StepSection>
 
@@ -711,7 +702,7 @@ export default function LoginAnnouncementPage() {
                           <Icon className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
                           <div className="min-w-0">
                             <p className="text-sm font-semibold leading-tight">{def.label}</p>
-                            <p className="text-xs text-muted-foreground leading-tight">{def.hint}</p>
+                            <p className="text-xs text-text-secondary leading-tight">{def.hint}</p>
                           </div>
                         </div>
                         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={def.label}>
@@ -786,7 +777,7 @@ export default function LoginAnnouncementPage() {
                     emptyText={districtIds.length === 0 ? "Select one or more districts to choose clubs." : "No clubs in the selected districts."}
                   />
                 </div>
-                <p className="mt-3 text-xs text-muted-foreground">
+                <p className="mt-3 text-xs text-text-secondary">
                   Selecting zones narrows the district list; selecting districts loads their clubs. The most specific level you pick
                   applies: <strong>clubs</strong>, otherwise <strong>districts</strong>, otherwise <strong>zones</strong>.
                 </p>
@@ -826,13 +817,7 @@ export default function LoginAnnouncementPage() {
                       if (url) execCommand("createLink", url);
                     }} title="Insert Link">LINK</Button>
                     <span className="w-px bg-border mx-1" />
-                    <select className="text-xs border rounded px-1 h-8" onChange={(e) => { execCommand("fontSize", e.target.value); e.target.value = ""; }}>
-                      <option value="">Size</option>
-                      <option value="1">Small</option>
-                      <option value="3">Normal</option>
-                      <option value="5">Large</option>
-                      <option value="7">Huge</option>
-                    </select>
+                    <FontSizeSelect onPick={(v) => execCommand("fontSize", v)} />
                     <input type="color" className="h-8 w-8 cursor-pointer border rounded" onChange={(e) => execCommand("foreColor", e.target.value)} title="Text Color" />
                   </div>
                   {/* Contextual image controls — appear when an image is clicked */}
@@ -853,10 +838,10 @@ export default function LoginAnnouncementPage() {
                     ref={editorRef}
                     contentEditable
                     onClick={handleEditorClick}
-                    className="min-h-[200px] border border-t-0 rounded-b-lg p-4 focus:outline-none focus:ring-2 focus:ring-primary/20 prose prose-sm max-w-none [&_img]:max-w-full [&_img]:h-auto"
+                    className="min-h-[200px] border border-t-0 rounded-b-lg p-4 focus:outline-hidden focus:ring-2 focus:ring-primary/20 prose prose-sm max-w-none [&_img]:max-w-full [&_img]:h-auto"
                     suppressContentEditableWarning
                   />
-                  <p className="text-xs text-muted-foreground pt-2">
+                  <p className="text-xs text-text-secondary pt-2">
                     <strong>Photo:</strong> upload up to <strong>8&nbsp;MB</strong>: auto-resized to <strong>800&nbsp;px</strong> max
                     width &amp; compressed. <strong>Click an image</strong> to resize (Smaller/Larger, keeps aspect) or move it
                     (Left/Center/Right). Recommended: a landscape banner around <strong>800×400&nbsp;px</strong>.

@@ -6,16 +6,20 @@
  * hides until an admin keeps or removes it. Posts stop showing after their expiry date.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
 import { getDistrictJobPosts, reviewJobPost, type JobPost, type JobPostFilter } from "@/services/api";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { RefreshCw } from "@/components/icons";
+import { RiRefreshLine } from "@remixicon/react";
+import { AgBento, AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { AgDonut } from "@/components/ag/AgCharts";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { Input } from "@/components/base/input/input";
+import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
 
 const FILTERS: { key: JobPostFilter; label: string; empty: string }[] = [
   { key: "pending", label: "Waiting for approval", empty: "No posts are waiting for approval." },
@@ -67,105 +71,141 @@ export default function DistrictJobBoardPage() {
     }
   }
 
-  if (!districtId) return <p className="p-6 text-sm text-muted-foreground">Choose a district first.</p>;
+  if (!districtId) return <p className="m-0 text-body-regular text-text-secondary">Choose a district first.</p>;
   const current = FILTERS.find((f) => f.key === filter)!;
+  const jobs = posts?.filter((p) => p.kind === "job").length ?? 0;
+  const offers = (posts?.length ?? 0) - jobs;
+  const reported = posts?.filter((p) => p.openReports > 0).length ?? 0;
 
   return (
-    <div className="space-y-5 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <AgPage>
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-xl font-semibold">Job board</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          <h1 className="m-0 text-title-1-medium text-text-primary">Job board</h1>
+          <p className="m-0 mt-1 max-w-2xl text-body-regular text-text-secondary">
             Jobs and business offers that members of your district post in the app. Members of the district see a post
             once you approve it, until its expiry date. A post that three members report is hidden until you keep or
             remove it. Your note is shown to the poster.
           </p>
         </div>
-        <Button variant="outline" onClick={load} className="gap-1.5">
-          <RefreshCw className="h-4 w-4" /> Refresh
-        </Button>
+        <Button variant="secondary" onClick={load} leadingIcon={RiRefreshLine}>Refresh</Button>
       </div>
 
-      <div role="tablist" aria-label="Posts" className="inline-flex flex-wrap gap-1 rounded-md border p-1">
-        {FILTERS.map((f) => (
-          <button key={f.key} type="button" role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)}
-            className={`rounded px-3 py-1.5 text-sm font-medium ${filter === f.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-            {f.label}
-          </button>
-        ))}
+      <div className="overflow-x-auto">
+        <PillTabList aria-label="Posts" className="rounded-2lg bg-background-secondary-default p-1">
+          {FILTERS.map((f) => (
+            <PillTab key={f.key} variant="gray" isSelected={filter === f.key} onSelect={() => startTransition(() => setFilter(f.key))}>
+              {f.label}
+            </PillTab>
+          ))}
+        </PillTabList>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          {posts == null ? (
-            <div className="space-y-3 p-4" aria-busy="true">
-              {[0, 1, 2].map((n) => <div key={n} className="h-32 w-full animate-pulse rounded-md bg-muted" />)}
-            </div>
-          ) : posts.length === 0 ? (
-            <p className="p-8 text-center text-sm text-muted-foreground">{current.empty}</p>
-          ) : (
-            <ul className="divide-y">
-              {posts.map((p) => (
-                <li key={p.id} className="space-y-3 p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary">{p.kind === "job" ? "Job" : "Business offer"}</Badge>
-                    <span className="font-medium" data-no-translate>{p.title}</span>
-                    <Badge variant="outline">{STATUS[p.status]}</Badge>
-                    {p.openReports > 0 && <Badge variant="destructive">{p.openReports} open reports</Badge>}
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {[p.company, p.location].filter(Boolean).length > 0 && (
-                      <><span data-no-translate>{[p.company, p.location].filter(Boolean).join(", ")}</span>{". "}</>
-                    )}
-                    Posted by <span data-no-translate>{p.postedBy ?? "a former member"}</span>
-                    {p.clubName && <> of <span data-no-translate>{p.clubName}</span></>} on {fmt.date(p.createdAt)}.
-                    {" "}Runs until {fmt.date(p.expiresOn.slice(0, 10))}.
-                  </p>
-                  <p className="whitespace-pre-wrap break-words rounded-md border bg-muted/40 p-3 text-sm" data-no-translate>
-                    {p.description}
-                  </p>
-                  <p className="text-sm">
-                    Contact: <span className="break-all" data-no-translate>{p.contact}</span>
-                  </p>
-                  {p.reviewNote && (
-                    <p className="text-sm text-muted-foreground">
-                      Note: <span className="text-foreground" data-no-translate>{p.reviewNote}</span>
-                    </p>
-                  )}
-                  {p.reports && p.reports.length > 0 && (
-                    <ul className="space-y-1 text-sm text-muted-foreground">
-                      {p.reports.map((r) => (
-                        <li key={r.id}>
-                          Reported by <span data-no-translate>{r.reporterName ?? "a former member"}</span> on {fmt.dateTime(r.reportedAt)}
-                          {r.reason ? <>: <span className="text-foreground" data-no-translate>{r.reason}</span></> : ", no reason given."}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {(p.status === "pending" || p.status === "approved") && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Input className="h-9 w-full sm:w-72" maxLength={500} placeholder="Note for the poster (optional)"
-                        aria-label="Note for the poster" value={notes[p.id] ?? ""}
-                        onChange={(e) => setNotes({ ...notes, [p.id]: e.target.value })} />
-                      {(p.status === "pending" || p.openReports > 0) && (
-                        <Button size="sm" disabled={busy === p.id} onClick={() => review(p, "approve")}>
-                          {p.status === "pending" ? "Approve" : "Keep, close the reports"}
-                        </Button>
+      <AgBento>
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+          <AgTabSwap id={filter}>
+            {posts == null ? (
+              <AgCard ariaLabel="Loading posts"><div aria-busy="true"><SkeletonText lines={6} /></div></AgCard>
+            ) : posts.length === 0 ? (
+              <AgCard>
+                <AgSectionHead title={current.label} hint="Nothing to review here" />
+                <p className="m-0 text-body-regular text-text-secondary">{current.empty}</p>
+              </AgCard>
+            ) : (
+              <ul className="m-0 flex list-none flex-col gap-4 p-0">
+                {posts.map((p) => (
+                  <li key={p.id}>
+                    <AgCard>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Chip variant="subtle" color={p.kind === "job" ? "blue" : "purple"}>{p.kind === "job" ? "Job" : "Business offer"}</Chip>
+                        <Chip variant="subtle" color="gray">{STATUS[p.status]}</Chip>
+                        {p.openReports > 0 && <Chip variant="bold" color="rose">{p.openReports} open reports</Chip>}
+                      </div>
+                      <h2 className="m-0 mt-3 text-headline-semibold text-text-primary" data-no-translate>{p.title}</h2>
+                      <p className="m-0 mt-1 text-body-regular text-text-secondary">
+                        {[p.company, p.location].filter(Boolean).length > 0 && (
+                          <><span data-no-translate>{[p.company, p.location].filter(Boolean).join(", ")}</span>{". "}</>
+                        )}
+                        Posted by <span data-no-translate>{p.postedBy ?? "a former member"}</span>
+                        {p.clubName && <> of <span data-no-translate>{p.clubName}</span></>} on {fmt.date(p.createdAt)}.
+                        {" "}Runs until {fmt.date(p.expiresOn.slice(0, 10))}.
+                      </p>
+                      <p className="m-0 mt-3 whitespace-pre-wrap wrap-break-word rounded-lg bg-background-secondary-default p-3 text-body-regular text-text-primary" data-no-translate>
+                        {p.description}
+                      </p>
+                      <dl className="m-0 mt-3 grid gap-x-6 gap-y-1 text-body-regular sm:grid-cols-[auto_1fr]">
+                        <dt className="text-text-secondary">Contact</dt>
+                        <dd className="m-0 break-all text-text-primary" data-no-translate>{p.contact}</dd>
+                        {p.reviewNote && (<>
+                          <dt className="text-text-secondary">Note</dt>
+                          <dd className="m-0 text-text-primary" data-no-translate>{p.reviewNote}</dd>
+                        </>)}
+                      </dl>
+                      {p.reports && p.reports.length > 0 && (
+                        <ul className="m-0 mt-3 list-none space-y-1 border-t border-separator-border p-0 pt-3 text-body-regular text-text-secondary">
+                          {p.reports.map((r) => (
+                            <li key={r.id}>
+                              Reported by <span data-no-translate>{r.reporterName ?? "a former member"}</span> on {fmt.dateTime(r.reportedAt)}
+                              {r.reason ? <>: <span className="text-text-primary" data-no-translate>{r.reason}</span></> : ", no reason given."}
+                            </li>
+                          ))}
+                        </ul>
                       )}
-                      {p.status === "pending" && (
-                        <Button size="sm" variant="outline" disabled={busy === p.id} onClick={() => review(p, "reject")}>Reject</Button>
+                      {(p.status === "pending" || p.status === "approved") && (
+                        <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-separator-border pt-4">
+                          <div className="w-full sm:me-auto sm:w-80">
+                            <Input size="small" maxLength={500} placeholder="Note for the poster (optional)"
+                              aria-label="Note for the poster" value={notes[p.id] ?? ""}
+                              onChange={(v) => setNotes({ ...notes, [p.id]: v })} />
+                          </div>
+                          <Button size="small" variant="secondary" disabled={busy === p.id} onClick={() => review(p, "remove")}>Remove</Button>
+                          {p.status === "pending" && (
+                            <Button size="small" variant="secondary" disabled={busy === p.id} onClick={() => review(p, "reject")}>Reject</Button>
+                          )}
+                          {(p.status === "pending" || p.openReports > 0) && (
+                            <Button size="small" disabled={busy === p.id} onClick={() => review(p, "approve")}>
+                              {p.status === "pending" ? "Approve" : "Keep, close the reports"}
+                            </Button>
+                          )}
+                        </div>
                       )}
-                      <Button size="sm" variant="outline" disabled={busy === p.id} onClick={() => review(p, "remove")}>Remove</Button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+                    </AgCard>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </AgTabSwap>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+          <AgCard>
+            <AgSectionHead title="In this list" hint={current.label} />
+            {posts && posts.length > 0 ? (
+              <AgDonut
+                items={[
+                  { id: "job", name: "Jobs", value: jobs, display: String(jobs) },
+                  { id: "offer", name: "Business offers", value: offers, display: String(offers) },
+                ]}
+                metric="posts"
+                total={String(posts.length)}
+              />
+            ) : (
+              <p className="m-0 text-body-regular text-text-secondary">{posts == null ? "Loading..." : "No posts in this list."}</p>
+            )}
+            {reported > 0 && <p className="m-0 mt-3 text-body-medium text-text-primary">{reported} with open reports</p>}
+          </AgCard>
+          <AgCard>
+            <AgSectionHead title="How review works" />
+            <ol className="m-0 list-decimal space-y-2 ps-5 text-body-regular text-text-secondary">
+              <li>A member posts a job or offer in the app. It waits here for approval.</li>
+              <li>Approve it and members of the district see it until its expiry date.</li>
+              <li>Three reports hide a live post until you keep or remove it.</li>
+              <li>Your note, if you add one, is shown to the poster.</li>
+            </ol>
+          </AgCard>
+        </div>
+      </AgBento>
 
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
-    </div>
+    </AgPage>
   );
 }

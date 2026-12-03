@@ -19,9 +19,10 @@
  * gets that district's year list.
  */
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { ChevronDown, Calendar } from "@/components/icons";
+import { RiCalendarLine } from "@remixicon/react";
+import { Select, SelectItem } from "@/components/base/select/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { getAgAvailableYears } from "@/services/api";
 
@@ -39,8 +40,6 @@ export default function AgYearSelector() {
   const [options, setOptions] = useState<YearOption[]>([]);
   const [currentYearId, setCurrentYearId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(false);
-  const popRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -82,15 +81,6 @@ export default function AgYearSelector() {
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   }, [loading, currentYearId, searchParams, router, pathname]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (popRef.current && !popRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [open]);
-
   const urlYearStr = searchParams.get("yearId");
   const urlYearId = urlYearStr ? parseInt(urlYearStr, 10) : null;
   const selectedYearId = urlYearId ?? currentYearId;
@@ -98,7 +88,6 @@ export default function AgYearSelector() {
   const labelText = selected?.yearLabel ?? (loading ? "…" : "Year");
 
   function pick(id: number) {
-    setOpen(false);
     if (id === selectedYearId) return;
     if (typeof window !== "undefined") {
       window.sessionStorage.setItem("agDashboardYearPicked", "1");
@@ -114,42 +103,31 @@ export default function AgYearSelector() {
   // know what they're looking at, but make it inert rather than opening a 1-item menu.
   const locked = options.length <= 1;
 
+  // BoardUI Select (React Aria): keyboard, typeahead and screen-reader support come with it.
   return (
-    <div ref={popRef} className="relative">
-      <button
-        type="button"
-        disabled={locked}
-        onClick={() => { if (!locked) setOpen((o) => !o); }}
-        className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border border-slate-200 text-sm font-medium transition-colors ${
-          locked
-            ? "bg-slate-50 text-slate-500 cursor-default"
-            : "bg-card hover:bg-slate-50 text-slate-700"
-        }`}
-        title={locked ? `Rotary Year ${labelText}` : "Rotary Year"}
-      >
-        <Calendar className="h-4 w-4 text-slate-400" />
-        <span>{labelText}</span>
-        {!locked && (
-          <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
-        )}
-      </button>
-      {open && !locked && (
-        <div className="absolute right-0 top-full mt-1 z-50 min-w-[160px] bg-card border border-slate-200 rounded-md shadow-lg py-1 max-h-72 overflow-y-auto">
-          {options.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              onClick={() => pick(o.id)}
-              className={`w-full text-left px-3 py-1.5 text-sm hover:bg-slate-50 flex items-center justify-between gap-3 ${
-                o.id === selectedYearId ? "bg-amber-50 text-amber-900 font-medium" : "text-slate-700"
-              }`}
-            >
-              <span>{o.yearLabel}</span>
-              {o.isCurrent && <span className="text-[10px] text-emerald-600 font-semibold uppercase">Current</span>}
-            </button>
-          ))}
-        </div>
+    <Select
+      aria-label="Rotary year"
+     
+      isDisabled={locked}
+      selectedKey={selectedYearId != null ? String(selectedYearId) : null}
+      onSelectionChange={(key) => { if (key != null) pick(Number(key)); }}
+      placeholder={labelText}
+      className="min-w-[150px]"
+      renderValue={() => (
+        <span className="flex items-center gap-2">
+          <RiCalendarLine className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
+          <span>{labelText}</span>
+        </span>
       )}
-    </div>
+    >
+      {options.map((o) => (
+        <SelectItem key={o.id} id={String(o.id)} textValue={o.yearLabel}>
+          <span className="flex w-full items-center justify-between gap-3">
+            <span>{o.yearLabel}</span>
+            {o.isCurrent && <span className="text-caption-1-medium text-text-secondary">Current</span>}
+          </span>
+        </SelectItem>
+      ))}
+    </Select>
   );
 }

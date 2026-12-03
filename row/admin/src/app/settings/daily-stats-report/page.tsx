@@ -1,9 +1,7 @@
 "use client";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 import { useCallback, useEffect, useState } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,9 +12,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ErrorState, KpiTile, PageHeader, Panel, rowTable } from "@/components/row/AppKit";
-import { KpiTileSkeleton, TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
-import { Download, Loader2, Mail, RefreshCw } from "@/components/icons";
+import { AgCard, AgError, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgShareBar } from "@/components/ag/AgCharts";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { Busy } from "@/app/club-admin-dashboard/communication/commsUi";
+import { cx } from "@/utils/cx";
+import { RiDownload2Line, RiMailSendLine, RiRefreshLine } from "@remixicon/react";
 import {
   getDailyStatsReportCounts,
   downloadDailyStatsReportExcel,
@@ -102,80 +105,61 @@ function DailyStatsReport() {
 
   const stats = report && groupStats(report.metrics);
 
+  const busyIcon = (Icon: typeof RiRefreshLine) => (on: boolean) => (on ? Busy : Icon);
   return (
-    <div className="space-y-6">
-      <PageHeader
-        back="/settings"
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <AgHero
+        chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Daily at 6:00 AM ({appTimeZone()})</HeroChip>{report && <HeroChip>Updated {report.at.toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" })}</HeroChip>}</>}
         title="Daily Statistics Report"
-        description={`Emailed every day at 6:00 AM (${appTimeZone()}) to the configured recipients.`}
-        actions={
-          <>
-            <Button variant="outline" onClick={load} disabled={loading}>
-              {loading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <RefreshCw className="mr-2 h-4 w-4" aria-hidden />
-              )}
-              Refresh
-            </Button>
-            <Button variant="outline" onClick={downloadExcel} disabled={dl.busy}>
-              {dl.is("daily-stats-excel") ? (
-                dl.bar("daily-stats-excel")
-              ) : (
-                <>
-                  <Download className="mr-2 h-4 w-4" aria-hidden />
-                  Download Excel
-                </>
-              )}
-            </Button>
-            <Button onClick={() => setConfirming(true)} disabled={sending}>
-              {sending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <Mail className="mr-2 h-4 w-4" aria-hidden />
-              )}
-              Send Email Now
-            </Button>
-          </>
+        lead="The figures in the daily statistics email, sent every morning to the configured recipients."
+        action={
+          <div className="flex flex-wrap gap-2">
+            <BButton variant="secondary" size="small" leadingIcon={busyIcon(RiRefreshLine)(loading)} onClick={load} disabled={loading}>Refresh</BButton>
+            <BButton variant="secondary" size="small" leadingIcon={dl.is("daily-stats-excel") ? undefined : RiDownload2Line} onClick={downloadExcel} disabled={dl.busy}>
+              {dl.is("daily-stats-excel") ? dl.bar("daily-stats-excel") : "Download Excel"}
+            </BButton>
+            <BButton size="small" leadingIcon={busyIcon(RiMailSendLine)(sending)} onClick={() => setConfirming(true)} disabled={sending}>Send email now</BButton>
+          </div>
         }
-      />
+      >
+        {stats
+          ? stats.headline.slice(0, 4).map((m) => <HeroTile key={m.label} label={m.label} value={num(m.count)} sub={m.note} />)
+          : Array.from({ length: 4 }, (_, i) => <HeroTile key={i} label="Loading" value="–" />)}
+      </AgHero>
 
       {msg && (
-        <div
-          role={msg.kind === "ok" ? "status" : "alert"}
-          className={`rounded-md border px-4 py-3 text-sm ${
-            msg.kind === "ok"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-rose-200 bg-rose-50 text-rose-800"
-          }`}
-        >
+        <div role={msg.kind === "ok" ? "status" : "alert"} className={cx("rounded-2lg border px-4 py-3 text-body-regular", msg.kind === "ok" ? "border-separator-border bg-status-lime-background text-status-lime-text" : "border-separator-border bg-status-rose-background text-status-rose-text")}>
           {msg.text}
         </div>
       )}
 
       {/* Figures already on screen stay there while new ones load, or if they cannot be loaded. */}
-      {loadError && <ErrorState message={loadError} onRetry={load} retryLabel="Try again" />}
+      {loadError && <AgError message={loadError} />}
 
       {stats ? (
-        <div className={`space-y-6 transition-opacity ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
-          <p className="text-[13px] text-muted-foreground">
-            Updated {report.at.toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" })}
-          </p>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {stats.headline.map((m) => (
-              <KpiTile key={m.label} label={m.label} value={num(m.count)} note={m.note} />
-            ))}
-          </div>
+        <div className={cx("flex flex-col gap-6 transition-opacity", loading && "opacity-60")} aria-busy={loading}>
+          {stats.headline.length > 4 && (
+            <AgCard>
+              <AgSectionHead title="More headline figures" />
+              <dl className="m-0 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
+                {stats.headline.slice(4).map((m) => (
+                  <div key={m.label} className="flex items-baseline justify-between gap-4 border-b border-separator-border py-2.5">
+                    <dt className="text-body-regular text-text-secondary">{m.label}</dt>
+                    <dd className="m-0 text-body-medium tabular-nums text-text-primary">{num(m.count)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </AgCard>
+          )}
 
           {/* The first panel is the long one: the short ones stack beside it. */}
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             {stats.groups.map((g, i) => (
               <StatPanel key={g.title} group={g} className={i === 0 ? "lg:row-span-2 lg:self-stretch" : ""} />
             ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             {report.breakdowns.map((b) => (
               <AvenueTable key={b.title} breakdown={b} />
             ))}
@@ -183,24 +167,10 @@ function DailyStatsReport() {
         </div>
       ) : (
         loading && (
-          <div className="space-y-6" aria-busy="true">
-            <span className="sr-only" role="status">
-              Loading
-            </span>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {Array.from({ length: 4 }, (_, i) => (
-                <KpiTileSkeleton key={i} />
-              ))}
-            </div>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {Array.from({ length: 2 }, (_, i) => (
-                <TableSkeleton key={i} rows={4} />
-              ))}
-            </div>
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-              <TableSkeleton rows={7} />
-              <TableSkeleton rows={7} />
-            </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2" aria-busy="true">
+            <span className="sr-only" role="status">Loading</span>
+            <AgCard><SkeletonText lines={8} /></AgCard>
+            <AgCard><SkeletonText lines={8} /></AgCard>
           </div>
         )
       )}
@@ -225,16 +195,17 @@ function DailyStatsReport() {
 
 function StatPanel({ group, className }: { group: StatGroup; className: string }) {
   return (
-    <Panel title={group.title} className={className}>
-      <dl className="divide-y divide-[color:var(--row-line)]">
+    <AgCard className={className}>
+      <AgSectionHead title={group.title} />
+      <dl className="m-0">
         {group.rows.map((m) => (
-          <div key={m.label} className={`flex items-baseline justify-between gap-4 py-2.5 ${m.total ? "font-semibold" : ""}`}>
-            <dt className={`text-[14px] ${m.total ? "text-foreground" : "text-muted-foreground"}`}>{m.label}</dt>
-            <dd className="shrink-0 text-[15px] font-semibold tabular-nums text-foreground">{num(m.count)}</dd>
+          <div key={m.label} className="flex items-baseline justify-between gap-4 border-t border-separator-border py-2.5 first:border-t-0">
+            <dt className={cx("text-body-regular", m.total ? "text-text-primary" : "text-text-secondary")}>{m.label}</dt>
+            <dd className={cx("m-0 shrink-0 tabular-nums text-text-primary", m.total ? "text-headline-semibold" : "text-body-medium")}>{num(m.count)}</dd>
           </div>
         ))}
       </dl>
-    </Panel>
+    </AgCard>
   );
 }
 
@@ -243,48 +214,40 @@ function AvenueTable({ breakdown }: { breakdown: DailyStatsBreakdown }) {
   const projects = rows.filter((r) => r.isProject !== false);
   const meetings = rows.filter((r) => r.isProject === false);
   const sum = (k: "oneTime" | "ongoing" | "total") => projects.reduce((s, r) => s + Number(r[k]), 0);
-  const cells = (r: { oneTime: number; ongoing: number; total: number }) => (
+  const cells = (r: { oneTime: number; ongoing: number; total: number }, strong = false) => (
     <>
-      <td className={`${rowTable.td} text-right tabular-nums`}>{num(r.oneTime)}</td>
-      <td className={`${rowTable.td} text-right tabular-nums`}>{num(r.ongoing)}</td>
-      <td className={`${rowTable.td} text-right font-semibold tabular-nums`}>{num(r.total)}</td>
+      <td className={cx(agTd, "text-end tabular-nums")}>{num(r.oneTime)}</td>
+      <td className={cx(agTd, "text-end tabular-nums")}>{num(r.ongoing)}</td>
+      <td className={cx(agTd, "text-end tabular-nums", strong ? "text-headline-semibold" : "text-body-medium")}>{num(r.total)}</td>
     </>
   );
+  const share = projects.filter((r) => Number(r.total) > 0).map((r) => ({ id: r.avenue, name: r.avenue, value: Number(r.total), display: num(r.total) }));
   return (
-    <section className="row-card row-rise overflow-hidden">
-      <h2 className="row-h2 px-6 pb-3 pt-5">
-        {breakdown.title}: by avenue
-      </h2>
-      <div className={rowTable.wrap}>
-        <Table className={`${rowTable.table} w-full`}>
-          <TableHeader className={rowTable.head}>
-            <TableRow>
-              <TableHead className={rowTable.th}>Avenue</TableHead>
-              <TableHead className={`${rowTable.th} whitespace-nowrap text-right`}>One-time</TableHead>
-              <TableHead className={`${rowTable.th} text-right`}>Ongoing</TableHead>
-              <TableHead className={`${rowTable.th} text-right`}>Total</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className={rowTable.body}>
-            {projects.map((r) => (
-              <TableRow key={r.avenue} className={rowTable.tr}>
-                <TableCell className={rowTable.td}>{r.avenue}</TableCell>
-                {cells(r)}
-              </TableRow>
-            ))}
-            <TableRow className="h-[52px] bg-muted font-semibold">
-              <TableCell className={rowTable.td}>Total projects</TableCell>
-              {cells({ oneTime: sum("oneTime"), ongoing: sum("ongoing"), total: sum("total") })}
-            </TableRow>
-            {meetings.map((r) => (
-              <TableRow key={r.avenue} className={rowTable.tr}>
-                <TableCell className={rowTable.tdMuted}>{r.avenue} (meetings)</TableCell>
-                {cells(r)}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </section>
+    <AgCard>
+      <AgSectionHead title={`${breakdown.title}: by avenue`} />
+      {share.length > 0 && <div className="mb-5"><AgShareBar items={share} metric={breakdown.title.toLowerCase()} total={num(sum("total"))} /></div>}
+      <AgTable label={`${breakdown.title} by avenue`}>
+        <thead>
+          <tr>
+            <th scope="col" className={agTh}>Avenue</th>
+            <th scope="col" className={cx(agTh, "text-end")}>One-time</th>
+            <th scope="col" className={cx(agTh, "text-end")}>Ongoing</th>
+            <th scope="col" className={cx(agTh, "text-end")}>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {projects.map((r) => (
+            <tr key={r.avenue}><td className={agTd}>{r.avenue}</td>{cells(r)}</tr>
+          ))}
+          <tr className="bg-background-secondary-default">
+            <td className={cx(agTd, "text-body-medium")}>Total projects</td>
+            {cells({ oneTime: sum("oneTime"), ongoing: sum("ongoing"), total: sum("total") }, true)}
+          </tr>
+          {meetings.map((r) => (
+            <tr key={r.avenue}><td className={cx(agTd, "text-text-secondary")}>{r.avenue} (meetings)</td>{cells(r)}</tr>
+          ))}
+        </tbody>
+      </AgTable>
+    </AgCard>
   );
 }

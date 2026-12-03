@@ -242,7 +242,7 @@ function DesignerForm({ eventId, template, catalog, onClose, onReload }: { event
       {previewUrl && (
         <Panel title="Preview" actions={<Button size="sm" variant="outline" onClick={() => setPreviewUrl(null)}>Close</Button>}>
           {/* eslint-disable-next-line @next/next/no-img-element -- a blob: URL, not an optimisable asset */}
-          <img src={previewUrl} alt="Badge preview with sample data" className="mx-auto max-h-[32rem] border" />
+          <img src={previewUrl} alt="Badge preview with sample data" className="mx-auto max-h-128 border" />
         </Panel>
       )}
     </div>

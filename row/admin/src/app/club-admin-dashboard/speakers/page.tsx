@@ -4,19 +4,22 @@
  * Club Admin Dashboard › Speakers and meeting duties (flagged module "volunteers"). Speakers are scheduled to a
  * meeting date: the coming ones marked for the website show on the club website, and the bulletin reads the list.
  * Meeting duties go to members, who get a reminder two days before the meeting.
+ * AG layout (3 Dec): lead with the coming figures, 2/3 speaker schedule + 1/3 form, then 1/3 duty form + 2/3 duties.
  */
 
 import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Pencil, Plus, Save, Trash2 } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RiAddLine, RiDeleteBinLine, RiPencilLine, RiSaveLine, RiShareForwardLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Input } from "@/components/base/input/input";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { SpinnerGlyph } from "@/components/base/spinner/spinner";
+import { AgCard, AgPill, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import ErrorAlert from "@/components/ErrorAlert";
-import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { FieldInput, FieldSelect, FieldTextArea } from "../volunteers/boardFields";
+import { DateTile, PersonMark } from "../clubAvatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat, useToday } from "@/hooks/useFormat";
 import {
@@ -27,7 +30,6 @@ import type { ClubMemberSimple } from "@/types/attendance";
 import type { MeetingDuty, SaveSpeaker, Speaker } from "@/types/volunteers";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 const DUTIES = ["Greeter", "Sergeant at arms", "Grace", "Thought for the day", "Vote of thanks", "Introducing the speaker"];
 const message = (err: any, fallback: string) => err?.response?.data?.message || fallback;
 const orNull = (v: string | null) => v?.trim() || null;
@@ -35,27 +37,37 @@ const blank = (): SaveSpeaker => ({ meetingDate: "", name: "", topic: null, bio:
 
 export default function SpeakersPage() {
   const { selectedClubId: clubId } = useAuth();
+  const fmt = useFormat();
+  const today = useToday();
   const [error, setError] = useState<string | null>(null);
+  const [speakers, setSpeakers] = useState<Speaker[] | null>(null);
+  const [duties, setDuties] = useState<MeetingDuty[] | null>(null);
 
-  if (!clubId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  if (!clubId) return <p className="m-0 text-body-regular text-text-secondary">Choose a club first.</p>;
+  const coming = (speakers ?? []).filter((s) => s.meetingDate.slice(0, 10) >= today).sort((a, b) => a.meetingDate.localeCompare(b.meetingDate));
+  const next = coming[0];
+  const dash = (v: number | string | undefined) => (speakers ? v ?? "-" : "-");
+
   return (
-    <div className="space-y-8 p-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-primary">Speakers and meeting duties</h2>
-        <p className="text-base text-muted-foreground">
-          Schedule the speakers for your meetings and give members their meeting duties. Coming speakers marked for the
-          website show on your club website; members get a reminder of their duty two days before the meeting.
-        </p>
-      </div>
-      <SpeakersSection clubId={clubId} onError={setError} />
-      <DutiesSection clubId={clubId} onError={setError} />
+    <div className="flex flex-col gap-6">
+      <AgHero
+        chips={<><HeroChip dot="#4ADE80">Volunteers module</HeroChip><HeroChip>Reminders 2 days before</HeroChip></>}
+        title="Speakers and duties"
+        lead="Schedule the speakers for your meetings and give members their meeting duties. Coming speakers marked for the website show on your club website."
+      >
+        <HeroTile label="Coming speakers" value={dash(coming.length)} sub="From today on" />
+        <HeroTile label="Next speaker" value={next ? fmt.date(next.meetingDate.slice(0, 10)) : "-"} sub={next ? next.name : "Nobody scheduled"} />
+        <HeroTile label="On the website" value={dash(coming.filter((s) => s.showOnWebsite).length)} sub="Coming and shown" />
+        <HeroTile label="Duties assigned" value={duties ? duties.length : "-"} sub="Coming meetings" />
+      </AgHero>
+      <SpeakersSection clubId={clubId} onError={setError} onLoaded={setSpeakers} />
+      <DutiesSection clubId={clubId} onError={setError} onLoaded={setDuties} />
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
     </div>
   );
 }
 
-function SpeakersSection({ clubId, onError }: { clubId: number; onError: (m: string) => void }) {
-  const fmt = useFormat();
+function SpeakersSection({ clubId, onError, onLoaded }: { clubId: number; onError: (m: string) => void; onLoaded: (l: Speaker[]) => void }) {
   const today = useToday();
   const [list, setList] = useState<Speaker[] | null>(null);
   const [showPast, setShowPast] = useState(false);
@@ -69,9 +81,9 @@ function SpeakersSection({ clubId, onError }: { clubId: number; onError: (m: str
   const load = useCallback(() => {
     setList(null);
     getSpeakers(clubId, showPast ? {} : { from: today })
-      .then(setList)
+      .then((l) => { setList(l); onLoaded(l); })
       .catch((err) => onError(message(err, "Could not load the speakers.")));
-  }, [clubId, showPast, today, onError]);
+  }, [clubId, showPast, today, onError, onLoaded]);
   useEffect(() => { load(); }, [load]);
 
   const reset = () => {
@@ -129,111 +141,81 @@ function SpeakersSection({ clubId, onError }: { clubId: number; onError: (m: str
   const set = (patch: Partial<SaveSpeaker>) => setForm({ ...form, ...patch });
 
   return (
-    <section className="space-y-3">
-      <h3 className="text-lg font-semibold">Speakers</h3>
-      <Card>
-        <CardContent className="p-5">
-          <form className="grid gap-4 md:grid-cols-2" onSubmit={save}>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-date">Meeting date</Label>
-              <Input id="sp-date" type="date" required value={form.meetingDate} onChange={(e) => set({ meetingDate: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-name">Name</Label>
-              <Input id="sp-name" required maxLength={150} value={form.name} onChange={(e) => set({ name: e.target.value })} />
-            </div>
-            <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="sp-topic">Topic</Label>
-              <Input id="sp-topic" maxLength={250} value={form.topic ?? ""} onChange={(e) => set({ topic: e.target.value })} />
-            </div>
-            <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="sp-bio">Bio</Label>
-              <Textarea id="sp-bio" rows={3} maxLength={4000} value={form.bio ?? ""} onChange={(e) => set({ bio: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-email">Email (not shown on the website)</Label>
-              <Input id="sp-email" type="email" maxLength={254} value={form.email ?? ""} onChange={(e) => set({ email: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-phone">Phone (not shown on the website)</Label>
-              <Input id="sp-phone" type="tel" maxLength={40} value={form.phone ?? ""} onChange={(e) => set({ phone: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sp-photo">Photo (JPG, PNG or WebP, up to 5 MB)</Label>
-              <Input id="sp-photo" ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
-            </div>
-            <label className="flex items-center gap-2 self-end pb-2 text-sm">
-              <Checkbox checked={form.showOnWebsite} onCheckedChange={(v) => set({ showOnWebsite: v === true })} />
-              Show on the club website
-            </label>
-            <div className="flex flex-wrap items-center gap-2 md:col-span-2">
-              <Button type="submit" disabled={busy} className="gap-1.5">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : editing ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                {editing ? "Save speaker" : "Add speaker"}
-              </Button>
-              {editing && <Button type="button" variant="outline" onClick={reset}>Cancel</Button>}
-              {notice && <span className="text-sm text-emerald-700" role="status">{notice}</span>}
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      <AgCard className="lg:col-span-8">
+        <AgSectionHead title="Speaker schedule" hint={showPast ? "Every speaker, latest first" : "Coming meetings"}
+          action={<Checkbox isSelected={showPast} onChange={setShowPast}>Show past speakers</Checkbox>} />
+        {notice && <p className="m-0 mb-3 text-body-medium text-status-lime-text" role="status">{notice}</p>}
+        {!list ? (
+          <div aria-busy="true" className="flex flex-col gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
+        ) : list.length === 0 ? (
+          <div className="rounded-lg bg-background-secondary-default p-6">
+            <p className="m-0 text-body-semibold text-text-primary">No speakers scheduled</p>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">
+              Add a speaker with the form beside this list, or book one from the district&apos;s speaker bureau. Coming speakers
+              marked for the website appear on your club website.
+            </p>
+          </div>
+        ) : (
+          <ul className="m-0 flex list-none flex-col p-0">
+            {list.map((s) => {
+              const past = s.meetingDate.slice(0, 10) < today;
+              return (
+                <li key={s.id} className="flex flex-wrap items-center gap-3 border-t border-separator-border py-3 first:border-t-0 first:pt-0 sm:flex-nowrap">
+                  <DateTile iso={s.meetingDate} muted={past} />
+                  <PersonMark name={s.name} src={s.photoPath ? `${API}${s.photoPath}` : null} />
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 truncate text-body-semibold text-text-primary">{s.name}</p>
+                    <p className="m-0 truncate text-body-regular text-text-secondary">
+                      {s.topic || "No topic yet"}{[s.email, s.phone].some(Boolean) ? ` · ${[s.email, s.phone].filter(Boolean).join(", ")}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {past ? <AgPill>Past</AgPill> : <AgPill tone={s.showOnWebsite ? "good" : "neutral"}>{s.showOnWebsite ? "On website" : "Hidden"}</AgPill>}
+                    <Button variant="ghost" size="small" iconOnly leadingIcon={RiShareForwardLine} aria-label={`Share ${s.name} to the speaker bureau`} onClick={() => share(s)} />
+                    <Button variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${s.name}`} onClick={() => edit(s)} />
+                    <Button variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Remove ${s.name}`} onClick={() => remove(s)} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </AgCard>
 
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox checked={showPast} onCheckedChange={(v) => setShowPast(v === true)} /> Show past speakers too
-      </label>
-      {!list ? (
-        <div aria-busy="true"><TableSkeleton rows={3} /></div>
-      ) : list.length === 0 ? (
-        <Card><CardContent className="p-5 text-sm text-muted-foreground">No speakers scheduled.</CardContent></Card>
-      ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Meeting</th>
-                  <th className="p-3 font-medium">Speaker</th>
-                  <th className="p-3 font-medium">Contact</th>
-                  <th className="p-3 font-medium">Website</th>
-                  <th className="p-3"><span className="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((s) => (
-                  <tr key={s.id} className="border-b last:border-0 align-top">
-                    <td className="p-3 whitespace-nowrap">{fmt.date(s.meetingDate.slice(0, 10))}</td>
-                    <td className="p-3">
-                      <div className="flex items-start gap-3">
-                        {s.photoPath && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={`${API}${s.photoPath}`} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
-                        )}
-                        <div>
-                          <p className="font-medium">{s.name}</p>
-                          {s.topic && <p className="text-muted-foreground">{s.topic}</p>}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="p-3">{[s.email, s.phone].filter(Boolean).join(", ")}</td>
-                    <td className="p-3">{s.showOnWebsite ? "Shown" : "Hidden"}</td>
-                    <td className="p-3 whitespace-nowrap">
-                      <Button variant="ghost" size="sm" onClick={() => share(s)}>Share to bureau</Button>
-                      <Button variant="ghost" size="sm" aria-label={`Edit ${s.name}`} onClick={() => edit(s)}><Pencil className="h-4 w-4" /></Button>
-                      <Button variant="ghost" size="sm" aria-label={`Remove ${s.name}`} onClick={() => remove(s)}><Trash2 className="h-4 w-4" /></Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
-      )}
-    </section>
+      <AgCard className="lg:col-span-4">
+        <AgSectionHead title={editing ? "Edit speaker" : "Add a speaker"} hint="Email and phone never show on the website." />
+        <form className="grid grid-cols-1 gap-4" onSubmit={save}>
+          <FieldInput label="Meeting date" type="date" isRequired value={form.meetingDate} onChange={(v) => set({ meetingDate: v })} />
+          <Input label="Name" isRequired maxLength={150} value={form.name} onChange={(v) => set({ name: v })} />
+          <Input label="Topic" maxLength={250} value={form.topic ?? ""} onChange={(v) => set({ topic: v })} />
+          <FieldTextArea label="Bio" rows={3} maxLength={4000} value={form.bio ?? ""} onChange={(v) => set({ bio: v })} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <Input label="Email" type="email" maxLength={254} value={form.email ?? ""} onChange={(v) => set({ email: v })} />
+            <Input label="Phone" type="tel" maxLength={40} value={form.phone ?? ""} onChange={(v) => set({ phone: v })} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="sp-photo" className="text-body-medium text-text-primary">Photo</label>
+            <input id="sp-photo" ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp"
+              className="w-full min-w-0 text-body-regular text-text-primary file:me-3 file:rounded-lg file:border file:border-border-button-default file:bg-background-primary-default file:px-2 file:py-1 file:text-body-medium file:text-text-primary"
+              onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+            <span className="text-caption-1-medium text-text-secondary">JPG, PNG or WebP, up to 5 MB</span>
+          </div>
+          <Checkbox isSelected={form.showOnWebsite} onChange={(v) => set({ showOnWebsite: v })}>Show on the club website</Checkbox>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator-border pt-4">
+            {editing && <Button type="button" variant="secondary" onClick={reset}>Cancel</Button>}
+            <Button type="submit" disabled={busy} leadingIcon={busy ? undefined : editing ? RiSaveLine : RiAddLine}>
+              {busy && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}
+              {editing ? "Save speaker" : "Add speaker"}
+            </Button>
+          </div>
+        </form>
+      </AgCard>
+    </div>
   );
 }
 
-function DutiesSection({ clubId, onError }: { clubId: number; onError: (m: string) => void }) {
+function DutiesSection({ clubId, onError, onLoaded }: { clubId: number; onError: (m: string) => void; onLoaded: (l: MeetingDuty[]) => void }) {
   const fmt = useFormat();
   const today = useToday();
   const [list, setList] = useState<MeetingDuty[] | null>(null);
@@ -243,9 +225,9 @@ function DutiesSection({ clubId, onError }: { clubId: number; onError: (m: strin
 
   const load = useCallback(() => {
     getMeetingDuties(clubId, { from: today })
-      .then(setList)
+      .then((l) => { setList(l); onLoaded(l); })
       .catch((err) => onError(message(err, "Could not load the meeting duties.")));
-  }, [clubId, today, onError]);
+  }, [clubId, today, onError, onLoaded]);
   useEffect(() => { setList(null); load(); }, [load]);
   useEffect(() => {
     getClubMembersForAttendance(clubId).then(setMembers).catch(() => onError("Could not load the club's members."));
@@ -276,74 +258,67 @@ function DutiesSection({ clubId, onError }: { clubId: number; onError: (m: strin
   };
 
   return (
-    <section className="space-y-3">
-      <h3 className="text-lg font-semibold">Meeting duties</h3>
-      <Card>
-        <CardContent className="p-5">
-          <form className="grid gap-4 md:grid-cols-4" onSubmit={add}>
-            <div className="space-y-1.5">
-              <Label htmlFor="du-date">Meeting date</Label>
-              <Input id="du-date" type="date" required min={today} value={form.meetingDate} onChange={(e) => setForm({ ...form, meetingDate: e.target.value })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="du-duty">Duty</Label>
-              <Input id="du-duty" required maxLength={100} list="du-suggestions" value={form.duty} onChange={(e) => setForm({ ...form, duty: e.target.value })} />
-              <datalist id="du-suggestions">{DUTIES.map((d) => <option key={d} value={d} />)}</datalist>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="du-member">Member</Label>
-              <select id="du-member" required className={SELECT} value={form.memberId} onChange={(e) => setForm({ ...form, memberId: e.target.value })}>
-                <option value="">Choose a member</option>
-                {members.map((m) => <option key={m.id} value={m.id}>{m.memberName}</option>)}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="du-note">Note (optional)</Label>
-              <Input id="du-note" maxLength={300} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-            </div>
-            <div className="md:col-span-4">
-              <Button type="submit" disabled={busy} className="gap-1.5">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Assign duty
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+      <AgCard className="lg:col-span-4">
+        <AgSectionHead title="Assign a duty" hint="The member gets a reminder two days before." />
+        <form className="grid grid-cols-1 gap-4" onSubmit={add}>
+          <FieldInput label="Meeting date" type="date" isRequired min={today} value={form.meetingDate} onChange={(v) => setForm({ ...form, meetingDate: v })} />
+          <div>
+            <FieldInput label="Duty" isRequired maxLength={100} list="du-suggestions" value={form.duty} onChange={(v) => setForm({ ...form, duty: v })}
+              hint="Pick a suggestion or type your own" />
+            <datalist id="du-suggestions">{DUTIES.map((d) => <option key={d} value={d} />)}</datalist>
+          </div>
+          <FieldSelect label="Member" isRequired value={form.memberId} onChange={(v) => setForm({ ...form, memberId: v })} options={[
+            { value: "", label: "Choose a member" },
+            ...members.map((m) => ({ value: String(m.id), label: m.memberName })),
+          ]} />
+          <Input label="Note (optional)" maxLength={300} value={form.note} onChange={(v) => setForm({ ...form, note: v })} />
+          <div className="flex justify-end border-t border-separator-border pt-4">
+            <Button type="submit" disabled={busy} leadingIcon={busy ? undefined : RiAddLine}>
+              {busy && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}Assign duty
+            </Button>
+          </div>
+        </form>
+      </AgCard>
 
-      {!list ? (
-        <div aria-busy="true"><TableSkeleton rows={3} /></div>
-      ) : list.length === 0 ? (
-        <Card><CardContent className="p-5 text-sm text-muted-foreground">No duties assigned for coming meetings.</CardContent></Card>
-      ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Meeting</th>
-                  <th className="p-3 font-medium">Duty</th>
-                  <th className="p-3 font-medium">Member</th>
-                  <th className="p-3 font-medium">Reminder</th>
-                  <th className="p-3"><span className="sr-only">Remove</span></th>
+      <AgCard className="lg:col-span-8">
+        <AgSectionHead title="Meeting duties" hint="Duties for coming meetings" />
+        {!list ? (
+          <div aria-busy="true"><Skeleton className="h-48 w-full rounded-lg" /></div>
+        ) : list.length === 0 ? (
+          <div className="rounded-lg bg-background-secondary-default p-6">
+            <p className="m-0 text-body-semibold text-text-primary">No duties for coming meetings</p>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Greeter, grace, vote of thanks and the rest: assign them with the form, and each member gets a reminder.</p>
+          </div>
+        ) : (
+          <AgTable label="Meeting duties">
+            <thead>
+              <tr>
+                <th className={agTh}>Meeting</th>
+                <th className={agTh}>Duty</th>
+                <th className={agTh}>Member</th>
+                <th className={agTh}>Reminder</th>
+                <th className={agTh}><span className="sr-only">Remove</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((d) => (
+                <tr key={d.id}>
+                  <td className={`${agTd} whitespace-nowrap tabular-nums`}>{fmt.date(d.meetingDate.slice(0, 10))}</td>
+                  <td className={agTd}>{d.duty}{d.note && <span className="block text-text-secondary">{d.note}</span>}</td>
+                  <td className={agTd}>
+                    <span className="flex items-center gap-2"><PersonMark name={d.memberName ?? "?"} className="size-7" /><span className="whitespace-nowrap">{d.memberName}</span></span>
+                  </td>
+                  <td className={agTd}>{d.reminderSentAt ? <AgPill tone="good">Sent {fmt.date(d.reminderSentAt.slice(0, 10))}</AgPill> : <AgPill>Not yet</AgPill>}</td>
+                  <td className={`${agTd} text-end`}>
+                    <Button variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Remove ${d.duty}`} onClick={() => remove(d)} />
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {list.map((d) => (
-                  <tr key={d.id} className="border-b last:border-0">
-                    <td className="p-3 whitespace-nowrap">{fmt.date(d.meetingDate.slice(0, 10))}</td>
-                    <td className="p-3">{d.duty}{d.note && <span className="block text-muted-foreground">{d.note}</span>}</td>
-                    <td className="p-3">{d.memberName}</td>
-                    <td className="p-3">{d.reminderSentAt ? fmt.dateTime(d.reminderSentAt) : "Not yet"}</td>
-                    <td className="p-3">
-                      <Button variant="ghost" size="sm" aria-label={`Remove ${d.duty}`} onClick={() => remove(d)}><Trash2 className="h-4 w-4" /></Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
-      )}
-    </section>
+              ))}
+            </tbody>
+          </AgTable>
+        )}
+      </AgCard>
+    </div>
   );
 }

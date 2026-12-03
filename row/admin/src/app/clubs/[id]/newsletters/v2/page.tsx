@@ -15,8 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Newspaper, FileText, Archive, Link2, Loader2, Search, Plus, Edit3, Trash2,
-  Download, ExternalLink, ArrowLeft, AlertTriangle,
+  FileText, Archive, Link2, Search, Edit3, Trash2, Download, ExternalLink, AlertTriangle,
 } from "@/components/icons";
 import {
   getClub,
@@ -26,19 +25,23 @@ import {
 } from "@/services/api";
 import { NewsletterListItem } from "@/types/newsletter";
 import { useAuth } from "@/contexts/AuthContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import Pagination from "@/components/Pagination";
+import { V2Pager as Pagination, V2Hero, V2Select, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import SendStatusBadges from "@/components/SendStatusBadges";
 
 import { appLocale } from "@/lib/appFormat";
 import { SkeletonRows } from "@/components/row/AppKit";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const STATUS_OPTIONS = [
@@ -56,17 +59,17 @@ const TYPE_OPTIONS = [
 
 function statusChipStyle(status: string): string {
   switch (status) {
-    case "Published":   return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    case "Unpublished": return "bg-amber-50 text-amber-700 border-amber-200";
-    case "Expired":     return "bg-rose-50 text-rose-700 border-rose-200";
-    default:            return "bg-slate-50 text-slate-700 border-slate-200";
+    case "Published":   return "bg-status-lime-background text-status-lime-text border-transparent";
+    case "Unpublished": return "bg-status-orange-background text-status-orange-text border-transparent";
+    case "Expired":     return "bg-status-rose-background text-status-rose-text border-transparent";
+    default:            return "bg-background-secondary-default text-text-primary border-separator-border";
   }
 }
 
 function typeChipStyle(type: string): string {
   return type === "link"
-    ? "bg-blue-50 text-blue-700 border-blue-200"
-    : "bg-slate-50 text-slate-700 border-slate-200";
+    ? "bg-status-blue-background text-status-blue-text border-transparent"
+    : "bg-background-secondary-default text-text-primary border-separator-border";
 }
 
 function formatDateTime(s: string | null | undefined): string {
@@ -220,68 +223,25 @@ export default function NewslettersV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={backUrl}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Newsletters</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                RY {yearLabel} · {clubName || "–"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard
-            title="Total Newsletters"
-            value={fmtInt(totalCount)}
-            subtitle={`RY ${yearLabel}`}
-            icon={Newspaper}
-            color="blue"
-          />
-          <KpiCard
-            title="Published"
-            value={fmtInt(publishedCount)}
-            subtitle="Currently live"
-            icon={FileText}
-            color="green"
-          />
-          <KpiCard
-            title="Archive"
-            value={fmtInt(expiredCount)}
-            subtitle="Expired newsletters"
-            icon={Archive}
-            color="gold"
-          />
-          <KpiCard
-            title="Files vs Links"
-            value={`${fmtInt(fileCount)} / ${fmtInt(linkCount)}`}
-            subtitle="File / Link split"
-            icon={Link2}
-            color="purple"
-          />
-        </div>
+        <V2Hero title="Newsletters" lead={<>RY {yearLabel} · {clubName || "–"}</>} backHref={backUrl}>
+<HeroTile label="Total Newsletters" value={fmtInt(totalCount)} sub={`RY ${yearLabel}`} />
+<HeroTile label="Published" value={fmtInt(publishedCount)} sub="Currently live" />
+<HeroTile label="Archive" value={fmtInt(expiredCount)} sub="Expired newsletters" />
+<HeroTile label="Files vs Links" value={`${fmtInt(fileCount)} / ${fmtInt(linkCount)}`} sub="File / Link split" />
+</V2Hero>
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Newsletter Records</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Publications &amp; reading material · {yearLabel}</p>
+              <h3 className="text-headline-semibold text-text-primary">Newsletter Records</h3>
+              <p className="text-xs text-text-secondary mt-0.5">Publications &amp; reading material · {yearLabel}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <V2Select
                 value={selectedYearId ?? ""}
                 onChange={(e) => { setSelectedYearId(e.target.value ? Number(e.target.value) : null); setPage(1); }}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {years.length === 0 && <option value="">No years</option>}
                 {years.map((y) => (
@@ -289,40 +249,40 @@ export default function NewslettersV2Page() {
                     {y.yearLabel}{y.isCurrent ? " · current" : ""}
                   </option>
                 ))}
-              </select>
-              <select
+              </V2Select>
+              <V2Select
                 value={statusFilter}
                 onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {STATUS_OPTIONS.map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
-              </select>
-              <select
+              </V2Select>
+              <V2Select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {TYPE_OPTIONS.map((t) => (
                   <option key={t.value} value={t.value}>{t.label}</option>
                 ))}
-              </select>
+              </V2Select>
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search title…"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleSearch(); }}
-                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-48 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleSearch}
-                className="inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 Search
               </button>
@@ -330,18 +290,15 @@ export default function NewslettersV2Page() {
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
                 >
                   Clear
                 </button>
               )}
               {canManage && (
-                <Link
+                <ButtonLink
                   href={addUrl}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Newsletter
-                </Link>
+                 leadingIcon={RiAddLine}>Add Newsletter</ButtonLink>
               )}
             </div>
           </div>
@@ -351,52 +308,52 @@ export default function NewslettersV2Page() {
             {loading ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left">Title</th>
-                    <th className="px-3 py-2.5 text-left w-20">Type</th>
-                    <th className="px-3 py-2.5 text-left whitespace-nowrap">Publish Date</th>
-                    <th className="px-3 py-2.5 text-left w-20">Year</th>
-                    <th className="px-3 py-2.5 text-left w-24">Status</th>
-                    <th className="px-3 py-2.5 text-center w-16">Open</th>
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={agTh}>Title</th>
+                    <th className={cx(agTh, "w-20")}>Type</th>
+                    <th className={cx(agTh, "whitespace-nowrap")}>Publish Date</th>
+                    <th className={cx(agTh, "w-20")}>Year</th>
+                    <th className={cx(agTh, "w-24")}>Status</th>
+                    <th className={cx(agTh, "text-center! w-16")}>Open</th>
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Edit</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Delete</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {filtered.map((nl, i) => {
                     const isLink = nl.attachmentType === "link";
                     return (
-                      <tr key={nl.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{(page - 1) * pageSize + i + 1}</td>
-                        <td className="px-3 py-2 font-medium text-slate-800">
+                      <tr key={nl.id} className="hover:bg-background-secondary-default">
+                        <td className={cx(agTd, "text-text-secondary")}>{(page - 1) * pageSize + i + 1}</td>
+                        <td className={cx(agTd, "text-text-primary")}>
                           {nl.title || "–"}
                         </td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border ${typeChipStyle(nl.attachmentType)}`}>
+                        <td className={agTd}>
+                          <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${typeChipStyle(nl.attachmentType)}`}>
                             {isLink ? <Link2 size={11} /> : <FileText size={11} />}
                             {isLink ? "Link" : "File"}
                           </span>
                         </td>
-                        <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
+                        <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>
                           {formatDateTime(nl.publishDateTime)}
                         </td>
-                        <td className="px-3 py-2 text-slate-500">{yearLabel}</td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${statusChipStyle(nl.status)}`}>
+                        <td className={cx(agTd, "text-text-secondary")}>{yearLabel}</td>
+                        <td className={agTd}>
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${statusChipStyle(nl.status)}`}>
                             {nl.status || "–"}
                           </span>
                           <div className="mt-1"><SendStatusBadges item={nl} /></div>
                         </td>
-                        <td className="px-3 py-2 text-center">
+                        <td className={cx(agTd, "text-center")}>
                           {isLink && nl.linkUrl ? (
                             <a
                               href={nl.linkUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center w-7 h-7 rounded text-blue-600 hover:text-status-blue-text hover:bg-background-secondary-default"
                               aria-label="Open link"
                             >
                               <ExternalLink size={13} />
@@ -407,39 +364,39 @@ export default function NewslettersV2Page() {
                               target="_blank"
                               rel="noopener noreferrer"
                               download
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-600 hover:text-slate-800 hover:bg-slate-50"
+                              className="inline-flex items-center justify-center w-7 h-7 rounded text-text-secondary hover:text-text-primary hover:bg-background-secondary-default"
                               aria-label="Download file"
                             >
                               <Download size={13} />
                             </a>
                           ) : (
-                            <span className="text-slate-300">–</span>
+                            <span className="text-text-tertiary">–</span>
                           )}
                         </td>
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             {nl.status !== "Expired" ? (
                               <Link
                                 href={`/clubs/${clubId}/newsletters/v2/${nl.id}/edit?returnTo=${returnTo}`}
-                                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                                className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                                 aria-label="Edit newsletter"
                               >
-                                <Edit3 size={13} />
+                                <Edit3 size={16} />
                               </Link>
                             ) : (
-                              <span className="text-slate-300">–</span>
+                              <span className="text-text-tertiary">–</span>
                             )}
                           </td>
                         )}
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(nl)}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                               aria-label="Delete newsletter"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={16} />
                             </button>
                           </td>
                         )}
@@ -448,11 +405,11 @@ export default function NewslettersV2Page() {
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={canManage ? 10 : 8} className="px-4 py-10 text-center text-slate-400">
-                        {search || statusFilter !== "all" || typeFilter !== "all"
+                      <td colSpan={canManage ? 10 : 8} className="border-t border-separator-border">
+<V2Empty title={<>{search || statusFilter !== "all" || typeFilter !== "all"
                           ? "No newsletters match your filters."
-                          : "No newsletters recorded for this year."}
-                      </td>
+                          : "No newsletters recorded for this year."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -460,7 +417,7 @@ export default function NewslettersV2Page() {
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
             {totalCount} newsletter{totalCount === 1 ? "" : "s"} · {yearLabel}
           </div>
         </div>

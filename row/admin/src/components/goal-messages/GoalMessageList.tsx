@@ -109,7 +109,7 @@ export default function GoalMessageList({
                 {m.enteredByName && (
                   <div className="text-[11px] text-slate-500 italic -mt-0.5 mb-0.5">entered by {m.enteredByName}</div>
                 )}
-                <div className="text-sm text-slate-800 whitespace-pre-wrap break-words">
+                <div className="text-sm text-slate-800 whitespace-pre-wrap wrap-break-word">
                   {m.commentText}
                   <span className="float-right ml-3 mt-1.5 text-[10px] text-slate-500">{dt ? hhmm(dt) : ""}</span>
                 </div>

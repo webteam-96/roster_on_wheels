@@ -1,5 +1,15 @@
 "use client";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+
+import { AG, AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty } from "@/app/settings/_ag/SaParts";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Pagination as BPagination } from "@/components/base/pagination/pagination";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+import { RiGlobalLine } from "@remixicon/react";
 
 /**
  * SuperAdmin › Settings › Currency.
@@ -11,21 +21,16 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
  * stored amounts are never changed.
  */
 
-import { NativeSelect } from "@/components/ui/native-select";
-import { Card } from "@/components/ui/card";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Globe, Loader2, Search } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Check, Loader2 } from "@/components/icons";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
-import { PageHeader, SkeletonRows } from "@/components/row/AppKit";
+import { SkeletonRows } from "@/components/row/AppKit";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import Pagination from "@/components/Pagination";
 import { useAuth } from "@/contexts/AuthContext";
 import { getCurrencyRates, getDistricts, setDistrictCurrenciesFromCountry, updateDistrictDefaultCurrency, type CurrencyRateInfo } from "@/services/api";
 import { currencyOptions } from "@/lib/currency";
@@ -55,6 +60,8 @@ export default function CurrencySettingsPage() {
   const currencyOf = (d: DistrictListItem) => (d.defaultCurrency || base).toUpperCase();
   // Still on the platform default although the country has its own currency.
   const toFix = rows.filter((d) => d.countryCurrency && currencyOf(d) === base && d.countryCurrency !== base);
+  const onBase = rows.filter((d) => currencyOf(d) === base).length;
+  const inUse = Object.entries(rows.reduce<Record<string, number>>((m, d) => { m[currencyOf(d)] = (m[currencyOf(d)] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
 
   const applyFromCountry = async () => {
     setIsApplying(true);
@@ -105,7 +112,7 @@ export default function CurrencySettingsPage() {
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
           <h3 className="row-h2">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can access settings.</p>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can access settings.</p>
         </div>
       </ProtectedRoute>
     );
@@ -113,86 +120,86 @@ export default function CurrencySettingsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <PageHeader title="Currency" description={<>Set each district&apos;s default currency for project-add forms</>} back="/settings" />
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <SaBack />
+        <AgHero
+          chips={<><HeroChip>Super admin</HeroChip><HeroChip>Base currency {base}</HeroChip>{rates && <HeroChip dot={rates.isLive ? "#4ADE80" : AG.gold}>{rates.isLive ? "Live rates" : "Rates not reachable"}</HeroChip>}</>}
+          title="Currency"
+          lead="Each district's default currency for project-add forms. Totals are shown in it, converted at the day's rate."
+          action={!search && toFix.length > 0 ? (
+            <BButton leadingIcon={RiGlobalLine} onClick={() => setIsConfirmOpen(true)} disabled={isApplying}>Use country currency ({toFix.length})</BButton>
+          ) : undefined}
+        >
+          <HeroTile label="Districts" value={loading ? "–" : fmtInt(rows.length)} sub={search ? "matching the search" : "active districts"} />
+          <HeroTile label="Currencies in use" value={loading ? "–" : fmtInt(inUse.length)} sub={inUse.slice(0, 4).map(([c, n]) => `${c} ${n}`).join(", ") || "–"} />
+          <HeroTile label="On a chosen currency" value={loading ? "–" : fmtInt(rows.length - onBase)} sub={`${fmtInt(onBase)} still on ${base}`} />
+          <HeroTile label="Rates as of" value={rates ? appFormat().date(rates.asOf) : "–"} sub={`${toFix.length} could use their country's currency`} />
+        </AgHero>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative w-full max-w-sm">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search district number…" className="pl-8" />
+        <AgCard>
+          <AgSectionHead title="District currencies" hint="A change saves straight away. Projects can still pick another currency." />
+          <div className="mb-4 grid gap-4 sm:grid-cols-12">
+            <div className="sm:col-span-5">
+              <SearchField aria-label="Search district number" placeholder="Search district number" value={search} onChange={(v) => { setSearch(v); setPage(1); }} />
+            </div>
           </div>
-          {!search && toFix.length > 0 && (
-            <Button onClick={() => setIsConfirmOpen(true)} disabled={isApplying}>
-              <Globe className="mr-2 h-4 w-4" />Use country currency ({toFix.length})
-            </Button>
+          {loading ? (
+            <SkeletonRows rows={8} />
+          ) : rows.length === 0 ? (
+            <SaEmpty icon={RiGlobalLine} title="No districts found" text={search ? "No district number matches the search. Clear it to see every district." : "Districts appear here once they are added."} />
+          ) : (
+            <>
+              <AgTable label="District currencies">
+                <thead>
+                  <tr>
+                    <th scope="col" className={agTh}>District</th>
+                    <th scope="col" className={agTh}>Zone</th>
+                    <th scope="col" className={agTh}>Country</th>
+                    <th scope="col" className={cx(agTh, "w-72")}>Default currency</th>
+                    <th scope="col" className={cx(agTh, "text-end!")}>1 {base} is</th>
+                    <th scope="col" className={cx(agTh, "w-10")}><span className="sr-only">Status</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((d) => (
+                    <tr key={d.id}>
+                      <td className={cx(agTd, "whitespace-nowrap")}>District {d.districtNumber}</td>
+                      <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{d.zoneName || "–"}</td>
+                      <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{d.country || "–"}</td>
+                      <td className={agTd}>
+                        <Select
+                          aria-label={`Currency of district ${d.districtNumber}`}
+                          selectedKey={currencyOf(d)}
+                          onSelectionChange={(k) => { if (k != null && String(k) !== currencyOf(d)) handleChange(d, String(k)); }}
+                          isDisabled={savingId === d.id}
+                        >
+                          {[
+                            /* A stored currency the list does not offer is still shown as what it is. */
+                            ...(!options.some((c) => c.code === currencyOf(d)) ? [<SelectItem key={currencyOf(d)} id={currencyOf(d)}>{currencyOf(d)}</SelectItem>] : []),
+                            ...options.map((c) => <SelectItem key={c.code} id={c.code} textValue={c.label}>{c.label}</SelectItem>),
+                          ]}
+                        </Select>
+                        {d.countryCurrency && d.countryCurrency !== currencyOf(d) && (
+                          <p className="m-0 mt-1 text-caption-regular text-text-secondary">{d.country} uses {d.countryCurrency}</p>
+                        )}
+                      </td>
+                      <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums text-text-secondary")}>
+                        {rates?.rates[currencyOf(d)] ? `${(1 / rates.rates[currencyOf(d)]).toLocaleString(appFormat().locale, { maximumSignificantDigits: 6 })} ${currencyOf(d)}` : "–"}
+                      </td>
+                      <td className={cx(agTd, "text-end")}>
+                        {savingId === d.id && <Loader2 className="h-4 w-4 animate-spin text-text-tertiary" />}
+                        {savedId === d.id && <Check className="h-4 w-4 text-status-lime-text" />}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </AgTable>
+              {rows.length > PAGE_SIZE && (
+                <div className="mt-4"><BPagination page={page} totalPages={Math.ceil(rows.length / PAGE_SIZE)} onChange={setPage} /></div>
+              )}
+            </>
           )}
-          {rates && (
-            <p className="ml-auto text-[13px] text-muted-foreground">
-              Exchange rates of {appFormat().date(rates.asOf)}{rates.isLive ? "" : " (live rates are not reachable)"}
-            </p>
-          )}
-        </div>
-
-        {loading ? (
-          <SkeletonRows rows={8} />
-        ) : (
-          <Card className="overflow-x-auto">
-            <Table className="w-full min-w-[640px] md:min-w-full text-sm">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="px-4 text-left">District</TableHead>
-                  <TableHead className="px-4 text-left">Zone</TableHead>
-                  <TableHead className="px-4 text-left">Country</TableHead>
-                  <TableHead className="px-4 text-left w-72">Default Currency</TableHead>
-                  <TableHead className="px-4 text-right whitespace-nowrap">1 {base} is</TableHead>
-                  <TableHead className="px-4 w-10"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-slate-100">
-                {rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((d) => (
-                  <TableRow key={d.id} className="hover:bg-blue-50/40">
-                    <TableCell className="px-4 py-2 font-medium text-slate-800 whitespace-nowrap">District {d.districtNumber}</TableCell>
-                    <TableCell className="px-4 py-2 text-slate-600 whitespace-nowrap">{d.zoneName || "–"}</TableCell>
-                    <TableCell className="px-4 py-2 text-slate-600 whitespace-nowrap">{d.country || "–"}</TableCell>
-                    <TableCell className="px-4 py-2">
-                      <NativeSelect
-                        aria-label={`Currency of district ${d.districtNumber}`}
-                        value={currencyOf(d)}
-                        onChange={(e) => handleChange(d, e.target.value)}
-                        disabled={savingId === d.id}
-                        className="disabled:opacity-60"
-                      >
-                        {/* A stored currency the list does not offer is still shown as what it is. */}
-                        {!options.some((c) => c.code === currencyOf(d)) && <option value={currencyOf(d)}>{currencyOf(d)}</option>}
-                        {options.map((c) => (
-                          <option key={c.code} value={c.code}>{c.label}</option>
-                        ))}
-                      </NativeSelect>
-                      {d.countryCurrency && d.countryCurrency !== currencyOf(d) && (
-                        <p className="mt-1 text-xs text-muted-foreground">{d.country} uses {d.countryCurrency}</p>
-                      )}
-                    </TableCell>
-                    <TableCell className="px-4 py-2 text-right tabular-nums text-slate-600 whitespace-nowrap">
-                      {rates?.rates[currencyOf(d)] ? `${(1 / rates.rates[currencyOf(d)]).toLocaleString(appFormat().locale, { maximumSignificantDigits: 6 })} ${currencyOf(d)}` : "–"}
-                    </TableCell>
-                    <TableCell className="px-4 py-2 text-right">
-                      {savingId === d.id && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
-                      {savedId === d.id && <Check className="h-4 w-4 text-emerald-600" />}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {rows.length === 0 && (
-                  <TableRow><TableCell colSpan={6} className="px-4 py-10 text-center text-muted-foreground">No districts found.</TableCell></TableRow>
-                )}
-              </TableBody>
-            </Table>
-            {rows.length > PAGE_SIZE && (
-              <div className="border-t p-3">
-                <Pagination page={page} totalPages={Math.ceil(rows.length / PAGE_SIZE)} totalCount={rows.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
-              </div>
-            )}
-          </Card>
-        )}
+        </AgCard>
 
         <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
           <AlertDialogContent>

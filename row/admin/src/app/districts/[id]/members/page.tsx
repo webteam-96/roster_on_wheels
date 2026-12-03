@@ -12,22 +12,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Pagination from "@/components/Pagination";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Search, User, Users, MoreVertical, MoreHorizontal, ShieldCheck, ShieldOff, Mail, Phone, IdCard, Calendar, LayoutGrid, List, X, Eye, Building2, CalendarDays } from "@/components/icons";
+import { ArrowLeft, Search, User, MoreVertical, MoreHorizontal, ShieldCheck, ShieldOff, Mail, Phone, IdCard, Calendar, LayoutGrid, List, X, Building2, CalendarDays } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import MemberDetailDialog from "@/components/MemberDetailDialog";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BUIButton, ButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 export default function DistrictMembersPage() {
   const params = useParams();
@@ -167,102 +168,68 @@ export default function DistrictMembersPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">District {districtNumber} - Members</h2>
-              <p className="text-muted-foreground text-base">Search by member name, email, or Rotary ID</p>
-              {data && (data.memberCount != null || data.honoraryCount != null) && (
-                <div className="mt-1 flex flex-wrap items-center gap-3 text-sm">
-                  <span className="font-medium text-slate-700">Total: {data.totalCount}</span>
-                  <span className="text-emerald-700">Paid: {data.memberCount ?? 0}</span>
-                  <span className="text-amber-600">Honorary: {data.honoraryCount ?? 0}</span>
-                </div>
-              )}
-            </div>
-          </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>Super admin</HeroChip>{districtNumber && <HeroChip>District {districtNumber}</HeroChip>}</>}
+          title={districtNumber ? `District ${districtNumber} members` : "District members"}
+          lead="Every Rotarian in the district's clubs. Open a member for details, or manage District Admin rights."
+          action={<ButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</ButtonLink>}
+        >
+          <HeroTile label="Members" value={data ? data.totalCount.toLocaleString() : "..."} sub={search ? "match the search" : "in this district"} />
+          <HeroTile label="Paid" value={data ? (data.memberCount ?? 0).toLocaleString() : "..."} sub="active Rotarians" />
+          <HeroTile label="Honorary" value={data ? (data.honoraryCount ?? 0).toLocaleString() : "..."} sub="honorary members" />
+        </AgHero>
+
+        <div className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3">
+          <SearchField aria-label="Search members" placeholder="Search by member name, email, or Rotary ID" value={search} onChange={setSearch} onSubmit={() => handleSearch()} onClear={() => setSearch("")} className="min-w-[200px] flex-1 sm:max-w-[420px]" />
+          <BUIButton leadingIcon={Search} onClick={() => handleSearch()}>Search</BUIButton>
+          <SegmentedControl aria-label="View" className="ms-auto" selectedKeys={[viewMode]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === "grid" || k === "table") setViewMode(k); }}>
+            <SegmentedControlItem id="grid" aria-label="Grid view"><LayoutGrid className="size-4" /></SegmentedControlItem>
+            <SegmentedControlItem id="table" aria-label="Table view"><List className="size-4" /></SegmentedControlItem>
+          </SegmentedControl>
         </div>
 
-        {/* Search bar + View toggle */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-primary/5 p-4 rounded-lg border border-primary/20">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
-            <Input placeholder="Search by member name, email, or Rotary ID..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={handleKeyDown} className="pl-9 border-primary/30 focus:border-primary text-base" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={handleSearch} size="sm">
-              <Search className="mr-2 h-4 w-4" />
-              Search
-            </Button>
-
-            {search && (
-              <Button variant="ghost" size="sm" onClick={() => { setSearch(""); }}>
-                <X className="mr-1 h-4 w-4" />Clear
-              </Button>
-            )}
-
-            <div className="flex items-center rounded-md border ml-auto">
-              <Button aria-label="Grid view" aria-pressed={viewMode === "grid"} variant={viewMode === "grid" ? "default" : "ghost"} size="icon" className="h-9 w-9 rounded-r-none" onClick={() => setViewMode("grid")}>
-                <LayoutGrid className="h-4 w-4" />
-              </Button>
-              <Button aria-label="Table view" aria-pressed={viewMode === "table"} variant={viewMode === "table" ? "default" : "ghost"} size="icon" className="h-9 w-9 rounded-l-none" onClick={() => setViewMode("table")}>
-                <List className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-
-
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListSkeleton />}
 
         {!loading && data && data.items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Users className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No members found</h3>
-            <p className="text-muted-foreground mt-2">Try a different search term.</p>
-          </div>
+          <EmptyCard title="No members found" text={search ? "Nobody in this district matches the search. Try a name, email or Rotary ID." : "No clubs in this district have members yet. Members appear here once clubs add or import them."} />
         )}
 
         {!loading && data && filteredMembers.length > 0 && (
           <>
             {viewMode === "grid" ? (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredMembers.map((member) => {
+                {filteredMembers.map((member, mi) => {
                   const photoUrl = getPhotoUrl(member.profilePhotoPath);
                   return (
-                    <Card key={member.id} className={`overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-primary/20 cursor-pointer group relative ${roleLoading === member.id ? "opacity-60 pointer-events-none" : ""}`} onClick={() => setDetailMemberId(member.id)}>
+                    <Card key={`${member.id}-${mi}`} className={`overflow-hidden hover:border-border-button-hover border-border-button-default shadow-none cursor-pointer group relative ${roleLoading === member.id ? "opacity-60 pointer-events-none" : ""}`} onClick={() => setDetailMemberId(member.id)}>
                       {roleLoading === member.id && (
                         <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50 rounded-lg">
                           <RotaryLoader size="sm" />
                         </div>
                       )}
                       <CardContent className="p-0">
-                        <div className="flex items-center gap-4 p-4 bg-primary text-primary-foreground rounded-t-lg group-hover:bg-primary/90 transition-colors">
-                          <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
+                        <div className="flex items-center gap-4 p-4 pb-3 text-text-primary">
+                          <div className="relative size-12 shrink-0 overflow-hidden rounded-full border border-separator-border bg-background-secondary-default">
                             {photoUrl ? (
                               <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center text-white">
-                                <User className="h-8 w-8" />
+                              <div className="flex h-full w-full items-center justify-center text-text-tertiary">
+                                <User className="h-6 w-6" />
                               </div>
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between">
                               <div>
-                                <h3 className="font-semibold text-base truncate text-white">{member.memberName}</h3>
+                                <h3 className="m-0 truncate text-headline-semibold text-text-primary">{member.memberName}</h3>
                                 <div className="flex flex-wrap gap-1 mt-1">
                                   {(() => {
                                     const displayRoles = member.roles?.filter(r => !(r === "Member" && member.roles.some(x => x === "Admin" || x === "Club Admin" || x === "District Admin" || x === "SuperAdmin")));
-                                    return displayRoles && displayRoles.length > 0 ? displayRoles.map((role) => (
-                                      <Badge key={role} className="text-xs bg-white/20 text-white border-white/30">{role}</Badge>
+                                    return displayRoles && displayRoles.length > 0 ? displayRoles.map((role, ri) => (
+                                      <Badge key={`${role}-${ri}`} className="text-xs border-transparent bg-background-tertiary-default text-text-secondary">{role}</Badge>
                                     )) : (
-                                      <Badge className="text-xs bg-white/20 text-white border-white/30">Member</Badge>
+                                      <Badge className="text-xs border-transparent bg-background-tertiary-default text-text-secondary">Member</Badge>
                                     );
                                   })()}
                                 </div>
@@ -271,7 +238,7 @@ export default function DistrictMembersPage() {
                                 <div onClick={(e) => e.stopPropagation()}>
                                   <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                      <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-white hover:bg-white/20">
+                                      <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-text-secondary">
                                         <MoreVertical className="h-4 w-4" />
                                       </Button>
                                     </DropdownMenuTrigger>
@@ -312,31 +279,31 @@ export default function DistrictMembersPage() {
                         <div className="border-t px-4 py-3 space-y-2 text-sm text-muted-foreground group-hover:bg-primary/5 transition-colors">
                           {member.clubName && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <Building2 className="h-3.5 w-3.5 flex-shrink-0" />
+                              <Building2 className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate">{member.clubName}</span>
                             </div>
                           )}
                           {member.rotaryId && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <IdCard className="h-3.5 w-3.5 flex-shrink-0" />
+                              <IdCard className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate">{member.rotaryId}</span>
                             </div>
                           )}
                           {member.emailId && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <Mail className="h-3.5 w-3.5 flex-shrink-0" />
+                              <Mail className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate">{member.emailId}</span>
                             </div>
                           )}
                           {member.primaryMobileNumber && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <Phone className="h-3.5 w-3.5 flex-shrink-0" />
+                              <Phone className="h-3.5 w-3.5 shrink-0" />
                               <span>{member.primaryMobileNumber}</span>
                             </div>
                           )}
                           {member.joinedDate && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <Calendar className="h-3.5 w-3.5 flex-shrink-0" />
+                              <Calendar className="h-3.5 w-3.5 shrink-0" />
                               <span>Joined {formatDMY(member.joinedDate)}</span>
                             </div>
                           )}
@@ -351,22 +318,22 @@ export default function DistrictMembersPage() {
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-primary hover:bg-primary">
+                    <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
                       <TableHead className="w-12"></TableHead>
-                      <TableHead className="text-base font-semibold">Member Name</TableHead>
-                      <TableHead className="hidden md:table-cell text-base font-semibold">Rotary ID</TableHead>
-                      <TableHead className="hidden md:table-cell text-base font-semibold">Email</TableHead>
-                      <TableHead className="hidden lg:table-cell text-base font-semibold">Phone</TableHead>
-                      <TableHead className="hidden lg:table-cell text-base font-semibold">Club</TableHead>
-                      <TableHead className="text-base font-semibold">Roles</TableHead>
+                      <TableHead className="text-body-medium font-normal text-text-tertiary">Member Name</TableHead>
+                      <TableHead className="hidden md:table-cell text-body-medium font-normal text-text-tertiary">Rotary ID</TableHead>
+                      <TableHead className="hidden md:table-cell text-body-medium font-normal text-text-tertiary">Email</TableHead>
+                      <TableHead className="hidden lg:table-cell text-body-medium font-normal text-text-tertiary">Phone</TableHead>
+                      <TableHead className="hidden lg:table-cell text-body-medium font-normal text-text-tertiary">Club</TableHead>
+                      <TableHead className="text-body-medium font-normal text-text-tertiary">Roles</TableHead>
                       <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredMembers.map((member) => {
+                    {filteredMembers.map((member, mi) => {
                       const photoUrl = getPhotoUrl(member.profilePhotoPath);
                       return (
-                        <TableRow key={member.id} className={`hover:bg-primary/5 transition-colors cursor-pointer ${roleLoading === member.id ? "opacity-60 pointer-events-none" : ""}`} onClick={() => setDetailMemberId(member.id)}>
+                        <TableRow key={`${member.id}-${mi}`} className={`hover:bg-primary/5 transition-colors cursor-pointer ${roleLoading === member.id ? "opacity-60 pointer-events-none" : ""}`} onClick={() => setDetailMemberId(member.id)}>
                           <TableCell>
                             <div className="relative h-8 w-8 overflow-hidden rounded-full bg-muted">
                               {photoUrl ? (
@@ -387,8 +354,8 @@ export default function DistrictMembersPage() {
                             <div className="flex flex-wrap gap-1">
                               {(() => {
                                 const displayRoles = member.roles?.filter(r => !(r === "Member" && member.roles.some(x => x === "Admin" || x === "Club Admin" || x === "District Admin" || x === "SuperAdmin")));
-                                return displayRoles && displayRoles.length > 0 ? displayRoles.map((role) => (
-                                  <Badge key={role} variant="secondary" className="text-xs">{role}</Badge>
+                                return displayRoles && displayRoles.length > 0 ? displayRoles.map((role, ri) => (
+                                  <Badge key={`${role}-${ri}`} variant="secondary" className="text-xs">{role}</Badge>
                                 )) : (
                                   <Badge variant="secondary" className="text-xs">Member</Badge>
                                 );
@@ -461,7 +428,7 @@ export default function DistrictMembersPage() {
             onConfirm={adminYearTarget.editing ? handleConfirmEditYears : handleConfirmAdminYears}
           />
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

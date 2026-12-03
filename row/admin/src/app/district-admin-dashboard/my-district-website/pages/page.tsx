@@ -1,9 +1,10 @@
 "use client";
 
 // District website: Pages and Layout (website builder). Card "pages" on My District Website.
-import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { AgPage } from "@/components/ag/AgUi";
+import { EmptyCard } from "@/app/districts/agAdminParts";
 import { ArrowLeft } from "@/components/icons";
 import WebsiteBuilder from "@/components/website-builder/WebsiteBuilder";
 
@@ -12,13 +13,13 @@ export default function DistrictWebsitePagesPage() {
   const districtId = selectedDistrictId ?? 0;
 
   return (
-    <div className="space-y-4">
-      <Button variant="outline" size="sm" asChild>
-        <Link href="/district-admin-dashboard/my-district-website"><ArrowLeft className="h-4 w-4" /> My district website</Link>
-      </Button>
+    <AgPage>
+      <div>
+        <ButtonLink href="/district-admin-dashboard/my-district-website" variant="secondary" size="small" leadingIcon={ArrowLeft}>My district website</ButtonLink>
+      </div>
       {districtId > 0
         ? <WebsiteBuilder scope="districts" ownerId={districtId} />
-        : <p className="text-[14px] text-[#64748B]">Pick a district first.</p>}
-    </div>
+        : <EmptyCard title="Pick a district first" text="Choose a district in the top bar to edit its website pages." />}
+    </AgPage>
   );
 }

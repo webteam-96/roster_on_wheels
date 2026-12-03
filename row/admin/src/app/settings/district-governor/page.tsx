@@ -1,5 +1,11 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiArrowLeftLine } from "@remixicon/react";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { FontSizeSelect } from "@/app/settings/_ag/SaParts";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -9,13 +15,13 @@ import {
   uploadDistrictGovernorPhoto, districtGovernorPhotoUrl, DISTRICT_GOVERNOR_PHOTO_PREFIX,
 } from "@/services/api";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { CardContent } from "@/app/settings/_ag/agUiCompat";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
@@ -259,7 +265,7 @@ export default function DistrictGovernorPage() {
       <ProtectedRoute>
         <div className="flex flex-col items-center py-20">
           <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can manage District Governors.</p>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can manage District Governors.</p>
         </div>
       </ProtectedRoute>
     );
@@ -267,25 +273,24 @@ export default function DistrictGovernorPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">District Governor</h2>
-              <p className="text-muted-foreground text-base">Manage district governors by rotary year</p>
-            </div>
-          </div>
-          <Button onClick={openAdd}><Plus className="mr-2 h-4 w-4" />Add District Governor</Button>
-        </div>
+        <AgHero
+          chips={<><HeroChip>All districts</HeroChip><HeroChip>{items[0]?.yearLabel ? `RY ${items[0].yearLabel}` : "By rotary year"}</HeroChip></>}
+          title="District Governor"
+          lead="Manage district governors by rotary year."
+          action={<div className="flex flex-wrap gap-2"><ButtonLink href="/settings" variant="secondary" leadingIcon={RiArrowLeftLine}>Back to Settings</ButtonLink><Button onClick={openAdd}><Plus className="mr-2 h-4 w-4" />Add District Governor</Button></div>}
+        >
+          <HeroTile label="Governors listed" value={items.length} sub="For the filters below" />
+          <HeroTile label="Districts covered" value={new Set(items.map((i: any) => i.districtId)).size} sub={`of ${districts.length} districts`} />
+          <HeroTile label="With photo" value={items.filter((i: any) => i.profilePhoto).length} sub="Shown in the app" />
+          <HeroTile label="Active" value={items.filter((i: any) => !(i.isActive === 0 || i.isActive === false)).length} sub="Marked active" />
+        </AgHero>
 
         {/* Filters */}
-        <Card>
+        <AgCard padded={false}>
           <CardContent className="pt-6">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
@@ -318,22 +323,22 @@ export default function DistrictGovernorPage() {
               </div>
             </div>
           </CardContent>
-        </Card>
+        </AgCard>
 
         {/* List */}
         {loading ? (
           <div className="flex justify-center py-20"><ListPageSkeleton /></div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center py-20 text-center">
-            <Crown className="h-12 w-12 text-muted-foreground mb-4" />
+            <Crown className="h-12 w-12 text-text-secondary mb-4" />
             <h3 className="text-lg font-semibold">No district governors found</h3>
-            <p className="text-muted-foreground mt-2">Click &quot;Add District Governor&quot; to assign one.</p>
+            <p className="text-text-secondary mt-2">Click &quot;Add District Governor&quot; to assign one.</p>
           </div>
         ) : (
-          <Card>
+          <AgCard padded={false}>
             <CardContent className="p-0">
               <Table>
-                <TableHeader>
+                <TableHeader className="bg-background-secondary-default">
                   <TableRow>
                     <TableHead className="w-12">#</TableHead>
                     <TableHead>Photo</TableHead>
@@ -351,12 +356,14 @@ export default function DistrictGovernorPage() {
                     <TableRow key={item.id}>
                       <TableCell>{idx + 1}</TableCell>
                       <TableCell>
-                        {item.profilePhoto ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={districtGovernorPhotoUrl(item.profilePhoto)} alt={item.memberName} className="w-9 h-9 rounded-full object-cover" />
-                        ) : (
-                          <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-xs font-bold">{item.memberName?.charAt(0)}</div>
-                        )}
+                        {/* Initials underneath; the photo covers them and hides itself if the file is missing. */}
+                        <span className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-background-secondary-default text-caption-1-medium text-text-secondary">
+                          {item.memberName?.charAt(0)}
+                          {item.profilePhoto && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={districtGovernorPhotoUrl(item.profilePhoto)} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 size-full rounded-full object-cover" />
+                          )}
+                        </span>
                       </TableCell>
                       <TableCell className="font-medium">
                         <div className="flex flex-wrap items-center gap-2">
@@ -365,7 +372,7 @@ export default function DistrictGovernorPage() {
                           {rowInactive && <Badge variant="destructive">Inactive</Badge>}
                         </div>
                       </TableCell>
-                      <TableCell><Badge variant="secondary">{item.districtNumber}</Badge></TableCell>
+                      <TableCell className="tabular-nums">{item.districtNumber}</TableCell>
                       <TableCell><Badge variant="outline">{item.yearLabel}</Badge></TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -389,7 +396,7 @@ export default function DistrictGovernorPage() {
                 </TableBody>
               </Table>
             </CardContent>
-          </Card>
+          </AgCard>
         )}
 
         {/* Add/Edit Dialog */}
@@ -445,7 +452,7 @@ export default function DistrictGovernorPage() {
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={districtGovernorPhotoUrl(formProfilePhoto)} alt="" className="h-full w-full object-cover" />
                         ) : (
-                          <Camera className="h-7 w-7 text-muted-foreground" />
+                          <Camera className="h-7 w-7 text-text-secondary" />
                         )}
                       </div>
                       <div className="space-y-2">
@@ -462,7 +469,7 @@ export default function DistrictGovernorPage() {
                         {formProfilePhoto && (
                           <Button type="button" variant="ghost" size="sm" onClick={() => setFormProfilePhoto("")}>Remove</Button>
                         )}
-                        <p className="text-xs text-muted-foreground">JPG, PNG or WEBP, max 5 MB.</p>
+                        <p className="text-xs text-text-secondary">JPG, PNG or WEBP, max 5 MB.</p>
                         {photoCrop.error && <p className="text-xs text-destructive">{photoCrop.error}</p>}
                       </div>
                     </div>
@@ -480,7 +487,7 @@ export default function DistrictGovernorPage() {
                         <Input value={formMobile} onChange={(e) => setFormMobile(e.target.value)} placeholder="10-digit mobile" />
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-text-secondary">
                       Reports and emails for this district use these contacts, so add them if the governor should receive them.
                     </p>
                   </div>
@@ -520,7 +527,7 @@ export default function DistrictGovernorPage() {
                             )}
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">{m.memberName}</p>
-                              <p className="text-xs text-muted-foreground">{m.clubName} · {m.districtNumber}</p>
+                              <p className="text-xs text-text-secondary">{m.clubName} · {m.districtNumber}</p>
                             </div>
                           </button>
                         ))}
@@ -528,7 +535,7 @@ export default function DistrictGovernorPage() {
                     )}
                     {searched && !searching && memberResults.length === 0 && memberSearch.trim().length >= 2 && (
                       <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-dashed p-3">
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-text-secondary">
                           No member found for &quot;{memberSearch.trim()}&quot;.
                         </p>
                         <Button type="button" variant="outline" size="sm" onClick={useAsNonMember}>
@@ -556,19 +563,13 @@ export default function DistrictGovernorPage() {
                     if (url) execCommand("insertImage", url);
                   }}>IMG</Button>
                   <span className="w-px bg-border mx-1" />
-                  <select className="text-xs border rounded px-1 h-8" onChange={(e) => { execCommand("fontSize", e.target.value); e.target.value = ""; }}>
-                    <option value="">Size</option>
-                    <option value="1">Small</option>
-                    <option value="3">Normal</option>
-                    <option value="5">Large</option>
-                    <option value="7">Huge</option>
-                  </select>
+                  <FontSizeSelect onPick={(v) => execCommand("fontSize", v)} />
                   <input type="color" className="h-8 w-8 cursor-pointer border rounded" onChange={(e) => execCommand("foreColor", e.target.value)} title="Text Color" />
                 </div>
                 <div
                   ref={editorRef}
                   contentEditable
-                  className="min-h-[150px] border border-t-0 rounded-b-lg p-4 focus:outline-none focus:ring-2 focus:ring-primary/20 prose prose-sm max-w-none"
+                  className="min-h-[150px] border border-t-0 rounded-b-lg p-4 focus:outline-hidden focus:ring-2 focus:ring-primary/20 prose prose-sm max-w-none"
                   suppressContentEditableWarning
                 />
               </div>

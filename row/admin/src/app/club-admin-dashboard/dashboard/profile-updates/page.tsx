@@ -7,14 +7,19 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Send } from "@/components/icons";
-import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { stackOnMobile } from "@/app/club-admin-dashboard/stackTable";
+import { RiSendPlaneLine } from "@remixicon/react";
 import { fmtDate } from "@/components/dashboard/formatters";
-import { apiMessage, selectCls } from "@/components/membership/FoundationDesignationsCard";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { apiMessage } from "@/components/membership/FoundationDesignationsCard";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { AgCard, AgError, AgPill, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Chip } from "@/components/base/badges/chip";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
 import { useSelectedClub } from "@/contexts/AuthContext";
 import {
   getProfileUpdateMembers, getProfileUpdateRequests, sendProfileUpdateRequests,
@@ -71,7 +76,7 @@ export default function ClubProfileUpdatesPage() {
   const incompleteCount = (members ?? []).filter((m) => m.missing.length > 0).length;
   const allShownChosen = shown.length > 0 && shown.every((m) => chosen.has(m.memberId));
 
-  if (!club) return <p className="text-sm text-slate-500">No club selected.</p>;
+  if (!club) return <p className="text-body-regular text-text-secondary">No club selected.</p>;
 
   const toggle = (id: number) => setChosen((s) => {
     const n = new Set(s);
@@ -104,133 +109,166 @@ export default function ClubProfileUpdatesPage() {
   };
 
   const updated = (requests ?? []).filter((r) => r.status === "updated").length;
+  const waiting = (requests ?? []).filter((r) => r.status === "pending").length;
+  const loaded = members !== null && requests !== null;
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-3 rounded-[20px] border border-slate-200 bg-white p-5">
-        <h2 className="text-base font-semibold text-slate-800">Ask members to update their profile</h2>
-        <p className="text-sm text-slate-600">
-          Each member gets an email with a personal link to check their details (no sign-in, works for 30 days) and a
-          notice in the app. Login details (main mobile and email) can only be changed in the app or by the club.
-        </p>
-        <label className="block space-y-1 text-xs font-semibold text-slate-700">
-          <span>Note to include (optional)</span>
-          <Textarea value={message} maxLength={1000} rows={2} onChange={(e) => setMessage(e.target.value)}
-            placeholder="For example: we are updating the club directory before the district conference." />
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" disabled={busy || chosen.size === 0} onClick={() => send(false)}>
-            <Send className="h-4 w-4" /> Ask {chosen.size} selected
-          </Button>
-          <Button type="button" variant="outline" disabled={busy || incompleteCount === 0} onClick={() => send(true)}>
-            Ask all {incompleteCount} with incomplete profiles
-          </Button>
-        </div>
-        {notice && <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800" role="status">{notice}</p>}
-      </section>
+    <div className="flex flex-col gap-5">
+      {!loaded ? (
+        !error && <Skeleton className="h-[260px] rounded-2lg" />
+      ) : (
+        <AgHero
+          chips={<>
+            <HeroChip dot={incompleteCount > 0 ? "#F7A81B" : "#4ADE80"}>
+              {incompleteCount > 0 ? `${fmtInt(incompleteCount)} profiles incomplete` : "All profiles complete"}
+            </HeroChip>
+            <HeroChip>Links work for 30 days</HeroChip>
+          </>}
+          title="Profile Updates"
+          lead="Ask members to check their own details: each gets an email with a personal link (no sign-in) and a notice in the app."
+        >
+          <HeroTile label="Active Members" value={fmtInt(members!.length)} sub={`Incl. honorary · ${fmtInt(members!.length - incompleteCount)} complete`} />
+          <HeroTile label="Incomplete Profiles" value={fmtInt(incompleteCount)} sub="Photo, email, mobile, birth date or classification missing" />
+          <HeroTile
+            label="Requests Updated"
+            value={requests!.length ? `${fmtInt(updated)} / ${fmtInt(requests!.length)}` : "0"}
+            sub={requests!.length ? (
+              <span className="flex flex-col gap-2">
+                <span>{fmtInt(waiting)} still waiting</span>
+                <AgProgress dark value={(updated / requests!.length) * 100} label="Requests updated" />
+              </span>
+            ) : "No requests sent yet"}
+          />
+        </AgHero>
+      )}
 
-      {error && <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">{error}</p>}
+      {error && <AgError message={error} />}
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-sm font-semibold text-slate-800">Members</h2>
-          <label className="w-60 space-y-1 text-xs font-semibold text-slate-700">
-            <span>Show</span>
-            <select className={selectCls} value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
-              <option value="incomplete">Incomplete profiles</option>
-              <option value="all">All active members</option>
-            </select>
-          </label>
-        </div>
-        {members === null ? (
-          !error && <TableSkeleton rows={6} />
-        ) : (
-          <div className="overflow-x-auto rounded-[20px] border border-slate-200 bg-white">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <Checkbox checked={allShownChosen} onCheckedChange={toggleAll} aria-label="Select all shown members" />
-                  </TableHead>
-                  <TableHead>Member</TableHead>
-                  <TableHead>Missing</TableHead>
-                  <TableHead>Last asked</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
+        <AgCard className="xl:col-span-2">
+          <AgSectionHead
+            title="Members"
+            hint={chosen.size > 0 ? `${fmtInt(chosen.size)} selected` : "Tick members to ask them individually"}
+            action={
+              <Select aria-label="Show" className="w-60" selectedKey={filter} onSelectionChange={(k) => k != null && setFilter(k as Filter)}>
+                <SelectItem id="incomplete">Incomplete profiles</SelectItem>
+                <SelectItem id="all">All active members</SelectItem>
+              </Select>
+            }
+          />
+          {members === null ? (
+            !error && <Skeleton className="h-[280px] rounded-2lg" />
+          ) : (
+            <div className={stackOnMobile}><AgTable label="Members">
+              <thead>
+                <tr>
+                  <th scope="col" className={cx(agTh, "w-10")}>
+                    <Checkbox isSelected={allShownChosen} onChange={toggleAll} aria-label="Select all shown members" />
+                  </th>
+                  <th scope="col" className={agTh}>Member</th>
+                  <th scope="col" className={agTh}>Missing</th>
+                  <th scope="col" className={agTh}>Last asked</th>
+                </tr>
+              </thead>
+              <tbody>
                 {shown.map((m) => (
-                  <TableRow key={m.memberId}>
-                    <TableCell>
-                      <Checkbox checked={chosen.has(m.memberId)} onCheckedChange={() => toggle(m.memberId)} aria-label={`Select ${m.memberName}`} />
-                    </TableCell>
-                    <TableCell className="font-medium text-slate-800">
+                  <tr key={m.memberId}>
+                    <td className={agTd}>
+                      <Checkbox isSelected={chosen.has(m.memberId)} onChange={() => toggle(m.memberId)} aria-label={`Select ${m.memberName}`} />
+                    </td>
+                    <td className={cx(agTd, "whitespace-nowrap text-body-semibold")}>
                       {m.memberName}
-                      {!m.hasEmail && <span className="ml-2 text-xs font-normal text-slate-500">(app only)</span>}
-                    </TableCell>
-                    <TableCell className="text-slate-600">
-                      {m.missing.length ? m.missing.map((f) => FIELD_LABELS[f]).join(", ") : "Complete"}
-                    </TableCell>
-                    <TableCell className="text-slate-600">
+                      {!m.hasEmail && <span className="ms-2 text-body-2-medium text-text-secondary">(app only)</span>}
+                    </td>
+                    <td className={agTd}>
+                      {m.missing.length ? (
+                        <span className="flex flex-wrap gap-1">
+                          {m.missing.map((f) => <Chip key={f} variant="caption" color="gray">{FIELD_LABELS[f]}</Chip>)}
+                        </span>
+                      ) : <Chip variant="caption" color="lime">Complete</Chip>}
+                    </td>
+                    <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>
                       {m.lastRequestedAt ? `${fmtDate(m.lastRequestedAt)}: ${STATUS_LABELS[m.lastStatus!]}` : "Never"}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 ))}
                 {shown.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-slate-500">
+                  <tr>
+                    <td colSpan={4} className={cx(agTd, "py-8 text-center text-text-secondary")}>
                       {filter === "incomplete" ? "Every active member has a complete profile." : "The club has no active members."}
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 )}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </section>
+              </tbody>
+            </AgTable></div>
+          )}
+        </AgCard>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-slate-800">
-          Requests sent{requests && requests.length > 0 ? `: ${updated} of ${requests.length} updated` : ""}
-        </h2>
-        {requests === null ? (
-          !error && <TableSkeleton rows={4} />
-        ) : (
-          <div className="overflow-x-auto rounded-[20px] border border-slate-200 bg-white">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Member</TableHead>
-                  <TableHead>Asked</TableHead>
-                  <TableHead>By</TableHead>
-                  <TableHead>Sent</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {requests.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell className="font-medium text-slate-800">{r.memberName}</TableCell>
-                    <TableCell className="text-slate-600">{fmtDate(r.requestedAt)}</TableCell>
-                    <TableCell className="text-slate-600">{r.requestedByName ?? "–"}</TableCell>
-                    <TableCell className="text-slate-600">{r.emailStatus === "emailed" ? "Email and app" : "App only"}</TableCell>
-                    <TableCell>
-                      {STATUS_LABELS[r.status]}
-                      {r.status === "updated" && r.completedAt && (
-                        <span className="text-slate-500"> {fmtDate(r.completedAt)}, {r.completedVia ? VIA_LABELS[r.completedVia] : ""}</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {requests.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-8 text-center text-slate-500">No requests sent yet.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+        <AgCard className="xl:sticky xl:top-4">
+          <AgSectionHead title="Send the request" hint="Login details (main mobile and email) can only be changed in the app or by the club." />
+          <label className="flex flex-col gap-1.5">
+            <span className="text-body-medium text-text-primary">Note to include (optional)</span>
+            <textarea value={message} maxLength={1000} rows={4} onChange={(e) => setMessage(e.target.value)}
+              placeholder="For example: we are updating the club directory before the district conference."
+              className="w-full resize-y rounded-2lg bg-background-primary-default p-3 text-body-regular text-text-primary ring-1 ring-inset ring-border-button-default outline-none placeholder:text-text-tertiary focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
+            <span className="text-end text-caption-1-medium tabular-nums text-text-tertiary">{message.length} / 1000</span>
+          </label>
+          <div className="mt-4 flex flex-col gap-2">
+            <Button leadingIcon={RiSendPlaneLine} disabled={busy || chosen.size === 0} onClick={() => send(false)}>
+              Ask {chosen.size} selected
+            </Button>
+            <Button variant="secondary" disabled={busy || incompleteCount === 0} onClick={() => send(true)}>
+              Ask all {incompleteCount} with incomplete profiles
+            </Button>
           </div>
+          {notice && (
+            <p className="m-0 mt-3 text-body-medium text-status-lime-text" role="status">{notice}</p>
+          )}
+        </AgCard>
+      </div>
+
+      <AgCard>
+        <AgSectionHead
+          title="Requests sent"
+          hint={requests && requests.length > 0 ? `${updated} of ${requests.length} updated` : "Who was asked, and who has updated"}
+        />
+        {requests === null ? (
+          !error && <Skeleton className="h-[200px] rounded-2lg" />
+        ) : (
+          <div className={stackOnMobile}><AgTable label="Requests sent">
+            <thead>
+              <tr>
+                <th scope="col" className={agTh}>Member</th>
+                <th scope="col" className={agTh}>Asked</th>
+                <th scope="col" className={agTh}>By</th>
+                <th scope="col" className={agTh}>Sent</th>
+                <th scope="col" className={agTh}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {requests.map((r) => (
+                <tr key={r.id}>
+                  <td className={cx(agTd, "whitespace-nowrap text-body-semibold")}>{r.memberName}</td>
+                  <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{fmtDate(r.requestedAt)}</td>
+                  <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{r.requestedByName ?? "–"}</td>
+                  <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{r.emailStatus === "emailed" ? "Email and app" : "App only"}</td>
+                  <td className={agTd}>
+                    <AgPill tone={r.status === "updated" ? "good" : r.status === "expired" ? "bad" : "warn"}>{STATUS_LABELS[r.status]}</AgPill>
+                    {r.status === "updated" && r.completedAt && (
+                      <span className="text-text-secondary"> {fmtDate(r.completedAt)}, {r.completedVia ? VIA_LABELS[r.completedVia] : ""}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {requests.length === 0 && (
+                <tr>
+                  <td colSpan={5} className={cx(agTd, "py-8 text-center text-text-secondary")}>No requests sent yet. Tick members in the list, or ask everyone with an incomplete profile.</td>
+                </tr>
+              )}
+            </tbody>
+          </AgTable></div>
         )}
-      </section>
+      </AgCard>
     </div>
   );
 }

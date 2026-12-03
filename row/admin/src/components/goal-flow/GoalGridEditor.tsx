@@ -125,7 +125,7 @@ export default function GoalGridEditor({ questions, entities, entityLabel, goals
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex flex-1 min-w-48 items-center gap-2 rounded-lg border border-slate-200 px-3">
                 <Search size={14} className="text-slate-400" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${entityLabel}…`} className="h-9 flex-1 bg-transparent text-sm outline-none" />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${entityLabel}…`} className="h-9 flex-1 bg-transparent text-sm outline-hidden" />
               </div>
               {hasGoalBox && (
                 <label className="inline-flex items-center gap-2 text-sm text-slate-600">

@@ -20,9 +20,13 @@
 
 import { useCallback, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
-import {
-  FolderKanban, Calendar, Search, Plus, Edit3, Trash2, Loader2, AlertTriangle, Eye,
-} from "@/components/icons";
+import { Plus, Edit3, Trash2, AlertTriangle, Eye } from "@/components/icons";
+import { AgCard, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { cx } from "@/utils/cx";
 import {
   getDistrictProjects,
   deleteDistrictProject,
@@ -33,7 +37,6 @@ import AlertModal from "@/components/AlertModal";
 import ProjectDetailModal from "@/components/ProjectDetailModal";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import Pagination from "@/components/Pagination";
 import { formatMoney } from "@/lib/currency";
 import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
@@ -43,6 +46,7 @@ import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { appLocale, currencySymbol } from "@/lib/appFormat";
 import { SkeletonRows } from "@/components/row/AppKit";
 const PAGE_SIZE = 15;
+const iconBtn = "inline-flex size-8 items-center justify-center rounded-lg text-text-secondary outline-none hover:bg-background-secondary-default hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring";
 
 // ── helpers ──────────────────────────────────────────────────────────────
 
@@ -144,96 +148,73 @@ export function DistrictProjectsSection({
         <ViewOnlyBadge editableYears={editableYears} className="mb-4" />
       )}
 
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        {/* Card header */}
-        <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-2 text-slate-500">
-            <FolderKanban size={16} />
-            <div>
-              <h3 className="text-sm font-semibold text-slate-800">Project Library</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Year is set by the topbar · search across titles</p>
-            </div>
+      <AgCard>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="m-0 text-headline-semibold text-text-primary">Project Library</h2>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">District projects for the year chosen in the top bar</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-auto">
-              <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search by title…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") { setPage(1); fetchData(); } }}
-                className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-52 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-              />
-            </div>
-            {canManage && (
-              <Link
-                href={addUrl}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-              >
-                <Plus size={13} /> Add Project
-              </Link>
-            )}
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap" onKeyDown={(e) => { if (e.key === "Enter") { setPage(1); fetchData(); } }}>
+            <SearchField aria-label="Search by title" placeholder="Search by title" value={search} onChange={setSearch} className="w-full sm:w-64" />
+            {canManage && <ButtonLink href={addUrl} size="medium" leadingIcon={Plus}>Add Project</ButtonLink>}
           </div>
         </div>
-
         {/* Table */}
-        <div className="overflow-x-auto">
-          {loading ? (
+        {loading ? (
             <SkeletonRows />
           ) : (
-            <table className="w-full min-w-[640px] md:min-w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+            <AgTable label="Library">
+              <thead>
                 <tr>
-                  <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                  <th className="px-3 py-2.5 text-left">Title</th>
-                  <th className="px-3 py-2.5 text-left">Date</th>
-                  <th className="px-3 py-2.5 text-right">Cost ({currencySymbol()})</th>
-                  <th className="px-3 py-2.5 text-center">Beneficiaries</th>
-                  <th className="px-3 py-2.5 text-left">Area of Focus</th>
-                  <th className="px-3 py-2.5 text-right w-24 whitespace-nowrap">Actions</th>
+                  <th scope="col" className={cx(agTh, "w-12")}>Sr</th>
+                  <th scope="col" className={agTh}>Title</th>
+                  <th scope="col" className={agTh}>Date</th>
+                  <th scope="col" className={cx(agTh, "text-end!")}>Cost ({currencySymbol()})</th>
+                  <th scope="col" className={cx(agTh, "text-end!")}>Beneficiaries</th>
+                  <th scope="col" className={agTh}>Area of Focus</th>
+                  <th scope="col" className={cx(agTh, "text-end!")}>Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {items.map((item, i) => (
-                  <tr key={item.id} className="hover:bg-blue-50/40">
-                    <td className="px-3 py-2 text-slate-500">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                    <td className="px-3 py-2 font-medium text-slate-800">{item.title || "–"}</td>
-                    <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{fmtDate(item.projectDate)}</td>
-                    <td className="px-3 py-2 text-right text-slate-600 whitespace-nowrap">
+                  <tr key={item.id}>
+                    <td className={cx(agTd, "tabular-nums text-text-secondary")}>{(page - 1) * PAGE_SIZE + i + 1}</td>
+                    <td className={cx(agTd, "min-w-[180px] text-body-semibold")}>{item.title || "–"}</td>
+                    <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{fmtDate(item.projectDate)}</td>
+                    <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums")}>
                       {item.projectCost != null
                         ? formatMoney(item.projectCost, item.currency)
                         : "–"}
                     </td>
-                    <td className="px-3 py-2 text-center text-slate-600">{item.directBeneficiaries ?? "–"}</td>
-                    <td className="px-3 py-2 text-slate-600">{item.areaOfFocusName || "–"}</td>
-                    <td className="px-3 py-2">
+                    <td className={cx(agTd, "text-end tabular-nums")}>{item.directBeneficiaries ?? "–"}</td>
+                    <td className={agTd}>{item.areaOfFocusName ? <Chip variant="subtle" color="gray" className="whitespace-nowrap capitalize">{item.areaOfFocusName.toLowerCase()}</Chip> : "–"}</td>
+                    <td className={agTd}>
                       <div className="flex items-center justify-end gap-0.5">
                         {/* View for everyone: a year you cannot edit is still one you can read (ROW-67). */}
                         <button
                           type="button"
                           onClick={() => setViewId(item.id)}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-teal-700 hover:bg-teal-50"
+                          className={iconBtn}
                           aria-label="View project"
                           title="View"
                         >
-                          <Eye size={13} />
+                          <Eye size={16} />
                         </button>
                         {canManage && (<>
                         <Link
                           href={`/districts/${districtId}/projects/v2/${item.id}/edit?yearId=${yearId}${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}`}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                          className={iconBtn}
                           aria-label="Edit project"
                         >
-                          <Edit3 size={13} />
+                          <Edit3 size={16} />
                         </Link>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(item)}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                          className={iconBtn}
                           aria-label="Delete project"
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={16} />
                         </button>
                         </>)}
                       </div>
@@ -242,7 +223,7 @@ export function DistrictProjectsSection({
                 ))}
                 {items.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
+                    <td colSpan={7} className={cx(agTd, "py-10 text-center text-text-secondary")}>
                       {!yearId
                         ? "Waiting for year selection…"
                         : search
@@ -252,24 +233,14 @@ export function DistrictProjectsSection({
                   </tr>
                 )}
               </tbody>
-            </table>
+            </AgTable>
           )}
-        </div>
 
-        <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
-          Showing {items.length} of {totalCount}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-body-2-medium tabular-nums text-text-secondary">Showing {items.length} of {totalCount}</span>
+          {!loading && totalPages > 1 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
         </div>
-      </div>
-
-      {!loading && totalPages > 1 && (
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          totalCount={totalCount}
-          pageSize={PAGE_SIZE}
-          onPageChange={setPage}
-        />
-      )}
+      </AgCard>
 
       <ProjectDetailModal
         clubId={0}
@@ -379,75 +350,53 @@ export function DistrictEventsSection({
 
   return (
     <div className="space-y-4">
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-2 text-slate-500">
-            <Calendar size={16} />
-            <div>
-              <h3 className="text-sm font-semibold text-slate-800">Event Library</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Year is set by the topbar · search across titles</p>
-            </div>
+      <AgCard>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="m-0 text-headline-semibold text-text-primary">Event Library</h2>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">District events for the year chosen in the top bar</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-auto">
-              <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search by title…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") { setPage(1); fetchData(); } }}
-                className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-52 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-              />
-            </div>
-            {canManage && (
-              <Link
-                href={addUrl}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-              >
-                <Plus size={13} /> Add Event
-              </Link>
-            )}
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap" onKeyDown={(e) => { if (e.key === "Enter") { setPage(1); fetchData(); } }}>
+            <SearchField aria-label="Search by title" placeholder="Search by title" value={search} onChange={setSearch} className="w-full sm:w-64" />
+            {canManage && <ButtonLink href={addUrl} size="medium" leadingIcon={Plus}>Add Event</ButtonLink>}
           </div>
         </div>
-
-        <div className="overflow-x-auto">
-          {loading ? (
+        {loading ? (
             <SkeletonRows />
           ) : (
-            <table className="w-full min-w-[640px] md:min-w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+            <AgTable label="Library">
+              <thead>
                 <tr>
-                  <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                  <th className="px-3 py-2.5 text-left">Title</th>
-                  <th className="px-3 py-2.5 text-left">Event Date</th>
-                  {canManage && <th className="px-3 py-2.5 text-right w-20 whitespace-nowrap">Actions</th>}
+                  <th scope="col" className={cx(agTh, "w-12")}>Sr</th>
+                  <th scope="col" className={agTh}>Title</th>
+                  <th scope="col" className={agTh}>Event Date</th>
+                  {canManage && <th scope="col" className={cx(agTh, "text-end!")}>Actions</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {items.map((item, i) => (
-                  <tr key={item.id} className="hover:bg-blue-50/40">
-                    <td className="px-3 py-2 text-slate-500">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                    <td className="px-3 py-2 font-medium text-slate-800">{item.title || "–"}</td>
-                    <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{fmtDate(item.eventDate)}</td>
+                  <tr key={item.id}>
+                    <td className={cx(agTd, "tabular-nums text-text-secondary")}>{(page - 1) * PAGE_SIZE + i + 1}</td>
+                    <td className={cx(agTd, "min-w-[180px] text-body-semibold")}>{item.title || "–"}</td>
+                    <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{fmtDate(item.eventDate)}</td>
                     {canManage && (<>
-                      <td className="px-3 py-2 text-right">
+                      <td className={cx(agTd, "text-end")}>
                         <Link
                           href={`/districts/${districtId}/district-events/v2/${item.id}/edit?yearId=${yearId}${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}`}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                          className={iconBtn}
                           aria-label="Edit event"
                         >
-                          <Edit3 size={13} />
+                          <Edit3 size={16} />
                         </Link>
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className={cx(agTd, "text-end")}>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(item)}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                          className={iconBtn}
                           aria-label="Delete event"
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={16} />
                         </button>
                       </td>
 
@@ -456,7 +405,7 @@ export function DistrictEventsSection({
                 ))}
                 {items.length === 0 && (
                   <tr>
-                    <td colSpan={canManage ? 5 : 4} className="px-4 py-10 text-center text-slate-400">
+                    <td colSpan={canManage ? 5 : 4} className={cx(agTd, "py-10 text-center text-text-secondary")}>
                       {!yearId
                         ? "Waiting for year selection…"
                         : search
@@ -466,24 +415,14 @@ export function DistrictEventsSection({
                   </tr>
                 )}
               </tbody>
-            </table>
+            </AgTable>
           )}
-        </div>
 
-        <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
-          Showing {items.length} of {totalCount}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-body-2-medium tabular-nums text-text-secondary">Showing {items.length} of {totalCount}</span>
+          {!loading && totalPages > 1 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
         </div>
-      </div>
-
-      {!loading && totalPages > 1 && (
-        <Pagination
-          page={page}
-          totalPages={totalPages}
-          totalCount={totalCount}
-          pageSize={PAGE_SIZE}
-          onPageChange={setPage}
-        />
-      )}
+      </AgCard>
 
       <AlertModal
         open={!!deleteTarget}

@@ -1,36 +1,32 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import DateField from "@/components/DateField";
+import { parseDate, type CalendarDate } from "@internationalized/date";
 import { getAuditLog, type AuditLogFilter } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, History, Search, Filter, RotateCcw, Download } from "@/components/icons";
 import { exportToCSV } from "@/utils/csvExport";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
-
 import { appLocale } from "@/lib/appFormat";
-import Pagination from "@/components/Pagination";
-const actionColors: Record<string, string> = {
-  Create: "bg-green-700 hover:bg-green-800",
-  Update: "bg-blue-500 hover:bg-blue-600",
-  Delete: "bg-red-500 hover:bg-red-600",
-  Upload: "bg-azure hover:bg-navy-900",
-  Reorder: "bg-amber-700 hover:bg-amber-800",
-  Approve: "bg-emerald-700 hover:bg-emerald-800",
-  Reject: "bg-red-600 hover:bg-red-700",
-  Assign: "bg-azure hover:bg-navy-900",
-  Remove: "bg-amber-700 hover:bg-amber-800",
+import { fmtInt } from "@/components/dashboard/formatters";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { DatePicker } from "@/components/base/date-picker/date-picker";
+import { Input } from "@/components/base/input/input";
+import { Label } from "@/components/base/input/label";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { RiArrowLeftLine, RiDownload2Line, RiResetLeftLine, RiSearchLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
+
+const actionColors: Record<string, ChipColor> = {
+  Create: "lime", Update: "blue", Delete: "rose", Upload: "cyan", Reorder: "yellow",
+  Approve: "lime", Reject: "rose", Assign: "cyan", Remove: "orange",
 };
+const ACTIONS = ["Create", "Update", "Delete", "Upload", "Reorder", "Approve", "Reject", "Assign", "Remove"];
+const toCal = (s: string): CalendarDate | null => { try { return s ? parseDate(s) : null; } catch { return null; } };
 
 // Local YYYY-MM-DD (device timezone) — the log view defaults to today's entries.
 function todayStr() {
@@ -103,160 +99,116 @@ export default function AuditLogPage() {
   if (!isSuperAdmin) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can view audit logs.</p>
-        </div>
+        <AgCard className="flex flex-col items-center py-14 text-center">
+          <h2 className="m-0 text-headline-semibold text-text-primary">Access denied</h2>
+          <p className="m-0 mt-1 text-body-regular text-text-secondary">Only SuperAdmin can view audit logs.</p>
+        </AgCard>
       </ProtectedRoute>
     );
   }
 
+  const exportCsv = () => exportToCSV(items, "audit_log", [
+    { key: "districtNumber", label: "District" }, { key: "clubName", label: "Club" },
+    { key: "entityType", label: "Module" }, { key: "memberName", label: "User" },
+    { key: "roleName", label: "Role" }, { key: "action", label: "Action" },
+    { key: "createdDate", label: "Date & Time" }, { key: "entityName", label: "Name / Title" },
+    { key: "details", label: "API Path" }, { key: "ipAddress", label: "IP Address" },
+  ]);
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="flex flex-col gap-6">
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Audit Log</h2>
-            <p className="text-muted-foreground text-base">Complete system-wide activity log for all CRUD operations</p>
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <ButtonLink href="/settings" variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to settings" title="Back to settings" />
+            <div className="min-w-0">
+              <h1 className="m-0 text-title-1-medium text-text-primary">Audit Log</h1>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Every create, update and delete across the system.</p>
+            </div>
           </div>
-        </div>
+        </header>
 
-        {/* Filters */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Filter className="h-4 w-4" /> Filters
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              <div>
-                <Label className="text-xs">Search</Label>
-                <Input placeholder="User, entity, IP..." value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => { if (e.key === "Enter") fetchLogs(1); }} />
+        <AgCard>
+          <AgSectionHead title="Filters" hint="Shows today by default. Change the dates to see more." />
+          <form onSubmit={(e) => { e.preventDefault(); fetchLogs(1); }}>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+              <div className="sm:col-span-2 lg:col-span-4">
+                <Input label="Search" placeholder="User, entity or IP" value={search} onChange={setSearch} />
               </div>
-              <div>
-                <Label className="text-xs">Action</Label>
-                <Select value={action} onValueChange={setAction}>
-                  <SelectTrigger><SelectValue placeholder="All actions" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All</SelectItem>
-                    <SelectItem value="Create">Create</SelectItem>
-                    <SelectItem value="Update">Update</SelectItem>
-                    <SelectItem value="Delete">Delete</SelectItem>
-                    <SelectItem value="Upload">Upload</SelectItem>
-                    <SelectItem value="Reorder">Reorder</SelectItem>
-                    <SelectItem value="Approve">Approve</SelectItem>
-                    <SelectItem value="Reject">Reject</SelectItem>
-                    <SelectItem value="Assign">Assign</SelectItem>
-                    <SelectItem value="Remove">Remove</SelectItem>
-                  </SelectContent>
+              <div className="lg:col-span-2">
+                <Select label="Action" selectedKey={action} onSelectionChange={(k) => { if (k != null) setAction(String(k)); }}>
+                  {[<SelectItem key="all" id="all">All</SelectItem>, ...ACTIONS.map((a) => <SelectItem key={a} id={a}>{a}</SelectItem>)]}
                 </Select>
               </div>
-              <div>
-                <Label className="text-xs">Module</Label>
-                <Select value={entityType} onValueChange={setEntityType}>
-                  <SelectTrigger><SelectValue placeholder="All modules" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All</SelectItem>
-                    {entityTypes.map(et => (
-                      <SelectItem key={et} value={et}>{et}</SelectItem>
-                    ))}
-                  </SelectContent>
+              <div className="lg:col-span-2">
+                <Select label="Module" selectedKey={entityType} onSelectionChange={(k) => { if (k != null) setEntityType(String(k)); }}>
+                  {[<SelectItem key="all" id="all">All</SelectItem>, ...entityTypes.map((et) => <SelectItem key={et} id={et}>{et}</SelectItem>)]}
                 </Select>
               </div>
-              <div>
-                <Label className="text-xs">From Date</Label>
-                <DateField value={fromDate} onChange={setFromDate} />
+              <div className="flex flex-col gap-1 lg:col-span-2">
+                <Label>From date</Label>
+                <DatePicker aria-label="From date" value={toCal(fromDate)} onChange={(v) => setFromDate(v ? v.toString() : "")} />
               </div>
-              <div>
-                <Label className="text-xs">To Date</Label>
-                <DateField value={toDate} onChange={setToDate} />
+              <div className="flex flex-col gap-1 lg:col-span-2">
+                <Label>To date</Label>
+                <DatePicker aria-label="To date" value={toCal(toDate)} onChange={(v) => setToDate(v ? v.toString() : "")} />
               </div>
             </div>
-            <div className="flex flex-wrap justify-end gap-2 mt-3">
-              <Button variant="outline" onClick={resetFilters} disabled={loading}>
-                <RotateCcw className="h-4 w-4 mr-1" /> Reset
-              </Button>
-              <Button variant="outline" onClick={() => exportToCSV(items, "audit_log", [
-                { key: "districtNumber", label: "District" }, { key: "clubName", label: "Club" },
-                { key: "entityType", label: "Module" }, { key: "memberName", label: "User" },
-                { key: "roleName", label: "Role" }, { key: "action", label: "Action" },
-                { key: "createdDate", label: "Date & Time" }, { key: "entityName", label: "Name / Title" },
-                { key: "details", label: "API Path" }, { key: "ipAddress", label: "IP Address" },
-              ])} disabled={items.length === 0}><Download className="h-4 w-4 mr-2" />Export CSV</Button>
-              <Button onClick={() => fetchLogs(1)} disabled={loading} aria-label="Apply filters">
-                {loading ? <RotaryLoader size="sm" /> : <><Search className="h-4 w-4 mr-2" />Apply</>}
-              </Button>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="secondary" size="small" leadingIcon={RiDownload2Line} onClick={exportCsv} disabled={items.length === 0}>Export CSV</Button>
+              <Button type="button" variant="secondary" size="small" leadingIcon={RiResetLeftLine} onClick={resetFilters} disabled={loading}>Reset</Button>
+              <Button type="submit" size="small" leadingIcon={RiSearchLine} disabled={loading} aria-label="Apply filters">Apply</Button>
             </div>
-          </CardContent>
-        </Card>
+          </form>
+        </AgCard>
 
-        {/* Results */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <History className="h-4 w-4" /> Audit Entries ({totalCount})
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0 overflow-x-auto">
-            {loading ? (
-              <div className="flex justify-center py-10"><RotaryLoader size="md" /></div>
-            ) : items.length === 0 ? (
-              <div className="text-center py-10 text-muted-foreground">No audit entries match your filters.</div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/50">
-                    <TableHead>District</TableHead>
-                    <TableHead>Club</TableHead>
-                    <TableHead>Module</TableHead>
-                    <TableHead>User</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Action</TableHead>
-                    <TableHead className="w-[160px]">Date & Time</TableHead>
-                    <TableHead>Name / Title</TableHead>
-                    <TableHead>API Path</TableHead>
-                    <TableHead>IP Address</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+        <AgCard>
+          <AgSectionHead title="Audit entries" hint={loading ? "Loading" : `${fmtInt(totalCount)} match the filters`} />
+          {loading ? (
+            <SkeletonText lines={8} />
+          ) : items.length === 0 ? (
+            <p className="m-0 py-10 text-center text-body-regular text-text-secondary">No audit entries match your filters.</p>
+          ) : (
+            <>
+              <AgTable label="Audit entries">
+                <thead>
+                  <tr>
+                    <th scope="col" className={agTh}>Date and time</th>
+                    <th scope="col" className={agTh}>User</th>
+                    <th scope="col" className={agTh}>Action</th>
+                    <th scope="col" className={agTh}>Module</th>
+                    <th scope="col" className={agTh}>Name or title</th>
+                    <th scope="col" className={agTh}>District</th>
+                    <th scope="col" className={agTh}>Club</th>
+                    <th scope="col" className={agTh}>API path</th>
+                    <th scope="col" className={agTh}>IP address</th>
+                  </tr>
+                </thead>
+                <tbody>
                   {items.map((log: any) => (
-                    <TableRow key={log.id}>
-                      <TableCell className="text-xs whitespace-nowrap">{log.districtNumber || "–"}</TableCell>
-                      <TableCell className="text-xs max-w-[160px] truncate" title={log.clubName || ""}>{log.clubName || "–"}</TableCell>
-                      <TableCell className="text-xs font-medium">{log.entityType}</TableCell>
-                      <TableCell className="text-sm font-medium">{log.memberName || "–"}</TableCell>
-                      <TableCell><Badge variant="secondary" className="text-xs">{log.roleName || "–"}</Badge></TableCell>
-                      <TableCell>
-                        <Badge className={`text-xs text-white ${actionColors[log.action] || "bg-gray-500"}`}>
-                          {log.action}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs whitespace-nowrap">{formatDate(log.createdDate)}</TableCell>
-                      <TableCell className="text-sm max-w-[200px] truncate" title={log.entityName}>
-                        {log.entityName || (log.entityId ? `#${log.entityId}` : "–")}
-                      </TableCell>
-                      <TableCell className="text-xs max-w-[250px] truncate font-mono text-muted-foreground" title={log.details || ""}>
-                        {log.details || "–"}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{log.ipAddress || "–"}</TableCell>
-                    </TableRow>
+                    <tr key={log.id}>
+                      <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{formatDate(log.createdDate)}</td>
+                      <td className={agTd}>
+                        <div className="whitespace-nowrap">{log.memberName || "–"}</div>
+                        {log.roleName && <div className="text-caption-1-medium text-text-secondary">{log.roleName}</div>}
+                      </td>
+                      <td className={agTd}><Chip variant="caption" color={actionColors[log.action] ?? "neutral"}>{log.action}</Chip></td>
+                      <td className={cx(agTd, "whitespace-nowrap")}>{log.entityType}</td>
+                      <td className={cx(agTd, "max-w-[220px] truncate")} title={log.entityName}>{log.entityName || (log.entityId ? `#${log.entityId}` : "–")}</td>
+                      <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>{log.districtNumber || "–"}</td>
+                      <td className={cx(agTd, "max-w-[180px] truncate")} title={log.clubName || ""}>{log.clubName || "–"}</td>
+                      <td className={cx(agTd, "max-w-[260px] truncate font-mono text-caption-1-medium text-text-secondary")} title={log.details || ""}>{log.details || "–"}</td>
+                      <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{log.ipAddress || "–"}</td>
+                    </tr>
                   ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={pageSize} onPageChange={fetchLogs} />
-        )}
+                </tbody>
+              </AgTable>
+              {totalPages > 1 && <div className="mt-4"><Pagination page={page} totalPages={totalPages} onChange={(p) => fetchLogs(p)} /></div>}
+            </>
+          )}
+        </AgCard>
       </div>
     </ProtectedRoute>
   );

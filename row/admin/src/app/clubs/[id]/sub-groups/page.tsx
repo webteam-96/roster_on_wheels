@@ -18,31 +18,27 @@ import {
   getPhotoUrl,
 } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/sa/SaUi";
+import { Input } from "@/components/sa/SaUi";
+import { Label } from "@/components/sa/SaUi";
+import { Card, CardContent } from "@/components/sa/SaUi";
+import { Badge } from "@/components/sa/SaUi";
+import { Checkbox } from "@/components/sa/SaUi";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+} from "@/components/sa/SaUi";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/sa/SaUi";
 import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
 import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, Users, User,
-  Search, AlertTriangle, X, Eye,
+  ArrowLeft, Plus, Pencil, Trash2, Users, User, Search, AlertTriangle, X, Eye,
 } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
@@ -50,6 +46,7 @@ import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
+import { V2Action, V2Actions } from "@/app/clubs/[id]/v2/ClubV2Kit";
 export default function SubGroupsPage() {
   const params = useParams();
   const clubId = Number(params.id);
@@ -344,7 +341,7 @@ export default function SubGroupsPage() {
               <h2 className="text-2xl font-bold tracking-tight text-primary">
                 {clubName ? `${clubName} - Sub Groups` : "Sub Groups"}
               </h2>
-              <p className="text-muted-foreground text-base">Manage club sub groups and their members</p>
+              <p className="text-text-tertiary text-base">Manage club sub groups and their members</p>
             </div>
           </div>
           {canManage && !loading && selectedYearId && (
@@ -386,9 +383,9 @@ export default function SubGroupsPage() {
 
         {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Users className="h-12 w-12 text-muted-foreground mb-4" />
+            <Users className="h-12 w-12 text-text-tertiary mb-4" />
             <h3 className="text-lg font-semibold">No sub groups found</h3>
-            <p className="text-muted-foreground mt-2">
+            <p className="text-text-tertiary mt-2">
               {canManage ? 'Click "Add Sub Group" to create one.' : "No sub groups have been created yet."}
             </p>
           </div>
@@ -404,9 +401,9 @@ export default function SubGroupsPage() {
 
         {!loading && !loadingGroups && filteredGroups.length === 0 && groups.length > 0 && searchQuery && (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Users className="h-12 w-12 text-muted-foreground mb-4" />
+            <Users className="h-12 w-12 text-text-tertiary mb-4" />
             <h3 className="text-lg font-semibold">No results found</h3>
-            <p className="text-muted-foreground mt-2">No sub groups match your search &quot;{searchQuery}&quot;.</p>
+            <p className="text-text-tertiary mt-2">No sub groups match your search &quot;{searchQuery}&quot;.</p>
           </div>
         )}
 
@@ -432,28 +429,15 @@ export default function SubGroupsPage() {
                           </Badge>
                         </div>
                       </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => openViewDialog(group)}>
-                            <Eye className="mr-2 h-4 w-4" />View Members
-                          </DropdownMenuItem>
+                      <V2Actions>
+                          <V2Action icon={Eye} label="View Members" onClick={() => openViewDialog(group)} />
                           {canManage && (
                             <>
-                              <DropdownMenuItem onClick={() => openEditDialog(group)}>
-                                <Pencil className="mr-2 h-4 w-4" />Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(group)}>
-                                <Trash2 className="mr-2 h-4 w-4" />Delete
-                              </DropdownMenuItem>
+                              <V2Action icon={Pencil} label="Edit" onClick={() => openEditDialog(group)} />
+                              <V2Action icon={Trash2} label="Delete" onClick={() => setDeleteTarget(group)} danger />
                             </>
                           )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                        </V2Actions>
                     </div>
                   </CardContent>
                 </Card>
@@ -488,28 +472,15 @@ export default function SubGroupsPage() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => openViewDialog(group)}>
-                              <Eye className="mr-2 h-4 w-4" />View Members
-                            </DropdownMenuItem>
+                        <V2Actions>
+                            <V2Action icon={Eye} label="View Members" onClick={() => openViewDialog(group)} />
                             {canManage && (
                               <>
-                                <DropdownMenuItem onClick={() => openEditDialog(group)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(group)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
+                                <V2Action icon={Pencil} label="Edit" onClick={() => openEditDialog(group)} />
+                                <V2Action icon={Trash2} label="Delete" onClick={() => setDeleteTarget(group)} danger />
                               </>
                             )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          </V2Actions>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -528,7 +499,8 @@ export default function SubGroupsPage() {
                 {editingGroup ? "Update the group name and manage members." : "Create a new sub group and add members."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2 flex-1 overflow-hidden flex flex-col">
+            <div className="flex flex-1 flex-col gap-4 overflow-hidden py-2">
+              <div className="grid gap-4 sm:grid-cols-2">
               {/* Group Name */}
               <div className="space-y-2">
                 <Label htmlFor="groupName">Group Name</Label>
@@ -544,7 +516,7 @@ export default function SubGroupsPage() {
               <div className="space-y-2">
                 <Label>Rotary Year</Label>
                 {editingGroup ? (
-                  <div className="px-3 py-2 border rounded-md bg-muted text-sm">
+                  <div className="flex h-9 items-center rounded-2lg bg-background-secondary-default px-2.5 text-body-regular text-text-secondary">
                     {allRotaryYears.find((y) => y.id === editingGroup.yearId)?.yearLabel ||
                      allYears.find((y) => String(y.id) === selectedYearId)?.yearLabel || "–"}
                   </div>
@@ -561,6 +533,7 @@ export default function SubGroupsPage() {
                   </Select>
                 )}
               </div>
+              </div>
 
               {/* Member Picker */}
               <div className="space-y-2 flex-1 overflow-hidden flex flex-col">
@@ -572,14 +545,14 @@ export default function SubGroupsPage() {
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 overflow-hidden">
                     {/* Left panel: Available Members */}
-                    <div className="border rounded-md flex flex-col overflow-hidden">
-                      <div className="px-3 py-2 border-b bg-muted/50">
+                    <div className="flex flex-col overflow-hidden rounded-2lg border border-separator-border">
+                      <div className="px-3 py-2 border-b border-separator-border bg-background-secondary-default">
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-sm font-semibold">Available Members</span>
-                          <span className="text-xs text-muted-foreground">{availableMembers.length} available</span>
+                          <span className="text-xs text-text-tertiary">{availableMembers.length} available</span>
                         </div>
                         <div className="relative">
-                          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-tertiary" />
                           <Input
                             placeholder="Search by name, mobile, email..."
                             value={memberSearchQuery}
@@ -612,7 +585,7 @@ export default function SubGroupsPage() {
                       )}
                       <div className="flex-1 overflow-y-auto max-h-[280px]">
                         {availableMembers.length === 0 ? (
-                          <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+                          <div className="flex items-center justify-center py-8 text-sm text-text-tertiary">
                             {memberSearchQuery ? "No members match search" : "No available members"}
                           </div>
                         ) : (
@@ -621,26 +594,28 @@ export default function SubGroupsPage() {
                             return (
                               <div
                                 key={member.memberId}
-                                className="flex items-center gap-2 px-3 py-2 hover:bg-accent transition-colors cursor-pointer border-b last:border-b-0"
+                                className="flex items-center gap-2 px-3 py-2 hover:bg-background-secondary-default cursor-pointer border-b border-separator-border last:border-b-0"
                                 onClick={() => toggleMember(member.memberId)}
                               >
-                                <Checkbox
-                                  checked={selectedMemberIds.has(member.memberId)}
-                                  onCheckedChange={() => toggleMember(member.memberId)}
-                                  onClick={(e) => e.stopPropagation()}
-                                />
-                                <div className="relative h-7 w-7 flex-shrink-0 overflow-hidden rounded-full bg-muted">
+                                <span onClick={(e) => e.stopPropagation()} className="flex">
+                                  <Checkbox
+                                    aria-label={`Select ${member.memberName}`}
+                                    checked={selectedMemberIds.has(member.memberId)}
+                                    onCheckedChange={() => toggleMember(member.memberId)}
+                                  />
+                                </span>
+                                <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                                   {photoUrl ? (
                                     <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
                                   ) : (
-                                    <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
+                                    <div className="flex h-full w-full items-center justify-center bg-background-tertiary-default text-foreground-icon-tertiary">
                                       <User className="h-3.5 w-3.5" />
                                     </div>
                                   )}
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <p className="text-sm font-medium truncate">{member.memberName}</p>
-                                  <p className="text-xs text-muted-foreground truncate">
+                                  <p className="text-xs text-text-tertiary truncate">
                                     {[member.mobileNumber, member.email].filter(Boolean).join(" | ") || "–"}
                                   </p>
                                 </div>
@@ -652,8 +627,8 @@ export default function SubGroupsPage() {
                     </div>
 
                     {/* Right panel: Selected Members */}
-                    <div className="border rounded-md flex flex-col overflow-hidden">
-                      <div className="px-3 py-2 border-b bg-muted/50 flex items-center justify-between">
+                    <div className="flex flex-col overflow-hidden rounded-2lg border border-separator-border">
+                      <div className="px-3 py-2 border-b border-separator-border bg-background-secondary-default flex items-center justify-between">
                         <span className="text-sm font-semibold">Selected Members</span>
                         <Badge variant="secondary" className="text-xs">
                           {selectedMemberIds.size} selected
@@ -661,7 +636,7 @@ export default function SubGroupsPage() {
                       </div>
                       <div className="flex-1 overflow-y-auto max-h-[324px]">
                         {selectedMembers.length === 0 ? (
-                          <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
+                          <div className="flex items-center justify-center py-8 text-sm text-text-tertiary">
                             No members selected
                           </div>
                         ) : (
@@ -670,13 +645,13 @@ export default function SubGroupsPage() {
                             return (
                               <div
                                 key={member.memberId}
-                                className="flex items-center gap-2 px-3 py-2 border-b last:border-b-0"
+                                className="flex items-center gap-2 px-3 py-2 border-b border-separator-border last:border-b-0"
                               >
-                                <div className="relative h-7 w-7 flex-shrink-0 overflow-hidden rounded-full bg-muted">
+                                <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                                   {photoUrl ? (
                                     <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
                                   ) : (
-                                    <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
+                                    <div className="flex h-full w-full items-center justify-center bg-background-tertiary-default text-foreground-icon-tertiary">
                                       <User className="h-3.5 w-3.5" />
                                     </div>
                                   )}
@@ -685,7 +660,7 @@ export default function SubGroupsPage() {
                                 <Button aria-label="Remove member"
                                   variant="ghost"
                                   size="icon"
-                                  className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                  className="h-6 w-6 text-text-tertiary hover:text-text-error-primary"
                                   onClick={() => removeMember(member.memberId)}
                                 >
                                   <X className="h-3.5 w-3.5" />
@@ -701,7 +676,7 @@ export default function SubGroupsPage() {
               </div>
             </div>
             <RequiredNote missing={[!groupName.trim() && "Group Name"]} />
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
                 Cancel
               </Button>
@@ -729,8 +704,8 @@ export default function SubGroupsPage() {
               </div>
             ) : viewGroup && viewGroup.members.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
-                <Users className="h-10 w-10 text-muted-foreground mb-3" />
-                <p className="text-muted-foreground">No members in this group.</p>
+                <Users className="h-10 w-10 text-text-tertiary mb-3" />
+                <p className="text-text-tertiary">No members in this group.</p>
               </div>
             ) : viewGroup ? (
               <div className="flex-1 overflow-y-auto space-y-1">
@@ -739,20 +714,20 @@ export default function SubGroupsPage() {
                   return (
                     <div
                       key={member.memberId}
-                      className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-accent transition-colors"
+                      className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-background-secondary-default"
                     >
-                      <div className="relative h-9 w-9 flex-shrink-0 overflow-hidden rounded-full bg-muted">
+                      <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                         {photoUrl ? (
                           <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
+                          <div className="flex h-full w-full items-center justify-center bg-background-tertiary-default text-foreground-icon-tertiary">
                             <User className="h-4 w-4" />
                           </div>
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-primary truncate">{member.memberName}</p>
-                        <p className="text-xs text-muted-foreground truncate">
+                        <p className="text-xs text-text-tertiary truncate">
                           {[member.mobileNumber, member.email].filter(Boolean).join(" | ") || "–"}
                         </p>
                       </div>

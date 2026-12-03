@@ -16,7 +16,9 @@ import { useFeatureOn } from "@/components/FeatureGate";
 import ClubGoalComingSoon from "@/components/ClubGoalComingSoon";
 import { CLUB_GOAL_SETTING_COMING_SOON } from "@/lib/clubGoalSetting";
 import { useParams, useSearchParams } from "next/navigation";
-import { ArrowLeft, MessageCircle, Mail } from "@/components/icons";
+import {
+  ArrowLeft, Mail,
+} from "@/components/icons";
 import Link from "next/link";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { getCitationMatrix, getClub } from "@/services/api";
@@ -76,19 +78,19 @@ function ClubReportV2PageStub() {
       <div className="space-y-4">
         <Link
           href={back}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
         >
           <ArrowLeft size={14} /> Back
         </Link>
 
-        <div className="bg-card rounded-[20px] border border-slate-200 p-6">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border p-6">
           <div className="flex items-start gap-4">
-            <div className="rounded-full bg-blue-100 p-3">
-              <Award className="h-6 w-6 text-blue-700" />
+            <div className="rounded-full bg-status-blue-background p-3">
+              <Award className="h-6 w-6 text-status-blue-text" />
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-semibold text-slate-800">District Awards</h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <h2 className="text-title-3-medium text-text-primary">District Awards</h2>
+              <p className="text-sm text-text-secondary mt-1">
                 Download for this club only. Year is picked from the global search dropdown
                 (current year if none selected).
               </p>
@@ -97,7 +99,7 @@ function ClubReportV2PageStub() {
                   type="button"
                   onClick={() => handleDownload(true)}
                   disabled={downloading !== null || !club}
-                  className="h-9 inline-flex items-center gap-1.5 px-4 rounded-full bg-[#17458F] text-white text-sm font-semibold hover:bg-[#17458F] disabled:opacity-60"
+                  className="h-9 inline-flex items-center gap-1.5 px-4 rounded-full bg-accent-700 text-white text-sm font-semibold hover:bg-accent-800 disabled:opacity-60"
                 >
                   {downloading === "extended" ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
                   <span>District Awards</span>
@@ -106,15 +108,15 @@ function ClubReportV2PageStub() {
                   type="button"
                   onClick={() => handleDownload(false)}
                   disabled={downloading !== null || !club}
-                  className="h-9 inline-flex items-center gap-1.5 px-4 rounded-full bg-[#17458F] text-white text-sm font-semibold hover:bg-[#17458F] disabled:opacity-60"
+                  className="h-9 inline-flex items-center gap-1.5 px-4 rounded-full bg-accent-700 text-white text-sm font-semibold hover:bg-accent-800 disabled:opacity-60"
                 >
                   {downloading === "full" ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
                   <span>District Set Goal Extended</span>
                 </button>
-                {success && <span className="text-xs text-emerald-700">{success}</span>}
-                {error && <span className="text-xs text-red-700">{error}</span>}
+                {success && <span className="text-xs text-status-lime-text">{success}</span>}
+                {error && <span className="text-xs text-status-rose-text">{error}</span>}
               </div>
-              <p className="text-[11px] text-slate-400 mt-2">
+              <p className="text-[11px] text-text-tertiary mt-2">
                 District Awards: Total Points per question only. Extended: Base · Achieved · Total per question.
               </p>
             </div>
@@ -147,7 +149,6 @@ import { saveAs } from "file-saver";
 import { fileTimestamp } from "@/lib/dateUtils";
 import { exportToCSV } from "@/utils/csvExport";
 import { exportAttendanceMatrix } from "@/utils/attendanceMatrixExport";
-import KpiCard from "@/components/dashboard/KpiCard";
 import SectionHeader from "@/components/dashboard/SectionHeader";
 import { useDownloadProgress } from "@/lib/downloadProgress";
 import { downloadClubSetGoalsReport } from "@/services/dishaApi";
@@ -160,6 +161,7 @@ import { SkeletonRows } from "@/components/row/AppKit";
 import AvenueWordReportRow from "@/components/reports/AvenueWordReportRow";
 import { DownloadProgressContext } from "@/lib/downloadProgress";
 
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 // Default back target — Reports tab on the Club Admin dashboard.
 const DEFAULT_BACK = "/club-admin-dashboard/e-governance";
 
@@ -411,7 +413,7 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
           <div className="flex items-start gap-2">
             <Link
               href={backHref}
-              className="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+              className="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default"
               aria-label="Back"
             >
               <ArrowLeft size={15} />
@@ -425,10 +427,10 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
           )}
 
           {!embedded && years.length > 0 && (
-            <select
+            <V2Select
               value={selectedYearId}
               onChange={(e) => setSelectedYearId(e.target.value)}
-              className="px-3 h-10 py-0 text-xs border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] sm:w-56"
+              className="px-3 h-10 py-0 text-xs border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring sm:w-56"
             >
               {years.map((y) => (
                 <option key={y.id} value={String(y.id)}>
@@ -436,14 +438,14 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                   {y.isCurrent ? " · current" : ""}
                 </option>
               ))}
-            </select>
+            </V2Select>
           )}
         </div>
 
         {reportLoading ? (
           <SkeletonRows />
         ) : !report ? (
-          <div className="rounded-2xl border border-slate-200 bg-card p-10 text-center text-sm text-slate-400">
+          <div className="rounded-2lg border border-separator-border bg-background-primary-default p-10 text-center text-sm text-text-tertiary">
             No report data available.
           </div>
         ) : (
@@ -454,13 +456,13 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                 isn't blocked by stat-card rendering. */}
 
             {embedded && (
-              <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden mb-4">
-                <div className="px-5 py-3 border-b border-slate-100">
-                  <h3 className="text-sm font-semibold text-slate-800">Communication Logs</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Delivery status of email sent to your club&apos;s members</p>
+              <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden mb-4">
+                <div className="px-5 py-3 border-b border-separator-border">
+                  <h3 className="text-headline-semibold text-text-primary">Communication Logs</h3>
+                  <p className="text-xs text-text-secondary mt-0.5">Delivery status of email sent to your club&apos;s members</p>
                 </div>
                 <div className="p-4 flex flex-wrap gap-3">
-                  <Link href="/club-admin-dashboard/email-log" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200">
+                  <Link href="/club-admin-dashboard/email-log" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text hover:border-blue-200">
                     <Mail size={14} /> Email Log
                   </Link>
                 </div>
@@ -468,17 +470,17 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
             )}
 
             {/* ── Per-section export rows ─────────────────────────────── */}
-            <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-              <div className="px-5 py-3 border-b border-slate-100">
-                <h3 className="text-sm font-semibold text-slate-800">
+            <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+              <div className="px-5 py-3 border-b border-separator-border">
+                <h3 className="text-headline-semibold text-text-primary">
                   Section Exports
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-text-secondary mt-0.5">
                   Download each module as a styled Excel workbook · RY {yearLabel}
                 </p>
               </div>
 
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-separator-border">
                 {/* ── MEMBERS subsection ────────────────────────────────── */}
                 <SubsectionHeader title="Members" />
 
@@ -1126,21 +1128,21 @@ function WordReportRow({
   dl: ReturnType<typeof useDownloadProgress>;
 }) {
   return (
-    <li className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-blue-50/40">
+    <li className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-background-secondary-default">
       <div className="flex items-center gap-3 min-w-0">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-azure/10 text-azure ring-1 ring-blue-100 shrink-0">
           <Icon size={16} />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-800 truncate">{title}</p>
-          {subtitle && <p className="text-xs text-slate-500 truncate">{subtitle}</p>}
+          <p className="text-sm font-medium text-text-primary truncate">{title}</p>
+          {subtitle && <p className="text-xs text-text-secondary truncate">{subtitle}</p>}
         </div>
       </div>
       <button
         type="button"
         onClick={() => dl.run("annual-report-word", async () => { await onDownload(); }, true)}
         disabled={dl.busy}
-        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700"
+        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text"
       >
         {dl.is("annual-report-word") ? dl.bar("annual-report-word") : <><Download size={13} /> Word</>}
       </button>
@@ -1156,14 +1158,14 @@ function OcvClubReportRow({ clubId, yearId, clubName, yearLabel, dl }: {
 }) {
   const base = `${(clubName || `Club_${clubId}`).replace(/\s+/g, "_")}_OCV_${yearLabel}`;
   return (
-    <li className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-blue-50/40">
+    <li className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-background-secondary-default">
       <div className="flex items-center gap-3 min-w-0">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-azure/10 text-azure ring-1 ring-blue-100 shrink-0">
           <Crown size={16} />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-800 truncate">Governor&apos;s Official Visit (OCV/GOV)</p>
-          <p className="text-xs text-slate-500 truncate">All sub-modules + uploaded documents · RY {yearLabel}</p>
+          <p className="text-sm font-medium text-text-primary truncate">Governor&apos;s Official Visit (OCV/GOV)</p>
+          <p className="text-xs text-text-secondary truncate">All sub-modules + uploaded documents · RY {yearLabel}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -1171,7 +1173,7 @@ function OcvClubReportRow({ clubId, yearId, clubName, yearLabel, dl }: {
           type="button"
           onClick={() => dl.run("ocv-excel", async () => { await downloadOcvReportExcel(clubId, yearId, base); })}
           disabled={dl.busy}
-          className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+          className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-transparent text-status-lime-text hover:bg-status-lime-background"
         >
           {dl.is("ocv-excel") ? dl.bar("ocv-excel", "bg-emerald-600") : <><FileSpreadsheet size={13} /> Excel</>}
         </button>
@@ -1179,7 +1181,7 @@ function OcvClubReportRow({ clubId, yearId, clubName, yearLabel, dl }: {
           type="button"
           onClick={() => dl.run("ocv-word", async () => { await downloadOcvReportWord(clubId, yearId, base); }, true)}
           disabled={dl.busy}
-          className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-blue-200 text-blue-700 hover:bg-blue-50"
+          className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-transparent text-status-blue-text hover:bg-background-secondary-default"
         >
           {dl.is("ocv-word") ? dl.bar("ocv-word") : <><FileText size={13} /> Word</>}
         </button>
@@ -1192,18 +1194,18 @@ function ComingSoonRow({ title, icon: Icon }: { title: string; icon: LucideIcon 
   return (
     <li className="flex items-center justify-between gap-3 px-5 py-3 opacity-60">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-500 ring-1 ring-slate-200 shrink-0">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-background-tertiary-default text-text-secondary ring-1 ring-separator-border shrink-0">
           <Icon size={16} />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-700 truncate">{title}</p>
-          <p className="text-xs text-amber-600">Coming Soon</p>
+          <p className="text-sm font-medium text-text-primary truncate">{title}</p>
+          <p className="text-xs text-status-orange-text">Coming Soon</p>
         </div>
       </div>
       <button
         type="button"
         disabled
-        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-400 cursor-not-allowed"
+        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-separator-border text-text-tertiary cursor-not-allowed"
       >
         <Download size={13} /> Excel
       </button>
@@ -1414,24 +1416,24 @@ function AvenueOfServiceRow({
   };
 
   return (
-    <li className={`flex items-center justify-between gap-3 px-5 py-3 ${hasData ? "hover:bg-blue-50/40" : ""}`}>
+    <li className={`flex items-center justify-between gap-3 px-5 py-3 ${hasData ? "hover:bg-background-secondary-default" : ""}`}>
       <div className="flex items-center gap-3 min-w-0">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-azure/10 text-azure ring-1 ring-blue-100 shrink-0">
           <Award size={16} />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-800 truncate">Avenue of Service</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm font-medium text-text-primary truncate">Avenue of Service</p>
+          <p className="text-xs text-text-secondary">
             {count} {count === 1 ? "record" : "records"}
-            <span className="text-slate-400"> · {AVENUE_LABELS[avenue]}</span>
+            <span className="text-text-tertiary"> · {AVENUE_LABELS[avenue]}</span>
           </p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <V2Select
           value={avenue}
           onChange={(e) => setAvenue(e.target.value as Avenue)}
-          className="text-xs border border-slate-200 rounded-[12px] px-2 py-1 bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] max-w-[200px]"
+          className="text-xs border border-separator-border rounded-2lg px-2 py-1 bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring max-w-[200px]"
         >
           <option value="all">All</option>
           <option value="club_service">Club Service</option>
@@ -1439,7 +1441,7 @@ function AvenueOfServiceRow({
           <option value="international_service">International Service</option>
           <option value="vocational_service">Vocational Service</option>
           <option value="public_image_initiative">Public Image Initiative</option>
-        </select>
+        </V2Select>
         <ClubExcelButton onExport={onExport} disabled={!hasData} />
       </div>
     </li>
@@ -1496,30 +1498,30 @@ function BodSectionRow({
   };
 
   return (
-    <li className={`flex items-center justify-between gap-3 px-5 py-3 ${hasData ? "hover:bg-blue-50/40" : ""}`}>
+    <li className={`flex items-center justify-between gap-3 px-5 py-3 ${hasData ? "hover:bg-background-secondary-default" : ""}`}>
       <div className="flex items-center gap-3 min-w-0">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-azure/10 text-azure ring-1 ring-blue-100 shrink-0">
           <UserCircle size={16} />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-800 truncate">Board of Directors (BOD)</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm font-medium text-text-primary truncate">Board of Directors (BOD)</p>
+          <p className="text-xs text-text-secondary">
             {filtered.length} {filtered.length === 1 ? "record" : "records"}
-            {designation !== "__all__" && <span className="text-slate-400"> · filtered</span>}
+            {designation !== "__all__" && <span className="text-text-tertiary"> · filtered</span>}
           </p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <V2Select
           value={designation}
           onChange={(e) => setDesignation(e.target.value)}
-          className="text-xs border border-slate-200 rounded-[12px] px-2 py-1 bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] max-w-[180px]"
+          className="text-xs border border-separator-border rounded-2lg px-2 py-1 bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring max-w-[180px]"
         >
           <option value="__all__">All Designations</option>
           {designations.map((d) => (
             <option key={d} value={d}>{d}</option>
           ))}
-        </select>
+        </V2Select>
         <ClubExcelButton onExport={onExport} disabled={!hasData} />
       </div>
     </li>
@@ -1532,8 +1534,8 @@ function BodSectionRow({
 // each header iteratively.
 function SubsectionHeader({ title }: { title: string }) {
   return (
-    <li className="bg-slate-50/80 px-5 py-2 border-b border-slate-200">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+    <li className="bg-background-secondary-default px-5 py-2 border-b border-separator-border">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
         {title}
       </p>
     </li>
@@ -1565,7 +1567,7 @@ function SectionRow({
   return (
     <li
       className={`flex items-center justify-between gap-3 px-5 py-3 ${
-        hasData ? "hover:bg-blue-50/40" : ""
+        hasData ? "hover:bg-background-secondary-default" : ""
       }`}
     >
       <div className="flex items-center gap-3 min-w-0">
@@ -1573,8 +1575,8 @@ function SectionRow({
           <Icon size={16} />
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-800 truncate">{title}</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm font-medium text-text-primary truncate">{title}</p>
+          <p className="text-xs text-text-secondary">
             {comingSoon ? "Coming soon" : loading ? "Loading…" : `${count} ${count === 1 ? "record" : "records"}`}
           </p>
         </div>
@@ -1586,7 +1588,7 @@ function SectionRow({
         type="button"
         onClick={() => dl.run(dlKey, async () => { await onExport(); })}
         disabled={!hasData || dl.busy}
-        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {dl.is(dlKey) ? dl.bar(dlKey) : <><Download size={13} /> Excel</>}
       </button>
@@ -1607,7 +1609,7 @@ function ClubExcelButton({ onExport, disabled }: { onExport: () => unknown | Pro
       type="button"
       onClick={() => { if (dl) void dl.run(key, async () => { await onExport(); }); else void onExport(); }}
       disabled={!!disabled || !!dl?.busy}
-      className="inline-flex min-w-[84px] items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+      className="inline-flex min-w-[84px] items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {dl?.is(key) ? dl.bar(key, "bg-emerald-600") : <><Download size={13} /> Excel</>}
     </button>

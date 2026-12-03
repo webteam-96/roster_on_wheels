@@ -1,19 +1,25 @@
 "use client";
-import { ToggleButton } from "@/components/ui/text-buttons";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
-import { Card } from "@/components/ui/card";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { Pagination as BPagination } from "@/components/base/pagination/pagination";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { Busy } from "@/app/club-admin-dashboard/communication/commsUi";
+import { cx } from "@/utils/cx";
+import { RiDownload2Line, RiEyeLine, RiMailSendLine, RiPrinterLine } from "@remixicon/react";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/app/settings/_ag/agUiCompat";
+
 import { useEffect, useState } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { Button } from "@/components/ui/button";
-import { AlertTriangle, Download, Eye, Loader2, Mail, Printer } from "@/components/icons";
+import { AlertTriangle } from "@/components/icons";
 import SearchableCombo from "@/components/SearchableCombo";
-import { Label } from "@/components/ui/label";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { KpiTile, PageHeader, Panel, SkeletonRows, rowTable } from "@/components/row/AppKit";
 import { fileTimestamp } from "@/lib/dateUtils";
 import { useDownloadProgress } from "@/lib/downloadProgress";
 import {
@@ -30,7 +36,6 @@ import {
 } from "@/services/api";
 
 import { appLocale } from "@/lib/appFormat";
-import Pagination from "@/components/Pagination";
 const PCT_HEADER = "Percentage Achieved";
 
 // Text columns align left, numbers right: the first column, plus the club name in "#"-ranked tables.
@@ -80,13 +85,13 @@ function ReportBody({ highlights, sections, scopeNote, rccSyncNote, tilesPerRow 
                 {/* Tiles are grouped: one unnamed group on the DG report. */}
                 {Array.from(new Set(highlights.map((h) => h.group ?? ""))).map((group) => (
                   <div key={group}>
-                    <div className="text-sm font-semibold text-slate-800 mb-2">{group || "At a glance"}</div>
+                    <div className="text-sm font-semibold text-text-primary mb-2">{group || "At a glance"}</div>
                     <div className={`grid gap-3 grid-cols-2 ${tilesPerRow === 4 ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
                       {highlights.filter((h) => (h.group ?? "") === group).map((h, hi) => (
-                        <div key={hi} className={`row-rise rounded-xl border border-[color:var(--row-line)] bg-card p-4 ${h.newRow ? "md:col-start-1" : ""}`}>
-                          <div className="text-[13px] font-semibold text-muted-foreground">{h.label}</div>
+                        <div key={hi} className={`row-rise rounded-xl border border-(--row-line) bg-card p-4 ${h.newRow ? "md:col-start-1" : ""}`}>
+                          <div className="text-[13px] font-semibold text-text-secondary">{h.label}</div>
                           <div className="text-2xl font-bold tabular-nums" style={{ color: h.percent != null ? ragColor(h.percent) : "var(--go-navy-900)" }}>{h.value}</div>
-                          {h.sub && <div className="text-xs text-slate-500">{h.sub}</div>}
+                          {h.sub && <div className="text-xs text-text-secondary">{h.sub}</div>}
                         </div>
                       ))}
                     </div>
@@ -96,9 +101,9 @@ function ReportBody({ highlights, sections, scopeNote, rccSyncNote, tilesPerRow 
             )}
 
             {/* RCC sync message for the DG (user 2026-11-24): a sentence with the last sync date, not a tile. */}
-            {rccSyncNote && <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-slate-800"><b>RCC Sync:</b> {rccSyncNote}</p>}
+            {rccSyncNote && <p className="rounded-md border border-amber-200 bg-status-orange-background px-3 py-2 text-sm text-text-primary"><b>RCC Sync:</b> {rccSyncNote}</p>}
             {/* Plain scope line under the tiles — no box, no colour. */}
-            {scopeNote && <p className="text-xs text-slate-700 -mt-1">{scopeNote}</p>}
+            {scopeNote && <p className="text-xs text-text-primary -mt-1">{scopeNote}</p>}
 
             {Array.from(new Set(sections.map((s) => s.part))).map((part, pi) => {
               const partSections = sections.filter((s) => s.part === part);
@@ -115,9 +120,9 @@ function ReportBody({ highlights, sections, scopeNote, rccSyncNote, tilesPerRow 
               {partSections.map((s, si) => {
                 const wide = !!s.tableRows && s.tableRows.length > 0 && (s.tableHeaders?.length ?? 0) > 3;
                 return (
-                  <div key={si} className={`overflow-hidden rounded-xl border border-[color:var(--row-line)] bg-card ${wide ? "md:col-span-2" : ""}`}>
+                  <div key={si} className={`overflow-hidden rounded-xl border border-(--row-line) bg-card ${wide ? "md:col-span-2" : ""}`}>
                     <h3 className="row-h2 px-4 pb-2 pt-4">{s.title}</h3>
-                    {s.intro && <div className="px-4 py-2 text-xs italic text-slate-700 border-b border-slate-100">{s.intro}</div>}
+                    {s.intro && <div className="px-4 py-2 text-xs italic text-text-primary border-b border-separator-border">{s.intro}</div>}
                     {s.items.length > 0 && (
                       <Table className="w-full table-fixed text-sm">
                         <TableBody className="divide-y divide-slate-100">
@@ -126,8 +131,8 @@ function ReportBody({ highlights, sections, scopeNote, rccSyncNote, tilesPerRow 
                             const sub = it.label.startsWith(" ");
                             return (
                               <TableRow key={i} className={i % 2 ? "bg-slate-50/50" : ""}>
-                                <TableCell className={`py-2 pr-2 w-3/5 ${sub ? "pl-8 text-slate-500" : "pl-4 text-slate-700"}`}>{it.label.trim()}</TableCell>
-                                <TableCell className="px-4 py-2 text-right font-semibold text-slate-900 tabular-nums [overflow-wrap:anywhere]">
+                                <TableCell className={`py-2 pr-2 w-3/5 ${sub ? "pl-8 text-text-secondary" : "pl-4 text-text-primary"}`}>{it.label.trim()}</TableCell>
+                                <TableCell className="px-4 py-2 text-right font-semibold text-text-primary tabular-nums wrap-anywhere">
                                   {it.url ? (
                                     <a href={it.url} target="_blank" rel="noopener noreferrer" className="text-blue-700 underline hover:text-blue-900">{it.value}</a>
                                   ) : it.value}
@@ -141,7 +146,7 @@ function ReportBody({ highlights, sections, scopeNote, rccSyncNote, tilesPerRow 
                     {s.tableHeaders && s.tableRows && s.tableRows.length > 0 && (
                       <div className="overflow-x-auto">
                         <Table className="w-full min-w-[640px] md:min-w-full text-sm">
-                          <TableHeader>
+                          <TableHeader className="bg-background-secondary-default">
                             <TableRow>
                               {s.tableHeaders.map((h, hi) => (
                                 <TableHead key={hi} className={`px-3 py-2 font-medium ${isTextCol(s.tableHeaders, hi) ? "text-left" : "text-right"}`}>{h}</TableHead>
@@ -152,7 +157,7 @@ function ReportBody({ highlights, sections, scopeNote, rccSyncNote, tilesPerRow 
                             {s.tableRows.map((row, ri) => (
                               <TableRow key={ri} className={ri % 2 ? "bg-slate-50/50" : ""}>
                                 {row.map((cell, ci) => (
-                                  <TableCell key={ci} className={`px-3 py-1.5 ${isTextCol(s.tableHeaders, ci) ? "text-left text-slate-700" : "text-right tabular-nums text-slate-900"} whitespace-pre-line`}>
+                                  <TableCell key={ci} className={`px-3 py-1.5 ${isTextCol(s.tableHeaders, ci) ? "text-left text-text-primary" : "text-right tabular-nums text-text-primary"} whitespace-pre-line`}>
                                     {isPctCol(s.tableHeaders?.[ci]) && !Number.isNaN(parseFloat(cell))
                                       ? <span className="font-semibold" style={{ color: ragColor(parseFloat(cell)) }}>{cell}</span>
                                       : ci === 0 && bandColor(cell)
@@ -166,7 +171,7 @@ function ReportBody({ highlights, sections, scopeNote, rccSyncNote, tilesPerRow 
                         </Table>
                       </div>
                     )}
-                    {s.note && <div className="px-4 py-2 text-xs italic text-slate-700 border-t border-slate-100">{s.note}</div>}
+                    {s.note && <div className="px-4 py-2 text-xs italic text-text-primary border-t border-separator-border">{s.note}</div>}
                   </div>
                 );
               })}
@@ -313,119 +318,94 @@ export default function DistrictPerformanceReportPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <PageHeader
-          back="/settings"
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <AgHero
+          chips={<><HeroChip>Super Admin</HeroChip>{settings && <HeroChip>Schedule: {!settings.scheduleEnabled ? "Off" : live ? "Live" : "Test"}</HeroChip>}</>}
           title="Performance Report"
-          description="Each district's progress report for its District Governor: this Rotary year, 1 July to today."
-        />
+          lead="Each district's progress report for its District Governor: this Rotary year, 1 July to today."
+        >
+          <HeroTile label="Sent in the last run" value={lastRun ? lastRun.sent : "–"} sub={lastRun?.date ?? "No run yet"} />
+          <HeroTile label="Not sent" value={lastRun ? lastRun.skipped + lastRun.failed : "–"} sub={lastRun ? `${lastRun.skipped} skipped, ${lastRun.failed} failed` : undefined} />
+          <HeroTile label="Runs logged" value={sendRuns.length} sub={`${allRuns.length} sends in total`} />
+        </AgHero>
 
-        {!settings ? (
-          !msg && <SkeletonRows rows={3} />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Panel
-              title="Schedule"
-              className="lg:col-span-2"
-              headerRight={
-                <span
-                  className={`shrink-0 rounded border px-3 py-1 text-[13px] font-semibold ${
-                    !settings.scheduleEnabled
-                      ? "border-[color:var(--row-line)] bg-muted text-foreground"
-                      : live
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                        : "border-amber-200 bg-amber-50 text-amber-800"
-                  }`}
-                >
-                  {!settings.scheduleEnabled ? "Off" : live ? "Live" : "Test"}
-                </span>
-              }
-            >
-              <p className="max-w-[64ch] text-[15px] text-foreground">{scheduleText}</p>
-              <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-                <div>
-                  <dt className="text-[13px] font-semibold text-muted-foreground">Copy to</dt>
-                  <dd className="break-words text-[14px] text-foreground">{liveCc || "Nobody"}</dd>
-                </div>
-                <div>
-                  <dt className="text-[13px] font-semibold text-muted-foreground">Test emails go to</dt>
-                  <dd className="break-words text-[14px] text-foreground">{testTo || "Nobody. Set test recipients on the server first."}</dd>
-                </div>
-              </dl>
-            </Panel>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
-              <KpiTile label="Sent in the last run" value={lastRun ? lastRun.sent : "–"} note={lastRun?.date ?? "No run yet"} />
-              <KpiTile
-                label="Not sent"
-                value={lastRun ? lastRun.skipped + lastRun.failed : "–"}
-                note={lastRun ? `${lastRun.skipped} skipped, ${lastRun.failed} failed` : undefined}
-              />
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+          <AgCard className="lg:col-span-2">
+            <AgSectionHead title="One district" hint="Exactly as its District Governor receives it." />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
+                <Label>District</Label>
+                <SearchableCombo
+                  value={districtId ? String(districtId) : ""}
+                  onChange={(v) => { setDistrictId(Number(v) || 0); setReport(null); setMsg(null); }}
+                  options={districts.map((d) => ({
+                    value: String(d.districtId),
+                    label: `${d.districtNumber}${d.zoneName ? `: ${d.zoneName}` : ""}`,
+                  }))}
+                  placeholder="Choose a district"
+                  searchPlaceholder="District number or zone"
+                  emptyText="No district matches."
+                />
+              </div>
             </div>
-          </div>
-        )}
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <BButton variant="secondary" size="small" leadingIcon={printing ? Busy : RiPrinterLine} onClick={printReport} disabled={printing || !districtId}>{printing ? "Preparing" : "Print"}</BButton>
+              <BButton variant="secondary" size="small" leadingIcon={sending ? Busy : RiMailSendLine} onClick={() => setConfirming(true)} disabled={sending || !districtId || !testTo}>{sending ? "Sending" : "Send test email"}</BButton>
+              <BButton variant="secondary" size="small" leadingIcon={dl.is("district-excel") ? undefined : RiDownload2Line} onClick={download} disabled={dl.busy || !districtId}>
+                {dl.is("district-excel") ? dl.bar("district-excel") : "Download Excel"}
+              </BButton>
+              <BButton size="small" leadingIcon={viewing ? Busy : RiEyeLine} onClick={view} disabled={viewing || !districtId}>View report</BButton>
+            </div>
+          </AgCard>
 
-        <Panel title="One district" subtitle="Exactly as its District Governor receives it.">
-          <div className="space-y-4">
-            <div className="max-w-[420px] space-y-1.5">
-              <Label>District</Label>
-              <SearchableCombo
-                value={districtId ? String(districtId) : ""}
-                onChange={(v) => { setDistrictId(Number(v) || 0); setReport(null); setMsg(null); }}
-                options={districts.map((d) => ({
-                  value: String(d.districtId),
-                  label: `${d.districtNumber}${d.zoneName ? `: ${d.zoneName}` : ""}`,
-                }))}
-                placeholder="Choose a district"
-                searchPlaceholder="District number or zone"
-                emptyText="No district matches."
-              />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={view} disabled={viewing || !districtId}>
-                {viewing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Eye className="mr-2 h-4 w-4" aria-hidden />}
-                View report
-              </Button>
-              <Button variant="outline" onClick={download} disabled={dl.busy || !districtId}>
-                {dl.is("district-excel") ? dl.bar("district-excel") : <><Download className="mr-2 h-4 w-4" aria-hidden />Download Excel</>}
-              </Button>
-              <Button variant="outline" onClick={printReport} disabled={printing || !districtId}>
-                {printing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Printer className="mr-2 h-4 w-4" aria-hidden />}
-                {printing ? "Preparing" : "Print"}
-              </Button>
-              <Button variant="outline" onClick={() => setConfirming(true)} disabled={sending || !districtId || !testTo}>
-                {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Mail className="mr-2 h-4 w-4" aria-hidden />}
-                {sending ? "Sending" : "Send test email"}
-              </Button>
-            </div>
-          </div>
-        </Panel>
+          <AgCard>
+            <AgSectionHead title="Schedule" action={settings ? <Chip variant="caption" color={!settings.scheduleEnabled ? "neutral" : live ? "lime" : "orange"}>{!settings.scheduleEnabled ? "Off" : live ? "Live" : "Test"}</Chip> : undefined} />
+            {!settings ? (
+              !msg && <SkeletonText lines={4} />
+            ) : (
+              <>
+                <p className="m-0 text-body-regular text-text-primary">{scheduleText}</p>
+                <dl className="m-0 mt-4 flex flex-col gap-3">
+                  <div>
+                    <dt className="text-caption-1-regular text-text-secondary">Copy to</dt>
+                    <dd className="m-0 wrap-break-word text-body-regular text-text-primary">{liveCc || "Nobody"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-caption-1-regular text-text-secondary">Test emails go to</dt>
+                    <dd className="m-0 wrap-break-word text-body-regular text-text-primary">{testTo || "Nobody. Set test recipients on the server first."}</dd>
+                  </div>
+                </dl>
+              </>
+            )}
+          </AgCard>
+        </div>
 
         {msg && (
-          <div role={msg.kind === "ok" ? "status" : "alert"} className={`rounded-md border px-4 py-3 text-sm ${msg.kind === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}>
+          <div role={msg.kind === "ok" ? "status" : "alert"} className={cx("rounded-2lg border border-separator-border px-4 py-3 text-body-regular", msg.kind === "ok" ? "bg-status-lime-background text-status-lime-text" : "bg-status-rose-background text-status-rose-text")}>
             {msg.text}
           </div>
         )}
 
         {report && (
           <div className="space-y-4">
-            <Card className="p-5">
-              <div className="text-base font-semibold text-slate-800">District {report.districtNumber}</div>
-              <div className="text-xs text-slate-500">{report.zoneName} · Rotary Year {report.yearLabel} · {report.periodLabel}</div>
+            <AgCard padded={false} className="p-5">
+              <div className="text-base font-semibold text-text-primary">District {report.districtNumber}</div>
+              <div className="text-xs text-text-secondary">{report.zoneName} · Rotary Year {report.yearLabel} · {report.periodLabel}</div>
               {report.governorEmail ? (
-                <div className="text-sm text-slate-700 mt-2">
+                <div className="text-sm text-text-primary mt-2">
                   District Governor: <span className="font-medium">{report.governorName}</span> · {report.governorEmail}
                   {report.governorMobile ? ` · ${report.governorMobile}` : ""}
                 </div>
               ) : (
-                <div className="mt-2 inline-flex items-center gap-1.5 text-sm text-amber-700">
+                <div className="mt-2 inline-flex items-center gap-1.5 text-sm text-status-orange-text">
                   <AlertTriangle className="h-4 w-4" />
                   No District Governor email on record. This district would be skipped when the report goes live.
                 </div>
               )}
-            </Card>
+            </AgCard>
 
             <ReportBody highlights={report.highlights} sections={report.sections} scopeNote={report.scopeNote} rccSyncNote={report.rccSyncNote} tilesPerRow={4} />
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-text-secondary">
               The Excel adds the full listings: District, All Clubs (every module count per club), Synced Clubs, Non-Synced Clubs,
               Goals – District, Goals – Clubs (one sheet per category), Projects Ranking, Club Monthly Report Grid and Club Websites.
             </p>
@@ -433,78 +413,52 @@ export default function DistrictPerformanceReportPage() {
         )}
 
         {settings && allRuns.length > 0 && (
-          <section className="row-card row-rise overflow-hidden">
-            <div className="px-6 pb-4 pt-5">
-              <h2 className="row-h2">Sends to District Governors</h2>
-              {/* One button per run, so "did the 1st go out?" is answered without reading the rows. */}
-              <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filter by run">
-                {[null, ...sendRuns].map((g) => {
-                  const on = (g?.date ?? null) === runDate;
-                  return (
-                    <ToggleButton
-                      key={g?.date ?? "all"}
-                      pressed={on}
-                      onClick={() => { setRunDate(g?.date ?? null); setSendPage(1); }}
-                    >
-                      {g ? (
-                        <>
-                          <span className="font-semibold">{g.date}</span>: {g.sent} sent, {g.skipped} skipped{g.failed > 0 ? `, ${g.failed} failed` : ""}
-                        </>
-                      ) : (
-                        <span className="font-semibold">All runs</span>
-                      )}
-                    </ToggleButton>
-                  );
-                })}
-              </div>
+          <AgCard>
+            <AgSectionHead title="Sends to District Governors" hint={`${sendRows.length} sends${runDate ? ` on ${runDate}` : ""}`} />
+            {/* One button per run, so "did the 1st go out?" is answered without reading the rows. */}
+            <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by run">
+              {[null, ...sendRuns].map((g) => {
+                const on = (g?.date ?? null) === runDate;
+                return (
+                  <BButton key={g?.date ?? "all"} size="small" variant={on ? "primary" : "secondary"} aria-pressed={on} onClick={() => { setRunDate(g?.date ?? null); setSendPage(1); }}>
+                    {g ? `${g.date}: ${g.sent} sent, ${g.skipped} skipped${g.failed > 0 ? `, ${g.failed} failed` : ""}` : "All runs"}
+                  </BButton>
+                );
+              })}
             </div>
-
-            <div className={rowTable.wrap}>
-              <Table className={`${rowTable.table} w-full min-w-[720px]`}>
-                <TableHeader className={rowTable.head}>
-                  <TableRow>
-                    <TableHead className={rowTable.th}>District</TableHead>
-                    <TableHead className={rowTable.th}>Result</TableHead>
-                    <TableHead className={rowTable.th}>Sent to</TableHead>
-                    <TableHead className={rowTable.th}>When</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className={rowTable.body}>
-                  {sendPageRows.map((r) => (
-                    <TableRow key={r.id} className={rowTable.tr}>
-                      <TableCell className={`${rowTable.td} font-semibold`}>{r.districtNumber ?? "–"}</TableCell>
-                      <TableCell className={rowTable.td}>
-                        <span
-                          className={`inline-flex rounded border px-2.5 py-0.5 text-[12px] font-semibold ${
-                            r.status === "Sent"
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                              : r.status === "Failed"
-                                ? "border-rose-200 bg-rose-50 text-rose-800"
-                                : "border-amber-200 bg-amber-50 text-amber-800"
-                          }`}
-                        >
-                          {r.status}
-                        </span>
-                        {r.status !== "Sent" && r.message && <span className="ml-2 text-[13px] text-muted-foreground">{r.message}</span>}
-                      </TableCell>
-                      <TableCell className={rowTable.tdMuted}>
-                        {r.toEmail ?? "–"}
-                        {r.ccEmails ? `, copy to ${r.ccEmails}` : ""}
-                      </TableCell>
-                      <TableCell className={`${rowTable.tdMuted} whitespace-nowrap`}>
-                        {new Date(r.createdDate).toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" })}
-                        {r.runType === "ScheduledLive" ? "" : r.runType === "ScheduledTest" ? " (test run)" : ` (${r.runType})`}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
+            <AgTable label="Sends to District Governors">
+              <thead>
+                <tr>
+                  <th scope="col" className={agTh}>District</th>
+                  <th scope="col" className={agTh}>Result</th>
+                  <th scope="col" className={agTh}>Sent to</th>
+                  <th scope="col" className={agTh}>When</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sendPageRows.map((r) => (
+                  <tr key={r.id}>
+                    <td className={cx(agTd, "tabular-nums")}>{r.districtNumber ?? "–"}</td>
+                    <td className={agTd}>
+                      <Chip variant="caption" color={r.status === "Sent" ? "lime" : r.status === "Failed" ? "rose" : "orange"}>{r.status}</Chip>
+                      {r.status !== "Sent" && r.message && <span className="ms-2 text-caption-1-regular text-text-secondary">{r.message}</span>}
+                    </td>
+                    <td className={cx(agTd, "text-text-secondary")}>
+                      {r.toEmail ?? "–"}
+                      {r.ccEmails ? `, copy to ${r.ccEmails}` : ""}
+                    </td>
+                    <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>
+                      {new Date(r.createdDate).toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" })}
+                      {r.runType === "ScheduledLive" ? "" : r.runType === "ScheduledTest" ? " (test run)" : ` (${r.runType})`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </AgTable>
             {sendPageCount > 1 && (
-              <div className="border-t border-[color:var(--row-line)] px-6 py-3"><Pagination page={sendPage} totalPages={sendPageCount} totalCount={sendRows.length} pageSize={SEND_PAGE_SIZE} onPageChange={setSendPage} /></div>
+              <div className="mt-4"><BPagination page={sendPage} totalPages={sendPageCount} onChange={setSendPage} /></div>
             )}
-          </section>
+          </AgCard>
         )}
 
         <AlertDialog open={confirming} onOpenChange={setConfirming}>

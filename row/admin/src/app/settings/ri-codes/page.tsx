@@ -1,13 +1,15 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { ArrowLeft, Plus, Trash2 } from "@/components/icons";
@@ -69,8 +71,8 @@ export default function RiCodesPage() {
     return (
       <ProtectedRoute>
         <div className="py-20 text-center">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="mt-2 text-muted-foreground">Only Super Admin can manage the RI lists.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="mt-2 text-text-secondary">Only Super Admin can manage the RI lists.</p>
         </div>
       </ProtectedRoute>
     );
@@ -78,14 +80,14 @@ export default function RiCodesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" asChild aria-label="Back to settings">
             <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
           </Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">RI codes</h2>
-            <p className="text-base text-muted-foreground">
+            <h1 className="m-0 text-title-1-medium text-text-primary">RI codes</h1>
+            <p className="text-base text-text-secondary">
               Member types and join / termination reasons for the Rotary.org sync. RI officer titles are set on each designation.
             </p>
           </div>
@@ -95,17 +97,17 @@ export default function RiCodesPage() {
           const rows = codes.filter((c) => c.kind === kind);
           const d = draft[kind] ?? { code: "", label: "" };
           return (
-            <Card key={kind}>
+            <AgCard padded={false} key={kind}>
               <CardHeader>
                 <CardTitle className="text-lg">{title}</CardTitle>
-                <p className="text-sm text-muted-foreground">{help}</p>
+                <p className="text-sm text-text-secondary">{help}</p>
               </CardHeader>
               <CardContent className="space-y-3">
-                {rows.length === 0 && <p className="text-sm text-muted-foreground">No codes yet.</p>}
+                {rows.length === 0 && <p className="text-sm text-text-secondary">No codes yet.</p>}
                 <ul className="divide-y rounded-md border">
                   {rows.map((c) => (
                     <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                      <span><span className="font-mono">{c.code}</span> <span className="text-muted-foreground">{c.label}</span></span>
+                      <span><span className="font-mono">{c.code}</span> <span className="text-text-secondary">{c.label}</span></span>
                       <Button variant="ghost" size="icon" disabled={busy} onClick={() => remove(c)} aria-label={`Remove ${c.code}`}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -128,7 +130,7 @@ export default function RiCodesPage() {
                   </Button>
                 </div>
               </CardContent>
-            </Card>
+            </AgCard>
           );
         })}
         <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />

@@ -13,12 +13,12 @@ import {
   downloadOcvDocumentBlob,
 } from "@/services/api";
 import { OcvCategory, OcvDocumentType, OcvDocumentListItem } from "@/types/ocvGov";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/sa/SaUi";
+import { Card, CardContent } from "@/components/sa/SaUi";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
+import { Input } from "@/components/sa/SaUi";
+import { Label } from "@/components/sa/SaUi";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/sa/SaUi";
 import {
   Dialog,
   DialogContent,
@@ -432,7 +432,7 @@ export default function OcvCategoryPage() {
                 const docType = getSelectedDocType(selectedTypeId);
                 if (docType && !docType.allowMultiple && hasExistingUpload(docType.id)) {
                   return (
-                    <p className="mt-3 text-sm text-amber-600 font-medium">
+                    <p className="mt-3 text-sm text-status-orange-text font-medium">
                       This document type already has an upload. Please edit or delete the existing one.
                     </p>
                   );
@@ -587,15 +587,15 @@ export default function OcvCategoryPage() {
 
         {/* Edit Dialog */}
         <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>Edit Document</DialogTitle>
               <DialogDescription>
                 Update the document details. Optionally re-upload the file.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <div className="grid gap-4 py-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="editDocType">Document Type</Label>
                 <Select value={editTypeId} onValueChange={setEditTypeId}>
                   <SelectTrigger id="editDocType">
@@ -627,7 +627,7 @@ export default function OcvCategoryPage() {
                 </div>
               )}
 
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label htmlFor="editFile">Replace File (optional)</Label>
                 <Input
                   id="editFile"
@@ -664,7 +664,7 @@ export default function OcvCategoryPage() {
                 </>
               )}
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setEditDialogOpen(false)} disabled={saving}>
                 Cancel
               </Button>

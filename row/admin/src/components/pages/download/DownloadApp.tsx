@@ -156,7 +156,7 @@ export function DownloadApp() {
                 width={608}
                 height={942}
                 sizes="(max-width: 1024px) 90vw, 40vw"
-                className="relative h-auto w-full max-w-[300px] object-contain [filter:drop-shadow(0_22px_38px_rgba(2,6,23,0.28))]"
+                className="relative h-auto w-full max-w-[300px] object-contain filter-[drop-shadow(0_22px_38px_rgba(2,6,23,0.28))]"
                 priority
               />
             </div>
@@ -193,7 +193,7 @@ export function DownloadApp() {
           {/* From store to signed-in — numbered ledger, LEDGER SWEEP */}
           <div
             data-animate-stagger="left"
-            className="mt-16 border-t border-navy-950/[0.10] lg:mt-20"
+            className="mt-16 border-t divider-soft lg:mt-20"
           >
             {STEPS.map((s) => (
               <div

@@ -6,7 +6,6 @@ import { DistrictListItem } from "@/types/district";
 import { PagedResult } from "@/types/member";
 import { getDistricts, deleteDistrict, getZone } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
 import DistrictCard from "@/components/DistrictCard";
 import DistrictTable from "@/components/DistrictTable";
 import DistrictFilters from "@/components/DistrictFilters";
@@ -14,12 +13,13 @@ import Pagination from "@/components/Pagination";
 import DeleteDialog from "@/components/DeleteDialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { MapPin, AlertCircle, ArrowLeft, Plus } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { Plus } from "@/components/icons";
+import { AG, AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 export default function ZoneDistrictsPage() {
   const params = useParams();
@@ -103,60 +103,69 @@ export default function ZoneDistrictsPage() {
     }
   };
 
+  const items = data?.items ?? [];
+  const clubsSum = items.reduce((t, d) => t + d.totalClubs, 0);
+  const membersSum = items.reduce((t, d) => t + d.totalMembers, 0);
+  const onPage = data && data.totalPages > 1 ? " on this page" : "";
+  const ranked = [...items].sort((a, b) => b.totalClubs - a.totalClubs).slice(0, 10);
+  const maxClubs = Math.max(1, ...ranked.map((d) => d.totalClubs));
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={backHref}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {zoneName ? `${zoneName} - Districts` : "Districts"}
-              </h2>
-              <p className="text-muted-foreground text-base">Districts in this zone</p>
+      <AgPage>
+        <AgHero
+          chips={<>
+            <HeroChip dot={zoneInactive ? "#FECDD3" : "#4ADE80"}>{zoneInactive ? "Inactive zone" : "Active zone"}</HeroChip>
+            <HeroChip>Super Admin</HeroChip>
+          </>}
+          title={zoneName ? `${zoneName} districts` : "Zone districts"}
+          lead={zoneInactive ? "This zone is inactive and hidden everywhere. Only SuperAdmin can see this." : "Every district in this zone, with its clubs and members."}
+          action={
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href={backHref} variant="secondary" size="small">Back</ButtonLink>
+              {isSuperAdmin && <ButtonLink href={`/districts/new?zoneId=${zoneId}`} variant="primary" size="small" leadingIcon={Plus}>Add district</ButtonLink>}
             </div>
-          </div>
-          {isSuperAdmin && (
-            <Button asChild>
-              <Link href={`/districts/new?zoneId=${zoneId}`}><Plus className="mr-2 h-4 w-4" />Add District</Link>
-            </Button>
-          )}
-        </div>
+          }
+        >
+          <HeroTile label="Districts" value={data ? data.totalCount.toLocaleString() : "..."} sub={`${items.filter((d) => d.isActive).length} active${onPage}`} />
+          <HeroTile label="Clubs" value={data ? clubsSum.toLocaleString() : "..."} sub={`across the districts${onPage}`} />
+          <HeroTile label="Members" value={data ? membersSum.toLocaleString() : "..."} sub={`across the districts${onPage}`} />
+        </AgHero>
+
+        {ranked.length > 1 && (
+          <AgCard>
+            <AgSectionHead title="Clubs per district" hint={`The ${ranked.length} districts with the most clubs${onPage}`} />
+            <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+              {ranked.map((d, n) => (
+                <li key={d.id} className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-3">
+                  <span className="truncate text-body-medium text-text-primary">District {d.districtNumber}</span>
+                  <span className="h-3 rounded-full bg-background-tertiary-default">
+                    <span className="block h-full rounded-full" style={{ width: `${(d.totalClubs / maxClubs) * 100}%`, background: n === 0 ? AG.navy : AG.blue }} />
+                  </span>
+                  <span className="text-end text-body-semibold tabular-nums text-text-primary">{d.totalClubs.toLocaleString()}</span>
+                </li>
+              ))}
+            </ol>
+          </AgCard>
+        )}
 
         <DistrictFilters search={search} onSearchChange={setSearch} status={status} onStatusChange={setStatus} viewMode={viewMode} onViewModeChange={setViewMode} onSearch={handleSearch} />
 
-        {!loading && !error && data && data.items.length > 0 && (
-          <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Filter districts..." />
-        )}
+        {loading && <ListSkeleton />}
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {zoneInactive && (
-          <p className="text-sm font-semibold text-red-700">
-            This zone is inactive and hidden everywhere. Only SuperAdmin can see this.
-          </p>
-        )}
         {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-            <h3 className="text-lg font-semibold">Error</h3>
-            <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
-            <Button variant="outline" className="mt-4" onClick={() => fetchDistricts()}>Try Again</Button>
-          </div>
+          <AgCard className="flex flex-wrap items-center justify-between gap-3">
+            <p role="alert" className="m-0 text-body-medium text-text-primary">{error}</p>
+            <Button variant="secondary" onClick={() => fetchDistricts()}>Try again</Button>
+          </AgCard>
         )}
 
         {!loading && !error && data && data.items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <MapPin className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No districts found</h3>
-            <p className="text-muted-foreground mt-2">No districts in this zone yet.</p>
-          </div>
+          <EmptyCard
+            title="No districts found"
+            text="No districts in this zone match yet. Add one, or clear the filters."
+            action={isSuperAdmin && <ButtonLink href={`/districts/new?zoneId=${zoneId}`} leadingIcon={Plus}>Add district</ButtonLink>}
+          />
         )}
 
         {!loading && !error && data && data.items.length > 0 && (() => {
@@ -168,17 +177,18 @@ export default function ZoneDistrictsPage() {
               )
             : data.items;
           return (
-            <>
+            <AgCard>
+              <AgSectionHead
+                title="Districts"
+                hint="Open a district for its dashboard."
+                action={<SearchField aria-label="Filter districts" placeholder="Filter districts" value={searchQuery} onChange={setSearchQuery} className="w-full sm:w-[260px]" />}
+              />
               {filteredItems.length === 0 && searchQuery ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                  <MapPin className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold">No results found</h3>
-                  <p className="text-muted-foreground mt-2">No districts match your filter. Try a different term.</p>
-                </div>
+                <p className="m-0 py-8 text-center text-body-regular text-text-secondary">No districts match your filter. Try a different term.</p>
               ) : (
-                <>
+                <div className="flex flex-col gap-4">
                   {viewMode === "grid" ? (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {filteredItems.map((district) => (
                         <DistrictCard key={district.id} district={district} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} zoneId={zoneId} parentInactive={zoneInactive} />
                       ))}
@@ -187,16 +197,16 @@ export default function ZoneDistrictsPage() {
                     <DistrictTable districts={filteredItems} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} zoneId={zoneId} parentInactive={zoneInactive} />
                   )}
                   <Pagination page={data.page} totalPages={data.totalPages} totalCount={data.totalCount} pageSize={data.pageSize} onPageChange={handlePageChange} />
-                </>
+                </div>
               )}
-            </>
+            </AgCard>
           );
         })()}
 
         <DeleteDialog open={!!deleteTarget} memberName={deleteTarget ? `District ${deleteTarget.districtNumber}` : ""} onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!deleteSuccess} title="District Deleted" description={`${deleteSuccess} has been deleted successfully.`} onOk={() => setDeleteSuccess(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

@@ -8,13 +8,16 @@ import { getClubDashboard, getWeblinkTree, getClubCreditBalance, getModulesComin
 import AlertModal from "@/components/AlertModal";
 import { ClipboardCheck } from "@/components/icons";
 import WebsiteStatusPill from "@/components/WebsiteStatusPill";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, AlertCircle, Building2, Settings, ExternalLink, FileText, ChevronDown, ChevronUp, Image as ImageIcon, Mail} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiArrowLeftLine } from "@remixicon/react";
+import { AgError, AgPage } from "@/components/ag/AgUi";
+import { SaEmpty } from "@/components/sa/SaModuleKit";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+
+import { Building2, ExternalLink, FileText, ChevronDown, ChevronUp, Image as ImageIcon } from "@/components/icons";
+
 import DashboardModuleGrid from "@/components/DashboardModuleGrid";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -143,22 +146,22 @@ export default function ClubDashboardPage() {
         <div key={child.id}>
           <button
             onClick={() => handleWeblinkClick(child)}
-            className="flex items-center gap-2 w-full text-left px-2 py-1.5 rounded hover:bg-muted text-sm transition-colors"
+            className="flex items-center gap-2 w-full text-left px-2 py-1.5 rounded hover:bg-background-tertiary-default text-sm transition-colors"
           >
             {child.logoPath ? (
-              <img src={`${API_BASE_URL}${child.logoPath}`} alt="" className="h-5 w-5 rounded object-cover flex-shrink-0" />
+              <img src={`${API_BASE_URL}${child.logoPath}`} alt="" className="h-5 w-5 rounded object-cover shrink-0" />
             ) : (
-              <div className="h-5 w-5 rounded bg-muted flex items-center justify-center flex-shrink-0">
-                <ImageIcon className="h-3 w-3 text-muted-foreground" />
+              <div className="h-5 w-5 rounded bg-background-tertiary-default flex items-center justify-center shrink-0">
+                <ImageIcon className="h-3 w-3 text-text-tertiary" />
               </div>
             )}
             <span className="flex-1 truncate">{child.title}</span>
-            {child.linkType === "URL" && <ExternalLink className="h-3 w-3 text-muted-foreground flex-shrink-0" />}
-            {child.linkType === "PDF" && <FileText className="h-3 w-3 text-muted-foreground flex-shrink-0" />}
+            {child.linkType === "URL" && <ExternalLink className="h-3 w-3 text-text-tertiary shrink-0" />}
+            {child.linkType === "PDF" && <FileText className="h-3 w-3 text-text-tertiary shrink-0" />}
             {child.children && child.children.length > 0 && (
               expandedWeblinks.has(child.id)
-                ? <ChevronUp className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                : <ChevronDown className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                ? <ChevronUp className="h-3 w-3 text-text-tertiary shrink-0" />
+                : <ChevronDown className="h-3 w-3 text-text-tertiary shrink-0" />
             )}
           </button>
           {child.children && child.children.length > 0 && expandedWeblinks.has(child.id) && (
@@ -280,6 +283,9 @@ export default function ClubDashboardPage() {
   };
 
   const totalPending = pendingApprovals.reduce((s, r) => s + (r.pendingCount || 0), 0);
+  const allModules = data?.moduleGroups.flatMap((g) => g.modules) ?? [];
+  const moduleCount = allModules.length;
+  const soonCount = allModules.filter((m) => comingSoonModules.includes(m.moduleKey)).length;
   const firstPending = pendingApprovals[0];
 
   return (
@@ -288,7 +294,7 @@ export default function ClubDashboardPage() {
         open={pendingDialogOpen}
         onOpenChange={setPendingDialogOpen}
         icon={ClipboardCheck}
-        iconClassName="text-amber-500"
+        iconClassName="text-status-yellow-text"
         title="Offline payment approvals pending"
         description={
           firstPending
@@ -296,7 +302,7 @@ export default function ClubDashboardPage() {
             : ""
         }
         confirmLabel="OK, review now"
-        confirmClassName="bg-amber-600 hover:bg-amber-700"
+        confirmClassName="bg-text-primary text-text-white hover:bg-text-primary"
         onConfirm={() => {
           setPendingDialogOpen(false);
           if (firstPending) {
@@ -306,70 +312,49 @@ export default function ClubDashboardPage() {
         cancelLabel="Cancel"
         onCancel={() => setPendingDialogOpen(false)}
       />
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            {isSuperAdmin && (
-              <Button variant="outline" size="icon" asChild>
-                <Link href={returnTo ?? (districtId ? `/districts/${districtId}/clubs` : "/")}>
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
-              </Button>
-            )}
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {data ? `${data.clubName} - Dashboard` : "Club Dashboard"}
-              </h2>
-              <p className="text-muted-foreground text-base">
-                {data?.districtNumber ? `District ${data.districtNumber}` : "Modules and features"}
-              </p>
-            </div>
+      <AgPage>
+        {isSuperAdmin && (
+          <div>
+            <ButtonLink
+              href={returnTo ?? (districtId ? `/districts/${districtId}/clubs` : "/")}
+              variant="secondary"
+              size="small"
+              leadingIcon={RiArrowLeftLine}
+            >
+              Back
+            </ButtonLink>
           </div>
-          {(creditBalance || websiteStatus) && (
-            <div className="flex flex-wrap items-center gap-3">
-              {creditBalance && (
-                <>
-                  <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-medium ${creditBalance.emailRemaining > 0 ? "bg-blue-50 border-blue-200 text-blue-700" : "bg-red-50 border-red-200 text-red-600"}`}>
-                    <Mail className="h-3.5 w-3.5" />
-                    <span>Email: {creditBalance.emailRemaining}</span>
-                  </div>
-                </>
-              )}
-              <WebsiteStatusPill status={websiteStatus} kind="club" />
-              {websiteStatus?.visitUrl && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  onClick={() => window.open(websiteStatus.visitUrl!, "_blank", "noopener,noreferrer")}
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />Visit Website
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
+        )}
+        <AgHero
+          chips={
+            <>
+              <HeroChip>{data?.districtNumber ? `District ${data.districtNumber}` : "Club"}</HeroChip>
+              {isSuperAdmin && <HeroChip>Super Admin view</HeroChip>}
+              {websiteStatus && <WebsiteStatusPill status={websiteStatus} kind="club" />}
+            </>
+          }
+          title={data ? data.clubName : "Club Dashboard"}
+          lead="Every module this club uses, grouped the way its admins see them. Open one to manage its records."
+        >
+          <HeroTile label="Modules" value={data ? moduleCount : "-"} sub={data ? `in ${data.moduleGroups.length} groups` : undefined} />
+          <HeroTile label="Coming soon" value={data ? soonCount : "-"} sub="not open yet" />
+          <HeroTile label="Email credits" value={creditBalance ? creditBalance.emailRemaining.toLocaleString() : "-"} sub={creditBalance && creditBalance.emailRemaining <= 0 ? "none left" : "remaining"} />
+          <HeroTile label="Offline payments" value={totalPending} sub={totalPending ? "waiting for approval" : "nothing waiting"} />
+        </AgHero>
 
         {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+          <ListPageSkeleton />
         )}
 
-        {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-            <h3 className="text-lg font-semibold">Error</h3>
-            <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
-          </div>
-        )}
+        {error && <AgError message={error} />}
 
         {!loading && !error && data && data.moduleGroups.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No modules assigned</h3>
-            <p className="text-muted-foreground mt-2">Contact Super Admin to assign modules to this club.</p>
-          </div>
+          <SaEmpty
+            icon={Building2}
+            title="No modules assigned"
+            body="This club has no modules switched on yet. Assign modules to the club in Club modules, then they appear here grouped the way its admins see them."
+            action={isSuperAdmin ? <ButtonLink href="/admin/club-modules" variant="secondary">Open club modules</ButtonLink> : undefined}
+          />
         )}
 
         {!loading && !error && data && data.moduleGroups.length > 0 && (
@@ -381,7 +366,7 @@ export default function ClubDashboardPage() {
             comingSoonDates={comingSoonDates}
           />
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

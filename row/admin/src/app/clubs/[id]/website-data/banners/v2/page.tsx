@@ -16,8 +16,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  ImageIcon, CheckCircle2, EyeOff, Loader2, Search, Plus,
-  Edit3, Trash2, ArrowLeft, AlertTriangle, GripVertical, Eye,
+  ImageIcon, EyeOff, Search, Edit3, Trash2, AlertTriangle, GripVertical, Eye,
 } from "@/components/icons";
 import {
   getClub,
@@ -33,7 +32,6 @@ import { useDragSort } from "@/hooks/useDragSort";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
@@ -43,12 +41,18 @@ import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { SkeletonRows } from "@/components/row/AppKit";
 
+import { V2Hero, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
 const MAX_ACTIVE = 6;
 
 function statusChipStyle(isActive: boolean): string {
   return isActive
-    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-    : "bg-slate-50 text-slate-500 border-slate-200";
+    ? "bg-status-lime-background text-status-lime-text border-transparent"
+    : "bg-background-secondary-default text-text-secondary border-separator-border";
 }
 
 export default function BannerPhotosV2Page() {
@@ -235,58 +239,36 @@ export default function BannerPhotosV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={backHref}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Banner Photos</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                RY {yearLabel} · {clubName || "–"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row */}
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          <KpiCard title="Total Banners"   value={fmtInt(totalBanners)}    subtitle={`RY ${yearLabel}`}      icon={ImageIcon}    color="blue" />
-          <KpiCard title="Active"          value={`${fmtInt(activeBanners)}/${MAX_ACTIVE}`} subtitle="Shown on website" icon={CheckCircle2} color="green" />
-          <KpiCard title="Inactive"        value={fmtInt(inactiveBanners)} subtitle="Hidden / draft"        icon={EyeOff}       color="gold" />
-        </div>
+        <V2Hero title="Banner Photos" lead={<>RY {yearLabel} · {clubName || "–"}</>} backHref={backHref}>
+<HeroTile label="Total Banners" value={fmtInt(totalBanners)} sub={`RY ${yearLabel}`} />
+<HeroTile label="Active" value={`${fmtInt(activeBanners)}/${MAX_ACTIVE}`} sub="Shown on website" />
+<HeroTile label="Inactive" value={fmtInt(inactiveBanners)} sub="Hidden / draft" />
+</V2Hero>
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Banner Records</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="text-headline-semibold text-text-primary">Banner Records</h3>
+              <p className="text-xs text-text-secondary mt-0.5">
                 {clubName || "–"} · website banner photos
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-48 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               {canManage && (
-                <Link
+                <ButtonLink
                   href={addUrl}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Banner
-                </Link>
+                 leadingIcon={RiAddLine}>Add Banner</ButtonLink>
               )}
             </div>
           </div>
@@ -296,93 +278,93 @@ export default function BannerPhotosV2Page() {
             {loading || loadingRecords ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left w-24">Thumbnail</th>
-                    <th className="px-3 py-2.5 text-left">Description</th>
-                    <th className="px-3 py-2.5 text-left w-24">Status</th>
-                    {canManage && <th className="px-3 py-2.5 text-center w-20">Toggle</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
-                    {canManage && <th className="px-3 py-2.5 text-center w-16">Sort</th>}
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={cx(agTh, "w-24")}>Thumbnail</th>
+                    <th className={agTh}>Description</th>
+                    <th className={cx(agTh, "w-24")}>Status</th>
+                    {canManage && <th className={cx(agTh, "text-center! w-20")}>Toggle</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Edit</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Delete</th>}
+                    {canManage && <th className={cx(agTh, "text-center! w-16")}>Sort</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {filtered.map((r, i) => {
                     const photoUrl = getPhotoUrl(r.bannerImagePath);
                     const recordsIdx = records.findIndex((rec) => rec.id === r.id);
                     const dragEnabled = canManage && !search;
                     return (
-                      <tr key={r.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{i + 1}</td>
-                        <td className="px-3 py-2">
-                          <div className="relative h-10 w-20 overflow-hidden rounded bg-slate-100 border border-slate-200">
+                      <tr key={r.id} className="hover:bg-background-secondary-default">
+                        <td className={cx(agTd, "text-text-secondary")}>{i + 1}</td>
+                        <td className={agTd}>
+                          <div className="relative h-10 w-20 overflow-hidden rounded bg-background-tertiary-default border border-separator-border">
                             {photoUrl ? (
                               <Image src={photoUrl} alt={r.description || "Banner"} fill className="object-cover" unoptimized />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-blue-50 text-blue-600">
+                              <div className="flex h-full w-full items-center justify-center bg-status-blue-background text-blue-600">
                                 <ImageIcon className="h-4 w-4" />
                               </div>
                             )}
                           </div>
                         </td>
-                        <td className="px-3 py-2 text-slate-700">
+                        <td className={cx(agTd, "text-text-primary")}>
                           {r.description ? (
                             <span className="line-clamp-2 max-w-md">{r.description}</span>
                           ) : (
-                            <span className="text-slate-400 italic">No description</span>
+                            <span className="text-text-tertiary italic">No description</span>
                           )}
                         </td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${statusChipStyle(r.isActive)}`}>
+                        <td className={agTd}>
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${statusChipStyle(r.isActive)}`}>
                             {r.isActive ? "Active" : "Inactive"}
                           </span>
                         </td>
                         {canManage && (
-                          <td className="px-3 py-2 text-center">
+                          <td className={cx(agTd, "text-center")}>
                             <button
                               type="button"
                               onClick={() => handleToggleActive(r)}
                               title={r.isActive ? "Deactivate" : "Activate"}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-lime-text hover:bg-status-lime-background"
                               aria-label={r.isActive ? "Deactivate banner" : "Activate banner"}
                             >
-                              {r.isActive ? <EyeOff size={13} /> : <Eye size={13} />}
+                              {r.isActive ? <EyeOff size={16} /> : <Eye size={16} />}
                             </button>
                           </td>
                         )}
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <Link
                               href={`/clubs/${clubId}/website-data/banners/v2/${r.id}/edit?returnTo=${returnTo}`}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               aria-label="Edit banner"
                             >
-                              <Edit3 size={13} />
+                              <Edit3 size={16} />
                             </Link>
                           </td>
                         )}
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(r)}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                               aria-label="Delete banner"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={16} />
                             </button>
                           </td>
                         )}
                         {canManage && (
                           <td
-                            className="px-3 py-2 text-center"
+                            className={cx(agTd, "text-center")}
                             title={dragEnabled ? "Drag to reorder" : "Clear search to enable reorder"}
                             {...(dragEnabled ? dragProps(recordsIdx) : {})}
                           >
-                            <GripVertical className={`h-4 w-4 inline-block ${dragEnabled ? "text-slate-400 cursor-grab" : "text-slate-300 cursor-not-allowed"}`} />
+                            <GripVertical className={`h-4 w-4 inline-block ${dragEnabled ? "text-text-tertiary cursor-grab" : "text-text-tertiary cursor-not-allowed"}`} />
                           </td>
                         )}
                       </tr>
@@ -390,13 +372,13 @@ export default function BannerPhotosV2Page() {
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={canManage ? 8 : 4} className="px-4 py-10 text-center text-slate-400">
-                        {search
+                      <td colSpan={canManage ? 8 : 4} className="border-t border-separator-border">
+<V2Empty title={<>{search
                           ? "No banners match your search."
                           : filterYears.length === 0
                             ? "No banners recorded yet."
-                            : "No banners for the selected year."}
-                      </td>
+                            : "No banners for the selected year."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -404,7 +386,7 @@ export default function BannerPhotosV2Page() {
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
             {filtered.length} banner{filtered.length === 1 ? "" : "s"} · {yearLabel}
           </div>
         </div>

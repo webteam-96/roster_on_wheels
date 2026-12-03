@@ -9,13 +9,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, Save } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { RiAddLine, RiSaveLine } from "@remixicon/react";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Input, InputBase, TextField } from "@/components/base/input/input";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { SpinnerGlyph } from "@/components/base/spinner/spinner";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { FieldInput } from "../volunteers/boardFields";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Skeleton, TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { StatusBadge } from "@/components/grants/GrantParts";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
@@ -24,7 +27,7 @@ import { dayInput } from "@/lib/grants";
 import type { GrantClubOverview, GrantCycle, GrantLightProject } from "@/types/grants";
 import type { RotaryYear } from "@/types/rotaryYear";
 
-const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
+
 const message = (err: any, fallback: string) => err?.response?.data?.message || fallback;
 
 export default function ClubGrantsPage() {
@@ -38,23 +41,26 @@ export default function ClubGrantsPage() {
     getClubGrants(clubId).then(setData).catch((err) => setError(message(err, "Could not load grants.")));
   }, [clubId]);
 
-  if (!clubId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  if (!clubId) return <p className="m-0 text-body-regular text-text-secondary">Choose a club first.</p>;
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-primary">Grants</h2>
-        <p className="text-base text-muted-foreground">
-          {data?.lightMode
-            ? "Your district does not run its grants on ROW. Record each district grant on the project it funds."
-            : "Apply for your district's grants and follow each application to the final report."}
-        </p>
-      </div>
+    <div className="flex flex-col gap-6">
+      {data && !data.lightMode && (
+        <AgHero
+          chips={<><HeroChip dot="#4ADE80">District grants on ROW</HeroChip>{data.requireQualification && <HeroChip>Qualification required</HeroChip>}</>}
+          title="Grants"
+          lead="Apply for your district's grants and follow each application to the final report."
+        >
+          <HeroTile label="Open cycles" value={data.cycles.filter((c) => c.status === "open").length} sub="Taking applications now" />
+          <HeroTile label="Applications" value={data.applications.length} sub="All years" />
+          <HeroTile label="Qualified years" value={data.qualifications.filter((q) => q.qualified).length} sub={`${data.qualifications.length} recorded by the district`} />
+        </AgHero>
+      )}
 
       {!data ? (
-        <div className="space-y-4" aria-busy="true">
-          <Skeleton className="h-28 w-full" />
-          <TableSkeleton rows={4} />
+        <div className="flex flex-col gap-4" aria-busy="true">
+          <Skeleton className="h-28 w-full rounded-2lg" />
+          <Skeleton className="h-56 w-full rounded-2lg" />
         </div>
       ) : data.lightMode ? (
         <LightMode clubId={clubId} onError={setError} />
@@ -93,18 +99,17 @@ function OpenCycles({ clubId, cycles, onError }: { clubId: number; cycles: Grant
   };
 
   if (cycles.length === 0) {
-    return <Card><CardContent className="p-5 text-sm text-muted-foreground">Your district has no grant cycle open for applications right now.</CardContent></Card>;
+    return <AgCard className="text-body-regular text-text-secondary">Your district has no grant cycle open for applications right now.</AgCard>;
   }
   return (
-    <section className="space-y-3">
-      <h3 className="text-lg font-semibold">Open for applications</h3>
+    <section className="flex flex-col gap-3">
+      <h3 className="m-0 text-headline-semibold text-text-primary">Open for applications</h3>
       {cycles.map((c) => (
-        <Card key={c.id}>
-          <CardContent className="space-y-3 p-5">
+        <AgCard key={c.id} as="div" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="font-medium">District grants {c.yearLabel}</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="m-0 text-body-semibold text-text-primary">District grants {c.yearLabel}</p>
+                <p className="m-0 text-body-regular text-text-secondary">
                   {c.closesOn ? `Applications close on ${fmt.date(c.closesOn)}. ` : ""}
                   {c.maxRequest != null ? `Up to ${fmt.money(c.maxRequest)} per application. ` : ""}
                   {c.minQualifiedMembers > 0 ? `At least ${c.minQualifiedMembers} qualified members. ` : ""}
@@ -112,26 +117,22 @@ function OpenCycles({ clubId, cycles, onError }: { clubId: number; cycles: Grant
                 </p>
               </div>
               {starting !== c.id && (
-                <Button className="gap-1.5" onClick={() => { setStarting(c.id); setTitle(""); }}>
-                  <Plus className="h-4 w-4" /> Start an application
+                <Button leadingIcon={RiAddLine} onClick={() => { setStarting(c.id); setTitle(""); }}>
+                  Start an application
                 </Button>
               )}
             </div>
-            {c.rules && <p className="whitespace-pre-line text-sm">{c.rules}</p>}
+            {c.rules && <p className="m-0 whitespace-pre-line text-body-regular text-text-primary">{c.rules}</p>}
             {starting === c.id && (
               <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); start(c); }}>
-                <div className="min-w-[16rem] flex-1 space-y-1.5">
-                  <Label htmlFor={`new-${c.id}`}>Project title</Label>
-                  <Input id={`new-${c.id}`} maxLength={200} required autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
-                </div>
+                <Input className="min-w-[16rem] flex-1" label="Project title" maxLength={200} isRequired autoFocus value={title} onChange={setTitle} />
                 <Button type="submit" disabled={busy || !title.trim()}>
-                  {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create draft
+                  {busy && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}Create draft
                 </Button>
-                <Button type="button" variant="outline" onClick={() => setStarting(null)}>Cancel</Button>
+                <Button type="button" variant="secondary" onClick={() => setStarting(null)}>Cancel</Button>
               </form>
             )}
-          </CardContent>
-        </Card>
+        </AgCard>
       ))}
     </section>
   );
@@ -140,41 +141,37 @@ function OpenCycles({ clubId, cycles, onError }: { clubId: number; cycles: Grant
 function Applications({ data }: { data: GrantClubOverview }) {
   const fmt = useFormat();
   return (
-    <section className="space-y-3">
-      <h3 className="text-lg font-semibold">Your applications</h3>
+    <section className="flex flex-col gap-3">
+      <h3 className="m-0 text-headline-semibold text-text-primary">Your applications</h3>
       {data.applications.length === 0 ? (
-        <Card><CardContent className="p-5 text-sm text-muted-foreground">The club has no grant applications yet.</CardContent></Card>
+        <AgCard className="text-body-regular text-text-secondary">The club has no grant applications yet.</AgCard>
       ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Project</th>
-                  <th className="p-3 font-medium">Year</th>
-                  <th className="p-3 font-medium">Status</th>
-                  <th className="p-3 text-right font-medium">Requested</th>
-                  <th className="p-3 text-right font-medium">Approved</th>
-                  <th className="p-3 text-right font-medium">Paid</th>
-                  <th className="p-3 font-medium">Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.applications.map((a) => (
-                  <tr key={a.id} className="border-b last:border-0">
-                    <td className="p-3"><Link href={`/club-admin-dashboard/grants/${a.id}`} className="font-medium text-primary hover:underline">{a.title}</Link></td>
-                    <td className="p-3">{a.yearLabel}</td>
-                    <td className="p-3"><StatusBadge status={a.status} /></td>
-                    <td className="p-3 text-right tabular-nums">{fmt.money(a.amountRequested)}</td>
-                    <td className="p-3 text-right tabular-nums">{a.amountApproved != null ? fmt.money(a.amountApproved) : ""}</td>
-                    <td className="p-3 text-right tabular-nums">{a.paid ? fmt.money(a.paid) : ""}</td>
-                    <td className="p-3">{fmt.date(a.updatedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
+        <AgTable label="Your applications">
+          <thead>
+            <tr>
+              <th className={agTh}>Project</th>
+              <th className={agTh}>Year</th>
+              <th className={agTh}>Status</th>
+              <th className={`${agTh} text-end`}>Requested</th>
+              <th className={`${agTh} text-end`}>Approved</th>
+              <th className={`${agTh} text-end`}>Paid</th>
+              <th className={agTh}>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.applications.map((a) => (
+              <tr key={a.id}>
+                <td className={agTd}><Link href={`/club-admin-dashboard/grants/${a.id}`} className="rounded-sm text-body-semibold text-accent-500 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring">{a.title}</Link></td>
+                <td className={agTd}>{a.yearLabel}</td>
+                <td className={agTd}><StatusBadge status={a.status} /></td>
+                <td className={`${agTd} text-end tabular-nums`}>{fmt.money(a.amountRequested)}</td>
+                <td className={`${agTd} text-end tabular-nums`}>{a.amountApproved != null ? fmt.money(a.amountApproved) : ""}</td>
+                <td className={`${agTd} text-end tabular-nums`}>{a.paid ? fmt.money(a.paid) : ""}</td>
+                <td className={agTd}>{fmt.date(a.updatedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </AgTable>
       )}
     </section>
   );
@@ -210,6 +207,12 @@ function LightMode({ clubId, onError }: { clubId: number; onError: (m: string) =
       .catch((err) => { setProjects([]); onError(message(err, "Could not load the projects.")); });
   }, [clubId, yearId, onError]);
 
+  const fmt = useFormat();
+  const yearLabel = years.find((y) => y.id === yearId)?.yearLabel ?? "";
+  const withGrant = (projects ?? []).filter((p) => Number(edits[p.projectId]?.amount) > 0);
+  const granted = withGrant.reduce((n, p) => n + Number(edits[p.projectId].amount), 0);
+  const reported = (projects ?? []).filter((p) => edits[p.projectId]?.date).length;
+
   const save = async (p: GrantLightProject) => {
     const e = edits[p.projectId];
     setSavingId(p.projectId);
@@ -225,27 +228,37 @@ function LightMode({ clubId, onError }: { clubId: number; onError: (m: string) =
   };
 
   return (
-    <section className="space-y-3">
-      <div className="max-w-xs space-y-1.5">
-        <Label htmlFor="light-year">Rotary year</Label>
-        <select id="light-year" className={SELECT} value={yearId ?? ""} onChange={(e) => setYearId(Number(e.target.value))}>
-          {years.map((y) => <option key={y.id} value={y.id}>{y.yearLabel}</option>)}
-        </select>
-      </div>
+    <section className="flex flex-col gap-6">
+      <AgHero
+        chips={<>{yearLabel && <HeroChip dot="#4ADE80">RY {yearLabel}</HeroChip>}<HeroChip>Grants recorded per project</HeroChip></>}
+        title="Grants"
+        lead="Your district does not run its grants on ROW. Record each district grant on the project it funds."
+        action={
+          <Select aria-label="Rotary year" className="w-40" selectedKey={yearId} onSelectionChange={(k) => { if (k != null) setYearId(Number(k)); }}>
+            {years.map((y) => <SelectItem key={y.id} id={y.id}>{y.yearLabel}</SelectItem>)}
+          </Select>
+        }
+      >
+        <HeroTile label="Projects this year" value={projects ? projects.length : "-"} sub="Any project can carry a grant" />
+        <HeroTile label="Projects with a grant" value={projects ? withGrant.length : "-"} sub={projects?.length ? `${Math.round((withGrant.length / projects.length) * 100)}% of projects` : "None yet"} />
+        <HeroTile label="Grant amount" value={projects ? fmt.money(granted) : "-"} sub="Total entered below" />
+        <HeroTile label="Reports dated" value={projects ? reported : "-"} sub="Projects with a report date" />
+      </AgHero>
       {projects === null ? (
-        <TableSkeleton rows={4} />
+        <Skeleton className="h-56 w-full rounded-2lg" />
       ) : projects.length === 0 ? (
-        <Card><CardContent className="p-5 text-sm text-muted-foreground">The club has no projects in this year.</CardContent></Card>
+        <AgCard>
+          <AgSectionHead title="No projects in this year" hint="Grants are recorded on the project they fund. Add the club's service projects for this year first, then enter each grant amount and its report date here." />
+          <ButtonLink href="/club-admin-dashboard/service-projects-and-public-image" variant="secondary">Open Service Projects</ButtonLink>
+        </AgCard>
       ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Project</th>
-                  <th className="p-3 font-medium">Grant amount</th>
-                  <th className="p-3 font-medium">Report date</th>
-                  <th className="p-3" aria-label="Save" />
+        <AgTable label="Grant amount and report date per project">
+              <thead>
+                <tr>
+                  <th className={agTh}>Project</th>
+                  <th className={agTh}>Grant amount</th>
+                  <th className={agTh}>Report date</th>
+                  <th className={agTh} aria-label="Save" />
                 </tr>
               </thead>
               <tbody>
@@ -253,13 +266,19 @@ function LightMode({ clubId, onError }: { clubId: number; onError: (m: string) =
                   const e = edits[p.projectId] ?? { amount: "", date: "" };
                   const set = (patch: Partial<typeof e>) => setEdits((all) => ({ ...all, [p.projectId]: { ...e, ...patch } }));
                   return (
-                    <tr key={p.projectId} className="border-b last:border-0">
-                      <td className="p-3">{p.title}{p.projectDate ? <span className="block text-xs text-muted-foreground">{dayInput(p.projectDate)}</span> : null}</td>
-                      <td className="p-3"><Input aria-label={`Grant amount for ${p.title}`} type="number" min={0} step="0.01" className="w-36" value={e.amount} onChange={(ev) => set({ amount: ev.target.value })} /></td>
-                      <td className="p-3"><Input aria-label={`Report date for ${p.title}`} type="date" className="w-44" value={e.date} onChange={(ev) => set({ date: ev.target.value })} /></td>
-                      <td className="p-3 text-right">
-                        <Button size="sm" variant="outline" className="gap-1.5" disabled={savingId === p.projectId} onClick={() => save(p)}>
-                          {savingId === p.projectId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                    <tr key={p.projectId}>
+                      <td className={agTd}>{p.title}{p.projectDate ? <span className="block text-caption-1-medium text-text-secondary">{dayInput(p.projectDate)}</span> : null}</td>
+                      <td className={agTd}>
+                        <TextField aria-label={`Grant amount for ${p.title}`} type="number" className="w-36" value={e.amount} onChange={(v) => set({ amount: v })}>
+                          <InputBase min={0} step="0.01" />
+                        </TextField>
+                      </td>
+                      <td className={agTd}>
+                        <FieldInput aria-label={`Report date for ${p.title}`} type="date" className="w-48" value={e.date} onChange={(v) => set({ date: v })} />
+                      </td>
+                      <td className={`${agTd} text-end`}>
+                        <Button size="small" variant="secondary" leadingIcon={savingId === p.projectId ? undefined : RiSaveLine} disabled={savingId === p.projectId} onClick={() => save(p)}>
+                          {savingId === p.projectId && <SpinnerGlyph size="xs" className="me-1 text-current" />}
                           {savedId === p.projectId ? "Saved" : "Save"}
                         </Button>
                       </td>
@@ -267,9 +286,7 @@ function LightMode({ clubId, onError }: { clubId: number; onError: (m: string) =
                   );
                 })}
               </tbody>
-            </table>
-          </CardContent>
-        </Card>
+        </AgTable>
       )}
     </section>
   );
@@ -282,22 +299,21 @@ function Qualification({ data }: { data: GrantClubOverview }) {
   const missing = years.filter((y) => !data.qualifications.some((q) => q.yearId === y));
   if (data.qualifications.length === 0 && missing.length === 0) return null;
   return (
-    <Card>
-      <CardContent className="space-y-2 p-5">
-        <h3 className="text-base font-semibold">Grant qualification</h3>
+    <AgCard className="flex flex-col gap-2">
+        <h3 className="m-0 text-headline-semibold text-text-primary">Grant qualification</h3>
         {missing.length > 0 && (
-          <p className="text-sm text-amber-800" role="status">
+          <p className="m-0 text-body-regular text-status-orange-text" role="status">
             The club is not qualified for {data.cycles.filter((c) => missing.includes(c.yearId)).map((c) => c.yearLabel).join(", ")} yet.{" "}
             {data.requireQualification
               ? "Applications cannot be submitted until the district records the signed MOU and the officer training."
               : "You can still submit, but the district expects the signed MOU and the officer training."}
           </p>
         )}
-        <ul className="divide-y text-sm">
+        <ul className="m-0 list-none p-0 text-body-regular text-text-primary">
           {data.qualifications.map((q) => (
-            <li key={q.yearId} className="py-2">
-              <span className="font-medium">{q.yearLabel}: {q.qualified ? "Qualified" : "Not qualified"}</span>
-              <span className="block text-xs text-muted-foreground">
+            <li key={q.yearId} className="border-t border-separator-border py-2 first:border-t-0">
+              <span className="text-body-semibold">{q.yearLabel}: {q.qualified ? "Qualified" : "Not qualified"}</span>
+              <span className="block text-caption-1-medium text-text-secondary">
                 {[
                   q.mouSignedOn && `MOU signed ${fmt.date(q.mouSignedOn)}`,
                   q.trainingOn && `training ${fmt.date(q.trainingOn)}`,
@@ -305,11 +321,10 @@ function Qualification({ data }: { data: GrantClubOverview }) {
                   q.members.length > 0 && `${q.members.length} trained members: ${q.members.map((m) => m.memberName).filter(Boolean).join(", ")}`,
                 ].filter(Boolean).join(", ")}
               </span>
-              {q.problem && <span className="block text-xs text-amber-800">{q.problem}</span>}
+              {q.problem && <span className="block text-caption-1-medium text-status-orange-text">{q.problem}</span>}
             </li>
           ))}
         </ul>
-      </CardContent>
-    </Card>
+    </AgCard>
   );
 }

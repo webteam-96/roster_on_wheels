@@ -350,7 +350,7 @@ export default function PublicWalletPayPage() {
                   autoFocus value={term} onChange={(e) => setTerm(e.target.value)}
                   aria-label={`Search by ${entityWord} name`}
                   placeholder={entityWord === "district" ? "Search by district number…" : "Search by club name…"}
-                  className="w-full rounded-xl border border-slate-300 bg-card py-3 pl-10 pr-3 text-sm outline-none transition focus:border-azure focus:ring-2 focus:ring-azure/20"
+                  className="w-full rounded-xl border border-slate-300 bg-card py-3 pl-10 pr-3 text-sm outline-hidden transition focus:border-azure focus:ring-2 focus:ring-azure/20"
                 />
               </div>
 
@@ -495,7 +495,7 @@ export default function PublicWalletPayPage() {
                     <input
                       id="wallet-amount" type="number" min={0} value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-none transition focus:border-azure focus:ring-2 focus:ring-azure/20"
+                      className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-3 text-sm outline-hidden transition focus:border-azure focus:ring-2 focus:ring-azure/20"
                     />
                   </div>
 

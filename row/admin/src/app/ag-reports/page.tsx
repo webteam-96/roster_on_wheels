@@ -364,8 +364,8 @@ export default function AgReportsPage() {
             <Link href="/"><ArrowLeft className="h-4 w-4" /></Link>
           </Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">My Reports</h2>
-            <p className="text-muted-foreground text-base">Download reports for clubs you manage as Assistant Governor</p>
+            <h2 className="m-0 text-title-1-medium text-text-primary">My Reports</h2>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Download reports for clubs you manage as Assistant Governor</p>
           </div>
         </div>
 

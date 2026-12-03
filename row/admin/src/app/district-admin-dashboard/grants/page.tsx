@@ -5,17 +5,20 @@
  * qualification rules, the applications by status, the archive, the cash flow of recorded payments and a CSV export.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Download, Edit, Loader2, Plus, Save } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { RiAddLine, RiDownload2Line, RiEditLine, RiSaveLine } from "@remixicon/react";
+import { AgBento, AgCard, AgPage, AgPageSkeleton, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, ClubAvatar, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button } from "@/components/base/buttons/button";
+import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Skeleton, TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { StatusBadge } from "@/components/grants/GrantParts";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
@@ -83,7 +86,7 @@ export default function DistrictGrantsPage() {
     getGrantYearSummary(districtId).then(setSummary).catch(() => setSummaryFailed(true));
   }, [districtId, cycles]);
 
-  if (!districtId) return <p className="p-6 text-sm text-muted-foreground">Choose a district first.</p>;
+  if (!districtId) return <p className="m-0 text-body-regular text-text-secondary">Choose a district first.</p>;
   const cycle = cycles?.find((c) => c.id === cycleId) ?? null;
 
   const exportCsv = async () => {
@@ -113,28 +116,52 @@ export default function DistrictGrantsPage() {
     }
   };
 
+  const actions = (
+    <div className="flex flex-wrap gap-2">
+      {cycle && (
+        <Button variant="secondary" onClick={exportCsv} disabled={exporting} leadingIcon={RiDownload2Line}>
+          {exporting ? "Exporting..." : "Export CSV"}
+        </Button>
+      )}
+      {cycles && cycles.length > 0 && (
+        <Button variant="secondary" onClick={remind} disabled={reminding}>
+          {reminding ? "Sending..." : "Send report reminders"}
+        </Button>
+      )}
+      <Button onClick={() => setEditing("new")} leadingIcon={RiAddLine}>New cycle</Button>
+    </div>
+  );
+  const usedPct = cycle && cycle.ddfBudget > 0 ? Math.round((cycle.committed / cycle.ddfBudget) * 100) : 0;
+  const paidPct = cycle && cycle.ddfBudget > 0 ? Math.round((cycle.paid / cycle.ddfBudget) * 100) : 0;
+
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-primary">Grants</h2>
-          <p className="text-base text-muted-foreground">District grant cycles, club applications, payments and final reports.</p>
+    <AgPage>
+      {cycle ? (
+        <AgHero
+          chips={<>
+            <HeroChip>RY {cycle.yearLabel}</HeroChip>
+            <HeroChip dot={cycle.status === "open" ? "#4ADE80" : undefined}>Cycle {cycle.status}</HeroChip>
+            <HeroChip>{apps?.length ?? 0} applications shown</HeroChip>
+          </>}
+          title="Grants"
+          lead="District grant cycles, club applications, payments and final reports."
+          action={actions}
+        >
+          <HeroTile label="DDF budget" value={fmt.money(cycle.ddfBudget)} sub="For this cycle" />
+          <HeroTile label="Approved" value={fmt.money(cycle.committed)} sub={`${usedPct}% of the budget`} />
+          <HeroTile label="Paid" value={fmt.money(cycle.paid)} sub={`${paidPct}% of the budget`} />
+          <HeroTile label="Not yet committed" value={fmt.money(cycle.ddfBudget - cycle.committed)} sub="Still available" />
+        </AgHero>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="m-0 text-title-1-medium text-text-primary">Grants</h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">District grant cycles, club applications, payments and final reports.</p>
+          </div>
+          {actions}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {cycle && (
-            <Button variant="outline" className="gap-1.5" onClick={exportCsv} disabled={exporting}>
-              {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Export CSV
-            </Button>
-          )}
-          {cycles && cycles.length > 0 && (
-            <Button variant="outline" className="gap-1.5" onClick={remind} disabled={reminding}>
-              {reminding && <Loader2 className="h-4 w-4 animate-spin" />} Send report reminders
-            </Button>
-          )}
-          <Button className="gap-1.5" onClick={() => setEditing("new")}><Plus className="h-4 w-4" /> New cycle</Button>
-        </div>
-      </div>
-      {notice && <p className="text-sm text-emerald-700" role="status">{notice}</p>}
+      )}
+      {notice && <p className="m-0 text-body-medium text-status-green-text" role="status">{notice}</p>}
 
       {editing && (
         <CycleForm districtId={districtId} cycle={editing === "new" ? null : editing} onError={setError}
@@ -142,177 +169,179 @@ export default function DistrictGrantsPage() {
       )}
 
       {cycles === null ? (
-        <div className="space-y-3" aria-busy="true">
-          <Skeleton className="h-10 w-64" />
-          <div className="grid gap-3 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div>
-          <TableSkeleton rows={5} />
-        </div>
+        <div aria-busy="true"><AgPageSkeleton /></div>
       ) : cycles.length === 0 ? (
-        <Card><CardContent className="p-5 text-sm text-muted-foreground">No grant cycle yet. Open one for the Rotary year the clubs will apply in.</CardContent></Card>
+        !editing && (
+          <AgBento>
+            <AgCard className="lg:col-span-8">
+              <AgSectionHead title="No grant cycle yet" hint="Open one for the Rotary year the clubs will apply in" />
+              <p className="m-0 max-w-xl text-body-regular text-text-secondary">
+                A cycle sets the DDF budget, the largest grant per application, the qualification rules and the dates for
+                applications and reports. Once it is open, clubs apply from their dashboard and their applications,
+                payments and final reports show up here.
+              </p>
+              <div className="mt-5"><Button onClick={() => setEditing("new")} leadingIcon={RiAddLine}>Open a grant cycle</Button></div>
+            </AgCard>
+            <AgCard className="lg:col-span-4">
+              <AgSectionHead title="What this page will show" />
+              <ul className="m-0 list-disc space-y-1.5 ps-5 text-body-regular text-text-secondary">
+                <li>Budget used, approved and paid</li>
+                <li>Applications by status, with the archive</li>
+                <li>Payments and monthly cash flow</li>
+                <li>Qualified clubs and the yearly summary</li>
+              </ul>
+            </AgCard>
+          </AgBento>
+        )
       ) : (
         <>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="w-56 space-y-1.5">
-              <Label htmlFor="cycle">Rotary year</Label>
-              <select id="cycle" className={SELECT} value={cycleId ?? ""} onChange={(e) => { setCycleId(Number(e.target.value)); setStatus(""); }}>
-                {cycles.map((c) => <option key={c.id} value={c.id}>{c.yearLabel} ({c.status})</option>)}
-              </select>
-            </div>
-            {cycle && (
-              <Button variant="outline" className="gap-1.5" onClick={() => setEditing(cycle)}>
-                <Edit className="h-4 w-4" /> Edit cycle
-              </Button>
-            )}
-          </div>
-
-          {cycle && (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                ["DDF budget", fmt.money(cycle.ddfBudget)],
-                ["Approved", fmt.money(cycle.committed)],
-                ["Paid", fmt.money(cycle.paid)],
-                ["Not yet committed", fmt.money(cycle.ddfBudget - cycle.committed)],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-lg border bg-card p-4">
-                  <p className="text-xs text-muted-foreground">{label}</p>
-                  <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
+          <AgCard>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="w-56">
+                <Select label="Rotary year" selectedKey={cycleId != null ? String(cycleId) : null}
+                  onSelectionChange={(k) => { if (k != null) { setCycleId(Number(k)); setStatus(""); } }}>
+                  {cycles.map((c) => <SelectItem key={c.id} id={String(c.id)}>{`${c.yearLabel} (${c.status})`}</SelectItem>)}
+                </Select>
+              </div>
+              {cycle && <Button variant="secondary" onClick={() => setEditing(cycle)} leadingIcon={RiEditLine}>Edit cycle</Button>}
+              {cycle && (
+                <div className="flex min-w-[240px] flex-1 flex-col gap-2 sm:ms-auto sm:max-w-md">
+                  <AgProgress value={usedPct} label={`Approved ${usedPct}% of the DDF budget`} />
+                  <AgProgress value={paidPct} label={`Paid ${paidPct}%`} tone="navy" />
                 </div>
-              ))}
+              )}
             </div>
-          )}
+          </AgCard>
 
           {cycle && (
-            <section className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" variant={status === "" ? "default" : "outline"} onClick={() => setStatus("")}>All</Button>
-                {REVIEW_ORDER.filter((s) => cycle.statusCounts[s]).map((s) => (
-                  <Button key={s} size="sm" variant={status === s ? "default" : "outline"} onClick={() => setStatus(s)}>
-                    {STATUS_LABEL[s]} ({cycle.statusCounts[s]})
-                  </Button>
-                ))}
+            <section className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="overflow-x-auto">
+                  <PillTabList aria-label="Application status" className="rounded-2lg bg-background-secondary-default p-1">
+                    <PillTab variant="gray" isSelected={status === ""} onSelect={() => startTransition(() => setStatus(""))}>All</PillTab>
+                    {REVIEW_ORDER.filter((s) => cycle.statusCounts[s]).map((s) => (
+                      <PillTab key={s} variant="gray" isSelected={status === s} onSelect={() => startTransition(() => setStatus(s))}>
+                        {STATUS_LABEL[s]} ({cycle.statusCounts[s]})
+                      </PillTab>
+                    ))}
+                  </PillTabList>
+                </div>
                 {!status && (
-                  <label className="ml-auto flex items-center gap-2 text-sm">
+                  <label className="ms-auto flex items-center gap-2 text-body-regular text-text-primary">
                     <Checkbox checked={archived} onCheckedChange={(v) => setArchived(v === true)} />
                     Show the archive (closed, rejected, cancelled)
                   </label>
                 )}
               </div>
               {apps === null ? (
-                <TableSkeleton rows={5} />
+                <AgCard><SkeletonText lines={5} /></AgCard>
               ) : apps.length === 0 ? (
-                <Card><CardContent className="p-5 text-sm text-muted-foreground">No applications here.</CardContent></Card>
+                <AgCard className="text-body-regular text-text-secondary">No applications here.</AgCard>
               ) : (
-                <Card>
-                  <CardContent className="overflow-x-auto p-0">
-                    <table className="w-full min-w-[820px] text-sm">
-                      <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                        <tr className="border-b text-left text-muted-foreground">
-                          <th className="p-3 font-medium">Club</th>
-                          <th className="p-3 font-medium">Project</th>
-                          <th className="p-3 font-medium">Status</th>
-                          <th className="p-3 text-right font-medium">Requested</th>
-                          <th className="p-3 text-right font-medium">Approved</th>
-                          <th className="p-3 text-right font-medium">Paid</th>
-                          <th className="p-3 font-medium">Updated</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {apps.map((a) => (
-                          <tr key={a.id} className="border-b last:border-0">
-                            <td className="p-3">{a.clubName}</td>
-                            <td className="p-3"><Link href={`/district-admin-dashboard/grants/${a.id}`} className="font-medium text-primary hover:underline">{a.title}</Link></td>
-                            <td className="p-3"><StatusBadge status={a.status} /></td>
-                            <td className="p-3 text-right tabular-nums">{fmt.money(a.amountRequested)}</td>
-                            <td className="p-3 text-right tabular-nums">{a.amountApproved != null ? fmt.money(a.amountApproved) : ""}</td>
-                            <td className="p-3 text-right tabular-nums">{a.paid ? fmt.money(a.paid) : ""}</td>
-                            <td className="p-3">{fmt.date(a.updatedAt)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </CardContent>
-                </Card>
+                <AgTable label="Grant applications">
+                  <thead>
+                    <tr>
+                      <th scope="col" className={agTh}>Club</th>
+                      <th scope="col" className={agTh}>Project</th>
+                      <th scope="col" className={agTh}>Status</th>
+                      <th scope="col" className={`${agTh} text-end`}>Requested</th>
+                      <th scope="col" className={`${agTh} text-end`}>Approved</th>
+                      <th scope="col" className={`${agTh} text-end`}>Paid</th>
+                      <th scope="col" className={agTh}>Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {apps.map((a, i) => (
+                      <tr key={a.id}>
+                        <td className={agTd}><span className="flex items-center gap-2.5 whitespace-nowrap"><ClubAvatar name={a.clubName} index={i} size={28} />{a.clubName}</span></td>
+                        <td className={agTd}><Link href={`/district-admin-dashboard/grants/${a.id}`} className="text-body-medium text-accent-500 hover:underline">{a.title}</Link></td>
+                        <td className={agTd}><StatusBadge status={a.status} /></td>
+                        <td className={`${agTd} text-end tabular-nums`}>{fmt.money(a.amountRequested)}</td>
+                        <td className={`${agTd} text-end tabular-nums`}>{a.amountApproved != null ? fmt.money(a.amountApproved) : ""}</td>
+                        <td className={`${agTd} text-end tabular-nums`}>{a.paid ? fmt.money(a.paid) : ""}</td>
+                        <td className={`${agTd} whitespace-nowrap`}>{fmt.date(a.updatedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </AgTable>
               )}
             </section>
           )}
 
-          <section className="space-y-3">
-            <h3 className="text-lg font-semibold">By Rotary year</h3>
-            {summaryFailed ? (
-              <Card><CardContent className="p-5 text-sm text-red-700" role="alert">Could not load the yearly summary.</CardContent></Card>
-            ) : summary === null ? (
-              <TableSkeleton rows={3} />
-            ) : summary.length === 0 ? (
-              <Card><CardContent className="p-5 text-sm text-muted-foreground">No grant years yet.</CardContent></Card>
-            ) : (
-              <Card>
-                <CardContent className="overflow-x-auto p-0">
-                  <table className="w-full min-w-[720px] text-sm">
-                    <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                      <tr className="border-b text-left text-muted-foreground">
-                        <th className="p-3 font-medium">Year</th>
-                        <th className="p-3 text-right font-medium">DDF budget</th>
-                        <th className="p-3 text-right font-medium">Approved</th>
-                        <th className="p-3 text-right font-medium">Paid</th>
-                        <th className="p-3 text-right font-medium">Outstanding</th>
-                        <th className="p-3 text-right font-medium">Reported spent</th>
+          <AgBento>
+            <AgCard padded={false} className="overflow-hidden lg:col-span-6">
+              <div className="px-5 pt-5"><AgSectionHead title="By Rotary year" hint="Budget, approvals, payments and reported spend" /></div>
+              {summaryFailed ? (
+                <p className="m-0 px-5 pb-5 text-body-regular text-text-destructive" role="alert">Could not load the yearly summary.</p>
+              ) : summary === null ? (
+                <div className="px-5 pb-5"><SkeletonText lines={3} /></div>
+              ) : summary.length === 0 ? (
+                <p className="m-0 px-5 pb-5 text-body-regular text-text-secondary">No grant years yet.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[620px] border-collapse">
+                    <thead>
+                      <tr>
+                        <th scope="col" className={agTh}>Year</th>
+                        <th scope="col" className={`${agTh} text-end`}>DDF budget</th>
+                        <th scope="col" className={`${agTh} text-end`}>Approved</th>
+                        <th scope="col" className={`${agTh} text-end`}>Paid</th>
+                        <th scope="col" className={`${agTh} text-end`}>Outstanding</th>
+                        <th scope="col" className={`${agTh} text-end`}>Reported spent</th>
                       </tr>
                     </thead>
                     <tbody>
                       {summary.map((y) => (
-                        <tr key={y.cycleId} className="border-b last:border-0">
-                          <td className="p-3">{y.yearLabel}</td>
-                          <td className="p-3 text-right tabular-nums">{fmt.money(y.budget)}</td>
-                          <td className="p-3 text-right tabular-nums">{fmt.money(y.approved)}</td>
-                          <td className="p-3 text-right tabular-nums">{fmt.money(y.paid)}</td>
-                          <td className="p-3 text-right tabular-nums">{fmt.money(y.outstanding)}</td>
-                          <td className="p-3 text-right tabular-nums">{fmt.money(y.reportedSpent)}</td>
+                        <tr key={y.cycleId}>
+                          <td className={`${agTd} whitespace-nowrap`}>{y.yearLabel}</td>
+                          <td className={`${agTd} text-end tabular-nums`}>{fmt.money(y.budget)}</td>
+                          <td className={`${agTd} text-end tabular-nums`}>{fmt.money(y.approved)}</td>
+                          <td className={`${agTd} text-end tabular-nums`}>{fmt.money(y.paid)}</td>
+                          <td className={`${agTd} text-end tabular-nums`}>{fmt.money(y.outstanding)}</td>
+                          <td className={`${agTd} text-end tabular-nums`}>{fmt.money(y.reportedSpent)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </CardContent>
-              </Card>
-            )}
-          </section>
-
-          {cycle && (
-            <section className="space-y-3">
-              <h3 className="text-lg font-semibold">Cash flow</h3>
-              {flow === null ? (
-                <TableSkeleton rows={3} />
-              ) : flow.rows.length === 0 ? (
-                <Card><CardContent className="p-5 text-sm text-muted-foreground">No payments recorded in this cycle yet.</CardContent></Card>
-              ) : (
-                <Card>
-                  <CardContent className="overflow-x-auto p-0">
-                    <table className="w-full min-w-[720px] text-sm">
-                      <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                        <tr className="border-b text-left text-muted-foreground">
-                          <th className="p-3 font-medium">Paid on</th>
-                          <th className="p-3 font-medium">Club and project</th>
-                          <th className="p-3 text-right font-medium">Amount</th>
-                          <th className="p-3 text-right font-medium">Paid so far</th>
-                          <th className="p-3 text-right font-medium">Budget left</th>
+                </div>
+              )}
+            </AgCard>
+            {cycle && (
+              <AgCard padded={false} className="overflow-hidden lg:col-span-6">
+                <div className="px-5 pt-5"><AgSectionHead title="Cash flow" hint="Payments recorded in this cycle" /></div>
+                {flow === null ? (
+                  <div className="px-5 pb-5"><SkeletonText lines={3} /></div>
+                ) : flow.rows.length === 0 ? (
+                  <p className="m-0 px-5 pb-5 text-body-regular text-text-secondary">No payments recorded in this cycle yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[620px] border-collapse">
+                      <thead>
+                        <tr>
+                          <th scope="col" className={agTh}>Paid on</th>
+                          <th scope="col" className={agTh}>Club and project</th>
+                          <th scope="col" className={`${agTh} text-end`}>Amount</th>
+                          <th scope="col" className={`${agTh} text-end`}>Paid so far</th>
+                          <th scope="col" className={`${agTh} text-end`}>Budget left</th>
                         </tr>
                       </thead>
                       <tbody>
                         {flow.rows.map((r, i) => (
-                          <tr key={i} className="border-b last:border-0">
-                            <td className="p-3">{fmt.date(r.paidOn)}</td>
-                            <td className="p-3">{r.clubName}<span className="block text-xs text-muted-foreground">{r.title}{r.reference ? `, ${r.reference}` : ""}</span></td>
-                            <td className="p-3 text-right tabular-nums">{fmt.money(r.amount)}</td>
-                            <td className="p-3 text-right tabular-nums">{fmt.money(r.cumulativePaid)}</td>
-                            <td className="p-3 text-right tabular-nums">{fmt.money(r.balance)}</td>
+                          <tr key={i}>
+                            <td className={`${agTd} whitespace-nowrap`}>{fmt.date(r.paidOn)}</td>
+                            <td className={agTd}>{r.clubName}<span className="block text-caption-1-medium text-text-secondary">{r.title}{r.reference ? `, ${r.reference}` : ""}</span></td>
+                            <td className={`${agTd} text-end tabular-nums`}>{fmt.money(r.amount)}</td>
+                            <td className={`${agTd} text-end tabular-nums`}>{fmt.money(r.cumulativePaid)}</td>
+                            <td className={`${agTd} text-end tabular-nums`}>{fmt.money(r.balance)}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                  </CardContent>
-                </Card>
-              )}
-            </section>
-          )}
+                  </div>
+                )}
+              </AgCard>
+            )}
+          </AgBento>
           {cycle && (
             <>
               <MonthlyCashFlow key={`flow-${cycle.id}`} districtId={districtId} cycleId={cycle.id} yearLabel={cycle.yearLabel} onError={setError} />
@@ -324,7 +353,7 @@ export default function DistrictGrantsPage() {
       )}
 
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
-    </div>
+    </AgPage>
   );
 }
 
@@ -384,10 +413,9 @@ function CycleForm({ districtId, cycle, onSaved, onClose, onError }: {
   );
 
   return (
-    <Card>
-      <CardContent className="p-5">
+    <AgCard>
         <form className="space-y-4" onSubmit={save}>
-          <h3 className="text-base font-semibold">{cycle ? `Grant cycle ${cycle.yearLabel}` : "New grant cycle"}</h3>
+          <AgSectionHead title={cycle ? `Grant cycle ${cycle.yearLabel}` : "New grant cycle"} hint="Budget, limits, dates and the rules clubs must meet" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="cy-year">Rotary year</Label>
@@ -432,14 +460,13 @@ function CycleForm({ districtId, cycle, onSaved, onClose, onError }: {
             <Textarea id="cy-rules" rows={4} maxLength={4000} value={form.rules ?? ""} onChange={(e) => set("rules", orNull(e.target.value))}
               placeholder="For example: the club has signed the district MOU and two members attended the grant management seminar." />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={busy || !form.yearId} className="gap-1.5">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save cycle
+          <div className="flex flex-wrap justify-end gap-2 border-t border-separator-border pt-4">
+            <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={busy || !form.yearId} leadingIcon={RiSaveLine}>
+              {busy ? "Saving..." : "Save cycle"}
             </Button>
-            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+    </AgCard>
   );
 }

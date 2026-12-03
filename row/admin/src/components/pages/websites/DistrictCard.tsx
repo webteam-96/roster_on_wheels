@@ -38,7 +38,7 @@ export function DistrictCard({
     >
       {/* Header: logo well + district number & zone */}
       <div className="flex items-start gap-4">
-        <div className="flex h-[72px] w-[72px] flex-shrink-0 items-center justify-center rounded-xl bg-card p-2.5 ring-1 ring-navy-950/10">
+        <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-card p-2.5 ring-1 ring-navy-950/10">
           {districtLogo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -52,7 +52,7 @@ export function DistrictCard({
               <span className="text-xs font-semibold leading-none text-navy-900">
                 Rotary
               </span>
-              <RotaryWheel className="h-5 w-5 flex-shrink-0 text-gold" />
+              <RotaryWheel className="h-5 w-5 shrink-0 text-gold" />
             </div>
           )}
         </div>
@@ -71,7 +71,7 @@ export function DistrictCard({
           </div>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {district.states.map((s) => (
-              <span key={s} className="chip whitespace-nowrap px-2.5 !text-[11px]">
+              <span key={s} className="chip whitespace-nowrap px-2.5 text-[11px]!">
                 {s}
               </span>
             ))}
@@ -82,14 +82,14 @@ export function DistrictCard({
       {/* City line */}
       <p className="mb-4 mt-4 flex items-start gap-1.5 text-[12.5px] leading-relaxed text-muted">
         <MapPin
-          className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-gold-deep/70"
+          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold-deep/70"
           strokeWidth={1.75}
         />
         <span className="min-w-0 line-clamp-2">{district.cities.join(", ")}</span>
       </p>
 
       {/* Actions */}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-navy-950/10 pt-4">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t divider-soft pt-4">
         {district.website ? (
           <a
             href={district.website}
@@ -110,7 +110,7 @@ export function DistrictCard({
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
           >
             <span className="figure">{clubCount}</span>
             {clubCount === 1 ? "club site" : "club sites"}
@@ -136,7 +136,7 @@ export function DistrictCard({
           )}
         >
           <div className="min-h-0 overflow-hidden">
-            <ul className="mt-4 border-t border-navy-950/[0.10]">
+            <ul className="mt-4 border-t divider-soft">
               {district.clubs.map((club) => (
                 <li key={club.id || club.name}>
                   <a
@@ -144,10 +144,10 @@ export function DistrictCard({
                     target="_blank"
                     rel="noopener noreferrer"
                     tabIndex={open ? undefined : -1}
-                    className="ledger-row flex items-center justify-between gap-3 px-1 py-2.5 text-[13px] font-medium text-ink/80 transition-colors hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+                    className="ledger-row flex items-center justify-between gap-3 px-1 py-2.5 text-[13px] font-medium text-ink/80 transition-colors hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
                   >
                     <span className="min-w-0 truncate">{club.name}</span>
-                    <ExternalLink className="h-3.5 w-3.5 flex-shrink-0 text-ink/40" />
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink/40" />
                   </a>
                 </li>
               ))}

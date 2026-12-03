@@ -2,34 +2,22 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
-import {
-  getEventPaymentLinkDetail, updateEventPaymentLink,
-  getEventRegistrations, saveEventRegistration, updateEventRegistration, deleteEventRegistration,
-  getEventVendorSplits, saveEventVendorSplits,
-  getEventDesignations, saveEventDesignation, deleteEventDesignation,
-  getDistrict,
-} from "@/services/api";
+import { getEventPaymentLinkDetail, updateEventPaymentLink, getEventRegistrations, saveEventRegistration, updateEventRegistration, deleteEventRegistration, getEventVendorSplits, saveEventVendorSplits, getEventDesignations, saveEventDesignation, deleteEventDesignation, getDistrict } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/sa/SaUi";
+import { Input } from "@/components/sa/SaUi";
+import { Label } from "@/components/sa/SaUi";
+import { Textarea } from "@/components/sa/SaUi";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
+import { Card, CardContent } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Save, Loader2 } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Save, Loader2 } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { PageHead } from "@/app/districts/agAdminParts";
+import { AgPage } from "@/components/ag/AgUi";
 
 interface Registration { id: number; registrationName: string; amount: number; }
 interface VendorSplit { id: number; fkRegistrationId: number; registrationName?: string; fkKycId: number; vendorId?: string; vendorName?: string; splitAmount: number; }
@@ -274,19 +262,11 @@ export default function DistrictEditPaymentLinkPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <AgPage>
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/districts/${districtId}/event-payment-links`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Edit Payment Link</h2>
-            <p className="text-muted-foreground text-base">{districtName}</p>
-          </div>
-        </div>
+        <PageHead title={"Edit Payment Link"} lead={districtName} back={`/districts/${districtId}/event-payment-links`} />
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="flex-wrap">
@@ -299,9 +279,9 @@ export default function DistrictEditPaymentLinkPage() {
               <div><Label>Title *</Label><Input value={title} onChange={e => setTitle(e.target.value)} /></div>
               <div><Label>Description</Label><Textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} /></div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div><Label>Logo</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setLogoFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
-                <div><Label>Event Image</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setEventImageFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
-                <div><Label>Background</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setBgImageFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
+                <div><Label>Logo</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setLogoFile(e.target.files?.[0] || null)} /><p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
+                <div><Label>Event Image</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setEventImageFile(e.target.files?.[0] || null)} /><p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
+                <div><Label>Background</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setBgImageFile(e.target.files?.[0] || null)} /><p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
               </div>
               <div className="flex justify-end"><Button onClick={handleSaveLink} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}{saving ? "Saving..." : "Update"}</Button></div>
             </CardContent></Card>
@@ -309,7 +289,7 @@ export default function DistrictEditPaymentLinkPage() {
 
           <TabsContent value="email">
             <Card><CardContent className="pt-6 space-y-4">
-              <div><Label>Email Logo</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setEmailLogoFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
+              <div><Label>Email Logo</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setEmailLogoFile(e.target.files?.[0] || null)} /><p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
               <div><Label>Email CC</Label><Input value={emailCc} onChange={e => setEmailCc(e.target.value)} /></div>
               <h3 className="font-semibold pt-4">Receipt Email</h3>
               <div><Label>Subject</Label><Input value={emailSubject} onChange={e => setEmailSubject(e.target.value)} /></div>
@@ -321,7 +301,7 @@ export default function DistrictEditPaymentLinkPage() {
             </CardContent></Card>
           </TabsContent>
         </Tabs>
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

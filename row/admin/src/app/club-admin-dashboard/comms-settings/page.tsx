@@ -1,9 +1,10 @@
 "use client";
 
-/** Club Admin Dashboard: email settings (N5 Communication). Off until Settings > Features turns on "communication". */
+/** Club Admin Dashboard: email settings (N5 Communication). Off until Settings > Features turns on "communication".
+ *  Club view is a fork of components/comms/CommsSettings (see ClubCommsSettings.tsx). */
 
 import ProtectedRoute from "@/components/ProtectedRoute";
-import CommsSettings from "@/components/comms/CommsSettings";
+import ClubCommsSettings from "./ClubCommsSettings";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function ClubCommsSettingsPage() {
@@ -11,7 +12,7 @@ export default function ClubCommsSettingsPage() {
   if (!selectedClubId) return null;
   return (
     <ProtectedRoute>
-      <CommsSettings scope="clubs" id={selectedClubId} />
+      <ClubCommsSettings id={selectedClubId} />
     </ProtectedRoute>
   );
 }

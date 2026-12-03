@@ -41,7 +41,7 @@ export function UniversalSearch({
   const q = query.trim();
 
   return (
-    <div className="order-first w-full sm:order-none sm:w-auto sm:min-w-56 sm:flex-1">
+    <div className="order-first w-full sm:order-0 sm:w-auto sm:min-w-56 sm:flex-1">
       <label className="relative block">
         <Search
           className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40"
@@ -53,12 +53,12 @@ export function UniversalSearch({
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Search by project name, club, district, state"
           aria-label="Search projects by subject"
-          className="min-h-10 w-full rounded-xl border border-navy-950/15 bg-card pl-10 pr-4 text-[13px] font-semibold text-navy-950 placeholder:font-medium placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-gold-dark"
+          className="min-h-10 w-full rounded-xl border border-navy-950/15 bg-card pl-10 pr-4 text-[13px] font-semibold text-navy-950 placeholder:font-medium placeholder:text-ink/40 focus:outline-hidden focus:ring-2 focus:ring-gold-dark"
         />
       </label>
 
       {q && (note || suggestions.length > 0) && (
-        <div className="absolute inset-x-0 top-full z-20 mt-2 rounded-xl border border-navy-950/[0.10] bg-porcelain px-6 py-4 text-[13px] text-navy-950 shadow-soft lg:px-8">
+        <div className="absolute inset-x-0 top-full z-20 mt-2 rounded-xl border divider-soft bg-porcelain px-6 py-4 text-[13px] text-navy-950 shadow-soft lg:px-8">
           {suggestions.length > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className="microlabel mr-1">Filter by</span>
@@ -67,7 +67,7 @@ export function UniversalSearch({
                   key={s.key}
                   type="button"
                   onClick={s.onPick}
-                  className="rounded-full border border-navy-950/15 bg-white px-3 py-1 text-[12px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+                  className="rounded-full border border-navy-950/15 bg-white px-3 py-1 text-[12px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
                 >
                   <span className="font-medium text-ink/50">{s.kind}:</span> {s.label}
                 </button>

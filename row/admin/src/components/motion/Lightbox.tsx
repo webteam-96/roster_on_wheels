@@ -85,7 +85,7 @@ export function Lightbox({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0 : 0.25 }}
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-midnight/85 p-4 focus:outline-none sm:p-8"
+          className="fixed inset-0 z-100 flex flex-col items-center justify-center bg-midnight/85 p-4 focus:outline-hidden sm:p-8"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
@@ -94,7 +94,7 @@ export function Lightbox({
             type="button"
             onClick={onClose}
             aria-label="Close image viewer"
-            className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full text-cream ring-1 ring-cream/25 transition-colors hover:bg-cream/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full text-cream ring-1 ring-cream/25 transition-colors hover:bg-cream/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold"
           >
             <X className="h-5 w-5" />
           </button>
@@ -104,7 +104,7 @@ export function Lightbox({
               type="button"
               onClick={() => step(-1)}
               aria-label="Previous image"
-              className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-midnight/60 text-cream ring-1 ring-cream/25 transition-colors hover:bg-cream/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:left-6"
+              className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-midnight/60 text-cream ring-1 ring-cream/25 transition-colors hover:bg-cream/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold sm:left-6"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -138,7 +138,7 @@ export function Lightbox({
                 type="button"
                 onClick={() => step(1)}
                 aria-label="Next image"
-                className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-midnight/60 text-cream ring-1 ring-cream/25 transition-colors hover:bg-cream/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold sm:right-6"
+                className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-midnight/60 text-cream ring-1 ring-cream/25 transition-colors hover:bg-cream/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold sm:right-6"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>

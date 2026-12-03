@@ -1,4 +1,5 @@
 "use client";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 
 /**
  * SuperAdmin › Wallet.
@@ -11,12 +12,12 @@
  */
 
 import { Suspense, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Globe, HandCoins, X } from "@/components/icons";
+import { RiCloseLine, RiGlobalLine, RiHandCoinLine } from "@remixicon/react";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { SaHeader } from "@/app/settings/_ag/SaParts";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/app/settings/_ag/agUiCompat";
 import PricingRemindersTab from "./PricingRemindersTab";
 import DistrictWalletTab from "./DistrictWalletTab";
 import WalletReportsTab from "./WalletReportsTab";
@@ -35,35 +36,18 @@ function WalletContent() {
   const toggle = (v: Exclude<View, "">) => setView((cur) => (cur === v ? "" : v));
 
   return (
-    <div className="p-4 sm:p-6 space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" size="icon" asChild>
-          <Link href="/settings" aria-label="Back to Settings"><ArrowLeft className="h-4 w-4" /></Link>
-        </Button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-primary">Wallet</h1>
-          <p className="text-sm text-muted-foreground">Email credits: given offline or bought online. And club-website pricing</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant={view === "offline" ? "default" : "outline"} onClick={() => toggle("offline")}>
-            <HandCoins className="h-4 w-4 mr-1.5" /> Offline
-          </Button>
-          <Button variant={view === "online" ? "default" : "outline"} onClick={() => toggle("online")}>
-            <Globe className="h-4 w-4 mr-1.5" /> Online
-          </Button>
-        </div>
-      </div>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <SaHeader title="Wallet" lead="Email credits given offline or bought online, and club website pricing."
+        actions={<>
+          <BButton variant={view === "offline" ? "primary" : "secondary"} leadingIcon={RiHandCoinLine} aria-pressed={view === "offline"} onClick={() => toggle("offline")}>Offline</BButton>
+          <BButton variant={view === "online" ? "primary" : "secondary"} leadingIcon={RiGlobalLine} aria-pressed={view === "online"} onClick={() => toggle("online")}>Online</BButton>
+        </>} />
 
       {view !== "" && (
-        <div className="rounded-lg border p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">
-              {view === "offline" ? "Offline credit: given by Super Admin" : "Online: wallet, top-up links & purchase reports"}
-            </h2>
-            <Button variant="ghost" size="sm" onClick={() => setView("")}>
-              <X className="h-4 w-4 mr-1" /> Close
-            </Button>
-          </div>
+        <AgCard>
+          <AgSectionHead
+            title={view === "offline" ? "Offline credit: given by Super Admin" : "Online: wallet, top-up links and purchase reports"}
+            action={<BButton variant="ghost" size="small" leadingIcon={RiCloseLine} onClick={() => setView("")}>Close</BButton>} />
           {view === "offline" ? (
             <CreditManagementPanel embedded onChanged={() => setRefreshKey((k) => k + 1)} />
           ) : (
@@ -78,18 +62,13 @@ function WalletContent() {
               <TabsContent value="reports"><WalletReportsTab /></TabsContent>
             </Tabs>
           )}
-        </div>
+        </AgCard>
       )}
 
-      <div className="space-y-3">
-        <div>
-          <h2 className="text-lg font-semibold">All Email Credits</h2>
-          <p className="text-sm text-muted-foreground">
-            Every credit entry for clubs and districts: <b>Offline</b> (given by Super Admin) and <b>Online</b> (bought by the club or district).
-          </p>
-        </div>
+      <AgCard>
+        <AgSectionHead title="All email credits" hint="Every credit entry for clubs and districts: Offline (given by Super Admin) and Online (bought by the club or district)." />
         <AllCreditsList refreshKey={refreshKey} />
-      </div>
+      </AgCard>
     </div>
   );
 }

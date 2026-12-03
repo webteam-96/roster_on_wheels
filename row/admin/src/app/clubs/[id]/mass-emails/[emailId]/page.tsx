@@ -1,27 +1,21 @@
 "use client";
+import DOMPurify from "dompurify";
 
+import { SaBack, SaField } from "@/components/sa/SaModuleKit";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import {
-  getMassEmailDetail, sendMassEmail, getMassEmailRecipients, getClub,
-  getMassEmailNonOpeners, resendMassEmailToNonOpeners,
-} from "@/services/api";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { getMassEmailDetail, sendMassEmail, getClub, getMassEmailNonOpeners, resendMassEmailToNonOpeners } from "@/services/api";
+import { Input, Label, Button, Card, CardContent, CardHeader, CardTitle, Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/sa/SaUi";
 import { SkeletonRows } from "@/components/row/AppKit";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Send, RefreshCw, CheckCircle2, XCircle, Clock, Loader2 } from "@/components/icons";
+import { Send, RefreshCw, CheckCircle2, XCircle, Clock, Loader2 } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import CampaignTrackingCard from "@/components/comms/CampaignTrackingCard";
 
@@ -117,18 +111,18 @@ export default function MassEmailViewPage() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "Sent": return <CheckCircle2 className="h-4 w-4 text-green-500" />;
-      case "Failed": return <XCircle className="h-4 w-4 text-red-500" />;
-      case "Pending": return <Clock className="h-4 w-4 text-yellow-500" />;
-      default: return <Clock className="h-4 w-4 text-muted-foreground" />;
+      case "Sent": return <CheckCircle2 className="h-4 w-4 text-state-success-text" />;
+      case "Failed": return <XCircle className="h-4 w-4 text-text-error-primary" />;
+      case "Pending": return <Clock className="h-4 w-4 text-status-yellow-text" />;
+      default: return <Clock className="h-4 w-4 text-text-tertiary" />;
     }
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "Draft": return <Badge variant="secondary">Draft</Badge>;
-      case "Sending": return <Badge className="bg-blue-500 hover:bg-blue-600">Sending</Badge>;
-      case "Sent": return <Badge className="bg-green-500 hover:bg-green-600">Sent</Badge>;
+      case "Sending": return <Badge variant="secondary">Sending</Badge>;
+      case "Sent": return <Badge className="bg-state-success-base hover:bg-state-success-base">Sent</Badge>;
       case "Failed": return <Badge variant="destructive">Failed</Badge>;
       default: return <Badge variant="secondary">{status}</Badge>;
     }
@@ -144,96 +138,51 @@ export default function MassEmailViewPage() {
   };
 
   if (loading) return <RotaryLoader />;
-  if (!detail) return <div className="text-center py-20 text-muted-foreground">Email not found.</div>;
+  if (!detail) return <div className="text-center py-20 text-text-tertiary">Email not found.</div>;
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-5xl mx-auto">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/mass-emails`}><ArrowLeft className="h-4 w-4" /></Link>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/mass-emails`} label="Back to mass emails" />
+        <AgHero
+          chips={<><HeroChip>{clubName || "Club"}</HeroChip><HeroChip>{detail.status}</HeroChip><HeroChip>{getRecipientTypeLabel(detail.recipientType)}{detail.subgroupName ? `: ${detail.subgroupName}` : ""}</HeroChip></>}
+          title={detail.subject}
+          lead={<>Sent {detail.sentDate ? new Date(detail.sentDate).toLocaleString(appLocale()) : `drafted ${new Date(detail.createdDate).toLocaleString(appLocale())}`} by {detail.fromName}.</>}
+          action={canManage && detail.status === "Failed" ? (
+            <Button variant="onDark" onClick={() => setConfirmRetry(true)} disabled={retrying}>
+              {retrying ? <Loader2 className="animate-spin" /> : <RefreshCw />}Retry failed
             </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Mass Email Detail</h2>
-              <p className="text-muted-foreground text-base">{clubName}</p>
-            </div>
-          </div>
-          {canManage && detail.status === "Failed" && (
-            <Button onClick={() => setConfirmRetry(true)} disabled={retrying}>
-              {retrying ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
-              Retry Failed
-            </Button>
-          )}
+          ) : undefined}
+        >
+          <HeroTile label="Recipients" value={detail.totalRecipients} />
+          {detail.status !== "Draft" && <HeroTile label="Sent" value={detail.sentCount} sub={detail.totalRecipients ? `${Math.round((detail.sentCount / detail.totalRecipients) * 100)}% of recipients` : undefined} />}
+          {detail.status !== "Draft" && <HeroTile label="Failed" value={detail.failedCount} />}
+          {detail.status !== "Draft" && <HeroTile label="Not delivered" value={Math.max(0, detail.totalRecipients - detail.sentCount - detail.failedCount)} sub="Neither sent nor failed" />}
+        </AgHero>
+
+        <div className="grid gap-5 lg:grid-cols-3">
+          <AgCard className="lg:col-span-1">
+            <AgSectionHead title="Details" action={getStatusBadge(detail.status)} />
+            <dl className="m-0 grid gap-4">
+              <SaField label="From">{detail.fromName} <span className="text-text-tertiary">&lt;support@example.org&gt;</span></SaField>
+              {detail.replyEmail && <SaField label="Reply to">{detail.replyName || detail.replyEmail} <span className="text-text-tertiary">&lt;{detail.replyEmail}&gt;</span></SaField>}
+              <SaField label="Recipients">{detail.totalRecipients} ({getRecipientTypeLabel(detail.recipientType)}{detail.subgroupName ? ` - ${detail.subgroupName}` : ""})</SaField>
+              <SaField label={detail.sentDate ? "Sent" : "Created"}>
+                {detail.sentDate ? new Date(detail.sentDate).toLocaleString(appLocale()) : new Date(detail.createdDate).toLocaleString(appLocale())}
+              </SaField>
+            </dl>
+          </AgCard>
+          <AgCard className="min-w-0 lg:col-span-2">
+            <AgSectionHead title="Message" />
+            {detail.emailBody
+              ? <div
+                  className="prose prose-sm max-w-none wrap-anywhere rounded-2lg bg-background-secondary-default p-4 text-body-regular text-text-primary [&_img]:h-auto [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+                  // The body is the HTML the email was sent with; sanitized before rendering.
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(detail.emailBody) }}
+                />
+              : <p className="m-0 text-body-regular text-text-tertiary">This email has no body text.</p>}
+          </AgCard>
         </div>
-
-        {/* Email Details */}
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <CardTitle>{detail.subject}</CardTitle>
-              {getStatusBadge(detail.status)}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <div>
-                <span className="text-muted-foreground">From: </span>
-                <span className="font-medium">{detail.fromName}</span>
-                <span className="text-muted-foreground"> &lt;support@example.org&gt;</span>
-              </div>
-              {detail.replyEmail && (
-                <div>
-                  <span className="text-muted-foreground">Reply To: </span>
-                  <span className="font-medium">{detail.replyName || detail.replyEmail}</span>
-                  <span className="text-muted-foreground"> &lt;{detail.replyEmail}&gt;</span>
-                </div>
-              )}
-              <div>
-                <span className="text-muted-foreground">Recipients: </span>
-                <span className="font-medium">
-                  {detail.totalRecipients} ({getRecipientTypeLabel(detail.recipientType)}
-                  {detail.subgroupName ? ` - ${detail.subgroupName}` : ""})
-                </span>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Date: </span>
-                <span className="font-medium">
-                  {detail.sentDate
-                    ? new Date(detail.sentDate).toLocaleString(appLocale())
-                    : new Date(detail.createdDate).toLocaleString(appLocale())}
-                </span>
-              </div>
-              {detail.status !== "Draft" && (
-                <div className="grid grid-cols-4 gap-3 mt-3">
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
-                    <p className="text-2xl font-bold text-blue-700">{detail.totalRecipients}</p>
-                    <p className="text-xs text-blue-600">Total</p>
-                  </div>
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
-                    <p className="text-2xl font-bold text-green-700">{detail.sentCount}</p>
-                    <p className="text-xs text-green-600">Sent</p>
-                  </div>
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
-                    <p className="text-2xl font-bold text-red-700">{detail.failedCount}</p>
-                    <p className="text-xs text-red-600">Failed</p>
-                  </div>
-                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center">
-                    <p className="text-2xl font-bold text-orange-700">{Math.max(0, detail.totalRecipients - detail.sentCount - detail.failedCount)}</p>
-                    <p className="text-xs text-orange-600">Not Delivered</p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {detail.emailBody && (
-              <div className="border-t pt-4">
-                <p className="text-sm text-muted-foreground mb-2">Email Body:</p>
-                <div className="bg-muted/50 rounded-md p-4 text-sm whitespace-pre-wrap">{detail.emailBody}</div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
         <CampaignTrackingCard scope="clubs" ownerId={clubId} emailId={emailId} />
 
@@ -242,14 +191,14 @@ export default function MassEmailViewPage() {
             <CardHeader><CardTitle>Resend to members who did not open it</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               {nonOpeners === null ? <SkeletonRows rows={2} /> : nonOpeners < 0 ? (
-                <p className="text-sm text-red-700">The number of members who did not open it could not be counted.</p>
+                <p className="m-0 text-body-regular text-text-error-primary">The number of members who did not open it could not be counted.</p>
               ) : nonOpeners === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="m-0 text-body-regular text-text-tertiary">
                   Everyone it was delivered to has opened it, or nobody can be emailed again. Opens are counted only when open tracking is on.
                 </p>
               ) : (
                 <>
-                  <p className="text-sm">
+                  <p className="m-0 text-body-regular text-text-secondary">
                     {nonOpeners} {nonOpeners === 1 ? "member was" : "members were"} delivered this email and did not open it.
                     Bounced, unsubscribed and blocked addresses are left out.
                   </p>
@@ -285,25 +234,25 @@ export default function MassEmailViewPage() {
               <TableBody>
                 {detail.recipients.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={5} className="text-center text-text-tertiary py-8">
                       No recipients.
                     </TableCell>
                   </TableRow>
                 ) : (
                   detail.recipients.map((r, i) => (
                     <TableRow key={i}>
-                      <TableCell className="font-medium">{r.memberName}</TableCell>
-                      <TableCell className="text-sm">{r.email || "No email"}</TableCell>
+                      <TableCell>{r.memberName}</TableCell>
+                      <TableCell className="text-text-secondary">{r.email || "No email"}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1.5">
                           {getStatusIcon(r.status)}
-                          <span className="text-sm">{r.status}</span>
+                          <span>{r.status}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-sm">
+                      <TableCell className="tabular-nums text-text-secondary">
                         {r.sentDate ? new Date(r.sentDate).toLocaleString(appLocale()) : "-"}
                       </TableCell>
-                      <TableCell className="text-sm text-red-600 max-w-[200px] truncate">
+                      <TableCell className="max-w-[200px] truncate text-text-error-primary">
                         {r.errorMessage || "-"}
                       </TableCell>
                     </TableRow>

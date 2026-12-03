@@ -4,18 +4,20 @@
 // API sanitizes it on save.
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import RichTextEditor from "@/components/RichTextEditor";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { SaEmpty, SaHeader } from "@/app/settings/_ag/SaParts";
+import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { RiErrorWarningLine, RiFolderLine } from "@remixicon/react";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Textarea } from "@/app/settings/_ag/agUiCompat";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft } from "@/components/icons";
 import { getHelpArticle, getHelpCategories, saveHelpArticle, type HelpArticleInput, type HelpCategory } from "@/services/api";
 import { helpArticleUrl } from "@/lib/helpCentre";
 
@@ -70,71 +72,73 @@ export default function HelpArticleEditorPage() {
 
   return (
     <ProtectedRoute>
-      <div className="max-w-4xl space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild aria-label="Back to the help centre"><Link href="/settings/help-centre"><ArrowLeft className="h-4 w-4" /></Link></Button>
-          <h2 className="text-2xl font-bold tracking-tight text-primary">{id ? "Edit help article" : "New help article"}</h2>
-        </div>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <SaHeader back="/settings/help-centre" title={id ? "Edit help article" : "New help article"}
+          lead={form ? <>Status: {form.status === "published" ? "published" : "draft (not shown to anyone)"}.{form.status === "published" && form.slug && (
+            <> <a className="text-text-primary underline" href={helpArticleUrl(form.slug)} target="_blank" rel="noopener noreferrer">View on the website</a></>
+          )}</> : "Loading the article."} />
         {loadError ? (
-          <p className="rounded-lg border p-6 text-destructive">{loadError}</p>
+          <AgCard><SaEmpty icon={RiErrorWarningLine} title="Could not load" text={loadError} /></AgCard>
         ) : !form || categories === null ? (
-          <TableSkeleton rows={5} />
+          <AgCard><TableSkeleton rows={5} /></AgCard>
         ) : categories.length === 0 ? (
-          <p className="rounded-lg border p-6 text-muted-foreground">
-            Add a category first, on the <Link className="underline" href="/settings/help-centre">help centre page</Link>.
-          </p>
+          <AgCard>
+            <SaEmpty icon={RiFolderLine} title="Add a category first" text="Every article sits in a category. Add one on the help centre page."
+              action={<ButtonLink href="/settings/help-centre" size="small">Open the help centre</ButtonLink>} />
+          </AgCard>
         ) : (
-          <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save(form.status); }}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor="title">Title</Label>
-                <Input id="title" required maxLength={200} value={form.title} onChange={(e) => set("title", e.target.value)} />
+          <form className="grid gap-6 lg:grid-cols-3" onSubmit={(e) => { e.preventDefault(); save(form.status); }}>
+            <AgCard className="lg:col-span-2" ariaLabel="Article">
+              <AgSectionHead title="Article" hint="The body is cleaned on save." />
+              <div className="grid gap-4">
+                <div className="space-y-1">
+                  <Label htmlFor="title">Title</Label>
+                  <Input id="title" required maxLength={200} value={form.title} onChange={(e) => set("title", e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="summary">Summary (shown in lists and search)</Label>
+                  <Textarea id="summary" rows={2} maxLength={400} value={form.summary} onChange={(e) => set("summary", e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <Label>Body</Label>
+                  <RichTextEditor value={form.body} onChange={(html) => set("body", html)} height={360} />
+                </div>
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="category">Category</Label>
-                <select id="category" className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
-                  value={form.categoryId} onChange={(e) => set("categoryId", Number(e.target.value))}>
-                  {categories.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="slug">Web address</Label>
-                <Input id="slug" maxLength={120} placeholder="Made from the title if empty" value={form.slug} onChange={(e) => set("slug", e.target.value)} />
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <Label htmlFor="summary">Summary (shown in lists and search)</Label>
-                <Textarea id="summary" rows={2} maxLength={400} value={form.summary} onChange={(e) => set("summary", e.target.value)} />
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label>Article</Label>
-              <RichTextEditor value={form.body} onChange={(html) => set("body", html)} height={360} />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-1">
-                <Label htmlFor="keywords">Keywords (comma separated)</Label>
-                <Input id="keywords" maxLength={400} value={form.keywords} onChange={(e) => set("keywords", e.target.value)} />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="context">Help link on admin page</Label>
-                <Input id="context" maxLength={200} placeholder="/club-admin-dashboard/grants" value={form.contextPath} onChange={(e) => set("contextPath", e.target.value)} />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="order">Order in category</Label>
-                <Input id="order" type="number" value={form.sortOrder} onChange={(e) => set("sortOrder", Number(e.target.value) || 0)} />
-              </div>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Status: {form.status === "published" ? "published" : "draft (not shown to anyone)"}.
-              {form.status === "published" && form.slug && (
-                <> <a className="underline" href={helpArticleUrl(form.slug)} target="_blank" rel="noopener noreferrer">View on the website</a></>
-              )}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" disabled={busy} onClick={() => save("published")}>{form.status === "published" ? "Save and keep published" : "Publish"}</Button>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => save("draft")}>
-                {form.status === "published" ? "Unpublish and save as draft" : "Save draft"}
-              </Button>
+            </AgCard>
+            <div className="flex flex-col gap-6">
+              <AgCard ariaLabel="Placement">
+                <AgSectionHead title="Placement" hint="Where readers find the article." />
+                <div className="grid gap-4">
+                  <Select label="Category" selectedKey={String(form.categoryId)} onSelectionChange={(k) => { if (k != null) set("categoryId", Number(k)); }}>
+                    {categories.map((k) => <SelectItem key={k.id} id={String(k.id)}>{k.name}</SelectItem>)}
+                  </Select>
+                  <div className="space-y-1">
+                    <Label htmlFor="slug">Web address</Label>
+                    <Input id="slug" maxLength={120} placeholder="Made from the title if empty" value={form.slug} onChange={(e) => set("slug", e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="keywords">Keywords (comma separated)</Label>
+                    <Input id="keywords" maxLength={400} value={form.keywords} onChange={(e) => set("keywords", e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="context">Help link on admin page</Label>
+                    <Input id="context" maxLength={200} placeholder="/club-admin-dashboard/grants" value={form.contextPath} onChange={(e) => set("contextPath", e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="order">Order in category</Label>
+                    <Input id="order" type="number" value={form.sortOrder} onChange={(e) => set("sortOrder", Number(e.target.value) || 0)} />
+                  </div>
+                </div>
+              </AgCard>
+              <AgCard ariaLabel="Publish">
+                <AgSectionHead title="Publish" hint={form.status === "published" ? "Live on the website and in the app." : "Drafts are not shown to anyone."} />
+                <div className="flex flex-wrap justify-end gap-2">
+                  <BButton type="button" variant="secondary" size="small" disabled={busy} onClick={() => save("draft")}>
+                    {form.status === "published" ? "Unpublish and save as draft" : "Save draft"}
+                  </BButton>
+                  <BButton type="button" size="small" disabled={busy} onClick={() => save("published")}>{form.status === "published" ? "Save and keep published" : "Publish"}</BButton>
+                </div>
+              </AgCard>
             </div>
           </form>
         )}

@@ -32,31 +32,31 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 const TOP_MESSAGE = "Record a donor's contribution to The Rotary Foundation. Amounts are tracked in USD and roll up into the club's monthly report and the district / zone foundation totals.";
 
-function FieldLabel({ children, hint, dot, required = true }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
+function FieldLabel({ children, hint, required = true }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
-        {children}{required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
+        {children}{required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -231,39 +231,39 @@ export default function TrfV2AddPage() {
         saveLabel="Add Contribution"
         onSave={handleSave}
         banner={
-          <div className="flex items-start gap-2 text-blue-800">
+          <div className="flex items-start gap-2 text-status-blue-text">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{TOP_MESSAGE}</span>
           </div>
         }
       >
         {/* 1. Donor */}
-        <SectionCard number={1} icon={FileText} title="Donor Details" dot="bg-[#17458F]">
+        <SectionCard number={1} icon={FileText} title="Donor Details" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 200 chars)" dot="bg-[#17458F]">Donor / Member Name</FieldLabel>
+              <FieldLabel hint="(max 200 chars)" dot="bg-accent-700">Donor / Member Name</FieldLabel>
               <input
                 type="text"
                 value={donorName}
                 onChange={(e) => setDonorName(e.target.value)}
                 placeholder="Enter donor name"
                 maxLength={200}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{donorName.length}/200</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{donorName.length}/200</p>
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Date &amp; Time</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Date &amp; Time</FieldLabel>
               <input
                 type="datetime-local"
                 value={trfDate}
                 min={lockedMinIso}
                 max={lockedMaxIso}
                 onChange={(e) => setTrfDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
               {isFromCmrMonth && lockedCalendarYear && lockedMonth && (
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-text-secondary mt-1">
                   Locked to {[
                     "", "January", "February", "March", "April", "May", "June",
                     "July", "August", "September", "October", "November", "December",
@@ -275,11 +275,11 @@ export default function TrfV2AddPage() {
         </SectionCard>
 
         {/* 2. Fund */}
-        <SectionCard number={2} icon={Calendar} title="Fund Allocation" dot="bg-[#17458F]">
+        <SectionCard number={2} icon={Calendar} title="Fund Allocation" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]">Fund Type</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700">Fund Type</FieldLabel>
+              <V2Select
                 value={fundId || ""}
                 onChange={(e) => {
                   const next = Number(e.target.value);
@@ -287,23 +287,23 @@ export default function TrfV2AddPage() {
                   const f = funds.find((x) => x.id === next);
                   if (f?.fundName !== "Others") setOtherFundName("");
                 }}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <option value="">Select fund type</option>
                 {funds.map((f) => (
                   <option key={f.id} value={f.id}>{f.fundName}</option>
                 ))}
-              </select>
+              </V2Select>
             </div>
             {selectedFund?.fundName === "Others" && (
               <div>
-                <FieldLabel dot="bg-[#17458F]">Specify Fund Name</FieldLabel>
+                <FieldLabel dot="bg-accent-700">Specify Fund Name</FieldLabel>
                 <input
                   type="text"
                   value={otherFundName}
                   onChange={(e) => setOtherFundName(e.target.value)}
                   placeholder="Enter fund name"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
             )}
@@ -311,12 +311,12 @@ export default function TrfV2AddPage() {
         </SectionCard>
 
         {/* 3. Amount */}
-        <SectionCard number={3} icon={DollarSign} title="Amount" dot="bg-[#17458F]">
+        <SectionCard number={3} icon={DollarSign} title="Amount" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FieldLabel hint="(USD)" dot="bg-[#17458F]">Amount USD</FieldLabel>
+              <FieldLabel hint="(USD)" dot="bg-accent-700">Amount USD</FieldLabel>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">$</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-sm">$</span>
                 <input
                   type="number"
                   value={amountUSD}
@@ -324,13 +324,13 @@ export default function TrfV2AddPage() {
                   placeholder="0.00"
                   min={0}
                   step="0.01"
-                  className="w-full pl-7 pr-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full pl-7 pr-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
             </div>
             <div className="flex items-end">
-              <p className="text-xs text-slate-500">
-                Currency is fixed to <span className="font-semibold text-slate-700">USD</span>: TRF reports
+              <p className="text-xs text-text-secondary">
+                Currency is fixed to <span className="font-semibold text-text-primary">USD</span>: TRF reports
                 to Rotary International in USD.
               </p>
             </div>

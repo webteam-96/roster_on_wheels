@@ -7,12 +7,12 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export default function ClubRolloverPage() {
   const { selectedClubId: clubId } = useAuth();
-  if (!clubId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  if (!clubId) return <p className="m-0 p-6 text-body-regular text-text-secondary">Choose a club first.</p>;
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-primary">Year-end rollover</h2>
-        <p className="text-base text-muted-foreground">
+        <h2 className="m-0 text-title-2-semibold text-text-primary">Year-end rollover</h2>
+        <p className="m-0 mt-1 text-body-regular text-text-secondary">
           Carry committees and their members into the next Rotary year, and put the outgoing president in as Immediate
           Past President. Review every change first; each run can be undone.
         </p>

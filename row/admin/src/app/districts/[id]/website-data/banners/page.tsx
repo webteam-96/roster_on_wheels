@@ -1,50 +1,28 @@
 "use client";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
 import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import { RotaryYear } from "@/types/rotaryYear";
-import {
-  getDistrictBanners,
-  createDistrictBanner,
-  updateDistrictBanner,
-  deleteDistrictBanner,
-  uploadDistrictBannerImage,
-  uploadDistrictBannerDocument,
-  getDistrictBannerAvailableYears, getRotaryYears,
-  getDistrict,
-  getPhotoUrl,
-  reorderDistrictBannersAll,
-} from "@/services/api";
+import { getDistrictBanners, createDistrictBanner, updateDistrictBanner, deleteDistrictBanner, uploadDistrictBannerImage, uploadDistrictBannerDocument, getDistrictBannerAvailableYears, getRotaryYears, getDistrict, getPhotoUrl, reorderDistrictBannersAll } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { fileNameOnly } from "@/lib/pathUtils";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, ImageIcon,
-  AlertTriangle, Upload, X, Eye, EyeOff, GripVertical,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Pencil, Trash2, MoreHorizontal, ImageIcon, AlertTriangle, Upload, X, Eye, EyeOff, GripVertical } from "@/components/icons";
 import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -52,7 +30,8 @@ import SearchBox from "@/components/SearchBox";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import DocumentOrLinkField from "@/components/website-data/DocumentOrLinkField";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 const BANNER_ASPECT = 16 / 5;
 const BANNER_MAX_WIDTH = 1920;
@@ -297,34 +276,24 @@ export default function DistrictBannerPhotosPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/districts/${districtId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {districtNumber ? `District ${districtNumber} - Banner Photos` : "Banner Photos"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage district website banner photos by year</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={openAddDialog} disabled={!selectedYearId}>
-              <Plus className="mr-2 h-4 w-4" />Add Banner
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtNumber ? `District ${districtNumber}` : "District"}</HeroChip><HeroChip>District website</HeroChip><HeroChip dot={activeCount >= maxActive ? "#F7A81B" : "#4ADE80"}>{activeCount}/{maxActive} active</HeroChip></>}
+          title="Banner photos"
+          lead="The rotating photos at the top of the district home page, per Rotary year. Up to 6 can be active, drag to set the order."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/website-data`} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButton size="small" onClick={openAddDialog} disabled={!selectedYearId}>Add banner</AgButton>}</div>}
+        >
+          <HeroTile label="Banners" value={loading || loadingBanners ? "..." : banners.length} sub="in the selected year" />
+          <HeroTile label="Active" value={loading || loadingBanners ? "..." : `${activeCount} of ${maxActive}`} sub="shown on the website" />
+          <HeroTile label="Hidden" value={loading || loadingBanners ? "..." : banners.length - activeCount} sub="switched off" />
+        </AgHero>
 
         {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+          <ListSkeleton />
         )}
 
         {!loading && allYears.length > 0 && (
-          <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
             <div className="w-48">
               <Select value={selectedYearId} onValueChange={setSelectedYearId}>
                 <SelectTrigger>
@@ -344,28 +313,20 @@ export default function DistrictBannerPhotosPage() {
                 {activeCount}/{maxActive} Active
               </Badge>
             )}
+            {!loadingBanners && banners.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} className="w-full sm:ml-auto sm:w-64" placeholder="Search banners..." />}
           </div>
         )}
 
         {loadingBanners && (
-          <div className="flex items-center justify-center py-12">
-            <ListPageSkeleton />
-          </div>
+          <ListSkeleton />
         )}
 
         {!loading && !loadingBanners && selectedYearId && banners.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <ImageIcon className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No banners yet</h3>
-            <p className="text-muted-foreground mt-2">
-              {canManage ? 'Click "Add Banner" to upload your first banner photo.' : "No banners have been added yet."}
-            </p>
-          </div>
+          <EmptyCard title="No banners yet" text={<>{canManage ? 'Click "Add Banner" to upload your first banner photo.' : "No banners have been added yet."}</>} />
         )}
 
         {!loading && !loadingBanners && banners.length > 0 && (
           <>
-            <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search banners..." />
             {filteredBanners.length === 0 && searchQuery.trim() !== "" ? (
               <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
             ) : (
@@ -431,12 +392,12 @@ export default function DistrictBannerPhotosPage() {
             <div className="hidden sm:block rounded-md border">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
+                  <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
                     <TableHead className="w-24">Thumbnail</TableHead>
-                    <TableHead className="text-base font-semibold">Description</TableHead>
-                    <TableHead className="w-24 text-base font-semibold">Status</TableHead>
+                    <TableHead className="text-body-medium font-normal text-text-tertiary">Description</TableHead>
+                    <TableHead className="w-24 text-body-medium font-normal text-text-tertiary">Status</TableHead>
                     {canManage && <TableHead className="w-12"></TableHead>}
-                    {canManage && <TableHead className="w-20 text-base font-semibold text-center">Sorting</TableHead>}
+                    {canManage && <TableHead className="w-20 text-body-medium font-normal text-text-tertiary text-center">Sorting</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -607,7 +568,7 @@ export default function DistrictBannerPhotosPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

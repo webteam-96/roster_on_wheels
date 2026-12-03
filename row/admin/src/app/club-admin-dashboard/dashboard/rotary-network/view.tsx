@@ -2,35 +2,37 @@
 
 import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import {
-  UserMinus, UserPlus, Search, Plus, Edit3, Trash2, Construction,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { RiAddLine, RiDeleteBinLine, RiEditLine } from "@remixicon/react";
 import { getClubAdminDashboardRotaryNetwork, deletePotentialMember, getRotaryOrgTerminatedMembers } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import type {
   ClubAdminDashboardRotaryNetworkResponse,
   ClubAdminDashboardRotaryNetworkRow,
 } from "@/types/clubAdminDashboard";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt, fmtDate } from "@/components/dashboard/formatters";
 import { clubYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import { useCurrentRotaryYear } from "@/hooks/useCurrentRotaryYear";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { AgCard, AgError, AgKpi, AgPageSkeleton, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 
 // Re-enabled per user request. Kept as a plain (unexported) function rather
 // than deleted, in case the "Coming Soon" placeholder needs to come back.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function DashboardRotaryNetworkComingSoonStub() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] px-6 text-center">
-      <div className="rounded-full bg-amber-100 p-5 mb-5">
-        <Construction className="h-10 w-10 text-amber-600" />
-      </div>
-      <h2 className="text-2xl font-bold text-slate-800 mb-2">Rotary Network: Coming Soon</h2>
-      <p className="text-slate-500 max-w-md text-sm">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
+      <h2 className="m-0 mb-2 text-title-2-semibold text-text-primary">Rotary Network: Coming Soon</h2>
+      <p className="m-0 max-w-md text-body-regular text-text-secondary">
         Terminated members (live from Rotary.org) and potential members will
         appear here once the integration is finalised.
       </p>
@@ -38,13 +40,13 @@ function DashboardRotaryNetworkComingSoonStub() {
   );
 }
 
-function reasonChip(reason: string | null | undefined): string {
+function reasonChip(reason: string | null | undefined): ChipColor {
   const r = (reason ?? "").toLowerCase();
-  if (r.includes("particip")) return "bg-amber-50 text-amber-700 border-amber-200";
-  if (r.includes("business") || r.includes("relocat")) return "bg-blue-50 text-blue-700 border-blue-200";
-  if (r.includes("personal") || r.includes("health")) return "bg-rose-50 text-rose-700 border-rose-200";
-  if (r.includes("transfer")) return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  return "bg-slate-100 text-slate-600 border-slate-200";
+  if (r.includes("particip")) return "orange";
+  if (r.includes("business") || r.includes("relocat")) return "blue";
+  if (r.includes("personal") || r.includes("health")) return "rose";
+  if (r.includes("transfer")) return "lime";
+  return "neutral";
 }
 
 // Session-scoped cache of the live Rotary.org terminated list, keyed by club id. Terminated
@@ -205,14 +207,8 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
     );
   }, [data, view, search, liveTerminated, liveTerminatedLoading]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <RotaryLoader size="lg" label="Loading Rotary Network…" />
-      </div>
-    );
-  }
-  if (error) return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>;
+  if (loading) return <AgPageSkeleton />;
+  if (error) return <AgError message={error} />;
   if (!data) return null;
 
   // The live terminated count is still resolving when we have no live data yet AND the
@@ -240,7 +236,7 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
     : `/clubs/${clubId}/rotary-network/terminated-members/v2/add?returnTo=${returnTo}`;
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       {!canManage && view === "potential" && (
         <ViewOnlyBadge currentYearOnly={ywarCurrentYearLabel} className="mb-4" />
       )}
@@ -248,212 +244,156 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
       {/* Cards "This Rotary Year", "Now Member", "Lack of Participation" removed
           per user request (2026-06-12). Only Total Terminated retained — shows
           live Rotary.org count once that fetch lands. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-        <KpiCard
-          title="Total Terminated"
-          value={terminatedCountLoading ? <RotaryLoader size="sm" /> : fmtInt(liveTerminated ? liveTerminated.length : data.totalTerminated)}
-          subtitle={terminatedCountLoading ? "Loading…" : (liveTerminated ? "Live from Rotary.org" : "All records")}
-          icon={UserMinus}
-          color="red"
-        />
-        <KpiCard
-          title="Total Prospective"
-          value={fmtInt(data.potentialMembers.length)}
-          subtitle="All records"
-          icon={UserPlus}
-          color="blue"
-        />
+      {/* Embedded (e-governance tab): the two counts move into the section head instead of two half-empty cards */}
+      {!embedded && (
+      <div className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
+        <AgCard className="p-5">
+          <AgKpi
+            label="Total Terminated"
+            value={terminatedCountLoading ? <Spinner size="sm" aria-label="Loading" /> : fmtInt(liveTerminated ? liveTerminated.length : data.totalTerminated)}
+            sub={terminatedCountLoading ? "Loading…" : (liveTerminated ? "Live from Rotary.org" : "All records")}
+          />
+        </AgCard>
+        <AgCard className="p-5">
+          <AgKpi label="Total Prospective" value={fmtInt(data.potentialMembers.length)} sub="All records" />
+        </AgCard>
       </div>
+      )}
 
       {view === "terminated" && liveTerminatedLoading && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700 flex items-center">
-          <RotaryLoader size="sm" label="Fetching live terminated members from Rotary.org…" />
-        </div>
+        <AgCard padded={false} className="flex items-center gap-2 px-4 py-3" ariaLabel="Loading">
+          <Spinner size="sm" aria-hidden />
+          <span className="text-body-medium text-text-secondary">Fetching live terminated members from Rotary.org…</span>
+        </AgCard>
       )}
       {view === "terminated" && liveTerminatedWarning && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          {liveTerminatedWarning}
-        </div>
+        <p className="m-0 rounded-2lg bg-status-orange-background px-4 py-3 text-body-medium text-status-orange-text">{liveTerminatedWarning}</p>
       )}
 
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-800">Rotary Network</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Manage terminated and prospective members
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              className="inline-flex items-center gap-1 rounded-full p-1 text-sm bg-muted"
-            >
-              <button
-                onClick={() => handleViewChange("terminated")}
-                className={`inline-flex h-9 items-center px-4 font-semibold rounded-full transition-colors ${
-                  view === "terminated" ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"
-                }`}
+      <AgCard>
+        <AgSectionHead
+          title="Rotary Network"
+          hint={embedded
+            ? `${terminatedCountLoading ? "…" : fmtInt(liveTerminated ? liveTerminated.length : data.totalTerminated)} terminated${liveTerminated ? " (live from Rotary.org)" : ""} · ${fmtInt(data.potentialMembers.length)} prospective`
+            : "Manage terminated and prospective members"}
+          action={
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <div className="max-w-full overflow-x-auto">
+              <SegmentedControl
+                aria-label="Member list"
+                selectedKeys={[view]}
+                onSelectionChange={(keys) => { const k = [...keys][0]; if (isToggleView(k == null ? null : String(k))) handleViewChange(k as ToggleView); }}
               >
-                Terminated Members
-              </button>
-              <button
-                onClick={() => handleViewChange("potential")}
-                className={`inline-flex h-9 items-center px-4 font-semibold rounded-full transition-colors ${
-                  view === "potential" ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Potential Members
-              </button>
+                <SegmentedControlItem id="terminated">Terminated<span className="max-sm:hidden"> Members</span></SegmentedControlItem>
+                <SegmentedControlItem id="potential">Potential<span className="max-sm:hidden"> Members</span></SegmentedControlItem>
+              </SegmentedControl>
+              </div>
+              <SearchField aria-label="Search members" placeholder="Search…" value={search} onChange={setSearch} className="w-full sm:w-48" />
+              {/* Add is hidden for Terminated Members — terminated rows come from
+                  the upstream API and are not user-creatable from this screen. */}
+              {view === "potential" && canManage && <ButtonLink href={addUrl} leadingIcon={RiAddLine}>Add</ButtonLink>}
             </div>
-            <div className="relative w-full sm:w-auto">
-              <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-              />
-            </div>
-            {/* Add is hidden for Terminated Members — terminated rows come from
-                the upstream API and are not user-creatable from this screen. */}
-            {view === "potential" && canManage && (
-              <Link
-                href={addUrl}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-              >
-                <Plus size={13} /> Add
-              </Link>
-            )}
-          </div>
-        </div>
+          }
+        />
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-              <tr>
-                <th className="px-3 py-2.5 text-left w-12">Sr No</th>
-                <th className="px-3 py-2.5 text-left">Member ID</th>
-                <th className="px-3 py-2.5 text-left">Member Type</th>
-                <th className="px-3 py-2.5 text-left">First Name</th>
-                <th className="px-3 py-2.5 text-left">Middle Name</th>
-                <th className="px-3 py-2.5 text-left">Last Name</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Mobile</th>
-                <th className="px-3 py-2.5 text-left">Email</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Admission Date</th>
-                {view === "terminated" && (
-                  <>
-                    <th className="px-3 py-2.5 text-left whitespace-nowrap">Termination Date</th>
-                    <th className="px-3 py-2.5 text-left">Termination Reason</th>
-                  </>
-                )}
-                {view === "potential" && (
-                  <th className="px-3 py-2.5 text-left">Notes</th>
-                )}
-                {/* Actions column (Edit/Delete) is only rendered for Potential
-                    members. Terminated members are read-only — sourced from the
-                    upstream membership API. */}
-                {view === "potential" && (
-                  <th className="px-3 py-2.5 text-right whitespace-nowrap w-24">Actions</th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rows.map((r, index) => {
-                const editUrl = view === "terminated"
-                  ? `/clubs/${clubId}/rotary-network/terminated-members/v2/${r.id}/edit?returnTo=${returnTo}`
-                  : `/clubs/${clubId}/rotary-network/potential-members/v2/${r.id}/edit?returnTo=${returnTo}`;
-                return (
-                  <tr key={`${view}-${r.id}`} className="hover:bg-blue-50/40">
-                    <td className="px-3 py-2 text-xs text-slate-600">{index + 1}</td>
-                    <td className="px-3 py-2 text-xs text-slate-600">{r.memberId || "–"}</td>
-                    <td className="px-3 py-2">
-                      <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200">
-                        {r.memberType || "–"}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-slate-800 font-medium">{r.firstName || "–"}</td>
-                    <td className="px-3 py-2 text-slate-600">{r.middleName || "–"}</td>
-                    <td className="px-3 py-2 text-slate-800 font-medium">{r.lastName || "–"}</td>
-                    <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{r.mobile || "–"}</td>
-                    <td className="px-3 py-2 text-xs text-slate-600">{r.email || "–"}</td>
-                    <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{fmtDate(r.admissionDate)}</td>
-                    {view === "terminated" && (
-                      <>
-                        <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{fmtDate(r.terminationDate)}</td>
-                        <td className="px-3 py-2">
-                          {r.terminationReason ? (
-                            <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${reasonChip(r.terminationReason)}`}>
-                              {r.terminationReason}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-slate-400">–</span>
-                          )}
-                        </td>
-                      </>
-                    )}
-                    {view === "potential" && (
-                      <td className="px-3 py-2 text-xs text-slate-600 max-w-xs truncate" title={r.notes || undefined}>{r.notes || "–"}</td>
-                    )}
-                    {/* Actions cell (Edit + Delete) is rendered only for Potential
-                        members — Terminated members are read-only on this screen. */}
-                    {view === "potential" && (
-                      <td className="px-3 py-2 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center justify-end gap-1">
-                          {canManage && (
-                            <Link
-                              href={editUrl}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
-                              aria-label="Edit potential member"
-                              title="Edit potential member"
-                            >
-                              <Edit3 size={13} />
-                            </Link>
-                          )}
-                          {canManage && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeletePotential(r)}
-                              disabled={deletingId === r.id}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-red-700 hover:bg-red-50 disabled:opacity-50"
-                              aria-label="Delete potential member"
-                              title="Delete potential member"
-                            >
-                              {deletingId === r.id
-                                ? <RotaryLoader size="sm" />
-                                : <Trash2 size={13} />}
-                            </button>
-                          )}
-                        </div>
+        <AgTable label="Rotary Network">
+          <thead>
+            <tr>
+              <th scope="col" className={cx(agTh, "w-12")}>Sr No</th>
+              <th scope="col" className={agTh}>Member ID</th>
+              <th scope="col" className={agTh}>Member Type</th>
+              <th scope="col" className={agTh}>First Name</th>
+              <th scope="col" className={agTh}>Middle Name</th>
+              <th scope="col" className={agTh}>Last Name</th>
+              <th scope="col" className={agTh}>Mobile</th>
+              <th scope="col" className={agTh}>Email</th>
+              <th scope="col" className={agTh}>Admission Date</th>
+              {view === "terminated" && (
+                <>
+                  <th scope="col" className={agTh}>Termination Date</th>
+                  <th scope="col" className={agTh}>Termination Reason</th>
+                </>
+              )}
+              {view === "potential" && <th scope="col" className={agTh}>Notes</th>}
+              {/* Actions column (Edit/Delete) is only rendered for Potential
+                  members. Terminated members are read-only — sourced from the
+                  upstream membership API. */}
+              {view === "potential" && <th scope="col" className={cx(agTh, "w-24 text-end")}>Actions</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, index) => {
+              const editUrl = view === "terminated"
+                ? `/clubs/${clubId}/rotary-network/terminated-members/v2/${r.id}/edit?returnTo=${returnTo}`
+                : `/clubs/${clubId}/rotary-network/potential-members/v2/${r.id}/edit?returnTo=${returnTo}`;
+              return (
+                <tr key={`${view}-${r.id}`}>
+                  <td className={cx(agTd, "text-text-secondary")}>{index + 1}</td>
+                  <td className={cx(agTd, "text-text-secondary")}>{r.memberId || "–"}</td>
+                  <td className={agTd}><Chip variant="caption" color="neutral">{r.memberType || "–"}</Chip></td>
+                  <td className={cx(agTd, "text-body-semibold")}>{r.firstName || "–"}</td>
+                  <td className={cx(agTd, "text-text-secondary")}>{r.middleName || "–"}</td>
+                  <td className={cx(agTd, "text-body-semibold")}>{r.lastName || "–"}</td>
+                  <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{r.mobile || "–"}</td>
+                  <td className={cx(agTd, "text-text-secondary")}>{r.email || "–"}</td>
+                  <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{fmtDate(r.admissionDate)}</td>
+                  {view === "terminated" && (
+                    <>
+                      <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{fmtDate(r.terminationDate)}</td>
+                      <td className={agTd}>
+                        {r.terminationReason
+                          ? <Chip variant="caption" color={reasonChip(r.terminationReason)}>{r.terminationReason}</Chip>
+                          : <span className="text-text-tertiary">–</span>}
                       </td>
-                    )}
-                  </tr>
-                );
-              })}
-              {terminatedPending && (
-                <tr>
-                  <td colSpan={11} className="px-4 py-10 text-center">
-                    <RotaryLoader size="md" label="Loading terminated members…" />
-                  </td>
+                    </>
+                  )}
+                  {view === "potential" && (
+                    <td className={cx(agTd, "max-w-xs truncate text-text-secondary")} title={r.notes || undefined}>{r.notes || "–"}</td>
+                  )}
+                  {/* Actions cell (Edit + Delete) is rendered only for Potential
+                      members — Terminated members are read-only on this screen. */}
+                  {view === "potential" && (
+                    <td className={cx(agTd, "whitespace-nowrap text-end")}>
+                      <div className="inline-flex items-center justify-end gap-1">
+                        {canManage && (
+                          <ButtonLink href={editUrl} variant="ghost" size="small" iconOnly leadingIcon={RiEditLine}
+                            aria-label="Edit potential member" title="Edit potential member" />
+                        )}
+                        {canManage && (deletingId === r.id
+                          ? <Spinner size="sm" aria-label="Deleting potential member" />
+                          : <IconButton icon={RiDeleteBinLine} size="small" onClick={() => handleDeletePotential(r)}
+                              aria-label="Delete potential member" title="Delete potential member" />)}
+                      </div>
+                    </td>
+                  )}
                 </tr>
-              )}
-              {!terminatedPending && rows.length === 0 && (
-                <tr>
-                  <td colSpan={11} className="px-4 py-8 text-center text-slate-400">
-                    No {view === "terminated" ? "terminated" : "potential"} members{search ? " match your search" : ""}.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              );
+            })}
+            {terminatedPending && (
+              <tr>
+                <td colSpan={11} className={cx(agTd, "py-6")} aria-busy="true" aria-label="Loading terminated members">
+                  <div className="flex flex-col gap-2">
+                    {[0, 1, 2].map((i) => <Skeleton key={i} className="h-5 rounded-md" />)}
+                  </div>
+                </td>
+              </tr>
+            )}
+            {!terminatedPending && rows.length === 0 && (
+              <tr>
+                <td colSpan={11} className={cx(agTd, "py-8 text-center text-text-secondary")}>
+                  No {view === "terminated" ? "terminated" : "potential"} members{search ? " match your search" : ""}.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </AgTable>
 
-        <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+        <p className="m-0 mt-3 text-body-2-medium text-text-secondary">
           {terminatedPending
             ? "Loading…"
             : `${rows.length} ${view === "terminated" ? "terminated" : "potential"} member${rows.length === 1 ? "" : "s"}`}
-        </div>
-      </div>
+        </p>
+      </AgCard>
     </div>
   );
 }

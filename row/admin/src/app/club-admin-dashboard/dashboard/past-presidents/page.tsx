@@ -9,10 +9,8 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { Award, Plus, Edit3, Trash2, AlertTriangle } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import KpiCard from "@/components/dashboard/KpiCard";
+import { RiAddLine, RiDeleteBinLine, RiEditLine } from "@remixicon/react";
+import { AlertTriangle } from "@/components/icons";
 import { fmtInt } from "@/components/dashboard/formatters";
 import AlertModal from "@/components/AlertModal";
 import SuccessAlert from "@/components/SuccessAlert";
@@ -23,7 +21,11 @@ import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { getPastPresidents, deletePastPresident, getPhotoUrl } from "@/services/api";
 import type { PastPresident } from "@/types/pastPresident";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Chip } from "@/components/base/badges/chip";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { AgCard, AgError, AgPageSkeleton, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 
 const RETURN_TO = "/club-admin-dashboard/dashboard/past-presidents";
 
@@ -128,127 +130,102 @@ export default function DashboardPastPresidentsPage() {
   // wait on the year any more: all-years IS the load state, so there is nothing to
   // snap from once the year resolves.
   if (authLoading || (clubId && loading && rows.length === 0)) {
-    return <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>;
+    return <AgPageSkeleton />;
   }
   if (!clubId) {
-    return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">No club selected.</div>;
+    return <AgError message="No club selected." />;
   }
 
+  const addHref = `/clubs/${clubId}/past-presidents/v2/add?returnTo=${encodeURIComponent(RETURN_TO)}`;
+  const memberCount = filtered.filter((r) => r.isMember).length;
+  const earliest = filtered.length ? filtered[filtered.length - 1].yearLabel : null;
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-800">Past Presidents</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Club leadership history · {showAllYears ? "All years" : selectedYearLabel}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {canAdd && (
-          <Link
-            href={`/clubs/${clubId}/past-presidents/v2/add?returnTo=${encodeURIComponent(RETURN_TO)}`}
-            className="inline-flex items-center gap-1.5 h-9 text-xs font-semibold px-3 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-          >
-            <Plus size={13} /> Add Past President
-          </Link>
+    <div className="flex flex-col gap-5">
+      <AgHero
+        chips={<>
+          <HeroChip dot="#5EEAD4">{showAllYears ? "All years" : `RY ${selectedYearLabel}`}</HeroChip>
+          {overview?.club?.districtNumber && <HeroChip>District {overview.club.districtNumber}</HeroChip>}
+        </>}
+        title="Past Presidents"
+        lead="Club leadership history, newest year first."
+        action={canAdd ? <ButtonLink href={addHref} leadingIcon={RiAddLine}>Add Past President</ButtonLink> : undefined}
+      >
+        <HeroTile label="Past Presidents" value={fmtInt(filtered.length)} sub={showAllYears ? "All years" : selectedYearLabel} />
+        <HeroTile label="Earliest on Record" value={earliest ?? "–"} sub={earliest ? "Rotary year" : "No records yet"} />
+        <HeroTile label="Club Members" value={fmtInt(memberCount)} sub={`${fmtInt(filtered.length - memberCount)} recorded as non-members`} />
+      </AgHero>
+
+      {filtered.length === 0 ? (
+        <AgCard className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
+          {rows.length > 0 ? (
+            <div>
+              <h2 className="m-0 text-headline-semibold text-text-primary">No past president for {selectedYearLabel}</h2>
+              <p className="m-0 mt-2 text-body-regular text-text-secondary">Change the year in the top bar to see other records.</p>
+            </div>
+          ) : (
+            <>
+              <div className="max-w-[640px]">
+                <h2 className="m-0 text-headline-semibold text-text-primary">No past presidents yet</h2>
+                <p className="m-0 mt-2 text-body-regular text-text-secondary">
+                  This page keeps the club&apos;s leadership history as a timeline, one president per Rotary year, with
+                  their photo. Add the presidents of earlier years to build it.
+                </p>
+              </div>
+              {canAdd && <ButtonLink href={addHref} leadingIcon={RiAddLine}>Add Past President</ButtonLink>}
+            </>
           )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <KpiCard
-          title="Past Presidents"
-          value={fmtInt(filtered.length)}
-          subtitle={showAllYears ? "All years" : selectedYearLabel}
-          icon={Award}
-          color="gold"
-        />
-      </div>
-
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        {filtered.length === 0 ? (
-          <div className="px-5 py-12 text-center text-slate-500">
-            <Award className="h-10 w-10 mx-auto mb-3 text-slate-300" />
-            {rows.length > 0 ? (
-              <>
-                <p className="text-sm font-medium text-slate-700">No past presidents for {selectedYearLabel}</p>
-                <p className="text-xs text-slate-500 mt-1">Change the year above to see other records.</p>
-              </>
-            ) : (
-              <>
-                <p className="text-sm font-medium text-slate-700">No past presidents yet</p>
-                <p className="text-xs text-slate-500 mt-1">Click &quot;Add Past President&quot; to create one.</p>
-              </>
-            )}
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] md:min-w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-xs text-slate-500">
-                <tr>
-                  <th className="px-4 py-2.5 text-left w-14">#</th>
-                  <th className="px-4 py-2.5 text-left w-16">Photo</th>
-                  <th className="px-4 py-2.5 text-left">Name</th>
-                  <th className="px-4 py-2.5 text-left">Rotary Year</th>
-                  <th className="px-4 py-2.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filtered.map((r, i) => {
-                  const photoUrl = getPhotoUrl(r.profilePhotoPath);
-                  return (
-                    <tr key={r.id} className="hover:bg-blue-50/40">
-                      <td className="px-4 py-2.5 text-slate-500 tabular-nums">{i + 1}</td>
-                      <td className="px-4 py-2.5">
-                        {photoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={photoUrl} alt="" className="h-9 w-9 rounded-full object-cover" />
-                        ) : (
-                          <div className="h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center text-xs font-semibold text-slate-600">
-                            {r.memberName?.charAt(0)}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 font-medium text-slate-800">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span>{r.memberName}</span>
-                          <span
-                            className={`inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full ${
-                              r.isMember ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-700"
-                            }`}
-                          >
-                            {r.isMember ? "Member" : "Non-Member"}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-slate-600">{r.yearLabel}</td>
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center justify-end gap-1.5">
-                          {canEditRow(r.yearId) && (
-                            <Link
-                              href={`/clubs/${clubId}/past-presidents/v2/${r.id}/edit?returnTo=${encodeURIComponent(RETURN_TO)}`}
-                              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700"
-                            >
-                              <Edit3 className="h-3.5 w-3.5" />Edit
-                            </Link>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(r)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-full border border-slate-200 text-rose-600 hover:bg-rose-50"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+        </AgCard>
+      ) : (
+        <AgCard>
+          <AgSectionHead title="Timeline" hint={`${fmtInt(filtered.length)} president${filtered.length === 1 ? "" : "s"} by Rotary year`} />
+          <ol className="m-0 list-none p-0">
+            {filtered.map((r, i) => {
+              const photoUrl = getPhotoUrl(r.profilePhotoPath);
+              const last = i === filtered.length - 1;
+              return (
+                <li key={r.id} className="relative flex gap-3 sm:gap-4">
+                  {/* Year column with the rail joining one year to the next. */}
+                  <div className="flex w-[68px] shrink-0 flex-col items-center sm:w-[84px]">
+                    <span className="w-full rounded-2lg bg-background-secondary-default py-1.5 text-center text-body-2-semibold tabular-nums sm:text-body-semibold text-text-primary">
+                      {r.yearLabel}
+                    </span>
+                    {!last && <span aria-hidden className="w-px flex-1 bg-separator-border" />}
+                  </div>
+                  <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 ${last ? "" : "pb-5"}`}>
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      {/* ui Avatar falls back to the initial when the photo file is missing (a broken image icon showed before). */}
+                      <Avatar className="size-10 shrink-0 border border-separator-border">
+                        {photoUrl && <AvatarImage src={photoUrl} alt="" className="object-cover" />}
+                        <AvatarFallback className="bg-background-tertiary-default text-body-semibold text-text-secondary">{r.memberName?.charAt(0)?.toUpperCase() || "–"}</AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="m-0 truncate text-body-semibold text-text-primary">{r.memberName}</p>
+                        <Chip variant="caption" color={r.isMember ? "lime" : "neutral"} className="mt-1">{r.isMember ? "Member" : "Non-Member"}</Chip>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {canEditRow(r.yearId) && (
+                        <ButtonLink
+                          href={`/clubs/${clubId}/past-presidents/v2/${r.id}/edit?returnTo=${encodeURIComponent(RETURN_TO)}`}
+                          variant="secondary"
+                          size="small"
+                          leadingIcon={RiEditLine}
+                        >
+                          Edit
+                        </ButtonLink>
+                      )}
+                      <Button variant="secondary" size="small" leadingIcon={RiDeleteBinLine} onClick={() => setDeleteTarget(r)}>
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </AgCard>
+      )}
 
       <AlertModal
         open={!!deleteTarget}

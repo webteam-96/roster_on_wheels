@@ -5,10 +5,13 @@
 
 import { useSelectedDistrict } from "@/contexts/AuthContext";
 import { useAgYearId } from "@/hooks/useAgYearId";
-import TargetDashboard from "@/components/targets/TargetDashboard";
+import AgTargets from "./AgTargets";
 
 export default function AgTargetsPage() {
   const district = useSelectedDistrict();
   const yearId = useAgYearId();
-  return <TargetDashboard districtId={district?.id ?? null} yearId={yearId} clubPageHref={(id) => `/ag-dashboard/clubs/${id}`} />;
+  return (
+    <AgTargets districtId={district?.id ?? null} districtNumber={district?.number} yearId={yearId}
+      clubPageHref={(id) => `/ag-dashboard/clubs/${id}`} />
+  );
 }

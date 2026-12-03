@@ -19,7 +19,7 @@ import { toast } from "@/hooks/use-toast";
  */
 
 import dynamic from "next/dynamic";
-import { useRef, useCallback, useEffect } from "react";
+import { useRef, useCallback, useEffect, type CSSProperties } from "react";
 import "react-quill-new/dist/quill.snow.css";
 import { uploadMassEmailImage } from "@/services/api";
 
@@ -382,14 +382,14 @@ export default function RichTextEditor({ value, onChange, placeholder, height = 
   }, [getQuill]);
 
   return (
-    <div ref={containerRef} className="min-h-[300px] bg-card rounded-md relative">
+    // Height goes on the editor body only, so a toolbar that wraps to more rows on phones pushes content down instead of overlapping it.
+    <div ref={containerRef} className="bg-card rounded-md relative [&_.ql-container]:h-(--rte-h)" style={{ "--rte-h": `${height}px` } as CSSProperties}>
       <ReactQuill
         theme="snow"
         value={value}
         onChange={onChange}
         modules={modules}
         placeholder={placeholder}
-        style={{ height, marginBottom: 42 }}
       />
     </div>
   );

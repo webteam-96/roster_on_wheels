@@ -174,7 +174,7 @@ export default function PublicProjectPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="w-full border-b border-[color:var(--row-line)] bg-card">
+      <header className="w-full border-b border-(--row-line) bg-card">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -236,7 +236,7 @@ export default function PublicProjectPage() {
 
             {/* Club Service meeting — only the Club Service add/edit fields. */}
             {isClubService && (meetingTypeLabel || attendanceText || project.agendaDocument || project.minutesDocument) && (
-              <div className="bg-card rounded-[20px] border border-slate-200 mb-6 overflow-hidden">
+              <div className="bg-card rounded-2xl border border-slate-200 mb-6 overflow-hidden">
                 <dl className="divide-y divide-slate-100 text-sm">
                   {meetingTypeLabel && (
                     <div className="flex gap-4 px-4 py-2.5">
@@ -281,8 +281,8 @@ export default function PublicProjectPage() {
             )}
 
             {project.description && (
-              <div className="bg-card rounded-[20px] border border-slate-200 p-4 sm:p-5 mb-6">
-                <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">
+              <div className="bg-card rounded-2xl border border-slate-200 p-4 sm:p-5 mb-6">
+                <p className="text-sm text-slate-700 whitespace-pre-wrap wrap-break-word">
                   {project.description}
                 </p>
               </div>
@@ -314,7 +314,7 @@ export default function PublicProjectPage() {
                       key={i}
                       type="button"
                       onClick={() => setLightboxIdx(i)}
-                      className="text-left bg-card rounded-[20px] border border-slate-200 overflow-hidden hover:shadow-md transition group"
+                      className="text-left bg-card rounded-2xl border border-slate-200 overflow-hidden hover:shadow-md transition group"
                     >
                       <div className="aspect-square w-full bg-slate-100 overflow-hidden">
                         {/* eslint-disable-next-line @next/next/no-img-element */}

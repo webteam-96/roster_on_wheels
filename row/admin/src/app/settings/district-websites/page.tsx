@@ -1,18 +1,21 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Textarea } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
 import RotaryLoader from "@/components/RotaryLoader";
@@ -355,29 +358,25 @@ export default function DistrictWebsitesPage() {
     <ProtectedRoute>
       {/* Full-screen loader during long operations */}
       {busyId && (
-        <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center">
+        <div className="fixed inset-0 z-100 bg-black/40 flex items-center justify-center">
           <div className="bg-background rounded-lg p-6 shadow-xl flex flex-col items-center gap-3">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">Processing… please wait</p>
+            <p className="text-sm text-text-secondary">Processing… please wait</p>
           </div>
         </div>
       )}
 
-      <div className="container mx-auto py-6 space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">District Websites</h2>
-              <p className="text-muted-foreground text-base">Manage district website subdomains (no subscription/expiry)</p>
-            </div>
-          </div>
-          <div className="flex gap-2 flex-wrap">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <AgHero
+          chips={<><HeroChip>All districts</HeroChip><HeroChip>No subscription or expiry</HeroChip></>}
+          title="District Websites"
+          lead="Manage district website subdomains."
+          action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/settings" className="inline-flex items-center gap-1.5 px-2 text-body-medium text-accent-200"><ArrowLeft className="h-3.5 w-3.5" />Back to Settings</Link>
             {hasPlesk && <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" title="Advanced Plesk tools">
+                <Button variant="outline" className="bg-background-primary-default" title="Advanced Plesk tools">
                   <Wrench className="mr-2 h-4 w-4" />Plesk Tools<ChevronDown className="ml-2 h-3 w-3" />
                 </Button>
               </DropdownMenuTrigger>
@@ -389,31 +388,31 @@ export default function DistrictWebsitesPage() {
                   <Globe className="mr-2 h-4 w-4" />List All Subdomains
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={doForceCleanPlesk} className="text-red-600 focus:text-red-700">
+                <DropdownMenuItem onClick={doForceCleanPlesk} className="text-status-rose-text focus:text-red-700">
                   <Trash2 className="mr-2 h-4 w-4" />Force Clean Subdomain
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>}
-            <Button variant="outline" onClick={exportExcel} disabled={filtered.length === 0} title="Export all district website records to Excel">
+            <Button variant="outline" className="bg-background-primary-default" onClick={exportExcel} disabled={filtered.length === 0} title="Export all district website records to Excel">
               <Download className="mr-2 h-4 w-4" />Export Excel
             </Button>
             <Button onClick={openAdd}>
               <Plus className="mr-2 h-4 w-4" />Add Website
             </Button>
           </div>
-        </div>
+          }
+        >
+          <HeroTile label="Total" value={rows.length} sub="District websites" />
+          <HeroTile label="Active" value={active} sub="Live now" />
+          <HeroTile label="Inactive" value={inactive} sub="Not switched on" />
+          <HeroTile label="Activation failed" value={failed} sub={failed > 0 ? "Needs a retry" : "None"} />
+        </AgHero>
 
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total</p><p className="text-xl font-bold">{rows.length}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Active</p><p className="text-xl font-bold text-green-600">{active}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Inactive</p><p className="text-xl font-bold text-muted-foreground">{inactive}</p></CardContent></Card>
-          <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Activation Failed</p><p className="text-xl font-bold text-red-600">{failed}</p></CardContent></Card>
-        </div>
 
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
 
-        <Card>
+        <AgCard padded={false}>
           <CardHeader><CardTitle>Websites ({filtered.length})</CardTitle></CardHeader>
           <CardContent>
             <div className="flex gap-2 flex-wrap mb-4">
@@ -432,10 +431,10 @@ export default function DistrictWebsitesPage() {
             {loading ? (
               <div className="flex justify-center py-12"><ListPageSkeleton /></div>
             ) : filtered.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">No district websites found.</div>
+              <div className="text-center py-12 text-text-secondary">No district websites found.</div>
             ) : (
               <Table>
-                <TableHeader>
+                <TableHeader className="bg-background-secondary-default">
                   <TableRow>
                     <TableHead>District</TableHead>
                     <TableHead>Subdomain</TableHead>
@@ -485,20 +484,20 @@ export default function DistrictWebsitesPage() {
                               <Button size="sm" variant="default" className="h-7 bg-blue-600 hover:bg-blue-700" onClick={() => doRetry(r.id)} disabled={busyId === `${r.id}-retry` || chainInactive} title={chainInactive ? inactiveTitle : "Retry Plesk activation"}>
                                 {busyId === `${r.id}-retry` ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCw className="h-3 w-3" />}
                               </Button>
-                              <Button size="sm" variant="outline" className="h-7 text-amber-700" onClick={() => doForceActivate(r.id)} disabled={busyId === `${r.id}-force` || chainInactive} title={chainInactive ? inactiveTitle : "Force Activate (skip Plesk: manual setup required)"}>
+                              <Button size="sm" variant="outline" className="h-7 text-status-orange-text" onClick={() => doForceActivate(r.id)} disabled={busyId === `${r.id}-force` || chainInactive} title={chainInactive ? inactiveTitle : "Force Activate (skip Plesk: manual setup required)"}>
                                 {busyId === `${r.id}-force` ? <Loader2 className="h-3 w-3 animate-spin" /> : <AlertTriangle className="h-3 w-3" />}
                               </Button>
                             </>
                           )}
                           {r.status === "Active" && (
-                            <Button size="sm" variant="outline" className="h-7 text-green-700" onClick={() => doRetrySsl(r.id)} disabled={busyId === `${r.id}-ssl` || chainInactive} title={chainInactive ? inactiveTitle : "Re-apply wildcard SSL certificate in Plesk"}>
+                            <Button size="sm" variant="outline" className="h-7 text-status-lime-text" onClick={() => doRetrySsl(r.id)} disabled={busyId === `${r.id}-ssl` || chainInactive} title={chainInactive ? inactiveTitle : "Re-apply wildcard SSL certificate in Plesk"}>
                               {busyId === `${r.id}-ssl` ? <Loader2 className="h-3 w-3 animate-spin" /> : <Lock className="h-3 w-3" />}
                             </Button>
                           )}
                           <Button size="sm" variant="outline" className="h-7" onClick={() => viewLogs(r.id)} title="View activity log">
                             <FileText className="h-3 w-3" />
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-7 text-red-600" onClick={() => doDelete(r.id)} disabled={busyId === `${r.id}-del` || chainInactive} title={chainInactive ? inactiveTitle : "Delete website: removes from Plesk + portal"}>
+                          <Button size="sm" variant="ghost" className="h-7 text-status-rose-text" onClick={() => doDelete(r.id)} disabled={busyId === `${r.id}-del` || chainInactive} title={chainInactive ? inactiveTitle : "Delete website: removes from Plesk + portal"}>
                             {busyId === `${r.id}-del` ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
                           </Button>
                           <Button size="sm" variant="ghost" className="h-7 text-red-400" onClick={() => doDeleteDbOnly(r.id)} disabled={busyId === `${r.id}-del` || chainInactive} title={chainInactive ? inactiveTitle : "Delete portal record only (keep Plesk subdomain intact)"}>
@@ -513,7 +512,7 @@ export default function DistrictWebsitesPage() {
               </Table>
             )}
           </CardContent>
-        </Card>
+        </AgCard>
 
         {/* Add / Edit Dialog */}
         <Dialog open={editOpen} onOpenChange={setEditOpen}>
@@ -524,19 +523,19 @@ export default function DistrictWebsitesPage() {
             <div className="space-y-4">
               {editingId === null && (
                 <div>
-                  <Label>District <span className="text-red-500">*</span></Label>
+                  <Label>District <span className="text-status-rose-text">*</span></Label>
                   <Select value={form.districtId ? String(form.districtId) : ""} onValueChange={(v) => { const d = availableDistricts.find((x: any) => String(x.id) === v); setForm({ ...form, districtId: Number(v), subdomainLabel: d?.districtNumber ? `d${d.districtNumber}`.toLowerCase() : form.subdomainLabel }); }}>
                     <SelectTrigger><SelectValue placeholder="Select District" /></SelectTrigger>
                     <SelectContent>
                       {availableDistricts.length === 0 ? (
-                        <div className="px-2 py-2 text-sm text-muted-foreground">All districts already have websites.</div>
+                        <div className="px-2 py-2 text-sm text-text-secondary">All districts already have websites.</div>
                       ) : availableDistricts.map((d: any) => (
                         <SelectItem key={d.id} value={String(d.id)}>{d.districtNumber}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  {formErrors.districtId && <p className="text-xs text-red-500 mt-1">{formErrors.districtId}</p>}
-                  <p className="text-xs text-muted-foreground mt-1">Only districts without an existing website are shown.</p>
+                  {formErrors.districtId && <p className="text-xs text-status-rose-text mt-1">{formErrors.districtId}</p>}
+                  <p className="text-xs text-text-secondary mt-1">Only districts without an existing website are shown.</p>
                 </div>
               )}
 
@@ -550,7 +549,7 @@ export default function DistrictWebsitesPage() {
               )}
 
               <div>
-                <Label>Subdomain <span className="text-red-500">*</span></Label>
+                <Label>Subdomain <span className="text-status-rose-text">*</span></Label>
                 <div className="flex items-center gap-0">
                   <Input
                     value={form.subdomainLabel}
@@ -559,25 +558,25 @@ export default function DistrictWebsitesPage() {
                     className="rounded-r-none"
                     disabled={!!isFrozen}
                   />
-                  <div className="bg-muted border border-l-0 rounded-r-md px-3 py-2 text-sm text-muted-foreground font-mono whitespace-nowrap">
+                  <div className="bg-muted border border-l-0 rounded-r-md px-3 py-2 text-sm text-text-secondary font-mono whitespace-nowrap">
                     .{PARENT_DOMAIN}
                   </div>
                 </div>
-                {formErrors.subdomain && <p className="text-xs text-red-500 mt-1">{formErrors.subdomain}</p>}
+                {formErrors.subdomain && <p className="text-xs text-status-rose-text mt-1">{formErrors.subdomain}</p>}
                 {isFrozen ? (
-                  <p className="text-xs text-amber-600 mt-1">
+                  <p className="text-xs text-status-orange-text mt-1">
                     Frozen (status: {currentStatus}). To rename: Deactivate → Delete → Add a new record with a different subdomain.
                   </p>
                 ) : (
-                  <p className="text-xs text-muted-foreground mt-1">Stored exactly as entered. Example: <span className="font-mono">d3131</span> → becomes <span className="font-mono">d3131.{PARENT_DOMAIN}</span></p>
+                  <p className="text-xs text-text-secondary mt-1">Stored exactly as entered. Example: <span className="font-mono">d3131</span> → becomes <span className="font-mono">d3131.{PARENT_DOMAIN}</span></p>
                 )}
               </div>
 
               <div>
                 <Label>Third party Domain (optional)</Label>
                 <Input value={form.clientDomain} onChange={(e) => setForm({ ...form, clientDomain: sanitizeDomainInput(e.target.value) })} placeholder="e.g., rotary3131.org" />
-                {formErrors.clientDomain && <p className="text-xs text-red-500 mt-1">{formErrors.clientDomain}</p>}
-                <p className="text-xs text-muted-foreground mt-1">If set, this will be added as a domain alias pointing to the subdomain.</p>
+                {formErrors.clientDomain && <p className="text-xs text-status-rose-text mt-1">{formErrors.clientDomain}</p>}
+                <p className="text-xs text-text-secondary mt-1">If set, this will be added as a domain alias pointing to the subdomain.</p>
               </div>
 
               <div>
@@ -601,10 +600,10 @@ export default function DistrictWebsitesPage() {
             {logsLoading ? (
               <div className="flex justify-center py-12"><ListPageSkeleton /></div>
             ) : logs.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">No activity yet.</div>
+              <div className="text-center py-12 text-text-secondary">No activity yet.</div>
             ) : (
               <Table>
-                <TableHeader><TableRow>
+                <TableHeader className="bg-background-secondary-default"><TableRow>
                   <TableHead>When</TableHead><TableHead>By</TableHead><TableHead>Action</TableHead><TableHead>Details</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
@@ -632,10 +631,10 @@ export default function DistrictWebsitesPage() {
             {pleskListLoading ? (
               <div className="flex justify-center py-12"><ListPageSkeleton /></div>
             ) : pleskList.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">No subdomains found in Plesk.</div>
+              <div className="text-center py-12 text-text-secondary">No subdomains found in Plesk.</div>
             ) : (
               <Table>
-                <TableHeader><TableRow>
+                <TableHeader className="bg-background-secondary-default"><TableRow>
                   <TableHead>Plesk ID</TableHead><TableHead>Subdomain</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>

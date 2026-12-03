@@ -3,20 +3,11 @@
 import { useState } from "react";
 import { DistrictListItem } from "@/types/district";
 import { getPhotoUrl } from "@/services/api";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { MoreVertical, Pencil, Trash2, Building2, Users, MapPin } from "@/components/icons";
-import Image from "next/image";
-import Link from "next/link";
+import { AgPill } from "@/components/ag/AgUi";
+import { AgClubMark } from "@/components/ag/AgClubMark";
 import { useRouter } from "next/navigation";
-import RotaryLoader from "@/components/RotaryLoader";
+import { cx } from "@/utils/cx";
+import DistrictRowActions from "@/components/DistrictRowActions";
 
 interface DistrictCardProps {
   district: DistrictListItem;
@@ -27,10 +18,12 @@ interface DistrictCardProps {
   parentInactive?: boolean;
 }
 
+/** District tile: mark, number, status, zone, then clubs and members as two figures. */
 export default function DistrictCard({ district, onDelete, isSuperAdmin, zoneId, parentInactive }: DistrictCardProps) {
   const logoUrl = getPhotoUrl(district.districtLogoPath);
   const router = useRouter();
   const [navigating, setNavigating] = useState(false);
+  const live = district.isActive && !parentInactive;
 
   const handleCardClick = () => {
     if (navigating) return;
@@ -44,94 +37,35 @@ export default function DistrictCard({ district, onDelete, isSuperAdmin, zoneId,
   };
 
   return (
-    <Card
-      className={`overflow-hidden border-primary/20 group relative transition-all duration-200 ${
-        district.isActive && !parentInactive
-          ? "cursor-pointer hover:shadow-xl hover:-translate-y-1"
-          : isSuperAdmin ? "opacity-70 cursor-pointer" : "opacity-70 cursor-not-allowed"
-      } ${navigating ? "opacity-60 pointer-events-none" : ""}`}
-      onClick={handleCardClick}
-      title={parentInactive && district.isActive ? "Its parent is inactive, so it is hidden everywhere. SuperAdmin view only." : !district.isActive ? "District is inactive. Click Edit (⋮) to activate." : undefined}
-    >
-      {navigating && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50 rounded-lg">
-          <RotaryLoader size="sm" />
-        </div>
+    <article
+      className={cx(
+        "flex min-w-0 flex-col gap-5 rounded-2lg border border-border-button-default bg-background-primary-default p-5",
+        live || isSuperAdmin ? "cursor-pointer hover:border-border-button-hover" : "cursor-not-allowed",
+        !live && "opacity-70",
+        navigating && "pointer-events-none opacity-60",
       )}
-      <CardContent className="p-0">
-        <div className="flex items-center gap-4 p-4 bg-primary text-primary-foreground rounded-t-lg group-hover:bg-primary/90 transition-colors">
-          <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
-            {logoUrl ? (
-              <Image src={logoUrl} alt={district.districtNumber} fill className="object-cover" unoptimized />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-white">
-                <MapPin className="h-8 w-8" />
-              </div>
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-semibold text-lg text-white">District {district.districtNumber}</h3>
-                <Badge className={`text-xs mt-1 ${district.isActive && !parentInactive ? "bg-green-700 text-white border-green-400/50" : "bg-red-500/80 text-white border-red-400/50"}`}>
-                  {district.isActive && !parentInactive ? "Active" : "Inactive"}
-                </Badge>
-              </div>
-              {isSuperAdmin && (
-                <div onClick={(e) => e.stopPropagation()}>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-white hover:bg-white/20">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {/* Inactive districts expose ONLY Edit — kill-switch rule. */}
-                      {district.isActive ? (
-                        <>
-                          <DropdownMenuItem asChild>
-                            <Link href={`/districts/${district.id}/clubs`}>
-                              <Building2 className="mr-2 h-4 w-4" />
-                              Clubs
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
-                            <Link href={`/districts/edit/${district.id}${zoneId ? `?zoneId=${zoneId}` : ""}`}>
-                              <Pencil className="mr-2 h-4 w-4" />
-                              Edit
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive" onClick={() => onDelete(district)}>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
-                        </>
-                      ) : (
-                        <DropdownMenuItem asChild>
-                          <Link href={`/districts/edit/${district.id}${zoneId ? `?zoneId=${zoneId}` : ""}`}>
-                            <Pencil className="mr-2 h-4 w-4" />
-                            Edit
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              )}
-            </div>
-          </div>
+      onClick={handleCardClick}
+      aria-busy={navigating}
+      title={parentInactive && district.isActive ? "Its parent is inactive, so it is hidden everywhere. SuperAdmin view only." : !district.isActive ? "District is inactive. Use Edit to activate." : undefined}
+    >
+      <div className="flex items-start gap-3">
+        {logoUrl
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={logoUrl} alt="" className="size-11 shrink-0 rounded-full border border-separator-border object-cover" />
+          : <AgClubMark name={`District ${district.districtNumber}`} size={44} />}
+        <div className="min-w-0 flex-1">
+          <h3 className="m-0 truncate text-headline-semibold text-text-primary">District {district.districtNumber}</h3>
+          <p className="m-0 mt-0.5 truncate text-body-regular text-text-secondary">{district.zoneName ?? "No zone"}{district.country ? `, ${district.country}` : ""}</p>
         </div>
-        <div className="border-t px-4 py-3 space-y-2 text-sm text-muted-foreground group-hover:bg-primary/5 transition-colors">
-          <div className="flex flex-wrap items-center gap-2">
-            <Building2 className="h-3.5 w-3.5 flex-shrink-0" />
-            <span>{district.totalClubs} Club{district.totalClubs !== 1 ? "s" : ""}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Users className="h-3.5 w-3.5 flex-shrink-0" />
-            <span>{district.totalMembers} Member{district.totalMembers !== 1 ? "s" : ""}</span>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+        <AgPill tone={live ? "good" : "bad"}>{navigating ? "Opening" : live ? "Active" : "Inactive"}</AgPill>
+      </div>
+      <div className="flex items-end justify-between gap-3 border-t border-separator-border pt-4">
+        <dl className="m-0 flex gap-8">
+          <div><dt className="text-caption-1-medium text-text-secondary">Clubs</dt><dd className="m-0 text-title-2-medium tabular-nums text-text-primary">{district.totalClubs.toLocaleString()}</dd></div>
+          <div><dt className="text-caption-1-medium text-text-secondary">Members</dt><dd className="m-0 text-title-2-medium tabular-nums text-text-primary">{district.totalMembers.toLocaleString()}</dd></div>
+        </dl>
+        {isSuperAdmin && <DistrictRowActions district={district} onDelete={onDelete} zoneId={zoneId} />}
+      </div>
+    </article>
   );
 }

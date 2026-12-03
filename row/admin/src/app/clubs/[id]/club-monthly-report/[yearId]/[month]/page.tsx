@@ -1,63 +1,19 @@
 "use client";
+
+import { AgCard } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { RecordHero, HeroChip, HeroTile, RecordLoading } from "../../../recordParts";
 import { confirmDialog } from "@/lib/confirm";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import {
-  initMonthlyReport,
-  getMonthlyReport,
-  getMonthlyReportMeetings,
-  getMonthlyReportProjects,
-  getMonthlyReportMemberStats,
-  saveMonthlyReportMemberInfo,
-  deleteProject,
-  getClub,
-  getTrfContributionsByMonth,
-  deleteTrfContribution,
-} from "@/services/api";
-import {
-  MonthlyReportDetail,
-  ReportMeeting,
-  ReportProject,
-} from "@/types/clubMonthlyReport";
+import { initMonthlyReport, getMonthlyReport, getMonthlyReportMeetings, getMonthlyReportProjects, getMonthlyReportMemberStats, saveMonthlyReportMemberInfo, deleteProject, getClub, getTrfContributionsByMonth, deleteTrfContribution } from "@/services/api";
+import { MonthlyReportDetail, ReportMeeting, ReportProject } from "@/types/clubMonthlyReport";
 import { TrfContribution } from "@/types/trfContribution";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Plus,
-  Pencil,
-  Trash2,
-  Save,
-  Calendar,
-  DollarSign,
-  FolderOpen,
-  Users,
-  FileText,
-  CheckCircle2,
-} from "@/components/icons";
+import { Button, Input, Label, Textarea, CardTitle, Badge, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/sa/SaUi";
+import { ArrowLeft, ArrowRight, Plus, Pencil, Trash2, Save, Calendar, DollarSign, FolderOpen, Users, FileText, CheckCircle2 } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import ErrorAlert from "@/components/ErrorAlert";
-import SuccessAlert from "@/components/SuccessAlert";
+
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
@@ -78,11 +34,11 @@ const MEETING_TYPE_LABELS: Record<string, string> = {
 };
 
 const MEETING_TYPE_COLORS: Record<string, string> = {
-  regular: "bg-blue-100 text-blue-800",
-  fellowship: "bg-[#CFE2F6] text-slate-800",
-  bod: "bg-[#FFC65C] text-orange-800",
-  assembly: "bg-green-100 text-green-800",
-  trust: "bg-red-100 text-red-800",
+  regular: "bg-status-blue-background text-status-blue-text",
+  fellowship: "bg-[#CFE2F6] text-text-primary",
+  bod: "bg-[#FFC65C] text-status-orange-text",
+  assembly: "bg-notification-success-background text-state-success-text",
+  trust: "bg-background-tertiary-error text-text-error-primary",
 };
 
 const PROJECT_LABELS: Record<string, string> = {
@@ -460,93 +416,55 @@ export default function ClubMonthlyReportWizardPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <ProtectedRoute>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <RotaryLoader />
-        </div>
-      </ProtectedRoute>
-    );
-  }
+  const back = `/clubs/${clubId}/club-monthly-report`;
+  if (loading) return <ProtectedRoute><RecordLoading /></ProtectedRoute>;
+
+  const projectCount = Object.values(projects).reduce((n, list) => n + list.length, 0);
+  const trfTotal = trfContributions.reduce((n, t) => n + (t.amountUSD || 0), 0);
 
   return (
     <ProtectedRoute>
-      <div className="container mx-auto px-4 py-6 max-w-6xl">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <Link href={`/clubs/${clubId}/club-monthly-report`}>
-              <Button variant="ghost" size="icon">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Monthly Report` : "Monthly Report"}
-              </h1>
-              <p className="text-muted-foreground text-base">
-                {MONTH_NAMES[month] || `Month ${month}`}
-              </p>
-            </div>
-          </div>
-        </div>
+      <div className="flex flex-col gap-5 pb-10">
+        <RecordHero
+          back={back}
+          chips={<>
+            <HeroChip>Monthly report</HeroChip>
+            <HeroChip>{MONTH_NAMES[month] || `Month ${month}`}</HeroChip>
+            {reportDetail?.isUploadedToDistrict && <HeroChip>Sent to district</HeroChip>}
+          </>}
+          title={MONTH_NAMES[month] ? `${MONTH_NAMES[month]} report` : "Monthly report"}
+          lead={<>{clubName}{reportDetail?.assistantGovernor ? `. Assistant Governor: ${reportDetail.assistantGovernor}` : ""}</>}
+        >
+          <HeroTile label="Meetings" value={meetingsLoaded ? meetings.length : "-"} />
+          <HeroTile label="TRF this month" value={trfLoaded ? `$${trfTotal.toLocaleString(appLocale())}` : "-"} sub={trfLoaded ? `${trfContributions.length} ${trfContributions.length === 1 ? "entry" : "entries"}` : "Shown on the TRF step"} />
+          <HeroTile label="Projects" value={projectsLoaded ? projectCount : "-"} sub={projectsLoaded ? undefined : "Shown on the Projects step"} />
+          <HeroTile label="Members" value={reportDetail ? reportDetail.currentMemberCount : "-"} sub={reportDetail ? `${reportDetail.membersAdded} added, ${reportDetail.membersDeleted} left` : undefined} />
+        </RecordHero>
 
-        {/* Step Indicator */}
-        <div className="mb-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Step indicator */}
+        <AgCard padded={false} className="px-4 py-3">
+          <ol className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4" aria-label="Report steps">
             {STEPS.map((step, index) => {
-              const StepIcon = step.icon;
               const isActive = index === currentStep;
               const isCompleted = index < currentStep;
               return (
-                <div key={step.key} className="flex flex-1 items-center">
-                  <div className="flex flex-col items-center flex-1">
-                    <div
-                      className={`
-                        flex items-center justify-center w-10 h-10 rounded-full border-2 mb-2 transition-colors
-                        ${isActive ? "border-primary bg-primary text-primary-foreground" : ""}
-                        ${isCompleted ? "border-green-500 bg-green-700 text-white" : ""}
-                        ${!isActive && !isCompleted ? "border-muted-foreground/30 text-muted-foreground" : ""}
-                      `}
-                    >
-                      {isCompleted ? (
-                        <CheckCircle2 className="h-5 w-5" />
-                      ) : (
-                        <StepIcon className="h-5 w-5" />
-                      )}
-                    </div>
-                    <span
-                      className={`text-xs font-medium ${
-                        isActive
-                          ? "text-primary"
-                          : isCompleted
-                          ? "text-green-600"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {step.label}
-                    </span>
-                  </div>
-                  {index < STEPS.length - 1 && (
-                    <div
-                      className={`h-0.5 flex-1 mx-2 mt-[-1.5rem] ${
-                        index < currentStep ? "bg-green-500" : "bg-muted-foreground/20"
-                      }`}
-                    />
-                  )}
-                </div>
+                <li key={step.key} aria-current={isActive ? "step" : undefined} className={cx("flex items-center gap-2.5 rounded-2lg px-3 py-2", isActive && "bg-background-secondary-default")}>
+                  <span className={cx("inline-flex size-7 shrink-0 items-center justify-center rounded-full text-caption-1-semibold tabular-nums",
+                    isActive ? "bg-button-primary text-text-white" : isCompleted ? "bg-accent-950 text-white" : "border border-border-button-default text-text-tertiary")}>
+                    {isCompleted ? <CheckCircle2 className="size-4" aria-hidden /> : index + 1}
+                  </span>
+                  <span className={cx("min-w-0 truncate text-body-medium", isActive ? "text-text-primary" : "text-text-secondary")}>{step.label}</span>
+                </li>
               );
             })}
-          </div>
-        </div>
+          </ol>
+        </AgCard>
 
         {/* Alerts */}
         <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />
 
         {/* Step Content */}
-        <Card>
-          <CardContent className="p-6">
+        <AgCard>
             {/* Step 1: Meetings */}
             {currentStep === 0 && (
               <div>
@@ -566,18 +484,18 @@ export default function ClubMonthlyReportWizardPage() {
                 </div>
 
                 <div className="mb-4 text-sm">
-                  <span className="font-medium text-muted-foreground">Assistant Governor: </span>
+                  <span className="font-medium text-text-tertiary">Assistant Governor: </span>
                   <span className="font-semibold">{reportDetail?.assistantGovernor || "N/A"}</span>
                 </div>
 
                 {meetings.length === 0 ? (
-                  <div className="text-center py-12 text-muted-foreground">
+                  <div className="text-center py-12 text-text-tertiary">
                     <Calendar className="h-12 w-12 mx-auto mb-3 opacity-40" />
                     <p className="text-lg font-medium">No meetings for this month</p>
                     <p className="text-sm mt-1">Click &quot;Add Meeting&quot; to create one</p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -601,7 +519,7 @@ export default function ClubMonthlyReportWizardPage() {
                                 <Badge
                                   className={
                                     MEETING_TYPE_COLORS[meeting.meetingType] ||
-                                    "bg-gray-100 text-gray-800"
+                                    "bg-background-secondary-default text-text-primary"
                                   }
                                   variant="secondary"
                                 >
@@ -632,7 +550,7 @@ export default function ClubMonthlyReportWizardPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 text-destructive"
+                                  className="h-8 w-8 text-text-error-primary"
                                   aria-label="Delete meeting"
                                   onClick={() => handleDeleteMeeting(meeting.projectId)}
                                   disabled={deletingId === meeting.projectId}
@@ -667,13 +585,13 @@ export default function ClubMonthlyReportWizardPage() {
                 </div>
 
                 {trfContributions.length === 0 ? (
-                  <div className="text-center py-12 text-muted-foreground">
+                  <div className="text-center py-12 text-text-tertiary">
                     <DollarSign className="h-12 w-12 mx-auto mb-3 opacity-40" />
                     <p className="text-lg font-medium">No TRF contributions for this month</p>
                     <p className="text-sm mt-1">Click &quot;Add / Edit TRF Contributions&quot; to manage</p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -704,7 +622,7 @@ export default function ClubMonthlyReportWizardPage() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="h-8 w-8 text-destructive"
+                                  className="h-8 w-8 text-text-error-primary"
                                   aria-label="Delete TRF entry"
                                   onClick={() => handleDeleteTrf(entry.id)}
                                   disabled={deletingTrfId === entry.id}
@@ -766,7 +684,7 @@ export default function ClubMonthlyReportWizardPage() {
                 {Object.keys(PROJECT_LABELS).every(
                   (key) => !projects[key] || projects[key].length === 0
                 ) ? (
-                  <div className="text-center py-12 text-muted-foreground">
+                  <div className="text-center py-12 text-text-tertiary">
                     <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-40" />
                     <p className="text-lg font-medium">No projects for this month</p>
                     <p className="text-sm mt-1">Select a service type and click &quot;Add Project&quot; to create one</p>
@@ -780,7 +698,7 @@ export default function ClubMonthlyReportWizardPage() {
                       return (
                         <div key={serviceType} className="border rounded-lg">
                           <button
-                            className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors"
+                            className="w-full flex items-center justify-between p-4 hover:bg-background-tertiary-default transition-colors"
                             onClick={() => toggleSection(serviceType)}
                           >
                             <div className="flex flex-wrap items-center gap-2">
@@ -825,13 +743,13 @@ export default function ClubMonthlyReportWizardPage() {
                                             <>
                                               {project.projectType && (
                                                 <Badge className={project.projectType === "one_time"
-                                                  ? "bg-blue-100 text-blue-800 border-blue-300 text-xs"
-                                                  : "bg-[#CFE2F6] text-slate-800 border-slate-300 text-xs"}>
+                                                  ? "bg-status-blue-background text-status-blue-text border-border-button-hover text-xs"
+                                                  : "bg-[#CFE2F6] text-text-primary border-border-button-default text-xs"}>
                                                   {project.projectType === "one_time" ? "One Time" : "Ongoing"}
                                                 </Badge>
                                               )}
                                               {project.parentProjectId && (
-                                                <Badge className="bg-[#FFC65C] text-orange-800 border-orange-300 text-xs">
+                                                <Badge className="bg-[#FFC65C] text-status-orange-text border-separator-border text-xs">
                                                   Child Project
                                                 </Badge>
                                               )}
@@ -868,7 +786,7 @@ export default function ClubMonthlyReportWizardPage() {
                                           <Button
                                             variant="ghost"
                                             size="icon"
-                                            className="h-8 w-8 text-destructive"
+                                            className="h-8 w-8 text-text-error-primary"
                                             aria-label="Delete project"
                                             onClick={() =>
                                               handleDeleteProject(
@@ -903,13 +821,13 @@ export default function ClubMonthlyReportWizardPage() {
                   <Users className="h-5 w-5" />
                   Members Info
                 </CardTitle>
-                <p className="text-muted-foreground mb-6">
+                <p className="text-text-tertiary mb-6">
                   Please enter the membership change in current month.
                 </p>
                 <div className="grid gap-6 max-w-lg">
-                  <div>
+                  <div className="flex flex-col gap-1.5">
                     <Label htmlFor="memberCountLastMonth">
-                      Member count as on last month <span className="text-destructive">*</span>
+                      Member count as on last month <span className="text-text-error-primary">*</span>
                     </Label>
                     <Input
                       id="memberCountLastMonth"
@@ -921,9 +839,9 @@ export default function ClubMonthlyReportWizardPage() {
                       }
                     />
                   </div>
-                  <div>
+                  <div className="flex flex-col gap-1.5">
                     <Label htmlFor="membersDeleted">
-                      Members Deleted/Terminated <span className="text-destructive">*</span>
+                      Members Deleted/Terminated <span className="text-text-error-primary">*</span>
                     </Label>
                     <Input
                       id="membersDeleted"
@@ -935,9 +853,9 @@ export default function ClubMonthlyReportWizardPage() {
                       }
                     />
                   </div>
-                  <div>
+                  <div className="flex flex-col gap-1.5">
                     <Label htmlFor="membersAdded">
-                      Members Added <span className="text-destructive">*</span>
+                      Members Added <span className="text-text-error-primary">*</span>
                     </Label>
                     <Input
                       id="membersAdded"
@@ -949,7 +867,7 @@ export default function ClubMonthlyReportWizardPage() {
                       }
                     />
                   </div>
-                  <div className="bg-muted/50 rounded-lg p-4">
+                  <div className="bg-background-tertiary-default rounded-lg p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <span className="font-medium">Current No. Of Members</span>
                       <span className="text-2xl font-bold text-primary">
@@ -957,7 +875,7 @@ export default function ClubMonthlyReportWizardPage() {
                       </span>
                     </div>
                   </div>
-                  <div>
+                  <div className="flex flex-col gap-1.5">
                     <Label htmlFor="additionalRemarks">Additional achievement/participation/hosting of events/projects above club if any</Label>
                     <Textarea
                       id="additionalRemarks"
@@ -967,18 +885,17 @@ export default function ClubMonthlyReportWizardPage() {
                       onChange={(e) => setAdditionalRemarks(e.target.value)}
                       placeholder="Please input details of participation /hosting of events or projects above club level with Date, short description, Participated Rotarians etc."
                     />
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-xs text-text-tertiary mt-1">
                       {additionalRemarks.length}/1000 characters
                     </p>
                   </div>
                 </div>
               </div>
             )}
-          </CardContent>
-        </Card>
+        </AgCard>
 
         {/* Navigation Buttons */}
-        <div className="flex items-center justify-between mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             {currentStep > 0 && (
               <Button variant="outline" onClick={handlePrevious} disabled={saving}>

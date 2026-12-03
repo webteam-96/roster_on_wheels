@@ -843,7 +843,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
                   <p className="text-sm text-slate-500">No categories. Add one to get started.</p>
                 </div>
               ) : (
-                <ul className="rounded-[20px] border border-slate-200 bg-card divide-y divide-slate-100 overflow-hidden">
+                <ul className="rounded-2xl border border-slate-200 bg-card divide-y divide-slate-100 overflow-hidden">
                   {rccPointsTab && canEdit && (
                     <li className="px-5 py-2 text-[11px] text-slate-500 bg-slate-50">
                       The 4 Rotary.org (RCC) categories are always first. Drag <GripVertical className="inline h-3 w-3" /> your own categories to change their order - every screen and report follows it.
@@ -890,7 +890,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
 
           {/* Description Tab */}
           <TabsContent value="description" className="p-5 pt-4">
-            <div className="rounded-[20px] border border-slate-200 bg-card p-5 space-y-4">
+            <div className="rounded-2xl border border-slate-200 bg-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <Label className="text-sm font-semibold text-slate-800">Description</Label>
@@ -928,7 +928,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
                 </div>
               ) : (
                 <div
-                  className="prose prose-sm max-w-none break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_a]:break-all border rounded-md p-4 min-h-[200px]"
+                  className="prose prose-sm max-w-none wrap-break-word wrap-anywhere **:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:wrap-break-word [&_a]:break-all border rounded-md p-4 min-h-[200px]"
                   dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(descHtml || "<p class='text-muted-foreground'>No description.</p>") }}
                 />
               )}
@@ -971,7 +971,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
               ) : (
                 <div className="space-y-3">
                   {autoQuestions.map((q: any) => (
-                    <div key={q.id} className="rounded-[20px] border border-slate-200 bg-card p-4 hover:shadow-sm transition">
+                    <div key={q.id} className="rounded-2xl border border-slate-200 bg-card p-4 hover:shadow-sm transition">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -1038,7 +1038,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
               ) : (
                 <div className="space-y-3">
                   {manualCriteria.map((mc: any) => (
-                    <div key={mc.id} className="rounded-[20px] border border-slate-200 bg-card p-4 hover:shadow-sm transition">
+                    <div key={mc.id} className="rounded-2xl border border-slate-200 bg-card p-4 hover:shadow-sm transition">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -1096,7 +1096,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
               {clubPointsLoading ? (
                 <div className="flex justify-center py-10"><RotaryLoader size="lg" /></div>
               ) : (
-                <div className="rounded-[20px] border border-slate-200 bg-card overflow-hidden">
+                <div className="rounded-2xl border border-slate-200 bg-card overflow-hidden">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-slate-50 hover:bg-slate-50 border-b border-slate-200">

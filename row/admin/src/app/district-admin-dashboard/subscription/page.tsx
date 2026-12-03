@@ -5,11 +5,11 @@
 import { Suspense } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
-import SubscriptionPanel from "@/components/subscriptions/SubscriptionPanel";
+import DistrictSubscriptionView from "./DistrictSubscriptionView";
 
 export default function DistrictSubscriptionPage() {
   const { selectedDistrictId } = useAuth();
   const { overview } = useDistrictAdminCache();
   // Suspense: the panel reads the address (?locked=, ?checkout=).
-  return <Suspense fallback={null}><SubscriptionPanel kind="district" ownerId={selectedDistrictId ?? overview?.district?.districtId ?? null} /></Suspense>;
+  return <Suspense fallback={null}><DistrictSubscriptionView ownerId={selectedDistrictId ?? overview?.district?.districtId ?? null} /></Suspense>;
 }

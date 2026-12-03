@@ -62,16 +62,16 @@ export default function SimulatedCheckoutPage() {
 
   return (
     <PayPageShell title="Test payment">
-      <div className="rounded-[20px] border border-[color:var(--row-line)] bg-card p-6">
-        <p className="rounded-xl bg-[color:var(--row-cream-2)] px-4 py-3 text-sm font-medium text-foreground">
+      <div className="rounded-2xl border border-(--row-line) bg-card p-6">
+        <p className="rounded-xl bg-(--row-cream-2) px-4 py-3 text-sm font-medium text-foreground">
           Simulated payment. No money moves and no card is charged.
         </p>
 
         {loading ? (
           <div className="mt-6 space-y-3" aria-busy="true">
-            <div className="h-5 w-2/3 animate-pulse rounded bg-[color:var(--row-cream-2)]" />
-            <div className="h-9 w-1/3 animate-pulse rounded bg-[color:var(--row-cream-2)]" />
-            <div className="h-11 w-full animate-pulse rounded bg-[color:var(--row-cream-2)]" />
+            <div className="h-5 w-2/3 animate-pulse rounded bg-(--row-cream-2)" />
+            <div className="h-9 w-1/3 animate-pulse rounded bg-(--row-cream-2)" />
+            <div className="h-11 w-full animate-pulse rounded bg-(--row-cream-2)" />
           </div>
         ) : session ? (
           <>

@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { LayoutGrid, Settings, Calendar, Globe, Palette, Target, Layers, GitBranch, Wallet, CreditCard, QrCode, Shirt, LinkIcon, BadgeDollarSign, Coins, Crown, History, Megaphone, Search, UserCog2, MonitorSmartphone, UserCircle2, FileBarChart, ClipboardList, ShieldCheck, Bell, Smartphone, Wrench, Mail, MessageCircle, RefreshCw, X, type LucideIcon } from "@/components/icons";
+import { LayoutGrid, Settings, Calendar, Globe, Palette, Target, Layers, Wallet, CreditCard, QrCode, BadgeDollarSign, Coins, Crown, History, Megaphone, Search, UserCog2, MonitorSmartphone, UserCircle2, FileBarChart, ClipboardList, ShieldCheck, Bell, Smartphone, Wrench, Mail, RefreshCw, type LucideIcon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useFeature } from "@/contexts/BrandContext";
 import { useIsPathOff } from "@/components/FeatureGate";
-import RotaryLoader from "@/components/RotaryLoader";
+import { RiArrowRightSLine, RiSearchLine } from "@remixicon/react";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { cx } from "@/utils/cx";
 
 interface SettingsCard {
   title: string;
@@ -320,6 +323,25 @@ const settingsCards: SettingsCard[] = [
   },
 ];
 
+// Section each card is listed under: a card belongs to the group of the nearest start above it in settingsCards.
+const GROUP_STARTS: Record<string, string> = {
+  "/admin": "Daily use",
+  "/settings/login-announcement": "Weekly operations",
+  "/settings/super-admin-role-config": "Admin and setup",
+  "/settings/module-master": "Master data",
+};
+const GROUP_HINTS: Record<string, string> = {
+  "Daily use": "Search, diagnostics and logs",
+  "Weekly operations": "Access, leadership and Rotary.org sync",
+  "Admin and setup": "Roles, imports, app versions, websites and wallet",
+  "Master data": "Lists and switches that rarely change",
+};
+const groupOf = new Map<string, string>();
+{
+  let g = "Daily use";
+  for (const c of settingsCards) { g = GROUP_STARTS[c.href] ?? g; groupOf.set(c.href, g); }
+}
+
 // Hidden cards (page still exists, just not listed).
 // Never on ROW: Razorpay Route is an India-only payout provider.
 const HIDDEN_HREFS = new Set<string>(["/settings/razorpay-route-accounts"]);
@@ -360,115 +382,108 @@ export default function SettingsPage() {
     .filter((c) => !q || c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q))
     .sort((a, b) => a.title.localeCompare(b.title));
 
+  const open = (card: SettingsCard) => {
+    if (card.disabled) return;
+    setNavigatingHref(card.href);
+    router.push(card.href);
+  };
+
   if (!isSuperAdmin) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can access settings.</p>
-        </div>
+        <AgCard className="flex flex-col items-center py-14 text-center">
+          <h2 className="m-0 text-headline-semibold text-text-primary">Access denied</h2>
+          <p className="m-0 mt-1 text-body-regular text-text-secondary">Only SuperAdmin can access settings.</p>
+        </AgCard>
       </ProtectedRoute>
     );
   }
 
+  const groups = Object.values(GROUP_STARTS)
+    .map((name) => ({ name, cards: filtered.filter((c) => groupOf.get(c.href) === name) }))
+    .filter((g) => g.cards.length > 0);
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Settings</h2>
-            <p className="text-muted-foreground text-base">System configuration and master data</p>
+      <div className="flex flex-col gap-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="m-0 text-title-1-medium text-text-primary">Settings</h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">System configuration and master data</p>
           </div>
-        </div>
-
-        {/* Pinned quick-access modules — one row of small cards, always visible. */}
-        {pinnedCards.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {pinnedCards.map((card) => (
-              <button
-                key={card.href}
-                type="button"
-                onClick={() => { setNavigatingHref(card.href); router.push(card.href); }}
-                disabled={navigatingHref === card.href}
-                className={`flex min-w-[9rem] flex-1 flex-col items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-card p-2.5 text-center shadow-sm transition hover:border-primary/40 hover:shadow-md ${navigatingHref === card.href ? "opacity-70 pointer-events-none" : ""}`}
-              >
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  {navigatingHref === card.href ? <RotaryLoader size="sm" /> : <card.icon className="h-4 w-4" />}
-                </div>
-                <span className="text-xs font-medium text-primary leading-tight">{card.title}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            autoFocus
-            className="pl-9 pr-8"
-            placeholder="Search settings by name…"
+          <SearchField
+            aria-label="Search settings"
+            placeholder="Search settings by name"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
+            autoFocus
+            className="w-full sm:w-[320px]"
           />
-          {query && (
-            <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6" onClick={() => setQuery("")} type="button">
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
+        </header>
 
-        {filtered.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 text-center rounded-2xl border border-slate-200 bg-card">
-            <Search className="h-10 w-10 text-slate-400 mb-3" />
-            <h3 className="text-base font-semibold text-slate-800">No settings match “{query}”</h3>
-            <p className="text-slate-500 text-sm mt-1">Try a different word.</p>
-          </div>
+        {/* Pinned quick-access modules, always visible and left out of the listing below. */}
+        {pinnedCards.length > 0 && (
+          <AgCard>
+            <AgSectionHead title="Quick access" hint="The pages used most often" />
+            <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))" }}>
+              {pinnedCards.map((card) => (
+                <button
+                  key={card.href}
+                  type="button"
+                  onClick={() => open(card)}
+                  disabled={navigatingHref === card.href}
+                  className="flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-lg border border-border-button-default bg-background-primary-default px-4 py-3 text-start outline-none hover:border-border-button-hover hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:cursor-wait"
+                >
+                  <span className="min-w-0 truncate text-body-medium text-text-primary">{card.title}</span>
+                  {navigatingHref === card.href
+                    ? <Spinner size="sm" aria-label={`Opening ${card.title}`} />
+                    : <RiArrowRightSLine className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />}
+                </button>
+              ))}
+            </div>
+          </AgCard>
         )}
 
-        {filtered.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-          {(() => {
-            const perCol = Math.ceil(filtered.length / 3);
-            const columns = [0, 1, 2].map((n) => ({
-              items: filtered.slice(n * perCol, (n + 1) * perCol),
-              offset: n * perCol,
-            }));
-            return columns.map((col, colIdx) => (
-              <div key={colIdx} className="overflow-x-auto rounded-2xl border border-slate-200 bg-card shadow-sm">
-                <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                    <tr>
-                      <th className="px-4 py-3 text-left w-12">#</th>
-                      <th className="px-4 py-3 text-left w-16"><span className="sr-only">Icon</span></th>
-                      <th className="px-4 py-3 text-left">Title</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {col.items.map((card, i) => (
-                      <tr
-                        key={card.title}
-                        className={`${card.disabled ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:bg-slate-50/70"} ${navigatingHref === card.href ? "opacity-70 pointer-events-none" : ""}`}
-                        onClick={() => { if (!card.disabled) { setNavigatingHref(card.href); router.push(card.href); } }}
-                      >
-                        <td className="px-4 py-3 text-slate-500 tabular-nums align-middle">{col.offset + i + 1}</td>
-                        <td className="px-4 py-3 align-middle">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-                            {navigatingHref === card.href ? <RotaryLoader size="sm" /> : <card.icon className="h-5 w-5" />}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 align-middle">
-                          <div className="font-medium text-primary">{card.title}</div>
-                          <div className="text-xs text-muted-foreground mt-0.5">{card.description}</div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ));
-          })()}
-        </div>
+        {groups.length === 0 && (
+          <AgCard className="flex flex-col items-center py-14 text-center">
+            <RiSearchLine className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
+            <p className="m-0 text-body-medium text-text-primary">No settings match &ldquo;{query}&rdquo;</p>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Try a different word.</p>
+          </AgCard>
         )}
+
+        {groups.map((g) => (
+          <AgCard key={g.name}>
+            <AgSectionHead
+              title={g.name}
+              hint={GROUP_HINTS[g.name]}
+              action={<Chip variant="subtle" color="gray"><span className="tabular-nums">{g.cards.length}</span></Chip>}
+            />
+            <ul className="m-0 grid list-none grid-cols-1 gap-x-6 p-0 md:grid-cols-2">
+              {g.cards.map((card) => (
+                <li key={card.href} className="border-t border-separator-border">
+                  <button
+                    type="button"
+                    onClick={() => open(card)}
+                    disabled={card.disabled || navigatingHref === card.href}
+                    className={cx(
+                      "flex w-full items-start justify-between gap-4 rounded-sm py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                      card.disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer [&:hover_.t]:underline",
+                    )}
+                  >
+                    <span className="min-w-0">
+                      <span className="t block text-body-medium text-text-primary">{card.title}</span>
+                      <span className="mt-0.5 block text-caption-1-medium text-text-secondary">{card.description}</span>
+                    </span>
+                    {navigatingHref === card.href
+                      ? <Spinner size="sm" aria-label={`Opening ${card.title}`} />
+                      : <RiArrowRightSLine className="mt-0.5 size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </AgCard>
+        ))}
       </div>
     </ProtectedRoute>
   );

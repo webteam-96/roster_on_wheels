@@ -35,6 +35,8 @@ import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 
 import { appLocale } from "@/lib/appFormat";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 const MEETING_TYPE_LABELS: Record<string, string> = {
   regular: "Regular",
   fellowship: "Fellowship",
@@ -80,12 +82,12 @@ function SectionCard({
   icon: Icon, title, children,
 }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-card overflow-hidden print:shadow-none print:rounded-none">
-      <div className="flex items-center gap-2 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-separator-border bg-background-primary-default overflow-hidden print:shadow-none print:rounded-none">
+      <div className="flex items-center gap-2 px-6 py-4 border-b border-separator-border">
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -93,8 +95,8 @@ function SectionCard({
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex text-sm">
-      <span className="font-medium text-slate-500 w-48 shrink-0">{label}</span>
-      <span className="text-slate-800">: {value}</span>
+      <span className="font-medium text-text-secondary w-48 shrink-0">{label}</span>
+      <span className="text-text-primary">: {value}</span>
     </div>
   );
 }
@@ -185,7 +187,7 @@ function ClubMonthlyReportV2PreviewInner() {
         <button
           type="button"
           onClick={handlePrevious}
-          className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
         >
           <ArrowLeft size={14} /> Back to Edit
         </button>
@@ -214,16 +216,16 @@ function ClubMonthlyReportV2PreviewInner() {
           <button
             type="button"
             onClick={handlePrevious}
-            className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50"
+            className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-separator-border text-text-secondary hover:bg-background-secondary-default"
             aria-label="Back to wizard"
           >
             <ArrowLeft size={15} />
           </button>
           <div>
-            <h1 className="text-lg font-semibold text-slate-800">
+            <h1 className="text-title-3-medium text-text-primary">
               Monthly Report · Preview
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-text-secondary mt-0.5">
               {report.clubName} · {report.monthName} {report.yearLabel}
             </p>
           </div>
@@ -235,7 +237,7 @@ function ClubMonthlyReportV2PreviewInner() {
         icon={FileText}
         title={`Club Monthly Report: ${report.monthName} ${report.yearLabel}`}
       >
-        <p className="text-xs text-slate-500 mb-3">{formatReportDate(report.reportDate)}</p>
+        <p className="text-xs text-text-secondary mb-3">{formatReportDate(report.reportDate)}</p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2">
           <InfoRow label="Club Name"            value={report.clubName} />
           <InfoRow label="Prepared By"          value={report.preparedBy || "-"} />
@@ -256,24 +258,24 @@ function ClubMonthlyReportV2PreviewInner() {
         </div>
         {report.trfEntries.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm border border-slate-200">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+            <table className="w-full border-collapse text-body-medium text-text-primary min-w-full">
+              <thead>
                 <tr>
-                  <th className="px-3 py-2 text-left border border-slate-200 w-12">#</th>
-                  <th className="px-3 py-2 text-left border border-slate-200">Date</th>
-                  <th className="px-3 py-2 text-left border border-slate-200">Name</th>
-                  <th className="px-3 py-2 text-right border border-slate-200">Amount (USD)</th>
-                  <th className="px-3 py-2 text-left border border-slate-200">Fund Type</th>
+                  <th className={cx(agTh, "w-12")}>#</th>
+                  <th className={agTh}>Date</th>
+                  <th className={agTh}>Name</th>
+                  <th className={cx(agTh, "text-end!")}>Amount (USD)</th>
+                  <th className={agTh}>Fund Type</th>
                 </tr>
               </thead>
               <tbody>
                 {report.trfEntries.map((entry, idx) => (
                   <tr key={entry.trfId}>
-                    <td className="px-3 py-2 border border-slate-200 tabular-nums">{idx + 1}</td>
-                    <td className="px-3 py-2 border border-slate-200 whitespace-nowrap">{formatDate(entry.trfDate)}</td>
-                    <td className="px-3 py-2 border border-slate-200">{entry.donorName}</td>
-                    <td className="px-3 py-2 border border-slate-200 text-right tabular-nums">${entry.amountUSD.toFixed(2)}</td>
-                    <td className="px-3 py-2 border border-slate-200">
+                    <td className={cx(agTd, "border border-separator-border tabular-nums")}>{idx + 1}</td>
+                    <td className={cx(agTd, "border border-separator-border whitespace-nowrap")}>{formatDate(entry.trfDate)}</td>
+                    <td className={cx(agTd, "border border-separator-border")}>{entry.donorName}</td>
+                    <td className={cx(agTd, "border border-separator-border text-end tabular-nums")}>${entry.amountUSD.toFixed(2)}</td>
+                    <td className={cx(agTd, "border border-separator-border")}>
                       {entry.fundType === "Other" && entry.otherFundName ? entry.otherFundName : entry.fundType}
                     </td>
                   </tr>
@@ -282,39 +284,39 @@ function ClubMonthlyReportV2PreviewInner() {
             </table>
           </div>
         ) : (
-          <p className="text-xs text-slate-500 italic">No TRF entries for this month.</p>
+          <p className="text-xs text-text-secondary italic">No TRF entries for this month.</p>
         )}
       </SectionCard>
 
       {/* Meetings */}
       <SectionCard icon={Calendar} title="Meetings">
         {Object.keys(meetingsByType).length === 0 ? (
-          <p className="text-xs text-slate-500 italic">No meetings recorded for this month.</p>
+          <p className="text-xs text-text-secondary italic">No meetings recorded for this month.</p>
         ) : (
           Object.entries(meetingsByType).map(([type, list]) => (
             <div key={type} className="mb-4 last:mb-0">
-              <h4 className="text-xs font-semibold text-blue-700 mb-2 uppercase tracking-wide">
+              <h4 className="text-xs font-semibold text-status-blue-text mb-2 uppercase tracking-wide">
                 {MEETING_TYPE_LABELS[type] || type} ({list.length})
               </h4>
               <div className="overflow-x-auto">
-                <table className="min-w-full text-sm border border-slate-200">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                <table className="w-full border-collapse text-body-medium text-text-primary min-w-full">
+                  <thead>
                     <tr>
-                      <th className="px-3 py-2 text-left border border-slate-200 w-12">#</th>
-                      <th className="px-3 py-2 text-left border border-slate-200">Date</th>
-                      <th className="px-3 py-2 text-left border border-slate-200">Title</th>
-                      <th className="px-3 py-2 text-right border border-slate-200">Attendance</th>
-                      <th className="px-3 py-2 text-right border border-slate-200">Attendance %</th>
+                      <th className={cx(agTh, "w-12")}>#</th>
+                      <th className={agTh}>Date</th>
+                      <th className={agTh}>Title</th>
+                      <th className={cx(agTh, "text-end!")}>Attendance</th>
+                      <th className={cx(agTh, "text-end!")}>Attendance %</th>
                     </tr>
                   </thead>
                   <tbody>
                     {list.map((meeting, idx) => (
                       <tr key={meeting.projectId}>
-                        <td className="px-3 py-2 border border-slate-200 tabular-nums">{idx + 1}</td>
-                        <td className="px-3 py-2 border border-slate-200 whitespace-nowrap">{formatDate(meeting.projectDate)}</td>
-                        <td className="px-3 py-2 border border-slate-200">{meeting.title}</td>
-                        <td className="px-3 py-2 border border-slate-200 text-right tabular-nums">{meeting.attendance ?? "-"}</td>
-                        <td className="px-3 py-2 border border-slate-200 text-right tabular-nums">
+                        <td className={cx(agTd, "border border-separator-border tabular-nums")}>{idx + 1}</td>
+                        <td className={cx(agTd, "border border-separator-border whitespace-nowrap")}>{formatDate(meeting.projectDate)}</td>
+                        <td className={cx(agTd, "border border-separator-border")}>{meeting.title}</td>
+                        <td className={cx(agTd, "border border-separator-border text-end tabular-nums")}>{meeting.attendance ?? "-"}</td>
+                        <td className={cx(agTd, "border border-separator-border text-end tabular-nums")}>
                           {meeting.attendancePercentage != null ? `${meeting.attendancePercentage}%` : "-"}
                         </td>
                       </tr>
@@ -335,52 +337,52 @@ function ClubMonthlyReportV2PreviewInner() {
         return (
           <SectionCard key={key} icon={FolderOpen} title={label}>
             <div className="overflow-x-auto">
-              <table className="min-w-full text-sm border border-slate-200">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2 text-left border border-slate-200 w-12">#</th>
-                    <th className="px-3 py-2 text-left border border-slate-200">Date</th>
-                    <th className="px-3 py-2 text-left border border-slate-200">Title</th>
+                    <th className={cx(agTh, "w-12")}>#</th>
+                    <th className={agTh}>Date</th>
+                    <th className={agTh}>Title</th>
                     {isCommunity ? (
                       <>
-                        <th className="px-3 py-2 text-left border border-slate-200">Area of Focus</th>
+                        <th className={agTh}>Area of Focus</th>
                       </>
                     ) : (
                       <>
-                        <th className="px-3 py-2 text-left border border-slate-200">Category</th>
+                        <th className={agTh}>Category</th>
                       </>
                     )}
-                    <th className="px-3 py-2 text-right border border-slate-200">Cost</th>
-                    <th className="px-3 py-2 text-right border border-slate-200">Direct Beneficiaries</th>
-                    <th className="px-3 py-2 text-right border border-slate-200">Man Hours</th>
-                    <th className="px-3 py-2 text-right border border-slate-200">Rotarians</th>
-                    <th className="px-3 py-2 text-right border border-slate-200">Rotaractors</th>
-                    <th className="px-3 py-2 text-right border border-slate-200">RCC</th>
+                    <th className={cx(agTh, "text-end!")}>Cost</th>
+                    <th className={cx(agTh, "text-end!")}>Direct Beneficiaries</th>
+                    <th className={cx(agTh, "text-end!")}>Man Hours</th>
+                    <th className={cx(agTh, "text-end!")}>Rotarians</th>
+                    <th className={cx(agTh, "text-end!")}>Rotaractors</th>
+                    <th className={cx(agTh, "text-end!")}>RCC</th>
                   </tr>
                 </thead>
                 <tbody>
                   {projects.map((project, idx) => (
                     <tr key={project.projectId}>
-                      <td className="px-3 py-2 border border-slate-200 tabular-nums">{idx + 1}</td>
-                      <td className="px-3 py-2 border border-slate-200 whitespace-nowrap">{formatDate(project.projectDate)}</td>
-                      <td className="px-3 py-2 border border-slate-200">
+                      <td className={cx(agTd, "border border-separator-border tabular-nums")}>{idx + 1}</td>
+                      <td className={cx(agTd, "border border-separator-border whitespace-nowrap")}>{formatDate(project.projectDate)}</td>
+                      <td className={cx(agTd, "border border-separator-border")}>
                         <span className="inline-flex items-center gap-1.5 flex-wrap">
                           {project.title}
                           {(key === "community_service" || key === "public_image_initiative") && (
                             <>
                               {project.projectType && (
                                 <span
-                                  className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${
+                                  className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${
                                     project.projectType === "one_time"
-                                      ? "bg-blue-50 text-blue-700 border-blue-200"
-                                      : "bg-slate-50 text-slate-700 border-slate-200"
+                                      ? "bg-status-blue-background text-status-blue-text border-transparent"
+                                      : "bg-background-secondary-default text-text-primary border-separator-border"
                                   }`}
                                 >
                                   {project.projectType === "one_time" ? "One Time" : "Ongoing"}
                                 </span>
                               )}
                               {project.parentProjectId && (
-                                <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-amber-200 bg-amber-50 text-amber-700">
+                                <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap border-transparent bg-status-orange-background text-status-orange-text">
                                   Child Project
                                 </span>
                               )}
@@ -390,21 +392,21 @@ function ClubMonthlyReportV2PreviewInner() {
                       </td>
                       {isCommunity ? (
                         <>
-                          <td className="px-3 py-2 border border-slate-200">{project.areaOfFocusName || "-"}</td>
+                          <td className={cx(agTd, "border border-separator-border")}>{project.areaOfFocusName || "-"}</td>
                         </>
                       ) : (
                         <>
-                          <td className="px-3 py-2 border border-slate-200">{project.areaOfFocusName || "-"}</td>
+                          <td className={cx(agTd, "border border-separator-border")}>{project.areaOfFocusName || "-"}</td>
                         </>
                       )}
-                      <td className="px-3 py-2 border border-slate-200 text-right tabular-nums">
+                      <td className={cx(agTd, "border border-separator-border text-end tabular-nums")}>
                         {project.projectCost != null ? formatMoney(project.projectCost, project.currency) : "-"}
                       </td>
-                      <td className="px-3 py-2 border border-slate-200 text-right tabular-nums">{project.directBeneficiaries ?? "-"}</td>
-                      <td className="px-3 py-2 border border-slate-200 text-right tabular-nums">{project.manHours ?? "-"}</td>
-                      <td className="px-3 py-2 border border-slate-200 text-right tabular-nums">{project.rotariansInvolved ?? "-"}</td>
-                      <td className="px-3 py-2 border border-slate-200 text-right tabular-nums">{project.rotaractorsInvolved ?? "-"}</td>
-                      <td className="px-3 py-2 border border-slate-200 text-right tabular-nums">{project.rccInvolved ?? "-"}</td>
+                      <td className={cx(agTd, "border border-separator-border text-end tabular-nums")}>{project.directBeneficiaries ?? "-"}</td>
+                      <td className={cx(agTd, "border border-separator-border text-end tabular-nums")}>{project.manHours ?? "-"}</td>
+                      <td className={cx(agTd, "border border-separator-border text-end tabular-nums")}>{project.rotariansInvolved ?? "-"}</td>
+                      <td className={cx(agTd, "border border-separator-border text-end tabular-nums")}>{project.rotaractorsInvolved ?? "-"}</td>
+                      <td className={cx(agTd, "border border-separator-border text-end tabular-nums")}>{project.rccInvolved ?? "-"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -424,18 +426,18 @@ function ClubMonthlyReportV2PreviewInner() {
         </div>
         {report.additionalRemarks && (
           <div className="mt-4">
-            <p className="text-xs font-semibold text-slate-700 mb-1">
+            <p className="text-xs font-semibold text-text-primary mb-1">
               Additional achievement / participation / hosting of events / projects above club:
             </p>
-            <p className="text-sm text-slate-600 whitespace-pre-wrap">{report.additionalRemarks}</p>
+            <p className="text-sm text-text-secondary whitespace-pre-wrap">{report.additionalRemarks}</p>
           </div>
         )}
       </SectionCard>
 
       {/* Advisory */}
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 flex items-start gap-2 print:shadow-none">
-        <Info size={14} className="text-amber-700 mt-0.5 shrink-0" />
-        <p className="text-xs text-amber-800">
+      <div className="rounded-2lg border border-transparent bg-status-orange-background px-4 py-3 flex items-start gap-2 print:shadow-none">
+        <Info size={14} className="text-status-orange-text mt-0.5 shrink-0" />
+        <p className="text-xs text-status-orange-text">
           <strong>Note:</strong> Agenda, MOM added in meetings &amp; photographs added in Club
           Meetings will not be shared to the District. Only the content displayed here will be
           shared to the District.
@@ -443,11 +445,11 @@ function ClubMonthlyReportV2PreviewInner() {
       </div>
 
       {/* Sticky bottom action bar */}
-      <div className="sticky bottom-0 -mx-2 sm:-mx-0 bg-card border-t border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
+      <div className="sticky bottom-0 -mx-2 sm:mx-0 bg-background-primary-default border-t border-separator-border px-4 py-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
         <button
           type="button"
           onClick={handlePrevious}
-          className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
         >
           <ArrowLeft size={14} /> Previous (Edit)
         </button>
@@ -458,7 +460,7 @@ function ClubMonthlyReportV2PreviewInner() {
             onAction={handleUpload}
             loadingLabel="Uploading…"
             spinnerSize={14}
-            className="inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-[#17458F] text-white hover:bg-[#17458F] disabled:opacity-50"
+            className="inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-accent-700 text-white hover:bg-accent-800 disabled:opacity-50"
           >
             <Upload size={14} /> Upload to District
           </LoadingButton>

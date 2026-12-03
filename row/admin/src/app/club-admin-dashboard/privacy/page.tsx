@@ -7,11 +7,14 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { stackOnMobile } from "@/app/club-admin-dashboard/stackTable";
 import { useTranslations } from "next-intl";
-import { Search, Trash2 } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { RiDeleteBinLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { AgCard, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Avatar } from "@/components/base/avatar/avatar";
 import EraseMemberDialog from "@/components/privacy/EraseMemberDialog";
 import { useSelectedClub } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
@@ -52,58 +55,63 @@ export default function ClubPrivacyPage() {
     return () => clearTimeout(timer);
   }, [load, query]);
 
-  if (!clubId) return <p className="p-6 text-sm text-slate-500">{t("noClub")}</p>;
+  if (!clubId) return <AgCard className="text-body-regular text-text-secondary">{t("noClub")}</AgCard>;
+
+  const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
   return (
-    <div className="space-y-5 p-6">
-      <div className="min-w-0">
-        <h2 className="text-xl font-semibold text-slate-900">{t("title")}</h2>
-        <p className="mt-1 max-w-2xl text-sm text-slate-600">{t("intro")}</p>
-      </div>
-
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <Input className="pl-9" value={query} placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")} onChange={(e) => setQuery(e.target.value)} />
-      </div>
-
-      {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-      {notice && <p className="text-sm text-emerald-700" role="status">{notice}</p>}
-
-      {rows === null ? (
-        <div className="space-y-2" aria-busy="true">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-10 animate-pulse rounded bg-slate-100" />
-          ))}
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="m-0 text-title-1-semibold text-text-primary">{t("title")}</h1>
+          <p className="m-0 mt-1 max-w-[720px] text-body-regular text-text-secondary">{t("intro")}</p>
         </div>
-      ) : rows.length === 0 ? (
-        !error && <div className="rounded-[20px] border border-dashed bg-white p-8 text-center text-sm text-slate-600">{t("empty")}</div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border bg-white">
-          <Table className="min-w-[520px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("columns.name")}</TableHead>
-                <TableHead>{t("columns.leftOn")}</TableHead>
-                <TableHead className="text-right">{t("columns.actions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+        <SearchField className="w-full sm:w-72" value={query} placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")} onChange={setQuery} />
+      </header>
+
+      <AgCard>
+
+        {error && <p className="m-0 mb-4 text-body-medium text-text-error-primary" role="alert">{error}</p>}
+        {notice && <p className="m-0 mb-4 text-body-medium text-status-lime-text" role="status">{notice}</p>}
+
+        {rows === null ? (
+          <div className="space-y-2" aria-busy="true">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-12 rounded-lg" />
+            ))}
+          </div>
+        ) : rows.length === 0 ? (
+          !error && <p className="m-0 rounded-2lg bg-background-secondary-default px-5 py-8 text-center text-body-regular text-text-secondary">{t("empty")}</p>
+        ) : (
+          <div className={stackOnMobile}><AgTable label={t("title")}>
+            <thead>
+              <tr>
+                <th className={agTh}>{t("columns.name")}</th>
+                <th className={agTh}>{t("columns.leftOn")}</th>
+                <th className={`${agTh} text-end!`}>{t("columns.actions")}</th>
+              </tr>
+            </thead>
+            <tbody>
               {rows.map((r) => (
-                <TableRow key={r.memberId}>
-                  <TableCell className="font-medium text-slate-900">{r.name}</TableCell>
-                  <TableCell>{r.leftOn ? fmt.date(r.leftOn) : <span className="text-slate-500">{t("unknownDate")}</span>}</TableCell>
-                  <TableCell className="text-right">
-                    <Button size="sm" variant="outline" className="gap-1.5 text-red-700" onClick={() => setErasing(r.memberId)}>
-                      <Trash2 className="h-3.5 w-3.5" />
+                <tr key={r.memberId}>
+                  <td className={agTd}>
+                    <span className="flex items-center gap-3">
+                      <Avatar size="sm" initials={initials(r.name)} aria-hidden />
+                      <span className="text-body-medium text-text-primary">{r.name}</span>
+                    </span>
+                  </td>
+                  <td className={`${agTd} whitespace-nowrap`}>{r.leftOn ? fmt.date(r.leftOn) : <span className="text-text-secondary">{t("unknownDate")}</span>}</td>
+                  <td className={`${agTd} text-end`}>
+                    <Button size="small" variant="secondary" className="text-text-destructive" leadingIcon={RiDeleteBinLine} onClick={() => setErasing(r.memberId)}>
                       {t("erase")}
                     </Button>
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+            </tbody>
+          </AgTable></div>
+        )}
+      </AgCard>
 
       <EraseMemberDialog
         memberId={erasing}

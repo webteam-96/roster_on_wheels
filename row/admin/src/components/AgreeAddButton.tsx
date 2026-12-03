@@ -54,7 +54,7 @@ export default function AgreeAddButton({
         onCancel={() => setOpen(false)}
       />
       {navigating && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-white/70">
+        <div className="fixed inset-0 z-80 flex items-center justify-center bg-white/70">
           <RotaryLoader size="lg" />
         </div>
       )}

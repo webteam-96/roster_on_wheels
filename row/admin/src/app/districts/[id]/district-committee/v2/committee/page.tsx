@@ -18,32 +18,28 @@ import RequiredNote from "@/components/form/RequiredNote";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { RotaryYear } from "@/types/rotaryYear";
-import {
-  getCommitteeMembers, getCommitteeMemberAvailableYears, createCommitteeMember,
-  updateCommitteeMember, deleteCommitteeMember, searchDistrictCommitteeMembers,
-  uploadCommitteePhoto, getRotaryYears, getDistrict, getPhotoUrl, reorderCommitteeMembers,
-} from "@/services/api";
+import { getCommitteeMembers, getCommitteeMemberAvailableYears, createCommitteeMember, updateCommitteeMember, deleteCommitteeMember, searchDistrictCommitteeMembers, uploadCommitteePhoto, getRotaryYears, getDistrict, getPhotoUrl, reorderCommitteeMembers } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { GripVertical } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
 import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Users, Search, X, Upload } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
 import Pagination from "@/components/Pagination";
 import NonSyncRemovedCommitteeMembers from "@/components/dashboard/NonSyncRemovedCommitteeMembers";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { ListSkeleton } from "@/app/districts/agAdminParts";
 
 const PAGE_SIZE = 20;
 
@@ -56,14 +52,14 @@ const PHOTO_MAX_OUTPUT = 500;
 // (green for member, slate for non-member).
 function MemberChip() {
   return (
-    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
+    <span className="inline-flex items-center rounded-full border border-status-lime-background bg-status-lime-background px-2 py-0.5 text-xs font-medium text-status-lime-text">
       Member
     </span>
   );
 }
 function NonMemberChip() {
   return (
-    <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
+    <span className="inline-flex items-center rounded-full border border-border-button-default bg-background-tertiary-default px-2 py-0.5 text-xs font-medium text-text-primary">
       Non-Member
     </span>
   );
@@ -331,14 +327,14 @@ export default function DistrictCommitteeMembersV2Page() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <AgPage>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Button
               variant="outline"
               size="icon"
               onClick={goBack}
-              className="border-slate-200 bg-card hover:bg-slate-50 text-slate-700"
+              className="border-border-button-default bg-card hover:bg-background-primary-hover text-text-primary"
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
@@ -346,26 +342,26 @@ export default function DistrictCommitteeMembersV2Page() {
               <h2 className="text-2xl font-bold tracking-tight text-ink">
                 {districtName ? `${districtName} - District Committee` : "District Committee"}
               </h2>
-              <p className="text-slate-600 text-base">Manage committee members</p>
+              <p className="text-text-secondary text-base">Manage committee members</p>
             </div>
           </div>
           {canManage && !loading && selectedYearId && (
             <Button
               onClick={openAddDialog}
-              className="bg-azure hover:bg-mint-ink text-white"
+             
             >
               <Plus className="mr-2 h-4 w-4" />Add Member
             </Button>
           )}
         </div>
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListSkeleton />}
 
         {!loading && allYears.length > 0 && (
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-background-secondary-default p-4 rounded-2lg border border-border-button-default">
             <div className="w-full sm:w-48">
               <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-                <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
+                <SelectTrigger className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20">
                   <SelectValue placeholder="Select year" />
                 </SelectTrigger>
                 <SelectContent>
@@ -376,16 +372,16 @@ export default function DistrictCommitteeMembersV2Page() {
               </Select>
             </div>
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
               <Input
-                className="pl-9 pr-8 border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                className="pl-9 pr-8 border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                 placeholder="Search by name, mobile, email, club..."
                 value={searchDraft}
                 onChange={(e) => setSearchDraft(e.target.value)}
                 onKeyDown={handleSearchKey}
               />
               {searchTerm && (
-                <Button aria-label="Clear search" variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-500 hover:text-slate-800" onClick={clearSearch} type="button">
+                <Button aria-label="Clear search" variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 text-text-secondary hover:text-text-primary" onClick={clearSearch} type="button">
                   <X className="h-4 w-4" />
                 </Button>
               )}
@@ -395,7 +391,7 @@ export default function DistrictCommitteeMembersV2Page() {
                 size="sm"
                 onClick={handleSearch}
                 type="button"
-                className="bg-azure hover:bg-mint-ink text-white"
+               
               >
                 <Search className="mr-2 h-4 w-4" />Search
               </Button>
@@ -404,7 +400,7 @@ export default function DistrictCommitteeMembersV2Page() {
                   variant="ghost"
                   size="sm"
                   onClick={clearSearch}
-                  className="text-slate-600 hover:text-slate-800"
+                  className="text-text-secondary hover:text-text-primary"
                 >
                   <X className="mr-1 h-4 w-4" />Clear
                 </Button>
@@ -416,10 +412,10 @@ export default function DistrictCommitteeMembersV2Page() {
         {loadingMembers && <div className="flex items-center justify-center py-12"><ListPageSkeleton /></div>}
 
         {!loading && !loadingMembers && selectedYearId && members.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
-            <Users className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">{searchTerm ? "No matches found" : "No committee members yet"}</h3>
-            <p className="text-slate-600 mt-2">
+          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2lg border border-border-button-default bg-card">
+            <Users className="h-12 w-12 text-text-tertiary mb-4" />
+            <h3 className="text-lg font-semibold text-text-primary">{searchTerm ? "No matches found" : "No committee members yet"}</h3>
+            <p className="text-text-secondary mt-2">
               {searchTerm ? `No members match "${searchTerm}". Try a different search.` : (canManage ? 'Click "Add Member" to add committee members.' : "No committee members added yet.")}
             </p>
           </div>
@@ -427,67 +423,66 @@ export default function DistrictCommitteeMembersV2Page() {
 
         {!loading && !loadingMembers && members.length > 0 && (
           <>
-          <div className="rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow
-                  className="hover:opacity-100 border-b-2 border-marigold"
-                  style={{ backgroundColor: "#17458f" }}
+          <div className="rounded-2lg border border-border-button-default overflow-hidden bg-card">
+            <AgTable label="Members">
+              <thead>
+                <tr
+                  className="bg-background-secondary-default hover:bg-background-secondary-default"
                 >
-                  <TableHead className="w-12 text-xs font-semibold uppercase tracking-wide">#</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Photo</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Name</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Mobile</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Email</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Designation</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Club</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Remark</TableHead>
-                  {canManage && <TableHead className="text-right text-xs font-semibold uppercase tracking-wide">Actions</TableHead>}
-                  {canManage && <TableHead className="text-center w-14 text-xs font-semibold uppercase tracking-wide">Sort</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+                  <th className={`${agTh} w-12 text-body-medium font-normal text-text-tertiary`}>#</th>
+                  <th className={`${agTh} text-body-medium font-normal text-text-tertiary`}>Photo</th>
+                  <th className={`${agTh} text-body-medium font-normal text-text-tertiary`}>Name</th>
+                  <th className={`${agTh} text-body-medium font-normal text-text-tertiary`}>Mobile</th>
+                  <th className={`${agTh} text-body-medium font-normal text-text-tertiary`}>Email</th>
+                  <th className={`${agTh} text-body-medium font-normal text-text-tertiary`}>Designation</th>
+                  <th className={`${agTh} text-body-medium font-normal text-text-tertiary`}>Club</th>
+                  <th className={`${agTh} text-body-medium font-normal text-text-tertiary`}>Remark</th>
+                  {canManage && <th className={`${agTh} text-right text-body-medium font-normal text-text-tertiary`}>Actions</th>}
+                  {canManage && <th className={`${agTh} text-center w-14 text-body-medium font-normal text-text-tertiary`}>Sort</th>}
+                </tr>
+              </thead>
+              <tbody>
                 {members.map((m: any, idx: number) => (
-                  <TableRow
+                  <tr
                     key={m.id}
-                    className={`transition-colors border-slate-100 ${!m.isMember ? "bg-slate-100 hover:bg-slate-200" : "hover:bg-slate-50/70"}`}
+                    className={`transition-colors border-separator-border ${!m.isMember ? "bg-background-secondary-default hover:bg-background-tertiary-default" : "hover:bg-background-primary-hover/70"}`}
                   >
-                    <TableCell className="text-slate-600">{(page - 1) * PAGE_SIZE + idx + 1}</TableCell>
-                    <TableCell>
+                    <td className={`${agTd} text-text-secondary`}>{(page - 1) * PAGE_SIZE + idx + 1}</td>
+                    <td className={agTd}>
                       {m.profilePhoto ? (
                         <img src={getPhotoUrl(m.profilePhoto)} alt={m.name} className="rounded-full object-cover w-9 h-9 ring-1 ring-slate-200" />
                       ) : (
-                        <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500 ring-1 ring-slate-200">{m.name?.charAt(0)}</div>
+                        <div className="w-9 h-9 rounded-full bg-background-secondary-default flex items-center justify-center text-xs font-bold text-text-secondary ring-1 ring-slate-200">{m.name?.charAt(0)}</div>
                       )}
-                    </TableCell>
-                    <TableCell>
+                    </td>
+                    <td className={agTd}>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-slate-800">{m.name}</span>
+                        <span className="font-semibold text-text-primary">{m.name}</span>
                         {m.isMember ? <MemberChip /> : <NonMemberChip />}
                       </div>
-                    </TableCell>
-                    <TableCell className="text-slate-600 text-sm">{m.mobile || "-"}</TableCell>
-                    <TableCell className="text-slate-600 text-sm">{m.email || "-"}</TableCell>
-                    <TableCell className="text-slate-600 text-sm">{m.districtDesignation || "-"}</TableCell>
-                    <TableCell className="text-slate-600 text-sm">{m.clubName || "-"}</TableCell>
-                    <TableCell className="max-w-[200px] truncate text-slate-600 text-sm">{m.districtRemark || "-"}</TableCell>
+                    </td>
+                    <td className={`${agTd} text-text-secondary text-sm`}>{m.mobile || "-"}</td>
+                    <td className={`${agTd} text-text-secondary text-sm`}>{m.email || "-"}</td>
+                    <td className={`${agTd} text-text-secondary text-sm`}>{m.districtDesignation || "-"}</td>
+                    <td className={`${agTd} min-w-[200px] text-text-secondary`}>{m.clubName || "-"}</td>
+                    <td className={`${agTd} max-w-[200px] truncate text-text-secondary text-sm`}>{m.districtRemark || "-"}</td>
                     {canManage && (
-                      <TableCell className="text-right">
+                      <td className={`${agTd} text-right`}>
                         <div className="flex items-center justify-end gap-1">
-                          <Button aria-label="Edit committee member" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-ink hover:bg-slate-100" onClick={() => openEditDialog(m)}><Pencil className="h-4 w-4" /></Button>
-                          <Button aria-label="Delete committee member" variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setDeleteTarget(m)}><Trash2 className="h-4 w-4" /></Button>
+                          <Button aria-label="Edit committee member" variant="ghost" size="icon" className="h-8 w-8 text-text-secondary hover:text-ink hover:bg-background-primary-hover" onClick={() => openEditDialog(m)}><Pencil className="h-4 w-4" /></Button>
+                          <Button aria-label="Delete committee member" variant="ghost" size="icon" className="h-8 w-8 text-status-rose-text hover:text-status-rose-text hover:bg-status-rose-background" onClick={() => setDeleteTarget(m)}><Trash2 className="h-4 w-4" /></Button>
                         </div>
-                      </TableCell>
+                      </td>
                     )}
                     {canManage && (
-                      <TableCell className="text-center" {...dragProps(idx)}>
-                        <GripVertical className="h-4 w-4 text-slate-400 inline-block cursor-grab" />
-                      </TableCell>
+                      <td className={`${agTd} text-center`} {...dragProps(idx)}>
+                        <GripVertical className="h-4 w-4 text-text-tertiary inline-block cursor-grab" />
+                      </td>
                     )}
-                  </TableRow>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
+              </tbody>
+            </AgTable>
           </div>
           <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={handlePageChange} />
           {canManage && (
@@ -506,9 +501,9 @@ export default function DistrictCommitteeMembersV2Page() {
             <div className="space-y-4 py-2">
               {/* Year */}
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Rotary Year *</Label>
+                <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">Rotary Year *</Label>
                 <Select value={formYearId} onValueChange={setFormYearId}>
-                  <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
+                  <SelectTrigger className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20">
                     <SelectValue placeholder="Select year" />
                   </SelectTrigger>
                   <SelectContent>
@@ -522,13 +517,13 @@ export default function DistrictCommitteeMembersV2Page() {
               {/* Smart Search */}
               {!editing && (
                 <div className="space-y-2">
-                  <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Search Member</Label>
+                  <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">Search Member</Label>
                   <div className="relative">
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
                         <Input
-                          className="pl-9 border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                          className="pl-9 border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                           placeholder="Search by name, mobile, email..."
                           value={memberSearch}
                           onChange={(e) => handleMemberSearch(e.target.value)}
@@ -536,79 +531,79 @@ export default function DistrictCommitteeMembersV2Page() {
                         />
                       </div>
                       {formIsMember && formMemberId && (
-                        <Button variant="outline" size="sm" onClick={clearMember} type="button" className="border-slate-200 text-slate-700 hover:bg-slate-50">
+                        <Button variant="outline" size="sm" onClick={clearMember} type="button" className="border-border-button-default text-text-primary hover:bg-background-primary-hover">
                           <X className="h-4 w-4 mr-1" />Clear
                         </Button>
                       )}
                     </div>
                     {showSearchResults && searchResults.length > 0 && (
-                      <div className="absolute z-50 w-full mt-1 bg-card border border-slate-200 rounded-md shadow-lg max-h-48 overflow-y-auto">
+                      <div className="absolute z-50 w-full mt-1 bg-card border border-border-button-default rounded-md max-h-48 overflow-y-auto">
                         {searchResults.map((r: any) => (
-                          <div key={r.memberId} className="px-3 py-2 hover:bg-slate-50 cursor-pointer flex items-center gap-2" onClick={() => selectMember(r)}>
+                          <div key={r.memberId} className="px-3 py-2 hover:bg-background-primary-hover cursor-pointer flex items-center gap-2" onClick={() => selectMember(r)}>
                             {r.profilePhoto ? (
                               <img src={getPhotoUrl(r.profilePhoto)} alt="" className="rounded-full object-cover w-7 h-7 ring-1 ring-slate-200" />
                             ) : (
-                              <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-xs text-slate-500 ring-1 ring-slate-200">{r.name?.charAt(0)}</div>
+                              <div className="w-7 h-7 rounded-full bg-background-secondary-default flex items-center justify-center text-xs text-text-secondary ring-1 ring-slate-200">{r.name?.charAt(0)}</div>
                             )}
                             <div>
-                              <p className="text-sm font-medium text-slate-800">{r.name}</p>
-                              <p className="text-xs text-slate-500">{r.mobile} | {r.clubName}</p>
+                              <p className="text-sm font-medium text-text-primary">{r.name}</p>
+                              <p className="text-xs text-text-secondary">{r.mobile} | {r.clubName}</p>
                             </div>
                           </div>
                         ))}
                       </div>
                     )}
                     {showSearchResults && memberSearch.length >= 2 && searchResults.length === 0 && !searchLoading && (
-                      <p className="text-sm text-amber-600 mt-1">No members found. Fill details below to add as non-member.</p>
+                      <p className="text-sm text-status-yellow-text mt-1">No members found. Fill details below to add as non-member.</p>
                     )}
                   </div>
                   {formIsMember && formMemberId && (
-                    <Badge className="bg-emerald-100 text-emerald-700 border-emerald-300">Member Selected: {formName}</Badge>
+                    <Badge className="bg-status-lime-background text-status-lime-text border-status-lime-background">Member Selected: {formName}</Badge>
                   )}
                 </div>
               )}
 
               {/* Name */}
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Name *</Label>
+                <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">Name *</Label>
                 <Input
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   disabled={formIsMember && !!formMemberId}
-                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                  className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
 
               {/* Mobile */}
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Mobile Number</Label>
+                <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">Mobile Number</Label>
                 <Input
                   value={formMobile}
                   onChange={(e) => setFormMobile(e.target.value)}
                   disabled={formIsMember && !!formMemberId}
-                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                  className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
 
               {/* Email */}
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Email</Label>
+                <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">Email</Label>
                 <Input
                   type="email"
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
                   disabled={formIsMember && !!formMemberId}
-                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                  className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
 
               {/* District Designation */}
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">District Designation</Label>
+                <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">District Designation</Label>
                 <Input
                   value={formDesignation}
                   onChange={(e) => setFormDesignation(e.target.value)}
-                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                  className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
 
@@ -616,40 +611,40 @@ export default function DistrictCommitteeMembersV2Page() {
               {(formIsMember && formMemberId) ? (
                 formClubName ? (
                   <div className="space-y-2">
-                    <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Club</Label>
+                    <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">Club</Label>
                     <Input
                       value={formClubName}
                       disabled
-                      className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                      className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                     />
                   </div>
                 ) : null
               ) : (
                 <div className="space-y-2">
-                  <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Club Name</Label>
+                  <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">Club Name</Label>
                   <Input
                     value={formClubName}
                     onChange={(e) => setFormClubName(e.target.value)}
                     placeholder="Enter club name"
-                    className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                    className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                   />
                 </div>
               )}
 
               {/* District Remark */}
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">District Remark</Label>
+                <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">District Remark</Label>
                 <Input
                   value={formRemark}
                   onChange={(e) => setFormRemark(e.target.value)}
-                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                  className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
 
               {/* Photo - only for non-member */}
               {(!formIsMember || !formMemberId) && (
                 <div className="space-y-2">
-                  <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Profile Photo</Label>
+                  <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">Profile Photo</Label>
                   <div className="flex items-center gap-3">
                     {formPhoto && (
                       <img src={getPhotoUrl(formPhoto)} alt="Photo" className="rounded-full object-cover w-12 h-12 ring-1 ring-slate-200" />
@@ -660,13 +655,13 @@ export default function DistrictCommitteeMembersV2Page() {
                       variant="outline"
                       size="sm"
                       onClick={() => fileInputRef.current?.click()}
-                      className="border-slate-200 text-slate-700 hover:bg-slate-50"
+                      className="border-border-button-default text-text-primary hover:bg-background-primary-hover"
                     >
                       <Upload className="h-4 w-4 mr-1" />Upload Photo
                     </Button>
                   </div>
-                  {photoCrop.error && <p className="text-xs text-red-600 mt-1">{photoCrop.error}</p>}
-                  <p className="text-xs text-slate-500 mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+                  {photoCrop.error && <p className="text-xs text-status-rose-text mt-1">{photoCrop.error}</p>}
+                  <p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
                 </div>
               )}
             </div>
@@ -676,14 +671,14 @@ export default function DistrictCommitteeMembersV2Page() {
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
                 disabled={saving}
-                className="border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="border-border-button-default text-text-primary hover:bg-background-primary-hover"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleSave}
                 disabled={saving || !formName.trim() || !formYearId}
-                className="bg-azure hover:bg-mint-ink text-white"
+               
               >
                 {saving ? "Saving..." : editing ? "Update" : "Add"}
               </Button>
@@ -702,10 +697,10 @@ export default function DistrictCommitteeMembersV2Page() {
           onSave={handlePhotoCropSave}
         />
 
-        <AlertModal open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)} icon={AlertTriangle} iconClassName="text-red-600" title="Delete Committee Member" description="Are you sure? This action cannot be undone." confirmLabel="Delete" confirmClassName="bg-red-600 text-white hover:bg-red-700" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setDeleteTarget(null)} />
+        <AlertModal open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)} icon={AlertTriangle} iconClassName="text-status-rose-text" title="Delete Committee Member" description="Are you sure? This action cannot be undone." confirmLabel="Delete" confirmClassName="bg-button-danger text-white hover:bg-button-danger" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

@@ -64,7 +64,7 @@ export default function DocumentOrLinkField({
     <div className="space-y-2">
       {documentPath ? (
         <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
-          <FileText className="h-4 w-4 text-emerald-700 flex-shrink-0" />
+          <FileText className="h-4 w-4 text-emerald-700 shrink-0" />
           <span className="text-sm text-emerald-800 truncate flex-1">{documentName || "Document attached"}</span>
           <button
             type="button"
@@ -91,14 +91,14 @@ export default function DocumentOrLinkField({
           </div>
 
           <div className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 focus-within:ring-2 focus-within:ring-blue-500">
-            <LinkIcon className="h-4 w-4 text-slate-400 flex-shrink-0" />
+            <LinkIcon className="h-4 w-4 text-slate-400 shrink-0" />
             <input
               type="url"
               value={linkUrl}
               disabled={!!documentPath}
               onChange={(e) => onChange({ documentPath: undefined, documentName: "", linkUrl: e.target.value })}
               placeholder="https://example.com/…"
-              className="flex-1 text-sm outline-none bg-transparent disabled:opacity-50"
+              className="flex-1 text-sm outline-hidden bg-transparent disabled:opacity-50"
             />
           </div>
         </>

@@ -63,7 +63,7 @@ export default function ClubCard({ club, onDelete, isSuperAdmin, districtId, vie
       )}
       <CardContent className="p-0">
         <div className="flex items-center gap-4 p-4 bg-primary text-primary-foreground rounded-t-lg group-hover:bg-primary/90 transition-colors">
-          <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
+          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
             {logoUrl ? (
               <Image src={logoUrl} alt={club.clubName} fill className="object-cover" unoptimized />
             ) : (
@@ -109,18 +109,18 @@ export default function ClubCard({ club, onDelete, isSuperAdmin, districtId, vie
         <div className="border-t px-4 py-3 space-y-2 text-sm text-muted-foreground group-hover:bg-primary/5 transition-colors">
           {club.meetingDay && (
             <div className="flex flex-wrap items-center gap-2">
-              <Calendar className="h-3.5 w-3.5 flex-shrink-0" />
+              <Calendar className="h-3.5 w-3.5 shrink-0" />
               <span>{club.meetingDay}{club.meetingFromTime ? ` | ${formatMeetingTime12Hour(club.meetingFromTime)}` : ""}{club.meetingToTime ? ` - ${formatMeetingTime12Hour(club.meetingToTime)}` : ""}</span>
             </div>
           )}
           {(club.city || club.state) && (
             <div className="flex flex-wrap items-center gap-2">
-              <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{[club.city, club.state].filter(Boolean).join(", ")}</span>
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <Users className="h-3.5 w-3.5 flex-shrink-0" />
+            <Users className="h-3.5 w-3.5 shrink-0" />
             <span>{club.totalMembers} Member{club.totalMembers !== 1 ? "s" : ""}</span>
           </div>
           <Badge variant={club.isActive && !parentInactive ? "default" : "destructive"} className="text-xs">

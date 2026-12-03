@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/app/settings/_ag/agUiCompat";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ArrowLeft } from "@/components/icons";
@@ -45,7 +45,7 @@ export default function BoothSignupsPage() {
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" asChild aria-label="Back to settings"><Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link></Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Booth sign-ups</h2>
+            <h1 className="m-0 text-title-1-medium text-text-primary">Booth sign-ups</h1>
             <p className="text-base text-muted-foreground">
               Governors-elect who signed up at <Link className="underline" href="/public/booth">/public/booth</Link>. Mark a sign-up paid once the payment is taken.
             </p>

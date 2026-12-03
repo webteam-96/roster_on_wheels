@@ -13,9 +13,9 @@ import { saveAs } from "file-saver";
 import { Download, Loader2 } from "@/components/icons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
 import { fileTimestamp } from "@/lib/dateUtils";
 import { deductCredit, getCreditHistory, type CreditHistory, type CreditHistoryEntry } from "@/services/api";
 import { appLocale } from "@/lib/appFormat";
@@ -67,14 +67,14 @@ export function DeductCreditDialog({ item, onClose, onDone, onError }: {
             <Input inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))} placeholder="e.g. 901" />
             {Number.isFinite(num) && num > item.remaining && <p className="text-xs text-destructive">Only {n(item.remaining)} left in this pack.</p>}
             {Number.isFinite(num) && num > 0 && num <= item.remaining && (
-              <p className="text-xs text-muted-foreground">Current after deduction: <b>{n(item.remaining - num)}</b></p>
+              <p className="text-xs text-text-secondary">Current after deduction: <b>{n(item.remaining - num)}</b></p>
             )}
           </div>
           <div className="space-y-1.5">
             <Label>Reason <span className="text-destructive">*</span></Label>
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={450}
               placeholder="e.g. 901 emails sent by the support team through a third-party app"
-              className="w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+              className="w-full rounded-md border px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring" />
           </div>
         </div>
         <DialogFooter>
@@ -128,9 +128,9 @@ export function CreditHistoryDialog({ creditId, onClose }: { creditId: number | 
       `Credit_Tally_${data.districtNumber}${data.clubName ? "_" + data.clubName.replace(/\W+/g, "_") : ""}_${data.creditType}_${fileTimestamp()}.xlsx`);
   };
 
-  const box = (label: string, value: string, cls = "text-slate-900") => (
+  const box = (label: string, value: string, cls = "text-text-primary") => (
     <div className="rounded-lg border px-3 py-2 min-w-0">
-      <div className="text-[11px] text-muted-foreground leading-tight">{label}</div>
+      <div className="text-[11px] text-text-secondary leading-tight">{label}</div>
       <div className={`text-base font-bold tabular-nums ${cls}`}>{value}</div>
     </div>
   );
@@ -144,8 +144,8 @@ export function CreditHistoryDialog({ creditId, onClose }: { creditId: number | 
         </DialogHeader>
         {data && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-            {box("Credited by support team", signed(data.creditedBySupport), "text-emerald-700")}
-            {box("Bought online", signed(data.boughtOnline), "text-emerald-700")}
+            {box("Credited by support team", signed(data.creditedBySupport), "text-status-lime-text")}
+            {box("Bought online", signed(data.boughtOnline), "text-status-lime-text")}
             {box("Sent through ROW", signed(-data.sentThroughRow), "text-rose-700")}
             {box("Deducted by support team", signed(-data.deductedBySupport), "text-rose-700")}
             {box("Expired unused", signed(-data.expired), "text-rose-700")}
@@ -154,12 +154,12 @@ export function CreditHistoryDialog({ creditId, onClose }: { creditId: number | 
         )}
         <div className="flex-1 min-h-0 overflow-auto">
           {error ? <p className="text-sm text-destructive py-6 text-center">{error}</p>
-            : !data ? <p className="text-sm text-muted-foreground py-6 text-center"><Loader2 className="inline h-4 w-4 animate-spin mr-1" /> Loading…</p>
-            : data.tally.length === 0 ? <p className="text-sm text-muted-foreground py-6 text-center">No history yet.</p>
+            : !data ? <p className="text-sm text-text-secondary py-6 text-center"><Loader2 className="inline h-4 w-4 animate-spin mr-1" /> Loading…</p>
+            : data.tally.length === 0 ? <p className="text-sm text-text-secondary py-6 text-center">No history yet.</p>
             : (
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-background">
-                  <tr className="text-left text-xs text-muted-foreground border-b">
+                  <tr className="text-left text-xs text-text-secondary border-b">
                     <th className="py-2 pr-3">Date</th><th className="pr-3">Who</th><th className="pr-3">What</th>
                     <th className="pr-3 text-right">Count</th><th className="pr-3 text-right">Balance after</th><th>Details</th>
                   </tr>
@@ -172,10 +172,10 @@ export function CreditHistoryDialog({ creditId, onClose }: { creditId: number | 
                         <Badge className={e.group === "ROW" ? "bg-slate-600 hover:bg-slate-600" : e.group === "Expired" ? "bg-amber-600 hover:bg-amber-600"
                           : e.count >= 0 ? "bg-emerald-600 hover:bg-emerald-600" : "bg-rose-600 hover:bg-rose-600"}>{who2(e)}</Badge>
                       </td>
-                      <td className="pr-3">{e.source}{e.lines > 1 && <span className="text-xs text-muted-foreground"> ({n(e.lines)} entries)</span>}</td>
-                      <td className={`pr-3 text-right tabular-nums font-semibold ${e.count >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{signed(e.count)}</td>
+                      <td className="pr-3">{e.source}{e.lines > 1 && <span className="text-xs text-text-secondary"> ({n(e.lines)} entries)</span>}</td>
+                      <td className={`pr-3 text-right tabular-nums font-semibold ${e.count >= 0 ? "text-status-lime-text" : "text-rose-700"}`}>{signed(e.count)}</td>
                       <td className="pr-3 text-right tabular-nums font-semibold">{e.balanceAfter != null ? n(e.balanceAfter) : ""}</td>
-                      <td className="text-xs text-muted-foreground break-words">{e.detail}</td>
+                      <td className="text-xs text-text-secondary wrap-break-word">{e.detail}</td>
                     </tr>
                   ))}
                 </tbody>

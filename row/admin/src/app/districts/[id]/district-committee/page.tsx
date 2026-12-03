@@ -3,12 +3,11 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getDistrict } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Users, UsersRound, AlertCircle } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Users, UsersRound } from "@/components/icons";
+import { AgCard, AgPage } from "@/components/ag/AgUi";
+import { Button as AgButton } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const COMMITTEE_MODULES = [
   { key: "committee", name: "District Committee", description: "Manage direct committee members", icon: "Users", route: "committee" },
@@ -48,56 +47,36 @@ export default function DistrictCommitteePage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={() => router.push(`/districts/${districtId}/dashboard`)}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {districtNumber ? `District ${districtNumber} - Committee` : "District Committee"}
-            </h2>
-            <p className="text-muted-foreground text-base">Manage district committee members and groups</p>
-          </div>
-        </div>
+      <AgPage>
+        <PageHead
+          back={`/districts/${districtId}/dashboard`}
+          title={districtNumber ? `District ${districtNumber} committee` : "District committee"}
+          lead="Two ways the district organises its committee: direct members, or groups with their own members and sub-groups."
+        />
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListSkeleton rows={2} />}
 
-        {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-            <h3 className="text-lg font-semibold">Error</h3>
-            <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
-          </div>
-        )}
+        {error && <EmptyCard title="The committee could not load" text={error} />}
 
         {!loading && !error && (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid gap-4 md:grid-cols-2">
             {COMMITTEE_MODULES.map((mod) => (
-              <Card
-                key={mod.key}
-                className={`cursor-pointer hover:shadow-md hover:border-primary/30 transition-all ${navigatingKey === mod.key ? "opacity-70 pointer-events-none" : ""}`}
-                onClick={() => {
-                  setNavigatingKey(mod.key);
-                  router.push(`/districts/${districtId}/district-committee/${mod.route}`);
-                }}
-              >
-                <CardContent className="flex flex-col items-center justify-center p-6 text-center gap-3">
-                  {navigatingKey === mod.key ? <RotaryLoader size="sm" /> : getIcon(mod.icon)}
-                  <div>
-                    <p className="font-semibold text-sm">{mod.name}</p>
-                    <p className="text-xs text-muted-foreground">{mod.description}</p>
-                  </div>
-                </CardContent>
-              </Card>
+              <AgCard key={mod.key} className="flex flex-col gap-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-accent-700">{getIcon(mod.icon)}</span>
+                  <h2 className="m-0 text-headline-semibold text-text-primary">{mod.name}</h2>
+                </div>
+                <p className="m-0 flex-1 text-body-regular text-text-secondary">{mod.description}</p>
+                <div className="flex justify-end">
+                  <AgButton size="small" disabled={navigatingKey === mod.key} onClick={() => { setNavigatingKey(mod.key); router.push(`/districts/${districtId}/district-committee/${mod.route}`); }}>
+                    {navigatingKey === mod.key ? "Opening" : `Open ${mod.name.toLowerCase()}`}
+                  </AgButton>
+                </div>
+              </AgCard>
             ))}
           </div>
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

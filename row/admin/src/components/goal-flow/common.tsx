@@ -14,7 +14,7 @@ import { goalRagClass, fmtGoalPct } from "@/components/awards/GoalAchievement";
 
 export const TYPE_LABEL: Record<string, string> = { number: "Number", yesno: "Yes / No", choose_one: "Choose one", text: "Text" };
 
-export const inputCls = "h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B2A5E]/40 disabled:bg-slate-50 disabled:text-slate-500";
+export const inputCls = "h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-[#0B2A5E]/40 disabled:bg-slate-50 disabled:text-slate-500";
 
 // dp = decimals: Membership whole, Foundation (fund figures) 2 - same as Goal Setting (user rule).
 export function PctBadge({ pct, dp = 0 }: { pct: number | null; dp?: number }) {
@@ -168,7 +168,7 @@ export function QuestionAccordion({ kind, open, onToggle, count, points, goals, 
   return (
     <section className={`overflow-hidden rounded-2xl border border-slate-200 border-l-4 ${t.edge} bg-white shadow-sm transition hover:shadow-md`}>
       <MenuItemButton onClick={onToggle} aria-expanded={open}
-        className={`gap-4 rounded-none bg-gradient-to-r ${t.head} px-5 py-4`}>
+        className={`gap-4 rounded-none bg-linear-to-r ${t.head} px-5 py-4`}>
         <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl shadow-lg ${t.icon}`}>
           <Icon size={22} />
         </span>

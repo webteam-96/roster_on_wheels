@@ -13,30 +13,17 @@ import { clubYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { useCurrentRotaryYear } from "@/hooks/useCurrentRotaryYear";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import Pagination from "@/components/Pagination";
+import { Button } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
+import { AG, AgPill, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaPager, SaRowActions, SaSearch, SaSelect, SaTableCard, SaThumb, SaToolbar, saApi } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Search, X, Plus, Pencil, Trash2, Eye,
-  MoreHorizontal, FolderOpen, AlertTriangle, Info,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { AlertTriangle } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
 import SendStatusBadges from "@/components/SendStatusBadges";
 
 import { appLocale } from "@/lib/appFormat";
@@ -47,27 +34,6 @@ const STATUS_OPTIONS = [
   { value: "Expired", label: "Expired" },
   { value: "all", label: "All" },
 ];
-
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    Published: "bg-green-100 text-green-700",
-    Expired: "bg-red-100 text-red-700",
-    Unpublished: "bg-yellow-100 text-yellow-700",
-  };
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>
-      {status}
-    </span>
-  );
-}
-
-function BannerBadge({ value }: { value: boolean }) {
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${value ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-500"}`}>
-      {value ? "Yes" : "No"}
-    </span>
-  );
-}
 
 export default function AnnouncementsPage() {
   const params = useParams();
@@ -89,6 +55,7 @@ export default function AnnouncementsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AnnouncementListItem | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [now] = useState(() => Date.now());
 
   // This module carries no Rotary year, so editing it needs CURRENT-year rights —
   // the same rule AdminYearGuard.ClubYearlessAsync applies on the server.
@@ -142,7 +109,6 @@ export default function AnnouncementsPage() {
 
   const handleSearch = () => { setPage(1); setSearch(searchInput); };
   const clearSearch = () => { setSearchInput(""); setSearch(""); setPage(1); };
-  const totalPages = Math.ceil(totalCount / pageSize);
 
   const handleAddClick = () => {
     router.push(`/clubs/${clubId}/announcements/add`);
@@ -176,189 +142,107 @@ export default function AnnouncementsPage() {
     return new Date(dateStr).toLocaleString(appLocale(), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   };
 
+  const onBanner = announcements.filter((a) => a.isDisplayOnBanner).length;
+  const weekAhead = now + 7 * 864e5;
+  const expiringSoon = announcements.filter((a) => a.expiryDateTime && new Date(a.expiryDateTime).getTime() > now && new Date(a.expiryDateTime).getTime() < weekAhead).length;
+  const statusLabel = STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label ?? "All";
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Announcements` : "Announcements"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage announcements</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={handleAddClick}>
-              <Plus className="mr-2 h-4 w-4" />Add Announcement
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<>{ywarCurrentYearLabel && <HeroChip dot={AG.gold}>RY {ywarCurrentYearLabel}</HeroChip>}<HeroChip>{clubName || "Club"}</HeroChip>{isClubAdmin && !canManage ? <HeroChip>View only</HeroChip> : null}</>}
+          title="Announcements"
+          lead="Notices the club publishes to members. Banner announcements also show at the top of the club website."
+          action={canManage ? <Button variant="secondary" leadingIcon={RiAddLine} onClick={handleAddClick}>Add announcement</Button> : undefined}
+        >
+          <HeroTile label={statusFilter === "all" ? "Announcements" : statusLabel} value={loading ? "-" : totalCount} sub={search ? `Matching "${search}"` : "Matching the status filter"} />
+          <HeroTile label="On the banner" value={loading ? "-" : onBanner} sub="On this page" />
+          <HeroTile label="Expiring in 7 days" value={loading ? "-" : expiringSoon} sub="On this page" />
+        </AgHero>
 
         {isClubAdmin && !canManage && (
-          <ViewOnlyBadge currentYearOnly={ywarCurrentYearLabel} className="mb-4" />
+          <ViewOnlyBadge currentYearOnly={ywarCurrentYearLabel} />
         )}
 
-        {/* Status filter + Search */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="w-full sm:w-44">
-            <Select
-              value={statusFilter}
-              onValueChange={(v) => { setStatusFilter(v); setPage(1); }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((s) => (
-                  <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2 flex-1">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by title..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-9"
-              />
-              {searchInput && (
-                <button onClick={clearSearch} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                </button>
-              )}
-            </div>
-            <Button onClick={handleSearch} size="sm">Search</Button>
-          </div>
-        </div>
+        <SaToolbar end={search ? <Button variant="ghost" size="small" onClick={clearSearch}>Clear search</Button> : undefined}>
+          <SaSelect label="Status" value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); }} options={STATUS_OPTIONS.map((o) => ({ id: o.value, label: o.label }))} />
+          <SaSearch value={searchInput} onChange={setSearchInput} onSubmit={handleSearch} onClear={clearSearch} placeholder="Title, then Enter" />
+          {announcements.length > 0 && (
+            <SaSearch label="Filter this page" value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Title, status or id" />
+          )}
+        </SaToolbar>
 
-        {/* Quick filter */}
-        {!loading && announcements.length > 0 && (
-          <SearchBox
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Quick filter by title, status..."
-            className="max-w-md"
-          />
-        )}
-
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListPageSkeleton />}
 
         {!loading && announcements.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No announcements found</h3>
-            <p className="text-muted-foreground mt-2">
-              {search ? "No announcements match your search." : canManage ? `Click "Add Announcement" to create one.` : "No announcements for this year."}
-            </p>
-          </div>
+          <SaEmpty
+            title={search ? "No announcements match your search" : "No announcements yet"}
+            body={search ? `Nothing matches "${search}". Try another word or clear the search.` : `${statusLabel === "All" ? "Announcements" : `${statusLabel} announcements`} the club posts will be listed here with their publish and expiry times.`}
+            action={search ? <Button variant="secondary" onClick={clearSearch}>Clear search</Button> : canManage ? <Button leadingIcon={RiAddLine} onClick={handleAddClick}>Add the first announcement</Button> : undefined}
+          />
         )}
 
         {!loading && filteredAnnouncements.length === 0 && searchQuery && announcements.length > 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Search className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No results found</h3>
-            <p className="text-muted-foreground mt-2">No announcements match your filter &quot;{searchQuery}&quot;. Try a different term.</p>
-          </div>
+          <SaEmpty
+            title="No results on this page"
+            body={`No announcements on this page match "${searchQuery}". Try a different term.`}
+            action={<Button variant="secondary" onClick={() => setSearchQuery("")}>Clear filter</Button>}
+          />
         )}
 
         {!loading && filteredAnnouncements.length > 0 && (
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                    <TableHead className="text-base font-semibold">Title</TableHead>
-                    <TableHead className="text-base font-semibold">Publish Date & Time</TableHead>
-                    <TableHead className="text-base font-semibold">Expiry Date & Time</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Banner</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Status</TableHead>
-                    {canView && (
-                      <TableHead className="w-12"></TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredAnnouncements.map((ann, index) => (
-                    <TableRow key={ann.id}>
-                      <TableCell className="font-medium">{(page - 1) * pageSize + index + 1}</TableCell>
-                      <TableCell>
-                        <div
-                          className="flex items-center gap-2 cursor-pointer hover:text-primary"
-                          onClick={() => router.push(`/clubs/${clubId}/announcements/${ann.id}`)}
-                        >
-                          {ann.imagePath && (
-                            <img
-                              src={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${ann.imagePath}`}
-                              alt=""
-                              className="h-10 w-10 rounded object-cover"
-                            />
-                          )}
-                          <p className="font-medium">{ann.title}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>{formatDateTime(ann.publishDateTime)}</TableCell>
-                      <TableCell>{formatDateTime(ann.expiryDateTime)}</TableCell>
-                      <TableCell className="text-center">
-                        <BannerBadge value={ann.isDisplayOnBanner} />
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <StatusBadge status={ann.status} />
-                        <SendStatusBadges item={ann} />
-                      </TableCell>
-                      {canView && (
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/announcements/${ann.id}`)}>
-                                <Eye className="mr-2 h-4 w-4" />View
-                              </DropdownMenuItem>
-                              {ann.status !== "Expired" && canManage && (
-                                <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/announcements/${ann.id}/edit`)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                              )}
-                              {canManage && (
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(ann)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {!loading && totalPages > 1 && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          <SaTableCard
+            title="Announcements"
+            hint={`${totalCount} ${statusFilter === "all" ? "in total" : statusLabel.toLowerCase()}${search ? `, matching "${search}"` : ""}`}
+            label="Announcements"
+            footer={<SaPager page={page} pageSize={pageSize} totalCount={totalCount} onChange={setPage} />}
+          >
+            <thead>
+              <tr>
+                <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                <th scope="col" className={agTh}>Title</th>
+                <th scope="col" className={agTh}>Publish</th>
+                <th scope="col" className={agTh}>Expiry</th>
+                <th scope="col" className={agTh}>Banner</th>
+                <th scope="col" className={agTh}>Status</th>
+                {canView && <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredAnnouncements.map((ann, index) => (
+                <tr key={ann.id}>
+                  <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{(page - 1) * pageSize + index + 1}</td>
+                  <td className={agTd}>
+                    <div className="flex min-w-[220px] items-center gap-3">
+                      <SaThumb src={saApi(ann.imagePath)} name={ann.title} />
+                      <span className="text-body-semibold text-text-primary">{ann.title}</span>
+                    </div>
+                  </td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>{formatDateTime(ann.publishDateTime)}</td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>{formatDateTime(ann.expiryDateTime)}</td>
+                  <td className={agTd}><AgPill tone={ann.isDisplayOnBanner ? "info" : "neutral"}>{ann.isDisplayOnBanner ? "Yes" : "No"}</AgPill></td>
+                  <td className={agTd}>
+                    <div className="flex flex-col items-start gap-1">
+                      <AgPill tone={ann.status === "Published" ? "good" : ann.status === "Expired" ? "bad" : ann.status === "Unpublished" ? "warn" : "neutral"}>{ann.status}</AgPill>
+                      <SendStatusBadges item={ann} />
+                    </div>
+                  </td>
+                  {canView && (
+                    <td className={agTd}>
+                      <SaRowActions
+                        name={ann.title}
+                        onView={() => router.push(`/clubs/${clubId}/announcements/${ann.id}`)}
+                        onEdit={ann.status !== "Expired" && canManage ? () => router.push(`/clubs/${clubId}/announcements/${ann.id}/edit`) : undefined}
+                        onDelete={canManage ? () => setDeleteTarget(ann) : undefined}
+                      />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* Delete confirmation */}
@@ -366,10 +250,10 @@ export default function AnnouncementsPage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Announcement"
           description={
-            <>Are you sure you want to delete <span className="font-semibold text-foreground">{deleteTarget?.title}</span>? This action cannot be undone.</>
+            <>Are you sure you want to delete <span className="font-semibold text-text-primary">{deleteTarget?.title}</span>? This action cannot be undone.</>
           }
           confirmLabel="Delete"
           confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"

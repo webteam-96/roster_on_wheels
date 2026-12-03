@@ -1,30 +1,28 @@
 "use client";
 
+import { AgSectionHead } from "@/components/ag/AgUi";
+import { SaHeader } from "@/app/settings/_ag/SaParts";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { RiSave3Line } from "@remixicon/react";
+import { AgCard } from "@/components/ag/AgUi";
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import Link from "next/link";
+
 import dynamic from "next/dynamic";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
-import { ArrowLeft, Camera, Save, UserCircle2 } from "@/components/icons";
+import { Camera } from "@/components/icons";
 import { RotaryYear } from "@/types/rotaryYear";
-import {
-  getRotaryYears,
-  getInternationalPresidentByYear,
-  saveInternationalPresident,
-  uploadInternationalPresidentPhoto,
-  getPhotoUrl,
-} from "@/services/api";
+import { getRotaryYears, getInternationalPresidentByYear, saveInternationalPresident, uploadInternationalPresidentPhoto, getPhotoUrl } from "@/services/api";
 import "react-quill-new/dist/quill.snow.css";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 
@@ -211,31 +209,9 @@ export default function InternationalPresidentPage() {
 
   return (
     <ProtectedRoute>
-      <div className="container mx-auto py-6 space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">International President&apos;s Information</h2>
-              <p className="text-muted-foreground text-base">Manage RI President profile per rotary year (shown on club & district websites)</p>
-            </div>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center py-12"><ListPageSkeleton /></div>
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex flex-wrap items-center gap-2"><UserCircle2 className="h-5 w-5" />Profile</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Rotary Year <span className="text-red-500">*</span></Label>
-                  <Select value={selectedYearId} onValueChange={setSelectedYearId}>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <SaHeader title="International President" lead="The RI President's profile for each Rotary year, shown on club and district websites."
+          actions={!loading && <div className="w-56"><Select value={selectedYearId} onValueChange={setSelectedYearId}>
                     <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
                     <SelectContent>
                       {years.map((y) => (
@@ -244,72 +220,71 @@ export default function InternationalPresidentPage() {
                         </SelectItem>
                       ))}
                     </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">Pick a year to view/edit that year&apos;s International President.</p>
-                </div>
-              </div>
+                  </Select></div>} />
 
-              <div className="flex flex-col items-start gap-4">
-                <Label>Profile Photo</Label>
-                <div className="flex items-start gap-4">
-                  <div className="h-32 w-32 overflow-hidden rounded-full bg-primary/5 border-2 border-dashed border-primary/30 flex items-center justify-center">
-                    {profilePhoto ? (
-                      // Use plain img so this works for both absolute and relative paths without Next/Image config churn
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={ipPhotoSrc(profilePhoto)} alt="Profile" className="h-full w-full object-cover" />
-                    ) : (
-                      <Camera className="h-10 w-10 text-muted-foreground" />
-                    )}
+        {loading ? (
+          <div className="grid gap-6 lg:grid-cols-3"><AgCard><SkeletonText lines={6} /></AgCard><AgCard className="lg:col-span-2"><SkeletonText lines={10} /></AgCard></div>
+        ) : (
+          <div className="grid items-start gap-6 lg:grid-cols-3">
+            <AgCard ariaLabel="Profile photo">
+              <AgSectionHead title="Profile photo" hint="JPG, JPEG, PNG or WEBP, max 5 MB. Crop and zoom before saving." />
+              <div className="flex flex-col items-center gap-4 text-center">
+                <div className="flex size-40 items-center justify-center overflow-hidden rounded-full border border-separator-border bg-background-secondary-default">
+                  {profilePhoto ? (
+                    // Use plain img so this works for both absolute and relative paths without Next/Image config churn
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={ipPhotoSrc(profilePhoto)} alt="Profile" className="h-full w-full object-cover" />
+                  ) : (
+                    <Camera className="h-10 w-10 text-text-secondary" />
+                  )}
+                </div>
+                <div>
+                  <p className="m-0 text-headline-medium text-text-primary">{name.trim() || "No name yet"}</p>
+                  <p className="m-0 text-body-regular text-text-secondary">{designation.trim() || "Designation not set"}</p>
+                </div>
+                <input type="file" accept=".jpg,.jpeg,.png,.webp" className="hidden" ref={fileInputRef} onChange={(e) => { const f = e.target.files?.[0]; if (f) photoCrop.startCrop(f); e.target.value = ""; }} />
+                <div className="flex flex-wrap justify-center gap-2">
+                  <BButton type="button" variant="secondary" size="small" onClick={() => fileInputRef.current?.click()}>{profilePhoto ? "Change Photo" : "Upload Photo"}</BButton>
+                  {profilePhoto && <BButton type="button" variant="ghost" size="small" onClick={() => setProfilePhoto(null)}>Remove</BButton>}
+                </div>
+                {photoCrop.error && <p className="m-0 text-caption-regular text-status-rose-text">{photoCrop.error}</p>}
+              </div>
+            </AgCard>
+
+            <AgCard className="lg:col-span-2" ariaLabel="Profile">
+              <AgSectionHead title="Profile" hint="Pick a year at the top right to view or edit that year's International President." />
+              <div className="flex flex-col gap-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label>Name <span className="text-status-rose-text">*</span></Label>
+                    <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Rtn. Mario César Martins de Camargo" />
                   </div>
-                  <div className="space-y-2">
-                    <input type="file" accept=".jpg,.jpeg,.png,.webp" className="hidden" ref={fileInputRef} onChange={(e) => { const f = e.target.files?.[0]; if (f) photoCrop.startCrop(f); e.target.value = ""; }} />
-                    <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                      <Camera className="mr-2 h-4 w-4" />{profilePhoto ? "Change Photo" : "Upload Photo"}
-                    </Button>
-                    {profilePhoto && (
-                      <Button type="button" variant="ghost" size="sm" onClick={() => setProfilePhoto(null)}>
-                        Remove
-                      </Button>
-                    )}
-                    <p className="text-xs text-muted-foreground max-w-xs">Allowed: JPG, JPEG, PNG, WEBP (max 5 MB). Upload a photo, then crop + zoom before saving.</p>
-                    {photoCrop.error && <p className="text-xs text-destructive">{photoCrop.error}</p>}
+                  <div className="space-y-1">
+                    <Label>Designation</Label>
+                    <Input value={designation} onChange={(e) => setDesignation(e.target.value)} placeholder="e.g., RI President 2025-26" />
                   </div>
                 </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Name <span className="text-red-500">*</span></Label>
-                  <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Rtn. Mario César Martins de Camargo" />
+                <div className="space-y-1">
+                  <Label>Description</Label>
+                  <div ref={editorContainerRef} className="min-h-[200px]">
+                    <ReactQuill
+                      theme="snow"
+                      value={description}
+                      onChange={setDescription}
+                      modules={quillModules}
+                      placeholder="Write a biography, message, or any description"
+                    />
+                  </div>
+                  <p className="m-0 text-caption-regular text-text-secondary">Supports bold, italic, headings, sizes, colours, alignment, lists, links and inline images.</p>
                 </div>
-                <div className="space-y-2">
-                  <Label>Designation</Label>
-                  <Input value={designation} onChange={(e) => setDesignation(e.target.value)} placeholder="e.g., RI President 2025-26" />
+                <div className="flex justify-end border-t border-separator-border pt-5">
+                  <BButton onClick={handleSave} disabled={saving || !selectedYearId || !name.trim()} leadingIcon={saving ? undefined : RiSave3Line}>
+                    {saving && <RotaryLoader size="sm" />}Save
+                  </BButton>
                 </div>
               </div>
-
-              <div className="space-y-2">
-                <Label>Description</Label>
-                <div ref={editorContainerRef} className="min-h-[200px]">
-                  <ReactQuill
-                    theme="snow"
-                    value={description}
-                    onChange={setDescription}
-                    modules={quillModules}
-                    placeholder="Write a biography, message, or any description…"
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">Supports bold, italic, headings, sizes, colors, alignment, lists, links, and inline images.</p>
-              </div>
-
-              <div className="flex justify-end">
-                <Button onClick={handleSave} disabled={saving || !selectedYearId || !name.trim()}>
-                  {saving ? <RotaryLoader size="sm" /> : <Save className="mr-2 h-4 w-4" />}
-                  Save
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+            </AgCard>
+          </div>
         )}
 
         {/* Crop dialog */}

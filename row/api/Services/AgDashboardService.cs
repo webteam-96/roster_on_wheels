@@ -872,10 +872,11 @@ public class AgDashboardService : IAgDashboardService
         foreach (var t in tables)
         {
             var rows = await conn.QueryAsync<dynamic>(
-                $@"SELECT p.title, p.project_date AS projectDate,
+                $@"SELECT p.pk_project_id AS projectId, p.fk_year_id AS yearId, p.title, p.project_date AS projectDate,
                           COALESCE(md.ModuleName,'') AS avenue,
                           COALESCE(aof.name,'') AS areaOfFocus,
                           COALESCE(p.project_cost, 0) AS cost,
+                          COALESCE(p.Currency, '{RotaryApi.Services.Brand.SqlCurrency}') AS currency,
                           COALESCE(p.direct_beneficiaries, 0) AS beneficiaries,
                           (COALESCE(p.rotarians_involved,0) + COALESCE(p.rotaractors_involved,0)) AS rotarians,
                           COALESCE(f.name,'') AS funding
@@ -892,6 +893,8 @@ public class AgDashboardService : IAgDashboardService
                 DateTime? d = r.projectDate is DateTime dd ? dd : (DateTime?)null;
                 recentProjects.Add(new AgProjectRowDto
                 {
+                    ProjectId = r.projectId is int pid ? pid : (r.projectId is long pl ? (int)pl : 0),
+                    YearId = r.yearId is int yid ? yid : (r.yearId is long yl ? (int)yl : 0),
                     ClubId = clubId,
                     ClubName = meta.clubName,
                     Title = r.title as string ?? "",
@@ -899,6 +902,7 @@ public class AgDashboardService : IAgDashboardService
                     AreaOfFocus = r.areaOfFocus as string,
                     Date = d?.ToString("yyyy-MM-dd"),
                     Cost = r.cost is decimal cost ? cost : 0,
+                    Currency = CurrencyHelper.Normalize(r.currency as string),
                     Beneficiaries = r.beneficiaries is long b1 ? (int)b1 : (r.beneficiaries is int b2 ? b2 : 0),
                     Funding = r.funding as string ?? "",
                     Rotarians = r.rotarians is long ro1 ? (int)ro1 : (r.rotarians is int ro2 ? ro2 : 0),
@@ -911,7 +915,7 @@ public class AgDashboardService : IAgDashboardService
             Summary = summary,
             Monthly = monthly,
             Trf = trf[clubId],
-            RecentProjects = recentProjects.Take(10).ToList(),
+            RecentProjects = recentProjects.OrderByDescending(p => p.Date).Take(10).ToList(), // newest across all year tables
         };
     }
 

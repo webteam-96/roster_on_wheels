@@ -6,16 +6,14 @@
 import { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import RotaryLoader from "@/components/RotaryLoader";
-import GoalOversightShell from "@/components/v2/GoalOversightShell";
+import { Select as AgSelect, SelectItem as AgSelectItem } from "@/components/base/select/select";
 import GoalOversightMatrix from "@/components/GoalOversightMatrix";
-import {
-  getGoalCategories, getScopedDistrictsGoalList,
-  getCurrentRotaryYear, getRotaryYears,
-} from "@/services/api";
+import { getGoalCategories, getScopedDistrictsGoalList, getCurrentRotaryYear, getRotaryYears } from "@/services/api";
 import type { GoalCategoryDto, GoalDistrictSummaryDto } from "@/types/goalSetting";
 import type { RotaryYear } from "@/types/rotaryYear";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 export default function GoalOversightPage() {
   const { isSuperAdmin } = useAuth();
@@ -68,7 +66,7 @@ export default function GoalOversightPage() {
   if (loading) {
     return (
       <ProtectedRoute>
-        <div className="flex justify-center items-center py-20 min-h-[60vh]"><ListPageSkeleton /></div>
+        <AgPage><ListSkeleton /></AgPage>
       </ProtectedRoute>
     );
   }
@@ -76,38 +74,30 @@ export default function GoalOversightPage() {
   if (!isSuperAdmin) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center py-20 text-muted-foreground">
-          <p>You have no Goal Overview access.</p>
-          <p className="text-sm mt-1">Contact SuperAdmin if you believe this is incorrect.</p>
-        </div>
+        <AgPage><EmptyCard title="You have no Goal Overview access" text="Contact SuperAdmin if you believe this is incorrect." /></AgPage>
       </ProtectedRoute>
     );
   }
 
   return (
     <ProtectedRoute>
-      <GoalOversightShell
-        pageTitle="Goal Overview"
-        pageSubtitle="Read-only goals for your zones & districts"
-        roleLabel="Super Admin"
-        nav={[{ label: "Goal Overview", href: "/goal-overviews", active: true }]}
-        headerRight={
-          years.length > 0 ? (
-            <label className="flex items-center gap-2 text-xs text-slate-500">
-              <span className="hidden sm:inline font-medium">Year</span>
-              <select
-                value={yearId ?? ""}
-                onChange={(e) => setYearId(e.target.value ? Number(e.target.value) : null)}
-                className="h-9 rounded-[12px] border border-slate-300 bg-card px-3 text-sm text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-              >
-                {years.map((y) => <option key={y.id} value={y.id}>{y.yearLabel}{y.isCurrent ? " (current)" : ""}</option>)}
-              </select>
-            </label>
-          ) : undefined
-        }
-      >
-        <div className="space-y-5">
-          {error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+        <AgPage>
+          <AgHero
+            chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Read only</HeroChip>{years.find((y) => y.id === yearId) && <HeroChip>RY {years.find((y) => y.id === yearId)?.yearLabel}</HeroChip>}</>}
+            title="Goal overview"
+            lead="Membership, Foundation, Youth Service and Public Image goals for every zone and district. Pick a zone, then open a district for its month-wise progress."
+            action={years.length > 0 ? (
+              <AgSelect aria-label="Rotary year" size="sm" className="w-44" selectedKey={yearId != null ? String(yearId) : null} onSelectionChange={(k) => setYearId(k != null ? Number(k) : null)}>
+                {years.map((y) => <AgSelectItem key={y.id} id={String(y.id)}>{`${y.yearLabel}${y.isCurrent ? " (current)" : ""}`}</AgSelectItem>)}
+              </AgSelect>
+            ) : undefined}
+          >
+            <HeroTile label="Zones" value={String(zonesInScope.length)} sub="with districts this year" />
+            <HeroTile label="Districts" value={districts.length.toLocaleString()} sub="in the goal list" />
+            <HeroTile label="Goal categories" value={String(allCategories.length)} sub="tracked per district" />
+          </AgHero>
+
+          {error && <EmptyCard title="The district list could not load" text={error} />}
 
           <GoalOversightMatrix
             zones={zonesInScope}
@@ -116,8 +106,7 @@ export default function GoalOversightPage() {
             showMessages={true}
             title="Goal Overview"
           />
-        </div>
-      </GoalOversightShell>
+        </AgPage>
     </ProtectedRoute>
   );
 }

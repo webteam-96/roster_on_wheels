@@ -71,7 +71,7 @@ export default function EventLayout({ children }: { children: ReactNode }) {
                 ].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <nav className="flex gap-1 overflow-x-auto border-b border-[color:var(--row-line)]" aria-label="Event sections">
+            <nav className="flex gap-1 overflow-x-auto border-b border-(--row-line)" aria-label="Event sections">
               {SECTIONS.map((s) => (
                 <Link
                   key={s.path}

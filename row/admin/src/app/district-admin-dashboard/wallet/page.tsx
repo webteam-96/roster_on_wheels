@@ -13,7 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSearchParams } from "next/navigation";
 import { districtYearRights, canEditYear } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
-import WalletTopup from "@/components/wallet/WalletTopup";
+import DistrictWalletTopup from "./DistrictWalletTopup";
 
 export default function DistrictWalletPage() {
   // Reachable by URL even with the sidebar item hidden, so re-check here with
@@ -25,20 +25,18 @@ export default function DistrictWalletPage() {
   const { selectedDistrictId, user, isSuperAdmin } = useAuth();
 
   if (!selectedDistrictId) {
-    return <div className="p-6 text-sm text-gray-500">Select a district to manage its wallet.</div>;
+    return <p className="p-6 text-body-regular text-text-tertiary">Select a district to manage its wallet.</p>;
   }
 
   if (!canEditYear(districtYearRights(user?.scopedRoles, selectedDistrictId), selectedYearId, isSuperAdmin)) {
     return (
-      <div className="p-6 text-sm text-slate-500">
+      <p className="p-6 text-body-regular text-text-tertiary">
         You are not an admin for the selected Rotary year.
-      </div>
+      </p>
     );
   }
 
   return (
-    <div className="p-6">
-      <WalletTopup scope="district" districtId={selectedDistrictId} />
-    </div>
+<DistrictWalletTopup districtId={selectedDistrictId} />
   );
 }

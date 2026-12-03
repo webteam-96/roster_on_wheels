@@ -12,11 +12,8 @@ import {
 import { useDragSort } from "@/hooks/useDragSort";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
@@ -26,13 +23,17 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, Settings, AlertTriangle, GripVertical, Download } from "@/components/icons";
+import { Pencil, Trash2, MoreHorizontal, AlertTriangle, GripVertical } from "@/components/icons";
 import { exportToCSV } from "@/utils/csvExport";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { Chip } from "@/components/base/badges/chip";
+import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { RiAddLine, RiArrowLeftLine, RiDownload2Line } from "@remixicon/react";
+import { cx } from "@/utils/cx";
 
 export default function DesignationsPage() {
   const { isSuperAdmin } = useAuth();
@@ -135,8 +136,8 @@ export default function DesignationsPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can manage designations.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can manage designations.</p>
         </div>
       </ProtectedRoute>
     );
@@ -144,71 +145,65 @@ export default function DesignationsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Designations</h2>
-              <p className="text-muted-foreground text-base">Manage board of directors designations</p>
+      <div className="flex flex-col gap-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <ButtonLink href="/settings" variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to settings" title="Back to settings" />
+            <div className="min-w-0">
+              <h1 className="m-0 text-title-1-medium text-text-primary">Designations</h1>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Board of directors designations, in the order clubs see them.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => exportToCSV(
+            <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(
               designations.map((d, i) => ({ ...d, srNo: i + 1 })),
               "designations",
               [
                 { key: "srNo", label: "Sr No" },
                 { key: "designationName", label: "Designation Name" },
               ]
-            )}><Download className="mr-2 h-4 w-4" />Export CSV</Button>
-            <Button onClick={openAddDialog}>
-              <Plus className="mr-2 h-4 w-4" />Add Designation
-            </Button>
+            )}>Export CSV</BButton>
+            <BButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add Designation</BButton>
           </div>
-        </div>
+        </header>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        <AgCard>
+          <AgSectionHead
+            title="All designations"
+            hint={loading ? "Loading" : `${fmtInt(designations.length)} designations. Drag the handle to reorder.`}
+            action={!loading && designations.length > 0
+              ? <SearchField aria-label="Search designations" placeholder="Search designations" value={searchQuery} onChange={setSearchQuery} className="w-full sm:w-[300px]" />
+              : undefined}
+          />
+
+        {loading && <SkeletonText lines={8} />}
 
         {!loading && designations.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Settings className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No designations found</h3>
-            <p className="text-muted-foreground mt-2">Click &quot;Add Designation&quot; to create your first one.</p>
+          <div className="flex flex-col items-center py-12 text-center">
+            <p className="m-0 text-headline-semibold text-text-primary">No designations found</p>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Click &quot;Add Designation&quot; to create your first one.</p>
           </div>
         )}
 
         {!loading && designations.length > 0 && (
           <>
-            <SearchBox
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search designations..."
-            />
             {filteredDesignations.length === 0 && searchQuery.trim() !== "" ? (
-              <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
+              <p className="m-0 py-10 text-center text-body-regular text-text-secondary">No results found for &quot;{searchQuery}&quot;</p>
             ) : (
             <>
             {/* Mobile card view */}
             <div className="block sm:hidden space-y-2">
               {filteredDesignations.map((des, i) => (
-                <div key={des.id} className="flex items-center gap-2 border rounded-md p-3">
+                <div key={des.id} className="flex items-center gap-2 rounded-lg border border-separator-border p-3">
                   <span
                     {...(!searchQuery.trim() ? dragProps(i) : {})}
-                    className="flex items-center text-muted-foreground"
+                    className="flex items-center text-text-secondary"
                     title={searchQuery.trim() ? "Clear search to reorder" : "Drag to reorder"}
                   >
                     <GripVertical className={`h-5 w-5 ${searchQuery.trim() ? "opacity-40" : "cursor-grab"}`} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{des.designationName}</p>
+                    <p className="m-0 text-body-medium text-text-primary">{des.designationName}</p>
                   </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -228,41 +223,39 @@ export default function DesignationsPage() {
             </div>
 
             {/* Desktop table view */}
-            <div className="hidden sm:block rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12">#</TableHead>
-                    <TableHead className="text-base font-semibold">Designation Name</TableHead>
-                    <TableHead className="w-32 text-base font-semibold text-center">BOD Members</TableHead>
-                    <TableHead className="w-20 text-base font-semibold text-center">Sorting</TableHead>
-                    <TableHead className="w-12"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+            <div className="hidden sm:block">
+              <AgTable label="Designations">
+                <thead>
+                  <tr>
+                    <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                    <th scope="col" className={agTh}>Designation</th>
+                    <th scope="col" className={cx(agTh, "text-end")}>BOD members</th>
+                    <th scope="col" className={cx(agTh, "text-center")}>Order</th>
+                    <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
                   {filteredDesignations.map((des, i) => {
                     const bodCount = des.bodCount ?? 0;
                     const inUse = bodCount > 0;
                     return (
-                      <TableRow key={des.id} className="hover:bg-primary/5 transition-colors">
-                        <TableCell>{i + 1}</TableCell>
-                        <TableCell className="font-medium">
+                      <tr key={des.id}>
+                        <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{i + 1}</td>
+                        <td className={agTd}>
                           {des.designationName}
-                          {des.riTitle && <span className="ml-2 text-xs font-normal text-muted-foreground">RI: {des.riTitle}</span>}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${inUse ? "bg-blue-100 text-blue-800" : "bg-muted text-muted-foreground"}`}>
-                            {bodCount}
-                          </span>
-                        </TableCell>
-                        <TableCell
-                          className="text-center"
+                          {des.riTitle && <span className="ms-2 text-caption-1-medium text-text-secondary">RI: {des.riTitle}</span>}
+                        </td>
+                        <td className={cx(agTd, "text-end tabular-nums")}>
+                          {inUse ? <Chip variant="caption" color="blue">{fmtInt(bodCount)}</Chip> : <span className="text-text-tertiary">0</span>}
+                        </td>
+                        <td
+                          className={cx(agTd, "w-20 text-center")}
                           {...(!searchQuery.trim() ? dragProps(i) : {})}
                           title={searchQuery.trim() ? "Clear search to reorder" : "Drag to reorder"}
                         >
-                          <GripVertical className={`h-4 w-4 inline-block ${searchQuery.trim() ? "text-muted-foreground/40" : "text-muted-foreground cursor-grab"}`} />
-                        </TableCell>
-                        <TableCell>
+                          <GripVertical className={`inline-block h-4 w-4 ${searchQuery.trim() ? "text-text-tertiary opacity-40" : "cursor-grab text-text-secondary"}`} />
+                        </td>
+                        <td className={cx(agTd, "w-px text-end")}>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
@@ -281,17 +274,18 @@ export default function DesignationsPage() {
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
+                        </td>
+                      </tr>
                     );
                   })}
-                </TableBody>
-              </Table>
+                </tbody>
+              </AgTable>
             </div>
             </>
             )}
           </>
         )}
+        </AgCard>
 
         {/* Add/Edit Dialog — only designation name, no sort order */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -310,12 +304,14 @@ export default function DesignationsPage() {
               {editingDesignation && (
                 <div className="space-y-2">
                   <Label htmlFor="ri-title">RI officer title</Label>
-                  <select id="ri-title" value={desRiTitle} onChange={(e) => setDesRiTitle(e.target.value)}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                    <option value="">Not sent to RI</option>
-                    {RI_OFFICER_TITLES.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                  <p className="text-xs text-muted-foreground">The title this designation is reported as in the Rotary.org sync.</p>
+                  <Select value={desRiTitle || "none"} onValueChange={(v) => setDesRiTitle(v === "none" ? "" : v)}>
+                    <SelectTrigger id="ri-title" aria-label="RI officer title"><SelectValue placeholder="Not sent to RI" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Not sent to RI</SelectItem>
+                      {RI_OFFICER_TITLES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-text-secondary">The title this designation is reported as in the Rotary.org sync.</p>
                 </div>
               )}
             </div>

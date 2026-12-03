@@ -32,56 +32,22 @@
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Target, Users, UserPlus, Percent, Calendar, AlertTriangle } from "@/components/icons";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/sa/SaUi";
 import AlertModal from "@/components/AlertModal";
 import { clearDistrictMembershipGoal } from "@/services/districtGoalsApi";
-import {
-  getDistrictMembershipGoal,
-  saveDistrictMembershipGoal,
-  getDistrictAdminMembership,
-  getRotaryYears,
-} from "@/services/api";
+import { getDistrictMembershipGoal, saveDistrictMembershipGoal, getDistrictAdminMembership, getRotaryYears } from "@/services/api";
 import { RotaryYear } from "@/types/rotaryYear";
 import V2FormShell, { useV2ReturnTo } from "@/components/v2/V2FormShell";
 import DistrictAdminShell from "@/components/v2/DistrictAdminShell";
-import RotaryLoader from "@/components/RotaryLoader";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useSyncDistrictIdFromUrl } from "@/hooks/useSyncDistrictIdFromUrl";
+import { FieldLabel, SectionCard, agField } from "@/app/districts/[id]/agFormParts";
+import { cx } from "@/utils/cx";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const DEFAULT_BACK = "/district-admin-dashboard/membership";
-
-function FieldLabel({
-  children, hint, dot, required = false,
-}: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
-  return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
-        {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
-      </label>
-    </div>
-  );
-}
-
-function SectionCard({
-  number, icon: Icon, title, dot, children,
-}: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-slate-200 mb-4 overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-      </div>
-      <div className="p-4">{children}</div>
-    </div>
-  );
-}
 
 export default function DistrictMembershipGoalV2EditPage() {
   useSyncDistrictIdFromUrl();
@@ -298,7 +264,7 @@ export default function DistrictMembershipGoalV2EditPage() {
           pageTitle="Set Membership Goal"
           activeNavHref="/district-admin-dashboard/membership"
         >
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <div className="rounded-xl border border-status-rose-background bg-status-rose-background p-4 text-sm text-status-rose-text">
             {bootError}
           </div>
         </DistrictAdminShell>
@@ -331,101 +297,99 @@ export default function DistrictMembershipGoalV2EditPage() {
             </Button>
           ) : undefined}
         >
-          {/* 1. Rotary year ── */}
-          <SectionCard number={1} icon={Calendar} title="Rotary Year" dot="bg-[#17458F]">
-            <FieldLabel dot="bg-[#17458F]" required>Rotary Year</FieldLabel>
-            <select
-              value={selectedYearId || ""}
-              onChange={(e) => setSelectedYearId(Number(e.target.value))}
-              className="w-full rounded-[12px] border border-slate-200 bg-card px-3 py-2 text-sm text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-            >
-              <option value="" disabled>Select rotary year…</option>
-              {allYears.map((y) => (
-                <option key={y.id} value={y.id}>
-                  {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                </option>
-              ))}
-            </select>
-            <p className="mt-1 text-[11px] text-slate-500">
-              Goals are stored one row per (district, year). Switching the year
-              loads the saved values for that RY (if any).
-            </p>
-          </SectionCard>
-
-          {/* 2. Current Total (read-only) ── */}
-          <SectionCard number={2} icon={Users} title="Current Standing" dot="bg-[#17458F]">
-            <FieldLabel dot="bg-[#17458F]">Current Total Members</FieldLabel>
-            <input
-              type="text"
-              readOnly
-              value={currentTotal == null ? "–" : currentTotal.toLocaleString()}
-              className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
-            />
-            <p className="mt-1 text-[11px] text-slate-500">
-              Live district-wide member count from the dashboard.
-            </p>
-          </SectionCard>
-
-          {/* 3. Targets ── */}
-          <SectionCard number={3} icon={Target} title="Membership Targets" dot="bg-[#17458F]">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <FieldLabel dot="bg-[#17458F]" required>Target Total Members</FieldLabel>
-                <input
-                  type="number"
-                  min={0}
-                  step={1}
-                  inputMode="numeric"
-                  value={targetTotal}
-                  onChange={(e) => setTargetTotal(e.target.value)}
-                  placeholder="e.g. 1200"
-                  className="w-full rounded-[12px] border border-slate-200 bg-card px-3 py-2 text-sm text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-                />
-              </div>
-              <div>
-                <FieldLabel dot="bg-[#17458F]" required>
-                  <span className="inline-flex items-center gap-1">
-                    <UserPlus size={11} className="text-slate-400" /> Target New Members
-                  </span>
-                </FieldLabel>
-                <input
-                  type="number"
-                  min={0}
-                  step={1}
-                  inputMode="numeric"
-                  value={targetNewMembers}
-                  onChange={(e) => setTargetNewMembers(e.target.value)}
-                  placeholder="e.g. 150"
-                  className="w-full rounded-[12px] border border-slate-200 bg-card px-3 py-2 text-sm text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <FieldLabel dot="bg-[#17458F]" required hint="(0–100)">
-                  <span className="inline-flex items-center gap-1">
-                    <Percent size={11} className="text-slate-400" /> Target Retention %
-                  </span>
-                </FieldLabel>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.1}
-                  inputMode="decimal"
-                  value={targetRetentionPercent}
-                  onChange={(e) => setTargetRetentionPercent(e.target.value)}
-                  placeholder="e.g. 92.5"
-                  className="w-full sm:max-w-[200px] rounded-[12px] border border-slate-200 bg-card px-3 py-2 text-sm text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-                />
-              </div>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <div className="lg:col-span-2">
+              <SectionCard title="Membership targets" hint="Goals are stored one row per district and year. Switching the year loads the saved values for that RY.">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2 sm:max-w-[calc(50%-0.5rem)]">
+                    <FieldLabel required>Rotary Year</FieldLabel>
+                <select
+                  value={selectedYearId || ""}
+                  onChange={(e) => setSelectedYearId(Number(e.target.value))}
+                  className={agField}
+                >
+                  <option value="" disabled>Select rotary year…</option>
+                  {allYears.map((y) => (
+                    <option key={y.id} value={y.id}>
+                      {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
+                    </option>
+                  ))}
+                </select>
+                  </div>
+                </div>
+                <div className="mt-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <FieldLabel dot="bg-button-primary" required>Target Total Members</FieldLabel>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      inputMode="numeric"
+                      value={targetTotal}
+                      onChange={(e) => setTargetTotal(e.target.value)}
+                      placeholder="e.g. 1200"
+                      className={agField}
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel dot="bg-button-primary" required>
+                      <span className="inline-flex items-center gap-1">
+                        <UserPlus size={11} className="text-text-tertiary" /> Target New Members
+                      </span>
+                    </FieldLabel>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      inputMode="numeric"
+                      value={targetNewMembers}
+                      onChange={(e) => setTargetNewMembers(e.target.value)}
+                      placeholder="e.g. 150"
+                      className={agField}
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel dot="bg-button-primary" required hint="(0–100)">
+                      <span className="inline-flex items-center gap-1">
+                        <Percent size={11} className="text-text-tertiary" /> Target Retention %
+                      </span>
+                    </FieldLabel>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.1}
+                      inputMode="decimal"
+                      value={targetRetentionPercent}
+                      onChange={(e) => setTargetRetentionPercent(e.target.value)}
+                      placeholder="e.g. 92.5"
+                      className={agField}
+                    />
+                  </div>
+                </div>
+                </div>
+              </SectionCard>
             </div>
-          </SectionCard>
+            <aside className="rounded-2lg bg-background-secondary-default p-5" aria-label="Current standing">
+              <h2 className="m-0 text-headline-semibold text-text-primary">Current standing</h2>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Live district-wide member count from the dashboard.</p>
+              <p className="m-0 mt-5 text-caption-1-medium text-text-secondary">Current total members</p>
+              <p className="m-0 mt-1 text-[40px] leading-none font-medium tabular-nums text-text-primary">{currentTotal == null ? "–" : currentTotal.toLocaleString()}</p>
+              {targetTotal && currentTotal != null && Number(targetTotal) > 0 && (
+                <p className="m-0 mt-4 text-body-regular text-text-secondary">
+                  {Number(targetTotal) > currentTotal ? `${(Number(targetTotal) - currentTotal).toLocaleString()} to go to reach the target of ${Number(targetTotal).toLocaleString()}.` : `At or above the target of ${Number(targetTotal).toLocaleString()}.`}
+                </p>
+              )}
+            </aside>
+          </div>
         </V2FormShell>
 
         <AlertModal
           open={confirmClear}
           onOpenChange={(o) => !o && setConfirmClear(false)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Clear Membership Goal"
           description="Remove the membership goal for this rotary year? You can set a new one later."
           confirmLabel="Clear goal"

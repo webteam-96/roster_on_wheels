@@ -6,24 +6,20 @@ import { getEventMembers, sendEventReceipt, sendEventReminderEmail, bulkReminder
 import { fileTimestamp } from "@/lib/dateUtils";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Download, Mail, MoreHorizontal, Receipt, CreditCard } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Download, Mail, MoreHorizontal, Receipt, CreditCard } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 
-import { currencySymbol } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { appLocale, currencySymbol } from "@/lib/appFormat";
+import { AgPage, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 interface EventMember {
   id: number;
   memberName?: string;
@@ -69,7 +65,8 @@ export default function DistrictEventMembersPage() {
     finally { setUnpaidLoading(false); }
   }, [linkId, search]);
 
-  useEffect(() => { if (activeTab === "paid") fetchPaid(); else fetchUnpaid(); }, [activeTab, fetchPaid, fetchUnpaid]);
+  // Both lists load together (hero shows both counts); a tab switch keeps the loaded data (owner 3 Dec: no reload on tab switch).
+  useEffect(() => { fetchPaid(); fetchUnpaid(); }, [fetchPaid, fetchUnpaid]);
 
   const handleExport = async () => {
     try {
@@ -86,53 +83,63 @@ export default function DistrictEventMembersPage() {
   }
 
   const renderTable = (members: EventMember[], loading: boolean, isPaidTab: boolean) => {
-    if (loading) return <div className="flex justify-center py-10"><ListPageSkeleton /></div>;
+    if (loading) return <ListSkeleton />;
+    if (members.length === 0) return <EmptyCard title={isPaidTab ? "No paid registrations yet" : "No unpaid registrations"} text={isPaidTab ? "Members who pay through this link, online or recorded offline, show here with their receipt." : "Everyone who registered on this link has paid."} />;
     return (
-      <div className="overflow-x-auto"><Table><TableHeader><TableRow>
-        <TableHead>Name</TableHead><TableHead>Mobile</TableHead><TableHead>Email</TableHead>
-        <TableHead>Registration</TableHead><TableHead>Amount</TableHead>
-        {isPaidTab && <TableHead>Payment Date</TableHead>}
-        {isPaidTab && <TableHead>Transaction</TableHead>}
-        <TableHead className="w-[60px]">Actions</TableHead>
-      </TableRow></TableHeader><TableBody>
-        {members.length === 0 ? <TableRow><TableCell colSpan={isPaidTab ? 8 : 6} className="text-center py-8 text-muted-foreground">No members</TableCell></TableRow> : members.map(m => (
-          <TableRow key={m.id}>
-            <TableCell className="font-medium">{m.memberName || "-"}</TableCell>
-            <TableCell>{m.mobile || "-"}</TableCell>
-            <TableCell className="max-w-[150px] truncate">{m.email || "-"}</TableCell>
-            <TableCell>{m.registrationType || "-"}</TableCell>
-            <TableCell>{m.amount ? `${currencySymbol()}${m.amount.toFixed(2)}` : "-"}</TableCell>
-            {isPaidTab && <TableCell className="text-sm">{m.paymentDate ? new Date(m.paymentDate).toLocaleDateString() : "-"}</TableCell>}
-            {isPaidTab && <TableCell><Badge variant={m.isOnline ? "default" : "secondary"}>{m.isOnline ? m.transactionId || "Online" : m.offlineTransactionType || "Offline"}</Badge></TableCell>}
-            <TableCell>
-              <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {isPaidTab ? (
-                    <DropdownMenuItem onClick={async () => { try { await sendEventReceipt(m.id); setSuccessMessage("Receipt sent."); } catch { setErrorMessage("Failed."); } }}><Receipt className="h-4 w-4 mr-2" />Send Receipt</DropdownMenuItem>
-                  ) : (<>
-                    <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/event-payment-links/${linkId}/members/${m.id}/offline-payment`)}><CreditCard className="h-4 w-4 mr-2" />Offline Payment</DropdownMenuItem>
-                    <DropdownMenuItem onClick={async () => { try { await sendEventReminderEmail(m.id); setSuccessMessage("Email sent."); } catch { setErrorMessage("Failed."); } }}><Mail className="h-4 w-4 mr-2" />Email Reminder</DropdownMenuItem>
-                  </>)}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody></Table></div>
+      <AgTable label={isPaidTab ? "Paid members" : "Unpaid members"}>
+        <thead><tr>
+          <th className={agTh}>Name</th><th className={agTh}>Mobile</th><th className={agTh}>Email</th><th className={agTh}>Registration</th><th className={`${agTh} text-end`}>Amount</th>
+          {isPaidTab && <th className={agTh}>Payment date</th>}
+          {isPaidTab && <th className={agTh}>Transaction</th>}
+          <th className={`${agTh} w-12`}><span className="sr-only">Actions</span></th>
+        </tr></thead>
+        <tbody>
+          {members.map(m => (
+            <tr key={m.id}>
+              <td className={`${agTd} font-medium`}>{m.memberName || "-"}</td>
+              <td className={`${agTd} whitespace-nowrap tabular-nums`}>{m.mobile || "-"}</td>
+              <td className={`${agTd} max-w-[200px] truncate`}>{m.email || "-"}</td>
+              <td className={agTd}>{m.registrationType || "-"}</td>
+              <td className={`${agTd} whitespace-nowrap text-end tabular-nums`}>{m.amount ? `${currencySymbol()}${m.amount.toFixed(2)}` : "-"}</td>
+              {isPaidTab && <td className={`${agTd} whitespace-nowrap tabular-nums`}>{m.paymentDate ? new Date(m.paymentDate).toLocaleDateString(appLocale()) : "-"}</td>}
+              {isPaidTab && <td className={agTd}><Chip variant="caption" color={m.isOnline ? "blue" : "gray"}>{m.isOnline ? m.transactionId || "Online" : m.offlineTransactionType || "Offline"}</Chip></td>}
+              <td className={agTd}>
+                <DropdownMenu><DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {isPaidTab ? (
+                      <DropdownMenuItem onClick={async () => { try { await sendEventReceipt(m.id); setSuccessMessage("Receipt sent."); } catch { setErrorMessage("Failed."); } }}><Receipt className="h-4 w-4 mr-2" />Send Receipt</DropdownMenuItem>
+                    ) : (<>
+                      <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/event-payment-links/${linkId}/members/${m.id}/offline-payment`)}><CreditCard className="h-4 w-4 mr-2" />Offline Payment</DropdownMenuItem>
+                      <DropdownMenuItem onClick={async () => { try { await sendEventReminderEmail(m.id); setSuccessMessage("Email sent."); } catch { setErrorMessage("Failed."); } }}><Mail className="h-4 w-4 mr-2" />Email Reminder</DropdownMenuItem>
+                    </>)}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </AgTable>
     );
   };
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <AgPage>
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/event-payment-links`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-          <div className="flex-1"><h2 className="text-2xl font-bold tracking-tight text-primary">Event Members</h2><p className="text-muted-foreground">Link #{linkId}</p></div>
-          <Button variant="outline" onClick={handleExport}><Download className="h-4 w-4 mr-2" />Export</Button>
+        <AgHero
+          chips={<HeroChip>Payment link #{linkId}</HeroChip>}
+          title="Event members"
+          lead="Who registered on this payment link, who has paid and who still has to. Send receipts, reminders or record an offline payment."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/event-payment-links`} variant="secondary" size="small">Back</AgButtonLink><AgButton size="small" variant="secondary" leadingIcon={Download} onClick={handleExport}>Export</AgButton></div>}
+        >
+          <HeroTile label="Paid" value={paidLoading ? "..." : paidMembers.length.toLocaleString()} sub="registrations" />
+          <HeroTile label="Unpaid" value={unpaidLoading ? "..." : unpaidMembers.length.toLocaleString()} sub="still to pay" />
+          <HeroTile label="Collected" value={paidLoading ? "..." : `${currencySymbol()}${paidMembers.reduce((t, m) => t + (m.amount || 0), 0).toLocaleString(appLocale(), { maximumFractionDigits: 2 })}`} sub="from paid members" />
+        </AgHero>
+        <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:items-center">
+          <SearchBox value={search} onChange={setSearch} placeholder="Search by name, mobile or email..." className="w-full sm:max-w-sm" />
         </div>
-        <SearchBox value={search} onChange={setSearch} placeholder="Search..." />
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <TabsList><TabsTrigger value="paid">Paid ({paidMembers.length})</TabsTrigger><TabsTrigger value="unpaid">Unpaid ({unpaidMembers.length})</TabsTrigger></TabsList>
@@ -143,7 +150,7 @@ export default function DistrictEventMembersPage() {
           <TabsContent value="paid">{renderTable(paidMembers, paidLoading, true)}</TabsContent>
           <TabsContent value="unpaid">{renderTable(unpaidMembers, unpaidLoading, false)}</TabsContent>
         </Tabs>
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

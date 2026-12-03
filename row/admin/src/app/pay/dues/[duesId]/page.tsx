@@ -467,7 +467,7 @@ export default function MembershipDuesPaymentPage() {
                   className={[
                     // Container fit — never bust the card width
                     "w-full max-w-full mt-2 text-sm leading-relaxed text-slate-700 text-left",
-                    "break-words [overflow-wrap:anywhere]",
+                    "wrap-break-word wrap-anywhere",
                     // Tailwind preflight strips list-style from <ul>/<ol>; restore.
                     "[&_ul]:list-disc [&_ul]:ml-6 [&_ul]:my-2",
                     "[&_ol]:list-decimal [&_ol]:ml-6 [&_ol]:my-2",
@@ -487,8 +487,8 @@ export default function MembershipDuesPaymentPage() {
                     "[&_a]:text-blue-600 [&_a]:underline [&_a]:break-all",
                     "[&_img]:max-w-full [&_img]:h-auto",
                     "[&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto",
-                    "[&_pre]:whitespace-pre-wrap [&_pre]:break-words",
-                    "[&_*]:max-w-full",
+                    "[&_pre]:whitespace-pre-wrap [&_pre]:wrap-break-word",
+                    "**:max-w-full",
                   ].join(" ")}
                   dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(duesInfo.purposeDescription) }}
                 />

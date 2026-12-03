@@ -1,0 +1,342 @@
+"use client";
+
+// AG dashboard shell, BoardUI edition (2026-12-02): BoardUI's floating sidebar panel with its NavItem rows, Avatar,
+// IconButton, Select and Button. Used by AG and (since 2 Dec) club admin; district admin keeps DashboardShell. The access rules
+// below (feature flags, Coming Soon modules, SuperAdmin back, AG district picker) mirror DashboardShell so the AG
+// area behaves as before.
+import { useEffect, useRef, useState, ViewTransition, type ComponentType, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import Lenis from "lenis";
+import motion from "./agMotion.module.css";
+import {
+  RiArrowDownSLine,
+  RiArrowLeftLine,
+  RiBarChartBoxLine,
+  RiBriefcase4Line,
+  RiCloseLine,
+  RiDashboardLine,
+  RiFileChartLine,
+  RiFocus3Line,
+  RiHandHeartLine,
+  RiLineChartLine,
+  RiLogoutBoxRLine,
+  RiMenuLine,
+  RiMedalLine,
+  RiTeamLine,
+} from "@remixicon/react";
+import HelplineBar from "@/components/v2/HelplineBar";
+import ComingSoonStub from "@/components/dashboard/ComingSoonStub";
+import DashboardSwitcher from "@/components/dashboard/DashboardSwitcher";
+import type { NavItem as AdminNavItem } from "@/components/dashboard/DashboardShell";
+import { NavItem } from "@/components/application/dashboard/dashboard-sidebar";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Button } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Dropdown, DropdownDivider, DropdownItem, DropdownPopover, DropdownTrigger } from "@/components/base/dropdown/dropdown";
+import { Kbd } from "@/components/base/kbd/kbd";
+import { useAuth, useAgDistricts, useSelectedDistrict, decodeJwt } from "@/contexts/AuthContext";
+import { useComingSoonModules } from "@/hooks/useComingSoonModules";
+import { useBrand } from "@/contexts/BrandContext";
+import { isFeatureOn } from "@/lib/brand";
+import { withBase } from "@/lib/basePath";
+import { cx } from "@/utils/cx";
+import { AgCard } from "./AgUi";
+
+export type IconComponent = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
+
+// Remix icons (BoardUI's set) per AG route; unknown routes get the dashboard glyph.
+const ROUTE_ICONS: Record<string, IconComponent> = {
+  "/ag-dashboard/clubs": RiDashboardLine,
+  "/ag-dashboard/membership": RiTeamLine,
+  "/ag-dashboard/projects": RiBriefcase4Line,
+  "/ag-dashboard/district": RiBarChartBoxLine,
+  "/ag-dashboard/targets": RiFocus3Line,
+  "/ag-dashboard/reports": RiFileChartLine,
+  "/ag-dashboard/trf": RiHandHeartLine,
+  "/ag-dashboard/excellence": RiMedalLine,
+  "/ag-dashboard/youth": RiLineChartLine,
+};
+
+const NAV_LABEL = { "ag": "AG dashboard", "club-admin": "Club dashboard", "district-admin": "District dashboard", "super-admin": "Super admin" } as const;
+
+function initialsOf(name: string) {
+  return name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("") || "AG";
+}
+
+interface AgShellProps {
+  nav: AdminNavItem[];
+  pageTitle: string;
+  /** Link for the page title in the breadcrumb when the page is a child of it (club detail). */
+  pageTitleHref?: string;
+  /** Last breadcrumb step under the page title (club detail). */
+  crumb?: string;
+  /** Right side of the top bar (the AG year selector). */
+  topbarEnd?: ReactNode;
+  /** Which dashboard this is: picks the role switcher entry, and the AG district picker shows only for "ag". */
+  kind?: "ag" | "club-admin" | "district-admin" | "super-admin";
+  /** Menu item to highlight when the URL is not under it (the /v2 add and edit pages). */
+  activeHref?: string;
+  /** Title (and line) above the content, for pages that have no heading of their own (the /v2 pages). */
+  heading?: string;
+  subheading?: string;
+  /** Role under the user's name, e.g. "Club Admin". */
+  roleLabel?: string;
+  /** Icon per route; unknown routes get the dashboard glyph. */
+  icons?: Record<string, IconComponent>;
+  /** Scope control before topbarEnd (the club picker). */
+  scope?: ReactNode;
+  /** Bottom of the sidebar (the club admin year note). */
+  sidebarFooter?: ReactNode;
+  /** Sections whose sub-pages are tabs under one tab bar: moving between them keeps the page still and only the
+   *  tab content crossfades (the section's layout wraps its children in AgTabSwap). */
+  tabbedSections?: string[];
+  children: ReactNode;
+}
+
+export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assistant Governor", icons = ROUTE_ICONS, scope, sidebarFooter, tabbedSections = [], activeHref, heading, subheading, children }: AgShellProps) {
+  const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLDivElement>(null);
+  // Ctrl/Cmd+L jumps to the menu search (BoardUI sidebar shortcut).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "l" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setMenuOpen(true);
+        requestAnimationFrame(() => searchRef.current?.querySelector("input")?.focus());
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const { logout, user, selectScope, token } = useAuth();
+  const isSuperAdminLogin = !!token && (decodeJwt(token)?.roles ?? []).includes("SuperAdmin");
+  const isSuperAdmin = user?.roles?.includes("SuperAdmin") ?? false;
+  const { byKey: comingSoonByKey } = useComingSoonModules();
+  const brandInfo = useBrand();
+  const agDistricts = useAgDistricts();
+  const selectedDistrict = useSelectedDistrict();
+
+  // Same as DashboardShell: only the SuperAdmin global-search flow sets this.
+  const [returnTo, setReturnTo] = useState<string | null>(null);
+  useEffect(() => {
+    try { setReturnTo(sessionStorage.getItem("club_dash_return_to")); } catch { setReturnTo(null); }
+  }, []);
+  const fromSuperAdminSearch = !!returnTo && isSuperAdmin;
+  const handleBack = () => {
+    try {
+      sessionStorage.removeItem("club_dash_return_to");
+      localStorage.removeItem("da_active_club");
+      localStorage.removeItem("sa_active_district");
+    } catch { /* ignore */ }
+    selectScope({ clubId: null, districtId: null });
+    window.location.assign(withBase(returnTo || "/settings/global-search"));
+  };
+
+  // The narrow-screen menu closes on Escape and when a link in it is followed.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+  useEffect(() => { setMenuOpen(false); }, [pathname]);
+
+  const instanceNav = nav.filter((n) => !n.feature || isFeatureOn(brandInfo, n.feature));
+  const visibleNav = isSuperAdmin
+    ? instanceNav
+    : instanceNav.filter((n) => !n.superAdminOnly && (!n.moduleKey || !comingSoonByKey[n.moduleKey]?.isComingSoon));
+  // One highlighted item: the explicit one, else the longest menu path the URL is under ("/settings/x" beats "/settings").
+  const activeTo = activeHref ?? nav
+    .filter((n) => pathname === n.to || !!pathname?.startsWith(n.to + "/"))
+    .reduce<string | undefined>((best, n) => (!best || n.to.length > best.length ? n.to : best), undefined);
+  const isActive = (to: string) => to === activeTo;
+  const currentItem = nav.find((n) => isActive(n.to));
+  const currentIsComingSoon =
+    !!currentItem?.comingSoon ||
+    (!isSuperAdmin && !!currentItem?.moduleKey && !!comingSoonByKey[currentItem.moduleKey]?.isComingSoon);
+  const comingSoonDate = currentIsComingSoon && currentItem?.moduleKey
+    ? comingSoonByKey[currentItem.moduleKey]?.comingSoonDate ?? null
+    : null;
+
+  const groups: { name: string; items: AdminNavItem[] }[] = [];
+  const q = query.trim().toLocaleLowerCase();
+  for (const item of visibleNav.filter((n) => !q || n.label.toLocaleLowerCase().includes(q))) {
+    const name = item.group ?? "";
+    const g = groups.find((x) => x.name === name);
+    if (g) g.items.push(item); else groups.push({ name, items: [item] });
+  }
+
+  // Smooth scroll (owner 3 Dec: Lenis). The shell scrolls inside its own fixed container, not the window.
+  // allowNestedScroll keeps the sidebar, wide tables and listboxes scrolling on their own; Lenis turns itself off
+  // under prefers-reduced-motion.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+  useEffect(() => {
+    const wrapper = scrollerRef.current;
+    const content = wrapper?.firstElementChild as HTMLElement | null;
+    if (!wrapper || !content) return;
+    const lenis = new Lenis({ wrapper, content, autoRaf: true, allowNestedScroll: true });
+    lenisRef.current = lenis;
+    return () => { lenis.destroy(); lenisRef.current = null; };
+  }, []);
+  // Each page opens at the top.
+  useEffect(() => { lenisRef.current?.scrollTo(0, { immediate: true, force: true }); }, [pathname]);
+
+  // The page transition runs when the section changes, not between tabs of one section.
+  const pageKey = tabbedSections.find((s) => pathname === s || pathname.startsWith(s + "/")) ?? pathname;
+
+  const name = user?.name ?? "Assistant Governor";
+  const role = fromSuperAdminSearch ? "Super Admin" : roleLabel;
+
+  return (
+    <div ref={scrollerRef} className="fixed inset-0 z-60 overflow-y-auto bg-background-full text-text-primary">
+      <div>
+      <HelplineBar />
+      {/* Full-width header: logo, menu search and account (owner 2 Dec); year and district controls on the right */}
+      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b border-separator-border bg-background-full px-3 py-2 min-[1101px]:gap-4 min-[1101px]:px-5">
+        <div className="min-[1101px]:hidden">
+          <IconButton
+            icon={menuOpen ? RiCloseLine : RiMenuLine}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="ag-menu"
+            onClick={() => setMenuOpen((o) => !o)}
+          />
+        </div>
+        <img src={withBase("/brand/row-logo.png")} alt={brandInfo.productName || "Roster On Wheels"} className="h-14 w-auto shrink-0" />
+        <div ref={searchRef} className="relative order-last w-full sm:order-none sm:ms-4 sm:w-[300px]">
+          <SearchField aria-label="Search the menu" placeholder="Search" value={query} onChange={(v) => { setQuery(v); if (v) setMenuOpen(true); }} />
+          {!query && (
+            <span className="pointer-events-none absolute inset-y-0 end-2 hidden items-center opacity-40 min-[1101px]:flex" aria-hidden>
+              <Kbd>Ctrl L</Kbd>
+            </span>
+          )}
+        </div>
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          {scope}
+          {topbarEnd}
+          {kind === "ag" && agDistricts.length > 1 && (
+            <Select
+              aria-label="District"
+              className="min-w-[150px]"
+              selectedKey={selectedDistrict?.id != null ? String(selectedDistrict.id) : null}
+              onSelectionChange={(key) => { if (key != null) selectScope({ districtId: Number(key) }); }}
+              placeholder="District"
+            >
+              {agDistricts.map((d) => (
+                <SelectItem key={d.id} id={String(d.id)} textValue={`District ${d.number}`}>District {d.number}</SelectItem>
+              ))}
+            </Select>
+          )}
+          {(fromSuperAdminSearch || isSuperAdminLogin) && kind !== "super-admin" && (
+            <Button variant="secondary" leadingIcon={RiArrowLeftLine} onClick={handleBack}>
+              Back to Search
+            </Button>
+          )}
+          {/* BoardUI user menu */}
+          <Dropdown>
+            <DropdownTrigger
+              aria-label={`${name}, ${role}. Account menu`}
+              className="flex cursor-pointer items-center gap-2.5 rounded-2lg p-1.5 text-start outline-none transition-colors hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            >
+              <Avatar size="md" color="blue" initials={initialsOf(name)} aria-hidden />
+              <span className="hidden min-w-0 max-w-[180px] sm:block">
+                <span className="block truncate text-body-semibold text-text-primary">{name}</span>
+                <span className="block truncate text-caption-1-medium text-text-secondary">{role}</span>
+              </span>
+              <RiArrowDownSLine className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
+            </DropdownTrigger>
+            <DropdownPopover aria-label="Account" placement="bottom end">
+              <div className="px-2 py-1.5">
+                <div className="truncate text-body-semibold text-text-primary">{name}</div>
+                <div className="truncate text-caption-1-medium text-text-secondary">{role}</div>
+              </div>
+              <DropdownDivider />
+              <DropdownItem onSelect={() => logout()}>
+                <span className="flex items-center gap-2"><RiLogoutBoxRLine className="size-4" aria-hidden /> Sign out</span>
+              </DropdownItem>
+            </DropdownPopover>
+          </Dropdown>
+        </div>
+      </header>
+
+      <div className="min-[1101px]:flex min-[1101px]:items-start">
+        <div className={cx(menuOpen ? "block" : "hidden", "p-3 min-[1101px]:sticky min-[1101px]:top-[73px] min-[1101px]:block min-[1101px]:h-[calc(100vh-73px)] min-[1101px]:shrink-0 min-[1101px]:pe-0")}>
+          {/* Navy sidebar (owner 2 Dec); no collapse button (owner: it did not look good in the header) */}
+          <aside
+            id="ag-menu"
+            className={cx(
+              "flex h-full w-full flex-col gap-3 overflow-y-auto overflow-x-hidden rounded-2lg bg-accent-950 p-3 [scrollbar-width:none]",
+              motion.nav,
+              "min-[1101px]:w-[260px]",
+            )}
+          >
+            <nav aria-label={NAV_LABEL[kind]} className="flex flex-col gap-4">
+              {groups.length === 0 && <p className="m-0 px-2 text-body-regular text-accent-200">No section matches.</p>}
+              {groups.map((g) => (
+                <div key={g.name || "main"} className="flex flex-col gap-0.5">
+                  {g.name && (
+                    <div className={"px-2 pb-1 text-body-2-medium text-accent-300"}>{g.name}</div>
+                  )}
+                  {g.items.map((item) => (
+                    <NavItem
+                      key={item.to}
+                      href={item.to}
+                      label={item.label}
+                      icon={icons[item.to] ?? RiDashboardLine}
+                      isSelected={isActive(item.to)}
+                    />
+                  ))}
+                </div>
+              ))}
+            </nav>
+
+            <div className="mt-auto flex flex-col gap-3 pt-4 empty:hidden">
+              {!fromSuperAdminSearch && (
+                // Shared role switcher (all dashboards use it). Its trigger uses the light-theme text colour, so it is
+                // made light here to read on the navy sidebar.
+                <div className="empty:hidden [&>div>button]:border-white/25 [&>div>button]:text-accent-50 [&>div>button:hover]:bg-white/10">
+                  <DashboardSwitcher currentKind={kind} onNavigate={() => setMenuOpen(false)} />
+                </div>
+              )}
+              {sidebarFooter && <div className="px-2 text-caption-1-medium text-accent-200">{sidebarFooter}</div>}
+            </div>
+          </aside>
+        </div>
+
+        <main className="min-w-0 flex-1 pt-6 pb-14">
+          <div className="px-[clamp(16px,2.6vw,36px)]">
+            {currentItem?.feature && !isFeatureOn(brandInfo, currentItem.feature) ? (
+              <div className="flex min-h-[60vh] items-center justify-center text-center">
+                <AgCard className="max-w-md p-8">
+                  <h2 className="text-title-3-semibold">{currentItem.label}</h2>
+                  <p className="mt-3 text-body-regular text-text-secondary">This section is not available on {brandInfo.productName}.</p>
+                </AgCard>
+              </div>
+            ) : currentIsComingSoon && currentItem ? (
+              <ComingSoonStub moduleName={currentItem.label} comingSoonDate={comingSoonDate} />
+            ) : (
+              // Page change: the browser crossfades the old page into the new one (styles/page-transitions.css sets the timing).
+              <ViewTransition key={pageKey} default="none" enter="ag-page-in" exit="ag-page-out">
+                <div>
+                  {heading && (
+                    <div className="mb-5">
+                      <h1 className="m-0 text-title-2-semibold text-text-primary">{heading}</h1>
+                      {subheading && <p className="m-0 mt-1 text-body-regular text-text-secondary">{subheading}</p>}
+                    </div>
+                  )}
+                  {children}
+                </div>
+              </ViewTransition>
+            )}
+          </div>
+        </main>
+      </div>
+      </div>
+    </div>
+  );
+}

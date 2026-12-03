@@ -1,77 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { UpcomingEventDetail } from "@/types/upcomingEvent";
 import { getClub, getUpcomingEvent } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
 import ErrorAlert from "@/components/ErrorAlert";
-import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import Link from "next/link";
-import {
-  ArrowLeft, Pencil, FileText, Bell, ExternalLink, Calendar,
-} from "@/components/icons";
-
+import { ButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { Pencil } from "@/components/icons";
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
-function Section({ icon: Icon, title, number, children }: {
-  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
-}) {
-  return (
-    <div className="relative bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-primary/5 border-b">
-        <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground text-sm font-bold shrink-0">{number}</div>
-        <Icon className="h-5 w-5 text-primary shrink-0" />
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
-  );
-}
-
-function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
-  if (!value || value === "-") return null;
-  return (
-    <div className="space-y-0.5">
-      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label}</p>
-      <p className="text-sm font-medium">{value}</p>
-    </div>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    Published: "bg-green-100 text-green-700",
-    Expired: "bg-red-100 text-red-700",
-    Unpublished: "bg-yellow-100 text-yellow-700",
-  };
-  return (
-    <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>
-      {status}
-    </span>
-  );
-}
-
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString(appLocale(), {
-    day: "2-digit", month: "short", year: "numeric",
-  });
-}
-
-function formatDateTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleString(appLocale(), {
-    day: "2-digit", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  });
-}
+import { RecordHero, HeroChip, HeroTile, RecordSplit, RecordCard, Facts, RecordText, YesNo, RecordLoading, RecordNotFound, API_BASE, fmtDate, fmtDateTime } from "../../recordParts";
 
 export default function UpcomingEventViewPage() {
   const params = useParams();
-  const router = useRouter();
   const clubId = Number(params.id);
   const eventId = Number(params.eventId);
   const { isSuperAdmin, isAdmin } = useAuth();
@@ -101,129 +44,74 @@ export default function UpcomingEventViewPage() {
     init();
   }, [clubId, eventId]);
 
-  if (loading) {
-    return (
-      <ProtectedRoute>
-        <div className="flex items-center justify-center py-20">
-          <ListPageSkeleton />
-        </div>
-      </ProtectedRoute>
-    );
-  }
-
+  const back = `/clubs/${clubId}/upcoming-events`;
+  if (loading) return <ProtectedRoute><RecordLoading /></ProtectedRoute>;
   if (!event) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center justify-center py-20 space-y-4">
-          <p className="text-muted-foreground">Event not found.</p>
-          <Button variant="outline" asChild>
-            <Link href={`/clubs/${clubId}/upcoming-events`}>
-              <ArrowLeft className="mr-2 h-4 w-4" />Back to Upcoming Events
-            </Link>
-          </Button>
-        </div>
+        <RecordNotFound what="Event" back={back} backLabel="Back to upcoming events" />
+        <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
       </ProtectedRoute>
     );
   }
+  const loc = appLocale();
+  const toneOf = (s: string) => (s === "Published" ? "lime" : s === "Expired" ? "rose" : "yellow");
+  const daysToGo = Math.round((new Date(event.eventDate).getTime() - Date.now()) / 86400000);
 
   return (
     <ProtectedRoute>
-      <div className="space-y-5 max-w-4xl mx-auto pb-10">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/upcoming-events`}>
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Upcoming Events` : "Upcoming Events"}
-              </h2>
-              <p className="text-muted-foreground text-base">Event Details</p>
-            </div>
-          </div>
-          {canManage && event.status !== "Expired" && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => router.push(`/clubs/${clubId}/upcoming-events/${eventId}/edit`)}
-            >
-              <Pencil className="mr-2 h-4 w-4" />Edit
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5 pb-10">
+        <RecordHero
+          back={back}
+          chips={<><HeroChip>Upcoming event</HeroChip><Chip variant="bold" color={toneOf(event.status)}>{event.status}</Chip></>}
+          title={event.title}
+          lead={event.eventVenue ? `${clubName}, at ${event.eventVenue}` : clubName}
+          action={canManage && <ButtonLink href={`/clubs/${clubId}/upcoming-events/${eventId}/edit`} variant="secondary" leadingIcon={Pencil}>Edit</ButtonLink>}
+        >
+          <HeroTile label="Event date" value={fmtDate(event.eventDate, loc)} sub={daysToGo > 0 ? `In ${daysToGo} ${daysToGo === 1 ? "day" : "days"}` : daysToGo === 0 ? "Today" : "Past"} />
+          <HeroTile label="Publishes" value={fmtDate(event.publishDate, loc)} />
+          <HeroTile label="Expires" value={fmtDate(event.expiryDate, loc)} />
+          <HeroTile label="Reminders" value={event.reminders?.length ?? 0} sub={event.isRepeatNotification ? "Repeat notification on" : "No repeats"} />
+        </RecordHero>
 
-        {/* 1. Event Details */}
-        <Section icon={FileText} title="Event Details" number={1}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DetailRow label="Title" value={event.title} />
-            <DetailRow label="Status" value={<StatusBadge status={event.status} />} />
+        <RecordSplit
+          main={<>
+            <RecordCard title="About the event">
+              <RecordText text={event.description} />
+            </RecordCard>
             {event.imagePath && (
-              <div className="sm:col-span-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Image</p>
-                <img
-                  src={`${API_URL}${event.imagePath}`}
-                  alt={event.title}
-                  className="h-48 w-auto object-cover rounded-lg border"
-                />
-              </div>
+              <RecordCard title="Image">
+                <img src={`${API_BASE}${event.imagePath}`} alt={event.title} className="max-h-[420px] w-full rounded-2lg border border-separator-border object-contain" />
+              </RecordCard>
             )}
-            {event.description && (
-              <div className="sm:col-span-2">
-                <DetailRow label="Description" value={event.description} />
-              </div>
-            )}
-          </div>
-        </Section>
-
-        {/* 2. Dates & Venue */}
-        <Section icon={Calendar} title="Dates & Venue" number={2}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DetailRow label="Event Date" value={formatDateTime(event.eventDate)} />
-            <DetailRow label="Publish Date" value={formatDateTime(event.publishDate)} />
-            <DetailRow label="Expiry Date" value={formatDateTime(event.expiryDate)} />
-            {event.eventVenue && (
-              <DetailRow label="Event Venue" value={event.eventVenue} />
-            )}
-            {event.registrationLink && (
-              <div className="sm:col-span-2 space-y-0.5">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Registration Link</p>
-                <a
-                  href={event.registrationLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-                >
-                  {event.registrationLink}
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-            )}
-          </div>
-        </Section>
-
-        {/* 3. Notification Settings */}
-        <Section icon={Bell} title="Notification Settings" number={3}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DetailRow label="Send Email" value={event.isSendEmail ? "Yes" : "No"} />
-            <DetailRow label="Repeat Notification" value={event.isRepeatNotification ? "Yes" : "No"} />
-            {event.reminders && event.reminders.length > 0 && (
-              <div className="sm:col-span-2 space-y-1">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Reminders</p>
-                <ul className="space-y-1">
-                  {event.reminders.map((r) => (
-                    <li key={r.id} className="text-sm font-medium flex items-center gap-2">
-                      <Bell className="h-3 w-3 text-primary" />
-                      {formatDateTime(r.reminderDateTime)}
+          </>}
+          side={<>
+            <RecordCard title="Details">
+              <Facts items={[
+                ["Status", <Chip key="s" variant="subtle" color={toneOf(event.status)}>{event.status}</Chip>],
+                ["Event date and time", fmtDateTime(event.eventDate, loc)],
+                ["Venue", event.eventVenue],
+                ["Registration link", event.registrationLink && <a key="r" href={event.registrationLink} target="_blank" rel="noopener noreferrer" className="break-all text-text-primary underline underline-offset-2">{event.registrationLink}</a>],
+                ["Publish date", fmtDateTime(event.publishDate, loc)],
+                ["Expiry date", fmtDateTime(event.expiryDate, loc)],
+                ["Email to members", <YesNo key="e" on={event.isSendEmail} />],
+                ["Repeat notification", <YesNo key="n" on={event.isRepeatNotification} />],
+              ]} />
+            </RecordCard>
+            {event.reminders?.length > 0 && (
+              <RecordCard title="Reminders" hint={`${event.reminders.length} scheduled`}>
+                <ol className="m-0 flex list-none flex-col p-0">
+                  {event.reminders.map((r, i) => (
+                    <li key={r.id} className="flex items-center justify-between gap-3 border-t border-separator-border py-2.5 first:border-t-0 first:pt-0">
+                      <span className="text-body-regular text-text-secondary tabular-nums">#{i + 1}</span>
+                      <span className="text-body-medium text-text-primary tabular-nums">{fmtDateTime(r.reminderDateTime, loc)}</span>
                     </li>
                   ))}
-                </ul>
-              </div>
+                </ol>
+              </RecordCard>
             )}
-          </div>
-        </Section>
+          </>}
+        />
 
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
       </div>

@@ -3,51 +3,20 @@
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter } from "next/navigation";
-import {
-  getDistrict,
-  getDistrictDocument,
-  updateDistrictDocument,
-  uploadDistrictDocumentFile,
-} from "@/services/api";
+import { getDistrict, getDistrictDocument, updateDistrictDocument, uploadDistrictDocumentFile } from "@/services/api";
 import { documentUploadHint, validateDocumentFile, describeUploadError, DOC_EXTENSIONS } from "@/lib/uploadValidate";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/sa/SaUi";
+import { Input } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import {
-  ArrowLeft, Upload, X,
-  FileText, Send, FileUp,
-} from "@/components/icons";
+import { Upload, X, FileText, Send, FileUp } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
+import { PageHead } from "@/app/districts/agAdminParts";
+import { Req, Section } from "@/app/districts/[id]/agFormParts";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-
-function Req({ children, hint }: { children: React.ReactNode; hint?: string }) {
-  return (
-    <Label className="text-sm font-semibold text-foreground">
-      {children}<span className="text-destructive ml-0.5">*</span>
-      {hint && <span className="text-muted-foreground font-normal ml-1">{hint}</span>}
-    </Label>
-  );
-}
-
-function Section({ icon: Icon, title, number, children }: {
-  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
-}) {
-  return (
-    <div className="bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-muted/40 border-b">
-        <div className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</div>
-        <Icon className="h-4 w-4 text-primary" />
-        <h3 className="font-semibold text-base">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
-  );
-}
 
 export default function DistrictDocumentEditPage() {
   const params = useParams();
@@ -216,23 +185,15 @@ export default function DistrictDocumentEditPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-3xl mx-auto">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/districts/${districtId}/documents`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Edit Document</h2>
-            <p className="text-muted-foreground text-base">{districtName}</p>
-          </div>
-        </div>
+      <div className="flex w-full flex-col gap-6">
+        <PageHead title={"Edit Document"} lead={districtName} back={`/districts/${districtId}/documents`} />
 
         <Section icon={FileText} title="Document Details" number={1}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
               <Req hint="(max 50 chars)">Title</Req>
               <Input value={title} onChange={handleTitleChange} placeholder="Document title" maxLength={50} />
-              <p className="text-xs text-muted-foreground text-right">{title.length}/50</p>
+              <p className="text-xs text-text-secondary text-right">{title.length}/50</p>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Req>Access Type</Req>
@@ -258,14 +219,14 @@ export default function DistrictDocumentEditPage() {
                 <FileUp className="h-5 w-5 text-primary shrink-0" />
                 <span className="text-sm font-medium flex-1 truncate">{fileName}</span>
                 {fileUploading && <RotaryLoader size="sm" />}
-                <button aria-label="Remove file" onClick={removeFile} className="p-1 rounded-full hover:bg-destructive/10 text-destructive"><X className="h-4 w-4" /></button>
+                <button aria-label="Remove file" onClick={removeFile} className="p-1 rounded-full hover:bg-destructive/10 text-text-error-primary"><X className="h-4 w-4" /></button>
               </div>
             ) : (
               <div>
-                <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg hover:border-primary/40 transition-colors text-muted-foreground">
+                <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 px-4 py-3 border border-dashed border-border-button-default rounded-lg hover:border-border-button-hover transition-colors text-text-secondary">
                   <Upload className="h-4 w-4" /><span className="text-sm">Upload file</span>
                 </button>
-                <p className="text-xs text-muted-foreground mt-1.5">{documentUploadHint(DOC_EXTENSIONS)}</p>
+                <p className="text-xs text-text-secondary mt-1.5">{documentUploadHint(DOC_EXTENSIONS)}</p>
               </div>
             )}
             <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={handleFileSelect} />
@@ -293,8 +254,9 @@ export default function DistrictDocumentEditPage() {
           </div>
         </Section>
 
-        <div className="flex justify-end pb-8">
-          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
+        <div className="flex flex-wrap justify-end gap-2 pb-8">
+          <Button variant="outline" asChild><Link href={`/districts/${districtId}/documents`}>Cancel</Link></Button>
+          <Button onClick={handleSave} disabled={saving}>
             {saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Update Document</>}
           </Button>
         </div>

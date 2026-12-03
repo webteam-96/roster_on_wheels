@@ -16,25 +16,29 @@ import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Search, X, Plus, Pencil, Trash2, MoreHorizontal, FolderOpen, AlertTriangle, Download } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { ArrowLeft, Search, X, Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle, Download } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink, Button as AgButton } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton, liveCounts } from "@/app/districts/agAdminParts";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const STATUS_OPTIONS = [{ value: "all", label: "All" }, { value: "Published", label: "Published" }, { value: "Expired", label: "Expired" }, { value: "Unpublished", label: "Unpublished" }];
 
 function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = { Published: "bg-green-100 text-green-700", Expired: "bg-red-100 text-red-700", Unpublished: "bg-yellow-100 text-yellow-700" };
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>{status}</span>;
+  const colors: Record<string, string> = { Published: "bg-status-lime-background text-status-lime-text", Expired: "bg-status-rose-background text-status-rose-text", Unpublished: "bg-status-yellow-background text-status-yellow-text" };
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-background-secondary-default text-text-primary"}`}>{status}</span>;
 }
 
 function AccessTypeBadge({ accessType }: { accessType: string }) {
   const isViewOnly = accessType === "view_only";
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${isViewOnly ? "bg-[#FFC65C] text-orange-700" : "bg-green-100 text-green-700"}`}>{isViewOnly ? "View Only" : "Downloadable"}</span>;
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${isViewOnly ? "bg-[#FFC65C] text-orange-700" : "bg-status-lime-background text-status-lime-text"}`}>{isViewOnly ? "View Only" : "Downloadable"}</span>;
 }
+
 
 export default function DistrictDocumentsPage() {
   const params = useParams();
@@ -90,23 +94,19 @@ export default function DistrictDocumentsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName ? `${districtName} - Documents` : "Documents"}</h2>
-              <p className="text-muted-foreground text-base">Manage district documents</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={() => router.push(`/districts/${districtId}/documents/add`)}>
-              <Plus className="mr-2 h-4 w-4" />Add Document
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip><HeroChip>{statusFilter === "all" ? "All statuses" : statusFilter}</HeroChip></>}
+          title="Documents"
+          lead="Files the district shares with its clubs, each with a publish and expiry window."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButtonLink href={`/districts/${districtId}/documents/add`} size="small">Add document</AgButtonLink>}</div>}
+        >
+          <HeroTile label="Documents" value={loading ? "..." : totalCount.toLocaleString()} sub={statusFilter === "all" ? "in this district" : `with status ${statusFilter}`} />
+          <HeroTile label="Live now" value={loading ? "..." : String(liveCounts(documents, (r) => r.publishDateTime, (r) => r.expiryDateTime).live)} sub="published, not expired" />
+          <HeroTile label="Expiring soon" value={loading ? "..." : String(liveCounts(documents, (r) => r.publishDateTime, (r) => r.expiryDateTime).expiring)} sub="within the next 30 days" />
+        </AgHero>
 
-        <div className="flex flex-col sm:flex-row gap-4">
+        <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="w-full sm:w-44">
             <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
               <SelectTrigger aria-label="Filter by status"><SelectValue placeholder="Filter by status" /></SelectTrigger>
@@ -121,24 +121,24 @@ export default function DistrictDocumentsPage() {
             </div>
             <Button onClick={handleSearch} size="sm">Search</Button>
           </div>
+          {!loading && documents.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Quick filter by title, file name..." className="w-full sm:ml-auto sm:w-64" />}
         </div>
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
-        {!loading && documents.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search by title, file name..." />}
-        {!loading && documents.length === 0 && <div className="flex flex-col items-center justify-center py-20 text-center"><FolderOpen className="h-12 w-12 text-muted-foreground mb-4" /><h3 className="text-lg font-semibold">No documents found</h3></div>}
+        {loading && <ListSkeleton />}
+        {!loading && documents.length === 0 && <EmptyCard title="No documents yet" text={search || statusFilter !== "all" ? "Nothing matches the search or status. Clear them to see every document." : "District documents appear here once they are uploaded."} action={canManage && !search && statusFilter === "all" ? <AgButtonLink href={`/districts/${districtId}/documents/add`} size="small">Add document</AgButtonLink> : undefined} />}
 
         {!loading && filteredDocuments.length > 0 && (
-          <Card><CardContent className="p-0">
+          <Card className="overflow-hidden rounded-2lg border-border-button-default shadow-none"><CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow className="bg-primary hover:bg-primary">
-                  <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                  <TableHead className="text-base font-semibold">Title</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Access Type</TableHead>
-                  <TableHead className="text-base font-semibold">Publish Date & Time</TableHead>
-                  <TableHead className="text-base font-semibold">Expiry Date & Time</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Status</TableHead>
-                  <TableHead className="w-12 text-base font-semibold text-center">Download</TableHead>
+                <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
+                  <TableHead className="w-12 text-body-medium font-normal text-text-tertiary">S.No.</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary">Title</TableHead>
+                  <TableHead className="whitespace-nowrap text-body-medium font-normal text-text-tertiary text-center">Access Type</TableHead>
+                  <TableHead className="whitespace-nowrap text-body-medium font-normal text-text-tertiary">Publish Date & Time</TableHead>
+                  <TableHead className="whitespace-nowrap text-body-medium font-normal text-text-tertiary">Expiry Date & Time</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary text-center">Status</TableHead>
+                  <TableHead className="w-12 text-body-medium font-normal text-text-tertiary text-center">Download</TableHead>
                   {canManage && <TableHead className="w-12"></TableHead>}
                 </TableRow>
               </TableHeader>
@@ -146,10 +146,10 @@ export default function DistrictDocumentsPage() {
                 {filteredDocuments.map((doc, index) => (
                   <TableRow key={doc.id}>
                     <TableCell className="font-medium">{(page - 1) * pageSize + index + 1}</TableCell>
-                    <TableCell><p className="font-medium">{doc.title}</p></TableCell>
+                    <TableCell className="min-w-[180px]"><p className="font-medium">{doc.title}</p></TableCell>
                     <TableCell className="text-center"><AccessTypeBadge accessType={doc.accessType} /></TableCell>
-                    <TableCell>{formatDateTime(doc.publishDateTime)}</TableCell>
-                    <TableCell>{formatDateTime(doc.expiryDateTime)}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatDateTime(doc.publishDateTime)}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">{formatDateTime(doc.expiryDateTime)}</TableCell>
                     <TableCell className="text-center"><StatusBadge status={doc.status} /></TableCell>
                     <TableCell className="text-center">
                       {doc.filePath && (
@@ -203,7 +203,7 @@ export default function DistrictDocumentsPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

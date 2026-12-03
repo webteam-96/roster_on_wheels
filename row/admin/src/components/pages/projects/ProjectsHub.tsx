@@ -118,10 +118,10 @@ function BrowseLink({
       aria-expanded={active}
       onClick={onClick}
       className={
-        "inline-flex min-h-10 w-full items-center justify-center gap-2.5 rounded-xl px-4 py-2 text-[14px] font-semibold tracking-[-0.005em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper sm:w-auto sm:justify-start " +
+        "inline-flex min-h-10 w-full items-center justify-center gap-2.5 rounded-xl px-4 py-2 text-[14px] font-semibold tracking-[-0.005em] transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper sm:w-auto sm:justify-start " +
         (active
           ? "bg-navy-950 text-cream shadow-soft"
-          : "bg-card text-navy-950 ring-1 ring-navy-950/[0.12] hover:ring-gold-dark")
+          : "bg-card text-navy-950 ring-1 ring-navy-950/12 hover:ring-gold-dark")
       }
     >
       {dot && (
@@ -135,7 +135,7 @@ function BrowseLink({
       <span
         className={
           "figure rounded-full px-1.5 py-0.5 text-[11px] transition-colors " +
-          (active ? "bg-cream/15 text-cream" : "bg-navy-950/[0.06] text-navy-950/70")
+          (active ? "bg-cream/15 text-cream" : "bg-navy-950/6 text-navy-950/70")
         }
       >
         {count === null ? (
@@ -591,7 +591,7 @@ function SampleHub({
                 }
               />
             </div>
-            <div className="order-first col-span-2 sm:order-none sm:ml-auto">
+            <div className="order-first col-span-2 sm:order-0 sm:ml-auto">
               <Select value={yearSel} onValueChange={pickYear}>
                 <SelectTrigger
                   aria-label="Filter by Rotary year"
@@ -599,7 +599,7 @@ function SampleHub({
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-md border-navy-950/10">
+                <SelectContent className="rounded-md divider-soft">
                   <SelectItem value="all" className="text-[13px] font-medium">
                     All years
                   </SelectItem>
@@ -616,7 +616,7 @@ function SampleHub({
           {/* PANEL — its own rounded surface beneath the button row. Hidden
               while a search query is live: the results box IS the panel then. */}
           {!searchActive && (browseTab !== "" || hasSelection) && (
-            <div className="mt-4 rounded-xl border border-navy-950/[0.10] bg-porcelain px-6 py-7 lg:px-8">
+            <div className="mt-4 rounded-xl border divider-soft bg-porcelain px-6 py-7 lg:px-8">
               {showGrid("areas") && areaChoices.length > 0 && (
                 <ChoiceCardGrid heading={`Areas of focus ${scopeNote}`.trim()}>
                   {areaChoices.map((a) => (
@@ -689,7 +689,7 @@ function SampleHub({
                     type="button"
                     onClick={c.onRemove}
                     aria-label={`Remove filter ${c.label}`}
-                    className="group inline-flex items-center gap-2 border-b border-navy-950/25 pb-0.5 text-[14px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+                    className="group inline-flex items-center gap-2 border-b border-navy-950/25 pb-0.5 text-[14px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
                   >
                     {c.label}
                     <span aria-hidden className="text-ink/35 group-hover:text-gold-deep">
@@ -1571,7 +1571,7 @@ function LiveHub({
         <div className="lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-10">
         <aside
           aria-label="Filters"
-          className="hidden space-y-7 [scrollbar-width:thin] lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-6 lg:pr-2 lg:pt-14"
+          className="hidden space-y-7 scrollbar-thin lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-6 lg:pr-2 lg:pt-14"
         >
           {searching && scopedFacets && !scopedFacets.complete && (
             <p className="text-[12px] text-muted">
@@ -1676,7 +1676,7 @@ function LiveHub({
                 }
               />
             </div>
-            <div className="order-first col-span-2 sm:order-none sm:ml-auto">
+            <div className="order-first col-span-2 sm:order-0 sm:ml-auto">
               <Select
                 value={yearSel === null ? "all" : String(yearSel)}
                 onValueChange={(v) => pickYear(v === "all" ? "" : v)}
@@ -1687,7 +1687,7 @@ function LiveHub({
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="rounded-md border-navy-950/10">
+                <SelectContent className="rounded-md divider-soft">
                   <SelectItem value="all" className="text-[13px] font-medium">
                     All years
                   </SelectItem>
@@ -1710,7 +1710,7 @@ function LiveHub({
           {/* Also shown under an APPLIED search: its grids then list only what the
               results contain. Hidden while a new term is still being typed. */}
           {(!searchActive || (searching && searchSel === term)) && (browseTab !== "" || (hasSelection && !searching)) && (
-            <div className="mt-4 rounded-xl border border-navy-950/[0.10] bg-porcelain px-6 py-7 lg:hidden">
+            <div className="mt-4 rounded-xl border divider-soft bg-porcelain px-6 py-7 lg:hidden">
               {searching && (
                 <p className="mb-5 text-[13px] text-muted" aria-live="polite">
                   {scopedFacets === null ? (
@@ -1795,7 +1795,7 @@ function LiveHub({
                     type="button"
                     onClick={c.onRemove}
                     aria-label={`Remove filter ${c.label}`}
-                    className="group inline-flex items-center gap-2 border-b border-navy-950/25 pb-0.5 text-[14px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+                    className="group inline-flex items-center gap-2 border-b border-navy-950/25 pb-0.5 text-[14px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
                   >
                     {c.label}
                     <span aria-hidden className="text-ink/35 group-hover:text-gold-deep">
@@ -1881,7 +1881,7 @@ function LiveHub({
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="rounded-md border-navy-950/10">
+            <SelectContent className="rounded-md divider-soft">
               <SelectItem value="default" className="text-[13px] font-medium">
                 {searching ? "Best match" : "Newest first"}
               </SelectItem>
@@ -1909,8 +1909,8 @@ function LiveHub({
                 aria-pressed={viewSel === v}
                 onClick={() => setViewSel(v)}
                 className={
-                  "min-h-8 rounded-[10px] px-3 text-[12px] font-semibold capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark " +
-                  (viewSel === v ? "bg-navy-950 text-cream" : "text-navy-950 hover:bg-navy-950/[0.05]")
+                  "min-h-8 rounded-[10px] px-3 text-[12px] font-semibold capitalize transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark " +
+                  (viewSel === v ? "bg-navy-950 text-cream" : "text-navy-950 hover:bg-navy-950/5")
                 }
               >
                 {v}
@@ -1928,7 +1928,7 @@ function LiveHub({
             <button
               type="button"
               onClick={() => setRetryNonce((n) => n + 1)}
-              className="mt-3 rounded-lg border border-navy-950/25 px-4 py-2 text-[13px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+              className="mt-3 rounded-lg border border-navy-950/25 px-4 py-2 text-[13px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
             >
               Retry
             </button>
@@ -1940,10 +1940,10 @@ function LiveHub({
             {Array.from({ length: 9 }, (_, i) => (
               <div
                 key={i}
-                className="overflow-hidden rounded-2xl border-l-[3px] border-navy-950/10 bg-card shadow-soft ring-1 ring-navy-950/[0.08]"
+                className="overflow-hidden rounded-2xl border-l-[3px] divider-soft bg-card shadow-soft ring-1 ring-navy-950/8"
                 aria-hidden
               >
-                <div className="aspect-[16/9] animate-pulse bg-paper-200" />
+                <div className="aspect-video animate-pulse bg-paper-200" />
                 <div className="p-6">
                   <div className="h-3.5 w-2/5 animate-pulse rounded bg-paper-200" />
                   <div className="mt-4 h-5 w-4/5 animate-pulse rounded bg-paper-200" />

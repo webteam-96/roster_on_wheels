@@ -2,10 +2,14 @@
 
 /** Club Admin Dashboard › Accounts, second package (gap agent 2026-11-20): payees, bank reconciliation, dues owed by age. */
 
+import { FieldInput } from "@/app/club-admin-dashboard/volunteers/boardFields";
 import { useEffect, useRef, useState } from "react";
-import { FileUp, Loader2, Plus, Save, Undo2 } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { RiAddLine, RiArrowGoBackLine, RiFileUploadLine, RiSave3Line } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SpinnerGlyph } from "@/components/base/spinner/spinner";
+import { AgKpi, AgSectionHead } from "@/components/ag/AgUi";
+import { Card, CardContent } from "./agCard";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
@@ -18,9 +22,8 @@ import {
 } from "@/services/api";
 import { ExportButtons, errorText } from "./AccountsParts";
 
-const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
-const TH = "p-3 font-medium";
-const HEAD = "bg-[#EDF4FB] text-[13px] text-[#64748B]";
+const TH = "whitespace-nowrap px-4 py-2.5 text-body-medium font-normal";
+const HEAD = "bg-background-secondary-default text-text-tertiary";
 const day = (iso: string) => iso.slice(0, 10);
 
 type Callbacks = { onError: (m: string) => void };
@@ -66,9 +69,9 @@ export function VendorsTab({ clubId, vendors, onChanged, onError }: { clubId: nu
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between gap-3">
-        <p className="text-sm text-muted-foreground">People and businesses the club pays. Choose a payee when you record money out, and print a voucher for it.</p>
-        {editing === null && <Button className="gap-1.5" onClick={() => open(null)}><Plus className="h-4 w-4" /> Add payee</Button>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="m-0 max-w-[70ch] text-body-regular text-text-secondary">People and businesses the club pays. Choose a payee when you record money out, and print a voucher for it.</p>
+        {editing === null && <Button leadingIcon={RiAddLine} onClick={() => open(null)}>Add payee</Button>}
       </div>
       {editing !== null && (
         <Card><CardContent className="p-5">
@@ -81,15 +84,18 @@ export function VendorsTab({ clubId, vendors, onChanged, onError }: { clubId: nu
             <label className="flex items-center gap-2 text-sm md:col-span-6">
               <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> In use
             </label>
-            <div className="flex gap-2 md:col-span-6">
-              <Button type="submit" disabled={busy || !form.name.trim()} className="gap-1.5">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save</Button>
-              <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+            <div className="flex justify-end gap-2 border-t border-separator-border pt-4 md:col-span-6">
+              <Button type="button" variant="secondary" onClick={() => setEditing(null)}>Cancel</Button>
+              <Button type="submit" disabled={busy || !form.name.trim()} leadingIcon={busy ? undefined : RiSave3Line}>{busy && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}Save</Button>
             </div>
           </form>
         </CardContent></Card>
       )}
       {vendors.length === 0 ? (
-        <Card><CardContent className="p-5 text-sm text-muted-foreground">No payees yet.</CardContent></Card>
+        <Card><CardContent className="px-6 py-10 text-center">
+          <p className="m-0 text-headline-semibold text-text-primary">No payees yet</p>
+          <p className="m-0 mx-auto mt-1 max-w-[52ch] text-body-regular text-text-secondary">Add the people and businesses the club pays. They show here with what was paid to them this Rotary year.</p>
+        </CardContent></Card>
       ) : (
         <Card><CardContent className="overflow-x-auto p-0">
           <table className="w-full min-w-[640px] text-sm">
@@ -98,11 +104,11 @@ export function VendorsTab({ clubId, vendors, onChanged, onError }: { clubId: nu
             </thead>
             <tbody>
               {vendors.map((v) => (
-                <tr key={v.id} className={`border-b last:border-0 ${v.isActive ? "" : "text-muted-foreground"}`}>
+                <tr key={v.id} className={`border-b last:border-0 ${v.isActive ? "" : "text-text-secondary"}`}>
                   <td className="p-3">{v.name}{!v.isActive && <span className="text-xs"> (not in use)</span>}</td>
                   <td className="p-3">{[v.email, v.phone].filter(Boolean).join(", ")}</td>
                   <td className="p-3 text-right tabular-nums">{fmt.money(v.paidThisYear)}</td>
-                  <td className="p-3 text-right"><Button size="sm" variant="outline" onClick={() => open(v)}>Edit</Button></td>
+                  <td className="p-3 text-right"><Button size="small" variant="secondary" onClick={() => open(v)}>Edit</Button></td>
                 </tr>
               ))}
             </tbody>
@@ -168,28 +174,28 @@ export function ReconcileTab({ clubId, accounts, onError }: { clubId: number; ac
   const amount = line.amount.trim().startsWith("-") ? parseAmount(line.amount.trim().slice(1)) : parseAmount(line.amount);
   const signed = amount === null ? null : line.amount.trim().startsWith("-") ? -amount : amount;
 
-  if (banks.length === 0) return <Card><CardContent className="p-5 text-sm text-muted-foreground">Add a bank account in the chart of accounts first.</CardContent></Card>;
+  if (banks.length === 0) return <Card><CardContent className="p-5 text-sm text-text-secondary">Add a bank account in the chart of accounts first.</CardContent></Card>;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[14rem] space-y-1.5">
-          <Label htmlFor="r-acct">Bank account</Label>
-          <select id="r-acct" className={SELECT} value={accountId ?? ""} onChange={(e) => setAccountId(Number(e.target.value))}>
-            {banks.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
+      <Card><CardContent className="p-6">
+        <div className="flex flex-wrap items-end gap-3">
+          <Select label="Bank account" className="w-full sm:w-64" selectedKey={accountId == null ? null : String(accountId)}
+            onSelectionChange={(k) => { if (k != null) setAccountId(Number(k)); }}>
+            {banks.map((a) => <SelectItem key={a.id} id={String(a.id)}>{a.name}</SelectItem>)}
+          </Select>
+          <div className="flex flex-wrap gap-2 sm:ms-auto">
+            <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" id="r-file" onChange={(e) => upload(e.target.files?.[0])} />
+            <Button variant="secondary" leadingIcon={busy === "import" ? undefined : RiFileUploadLine} disabled={!!busy} onClick={() => fileRef.current?.click()}>
+              {busy === "import" && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}Import statement CSV
+            </Button>
+            <Button disabled={!!busy || !data} onClick={() => accountId && run("auto", async () => `${(await autoMatchStatement(clubId, accountId)).matched} lines matched.`)}>
+              {busy === "auto" && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}Match same amounts
+            </Button>
+          </div>
         </div>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <input ref={fileRef} type="file" accept=".csv,text/csv" className="sr-only" id="r-file" onChange={(e) => upload(e.target.files?.[0])} />
-          <Button variant="outline" className="gap-1.5" disabled={!!busy} onClick={() => fileRef.current?.click()}>
-            {busy === "import" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />} Import statement CSV
-          </Button>
-          <Button disabled={!!busy || !data} onClick={() => accountId && run("auto", async () => `${(await autoMatchStatement(clubId, accountId)).matched} lines matched.`)}>
-            {busy === "auto" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Match same amounts
-          </Button>
-        </div>
-      </div>
-      <p className="text-xs text-muted-foreground">CSV columns: date, description, amount. Money into the bank is positive, money out negative. Dates as 2026-11-20 or 20/11/2026.</p>
+        <p className="m-0 mt-3 text-caption-1-regular text-text-secondary">CSV columns: date, description, amount. Money into the bank is positive, money out negative. Dates as 2026-11-20 or 20/11/2026.</p>
+      </CardContent></Card>
       {note && <p className="text-sm" role="status">{note}</p>}
       {problems.length > 0 && (
         <Card><CardContent className="p-4 text-sm">
@@ -200,23 +206,20 @@ export function ReconcileTab({ clubId, accounts, onError }: { clubId: number; ac
 
       {!data ? <TableSkeleton rows={6} /> : (
         <>
-          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Card><CardContent className="grid grid-cols-2 gap-x-6 gap-y-4 p-6 lg:grid-cols-4 lg:divide-x lg:divide-separator-border">
             {[
               ["Balance in the books", data.bookBalance],
               ["Reconciled balance", data.reconciledBalance],
               ["Not yet on a statement", data.unreconciledBook],
               ["Statement lines total", data.statementTotal],
-            ].map(([label, value]) => (
-              <div key={label as string} className="rounded-md border bg-card p-4">
-                <p className="text-sm text-muted-foreground">{label}</p>
-                <p className="text-xl font-semibold tabular-nums">{fmt.money(value as number)}</p>
-              </div>
+            ].map(([label, value], i) => (
+              <div key={label as string} className={i ? "lg:ps-6" : undefined}><AgKpi label={label as string} value={fmt.money(value as number)} /></div>
             ))}
-          </section>
+          </CardContent></Card>
 
-          <Card><CardContent className="space-y-3 p-5">
-            <h3 className="text-lg font-semibold">Add a statement line</h3>
-            <form className="grid gap-3 md:grid-cols-6" onSubmit={(e) => {
+          <Card><CardContent className="p-6">
+            <AgSectionHead title="Add a statement line" hint="For a line you want to enter by hand instead of importing it." />
+            <form className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12" onSubmit={(e) => {
               e.preventDefault();
               if (signed === null || !accountId) return;
               run("add", async () => {
@@ -225,17 +228,20 @@ export function ReconcileTab({ clubId, accounts, onError }: { clubId: number; ac
                 return "Statement line added.";
               });
             }}>
-              <div className="space-y-1.5"><Label htmlFor="s-date">Date</Label><Input id="s-date" type="date" required value={line.date} onChange={(e) => setLine({ ...line, date: e.target.value })} /></div>
-              <div className="space-y-1.5 md:col-span-3"><Label htmlFor="s-desc">Description</Label><Input id="s-desc" required maxLength={255} value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} /></div>
-              <div className="space-y-1.5"><Label htmlFor="s-amt">Amount (minus for money out)</Label><Input id="s-amt" inputMode="decimal" required value={line.amount} aria-invalid={line.amount !== "" && signed === null} onChange={(e) => setLine({ ...line, amount: e.target.value })} /></div>
-              <div className="flex items-end"><Button type="submit" className="w-full gap-1.5" disabled={!!busy || signed === null || !line.description.trim()}><Plus className="h-4 w-4" /> Add</Button></div>
+              <FieldInput label="Date" type="date" isRequired className="lg:col-span-3" value={line.date} onChange={(v) => setLine({ ...line, date: v })} />
+              <div className="space-y-1.5 sm:col-span-2 lg:col-span-4"><Label htmlFor="s-desc">Description</Label><Input id="s-desc" required maxLength={255} value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} /></div>
+              <div className="space-y-1.5 lg:col-span-3"><Label htmlFor="s-amt">Amount (minus for money out)</Label><Input id="s-amt" inputMode="decimal" required value={line.amount} aria-invalid={line.amount !== "" && signed === null} onChange={(e) => setLine({ ...line, amount: e.target.value })} /></div>
+              <div className="flex items-end lg:col-span-2"><Button type="submit" className="w-full" leadingIcon={RiAddLine} disabled={!!busy || signed === null || !line.description.trim()}>Add</Button></div>
             </form>
           </CardContent></Card>
 
           <section className="space-y-2">
-            <h3 className="text-lg font-semibold">Statement</h3>
+            <h3 className="m-0 text-headline-semibold text-text-primary">Statement</h3>
             {data.statement.length === 0 ? (
-              <Card><CardContent className="p-5 text-sm text-muted-foreground">No statement lines yet. Import the bank's CSV or add lines by hand.</CardContent></Card>
+              <Card><CardContent className="px-6 py-10 text-center">
+                <p className="m-0 text-headline-semibold text-text-primary">No statement lines yet</p>
+                <p className="m-0 mx-auto mt-1 max-w-[52ch] text-body-regular text-text-secondary">Import the bank&apos;s CSV or add lines by hand, then match each line to a book entry.</p>
+              </CardContent></Card>
             ) : (
               <Card><CardContent className="overflow-x-auto p-0">
                 <table className="w-full min-w-[820px] text-sm">
@@ -254,27 +260,27 @@ export function ReconcileTab({ clubId, accounts, onError }: { clubId: number; ac
                             {s.journalLineId ? (
                               <span>Entry {s.journalEntryId}: {s.journalMemo}</span>
                             ) : candidates.length === 0 ? (
-                              <span className="text-muted-foreground">No book entry with this amount yet</span>
+                              <span className="text-text-secondary">No book entry with this amount yet</span>
                             ) : (
-                              <select aria-label={`Book entry for ${s.description}`} className={SELECT} value={picking[s.id] ?? ""}
-                                onChange={(e) => setPicking({ ...picking, [s.id]: Number(e.target.value) || "" })}>
-                                <option value="">Choose a book entry</option>
-                                {candidates.map((b) => <option key={b.journalLineId} value={b.journalLineId}>{day(b.entryDate)} entry {b.entryId}: {b.memo}</option>)}
-                              </select>
+                              <Select aria-label={`Book entry for ${s.description}`} placeholder="Choose a book entry" className="w-full"
+                                selectedKey={picking[s.id] ? String(picking[s.id]) : null}
+                                onSelectionChange={(k) => setPicking({ ...picking, [s.id]: k == null ? "" : Number(k) })}>
+                                {candidates.map((b) => <SelectItem key={b.journalLineId} id={String(b.journalLineId)}>{`${day(b.entryDate)} entry ${b.entryId}: ${b.memo}`}</SelectItem>)}
+                              </Select>
                             )}
                           </td>
-                          <td className="space-x-1.5 whitespace-nowrap p-3 text-right">
+                          <td className="p-3"><div className="flex justify-end gap-1.5 whitespace-nowrap">
                             {s.journalLineId ? (
-                              <Button size="sm" variant="outline" className="gap-1.5" disabled={!!busy} onClick={() => run(`u${s.id}`, async () => { await unmatchStatementLine(clubId, s.id); })}>
-                                <Undo2 className="h-4 w-4" /> Undo
+                              <Button size="small" variant="secondary" leadingIcon={RiArrowGoBackLine} disabled={!!busy} onClick={() => run(`u${s.id}`, async () => { await unmatchStatementLine(clubId, s.id); })}>
+                                Undo
                               </Button>
                             ) : (
                               <>
-                                <Button size="sm" disabled={!!busy || !picking[s.id]} onClick={() => run(`m${s.id}`, async () => { await matchStatementLine(clubId, s.id, picking[s.id] as number); })}>Match</Button>
-                                <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run(`d${s.id}`, async () => { await deleteStatementLine(clubId, s.id); })}>Remove</Button>
+                                <Button size="small" disabled={!!busy || !picking[s.id]} onClick={() => run(`m${s.id}`, async () => { await matchStatementLine(clubId, s.id, picking[s.id] as number); })}>Match</Button>
+                                <Button size="small" variant="secondary" disabled={!!busy} onClick={() => run(`d${s.id}`, async () => { await deleteStatementLine(clubId, s.id); })}>Remove</Button>
                               </>
                             )}
-                          </td>
+                          </div></td>
                         </tr>
                       );
                     })}
@@ -285,9 +291,9 @@ export function ReconcileTab({ clubId, accounts, onError }: { clubId: number; ac
           </section>
 
           <section className="space-y-2">
-            <h3 className="text-lg font-semibold">In the books, not yet on a statement</h3>
+            <h3 className="m-0 text-headline-semibold text-text-primary">In the books, not yet on a statement</h3>
             {data.unmatchedBook.length === 0 ? (
-              <Card><CardContent className="p-5 text-sm text-muted-foreground">Every book entry on this account is reconciled.</CardContent></Card>
+              <Card><CardContent className="p-5 text-sm text-text-secondary">Every book entry on this account is reconciled.</CardContent></Card>
             ) : (
               <Card><CardContent className="overflow-x-auto p-0">
                 <table className="w-full min-w-[560px] text-sm">
@@ -326,12 +332,12 @@ export function AgedBalances({ clubId, today, onError }: { clubId: number; today
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5"><Label htmlFor="ag-asof">As of</Label><Input id="ag-asof" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} /></div>
-        <div className="ml-auto"><ExportButtons clubId={clubId} report="aged" params={{ asOf }} onError={onError} /></div>
+        <FieldInput label="As of" type="date" value={asOf} onChange={setAsOf} />
+        <div className="sm:ms-auto"><ExportButtons clubId={clubId} report="aged" params={{ asOf }} onError={onError} /></div>
       </div>
-      <p className="text-xs text-muted-foreground">Membership dues not yet paid, by days since they fell due. Dues fall due when the club raises them; a second half falls due six months later.</p>
+      <p className="text-xs text-text-secondary">Membership dues not yet paid, by days since they fell due. Dues fall due when the club raises them; a second half falls due six months later.</p>
       {!data ? <TableSkeleton rows={6} /> : data.rows.length === 0 ? (
-        <Card><CardContent className="p-5 text-sm text-muted-foreground">No member owes dues on this date.</CardContent></Card>
+        <Card><CardContent className="p-5 text-sm text-text-secondary">No member owes dues on this date.</CardContent></Card>
       ) : (
         <Card><CardContent className="overflow-x-auto p-0">
           <table className="w-full min-w-[760px] text-sm">
@@ -343,7 +349,7 @@ export function AgedBalances({ clubId, today, onError }: { clubId: number; today
                 <tr key={r.memberId} className={`border-b last:border-0 ${r.memberId === 0 ? "font-semibold" : ""}`}>
                   <td className="p-3" title={r.items.map((i) => `${i.item}: ${fmt.money(i.amount)}`).join("\n")}>{r.memberName}</td>
                   {cols.map(([key]) => (
-                    <td key={key} className={`p-3 text-right tabular-nums ${key === "over90" && r.over90 > 0 ? "text-destructive" : ""}`}>{r[key] ? fmt.money(r[key]) : ""}</td>
+                    <td key={key} className={`p-3 text-right tabular-nums ${key === "over90" && r.over90 > 0 ? "text-status-rose-text" : ""}`}>{r[key] ? fmt.money(r[key]) : ""}</td>
                   ))}
                 </tr>
               ))}

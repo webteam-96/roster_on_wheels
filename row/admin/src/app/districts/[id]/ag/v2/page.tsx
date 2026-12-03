@@ -6,7 +6,7 @@ import RequiredNote from "@/components/form/RequiredNote";
  * ---------------------------------------------------------------------------
  * Ports src/app/districts/[id]/ag/page.tsx to the new dashboard palette:
  *   • Navy #17458f primary buttons + table header, gold #F7A81B underline
- *   • Slate typography, rounded-2xl white cards, slate-50 search wrapper
+ *   • Slate typography, rounded-2lg white cards, slate-50 search wrapper
  *   • Every V1 feature preserved: year filter, member search, club multi-select,
  *     add/edit/delete flows, permission gating, dialogs — verbatim behaviour.
  *   • Accepts ?returnTo=… for Save/Cancel/Back to route back to the caller;
@@ -17,11 +17,7 @@ import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import {
-  getAGs, getAGYearsWithData, getRotaryYears, getAvailableClubsForAG, saveAG,
-  deleteAGByMember,
-  searchMembersForAG, getDistrict, getPhotoUrl,
-} from "@/services/api";
+import { getAGs, getAGYearsWithData, getRotaryYears, getAvailableClubsForAG, saveAG, deleteAGByMember, searchMembersForAG, getDistrict, getPhotoUrl } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +32,14 @@ import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, UserCog, Search, Buildi
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import type { RotaryYear } from "@/types/rotaryYear";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { Select as AgSelect, SelectItem as AgSelectItem } from "@/components/base/select/select";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Chip } from "@/components/base/badges/chip";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+import { cx } from "@/utils/cx";
 
 interface AGGroup {
   memberId: number;
@@ -56,7 +59,6 @@ export default function AGV2Page() {
   const searchParams = useSearchParams();
   const returnTo = searchParams.get("returnTo");
   const fallbackBack = `/districts/${districtId}/dashboard`;
-  const goBack = () => router.push(returnTo || fallbackBack);
 
   const { isSuperAdmin, isAdmin } = useAuth();
   const canManage = isSuperAdmin || isAdmin;
@@ -315,157 +317,81 @@ export default function AGV2Page() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* ── Header card ────────────────────────────────────────────── */}
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={goBack}
-                className="border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-                aria-label="Back"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-              <div>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-800">
-                  {districtName ? `${districtName} - Assistant Governor (AG)` : "Assistant Governor (AG)"}
-                </h2>
-                <p className="text-sm text-slate-500 mt-0.5">Assign assistant governors to clubs</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 flex-wrap">
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip>{dataYears.find((y) => String(y.id) === selectedYearId) && <HeroChip>RY {dataYears.find((y) => String(y.id) === selectedYearId)?.yearLabel}</HeroChip>}</>}
+          title="Assistant governors"
+          lead="Who looks after which clubs this Rotary year. Each AG gets their own dashboard for the clubs listed here."
+          action={
+            <div className="flex flex-wrap items-end gap-2">
+              <AgButtonLink href={returnTo || fallbackBack} variant="secondary" size="small">Back</AgButtonLink>
               {!loading && dataYears.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Calendar className="h-4 w-4 text-slate-500 shrink-0" />
-                  <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-                    <SelectTrigger className="w-[180px] border-slate-200 bg-card focus:border-azure focus:ring-azure/20 text-sm">
-                      <SelectValue placeholder="Select year" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {dataYears.map((y) => (
-                        <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <AgSelect aria-label="Rotary year" size="sm" className="w-44" selectedKey={selectedYearId || null} onSelectionChange={(k) => { if (k != null) setSelectedYearId(String(k)); }}>
+                  {dataYears.map((y) => <AgSelectItem key={y.id} id={String(y.id)}>{`${y.yearLabel}${y.isCurrent ? " (Current)" : ""}`}</AgSelectItem>)}
+                </AgSelect>
               )}
-              {canManage && (
-                <Button
-                  onClick={openAddDialog}
-                  className="bg-azure hover:bg-mint-ink text-white"
-                >
-                  <Plus className="mr-2 h-4 w-4" />Add AG
-                </Button>
-              )}
+              {canManage && <AgButton size="small" onClick={openAddDialog}>Add AG</AgButton>}
             </div>
-          </div>
-        </div>
+          }
+        >
+          <HeroTile label="Assistant governors" value={loading || loadingList ? "..." : String(agList.length)} sub="assigned this year" />
+          <HeroTile label="Clubs covered" value={loading || loadingList ? "..." : String(new Set(agList.flatMap((a) => a.clubs.map((c) => c.clubId))).size)} sub="have an AG" />
+          <HeroTile label="Clubs per AG" value={loading || loadingList ? "..." : agList.length ? (agList.reduce((t, a) => t + a.clubs.length, 0) / agList.length).toFixed(1) : "0"} sub="on average" />
+        </AgHero>
 
-        {(loading || loadingList) && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {(loading || loadingList) && <ListSkeleton />}
 
         {!loading && !loadingList && agList.length === 0 && (
-          <div className="bg-card rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <UserCog className="h-12 w-12 text-slate-400 mb-4" />
-              <h3 className="text-lg font-semibold text-slate-800">No assistant governors</h3>
-              <p className="text-sm text-slate-500 mt-2">{canManage ? 'Click "Add AG" to assign.' : "No assistant governors assigned."}</p>
-            </div>
-          </div>
+          <EmptyCard title="No assistant governors this year" text={canManage ? "Assign a member as AG and pick the clubs they look after. They then see those clubs on their AG dashboard." : "No assistant governors are assigned for this Rotary year."} action={canManage ? <AgButton size="small" onClick={openAddDialog}>Add AG</AgButton> : undefined} />
         )}
 
         {!loading && !loadingList && agList.length > 0 && (
-          <div className="space-y-3">
-            {agList.map((ag) => (
-              <div
-                key={ag.memberId}
-                className="bg-card rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition-all"
-              >
-                <div className="p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-4 min-w-0">
-                      {ag.profilePhoto ? (
-                        <img
-                          src={getPhotoUrl(ag.profilePhoto)}
-                          alt={ag.memberName}
-                          className="w-12 h-12 rounded-full object-cover ring-1 ring-slate-200"
-                        />
-                      ) : (
-                        <div
-                          className="w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold text-white shrink-0"
-                          style={{ backgroundColor: "#17458f" }}
-                        >
-                          {ag.memberName?.charAt(0)}
+          <AgCard>
+            <AgSectionHead title="AG assignments" hint={`${agList.length} assistant governor${agList.length === 1 ? "" : "s"}`} />
+            <AgTable label="Assistant governors and their clubs">
+              <thead><tr><th scope="col" className={agTh}>Assistant governor</th><th scope="col" className={agTh}>Clubs</th><th scope="col" className={cx(agTh, "text-end")}>Count</th>{canManage && <th scope="col" className={cx(agTh, "text-end")}><span className="sr-only">Actions</span></th>}</tr></thead>
+              <tbody>
+                {agList.map((ag) => (
+                  <tr key={ag.memberId}>
+                    <td className={agTd}>
+                      <div className="flex min-w-[220px] items-center gap-3">
+                        <Avatar size="md" src={ag.profilePhoto ? getPhotoUrl(ag.profilePhoto) : undefined} alt={ag.memberName} initials={ag.memberName?.charAt(0)} />
+                        <div className="min-w-0">
+                          <div className="font-medium text-text-primary">{ag.memberName}</div>
+                          <div className="text-caption-1-medium text-text-secondary wrap-anywhere">{[ag.mobile, ag.email].filter(Boolean).join(", ")}</div>
                         </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="font-semibold text-base text-slate-800 truncate">{ag.memberName}</p>
-                        <p className="text-sm text-slate-500 truncate">{ag.mobile} | {ag.email}</p>
                       </div>
-                    </div>
-                    {canManage && (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => openEditDialog(ag)}
-                          className="text-slate-500 hover:text-ink hover:bg-slate-100"
-                          aria-label="Edit"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                          onClick={() => setDeleteTarget(ag)}
-                          aria-label="Delete"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {ag.clubs.map((c) => (
-                      <Badge
-                        key={c.clubId}
-                        variant="outline"
-                        className="text-xs py-1 px-2.5 border-slate-200 bg-slate-50 text-slate-700 font-medium"
-                      >
-                        <Building2 className="h-3.5 w-3.5 mr-1.5 text-ink" />{c.clubName}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                    </td>
+                    <td className={agTd}><div className="flex flex-wrap gap-1.5">{ag.clubs.map((c) => <Chip key={c.clubId} variant="caption" color="blue">{c.clubName}</Chip>)}</div></td>
+                    <td className={cx(agTd, "text-end tabular-nums")}>{ag.clubs.length}</td>
+                    {canManage && <td className={cx(agTd, "whitespace-nowrap text-end")}><div className="inline-flex gap-1">
+                      <AgButton variant="ghost" size="small" iconOnly leadingIcon={Pencil} aria-label="Edit assistant governor" title="Edit" onClick={() => openEditDialog(ag)} />
+                      <AgButton variant="ghost" size="small" iconOnly leadingIcon={Trash2} aria-label="Delete assistant governor" title="Delete" onClick={() => setDeleteTarget(ag)} />
+                    </div></td>}
+                  </tr>
+                ))}
+              </tbody>
+            </AgTable>
+          </AgCard>
         )}
 
         {/* ── Add/Edit Dialog ───────────────────────────────────────── */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="text-slate-800">
+              <DialogTitle className="text-text-primary">
                 {editing ? "Edit Assistant Governor" : "Add Assistant Governor"}
               </DialogTitle>
-              <DialogDescription className="text-slate-500">
+              <DialogDescription className="text-text-secondary">
                 {editing ? "Update assigned clubs." : "Search a member and assign clubs."}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
               {/* Rotary Year (all years) */}
               <div className="space-y-2">
-                <Label className="text-slate-600 text-sm">Rotary Year *</Label>
+                <Label className="text-text-secondary text-sm">Rotary Year *</Label>
                 <Select value={formYearId} onValueChange={handleFormYearChange}>
-                  <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
+                  <SelectTrigger className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20">
                     <SelectValue placeholder="Select year" />
                   </SelectTrigger>
                   <SelectContent>
@@ -479,12 +405,12 @@ export default function AGV2Page() {
               {/* Member Search — hidden once selected (use the ✕ to change) */}
               {!formMemberId && (
               <div className="space-y-2">
-                <Label className="text-slate-600 text-sm">Search Member *</Label>
+                <Label className="text-text-secondary text-sm">Search Member *</Label>
                 <div className="relative">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
                     <Input
-                      className="pl-9 border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                      className="pl-9 border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                       placeholder="Search by name, mobile, email..."
                       value={memberSearch}
                       onChange={(e) => handleMemberSearch(e.target.value)}
@@ -492,26 +418,26 @@ export default function AGV2Page() {
                     />
                   </div>
                   {showSearchResults && searchResults.length > 0 && (
-                    <div className="absolute z-50 w-full mt-1 bg-card border border-slate-200 rounded-md shadow-lg max-h-48 overflow-y-auto">
+                    <div className="absolute z-50 w-full mt-1 bg-card border border-border-button-default rounded-md max-h-48 overflow-y-auto">
                       {searchResults.map((r: any) => (
                         <div
                           key={r.memberId}
-                          className={`px-3 py-2 flex items-center gap-2 border-b border-slate-100 last:border-b-0 ${r.ineligibleReason ? "opacity-70 cursor-not-allowed bg-rose-50/40" : "hover:bg-slate-50 cursor-pointer"}`}
+                          className={`px-3 py-2 flex items-center gap-2 border-b border-separator-border last:border-b-0 ${r.ineligibleReason ? "opacity-70 cursor-not-allowed bg-status-rose-background/40" : "hover:bg-background-primary-hover cursor-pointer"}`}
                           onClick={() => { if (!r.ineligibleReason) selectMember(r); }}
                           title={r.ineligibleReason || undefined}
                         >
                           {r.profilePhoto ? (
                             <img src={getPhotoUrl(r.profilePhoto)} alt="" className="rounded-full object-cover w-7 h-7 ring-1 ring-slate-200" />
                           ) : (
-                            <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-xs font-semibold text-slate-600">
+                            <div className="w-7 h-7 rounded-full bg-background-secondary-default flex items-center justify-center text-xs font-semibold text-text-secondary">
                               {r.name?.charAt(0)}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-slate-800">{r.name}</p>
-                            <p className="text-xs text-slate-500">{r.mobile} | {r.clubName}</p>
+                            <p className="text-sm font-medium text-text-primary">{r.name}</p>
+                            <p className="text-xs text-text-secondary">{r.mobile} | {r.clubName}</p>
                             {r.ineligibleReason && (
-                              <p className="text-xs text-rose-600 font-medium flex items-center gap-1"><AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> {r.ineligibleReason}</p>
+                              <p className="text-xs text-status-rose-text font-medium flex items-center gap-1"><AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> {r.ineligibleReason}</p>
                             )}
                           </div>
                         </div>
@@ -519,7 +445,7 @@ export default function AGV2Page() {
                     </div>
                   )}
                   {showSearchResults && memberSearch.length >= 2 && searchResults.length === 0 && !searchLoading && (
-                    <p className="text-sm text-amber-600 mt-1">No members found.</p>
+                    <p className="text-sm text-status-yellow-text mt-1">No members found.</p>
                   )}
                 </div>
               </div>
@@ -527,7 +453,7 @@ export default function AGV2Page() {
 
               {/* Selected Member — with a ✕ to remove and search again */}
               {formMemberId && (
-                <div className="flex items-center gap-3 p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
+                <div className="flex items-center gap-3 p-3 bg-status-lime-background border border-status-lime-background rounded-lg">
                   {formMemberPhoto ? (
                     <img src={getPhotoUrl(formMemberPhoto)} alt="" className="w-9 h-9 rounded-full object-cover ring-1 ring-emerald-200" />
                   ) : (
@@ -540,14 +466,14 @@ export default function AGV2Page() {
                   )}
                   <div>
                     <p className="font-medium text-sm text-emerald-800">{formMemberName}</p>
-                    <p className="text-xs text-emerald-600">Selected as Assistant Governor</p>
+                    <p className="text-xs text-status-lime-text">Selected as Assistant Governor</p>
                   </div>
                   <button
                     type="button"
                     onClick={clearSelectedMember}
                     title="Remove & search again"
                     aria-label="Remove selected member"
-                    className="ml-auto shrink-0 text-emerald-700 hover:text-red-600 hover:bg-red-100 rounded-full p-1.5 transition"
+                    className="ml-auto shrink-0 text-status-lime-text hover:text-status-rose-text hover:bg-status-rose-background rounded-full p-1.5 transition"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -557,13 +483,13 @@ export default function AGV2Page() {
               {/* Club Selection */}
               {formMemberId && (
                 <div className="space-y-2">
-                  <Label className="text-slate-600 text-sm">
+                  <Label className="text-text-secondary text-sm">
                     Assign Clubs * ({formSelectedClubIds.size} selected)
                   </Label>
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
                     <Input
-                      className="pl-9 border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                      className="pl-9 border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                       placeholder="Search clubs..."
                       value={clubSearchQuery}
                       onChange={(e) => setClubSearchQuery(e.target.value)}
@@ -571,27 +497,27 @@ export default function AGV2Page() {
                   </div>
                   {loadingClubs && <div className="flex justify-center py-4"><RotaryLoader size="sm" /></div>}
                   {!loadingClubs && (
-                    <div className="border border-slate-200 rounded-md max-h-60 overflow-y-auto bg-card">
+                    <div className="border border-border-button-default rounded-md max-h-60 overflow-y-auto bg-card">
                       {filteredClubs.length === 0 ? (
-                        <p className="p-3 text-sm text-slate-500 text-center">No available clubs.</p>
+                        <p className="p-3 text-sm text-text-secondary text-center">No available clubs.</p>
                       ) : (
                         filteredClubs.map((c: any) => (
                           <div
                             key={c.id}
-                            className={`flex items-center gap-3 px-3 py-2 cursor-pointer border-b border-slate-100 last:border-b-0 transition-colors ${
+                            className={`flex items-center gap-3 px-3 py-2 cursor-pointer border-b border-separator-border last:border-b-0 transition-colors ${
                               formSelectedClubIds.has(c.id)
                                 ? "bg-azure/5 hover:bg-azure/10"
-                                : "hover:bg-slate-50"
+                                : "hover:bg-background-primary-hover"
                             }`}
                             onClick={() => toggleClub(c.id)}
                           >
                             <Checkbox
                               checked={formSelectedClubIds.has(c.id)}
-                              className="border-slate-300 data-[state=checked]:bg-azure data-[state=checked]:border-azure"
+                              className="border-border-button-default data-[state=checked]:bg-azure data-[state=checked]:border-azure"
                             />
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-slate-800 truncate">{c.clubName}</p>
-                              {c.clubRotaryId && <p className="text-xs text-slate-500">{c.clubRotaryId}</p>}
+                              <p className="text-sm font-medium text-text-primary truncate">{c.clubName}</p>
+                              {c.clubRotaryId && <p className="text-xs text-text-secondary">{c.clubRotaryId}</p>}
                             </div>
                           </div>
                         ))
@@ -607,7 +533,7 @@ export default function AGV2Page() {
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
                 disabled={saving}
-                className="border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
+                className="border-border-button-default text-text-secondary hover:bg-background-primary-hover hover:text-text-primary"
               >
                 Cancel
               </Button>
@@ -626,10 +552,10 @@ export default function AGV2Page() {
         <Dialog open={!!deleteTarget} onOpenChange={(o) => { if (!o && !deleting) setDeleteTarget(null); }}>
           <DialogContent className="max-w-sm">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-slate-800">
-                <AlertTriangle className="h-5 w-5 text-red-500" />Remove Assistant Governor
+              <DialogTitle className="flex items-center gap-2 text-text-primary">
+                <AlertTriangle className="h-5 w-5 text-status-rose-text" />Remove Assistant Governor
               </DialogTitle>
-              <DialogDescription className="text-slate-500">
+              <DialogDescription className="text-text-secondary">
                 Remove {deleteTarget?.memberName} as Assistant Governor? All club assignments will be removed and a removal email will be sent.
               </DialogDescription>
             </DialogHeader>
@@ -638,12 +564,12 @@ export default function AGV2Page() {
                 variant="outline"
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
-                className="border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
+                className="border-border-button-default text-text-secondary hover:bg-background-primary-hover hover:text-text-primary"
               >
                 Cancel
               </Button>
               <Button
-                className="bg-red-600 hover:bg-red-700 text-white"
+                className="bg-button-danger hover:bg-button-danger text-white"
                 onClick={handleDelete}
                 disabled={deleting}
               >
@@ -655,7 +581,7 @@ export default function AGV2Page() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

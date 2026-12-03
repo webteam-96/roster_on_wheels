@@ -14,17 +14,18 @@
  *   - Pixel-perfect crop emitted as a JPEG blob via canvas
  */
 
+import { SaBack, SaFormHeader } from "@/components/sa/SaModuleKit";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { AlertTriangle, ArrowLeft, Image as ImageIcon, Trash2, Upload } from "@/components/icons";
+
+import { AlertTriangle, Image as ImageIcon, Trash2, Upload } from "@/components/icons";
 import AlertModal from "@/components/AlertModal";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/sa/SaUi";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { getClubLogos, setClubLogos, uploadClubLogoFile, uploadRotaryLogoFile, getPhotoUrl } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import RotaryLoader from "@/components/RotaryLoader";
+
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import ImageCropDialog from "@/components/ImageCropDialog";
@@ -171,45 +172,32 @@ export default function ClubWebsiteLogosPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         <SuccessAlert open={!!success} title="Success" description={success || ""} onOk={() => setSuccess(null)} />
         <ErrorAlert   open={!!error}   title="Error"   description={error   || ""} onOk={() => setError(null)} />
-        <AlertModal open={!!removing} onOpenChange={(o) => { if (!o) setRemoving(null); }} icon={AlertTriangle} iconClassName="text-destructive"
+        <AlertModal open={!!removing} onOpenChange={(o) => { if (!o) setRemoving(null); }} icon={AlertTriangle} iconClassName="text-text-error-primary"
           title="Remove logo" description="The club website stops showing this logo. You can upload a new one at any time."
           confirmLabel="Remove" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" cancelLabel="Cancel"
           onConfirm={() => { const w = removing; setRemoving(null); if (w) handleRemove(w); }} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link aria-label="Back" href={returnTo}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold text-primary">Logos</h2>
-            <p className="text-muted-foreground">
-              <strong>Club Logo</strong>: square (1:1), saved at 900×900 for retina.{" "}
-              <strong>Rotary Logo</strong>: horizontal (3.75:1), saved at 900×240 to fit the website&apos;s 300×80 header slot.
-            </p>
-          </div>
-        </div>
+        <SaFormHeader back={<SaBack href={returnTo} label="Back" />} title="Logos" lead="The two marks in the club website header: the club logo and the club's Rotary logo." />
 
         {loading ? (
-          <div className="flex justify-center py-20"><ListPageSkeleton /></div>
+          <ListPageSkeleton />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             {/* Club Logo (same column as the club add/edit page) */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex flex-wrap items-center gap-2"><ImageIcon className="h-5 w-5" /> Club Logo</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-xs text-muted-foreground">
+            <AgCard className="flex flex-col lg:col-span-5">
+              <AgSectionHead title="Club logo" hint="Square (1:1), saved at 900 x 900" />
+              <div className="flex flex-1 flex-col gap-4">
+                <p className="m-0 text-body-regular text-text-secondary">
                   Same image as on the Club add/edit page. Update here and it reflects everywhere.
                 </p>
-                <div className="aspect-square w-48 mx-auto bg-slate-50 border border-dashed border-slate-300 rounded-md flex items-center justify-center overflow-hidden">
+                <div className="aspect-square w-48 mx-auto bg-background-secondary-default border border-dashed border-border-button-default rounded-2lg flex items-center justify-center overflow-hidden">
                   {clubLogoUrl ? (
                     <img src={getPhotoUrl(clubLogoUrl)} alt="Club logo" className="max-w-full max-h-full object-contain" />
                   ) : (
-                    <span className="text-sm text-slate-400">No logo uploaded yet</span>
+                    <span className="flex flex-col items-center gap-1.5 text-body-regular text-text-tertiary"><ImageIcon className="h-6 w-6" aria-hidden />No logo uploaded yet</span>
                   )}
                 </div>
                 <input
@@ -219,32 +207,32 @@ export default function ClubWebsiteLogosPage() {
                   className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) clubCrop.startCrop(f); e.target.value = ""; }}
                 />
-                <Button variant="outline" onClick={() => clubFileInputRef.current?.click()} disabled={saving !== null}>
-                  <Upload className="h-4 w-4 mr-2" />{clubLogoUrl ? "Change" : "Upload"} Club Logo
-                </Button>
-                {clubLogoUrl && (
-                  <Button variant="ghost" className="text-destructive" onClick={() => setRemoving("club")} disabled={saving !== null}>
-                    <Trash2 className="h-4 w-4 mr-2" />Remove
+                <div className="mt-auto flex flex-wrap justify-end gap-2 border-t border-separator-border pt-4">
+                  {clubLogoUrl && (
+                    <Button variant="ghost" className="text-text-error-primary" onClick={() => setRemoving("club")} disabled={saving !== null}>
+                      <Trash2 className="h-4 w-4" />Remove
+                    </Button>
+                  )}
+                  <Button onClick={() => clubFileInputRef.current?.click()} disabled={saving !== null}>
+                    <Upload className="h-4 w-4" />{clubLogoUrl ? "Change" : "Upload"} club logo
                   </Button>
-                )}
-                {clubCrop.error && <p className="text-xs text-destructive">{clubCrop.error}</p>}
-              </CardContent>
-            </Card>
+                </div>
+                {clubCrop.error && <p className="text-xs text-text-error-primary">{clubCrop.error}</p>}
+              </div>
+            </AgCard>
 
             {/* Rotary Logo */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex flex-wrap items-center gap-2"><ImageIcon className="h-5 w-5" /> Rotary Logo</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-xs text-muted-foreground">
+            <AgCard className="flex flex-col lg:col-span-7">
+              <AgSectionHead title="Rotary logo" hint="Horizontal (3.75:1), saved at 900 x 240 for the 300 x 80 header slot" />
+              <div className="flex flex-1 flex-col gap-4">
+                <p className="m-0 text-body-regular text-text-secondary">
                   Club&apos;s branded Rotary mark (e.g., your district/zone variant). Displayed alongside Club Logo on the website header.
                 </p>
-                <div className="aspect-[300/80] w-full bg-slate-50 border border-dashed border-slate-300 rounded-md flex items-center justify-center overflow-hidden">
+                <div className="aspect-300/80 w-full bg-background-secondary-default border border-dashed border-border-button-default rounded-2lg flex items-center justify-center overflow-hidden">
                   {rotaryLogoUrl ? (
                     <img src={getPhotoUrl(rotaryLogoUrl)} alt="Rotary logo" className="max-w-full max-h-full object-contain" />
                   ) : (
-                    <span className="text-sm text-slate-400">No logo uploaded yet</span>
+                    <span className="flex flex-col items-center gap-1.5 text-body-regular text-text-tertiary"><ImageIcon className="h-6 w-6" aria-hidden />No logo uploaded yet</span>
                   )}
                 </div>
                 <input
@@ -258,17 +246,19 @@ export default function ClubWebsiteLogosPage() {
                     if (f) rotaryCrop.startCrop(f.type.startsWith("image/") ? await padToAspect(f, ROTARY_ASPECT) : f);
                   }}
                 />
-                <Button variant="outline" onClick={() => rotaryFileInputRef.current?.click()} disabled={saving !== null}>
-                  <Upload className="h-4 w-4 mr-2" />{rotaryLogoUrl ? "Change" : "Upload"} Rotary Logo
-                </Button>
-                {rotaryLogoUrl && (
-                  <Button variant="ghost" className="text-destructive" onClick={() => setRemoving("rotary")} disabled={saving !== null}>
-                    <Trash2 className="h-4 w-4 mr-2" />Remove
+                <div className="mt-auto flex flex-wrap justify-end gap-2 border-t border-separator-border pt-4">
+                  {rotaryLogoUrl && (
+                    <Button variant="ghost" className="text-text-error-primary" onClick={() => setRemoving("rotary")} disabled={saving !== null}>
+                      <Trash2 className="h-4 w-4" />Remove
+                    </Button>
+                  )}
+                  <Button onClick={() => rotaryFileInputRef.current?.click()} disabled={saving !== null}>
+                    <Upload className="h-4 w-4" />{rotaryLogoUrl ? "Change" : "Upload"} rotary logo
                   </Button>
-                )}
-                {rotaryCrop.error && <p className="text-xs text-destructive">{rotaryCrop.error}</p>}
-              </CardContent>
-            </Card>
+                </div>
+                {rotaryCrop.error && <p className="text-xs text-text-error-primary">{rotaryCrop.error}</p>}
+              </div>
+            </AgCard>
           </div>
         )}
 

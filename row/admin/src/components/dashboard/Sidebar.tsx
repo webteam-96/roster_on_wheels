@@ -75,7 +75,7 @@ export default function Sidebar({
   return (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="px-5 pt-6 pb-4 border-b border-[color:var(--row-line)]">
+      <div className="px-5 pt-6 pb-4 border-b border-(--row-line)">
         <Image
           src={withBase("/brand/row-logo.png")}
           alt="Roster On Wheels"
@@ -88,9 +88,9 @@ export default function Sidebar({
       </div>
 
       {/* Identity */}
-      <div className="px-3 py-3 border-b border-[color:var(--row-line)]">
+      <div className="px-3 py-3 border-b border-(--row-line)">
         <div className="flex items-center gap-2.5 rounded-xl px-3 py-2.5" style={{ backgroundColor: "rgba(27,44,66,0.05)" }}>
-          <Avatar className="h-9 w-9 rounded-xl flex-shrink-0">
+          <Avatar className="h-9 w-9 rounded-xl shrink-0">
             <AvatarFallback className="text-xs font-bold rounded-xl" style={{ background: ACTIVE_BG, color: ACTIVE_TEXT }}>{initials}</AvatarFallback>
           </Avatar>
           <div className="min-w-0">
@@ -122,9 +122,9 @@ export default function Sidebar({
             const inner = (
               <>
                 {variant === "icon" && Icon ? (
-                  <Icon size={20} className="flex-shrink-0" />
+                  <Icon size={20} className="shrink-0" />
                 ) : (
-                  <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: isActive ? ACTIVE_TEXT : "#5E93D6" }} />
+                  <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: isActive ? ACTIVE_TEXT : "#5E93D6" }} />
                 )}
                 <span className="min-w-0 leading-tight">{item.label}</span>
               </>
@@ -148,12 +148,12 @@ export default function Sidebar({
         </nav>
       </ScrollArea>
 
-      <Separator className="bg-[color:var(--row-line)] mx-3" />
+      <Separator className="bg-(--row-line) mx-3" />
 
       {/* Footer: optional club switcher + role switcher + sign out */}
       <div className="px-3 py-3 space-y-2">
         {!fromSuperAdminSearch && switcherTop && (
-          <div className="pb-3 mb-1 border-b border-[color:var(--row-line)]">{switcherTop}</div>
+          <div className="pb-3 mb-1 border-b border-(--row-line)">{switcherTop}</div>
         )}
         {!fromSuperAdminSearch && switcherKind && (
           <DashboardSwitcher currentKind={switcherKind} onNavigate={onNavigate} />

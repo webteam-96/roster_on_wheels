@@ -11,14 +11,12 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, Award } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import RotaryLoader from "@/components/RotaryLoader";
-import SectionHeader from "@/components/dashboard/SectionHeader";
-import DistrictAwardsModule from "@/components/dashboard/DistrictAwardsModule";
+// AG fork of the shared module (same state, API calls and permissions); the shared one stays for other callers.
+import DistrictAwardsModule from "@/app/district-admin-dashboard/_goal-forms/DistrictAwardsModule";
 import { getDistrict } from "@/services/api";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { PageHead, ListSkeleton } from "@/app/districts/agAdminParts";
 
 export default function DistrictCitationV2Page() {
   const params = useParams();
@@ -39,28 +37,19 @@ export default function DistrictCitationV2Page() {
   }, [districtId]);
 
   if (headerLoading) {
-    return <ProtectedRoute><div className="flex justify-center py-20"><ListPageSkeleton /></div></ProtectedRoute>;
+    return <ProtectedRoute><AgPage><ListSkeleton /></AgPage></ProtectedRoute>;
   }
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/districts/${districtId}/dashboard`}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-            aria-label="Back"
-          >
-            <ArrowLeft size={16} />
-          </Link>
-          <SectionHeader
-            title={districtName ? `${districtName} · District Awards` : "District Awards"}
-            subtitle={`Manage award criteria and view club points${districtNumber ? ` · District ${districtNumber}` : ""}`}
-            icon={Award}
-          />
-        </div>
+      <AgPage>
+        <PageHead
+          back={`/districts/${districtId}/dashboard`}
+          title={districtName ? `${districtName} awards` : "District awards"}
+          lead={`Award criteria, auto and manual questions, and the club points leaderboard${districtNumber ? ` for District ${districtNumber}` : ""}.`}
+        />
         <DistrictAwardsModule districtId={districtId} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

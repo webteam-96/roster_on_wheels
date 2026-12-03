@@ -35,7 +35,6 @@ function stripYear<T extends Record<string, unknown>>(rows: T[]): T[] {
     return out as T;
   });
 }
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SuccessAlert from "@/components/SuccessAlert";
@@ -45,6 +44,7 @@ import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
 import { SkeletonRows } from "@/components/row/AppKit";
 
+import { V2Stats, V2Stat, V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 // ── Module catalog (same shape & columns as v1) ────────────────────────────
 interface ModuleItem {
   key: string;
@@ -265,14 +265,14 @@ export default function LiveDocumentsV2Page() {
           <div className="flex items-start gap-2 min-w-0">
             <Link
               href={backHref}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default"
               aria-label="Back"
             >
               <ArrowLeft size={15} />
             </Link>
             <div className="min-w-0">
-              <h1 className="text-lg font-semibold text-slate-800 leading-tight">Live Documents</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h1 className="text-title-3-medium text-text-primary leading-tight">Live Documents</h1>
+              <p className="text-xs text-text-secondary mt-0.5">
                 {clubName || "–"} · Download Excel snapshots module-wise
               </p>
             </div>
@@ -280,72 +280,48 @@ export default function LiveDocumentsV2Page() {
 
           {!loading && years.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
+              <span className="text-xs font-medium text-text-secondary flex items-center gap-1">
                 <Calendar size={13} /> Year
               </span>
-              <select
+              <V2Select
                 value={selectedYearId ?? ""}
                 onChange={(e) => setSelectedYearId(e.target.value ? Number(e.target.value) : null)}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] min-w-[10rem]"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring min-w-40"
               >
                 {years.map((y) => (
                   <option key={y.id} value={y.id}>
                     {y.yearLabel}{y.isCurrent ? " · current" : ""}
                   </option>
                 ))}
-              </select>
+              </V2Select>
             </div>
           )}
         </div>
 
         {/* KPI tiles */}
         {!loading && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <KpiCard
-              title="OCV / GOV Modules"
-              value={fmtInt(MODULES.filter((m) => m.group === "ocv").length)}
-              subtitle="Document categories"
-              icon={FolderOpen}
-              color="blue"
-            />
-            <KpiCard
-              title="Club Modules"
-              value={fmtInt(MODULES.filter((m) => m.group === "club").length)}
-              subtitle="Activity exports"
-              icon={Users}
-              color="purple"
-            />
-            <KpiCard
-              title="Rotary Year"
-              value={yearLabel}
-              subtitle="Active selection"
-              icon={Calendar}
-              color="gold"
-            />
-            <KpiCard
-              title="Format"
-              value="Excel"
-              subtitle="CSV with column widths"
-              icon={FileSpreadsheet}
-              color="green"
-            />
-          </div>
+          <V2Stats>
+<V2Stat label="OCV / GOV Modules" value={fmtInt(MODULES.filter((m) => m.group === "ocv").length)} sub="Document categories" />
+<V2Stat label="Club Modules" value={fmtInt(MODULES.filter((m) => m.group === "club").length)} sub="Activity exports" />
+<V2Stat label="Rotary Year" value={yearLabel} sub="Active selection" />
+<V2Stat label="Format" value="Excel" sub="CSV with column widths" />
+</V2Stats>
         )}
 
         {/* Search */}
         {!loading && (
-          <div className="bg-card rounded-2xl border border-slate-200 px-4 py-3 flex items-center gap-3">
+          <div className="bg-background-primary-default rounded-2lg border border-separator-border px-4 py-3 flex items-center gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
               <input
                 type="text"
                 placeholder="Search modules…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
-            <span className="text-xs text-slate-500 whitespace-nowrap">
+            <span className="text-xs text-text-secondary whitespace-nowrap">
               {filtered.length} module{filtered.length === 1 ? "" : "s"}
             </span>
           </div>
@@ -356,29 +332,29 @@ export default function LiveDocumentsV2Page() {
         ) : (
           <>
             {/* OCV/GOV Section */}
-            <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-              <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
+            <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+              <div className="px-5 py-3 border-b border-separator-border flex items-center gap-2">
                 <FolderOpen size={16} className="text-blue-600" />
-                <h2 className="text-sm font-semibold text-slate-800">OCV / GOV Documents</h2>
-                <span className="ml-auto text-xs text-slate-500">{ocvModules.length} listed</span>
+                <h2 className="text-headline-semibold text-text-primary">OCV / GOV Documents</h2>
+                <span className="ml-auto text-xs text-text-secondary">{ocvModules.length} listed</span>
               </div>
               {ocvModules.length === 0 ? (
-                <div className="px-5 py-8 text-center text-xs text-slate-400">No modules match your search.</div>
+                <div className="px-5 py-8 text-center text-xs text-text-tertiary">No modules match your search.</div>
               ) : (
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-separator-border">
                   {ocvModules.map((mod) => (
-                    <li key={mod.key} className="flex items-center justify-between px-5 py-3 hover:bg-blue-50/40">
+                    <li key={mod.key} className="flex items-center justify-between px-5 py-3 hover:bg-background-secondary-default">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-status-lime-background text-status-lime-text">
                           <FileSpreadsheet size={14} />
                         </span>
-                        <span className="text-sm font-medium text-slate-800 truncate">{mod.label}</span>
+                        <span className="text-sm font-medium text-text-primary truncate">{mod.label}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleDownload(mod)}
                         disabled={downloading === mod.key || !selectedYearId}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text disabled:opacity-50"
                       >
                         {downloading === mod.key ? (
                           <>
@@ -397,29 +373,29 @@ export default function LiveDocumentsV2Page() {
             </div>
 
             {/* Club Modules Section */}
-            <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-              <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
-                <Users size={16} className="text-slate-600" />
-                <h2 className="text-sm font-semibold text-slate-800">Club Modules</h2>
-                <span className="ml-auto text-xs text-slate-500">{clubModules.length} listed</span>
+            <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+              <div className="px-5 py-3 border-b border-separator-border flex items-center gap-2">
+                <Users size={16} className="text-text-secondary" />
+                <h2 className="text-headline-semibold text-text-primary">Club Modules</h2>
+                <span className="ml-auto text-xs text-text-secondary">{clubModules.length} listed</span>
               </div>
               {clubModules.length === 0 ? (
-                <div className="px-5 py-8 text-center text-xs text-slate-400">No modules match your search.</div>
+                <div className="px-5 py-8 text-center text-xs text-text-tertiary">No modules match your search.</div>
               ) : (
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-separator-border">
                   {clubModules.map((mod) => (
-                    <li key={mod.key} className="flex items-center justify-between px-5 py-3 hover:bg-blue-50/40">
+                    <li key={mod.key} className="flex items-center justify-between px-5 py-3 hover:bg-background-secondary-default">
                       <div className="flex items-center gap-3 min-w-0">
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-status-blue-background text-blue-600">
                           <FileSpreadsheet size={14} />
                         </span>
-                        <span className="text-sm font-medium text-slate-800 truncate">{mod.label}</span>
+                        <span className="text-sm font-medium text-text-primary truncate">{mod.label}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleDownload(mod)}
                         disabled={downloading === mod.key || !selectedYearId}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text disabled:opacity-50"
                       >
                         {downloading === mod.key ? (
                           <>

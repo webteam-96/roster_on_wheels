@@ -11,13 +11,17 @@ import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
 import { ArrowLeft, Plus, MoreHorizontal, Pencil, Trash2, Search } from "@/components/icons";
 import { Input } from "@/components/ui/input";
-import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import Pagination from "@/components/Pagination";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink, Button as AgButton } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+
 export default function DistrictEventsPage() {
   const params = useParams();
   const router = useRouter();
@@ -75,23 +79,22 @@ export default function DistrictEventsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <AgPage>
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
         <AlertModal open={!!deleteId} icon={Trash2} iconClassName="text-destructive" title="Delete Event" description="Are you sure?" confirmLabel="Delete" cancelLabel="Cancel" onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
 
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName} - Events</h2>
-              <p className="text-muted-foreground">Please post all the Events executed by your District.</p>
-            </div>
-          </div>
-          <Button onClick={() => router.push(`/districts/${districtId}/district-events/add`)}><Plus className="mr-2 h-4 w-4" />Add Event</Button>
-        </div>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip>{years.find((y) => String(y.id) === yearId) && <HeroChip>RY {years.find((y) => String(y.id) === yearId)?.yearLabel}</HeroChip>}</>}
+          title="District events"
+          lead="Post every event the district ran in the Rotary year."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink><AgButtonLink href={`/districts/${districtId}/district-events/add`} size="small">Add event</AgButtonLink></div>}
+        >
+          <HeroTile label="Events" value={loading ? "..." : totalCount.toLocaleString()} sub="this Rotary year" />
+          <HeroTile label="Rotary years" value={String(years.length)} sub="with event records" />
+        </AgHero>
 
-        <div className="flex flex-wrap gap-3 items-center">
+        <div className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3">
           <Select value={yearId} onValueChange={v => { setYearId(v); setPage(1); }}>
             <SelectTrigger className="w-48"><SelectValue placeholder="Select Year" /></SelectTrigger>
             <SelectContent>{years.map(y => <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>)}</SelectContent>
@@ -102,14 +105,14 @@ export default function DistrictEventsPage() {
           </div>
         </div>
 
-        {loading ? <div className="flex justify-center py-10"><ListPageSkeleton /></div> : items.length === 0 ? (
-          <div className="text-center py-20 text-muted-foreground">No events found. Click &quot;Add Event&quot; to create one.</div>
+        {loading ? <ListSkeleton /> : items.length === 0 ? (
+          <EmptyCard title="No events for this Rotary year" text={search ? "Nothing matches that title. Clear the search or pick another year." : "Events the district ran show here once they are posted."} action={<AgButtonLink href={`/districts/${districtId}/district-events/add`} size="small">Add event</AgButtonLink>} />
         ) : (
           <>
             <div className="overflow-x-auto border rounded-lg">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
+                  <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
                     <TableHead>Sr.</TableHead>
                     <TableHead>Title</TableHead>
                     <TableHead>Date</TableHead>
@@ -141,7 +144,7 @@ export default function DistrictEventsPage() {
             )}
           </>
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

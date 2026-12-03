@@ -9,31 +9,27 @@ import { MemberRemovalPreview } from "@/types/memberRemoval";
 import AdminYearsDialog from "@/components/AdminYearsDialog";
 import { formatDMY } from "@/lib/dateUtils";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Button, Input, Badge, Card, CardContent, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Label } from "@/components/sa/SaUi";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import Pagination from "@/components/Pagination";
 import MemberRemovalDialog from "@/components/MemberRemovalDialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Search, User, Users, Plus, MoreVertical, MoreHorizontal, Pencil, Trash2, ShieldCheck, ShieldOff, Mail, Phone, IdCard, Calendar, LayoutGrid, List, X, MapPin, FileSpreadsheet, Printer, CalendarDays } from "@/components/icons";
+import { Search, User, Users, MoreVertical, MoreHorizontal, Pencil, Trash2, ShieldCheck, ShieldOff, Mail, Phone, IdCard, Calendar, LayoutGrid, List, X, MapPin, FileSpreadsheet, Printer, CalendarDays } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
 import MemberDetailDialog from "@/components/MemberDetailDialog";
 import SearchableCombo from "@/components/SearchableCombo";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaSearch, SaToolbar } from "@/components/sa/SaModuleKit";
 
 // Avery stock the API lays out for: A4 = L7160 labels / L7418 badges, Letter = 5160 labels / 5395 badges.
 const PRINT_OPTIONS: { kind: PrintKind; paper: PrintPaper; label: string }[] = [
@@ -70,7 +66,7 @@ export default function ClubMembersPage() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "table">("table");
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<{ id: number; name: string } | null>(null);
@@ -397,106 +393,88 @@ export default function ClubMembersPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         {clubInactive && (
-          <p className="text-sm font-semibold text-red-700">
+          <p className="m-0 rounded-2lg bg-status-rose-background px-4 py-3 text-body-semibold text-status-rose-text">
             This club (or its district or zone) is inactive and hidden everywhere. Only SuperAdmin can see this.
           </p>
         )}
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/dashboard${dashboardBackQs}`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{clubName} - Members</h2>
-              <p className="text-muted-foreground text-base">
-                {isCog ? "Search by name or mobile number. Use Advanced Filters below for everything else" : "Search by member name, email, or Rotary ID"}
-              </p>
-              {data && (data.memberCount != null || data.honoraryCount != null) && (
-                <div className="mt-1 flex items-center gap-3 text-sm">
-                  <span className="font-medium text-slate-700">Members: {data.memberCount ?? 0}</span>
-                  <span className="text-amber-600">Honorary: {data.honoraryCount ?? 0}</span>
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" asChild>
-              <Link href={`/clubs/${clubId}/password-resets`}>Password resets</Link>
-            </Button>
-            <Button variant="outline" size="sm" disabled={exporting !== null} onClick={() => handleExport("xlsx")}>
-              <FileSpreadsheet className="mr-2 h-4 w-4" />{exporting === "xlsx" ? "Preparing..." : "Export to Excel"}
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" disabled={exporting !== null}>
-                  <Printer className="mr-2 h-4 w-4" />{exporting && exporting !== "xlsx" ? "Preparing..." : "Print"}
+        <SaBack href={`/clubs/${clubId}/dashboard${dashboardBackQs}`} />
+        <AgHero
+          chips={<><HeroChip>{clubName || "Club"}</HeroChip><HeroChip>Membership</HeroChip></>}
+          title="Members"
+          lead={isCog ? "Search by name or mobile number. Use Advanced Filters below for everything else." : "Every member of the club with their contact details and roles. Search by name, email or Rotary ID."}
+          action={isSuperAdmin ? <BButtonLink variant="secondary" leadingIcon={RiAddLine} href={`/members/new?clubId=${clubId}`}>Add member</BButtonLink> : undefined}
+        >
+          <HeroTile label="Members" value={data?.memberCount ?? (loading ? "-" : 0)} sub="Active roster" />
+          <HeroTile label="Honorary" value={data?.honoraryCount ?? (loading ? "-" : 0)} />
+          <HeroTile label="Listed now" value={data ? data.totalCount : "-"} sub={search ? `Matching "${search}"` : "All records"} />
+        </AgHero>
+
+        <SaToolbar
+          end={
+            <>
+              <Button variant="outline" asChild><Link href={`/clubs/${clubId}/password-resets`}>Password resets</Link></Button>
+              <Button variant="outline" disabled={exporting !== null} onClick={() => handleExport("xlsx")}>
+                <FileSpreadsheet className="h-4 w-4" />{exporting === "xlsx" ? "Preparing..." : "Export to Excel"}
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" disabled={exporting !== null}>
+                    <Printer className="h-4 w-4" />{exporting && exporting !== "xlsx" ? "Preparing..." : "Print"}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => handleExport("pdf")}>Member directory</DropdownMenuItem>
+                  {PRINT_OPTIONS.map((o) => (
+                    <DropdownMenuItem key={`${o.kind}-${o.paper}`} onClick={() => handlePrint(o.kind, o.paper)}>
+                      {o.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <div className="flex items-center gap-1 rounded-2lg border border-border-button-default p-0.5">
+                <Button variant={viewMode === "grid" ? "default" : "ghost"} aria-label="Grid view" aria-pressed={viewMode === "grid"} size="icon" className="size-8" onClick={() => setViewMode("grid")}>
+                  <LayoutGrid className="h-4 w-4" />
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => handleExport("pdf")}>Member directory</DropdownMenuItem>
-                {PRINT_OPTIONS.map((o) => (
-                  <DropdownMenuItem key={`${o.kind}-${o.paper}`} onClick={() => handlePrint(o.kind, o.paper)}>
-                    {o.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {isSuperAdmin && (
-              <Button asChild>
-                <Link href={`/members/new?clubId=${clubId}`}><Plus className="mr-2 h-4 w-4" />Add Member</Link>
-              </Button>
-            )}
+                <Button variant={viewMode === "table" ? "default" : "ghost"} aria-label="Table view" aria-pressed={viewMode === "table"} size="icon" className="size-8" onClick={() => setViewMode("table")}>
+                  <List className="h-4 w-4" />
+                </Button>
+              </div>
+            </>
+          }
+        >
+          <div className="flex w-full min-w-0 flex-col gap-3 sm:w-auto sm:flex-1 sm:flex-row sm:items-end">
+          <SaSearch
+            value={search}
+            onChange={setSearch}
+            onSubmit={handleSearch}
+            onClear={() => setSearch("")}
+            placeholder={isCog ? "Name or mobile number, then Enter" : "Name, email or Rotary ID, then Enter"}
+          />
+          {!loading && data && data.items.length > 0 && (
+            <SaSearch label="Quick filter" value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Filter this page" />
+          )}
           </div>
-        </div>
-
-        {/* Search bar + View toggle */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-primary/5 p-4 rounded-lg border border-primary/20">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
-            <Input placeholder={isCog ? "Search by member name or mobile number..." : "Search by member name, email, or Rotary ID..."} value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={handleKeyDown} className="pl-9 border-primary/30 focus:border-primary text-base" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={handleSearch} size="sm">
-              <Search className="mr-2 h-4 w-4" />
-              Search
-            </Button>
-
-            {search && (
-              <Button variant="ghost" size="sm" onClick={() => { setSearch(""); }}>
-                <X className="mr-1 h-4 w-4" />Clear
-              </Button>
-            )}
-
-            <div className="flex items-center rounded-md border ml-auto">
-              <Button variant={viewMode === "grid" ? "default" : "ghost"} aria-label="Grid view" aria-pressed={viewMode === "grid"} size="icon" className="h-9 w-9 rounded-r-none" onClick={() => setViewMode("grid")}>
-                <LayoutGrid className="h-4 w-4" />
-              </Button>
-              <Button variant={viewMode === "table" ? "default" : "ghost"} aria-label="Table view" aria-pressed={viewMode === "table"} size="icon" className="h-9 w-9 rounded-l-none" onClick={() => setViewMode("table")}>
-                <List className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
+        </SaToolbar>
 
         {/* Advanced filters — COG (club 31598) only. Each field targets one
             exact column server-side instead of the fuzzy multi-field search
             box above, so a district-number lookup can't collide with an
             unrelated Rotary ID/mobile-number substring. */}
         {isCog && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 bg-muted/30 p-4 rounded-lg border">
+          <div className="grid grid-cols-1 gap-4 rounded-2lg border border-border-button-default bg-background-primary-default p-5 sm:grid-cols-2 lg:grid-cols-4">
+            <h2 className="m-0 text-headline-semibold text-text-primary sm:col-span-2 lg:col-span-4">Advanced filters</h2>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Email</label>
+              <label className="mb-1.5 block text-body-medium text-text-primary">Email</label>
               <Input value={filterEmail} onChange={(e) => setFilterEmail(e.target.value)} onKeyDown={handleKeyDown} placeholder="Email" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Rotary ID</label>
+              <label className="mb-1.5 block text-body-medium text-text-primary">Rotary ID</label>
               <Input value={filterRotaryId} onChange={(e) => setFilterRotaryId(e.target.value)} onKeyDown={handleKeyDown} placeholder="Rotary ID" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">District Number</label>
+              <label className="mb-1.5 block text-body-medium text-text-primary">District Number</label>
               <SearchableCombo
                 value={filterDistrictNumber}
                 onChange={setFilterDistrictNumber}
@@ -508,19 +486,19 @@ export default function ClubMembersPage() {
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Designation</label>
+              <label className="mb-1.5 block text-body-medium text-text-primary">Designation</label>
               <Input value={filterDesignation} onChange={(e) => setFilterDesignation(e.target.value)} onKeyDown={handleKeyDown} placeholder="Designation" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Classification</label>
+              <label className="mb-1.5 block text-body-medium text-text-primary">Classification</label>
               <Input value={filterClassification} onChange={(e) => setFilterClassification(e.target.value)} onKeyDown={handleKeyDown} placeholder="Classification" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Family Member Name</label>
+              <label className="mb-1.5 block text-body-medium text-text-primary">Family Member Name</label>
               <Input value={filterFamilyMemberName} onChange={(e) => setFilterFamilyMemberName(e.target.value)} onKeyDown={handleKeyDown} placeholder="Family member name" />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground">Year</label>
+              <label className="mb-1.5 block text-body-medium text-text-primary">Year</label>
               {/* Values are the Rotary-year START year (what the API filters on);
                   the label shows the full "2025-26" span. */}
               <SearchableCombo
@@ -564,32 +542,24 @@ export default function ClubMembersPage() {
           </div>
         )}
 
-        {/* Quick filter */}
-        {!loading && data && data.items.length > 0 && (
-          <SearchBox
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Quick filter by name, email, mobile, Rotary ID..."
-            className="max-w-md"
+        {loading && <ListPageSkeleton />}
+
+        {!loading && data && data.items.length === 0 && (
+          <SaEmpty
+            icon={Users}
+            title="No members found"
+            body={search ? `Nobody matches "${search}". Try a different search term or clear it.` : "Members added to this club, or imported from Rotary, appear here with their contact details and roles."}
+            action={search ? <Button variant="outline" onClick={() => setSearch("")}>Clear search</Button> : undefined}
           />
         )}
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
-
-        {!loading && data && data.items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Users className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No members found</h3>
-            <p className="text-muted-foreground mt-2">Try a different search term.</p>
-          </div>
-        )}
-
         {!loading && data && filteredMembers.length === 0 && searchQuery && data.items.length > 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Search className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No results found</h3>
-            <p className="text-muted-foreground mt-2">No members match your filter &quot;{searchQuery}&quot;. Try a different term.</p>
-          </div>
+          <SaEmpty
+            icon={Search}
+            title="No members on this page match"
+            body={<>The quick filter only looks at the members listed on this page. Nobody here matches &quot;{searchQuery}&quot;. Clear it, or use the search box to look across the whole club.</>}
+            action={<Button variant="outline" onClick={() => setSearchQuery("")}>Clear filter</Button>}
+          />
         )}
 
         {!loading && data && filteredMembers.length > 0 && (
@@ -599,7 +569,7 @@ export default function ClubMembersPage() {
                 {filteredMembers.map((member) => {
                   const photoUrl = getPhotoUrl(member.profilePhotoPath);
                   return (
-                    <Card key={member.id} className={`overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-primary/20 cursor-pointer group relative ${roleLoading === member.id ? "opacity-60 pointer-events-none" : ""}`} onClick={() => setDetailMemberId(member.id)}>
+                    <Card key={member.id} className={`overflow-hidden hover:border-border-button-hover cursor-pointer group relative ${roleLoading === member.id ? "opacity-60 pointer-events-none" : ""}`} onClick={() => setDetailMemberId(member.id)}>
                       {roleLoading === member.id && (
                         <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50 rounded-lg">
                           <RotaryLoader size="sm" />
@@ -607,7 +577,7 @@ export default function ClubMembersPage() {
                       )}
                       <CardContent className="p-0">
                         <div className="flex items-center gap-4 p-4 bg-primary text-primary-foreground rounded-t-lg group-hover:bg-primary/90 transition-colors">
-                          <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
+                          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
                             {photoUrl ? (
                               <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
                             ) : (
@@ -619,11 +589,11 @@ export default function ClubMembersPage() {
                           <div className="flex-1 min-w-0">
                             {/* Long names previously truncated, pushing the 3-dot menu off-screen on
                                 narrow viewports. Now the name wraps to multiple lines (break-words +
-                                leading-snug) and the 3-dot menu is flex-shrink-0 + self-start so it
+                                leading-snug) and the 3-dot menu is shrink-0 + self-start so it
                                 stays anchored top-right even when the name takes 2-3 lines. */}
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex-1 min-w-0">
-                                <h3 className="font-semibold text-base text-white break-words leading-snug">{member.memberName}</h3>
+                                <h3 className="font-semibold text-base text-white wrap-break-word leading-snug">{member.memberName}</h3>
                                 <div className="flex flex-wrap gap-1 mt-1">
                                   {(() => {
                                     const displayRoles = member.roles?.filter(r => !(r === "Member" && member.roles.some(x => x === "Admin" || x === "Club Admin" || x === "District Admin" || x === "SuperAdmin")));
@@ -636,7 +606,7 @@ export default function ClubMembersPage() {
                                 </div>
                               </div>
                               {isSuperAdmin && (
-                                <div onClick={(e) => e.stopPropagation()} className="flex-shrink-0 self-start">
+                                <div onClick={(e) => e.stopPropagation()} className="shrink-0 self-start">
                                   <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                       <Button variant="ghost" size="icon" className="h-8 w-8 text-white hover:bg-white/20" aria-label="More actions">
@@ -670,7 +640,7 @@ export default function ClubMembersPage() {
                                           </DropdownMenuItem>
                                         )
                                       )}
-                                      <DropdownMenuItem className="text-destructive" onClick={() => setRemoveTarget({ id: member.id, name: member.memberName })}>
+                                      <DropdownMenuItem className="text-text-error-primary" onClick={() => setRemoveTarget({ id: member.id, name: member.memberName })}>
                                         <Trash2 className="mr-2 h-4 w-4" />Delete
                                       </DropdownMenuItem>
                                     </DropdownMenuContent>
@@ -680,22 +650,22 @@ export default function ClubMembersPage() {
                             </div>
                           </div>
                         </div>
-                        <div className="border-t px-4 py-3 space-y-2 text-sm text-muted-foreground group-hover:bg-primary/5 transition-colors">
+                        <div className="border-t px-4 py-3 space-y-2 text-sm text-text-tertiary group-hover:bg-primary/5 transition-colors">
                           {member.rotaryId && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <IdCard className="h-3.5 w-3.5 flex-shrink-0" />
+                              <IdCard className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate">{member.rotaryId}</span>
                             </div>
                           )}
                           {member.emailId && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <Mail className="h-3.5 w-3.5 flex-shrink-0" />
+                              <Mail className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate">{member.emailId}</span>
                             </div>
                           )}
                           {member.primaryMobileNumber && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <Phone className="h-3.5 w-3.5 flex-shrink-0" />
+                              <Phone className="h-3.5 w-3.5 shrink-0" />
                               <span>{member.primaryMobileNumber}</span>
                             </div>
                           )}
@@ -708,13 +678,13 @@ export default function ClubMembersPage() {
                             <>
                               {member.cogDistrictNumber && (
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
+                                  <MapPin className="h-3.5 w-3.5 shrink-0" />
                                   <span>District {member.cogDistrictNumber}</span>
                                 </div>
                               )}
                               {member.cogYear && (
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <Calendar className="h-3.5 w-3.5 flex-shrink-0" />
+                                  <Calendar className="h-3.5 w-3.5 shrink-0" />
                                   <span>{member.cogYear}</span>
                                 </div>
                               )}
@@ -722,7 +692,7 @@ export default function ClubMembersPage() {
                           ) : (
                             member.joinedDate && (
                               <div className="flex flex-wrap items-center gap-2">
-                                <Calendar className="h-3.5 w-3.5 flex-shrink-0" />
+                                <Calendar className="h-3.5 w-3.5 shrink-0" />
                                 <span>Joined {formatDMY(member.joinedDate)}</span>
                               </div>
                             )
@@ -743,14 +713,14 @@ export default function ClubMembersPage() {
                   <TableHeader>
                     <TableRow className="bg-primary hover:bg-primary">
                       <TableHead className="w-12"></TableHead>
-                      <TableHead className="text-base font-semibold">Member Name</TableHead>
-                      <TableHead className="hidden md:table-cell text-base font-semibold">Rotary ID</TableHead>
-                      <TableHead className="hidden md:table-cell text-base font-semibold">Email</TableHead>
-                      <TableHead className="hidden lg:table-cell text-base font-semibold">Phone</TableHead>
-                      {isCog && <TableHead className="text-base font-semibold">District</TableHead>}
-                      {isCog && <TableHead className="text-base font-semibold">Year</TableHead>}
-                      <TableHead className="text-base font-semibold">Roles</TableHead>
-                      <TableHead className="text-base font-semibold">Status</TableHead>
+                      <TableHead>Member Name</TableHead>
+                      <TableHead className="hidden md:table-cell">Rotary ID</TableHead>
+                      <TableHead className="hidden md:table-cell">Email</TableHead>
+                      <TableHead className="hidden lg:table-cell">Phone</TableHead>
+                      {isCog && <TableHead>District</TableHead>}
+                      {isCog && <TableHead>Year</TableHead>}
+                      <TableHead>Roles</TableHead>
+                      <TableHead>Status</TableHead>
                       <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -760,17 +730,17 @@ export default function ClubMembersPage() {
                       return (
                         <TableRow key={member.id} className={`hover:bg-primary/5 transition-colors cursor-pointer ${roleLoading === member.id ? "opacity-60 pointer-events-none" : ""}`} onClick={() => setDetailMemberId(member.id)}>
                           <TableCell>
-                            <div className="relative h-8 w-8 overflow-hidden rounded-full bg-muted">
+                            <div className="relative h-8 w-8 overflow-hidden rounded-full bg-background-tertiary-default">
                               {photoUrl ? (
                                 <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
                               ) : (
-                                <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
+                                <div className="flex h-full w-full items-center justify-center bg-background-secondary-default text-primary">
                                   <User className="h-4 w-4" />
                                 </div>
                               )}
                             </div>
                           </TableCell>
-                          <TableCell className="font-semibold text-primary break-words max-w-[14rem] whitespace-normal">{member.memberName}{clubInactive && <span className="ml-2 text-xs font-semibold text-red-700">Inactive</span>}</TableCell>
+                          <TableCell className="font-semibold text-primary wrap-break-word max-w-56 whitespace-normal">{member.memberName}{clubInactive && <span className="ml-2 text-xs font-semibold text-text-error-primary">Inactive</span>}</TableCell>
                           <TableCell className="hidden md:table-cell">{member.rotaryId || "-"}</TableCell>
                           <TableCell className="hidden md:table-cell">{member.emailId || "-"}</TableCell>
                           <TableCell className="hidden lg:table-cell">{member.primaryMobileNumber || "-"}</TableCell>
@@ -826,7 +796,7 @@ export default function ClubMembersPage() {
                                       <ShieldCheck className="mr-2 h-4 w-4" />Make Admin
                                     </DropdownMenuItem>
                                   )}
-                                  <DropdownMenuItem className="text-destructive" onClick={() => setRemoveTarget({ id: member.id, name: member.memberName })}>
+                                  <DropdownMenuItem className="text-text-error-primary" onClick={() => setRemoveTarget({ id: member.id, name: member.memberName })}>
                                     <Trash2 className="mr-2 h-4 w-4" />Delete
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
@@ -858,14 +828,14 @@ export default function ClubMembersPage() {
             back into that member's COG membership row only — the member's own club
             keeps its own designation untouched. */}
         <Dialog open={!!cogEditTarget} onOpenChange={(o) => { if (!o) setCogEditTarget(null); }}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-xl">
             <DialogHeader>
               <DialogTitle>Set District &amp; Year</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">{cogEditTarget?.memberName}</p>
-              <div className="space-y-2">
-                <Label>District Number<span className="text-destructive ml-1">*</span></Label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <p className="text-sm text-text-tertiary">{cogEditTarget?.memberName}</p>
+              <div className="flex flex-col gap-1.5">
+                <Label>District Number<span className="text-text-error-primary ml-1">*</span></Label>
                 <SearchableCombo
                   value={cogEditDistrict}
                   onChange={setCogEditDistrict}
@@ -875,8 +845,8 @@ export default function ClubMembersPage() {
                   emptyText="No district found."
                 />
               </div>
-              <div className="space-y-2">
-                <Label>Year<span className="text-destructive ml-1">*</span></Label>
+              <div className="flex flex-col gap-1.5">
+                <Label>Year<span className="text-text-error-primary ml-1">*</span></Label>
                 <SearchableCombo
                   value={cogEditYear}
                   onChange={setCogEditYear}
@@ -887,7 +857,7 @@ export default function ClubMembersPage() {
                 />
               </div>
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setCogEditTarget(null)} disabled={cogSaving}>Cancel</Button>
               <Button onClick={handleSaveCogDesignation} disabled={cogSaving || !cogEditDistrict || !cogEditYear}>
                 {cogSaving ? "Saving…" : "Save"}

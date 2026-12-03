@@ -19,7 +19,7 @@ function AccordionRow({ day, links }: MahabsDay) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex min-h-12 w-full items-center justify-between gap-3 px-5 py-3.5 text-left text-[14px] font-semibold text-navy-950 transition-colors hover:bg-porcelain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-dark"
+        className="flex min-h-12 w-full items-center justify-between gap-3 px-5 py-3.5 text-left text-[14px] font-semibold text-navy-950 transition-colors hover:bg-porcelain focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-dark"
       >
         {day}
         <span className="flex items-center gap-3">
@@ -28,7 +28,7 @@ function AccordionRow({ day, links }: MahabsDay) {
           </span>
           <ChevronDown
             className={cn(
-              "h-4 w-4 flex-shrink-0 text-muted transition-transform duration-300",
+              "h-4 w-4 shrink-0 text-muted transition-transform duration-300",
               open && "rotate-180 text-gold-deep"
             )}
           />
@@ -45,7 +45,7 @@ function AccordionRow({ day, links }: MahabsDay) {
         )}
       >
         <div className="overflow-hidden">
-          <div className="border-t border-navy-950/10 px-5 pb-1.5">
+          <div className="border-t divider-soft px-5 pb-1.5">
             {links.map((l, i) => (
               <EventButton key={i} label={l.label} url={l.url} kind="video" />
             ))}
@@ -67,7 +67,7 @@ export function MahabsAccordion({ days, trf }: { days: MahabsDay[]; trf: MahabsL
       </div>
       <div className="mt-8">
         <p className="microlabel">TRF Sessions</p>
-        <div className="mt-3 border-t border-navy-950/10">
+        <div className="mt-3 border-t divider-soft">
           {trf.map((t, i) => (
             <EventButton key={i} label={t.label} url={t.url} kind="video" />
           ))}

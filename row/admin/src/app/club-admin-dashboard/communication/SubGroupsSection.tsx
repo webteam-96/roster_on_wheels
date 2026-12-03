@@ -18,22 +18,23 @@ import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, MoreHorizontal, Users, User, Search, AlertTriangle, X, Eye } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { AlertTriangle, User } from "@/components/icons";
+import { SkeletonRows } from "@/components/row/AppKit";
+import { AgCard, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Chip } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Input } from "@/components/base/input/input";
+import { Label } from "@/components/base/input/label";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { RiAddLine, RiCloseLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
+import { RowMenu } from "./commsUi";
 import Image from "next/image";
 
 export default function SubGroupsSection({ clubId }: { clubId: number }) {
@@ -249,130 +250,121 @@ export default function SubGroupsSection({ clubId }: { clubId: number }) {
   );
 
   return (
-    <div className="space-y-4">
-      {!canManage && selectedYearId && (
-        <ViewOnlyBadge editableYears={editableYears} className="mb-3" />
-      )}
-
-      {/* Header row */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 text-slate-700">
-          <Users className="h-4 w-4" />
-          <span className="text-sm font-semibold">Subgroups: organise members into groups (used as Mass email recipient lists)</span>
+    <AgCard padded={false} className="flex flex-col overflow-hidden">
+      <div className="flex flex-col gap-4 border-b border-separator-border px-6 pb-4 pt-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="m-0 text-headline-semibold text-text-primary">Subgroups</h2>
+              {!loading && <Chip variant="bold" color="neutral" className="tabular-nums">{groups.length}</Chip>}
+            </div>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Groups of members for the year, used as mass email recipient lists.</p>
+          </div>
+          {canManage && !loading && selectedYearId && (
+            <Button size="small" onClick={openAddDialog} leadingIcon={RiAddLine}>Add subgroup</Button>
+          )}
         </div>
-        {canManage && !loading && selectedYearId && (
-          <Button onClick={openAddDialog} className="bg-azure hover:bg-mint-ink text-white">
-            <Plus className="mr-2 h-4 w-4" />Add Sub Group
-          </Button>
+        {!loading && allYears.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {groups.length > 0 && (
+              <SearchField aria-label="Search by group name" size="small" value={searchQuery} onChange={setSearchQuery} placeholder="Search by group name" className="min-w-0 basis-full sm:max-w-xs sm:flex-1 sm:basis-auto" />
+            )}
+            <Select
+              aria-label="Select year"
+              size="sm"
+              className="w-44"
+              selectedKey={selectedYearId || null}
+              onSelectionChange={(k) => { if (k != null) setSelectedYearId(String(k)); }}
+            >
+              {allYears.map((y) => (
+                <SelectItem key={y.id} id={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>
+              ))}
+            </Select>
+          </div>
         )}
       </div>
-
-      {loading && <div className="flex items-center justify-center py-16"><RotaryLoader size="lg" /></div>}
-
-      {/* Year filter */}
-      {!loading && allYears.length > 0 && (
-        <div className="max-w-xs">
-          <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-            <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
-            <SelectContent>
-              {allYears.map((y) => (
-                <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      {!canManage && selectedYearId && (
+        <ViewOnlyBadge editableYears={editableYears} className="mx-6 mt-4" />
       )}
 
-      {loadingGroups && <div className="flex items-center justify-center py-12"><RotaryLoader size="lg" /></div>}
+      <div className="flex flex-col gap-4 p-6">
+      {loading && <SkeletonRows />}
+
+      {loadingGroups && <SkeletonRows />}
 
       {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <Users className="h-12 w-12 text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold">No sub groups found</h3>
-          <p className="text-muted-foreground mt-2">{canManage ? 'Click "Add Sub Group" to create one.' : "No sub groups have been created yet."}</p>
+          <h3 className="m-0 text-headline-semibold text-text-primary">No sub groups found</h3>
+          <p className="m-0 mt-2 text-body-regular text-text-secondary">{canManage ? "Group members (committees, avenues, teams) to email them in one go. Use Add subgroup to create the first one." : "No subgroups have been created for this year."}</p>
         </div>
       )}
 
-      {!loading && !loadingGroups && groups.length > 0 && (
-        <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search by group name..." />
-      )}
 
       {!loading && !loadingGroups && filteredGroups.length === 0 && groups.length > 0 && searchQuery && (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <Users className="h-12 w-12 text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold">No results found</h3>
-          <p className="text-muted-foreground mt-2">No sub groups match your search &quot;{searchQuery}&quot;.</p>
+          <h3 className="m-0 text-headline-semibold text-text-primary">No results found</h3>
+          <p className="m-0 mt-2 text-body-regular text-text-secondary">No sub groups match your search &quot;{searchQuery}&quot;.</p>
         </div>
       )}
 
       {!loading && !loadingGroups && filteredGroups.length > 0 && (
         <>
           {/* Mobile cards */}
-          <div className="block sm:hidden space-y-3">
+          <div className="flex flex-col gap-3 sm:hidden">
             {filteredGroups.map((group) => (
-              <Card key={group.id} className="border-primary/20">
-                <CardContent className="p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <button className="font-semibold text-primary truncate hover:underline text-left" onClick={() => openViewDialog(group)}>
-                        {group.groupName}
-                      </button>
-                      <div className="flex items-center gap-2 mt-1">
-                        <Badge variant="secondary"><Users className="mr-1 h-3 w-3" />{group.memberCount} {group.memberCount === 1 ? "member" : "members"}</Badge>
-                      </div>
+              <AgCard key={group.id} className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <button type="button" className="truncate text-start text-body-medium text-accent-500 hover:underline" onClick={() => openViewDialog(group)}>
+                      {group.groupName}
+                    </button>
+                    <div className="mt-1 flex items-center gap-2">
+                      <Chip variant="bold" color="neutral">{group.memberCount} {group.memberCount === 1 ? "member" : "members"}</Chip>
                     </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => openViewDialog(group)}><Eye className="mr-2 h-4 w-4" />View Members</DropdownMenuItem>
-                        {canManage && (<>
-                          <DropdownMenuItem onClick={() => openEditDialog(group)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(group)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
-                        </>)}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                   </div>
-                </CardContent>
-              </Card>
+                  <RowMenu items={[
+                    { label: "View Members", onSelect: () => openViewDialog(group) },
+                    canManage && { label: "Edit", onSelect: () => openEditDialog(group) },
+                    canManage && { label: "Delete", onSelect: () => setDeleteTarget(group), danger: true },
+                  ]} />
+                </div>
+              </AgCard>
             ))}
           </div>
 
           {/* Desktop table */}
-          <div className="hidden sm:block rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:opacity-100" style={{ backgroundColor: "#17458f" }}>
-                  <TableHead className="text-base font-semibold">Group Name</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Members</TableHead>
-                  <TableHead className="w-12"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+          <div className="hidden sm:block">
+            <AgTable label="Sub groups">
+              <thead>
+                <tr>
+                  <th scope="col" className={agTh}>Group Name</th>
+                  <th scope="col" className={cx(agTh, "text-center")}>Members</th>
+                  <th scope="col" className={cx(agTh, "w-12")}><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
                 {filteredGroups.map((group) => (
-                  <TableRow key={group.id} className="hover:bg-slate-50 transition-colors">
-                    <TableCell>
-                      <button className="font-semibold text-primary hover:underline text-left" onClick={() => openViewDialog(group)}>{group.groupName}</button>
-                    </TableCell>
-                    <TableCell className="text-center"><Badge variant="secondary"><Users className="mr-1 h-3 w-3" />{group.memberCount}</Badge></TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => openViewDialog(group)}><Eye className="mr-2 h-4 w-4" />View Members</DropdownMenuItem>
-                          {canManage && (<>
-                            <DropdownMenuItem onClick={() => openEditDialog(group)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(group)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
-                          </>)}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
+                  <tr key={group.id}>
+                    <td className={agTd}>
+                      <button type="button" className="text-start text-body-medium text-accent-500 hover:underline" onClick={() => openViewDialog(group)}>{group.groupName}</button>
+                    </td>
+                    <td className={cx(agTd, "text-center")}><Chip variant="bold" color="neutral" className="tabular-nums">{group.memberCount}</Chip></td>
+                    <td className={agTd}>
+                      <RowMenu items={[
+                        { label: "View Members", onSelect: () => openViewDialog(group) },
+                        canManage && { label: "Edit", onSelect: () => openEditDialog(group) },
+                        canManage && { label: "Delete", onSelect: () => setDeleteTarget(group), danger: true },
+                      ]} />
+                    </td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
+              </tbody>
+            </AgTable>
           </div>
         </>
       )}
+
+      </div>
 
       {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -381,75 +373,78 @@ export default function SubGroupsSection({ clubId }: { clubId: number }) {
             <DialogTitle>{editingGroup ? "Edit Sub Group" : "Add Sub Group"}</DialogTitle>
             <DialogDescription>{editingGroup ? "Update the group name and manage members." : "Create a new sub group and add members."}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-2 flex-1 overflow-hidden flex flex-col">
-            <div className="space-y-2">
-              <Label htmlFor="groupName">Group Name</Label>
-              <Input id="groupName" placeholder="Enter group name" value={groupName} onChange={(e) => setGroupName(e.target.value)} />
-            </div>
+          <div className="flex flex-1 flex-col gap-4 overflow-hidden py-2">
+            <Input label="Group Name" placeholder="Enter group name" value={groupName} onChange={setGroupName} />
 
-            <div className="space-y-2">
-              <Label>Rotary Year</Label>
+            <div className="flex flex-col gap-1">
               {editingGroup ? (
-                <div className="px-3 py-2 border rounded-md bg-muted text-sm">
-                  {allRotaryYears.find((y) => y.id === editingGroup.yearId)?.yearLabel ||
-                    allYears.find((y) => String(y.id) === selectedYearId)?.yearLabel || "–"}
-                </div>
+                <>
+                  <Label>Rotary Year</Label>
+                  <div className="rounded-2lg border border-border-button-default bg-background-primary-disabled px-3 py-2 text-body-medium text-text-secondary">
+                    {allRotaryYears.find((y) => y.id === editingGroup.yearId)?.yearLabel ||
+                      allYears.find((y) => String(y.id) === selectedYearId)?.yearLabel || "–"}
+                  </div>
+                </>
               ) : (
-                <Select value={dialogYearId} onValueChange={setDialogYearId}>
-                  <SelectTrigger><SelectValue placeholder="Select Rotary Year" /></SelectTrigger>
-                  <SelectContent>
-                    {allRotaryYears.map((y) => (
-                      <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>
-                    ))}
-                  </SelectContent>
+                <Select
+                  label="Rotary Year"
+                  placeholder="Select Rotary Year"
+                  className="w-full"
+                  selectedKey={dialogYearId || null}
+                  onSelectionChange={(k) => { if (k != null) setDialogYearId(String(k)); }}
+                >
+                  {allRotaryYears.map((y) => (
+                    <SelectItem key={y.id} id={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>
+                  ))}
                 </Select>
               )}
             </div>
 
-            <div className="space-y-2 flex-1 overflow-hidden flex flex-col">
+            <div className="flex flex-1 flex-col gap-1 overflow-hidden">
               <Label>Members</Label>
               {loadingMembers ? (
-                <div className="flex items-center justify-center py-8"><RotaryLoader size="md" /></div>
+                <SkeletonRows />
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 overflow-hidden">
+                <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden sm:grid-cols-2">
                   {/* Available */}
-                  <div className="border rounded-md flex flex-col overflow-hidden">
-                    <div className="px-3 py-2 border-b bg-muted/50">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-semibold">Available Members</span>
-                        <span className="text-xs text-muted-foreground">{availableMembers.length} available</span>
+                  <div className="flex flex-col overflow-hidden rounded-2lg border border-separator-border">
+                    <div className="border-b border-separator-border bg-background-secondary-default px-3 py-2">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-body-medium text-text-primary">Available Members</span>
+                        <span className="text-caption-1-medium text-text-secondary">{availableMembers.length} available</span>
                       </div>
-                      <div className="relative">
-                        <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                        <Input placeholder="Search by name, mobile, email..." value={memberSearchQuery} onChange={(e) => setMemberSearchQuery(e.target.value)} className="pl-8 h-8 text-sm" />
-                        {memberSearchQuery && (
-                          <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-5 w-5" onClick={() => setMemberSearchQuery("")}><X className="h-3 w-3" /></Button>
-                        )}
-                      </div>
+                      <SearchField aria-label="Search members" size="small" placeholder="Search by name, mobile, email..." value={memberSearchQuery} onChange={setMemberSearchQuery} />
                     </div>
                     {availableMembers.length > 0 && (
-                      <div className="px-3 py-1.5 border-b flex items-center gap-2">
-                        <Checkbox id="selectAll" checked={availableMembers.length > 0 && availableMembers.every((m) => selectedMemberIds.has(m.memberId))} onCheckedChange={(checked) => selectAllAvailable(!!checked)} />
-                        <label htmlFor="selectAll" className="text-xs font-medium cursor-pointer">Select All ({availableMembers.length})</label>
+                      <div className="border-b border-separator-border px-3 py-1.5">
+                        <Checkbox size="sm" isSelected={availableMembers.length > 0 && availableMembers.every((m) => selectedMemberIds.has(m.memberId))} onChange={(checked) => selectAllAvailable(checked)}>
+                          Select All ({availableMembers.length})
+                        </Checkbox>
                       </div>
                     )}
-                    <div className="flex-1 overflow-y-auto max-h-[280px]">
+                    <div className="max-h-[280px] flex-1 overflow-y-auto">
                       {availableMembers.length === 0 ? (
-                        <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">{memberSearchQuery ? "No members match search" : "No available members"}</div>
+                        <div className="flex items-center justify-center py-8 text-body-medium text-text-secondary">{memberSearchQuery ? "No members match search" : "No available members"}</div>
                       ) : (
                         availableMembers.map((member) => {
                           const photoUrl = getPhotoUrl(member.profilePhotoPath);
                           return (
-                            <div key={member.memberId} className="flex items-center gap-2 px-3 py-2 hover:bg-accent transition-colors cursor-pointer border-b last:border-b-0" onClick={() => toggleMember(member.memberId)}>
-                              <Checkbox checked={selectedMemberIds.has(member.memberId)} onCheckedChange={() => toggleMember(member.memberId)} onClick={(e) => e.stopPropagation()} />
-                              <div className="relative h-7 w-7 flex-shrink-0 overflow-hidden rounded-full bg-muted">
-                                {photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary"><User className="h-3.5 w-3.5" /></div>}
+                            <Checkbox
+                              key={member.memberId}
+                              className="flex w-full border-b border-separator-border px-3 py-2 last:border-b-0 hover:bg-background-secondary-default"
+                              isSelected={selectedMemberIds.has(member.memberId)}
+                              onChange={() => toggleMember(member.memberId)}
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                              <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
+                                {photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center text-text-secondary"><User className="h-3.5 w-3.5" /></div>}
                               </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium truncate">{member.memberName}</p>
-                                <p className="text-xs text-muted-foreground truncate">{[member.mobileNumber, member.email].filter(Boolean).join(" | ") || "–"}</p>
-                              </div>
-                            </div>
+                              <span className="block min-w-0">
+                                <span className="block truncate text-body-medium">{member.memberName}</span>
+                                <span className="block truncate text-caption-1-medium text-text-secondary">{[member.mobileNumber, member.email].filter(Boolean).join(" | ") || "–"}</span>
+                              </span>
+                              </span>
+                            </Checkbox>
                           );
                         })
                       )}
@@ -457,24 +452,24 @@ export default function SubGroupsSection({ clubId }: { clubId: number }) {
                   </div>
 
                   {/* Selected */}
-                  <div className="border rounded-md flex flex-col overflow-hidden">
-                    <div className="px-3 py-2 border-b bg-muted/50 flex items-center justify-between">
-                      <span className="text-sm font-semibold">Selected Members</span>
-                      <Badge variant="secondary" className="text-xs">{selectedMemberIds.size} selected</Badge>
+                  <div className="flex flex-col overflow-hidden rounded-2lg border border-separator-border">
+                    <div className="flex items-center justify-between border-b border-separator-border bg-background-secondary-default px-3 py-2">
+                      <span className="text-body-medium text-text-primary">Selected Members</span>
+                      <Chip variant="bold" color="neutral">{selectedMemberIds.size} selected</Chip>
                     </div>
-                    <div className="flex-1 overflow-y-auto max-h-[324px]">
+                    <div className="max-h-[324px] flex-1 overflow-y-auto">
                       {selectedMembers.length === 0 ? (
-                        <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">No members selected</div>
+                        <div className="flex items-center justify-center py-8 text-body-medium text-text-secondary">No members selected</div>
                       ) : (
                         selectedMembers.map((member) => {
                           const photoUrl = getPhotoUrl(member.profilePhotoPath);
                           return (
-                            <div key={member.memberId} className="flex items-center gap-2 px-3 py-2 border-b last:border-b-0">
-                              <div className="relative h-7 w-7 flex-shrink-0 overflow-hidden rounded-full bg-muted">
-                                {photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary"><User className="h-3.5 w-3.5" /></div>}
+                            <div key={member.memberId} className="flex items-center gap-2 border-b border-separator-border px-3 py-2 last:border-b-0">
+                              <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
+                                {photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center text-text-secondary"><User className="h-3.5 w-3.5" /></div>}
                               </div>
-                              <span className="text-sm font-medium flex-1 truncate">{member.memberName}</span>
-                              <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => removeMember(member.memberId)}><X className="h-3.5 w-3.5" /></Button>
+                              <span className="flex-1 truncate text-body-medium text-text-primary">{member.memberName}</span>
+                              <Button variant="ghost" size="xs" iconOnly leadingIcon={RiCloseLine} aria-label={`Remove ${member.memberName}`} onClick={() => removeMember(member.memberId)} />
                             </div>
                           );
                         })
@@ -486,8 +481,8 @@ export default function SubGroupsSection({ clubId }: { clubId: number }) {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
-            <Button onClick={handleSave} disabled={saving || !groupName.trim()} className="bg-azure hover:bg-mint-ink text-white">
+            <Button variant="secondary" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
+            <Button onClick={handleSave} disabled={saving || !groupName.trim()}>
               {saving ? "Saving..." : editingGroup ? "Update" : "Create"}
             </Button>
           </DialogFooter>
@@ -504,21 +499,21 @@ export default function SubGroupsSection({ clubId }: { clubId: number }) {
             </DialogDescription>
           </DialogHeader>
           {loadingView ? (
-            <div className="flex items-center justify-center py-12"><RotaryLoader size="md" /></div>
+            <SkeletonRows />
           ) : viewGroup && viewGroup.members.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center"><Users className="h-10 w-10 text-muted-foreground mb-3" /><p className="text-muted-foreground">No members in this group.</p></div>
+            <div className="flex flex-col items-center justify-center py-12 text-center"><p className="m-0 text-body-medium text-text-secondary">No members in this group.</p></div>
           ) : viewGroup ? (
             <div className="flex-1 overflow-y-auto space-y-1">
               {viewGroup.members.map((member) => {
                 const photoUrl = getPhotoUrl(member.profilePhotoPath);
                 return (
-                  <div key={member.memberId} className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-accent transition-colors">
-                    <div className="relative h-9 w-9 flex-shrink-0 overflow-hidden rounded-full bg-muted">
-                      {photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary"><User className="h-4 w-4" /></div>}
+                  <div key={member.memberId} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-background-secondary-default">
+                    <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
+                      {photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center text-text-secondary"><User className="h-4 w-4" /></div>}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-primary truncate">{member.memberName}</p>
-                      <p className="text-xs text-muted-foreground truncate">{[member.mobileNumber, member.email].filter(Boolean).join(" | ") || "–"}</p>
+                      <p className="m-0 truncate text-body-medium text-text-primary">{member.memberName}</p>
+                      <p className="m-0 truncate text-caption-1-medium text-text-secondary">{[member.mobileNumber, member.email].filter(Boolean).join(" | ") || "–"}</p>
                     </div>
                   </div>
                 );
@@ -544,6 +539,6 @@ export default function SubGroupsSection({ clubId }: { clubId: number }) {
 
       <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-    </div>
+    </AgCard>
   );
 }

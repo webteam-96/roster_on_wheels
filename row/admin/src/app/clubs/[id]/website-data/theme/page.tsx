@@ -1,25 +1,18 @@
 "use client";
+import { SaBack, SaEmpty, SaFormHeader } from "@/components/sa/SaModuleKit";
 
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { Club } from "@/types/club";
 import { Theme } from "@/types/theme";
-import {
-  getClub,
-  getThemes,
-  getClubActiveTheme,
-  setClubActiveTheme,
-  getPhotoUrl,
-} from "@/services/api";
+import { getClub, getThemes, getClubActiveTheme, setClubActiveTheme, getPhotoUrl } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, Badge } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Check, Palette, AlertCircle } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Check, Palette, AlertCircle } from "@/components/icons";
+
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -55,7 +48,6 @@ function themeKey(themeName: string): string {
 export default function ChangeThemePage() {
   const params = useParams();
   const clubId = Number(params.id);
-  const router = useRouter();
   const { isSuperAdmin, isAdmin } = useAuth();
   const canManage = isSuperAdmin || isAdmin;
 
@@ -112,47 +104,27 @@ export default function ChangeThemePage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button aria-label="Back" variant="outline" size="icon" onClick={() => router.push(`/clubs/${clubId}/website-data`)}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {club ? `${club.clubName} - Theme` : "Theme"}
-            </h2>
-            <p className="text-muted-foreground text-base">
-              Pick the look of your public club website. The switch is instant: the public site refreshes within 5 minutes.
-            </p>
-          </div>
-        </div>
+        <SaFormHeader
+          back={<SaBack href={`/clubs/${clubId}/website-data`} label="Back to website data" />}
+          title="Theme"
+          lead={<>Pick the look of {club?.clubName || "the club"}&apos;s public website. The switch is instant: the public site refreshes within 5 minutes.</>}
+        />
 
         {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+          <ListPageSkeleton />
         )}
 
         {!loading && !hasWebsite && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
-              <div>
-                <p className="font-semibold">Club website not created yet</p>
-                <p className="text-sm mt-1">
-                  Themes can be picked only after a website is created. Ask the SuperAdmin to provision one from{" "}
-                  <span className="font-medium">Settings → Club Websites</span>.
-                </p>
-              </div>
-            </div>
-          </div>
+          <SaEmpty icon={AlertCircle} title="Club website not created yet"
+            body={<>Themes can be picked only after a website is created. Ask the SuperAdmin to provision one from Settings, Club Websites.</>} />
         )}
 
         {!loading && hasWebsite && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {themes.map((theme) => {
               const key = themeKey(theme.themeName);
               const preview = THEME_PREVIEW[key];
@@ -161,10 +133,10 @@ export default function ChangeThemePage() {
               return (
                 <Card
                   key={theme.id}
-                  className={`overflow-hidden cursor-pointer transition-all border-2 ${
+                  className={`cursor-pointer overflow-hidden rounded-2lg ${
                     isActive
-                      ? "border-primary ring-2 ring-primary/20"
-                      : canManage ? "border-transparent hover:border-primary/40 hover:shadow-lg" : "border-transparent opacity-80"
+                      ? "ring-2 ring-border-focus-ring"
+                      : canManage ? "hover:border-border-button-hover" : "opacity-80"
                   }`}
                   onClick={() => handleSelect(theme)}
                   role="button"
@@ -173,11 +145,11 @@ export default function ChangeThemePage() {
                   <CardContent className="p-0">
                     {/* Preview area */}
                     {imageUrl ? (
-                      <div className="relative w-full aspect-[16/10] bg-gray-100">
+                      <div className="relative w-full aspect-16/10 bg-background-secondary-default">
                         <Image src={imageUrl} alt={theme.themeName} fill className="object-cover" unoptimized />
                       </div>
                     ) : preview ? (
-                      <div className={`relative w-full aspect-[16/10] bg-gradient-to-br ${preview.gradient}`}>
+                      <div className={`relative w-full aspect-16/10 bg-linear-to-br ${preview.gradient}`}>
                         <div className="absolute inset-0 p-4 flex flex-col justify-between text-white">
                           <div className="text-[10px] font-bold uppercase tracking-[0.25em] opacity-90">{theme.themeName}</div>
                           <div>
@@ -193,14 +165,14 @@ export default function ChangeThemePage() {
                         </div>
                       </div>
                     ) : (
-                      <div className="w-full aspect-[16/10] bg-gray-100 flex items-center justify-center">
-                        <Palette className="h-10 w-10 text-gray-400" />
+                      <div className="w-full aspect-16/10 bg-background-secondary-default flex items-center justify-center">
+                        <Palette className="h-10 w-10 text-text-tertiary" />
                       </div>
                     )}
 
                     <div className="p-4">
                       <div className="flex items-center justify-between gap-3">
-                        <h3 className="font-semibold text-primary">{theme.themeName}</h3>
+                        <h3 className="m-0 text-headline-semibold text-text-primary">{theme.themeName}</h3>
                         {isActive && (
                           <Badge variant="default" className="flex items-center gap-1">
                             <Check className="h-3 w-3" />Active
@@ -208,7 +180,7 @@ export default function ChangeThemePage() {
                         )}
                       </div>
                       {(theme.description || preview?.tagline) && (
-                        <p className="text-xs text-muted-foreground mt-1.5 leading-snug line-clamp-3" title={theme.description || preview?.tagline}>
+                        <p className="m-0 mt-1.5 line-clamp-3 text-body-regular text-text-secondary" title={theme.description || preview?.tagline}>
                           {theme.description || preview?.tagline}
                         </p>
                       )}
@@ -236,15 +208,15 @@ export default function ChangeThemePage() {
           description={
             <>
               The public website will switch to{" "}
-              <span className="font-semibold text-foreground">{confirmTheme?.themeName}</span>.
+              <span className="font-semibold text-text-primary">{confirmTheme?.themeName}</span>.
               All content stays the same. Only the look changes. The new theme appears on the public site within ~5 minutes.
               {(() => {
                 if (!confirmTheme) return null;
                 const blurb = confirmTheme.description || THEME_PREVIEW[themeKey(confirmTheme.themeName)]?.tagline;
                 if (!blurb) return null;
                 return (
-                  <span className="block mt-3 rounded-md border bg-muted/40 px-3 py-2 text-sm text-foreground/80">
-                    <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">About this theme</span>
+                  <span className="block mt-3 rounded-md border bg-background-tertiary-default px-3 py-2 text-sm text-text-primary/80">
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-text-tertiary mb-1">About this theme</span>
                     {blurb}
                   </span>
                 );

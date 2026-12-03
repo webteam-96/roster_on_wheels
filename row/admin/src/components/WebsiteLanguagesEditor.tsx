@@ -3,7 +3,6 @@
 import DOMPurify from "dompurify";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   deleteWebsiteTranslation, getWebsiteLanguages, getWebsiteTranslations, saveWebsiteLanguages, saveWebsiteTranslation,
@@ -18,8 +17,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Languages, Plus, X } from "@/components/icons";
+import { AgCard, AgPage } from "@/components/ag/AgUi";
+import { PageHead } from "@/app/districts/agAdminParts";
+import { Languages, Plus, X } from "@/components/icons";
 
 const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 const EMPTY: WebsiteTranslationFields = { title: null, body: null, seoTitle: null, seoDescription: null };
@@ -189,24 +189,14 @@ export default function WebsiteLanguagesEditor({ scope, ownerId, fallbackBack }:
   const visible = (items ?? []).filter((i) => fieldsFor(i).any);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-3">
-        <Button variant="outline" size="icon" asChild>
-          <Link href={back} aria-label="Back"><ArrowLeft className="h-4 w-4" /></Link>
-        </Button>
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-primary">Website languages</h2>
-          <p className="text-muted-foreground text-base">
-            Visitors pick a language on the public site. Pages without a translation show the default language.
-          </p>
-        </div>
-      </div>
+    <AgPage>
+      <PageHead back={back} title="Website languages" lead="Visitors pick a language on the public site. Pages without a translation show the default language." />
 
       {notice && <p role="status" className="rounded-md border bg-muted/40 px-4 py-2 text-sm">{notice}</p>}
 
-      <Card>
-        <CardContent className="space-y-4 p-6">
-          <h3 className="text-base font-semibold">Languages</h3>
+      <AgCard>
+        <div className="flex flex-col gap-4">
+          <h3 className="m-0 text-headline-semibold text-text-primary">Languages</h3>
           {!draft ? (
             <div className="space-y-2" aria-busy="true">
               {[0, 1].map((n) => <div key={n} className="h-10 w-full animate-pulse rounded-md bg-muted" />)}
@@ -258,13 +248,13 @@ export default function WebsiteLanguagesEditor({ scope, ownerId, fallbackBack }:
               </Button>
             </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </AgCard>
 
-      <Card>
-        <CardContent className="space-y-4 p-6">
+      <AgCard>
+        <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h3 className="text-base font-semibold">Texts</h3>
+            <h3 className="m-0 text-headline-semibold text-text-primary">Texts</h3>
             {saved && (
               <div className="w-full space-y-2 sm:w-72">
                 <Label htmlFor="edit-language">Language to edit</Label>
@@ -368,10 +358,10 @@ export default function WebsiteLanguagesEditor({ scope, ownerId, fallbackBack }:
               })}
             </ul>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </AgCard>
 
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-    </div>
+    </AgPage>
   );
 }

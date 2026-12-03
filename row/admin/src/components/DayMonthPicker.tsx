@@ -110,7 +110,7 @@ export function DayMonthPicker({ value, onChange, disabled = false }: DayMonthPi
           disabled={disabled}
           className="h-11 w-full justify-start rounded-[12px] border border-input bg-card px-3.5 text-left text-sm font-normal hover:bg-card"
         >
-          <CalendarIcon className="mr-2 h-4 w-4 flex-shrink-0" />
+          <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
           <span className={selectedDay ? "" : "text-muted-foreground"}>{display}</span>
           {selectedDay && !disabled && (
             <span

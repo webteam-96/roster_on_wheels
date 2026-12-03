@@ -2,8 +2,11 @@
 
 import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
-import { Check, Plus, Search, Trash2, X } from "@/components/icons";
-import { ErrorState, Panel, SkeletonRows } from "@/components/row/AppKit";
+import { Check, Search, Trash2, X } from "@/components/icons";
+import { ErrorState, SkeletonRows } from "@/components/row/AppKit";
+import { AgCard } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import {
   confirmOfficerProgressionStep, createOfficerProgression, deleteOfficerProgression, dismissOfficerProgressionStep,
@@ -42,9 +45,19 @@ function whereText(step: ProgressionStep): string {
  * Officer progression: the named nominee and the suggested chain (club PN, PE, P, IPP; district DGN, DGE, DG, IPDG).
  * Each step is a suggestion an admin confirms or dismisses; the API refuses to replace a sitting office holder.
  */
+// Last answer per scope, so going back to the page shows the chains at once and refreshes quietly (owner 3 Dec).
+const chainsCache = new Map<string, Progression[]>();
+
+/** Load the chains ahead (e.g. from a tab bar) so the panel's first open shows them. Errors are left to the panel. */
+export function prefetchOfficerProgressions(scope: Props["scope"], scopeId: number) {
+  const key = `${scope}:${scopeId}`;
+  if (chainsCache.has(key)) return;
+  getOfficerProgressions(scope, scopeId).then((c) => { chainsCache.set(key, c); }).catch(() => {});
+}
+
 export default function OfficerProgressionPanel({ scope, scopeId, canManage }: Props) {
   const { years, currentYearId } = useRotaryYears();
-  const [chains, setChains] = useState<Progression[] | null>(null);
+  const [chains, setChains] = useState<Progression[] | null>(() => chainsCache.get(`${scope}:${scopeId}`) ?? null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -61,7 +74,7 @@ export default function OfficerProgressionPanel({ scope, scopeId, canManage }: P
   const load = useCallback(() => {
     setError(null);
     getOfficerProgressions(scope, scopeId)
-      .then(setChains)
+      .then((c) => { chainsCache.set(`${scope}:${scopeId}`, c); setChains(c); })
       .catch((e) => { setChains(null); setError(apiMessage(e, "Could not load the officer progression.")); });
   }, [scope, scopeId]);
 
@@ -104,16 +117,17 @@ export default function OfficerProgressionPanel({ scope, scopeId, canManage }: P
   const yearOptions = Array.from({ length: 7 }, (_, i) => currentStart - 3 + i);
 
   return (
-    <Panel
-      title="Officer progression"
-      subtitle={`Name the ${nomineeLabel}. The following years are suggested for you to confirm.`}
-      headerRight={canManage && !adding ? (
-        <button type="button" onClick={() => setAdding(true)}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-blue-700 px-4 text-xs font-semibold text-white hover:bg-blue-800">
-          <Plus size={13} /> Name {nomineeLabel}
-        </button>
-      ) : undefined}
-    >
+    <AgCard>
+      {/* Header stacks below sm so the title and the action never squeeze each other. */}
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="m-0 text-headline-semibold text-text-primary">Officer progression</h2>
+          <p className="m-0 mt-1 text-body-regular text-text-secondary">Name the {nomineeLabel}. The following years are suggested for you to confirm.</p>
+        </div>
+        {canManage && !adding && (
+          <Button size="small" leadingIcon={RiAddLine} className="shrink-0 self-start" onClick={() => setAdding(true)}>Name {nomineeLabel}</Button>
+        )}
+      </div>
       {notice && <p role="status" className="mb-3 rounded-[12px] border border-emerald-200 bg-emerald-50 px-4 py-2 text-[13px] text-emerald-800">{notice}</p>}
       {error && chains !== null && <p role="alert" className="mb-3 rounded-[12px] border border-red-200 bg-red-50 px-4 py-2 text-[13px] text-red-800">{error}</p>}
 
@@ -215,6 +229,6 @@ export default function OfficerProgressionPanel({ scope, scopeId, canManage }: P
           </ol>
         </div>
       ))}
-    </Panel>
+    </AgCard>
   );
 }

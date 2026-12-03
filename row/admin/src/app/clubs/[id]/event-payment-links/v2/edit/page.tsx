@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/base/buttons/button";
 
 /**
  * Event Payment Links v2 — Edit Payment Link (5 tabs).
@@ -22,8 +23,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft, Info, Mail, ListChecks, Wallet, BadgeCheck,
-  Save, Loader2, Plus, Edit3, Trash2, AlertTriangle, X,
+  Info, Mail, ListChecks, Wallet, BadgeCheck, Save, Plus, Edit3, Trash2, AlertTriangle, X,
 } from "@/components/icons";
 import {
   getEventPaymentLinkDetail, updateEventPaymentLink,
@@ -48,6 +48,10 @@ import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { V2Header, V2Select, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { RiAddLine } from "@remixicon/react";
 interface Registration { id: number; registrationName: string; amount: number; }
 interface VendorSplit {
   id: number;
@@ -66,11 +70,11 @@ interface Designation { id: number; designationName: string; }
 
 function FieldLabel({ children, hint, required = false }: { children: React.ReactNode; hint?: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-      <label className="text-xs font-semibold text-slate-700">
-        {children}{required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <span className="w-1.5 h-1.5 rounded-full bg-status-blue-background0" />
+      <label className="text-body-medium text-text-primary">
+        {children}{required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
@@ -78,28 +82,26 @@ function FieldLabel({ children, hint, required = false }: { children: React.Reac
 
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden">
-      <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden">
+      <div className="px-6 py-4 border-b border-separator-border">
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4 space-y-4">{children}</div>
+      <div className="p-6 space-y-4">{children}</div>
     </div>
   );
 }
 
 function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-slate-200 bg-card hover:bg-slate-50 cursor-pointer">
-      <span className="text-sm text-slate-700">{label}</span>
+    <label className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-separator-border bg-background-primary-default hover:bg-background-secondary-default cursor-pointer">
+      <span className="text-sm text-text-primary">{label}</span>
       <button
         type="button"
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${checked ? "bg-blue-600" : "bg-slate-300"}`}
+        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${checked ? "bg-accent-700" : "bg-slate-300"}`}
         aria-pressed={checked}
         role="switch"
-      >
-        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-card transition-transform ${checked ? "translate-x-5" : "translate-x-1"}`} />
-      </button>
+      ><span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-background-primary-default transition-transform ${checked ? "translate-x-5" : "translate-x-1"}`} /></button>
     </label>
   );
 }
@@ -403,7 +405,7 @@ export default function EventPaymentLinkV2EditPage() {
           activeNavHref="/club-admin-dashboard/membership-dues"
         >
           <div className="flex flex-col items-center justify-center py-20">
-            <h3 className="text-lg font-semibold text-slate-800">Access Denied</h3>
+            <h3 className="text-title-3-medium text-text-primary">Access Denied</h3>
           </div>
         </ClubAdminShell>
       </ProtectedRoute>
@@ -433,28 +435,12 @@ export default function EventPaymentLinkV2EditPage() {
       >
         <div className="space-y-5">
           {/* Header */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2">
-              <Link
-                href={backHref}
-                className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-                aria-label="Back"
-              >
-                <ArrowLeft size={15} />
-              </Link>
-              <div>
-                <h1 className="text-lg font-semibold text-slate-800">Edit Payment Link</h1>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {title || "Untitled"} · Link #{linkId}
-                </p>
-              </div>
-            </div>
-          </div>
+          <V2Header title="Edit Payment Link" lead={<>{title || "Untitled"} · Link #{linkId}</>} backHref={backHref} />
 
           {/* Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <div className="bg-card rounded-2xl border border-slate-200 p-2">
-              <TabsList className="flex flex-wrap h-auto bg-slate-100 p-1 gap-1">
+            <div className="bg-background-primary-default rounded-2lg border border-separator-border p-2">
+              <TabsList className="flex flex-wrap h-auto bg-background-tertiary-default p-1 gap-1">
                 <TabsTrigger value="basic" className="gap-1.5 px-3 py-1.5 text-xs">
                   <Info size={13} /> Basic Info
                 </TabsTrigger>
@@ -479,25 +465,25 @@ export default function EventPaymentLinkV2EditPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <FieldLabel>Form Type</FieldLabel>
-                    <select
+                    <V2Select
                       value={formType}
                       onChange={(e) => setFormType(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     >
                       <option value="1">Standard</option>
                       <option value="2">Dynamic</option>
-                    </select>
+                    </V2Select>
                   </div>
                   <div>
                     <FieldLabel>Amount Type</FieldLabel>
-                    <select
+                    <V2Select
                       value={amountType}
                       onChange={(e) => setAmountType(e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     >
                       <option value="1">Fixed</option>
                       <option value="2">Variable</option>
-                    </select>
+                    </V2Select>
                   </div>
                 </div>
                 <div>
@@ -507,7 +493,7 @@ export default function EventPaymentLinkV2EditPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Event title"
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   />
                 </div>
                 <div>
@@ -516,7 +502,7 @@ export default function EventPaymentLinkV2EditPage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     rows={3}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   />
                 </div>
                 <ToggleRow label="Hide Convenience Charges" checked={isHideCharges} onChange={setIsHideCharges} />
@@ -530,9 +516,9 @@ export default function EventPaymentLinkV2EditPage() {
                       type="file"
                       accept=".jpg,.jpeg,.png,.gif,.webp"
                       onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
-                      className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                      className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-status-blue-background file:text-status-blue-text hover:file:bg-status-blue-background"
                     />
-                    <p className="text-xs text-slate-400 mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+                    <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
                   </div>
                   <div>
                     <FieldLabel>Event Image</FieldLabel>
@@ -540,9 +526,9 @@ export default function EventPaymentLinkV2EditPage() {
                       type="file"
                       accept=".jpg,.jpeg,.png,.gif,.webp"
                       onChange={(e) => setEventImageFile(e.target.files?.[0] || null)}
-                      className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                      className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-status-blue-background file:text-status-blue-text hover:file:bg-status-blue-background"
                     />
-                    <p className="text-xs text-slate-400 mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+                    <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
                   </div>
                   <div>
                     <FieldLabel>Background</FieldLabel>
@@ -550,9 +536,9 @@ export default function EventPaymentLinkV2EditPage() {
                       type="file"
                       accept=".jpg,.jpeg,.png,.gif,.webp"
                       onChange={(e) => setBgImageFile(e.target.files?.[0] || null)}
-                      className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                      className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-status-blue-background file:text-status-blue-text hover:file:bg-status-blue-background"
                     />
-                    <p className="text-xs text-slate-400 mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+                    <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
                   </div>
                 </div>
               </SectionCard>
@@ -572,7 +558,7 @@ export default function EventPaymentLinkV2EditPage() {
                       value={foodPreferenceIds}
                       onChange={(e) => setFoodPreferenceIds(e.target.value)}
                       placeholder="e.g. 1,2,3"
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                      className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     />
                   </div>
                 )}
@@ -596,7 +582,7 @@ export default function EventPaymentLinkV2EditPage() {
                         value={remark1Title}
                         onChange={(e) => setRemark1Title(e.target.value)}
                         placeholder="Remark 1 label"
-                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                        className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                       />
                     )}
                   </div>
@@ -608,7 +594,7 @@ export default function EventPaymentLinkV2EditPage() {
                         value={remark2Title}
                         onChange={(e) => setRemark2Title(e.target.value)}
                         placeholder="Remark 2 label"
-                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                        className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                       />
                     )}
                   </div>
@@ -620,7 +606,7 @@ export default function EventPaymentLinkV2EditPage() {
                         value={remark3Title}
                         onChange={(e) => setRemark3Title(e.target.value)}
                         placeholder="Remark 3 label"
-                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                        className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                       />
                     )}
                   </div>
@@ -632,7 +618,7 @@ export default function EventPaymentLinkV2EditPage() {
                         value={designationLabel}
                         onChange={(e) => setDesignationLabel(e.target.value)}
                         placeholder="Designation field label"
-                        className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                        className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                       />
                     )}
                   </div>
@@ -642,7 +628,7 @@ export default function EventPaymentLinkV2EditPage() {
               <div className="flex flex-wrap justify-end gap-2">
                 <LoadingLink
                   href={backHref}
-                  className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
                 >
                   <X size={14} /> Cancel
                 </LoadingLink>
@@ -650,7 +636,7 @@ export default function EventPaymentLinkV2EditPage() {
                   onAction={handleSaveLink}
                   forcePending={saving}
                   loadingLabel="Saving…"
-                  className="inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-[#17458F] text-white hover:bg-[#17458F] disabled:opacity-50"
+                  className="inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-accent-700 text-white hover:bg-accent-800 disabled:opacity-50"
                 >
                   {!saving && <Save size={14} />} Update
                 </LoadingButton>
@@ -666,9 +652,9 @@ export default function EventPaymentLinkV2EditPage() {
                     type="file"
                     accept=".jpg,.jpeg,.png,.gif,.webp"
                     onChange={(e) => setEmailLogoFile(e.target.files?.[0] || null)}
-                    className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                    className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:bg-status-blue-background file:text-status-blue-text hover:file:bg-status-blue-background"
                   />
-                  <p className="text-xs text-slate-400 mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+                  <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
                 </div>
                 <div>
                   <FieldLabel hint="(comma-separated addresses)">Email CC</FieldLabel>
@@ -677,7 +663,7 @@ export default function EventPaymentLinkV2EditPage() {
                     value={emailCc}
                     onChange={(e) => setEmailCc(e.target.value)}
                     placeholder="cc1@example.com, cc2@example.com"
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   />
                 </div>
               </SectionCard>
@@ -689,7 +675,7 @@ export default function EventPaymentLinkV2EditPage() {
                     type="text"
                     value={emailSubject}
                     onChange={(e) => setEmailSubject(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   />
                 </div>
                 <div>
@@ -698,7 +684,7 @@ export default function EventPaymentLinkV2EditPage() {
                     value={emailBody}
                     onChange={(e) => setEmailBody(e.target.value)}
                     rows={6}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] font-mono focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg font-mono outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   />
                 </div>
               </SectionCard>
@@ -710,7 +696,7 @@ export default function EventPaymentLinkV2EditPage() {
                     type="text"
                     value={emailReminderSubject}
                     onChange={(e) => setEmailReminderSubject(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   />
                 </div>
                 <div>
@@ -719,7 +705,7 @@ export default function EventPaymentLinkV2EditPage() {
                     value={emailReminderBody}
                     onChange={(e) => setEmailReminderBody(e.target.value)}
                     rows={6}
-                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] font-mono focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg font-mono outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   />
                 </div>
               </SectionCard>
@@ -727,7 +713,7 @@ export default function EventPaymentLinkV2EditPage() {
               <div className="flex flex-wrap justify-end gap-2">
                 <LoadingLink
                   href={backHref}
-                  className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
                 >
                   <X size={14} /> Cancel
                 </LoadingLink>
@@ -735,7 +721,7 @@ export default function EventPaymentLinkV2EditPage() {
                   onAction={handleSaveLink}
                   forcePending={saving}
                   loadingLabel="Saving…"
-                  className="inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-[#17458F] text-white hover:bg-[#17458F] disabled:opacity-50"
+                  className="inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-accent-700 text-white hover:bg-accent-800 disabled:opacity-50"
                 >
                   {!saving && <Save size={14} />} Save Email Settings
                 </LoadingButton>
@@ -744,63 +730,60 @@ export default function EventPaymentLinkV2EditPage() {
 
             {/* ── 3. REGISTRATIONS ───────────────────────────────────────── */}
             <TabsContent value="registrations" className="mt-4">
-              <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-                <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+              <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+                <div className="px-6 py-4 border-b border-separator-border flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-800">Registration Types</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <h3 className="text-headline-semibold text-text-primary">Registration Types</h3>
+                    <p className="text-xs text-text-secondary mt-0.5">
                       Define ticket categories and their amounts
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => openRegDialog()}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                  >
-                    <Plus size={13} /> Add Registration
-                  </button>
+                   leadingIcon={RiAddLine}>Add Registration</Button>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                    <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                  <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                    <thead>
                       <tr>
-                        <th className="px-3 py-2.5 text-left">Name</th>
-                        <th className="px-3 py-2.5 text-right">Amount</th>
-                        <th className="px-3 py-2.5 text-right w-16">Edit</th>
-                        <th className="px-3 py-2.5 text-right w-16">Delete</th>
+                        <th className={agTh}>Name</th>
+                        <th className={cx(agTh, "text-end!")}>Amount</th>
+                        <th className={cx(agTh, "text-end! w-16")}>Edit</th>
+                        <th className={cx(agTh, "text-end! w-16")}>Delete</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody>
                       {registrations.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="px-4 py-10 text-center text-slate-400">
-                            No registration types yet.
-                          </td>
+                          <td colSpan={4} className="border-t border-separator-border">
+<V2Empty title={<>No registration types yet.</>} />
+</td>
                         </tr>
                       ) : registrations.map((r) => (
-                        <tr key={r.id} className="hover:bg-blue-50/40">
-                          <td className="px-3 py-2 font-medium text-slate-800">{r.registrationName}</td>
-                          <td className="px-3 py-2 text-right tabular-nums text-slate-700">
+                        <tr key={r.id} className="hover:bg-background-secondary-default">
+                          <td className={cx(agTd, "text-text-primary")}>{r.registrationName}</td>
+                          <td className={cx(agTd, "text-end tabular-nums text-text-primary")}>
                             {currencySymbol()}{(r.amount || 0).toLocaleString(appLocale())}
                           </td>
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <button
                               type="button"
                               onClick={() => openRegDialog(r)}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               aria-label="Edit registration"
                             >
-                              <Edit3 size={13} />
+                              <Edit3 size={16} />
                             </button>
                           </td>
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <button
                               type="button"
                               onClick={() => setDeleteReg(r)}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                               aria-label="Delete registration"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={16} />
                             </button>
                           </td>
                         </tr>
@@ -813,11 +796,11 @@ export default function EventPaymentLinkV2EditPage() {
 
             {/* ── 4. VENDOR SPLITS ───────────────────────────────────────── */}
             <TabsContent value="splits" className="mt-4">
-              <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-                <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+                <div className="px-6 py-4 border-b border-separator-border flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-800">Vendor Splits</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <h3 className="text-headline-semibold text-text-primary">Vendor Splits</h3>
+                    <p className="text-xs text-text-secondary mt-0.5">
                       Split each registration amount across vendors / KYCs
                     </p>
                   </div>
@@ -825,34 +808,34 @@ export default function EventPaymentLinkV2EditPage() {
                     onAction={handleSaveSplits}
                     forcePending={splitsSaving}
                     loadingLabel="Saving…"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F] disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-accent-700 text-white hover:bg-accent-800 disabled:opacity-50"
                   >
                     {!splitsSaving && <Save size={13} />} Save Splits
                   </LoadingButton>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                    <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                  <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                    <thead>
                       <tr>
-                        <th className="px-3 py-2.5 text-left">Registration</th>
-                        <th className="px-3 py-2.5 text-left">Vendor</th>
-                        <th className="px-3 py-2.5 text-right">Split Amount</th>
+                        <th className={agTh}>Registration</th>
+                        <th className={agTh}>Vendor</th>
+                        <th className={cx(agTh, "text-end!")}>Split Amount</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody>
                       {vendorSplits.length === 0 ? (
                         <tr>
-                          <td colSpan={3} className="px-4 py-10 text-center text-slate-400">
-                            No vendor splits configured.
-                          </td>
+                          <td colSpan={3} className="border-t border-separator-border">
+<V2Empty title={<>No vendor splits configured.</>} />
+</td>
                         </tr>
                       ) : vendorSplits.map((s, idx) => (
-                        <tr key={s.id || idx} className="hover:bg-blue-50/40">
-                          <td className="px-3 py-2 text-slate-800">{s.registrationName || `#${s.fkRegistrationId}`}</td>
-                          <td className="px-3 py-2 text-slate-700">
+                        <tr key={s.id || idx} className="hover:bg-background-secondary-default">
+                          <td className={cx(agTd, "text-text-primary")}>{s.registrationName || `#${s.fkRegistrationId}`}</td>
+                          <td className={cx(agTd, "text-text-primary")}>
                             {s.vendorName || s.vendorId || `KYC #${s.fkKycId}`}
                           </td>
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <input
                               type="number"
                               value={s.splitAmount}
@@ -863,7 +846,7 @@ export default function EventPaymentLinkV2EditPage() {
                                 next[idx] = { ...next[idx], splitAmount: Number(e.target.value) || 0 };
                                 setVendorSplits(next);
                               }}
-                              className="w-28 px-2 py-1 text-sm text-right tabular-nums border border-slate-200 rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                              className="w-28 px-2 py-1 text-sm text-right tabular-nums border border-separator-border rounded outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                             />
                           </td>
                         </tr>
@@ -876,10 +859,10 @@ export default function EventPaymentLinkV2EditPage() {
 
             {/* ── 5. DESIGNATIONS ────────────────────────────────────────── */}
             <TabsContent value="designations" className="mt-4">
-              <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-                <div className="px-5 py-3 border-b border-slate-100">
-                  <h3 className="text-sm font-semibold text-slate-800">Designations</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+              <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+                <div className="px-6 py-4 border-b border-separator-border">
+                  <h3 className="text-headline-semibold text-text-primary">Designations</h3>
+                  <p className="text-xs text-text-secondary mt-0.5">
                     Add designation options shown on the registration form
                   </p>
                 </div>
@@ -890,43 +873,43 @@ export default function EventPaymentLinkV2EditPage() {
                       value={desigName}
                       onChange={(e) => setDesigName(e.target.value)}
                       placeholder="Designation name"
-                      className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                      className="flex-1 px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     />
                     <LoadingButton
                       onAction={handleSaveDesig}
                       forcePending={desigSaving}
                       loadingLabel="Adding…"
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-1.5 rounded-full bg-[#17458F] text-white hover:bg-[#17458F] disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-1.5 rounded-full bg-accent-700 text-white hover:bg-accent-800 disabled:opacity-50"
                     >
                       {!desigSaving && <Plus size={14} />} Add
                     </LoadingButton>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                      <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                    <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                      <thead>
                         <tr>
-                          <th className="px-3 py-2.5 text-left">Designation</th>
-                          <th className="px-3 py-2.5 text-right w-16">Delete</th>
+                          <th className={agTh}>Designation</th>
+                          <th className={cx(agTh, "text-end! w-16")}>Delete</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody>
                         {designations.length === 0 ? (
                           <tr>
-                            <td colSpan={2} className="px-4 py-10 text-center text-slate-400">
-                              No designations yet.
-                            </td>
+                            <td colSpan={2} className="border-t border-separator-border">
+<V2Empty title={<>No designations yet.</>} />
+</td>
                           </tr>
                         ) : designations.map((d) => (
-                          <tr key={d.id} className="hover:bg-blue-50/40">
-                            <td className="px-3 py-2 text-slate-800">{d.designationName}</td>
-                            <td className="px-3 py-2 text-right">
+                          <tr key={d.id} className="hover:bg-background-secondary-default">
+                            <td className={cx(agTd, "text-text-primary")}>{d.designationName}</td>
+                            <td className={cx(agTd, "text-end")}>
                               <button
                                 type="button"
                                 onClick={() => setDeleteDesig(d)}
-                                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                                className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                                 aria-label="Delete designation"
                               >
-                                <Trash2 size={13} />
+                                <Trash2 size={16} />
                               </button>
                             </td>
                           </tr>
@@ -954,7 +937,7 @@ export default function EventPaymentLinkV2EditPage() {
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
                   placeholder="e.g. Regular"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <div>
@@ -966,7 +949,7 @@ export default function EventPaymentLinkV2EditPage() {
                   placeholder="0"
                   min={0}
                   step="0.01"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
             </div>
@@ -974,7 +957,7 @@ export default function EventPaymentLinkV2EditPage() {
               <button
                 type="button"
                 onClick={() => setRegDialogOpen(false)}
-                className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 Cancel
               </button>
@@ -982,7 +965,7 @@ export default function EventPaymentLinkV2EditPage() {
                 onAction={handleSaveReg}
                 forcePending={regSaving}
                 loadingLabel="Saving…"
-                className="inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-[#17458F] text-white hover:bg-[#17458F] disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-accent-700 text-white hover:bg-accent-800 disabled:opacity-50"
               >
                 {!regSaving && <Save size={14} />} Save
               </LoadingButton>

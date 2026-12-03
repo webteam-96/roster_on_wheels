@@ -110,9 +110,9 @@ export default function ClubGoalScorecard({ clubId, yearId }: { clubId: number; 
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
                   <th className="py-2 pr-3 font-medium">Goal</th>
-                  <th className="py-2 px-3 font-medium text-right">Target</th>
-                  <th className="py-2 px-3 font-medium text-right">Achieved</th>
-                  <th className="py-2 pl-3 font-medium text-right">% Achieved</th>
+                  <th className="py-2 px-2 sm:px-3 font-medium text-right">Target</th>
+                  <th className="py-2 px-2 sm:px-3 font-medium text-right">Achieved</th>
+                  <th className="py-2 pl-3 font-medium text-right"><span className="sm:hidden">%</span><span className="max-sm:hidden">% Achieved</span></th>
                 </tr>
               </thead>
               <tbody>

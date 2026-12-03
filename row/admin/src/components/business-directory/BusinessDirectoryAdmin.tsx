@@ -7,10 +7,11 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Loader2, Search, X } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { RiCheckLine, RiCloseLine, RiSearchLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import ErrorAlert from "@/components/ErrorAlert";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useFormat } from "@/hooks/useFormat";
@@ -30,16 +31,25 @@ const safeUrl = (u: string | null) => (u && /^https?:\/\//i.test(u) ? u : undefi
 
 function ListingText({ l }: { l: BusinessListing }) {
   return (
-    <div className="min-w-0 space-y-1 text-sm">
-      <p className="text-base font-semibold">{l.businessName}</p>
-      <p className="text-muted-foreground">
+    <div className="min-w-0 space-y-1 text-body-medium text-text-primary">
+      <p className="m-0 text-body-semibold">{l.businessName}</p>
+      <p className="m-0 text-text-secondary">
         {[l.classification, l.memberName, l.clubName].filter(Boolean).join(", ")}
       </p>
-      {l.description && <p>{l.description}</p>}
-      <p className="flex flex-wrap gap-x-4 text-muted-foreground">
-        {safeUrl(l.website) && <a className="text-primary underline" href={safeUrl(l.website)} target="_blank" rel="noopener noreferrer">{l.website}</a>}
+      {l.description && <p className="m-0">{l.description}</p>}
+      <p className="m-0 flex flex-wrap gap-x-4 text-text-secondary">
+        {safeUrl(l.website) && <a className="break-all text-text-primary underline underline-offset-2" href={safeUrl(l.website)} target="_blank" rel="noopener noreferrer">{l.website}</a>}
         {l.phone && <span>{l.phone}</span>}
       </p>
+    </div>
+  );
+}
+
+function Empty({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="rounded-2lg bg-background-secondary-default px-6 py-10 text-center">
+      <p className="m-0 text-headline-semibold text-text-primary">{title}</p>
+      <p className="m-0 mx-auto mt-1 max-w-[52ch] text-body-regular text-text-secondary">{body}</p>
     </div>
   );
 }
@@ -47,7 +57,7 @@ function ListingText({ l }: { l: BusinessListing }) {
 export default function BusinessDirectoryAdmin({ scope, id }: { scope: MapScope; id: number }) {
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-5">
       <ReviewSection scope={scope} id={id} onError={setError} />
       <SearchSection scope={scope} id={id} onError={setError} />
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
@@ -86,17 +96,12 @@ function ReviewSection({ scope, id, onError }: { scope: MapScope; id: number; on
   };
 
   return (
-    <section className="space-y-4">
-      <div>
-        <h3 className="text-xl font-semibold">Listings to review</h3>
-        <p className="text-sm text-muted-foreground">
-          Members add their business from the app. A listing shows in the directory only after you approve it, and goes
-          back here whenever the member edits it.
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2" role="tablist">
+    <AgCard>
+      <AgSectionHead title="Listings to review"
+        hint="Members add their business from the app. A listing shows in the directory only after you approve it, and comes back here whenever the member edits it." />
+      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Listing status">
         {STATUSES.map((s) => (
-          <Button key={s.key || "all"} size="sm" variant={status === s.key ? "default" : "outline"} onClick={() => setStatus(s.key)}
+          <Button key={s.key || "all"} size="small" variant={status === s.key ? "primary" : "secondary"} onClick={() => setStatus(s.key)}
             role="tab" aria-selected={status === s.key}>
             {s.label}
           </Button>
@@ -105,42 +110,40 @@ function ReviewSection({ scope, id, onError }: { scope: MapScope; id: number; on
       {list === null ? (
         <TableSkeleton rows={3} />
       ) : list.length === 0 ? (
-        <Card><CardContent className="p-6 text-sm text-muted-foreground">No listings here.</CardContent></Card>
+        <Empty
+          title={status === "pending" ? "Nothing waiting for approval" : "No listings here"}
+          body="When a member adds or edits their business in the member app, it lands here for you to approve before anyone else sees it." />
       ) : (
-        <div className="space-y-3">
+        <ul className="m-0 flex list-none flex-col p-0">
           {list.map((l) => (
-            <Card key={l.id}>
-              <CardContent className="flex flex-col gap-4 p-5 md:flex-row md:items-start md:justify-between">
-                <div className="min-w-0 space-y-1">
-                  <ListingText l={l} />
-                  <p className="text-xs text-muted-foreground">
-                    {l.status === "pending" ? "Waiting for approval" : l.status === "approved" ? "Approved" : "Not approved"}, updated{" "}
-                    {fmt.dateTime(l.modifiedUtc)}
-                    {l.reviewNote ? `. Note: ${l.reviewNote}` : ""}
-                  </p>
+            <li key={l.id} className="flex flex-col gap-4 border-t border-separator-border py-4 first:border-t-0 first:pt-0 md:flex-row md:items-start md:justify-between">
+              <div className="min-w-0 space-y-1">
+                <ListingText l={l} />
+                <p className="m-0 text-caption-1-medium text-text-secondary">
+                  {l.status === "pending" ? "Waiting for approval" : l.status === "approved" ? "Approved" : "Not approved"}, updated{" "}
+                  {fmt.dateTime(l.modifiedUtc)}
+                  {l.reviewNote ? `. Note: ${l.reviewNote}` : ""}
+                </p>
+              </div>
+              <div className="flex w-full shrink-0 flex-col gap-2 md:w-80">
+                <Input aria-label="Reason for not approving" placeholder="Reason, if not approving" value={notes[l.id] ?? ""} maxLength={500}
+                  onChange={(v) => setNotes((n) => ({ ...n, [l.id]: v }))} />
+                <div className="flex flex-wrap justify-end gap-2">
+                  {l.status !== "rejected" && (
+                    <Button size="small" variant="secondary" leadingIcon={RiCloseLine} disabled={busy === l.id} onClick={() => review(l, false)}>Do not approve</Button>
+                  )}
+                  {l.status !== "approved" && (
+                    <Button size="small" leadingIcon={RiCheckLine} disabled={busy === l.id} onClick={() => review(l, true)}>
+                      {busy === l.id ? "Saving" : "Approve"}
+                    </Button>
+                  )}
                 </div>
-                <div className="flex w-full shrink-0 flex-col gap-2 md:w-72">
-                  <Input placeholder="Reason, if not approving" value={notes[l.id] ?? ""} maxLength={500}
-                    onChange={(e) => setNotes((n) => ({ ...n, [l.id]: e.target.value }))} aria-label="Reason for not approving" />
-                  <div className="flex gap-2">
-                    {l.status !== "approved" && (
-                      <Button size="sm" disabled={busy === l.id} onClick={() => review(l, true)}>
-                        {busy === l.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Check className="mr-1 h-4 w-4" />} Approve
-                      </Button>
-                    )}
-                    {l.status !== "rejected" && (
-                      <Button size="sm" variant="outline" disabled={busy === l.id} onClick={() => review(l, false)}>
-                        <X className="mr-1 h-4 w-4" /> Do not approve
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </section>
+    </AgCard>
   );
 }
 
@@ -157,27 +160,25 @@ function SearchSection({ scope, id, onError }: { scope: MapScope; id: number; on
   useEffect(() => { search(""); }, [search]);
 
   return (
-    <section className="space-y-4">
-      <div>
-        <h3 className="text-xl font-semibold">District business directory</h3>
-        <p className="text-sm text-muted-foreground">Approved listings of every club in the district.</p>
-      </div>
-      <form className="flex max-w-xl gap-2" onSubmit={(e) => { e.preventDefault(); search(q); }}>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Business, classification, member or club" maxLength={100}
-          aria-label="Search the directory" />
-        <Button type="submit"><Search className="mr-1 h-4 w-4" /> Search</Button>
+    <AgCard>
+      <AgSectionHead title="District business directory" hint="Approved listings of every club in the district." />
+      <form className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center" onSubmit={(e) => { e.preventDefault(); search(q); }}>
+        <SearchField aria-label="Search the directory" className="w-full sm:max-w-md" value={q} onChange={setQ}
+          placeholder="Business, classification, member or club" maxLength={100} />
+        <Button type="submit" variant="secondary" leadingIcon={RiSearchLine} className="shrink-0">Search</Button>
       </form>
       {list === null ? (
         <TableSkeleton rows={4} />
       ) : list.length === 0 ? (
-        <Card><CardContent className="p-6 text-sm text-muted-foreground">No approved listings match.</CardContent></Card>
+        <Empty title={q ? "No approved listings match" : "No approved listings yet"}
+          body={q ? "Try a shorter word, a classification or a club name." : "Listings show here once a club admin approves them."} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2">
           {list.map((l) => (
-            <Card key={l.id}><CardContent className="p-5"><ListingText l={l} /></CardContent></Card>
+            <li key={l.id} className="min-w-0 rounded-2lg border border-separator-border p-4"><ListingText l={l} /></li>
           ))}
-        </div>
+        </ul>
       )}
-    </section>
+    </AgCard>
   );
 }

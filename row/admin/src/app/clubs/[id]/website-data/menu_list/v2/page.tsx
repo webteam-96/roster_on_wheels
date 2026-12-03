@@ -20,9 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft, AlertTriangle, ChevronDown, ChevronRight, Edit3, ExternalLink, Eye, EyeOff,
-  GripVertical, Layers, List, Loader2, Pencil, Plus, PlusCircle, Search,
-  Shield, Star, Trash2, TrendingUp,
+  AlertTriangle, ChevronDown, ChevronRight, Edit3, ExternalLink, Eye, EyeOff, GripVertical, Layers, List, Pencil, Plus, PlusCircle, Search, Trash2,
 } from "@/components/icons";
 import {
   deleteClubMenu, deleteClubSubMenu, getClub, getClubMenus, getClubSubMenus,
@@ -34,7 +32,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
@@ -44,17 +41,21 @@ import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { SkeletonRows } from "@/components/row/AppKit";
 
+import { V2Hero, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 function getLinkTypeLabel(value: string): string {
   return LINK_TYPES.find((t) => t.value === value)?.label || value;
 }
 
 function linkTypeChipStyle(value: string): string {
   switch (value) {
-    case "page": return "bg-blue-50 text-blue-700 border-blue-200";
-    case "external": return "bg-slate-50 text-slate-700 border-slate-200";
-    case "document": return "bg-amber-50 text-amber-700 border-amber-200";
-    case "html": return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    default: return "bg-slate-50 text-slate-700 border-slate-200";
+    case "page": return "bg-status-blue-background text-status-blue-text border-transparent";
+    case "external": return "bg-background-secondary-default text-text-primary border-separator-border";
+    case "document": return "bg-status-orange-background text-status-orange-text border-transparent";
+    case "html": return "bg-status-lime-background text-status-lime-text border-transparent";
+    default: return "bg-background-secondary-default text-text-primary border-separator-border";
   }
 }
 
@@ -341,38 +342,19 @@ export default function MenuListV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={backHref}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Menu List</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Website navigation · {clubName || "–"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard title="Total Menus"     value={fmtInt(totalMenus)}      subtitle="Top-level entries"        icon={List}       color="blue" />
-          <KpiCard title="Active"          value={fmtInt(activeMenus)}     subtitle={`${activeMenus}/9 visible`} icon={TrendingUp} color="green" />
-          <KpiCard title="Default"         value={fmtInt(defaultMenus)}    subtitle="Seeded by system"         icon={Shield}     color="purple" />
-          <KpiCard title="Custom"          value={fmtInt(customMenuCount)} subtitle={`${customMenuCount}/1 max`} icon={Star}       color="gold" />
-        </div>
+        <V2Hero title="Menu List" lead={<>Website navigation · {clubName || "–"}</>} backHref={backHref}>
+<HeroTile label="Total Menus" value={fmtInt(totalMenus)} sub="Top-level entries" />
+<HeroTile label="Active" value={fmtInt(activeMenus)} sub={`${activeMenus}/9 visible`} />
+<HeroTile label="Default" value={fmtInt(defaultMenus)} sub="Seeded by system" />
+<HeroTile label="Custom" value={fmtInt(customMenuCount)} sub={`${customMenuCount}/1 max`} />
+</V2Hero>
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-5 py-3 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Navigation Menus</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="text-headline-semibold text-text-primary">Navigation Menus</h3>
+              <p className="text-xs text-text-secondary mt-0.5">
                 {defaultMenus} default menu{defaultMenus === 1 ? "" : "s"} auto-seeded ·{" "}
                 {customMenuCount >= 1
                   ? `custom slot used (${customMenuCount}/1)`
@@ -381,13 +363,13 @@ export default function MenuListV2Page() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search menus…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-48 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
                 />
               </div>
               {canManage && (
@@ -399,7 +381,7 @@ export default function MenuListV2Page() {
                     : "Add a custom menu"}
                   className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg ${
                     addMenuDisabled
-                      ? "bg-slate-200 text-slate-400 cursor-not-allowed"
+                      ? "bg-background-tertiary-default text-text-tertiary cursor-not-allowed"
                       : "bg-azure text-white hover:bg-navy-900"
                   }`}
                   aria-disabled={addMenuDisabled}
@@ -415,21 +397,21 @@ export default function MenuListV2Page() {
             {loading || loadingRecords ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-cream-2 text-[13px] text-ink-soft">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left">Menu Name</th>
-                    <th className="px-3 py-2.5 text-left w-32">Link Type</th>
-                    <th className="px-3 py-2.5 text-left w-24">Status</th>
-                    <th className="px-3 py-2.5 text-left w-24">Sub-Menus</th>
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Visibility</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
-                    {canManage && <th className="px-3 py-2.5 text-center w-16">Sort</th>}
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={agTh}>Menu Name</th>
+                    <th className={cx(agTh, "w-32")}>Link Type</th>
+                    <th className={cx(agTh, "w-24")}>Status</th>
+                    <th className={cx(agTh, "w-24")}>Sub-Menus</th>
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Visibility</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Edit</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Delete</th>}
+                    {canManage && <th className={cx(agTh, "text-center! w-16")}>Sort</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {filteredMenus.map((menu, i) => {
                     const isExpanded = expandedMenuIds.has(menu.id);
                     const subs = subMenusMap[menu.id] || [];
@@ -463,9 +445,9 @@ export default function MenuListV2Page() {
                   })}
                   {filteredMenus.length === 0 && (
                     <tr>
-                      <td colSpan={canManage ? 9 : 5} className="px-4 py-10 text-center text-slate-400">
-                        {isSearching ? "No menus match your search." : "No menus configured."}
-                      </td>
+                      <td colSpan={canManage ? 9 : 5} className="border-t border-separator-border">
+<V2Empty title={<>{isSearching ? "No menus match your search." : "No menus configured."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -473,7 +455,7 @@ export default function MenuListV2Page() {
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
             {filteredMenus.length} menu{filteredMenus.length === 1 ? "" : "s"} · {customMenuCount}/1 custom · {defaultMenus} default
           </div>
         </div>
@@ -551,26 +533,26 @@ function Row(props: RowProps) {
 
   return (
     <>
-      <tr className="hover:bg-blue-50/40" {...dragProps}>
-        <td className="px-3 py-2 text-slate-500">{i + 1}</td>
-        <td className="px-3 py-2">
+      <tr className="hover:bg-background-secondary-default" {...dragProps}>
+        <td className={cx(agTd, "text-text-secondary")}>{i + 1}</td>
+        <td className={agTd}>
           <button
             type="button"
             onClick={onToggleExpand}
-            className="inline-flex items-center gap-2 font-medium text-slate-800 hover:text-blue-700"
+            className="inline-flex items-center gap-2 font-medium text-text-primary hover:text-status-blue-text"
           >
             {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             <span>{menu.menuName}</span>
             {menu.isDefault && (
-              <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border bg-slate-50 text-slate-600 border-slate-200">
+              <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-secondary-default text-text-secondary border-separator-border">
                 Default
               </span>
             )}
           </button>
         </td>
-        <td className="px-3 py-2">
+        <td className={agTd}>
           <div className="inline-flex items-center gap-1.5">
-            <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${linkTypeChipStyle(menu.linkType)}`}>
+            <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${linkTypeChipStyle(menu.linkType)}`}>
               {getLinkTypeLabel(menu.linkType)}
             </span>
             {/* View-uploaded-content button — only when the linkValue can be
@@ -584,7 +566,7 @@ function Row(props: RowProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Open uploaded file / link in a new tab"
-                  className="inline-flex items-center justify-center w-6 h-6 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                  className="inline-flex items-center justify-center w-6 h-6 rounded text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                 >
                   <ExternalLink size={13} />
                 </a>
@@ -592,90 +574,90 @@ function Row(props: RowProps) {
             })()}
           </div>
         </td>
-        <td className="px-3 py-2">
-          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${
-            menu.isActive ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-50 text-slate-500 border-slate-200"
+        <td className={agTd}>
+          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${
+            menu.isActive ? "bg-status-lime-background text-status-lime-text border-transparent" : "bg-background-secondary-default text-text-secondary border-separator-border"
           }`}>
             {menu.isActive ? "Active" : "Inactive"}
           </span>
         </td>
-        <td className="px-3 py-2 text-slate-600">
+        <td className={cx(agTd, "text-text-secondary")}>
           {menu.subMenuCount > 0 ? (
             <button
               type="button"
               onClick={onToggleExpand}
               title="View / manage sub-menus"
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-700"
+              className="inline-flex items-center gap-1 text-xs font-medium text-text-secondary hover:text-status-blue-text"
             >
-              <Layers className="h-3.5 w-3.5 text-slate-400" />{menu.subMenuCount}
+              <Layers className="h-3.5 w-3.5 text-text-tertiary" />{menu.subMenuCount}
               {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
             </button>
           ) : canManage ? (
             <Link
               href={addSubHref}
               title="Add a sub-menu under this menu"
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800"
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-status-blue-text"
             >
               <PlusCircle className="h-3.5 w-3.5" /> Add
             </Link>
           ) : (
-            <span className="text-slate-300 text-xs">–</span>
+            <span className="text-text-tertiary text-xs">–</span>
           )}
         </td>
         {canManage && (
-          <td className="px-3 py-2 text-right">
+          <td className={cx(agTd, "text-end")}>
             {isHomeMenu(menu) ? (
-              <span className="text-slate-300 text-xs" title="Home menu is always active">–</span>
+              <span className="text-text-tertiary text-xs" title="Home menu is always active">–</span>
             ) : (
             <button
               type="button"
               onClick={onToggleActive}
-              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
               aria-label={menu.isActive ? "Deactivate menu" : "Activate menu"}
               title={menu.isActive ? "Deactivate" : "Activate"}
             >
-              {menu.isActive ? <EyeOff size={13} /> : <Eye size={13} />}
+              {menu.isActive ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
             )}
           </td>
         )}
         {canManage && (
-          <td className="px-3 py-2 text-right">
+          <td className={cx(agTd, "text-end")}>
             {isHomeMenu(menu) ? (
-              <span className="text-slate-300 text-xs" title="Home menu cannot be edited">–</span>
+              <span className="text-text-tertiary text-xs" title="Home menu cannot be edited">–</span>
             ) : (
             <Link
               href={editHref}
-              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
               aria-label="Edit menu"
               title="Edit"
             >
-              <Edit3 size={13} />
+              <Edit3 size={16} />
             </Link>
             )}
           </td>
         )}
         {canManage && (
-          <td className="px-3 py-2 text-right">
+          <td className={cx(agTd, "text-end")}>
             {!menu.isDefault ? (
               <button
                 type="button"
                 onClick={onDeleteMenu}
-                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                 aria-label="Delete menu"
                 title="Delete"
               >
-                <Trash2 size={13} />
+                <Trash2 size={16} />
               </button>
             ) : (
-              <span className="text-slate-300 text-xs" title="Default menus cannot be deleted">–</span>
+              <span className="text-text-tertiary text-xs" title="Default menus cannot be deleted">–</span>
             )}
           </td>
         )}
         {canManage && (
-          <td className="px-3 py-2 text-center"
+          <td className={cx(agTd, "text-center")}
             title={dragEnabled ? "Drag to reorder" : "Clear search to enable reorder"}>
-            <GripVertical className={`h-4 w-4 inline-block ${dragEnabled ? "text-slate-400 cursor-grab" : "text-slate-300 cursor-not-allowed"}`} />
+            <GripVertical className={`h-4 w-4 inline-block ${dragEnabled ? "text-text-tertiary cursor-grab" : "text-text-tertiary cursor-not-allowed"}`} />
           </td>
         )}
       </tr>
@@ -690,13 +672,13 @@ function Row(props: RowProps) {
       )}
       {isExpanded && !isLoadingSubs && subs.length === 0 && (
         <tr>
-          <td colSpan={totalCols} className="px-4 py-3 bg-slate-50/50">
+          <td colSpan={totalCols} className="px-4 py-3 bg-background-secondary-default">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-slate-500 pl-7">No sub-menus under this menu.</span>
+              <span className="text-xs text-text-secondary pl-7">No sub-menus under this menu.</span>
               {canManage && (
                 <Link
                   href={addSubHref}
-                  className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-slate-200 text-slate-700 hover:bg-card"
+                  className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-separator-border text-text-primary hover:bg-card"
                 >
                   <PlusCircle size={12} /> Add Sub-Menu
                 </Link>
@@ -707,35 +689,35 @@ function Row(props: RowProps) {
       )}
       {isExpanded && !isLoadingSubs && subs.length > 0 && (
         <tr>
-          <td colSpan={totalCols} className="bg-slate-50/50 px-4 py-3">
+          <td colSpan={totalCols} className="bg-background-secondary-default px-4 py-3">
             <div className="flex items-center justify-between gap-3 mb-2">
-              <span className="text-[11px] uppercase tracking-wide font-semibold text-slate-500">Sub-menus</span>
+              <span className="text-[11px] uppercase tracking-wide font-semibold text-text-secondary">Sub-menus</span>
               {canManage && (
                 <Link
                   href={addSubHref}
-                  className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-slate-200 text-slate-700 hover:bg-card"
+                  className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-separator-border text-text-primary hover:bg-card"
                 >
                   <PlusCircle size={12} /> Add Sub-Menu
                 </Link>
               )}
             </div>
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-card">
-              <table className="min-w-full text-xs">
-                <tbody className="divide-y divide-slate-100">
+            <div className="overflow-hidden rounded-lg border border-separator-border bg-background-primary-default">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-full">
+                <tbody>
                   {subs.filter(s => (s.subMenuName ?? "").trim() !== "").map((sub, si) => (
-                    <tr key={sub.id} className="hover:bg-blue-50/30" {...(canManage ? subDragProps(sub.menuId, si) : {})}>
-                      <td className="px-3 py-2 w-6 text-slate-400">{si + 1}</td>
-                      <td className="px-3 py-2 font-medium text-slate-700">
-                        <span className="text-slate-300 mr-1">└</span>{sub.subMenuName}
+                    <tr key={sub.id} className="hover:bg-background-secondary-default" {...(canManage ? subDragProps(sub.menuId, si) : {})}>
+                      <td className={cx(agTd, "w-6 text-text-tertiary")}>{si + 1}</td>
+                      <td className={cx(agTd, "text-text-primary")}>
+                        <span className="text-text-tertiary mr-1">└</span>{sub.subMenuName}
                         {sub.isSystemManaged && (
-                          <span className="ml-2 inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200">
+                          <span className="ml-2 inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-secondary-default text-text-primary border-separator-border">
                             System
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 w-32">
+                      <td className={cx(agTd, "w-32")}>
                         <div className="inline-flex items-center gap-1.5">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${linkTypeChipStyle(sub.linkType)}`}>
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${linkTypeChipStyle(sub.linkType)}`}>
                             {getLinkTypeLabel(sub.linkType)}
                           </span>
                           {/* Same view-uploaded-content button as the parent menu row */}
@@ -747,7 +729,7 @@ function Row(props: RowProps) {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title="Open uploaded file / link in a new tab"
-                                className="inline-flex items-center justify-center w-6 h-6 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                                className="inline-flex items-center justify-center w-6 h-6 rounded text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               >
                                 <ExternalLink size={13} />
                               </a>
@@ -755,28 +737,28 @@ function Row(props: RowProps) {
                           })()}
                         </div>
                       </td>
-                      <td className="px-3 py-2 w-24">
-                        <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${
-                          sub.isActive ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-50 text-slate-500 border-slate-200"
+                      <td className={cx(agTd, "w-24")}>
+                        <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${
+                          sub.isActive ? "bg-status-lime-background text-status-lime-text border-transparent" : "bg-background-secondary-default text-text-secondary border-separator-border"
                         }`}>
                           {sub.isActive ? "Active" : "Inactive"}
                         </span>
                       </td>
                       {canManage && (
-                        <td className="px-3 py-2 w-16 text-right">
+                        <td className={cx(agTd, "w-16 text-end")}>
                           <button
                             type="button"
                             onClick={() => onToggleSubActive(sub)}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                            className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                             aria-label={sub.isActive ? "Deactivate sub-menu" : "Activate sub-menu"}
                             title={sub.isActive ? "Deactivate" : "Activate"}
                           >
-                            {sub.isActive ? <EyeOff size={13} /> : <Eye size={13} />}
+                            {sub.isActive ? <EyeOff size={16} /> : <Eye size={16} />}
                           </button>
                         </td>
                       )}
                       {canManage && (
-                        <td className="px-3 py-2 w-16 text-right">
+                        <td className={cx(agTd, "w-16 text-end")}>
                           <Link
                             href={`?editSub=${sub.id}&parentMenu=${sub.menuId}`}
                             scroll={false}
@@ -785,30 +767,30 @@ function Row(props: RowProps) {
                               e.preventDefault();
                               window.location.href = `${window.location.pathname.replace(/\/v2$/, "/v2")}/${sub.menuId}/edit?returnTo=${returnTo}&editSub=${sub.id}`;
                             }}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                            className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                             aria-label="Edit sub-menu"
                             title="Edit"
                           >
-                            <Pencil size={13} />
+                            <Pencil size={16} />
                           </Link>
                         </td>
                       )}
                       {canManage && (
-                        <td className="px-3 py-2 w-16 text-right">
+                        <td className={cx(agTd, "w-16 text-end")}>
                           <button
                             type="button"
                             onClick={() => onDeleteSub(sub)}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                            className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                             aria-label="Delete sub-menu"
                             title="Delete"
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={16} />
                           </button>
                         </td>
                       )}
                       {canManage && (
-                        <td className="px-3 py-2 w-12 text-center">
-                          <GripVertical className="h-4 w-4 inline-block text-slate-400 cursor-grab" />
+                        <td className={cx(agTd, "w-12 text-center")}>
+                          <GripVertical className="h-4 w-4 inline-block text-text-tertiary cursor-grab" />
                         </td>
                       )}
                     </tr>

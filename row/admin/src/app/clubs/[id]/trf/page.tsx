@@ -15,24 +15,7 @@ import {
   deleteTrfContribution,
 } from "@/services/api";
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
 import {
   Dialog,
   DialogContent,
@@ -40,55 +23,20 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  ArrowLeft,
-  Plus,
-  Pencil,
-  Trash2,
-  Calendar,
-} from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Pagination from "@/components/Pagination";
-import SearchBox from "@/components/SearchBox";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-function TrfIcon() {
-  return (
-    <svg
-      width="48"
-      height="48"
-      viewBox="0 0 48 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <circle cx="24" cy="24" r="20" className="fill-primary/10 stroke-primary" strokeWidth="2" />
-      <path
-        d="M24 12v24M18 18l6-6 6 6"
-        className="stroke-primary"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="24" cy="30" r="6" className="stroke-primary" strokeWidth="2" fill="none" />
-      <text
-        x="24"
-        y="33"
-        textAnchor="middle"
-        className="fill-primary"
-        fontSize="8"
-        fontWeight="bold"
-      >
-        $
-      </text>
-    </svg>
-  );
-}
-
+import { Button as BButton } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { RiAddLine } from "@remixicon/react";
+import { AG, AgCard, AgProgress, AgSectionHead, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaPager, SaRowActions, SaSearch, SaTableCard, SaToolbar } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 interface TrfFormData {
   trfDate: string;
   donorName: string;
@@ -400,185 +348,126 @@ export default function TrfContributionPage() {
   const pageStart = (safePage - 1) * PAGE_SIZE;
   const paginatedContributions = filteredContributions.slice(pageStart, pageStart + PAGE_SIZE);
 
+  const fundLabel = (e: TrfContribution) => (e.fundType === "Others" ? e.otherFundName || "Others" : e.fundType);
+  const byFund = Object.entries(
+    contributions.reduce<Record<string, number>>((acc, c) => { const k = fundLabel(c) || "Other"; acc[k] = (acc[k] || 0) + c.amountUSD; return acc; }, {}),
+  ).sort((a, b) => b[1] - a[1]);
+  const donors = new Set(contributions.map((c) => (c.donorName || "").trim().toLowerCase()).filter(Boolean)).size;
+  const yearLabel = years.find((y) => y.id === selectedYearId)?.yearLabel;
+  const usd = (n: number) => `$${n.toLocaleString()}`;
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={backUrl}>
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - TRF Contributions` : "TRF Contributions"}
-              </h2>
-              <p className="text-muted-foreground text-base">
-                The Rotary Foundation contributions
-              </p>
-            </div>
-          </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={backUrl} label={isFromCmrMonth ? "Back to monthly report" : "Back to club"} />
+        <AgHero
+          chips={<>{yearLabel && <HeroChip dot={AG.gold}>RY {yearLabel}</HeroChip>}<HeroChip>{clubName || "Club"}</HeroChip>{isFrozenYear && <HeroChip>Year locked by report</HeroChip>}</>}
+          title="TRF Contributions"
+          lead="Gifts the club and its members made to The Rotary Foundation in the selected Rotary year, in US dollars."
+          action={!loading && selectedYearId ? <BButton variant="secondary" leadingIcon={RiAddLine} onClick={openAddDialog}>Add contribution</BButton> : undefined}
+        >
+          <HeroTile label="Total given" value={loading ? "-" : usd(totalAmount)} sub="USD, this year" />
+          <HeroTile label="Contributions" value={loading ? "-" : contributions.length} />
+          <HeroTile label="Donors" value={loading ? "-" : donors} sub="Distinct names" />
+          <HeroTile label="Top fund" value={loading ? "-" : byFund[0]?.[0] ?? "-"} sub={byFund[0] ? usd(byFund[0][1]) : undefined} />
+        </AgHero>
 
-          {/* Year filter */}
-          {!loading && years.length > 0 && (
-            <div className="w-full sm:w-52">
-              <Select
-                value={selectedYearId?.toString() || ""}
-                onValueChange={(v) => setSelectedYearId(Number(v))}
-                disabled={isFrozenYear}
-              >
-                <SelectTrigger>
-                  <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
-                  <SelectValue placeholder="Select Year" />
-                </SelectTrigger>
-                <SelectContent>
-                  {years.map((year) => (
-                    <SelectItem key={year.id} value={year.id.toString()}>
-                      {year.yearLabel}
-                      {year.isCurrent ? " (Current)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-        </div>
-
-        {/* Loading */}
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+        {!loading && years.length > 0 && (
+          <SaToolbar>
+            <Select label="Rotary year" value={selectedYearId?.toString() || ""} onValueChange={(v) => setSelectedYearId(Number(v))} disabled={isFrozenYear}>
+              <SelectTrigger className="w-full sm:w-[200px]" aria-label="Rotary year"><SelectValue placeholder="Select Year" /></SelectTrigger>
+              <SelectContent>
+                {years.map((year) => (
+                  <SelectItem key={year.id} value={year.id.toString()}>{`${year.yearLabel}${year.isCurrent ? " (Current)" : ""}`}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {contributions.length > 0 && !tableLoading && (
+              <SaSearch value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Donor, fund type or amount" />
+            )}
+          </SaToolbar>
         )}
 
-        {/* Content */}
-        {!loading && selectedYearId && (
-          <div className="space-y-4">
-            {/* Add button */}
-            <div className="flex justify-end">
-              <Button onClick={openAddDialog}>
-                <Plus className="h-4 w-4 mr-1" />
-                Add Contribution
-              </Button>
+        {(loading || tableLoading) && <ListPageSkeleton />}
+
+        {!loading && !tableLoading && selectedYearId && contributions.length === 0 && (
+          <SaEmpty
+            title="No TRF contributions this year"
+            body={`Contributions to The Rotary Foundation for ${yearLabel ?? "this year"} will be listed here with donor, fund and amount, and counted in the club monthly report.`}
+            action={<BButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add the first contribution</BButton>}
+          />
+        )}
+
+        {!loading && !tableLoading && filteredContributions.length === 0 && contributions.length > 0 && searchQuery && (
+          <SaEmpty title="No results found" body={`No contributions match "${searchQuery}".`} action={<BButton variant="secondary" onClick={() => setSearchQuery("")}>Clear search</BButton>} />
+        )}
+
+        {!loading && !tableLoading && selectedYearId && filteredContributions.length > 0 && (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="min-w-0 lg:col-span-8">
+              <SaTableCard
+                title="Contributions"
+                hint={`${filteredContributions.length} of ${contributions.length}, total ${usd(totalAmount)} USD`}
+                label="TRF contributions"
+                footer={totalPages > 1 ? <SaPager page={safePage} pageSize={PAGE_SIZE} totalCount={filteredContributions.length} onChange={setCurrentPage} /> : undefined}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                    <th scope="col" className={agTh}>Date</th>
+                    <th scope="col" className={agTh}>Donor</th>
+                    <th scope="col" className={agTh}>Fund</th>
+                    <th scope="col" className={cx(agTh, "text-end")}>Amount (USD)</th>
+                    <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedContributions.map((entry, index) => (
+                    <tr key={entry.id}>
+                      <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{pageStart + index + 1}</td>
+                      <td className={cx(agTd, "whitespace-nowrap")}>{formatDate(entry.trfDate)}</td>
+                      <td className={cx(agTd, "text-body-semibold")}>{entry.donorName}</td>
+                      <td className={agTd}><Chip variant="subtle" color="neutral">{fundLabel(entry)}</Chip></td>
+                      <td className={cx(agTd, "text-end tabular-nums")}>{usd(entry.amountUSD)}</td>
+                      <td className={agTd}>
+                        {deletingId === entry.id ? <div className="flex justify-end"><RotaryLoader size="sm" /></div> : (
+                          <SaRowActions name={entry.donorName || "contribution"} onEdit={() => openEditDialog(entry)} onDelete={() => handleDelete(entry.id)} />
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </SaTableCard>
             </div>
-
-            {contributions.length > 0 && !tableLoading && (
-              <SearchBox
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder="Search by donor name, fund type, amount..."
-              />
-            )}
-
-            {!tableLoading && filteredContributions.length === 0 && contributions.length > 0 && searchQuery && (
-              <div className="flex flex-col items-center justify-center py-12 text-center">
-                <TrfIcon />
-                <h3 className="text-lg font-semibold mt-3">No results found</h3>
-                <p className="text-muted-foreground mt-2">No contributions match your search &quot;{searchQuery}&quot;.</p>
-              </div>
-            )}
-
-            {tableLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <RotaryLoader />
-              </div>
-            ) : contributions.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                <TrfIcon />
-                <p className="text-lg font-medium mt-3">No TRF contributions</p>
-                <p className="text-sm mt-1">
-                  Click &quot;Add Contribution&quot; to add one
-                </p>
-              </div>
-            ) : filteredContributions.length === 0 ? null : (
-              <div className="overflow-x-auto border rounded-lg">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-16">Sr.No</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead className="text-right">Amount (USD)</TableHead>
-                      <TableHead>Fund Type</TableHead>
-                      <TableHead className="w-24 text-center">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedContributions.map((entry, index) => (
-                      <TableRow key={entry.id}>
-                        <TableCell>{pageStart + index + 1}</TableCell>
-                        <TableCell>{formatDate(entry.trfDate)}</TableCell>
-                        <TableCell className="font-medium">
-                          {entry.donorName}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          ${entry.amountUSD.toLocaleString()}
-                        </TableCell>
-                        <TableCell>
-                          {entry.fundType === "Others"
-                            ? entry.otherFundName || "Others"
-                            : entry.fundType}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center justify-center gap-1">
-                            <Button aria-label="Edit"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => openEditDialog(entry)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-destructive"
-                              onClick={() => handleDelete(entry.id)}
-                              disabled={deletingId === entry.id}
-                            >
-                              {deletingId === entry.id ? (
-                                <RotaryLoader size="sm" />
-                              ) : (
-                                <Trash2 className="h-4 w-4" />
-                              )}
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-                <div className="px-4 py-3 text-right font-semibold text-sm border-t">
-                  Total: ${totalAmount.toLocaleString()} USD
-                </div>
-                <div className="px-4 py-3 border-t">
-                  <Pagination
-                    page={safePage}
-                    totalPages={totalPages}
-                    totalCount={filteredContributions.length}
-                    pageSize={PAGE_SIZE}
-                    onPageChange={setCurrentPage}
-                  />
-                </div>
-              </div>
-            )}
+            <AgCard className="lg:col-span-4">
+              <AgSectionHead title="By fund" hint={`Share of ${usd(totalAmount)} USD`} />
+              <ul className="m-0 flex list-none flex-col gap-4 p-0">
+                {byFund.map(([name, amt]) => (
+                  <li key={name} className="flex flex-col gap-1.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate text-body-medium text-text-primary">{name}</span>
+                      <span className="text-body-medium tabular-nums text-text-secondary">{usd(amt)}</span>
+                    </div>
+                    <AgProgress value={totalAmount ? (amt / totalAmount) * 100 : 0} label={`${name} share`} />
+                  </li>
+                ))}
+              </ul>
+            </AgCard>
           </div>
         )}
 
         {/* Add/Edit Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>
                 {editingId ? "Edit Contribution" : "Add Contribution"}
               </DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="trfDate">
-                  Date & Time <span className="text-destructive">*</span>
+                  Date & Time <span className="text-text-error-primary">*</span>
                 </Label>
                 <Input
                   id="trfDate"
@@ -591,7 +480,7 @@ export default function TrfContributionPage() {
                   }
                 />
                 {isFromCmrMonth && lockedCalendarYear && lockedMonth && (
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-xs text-text-tertiary mt-1">
                     Locked to {[
                       "", "January", "February", "March", "April", "May", "June",
                       "July", "August", "September", "October", "November", "December",
@@ -599,9 +488,9 @@ export default function TrfContributionPage() {
                   </p>
                 )}
               </div>
-              <div>
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="donorName">
-                  Name <span className="text-destructive">*</span>
+                  Name <span className="text-text-error-primary">*</span>
                 </Label>
                 <Input
                   id="donorName"
@@ -614,9 +503,9 @@ export default function TrfContributionPage() {
                   placeholder="Enter donor name"
                 />
               </div>
-              <div>
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="amountUSD">
-                  Amount USD <span className="text-destructive">*</span>
+                  Amount USD <span className="text-text-error-primary">*</span>
                 </Label>
                 <Input
                   id="amountUSD"
@@ -632,9 +521,9 @@ export default function TrfContributionPage() {
                   placeholder="0.00"
                 />
               </div>
-              <div>
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="fundType">
-                  Fund Type <span className="text-destructive">*</span>
+                  Fund Type <span className="text-text-error-primary">*</span>
                 </Label>
                 <Select
                   value={form.fundId ? form.fundId.toString() : ""}
@@ -662,9 +551,9 @@ export default function TrfContributionPage() {
                 </Select>
               </div>
               {getSelectedFund(form.fundId)?.fundName === "Others" && (
-                <div>
+                <div className="flex flex-col gap-1.5">
                   <Label htmlFor="otherFundName">
-                    Fund Name <span className="text-destructive">*</span>
+                    Fund Name <span className="text-text-error-primary">*</span>
                   </Label>
                   <Input
                     id="otherFundName"
@@ -681,7 +570,7 @@ export default function TrfContributionPage() {
                 </div>
               )}
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
                 Cancel
               </Button>

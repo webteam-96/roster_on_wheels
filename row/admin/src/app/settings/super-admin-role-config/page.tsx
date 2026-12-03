@@ -1,18 +1,20 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ArrowLeft, Plus, Trash2, Search, ShieldCheck, Loader2, Phone, Mail, Building2 } from "@/components/icons";
+import { ArrowLeft, Plus, Trash2, Search, Loader2, Phone, Mail, Building2 } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   listSuperAdmins,
@@ -79,8 +81,8 @@ export default function SuperAdminRoleConfigPage() {
   if (!isSuperAdmin) return (
     <ProtectedRoute>
       <div className="flex flex-col items-center justify-center py-20">
-        <h3 className="text-lg font-semibold">Access Denied</h3>
-        <p className="text-muted-foreground mt-2">Only SuperAdmin can access this page.</p>
+        <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+        <p className="text-text-secondary mt-2">Only SuperAdmin can access this page.</p>
       </div>
     </ProtectedRoute>
   );
@@ -156,14 +158,14 @@ export default function SuperAdminRoleConfigPage() {
     <ProtectedRoute>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
           </Button>
-          <div className="flex-1 min-w-0">
-            <h2 className="text-2xl font-bold tracking-tight text-primary flex items-center gap-2">
-              <ShieldCheck className="h-6 w-6" /> Super Admin Role Config
-            </h2>
-            <p className="text-muted-foreground text-sm">Add or remove SuperAdmin access: OTP-gated by the approver on record.</p>
+          <div className="min-w-[14rem] flex-1">
+            <h1 className="m-0 text-title-1-medium text-text-primary">
+              Super Admin Role Config
+            </h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Add or remove SuperAdmin access: OTP-gated by the approver on record.</p>
           </div>
           <Button onClick={openAdd}><Plus className="h-4 w-4 mr-2" /> Add SuperAdmin</Button>
         </div>
@@ -171,11 +173,11 @@ export default function SuperAdminRoleConfigPage() {
         <SuccessAlert open={!!success} title="Done" description={success ?? ""} onOk={() => setSuccess(null)} />
         <ErrorAlert open={!!error} title="Error" description={error ?? ""} onOk={() => setError(null)} />
 
-        <Card>
+        <AgCard padded={false}>
           <CardHeader><CardTitle className="text-lg">Current SuperAdmins ({rows.length})</CardTitle></CardHeader>
           <CardContent>
             {rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-6 text-center">No SuperAdmins found.</p>
+              <p className="text-sm text-text-secondary py-6 text-center">No SuperAdmins found.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -203,7 +205,7 @@ export default function SuperAdminRoleConfigPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="text-red-600 hover:bg-red-50 disabled:opacity-40"
+                              className="text-status-rose-text hover:bg-red-50 disabled:opacity-40"
                               onClick={() => openRemove(r)}
                               disabled={isSelf}
                               title={isSelf ? "Cannot remove yourself" : "Remove SuperAdmin role"}
@@ -219,7 +221,7 @@ export default function SuperAdminRoleConfigPage() {
               </div>
             )}
           </CardContent>
-        </Card>
+        </AgCard>
 
         {/* ── Add Dialog ───────────────────────────────────────────────── */}
         <Dialog open={addOpen} onOpenChange={setAddOpen}>
@@ -232,18 +234,18 @@ export default function SuperAdminRoleConfigPage() {
               <div className="space-y-3">
                 <Label>Search member by name, mobile, email or Rotary ID</Label>
                 <div className="relative">
-                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
                   <Input className="pl-9" autoFocus placeholder="Start typing..." value={searchQ} onChange={(e) => setSearchQ(e.target.value)} />
                 </div>
                 <div className="max-h-80 overflow-y-auto divide-y border rounded-md">
-                  {searching && <div className="p-3 text-sm text-muted-foreground">Searching...</div>}
+                  {searching && <div className="p-3 text-sm text-text-secondary">Searching...</div>}
                   {!searching && searchQ.length >= 2 && candidates.length === 0 && (
-                    <div className="p-3 text-sm text-muted-foreground">No members found (or already SuperAdmin).</div>
+                    <div className="p-3 text-sm text-text-secondary">No members found (or already SuperAdmin).</div>
                   )}
                   {candidates.map((c) => (
                     <button key={c.memberId} onClick={() => pickCandidate(c)} className="w-full text-left p-3 hover:bg-muted/40 transition-colors">
                       <div className="font-medium">{c.memberName}</div>
-                      <div className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
+                      <div className="text-xs text-text-secondary flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5">
                         {c.mobile && <span className="inline-flex items-center gap-1"><Phone className="h-3.5 w-3.5" aria-hidden />{c.mobile}</span>}
                         {c.email && <span className="inline-flex items-center gap-1"><Mail className="h-3.5 w-3.5" aria-hidden />{c.email}</span>}
                         {c.rotaryId && <span>RID {c.rotaryId}</span>}
@@ -252,7 +254,7 @@ export default function SuperAdminRoleConfigPage() {
                         {c.zoneName && <span>Zone {c.zoneName}</span>}
                       </div>
                       {c.currentRoles && (
-                        <div className="text-xs mt-1"><Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50">Has role: {c.currentRoles}</Badge></div>
+                        <div className="text-xs mt-1"><Badge variant="outline" className="text-status-orange-text border-amber-300 bg-status-orange-background">Has role: {c.currentRoles}</Badge></div>
                       )}
                     </button>
                   ))}
@@ -265,7 +267,7 @@ export default function SuperAdminRoleConfigPage() {
                 <div className="rounded-md border p-3 bg-muted/30 text-sm">
                   Promoting <strong>{selected.memberName}</strong> to SuperAdmin.
                 </div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-text-secondary">
                   An OTP will be sent to the approver on record (by email). Ask them for the code, then enter it on the next step.
                 </p>
                 <DialogFooter>
@@ -300,14 +302,14 @@ export default function SuperAdminRoleConfigPage() {
             <DialogHeader><DialogTitle>Remove SuperAdmin</DialogTitle></DialogHeader>
             {removeTarget && (
               <>
-                <div className="rounded-md border p-3 bg-red-50 border-red-200 text-sm">
+                <div className="rounded-md border p-3 bg-status-rose-background border-red-200 text-sm">
                   Removing SuperAdmin role from <strong>{removeTarget.memberName}</strong>.
                   {removeTarget.email && <> They will be notified at <strong>{removeTarget.email}</strong>.</>}
                 </div>
 
                 {removeStep === "send-otp" && (
                   <>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-text-secondary">
                       An OTP will be sent to the approver on record. Ask them for the code to confirm this removal.
                     </p>
                     <DialogFooter>

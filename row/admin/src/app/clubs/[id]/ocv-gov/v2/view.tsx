@@ -21,19 +21,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft,
-  Calendar,
-  FileText,
-  Banknote,
-  ShieldCheck,
-  Gift,
-  FilePlus2,
-  IndianRupee,
-  Radio,
-  Newspaper,
-  BarChart3,
-  Loader2,
-  ChevronRight,
+  ArrowLeft, Calendar, FileText, Banknote, ShieldCheck, Gift, FilePlus2, IndianRupee, Radio, Newspaper, BarChart3, ChevronRight,
 } from "@/components/icons";
 import type { LucideIcon } from "@/components/icons";
 import { getClub, getTrfYears } from "@/services/api";
@@ -47,6 +35,7 @@ import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
 import { SkeletonRows } from "@/components/row/AppKit";
 
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 const DEFAULT_BACK = "/club-admin-dashboard/e-governance";
 
 // ── Category cards (8) ─────────────────────────────────────────────────────
@@ -79,7 +68,7 @@ const CARDS: OcvCard[] = [
     description: "Constitution, bylaws and official static documents.",
     icon: FileText,
     accent: "text-blue-600",
-    bg: "bg-blue-50",
+    bg: "bg-status-blue-background",
     ring: "hover:ring-blue-200",
     gradient: "from-blue-50/60 to-white",
   },
@@ -88,8 +77,8 @@ const CARDS: OcvCard[] = [
     title: "Financial Documents",
     description: "Budgets, audits and financial statements.",
     icon: Banknote,
-    accent: "text-emerald-600",
-    bg: "bg-emerald-50",
+    accent: "text-status-lime-text",
+    bg: "bg-status-lime-background",
     ring: "hover:ring-emerald-200",
     gradient: "from-emerald-50/60 to-white",
   },
@@ -98,9 +87,9 @@ const CARDS: OcvCard[] = [
     title: "Trust Documents",
     description: "Trust deeds, registrations and compliance.",
     icon: ShieldCheck,
-    accent: "text-slate-600",
-    bg: "bg-slate-50",
-    ring: "hover:ring-slate-200",
+    accent: "text-text-secondary",
+    bg: "bg-background-secondary-default",
+    ring: "hover:ring-separator-border",
     gradient: "from-slate-50/60 to-white",
   },
   {
@@ -108,8 +97,8 @@ const CARDS: OcvCard[] = [
     title: "Grants",
     description: "Grant applications, approvals and reports.",
     icon: Gift,
-    accent: "text-amber-600",
-    bg: "bg-amber-50",
+    accent: "text-status-orange-text",
+    bg: "bg-status-orange-background",
     ring: "hover:ring-amber-200",
     gradient: "from-amber-50/60 to-white",
   },
@@ -128,8 +117,8 @@ const CARDS: OcvCard[] = [
     title: "Dues",
     description: "Club dues, payments and receipts.",
     icon: IndianRupee,
-    accent: "text-rose-600",
-    bg: "bg-rose-50",
+    accent: "text-status-rose-text",
+    bg: "bg-status-rose-background",
     ring: "hover:ring-rose-200",
     gradient: "from-rose-50/60 to-white",
   },
@@ -138,9 +127,9 @@ const CARDS: OcvCard[] = [
     title: "Live Documents",
     description: "Module-wise Excel snapshots, downloadable.",
     icon: Radio,
-    accent: "text-slate-600",
-    bg: "bg-slate-50",
-    ring: "hover:ring-slate-200",
+    accent: "text-text-secondary",
+    bg: "bg-background-secondary-default",
+    ring: "hover:ring-separator-border",
     gradient: "from-slate-50/60 to-white",
   },
   {
@@ -149,7 +138,7 @@ const CARDS: OcvCard[] = [
     description: "Club newsletters and bulletins.",
     icon: Newspaper,
     accent: "text-sky-600",
-    bg: "bg-sky-50",
+    bg: "bg-status-blue-background",
     ring: "hover:ring-sky-200",
     gradient: "from-sky-50/60 to-white",
   },
@@ -261,14 +250,14 @@ export function OcvGovV2View({ clubId: propClubId, embedded = false, yearId: glo
           <div className="flex items-start gap-2 min-w-0">
             <Link
               href={backHref}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default"
               aria-label="Back"
             >
               <ArrowLeft size={15} />
             </Link>
             <div className="min-w-0">
-              <h1 className="text-lg font-semibold text-slate-800 leading-tight">OCV / GOV</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h1 className="text-title-3-medium text-text-primary leading-tight">OCV / GOV</h1>
+              <p className="text-xs text-text-secondary mt-0.5">
                 {clubName ? `${clubName} · ` : ""}Official Club Visit / Governor&apos;s Official Visit
               </p>
             </div>
@@ -278,13 +267,13 @@ export function OcvGovV2View({ clubId: propClubId, embedded = false, yearId: glo
           {/* Year picker — hidden when embedded: the dashboard's global year drives it. */}
           {!embedded && !loading && years.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
+              <span className="text-xs font-medium text-text-secondary flex items-center gap-1">
                 <Calendar size={13} /> Year
               </span>
-              <select
+              <V2Select
                 value={selectedYearId ?? ""}
                 onChange={(e) => setSelectedYearId(e.target.value ? Number(e.target.value) : null)}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] min-w-[10rem]"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring min-w-40"
               >
                 {years.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -292,7 +281,7 @@ export function OcvGovV2View({ clubId: propClubId, embedded = false, yearId: glo
                     {y.isCurrent ? " · current" : ""}
                   </option>
                 ))}
-              </select>
+              </V2Select>
             </div>
           )}
         </div>
@@ -306,22 +295,22 @@ export function OcvGovV2View({ clubId: propClubId, embedded = false, yearId: glo
           <>
             {/* Context banner */}
             {/* One line, low height (RIZones 2026-11-12). */}
-            <div className="rounded-xl border border-slate-200 bg-azure/[0.04] px-4 py-2">
+            <div className="rounded-2lg border border-separator-border bg-azure/4 px-4 py-2">
               <div className="flex items-center justify-between gap-3">
-                <p className="min-w-0 truncate text-xs text-slate-500"
+                <p className="min-w-0 truncate text-xs text-text-secondary"
                   title="Upload, review and generate documents required for the Official Club Visit and Governor's Official Visit. Use the categories below or jump straight to the compliance report.">
                   <span className="font-medium uppercase tracking-wide">RY {yearLabel}</span>
-                  <span className="mx-1.5 text-slate-300">·</span>
-                  <span className="text-sm font-semibold text-slate-800">Document compliance hub</span>
-                  <span className="mx-1.5 text-slate-300">·</span>
+                  <span className="mx-1.5 text-text-tertiary">·</span>
+                  <span className="text-headline-semibold text-text-primary">Document compliance hub</span>
+                  <span className="mx-1.5 text-text-tertiary">·</span>
                   Upload, review and generate documents required for the Official Club Visit and Governor&apos;s Official Visit. Use the categories below or jump straight to the compliance report.
                 </p>
                 <LoadingLink
                   href={reportHref}
                   className={`shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
                     hasNoYear
-                      ? "border-slate-200 text-slate-400 pointer-events-none"
-                      : "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
+                      ? "border-separator-border text-text-tertiary pointer-events-none"
+                      : "border-transparent bg-status-blue-background text-status-blue-text hover:bg-status-blue-background"
                   }`}
                 >
                   <BarChart3 size={14} />
@@ -335,24 +324,25 @@ export function OcvGovV2View({ clubId: propClubId, embedded = false, yearId: glo
             {embedded && selectedYearId && <ClubGoalScorecard clubId={clubId} yearId={selectedYearId} />}
 
             {/* 8-card grid */}
-            <div className="bg-card rounded-2xl border border-slate-200 p-5">
+            <div className="bg-background-primary-default rounded-2lg border border-separator-border p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-800">Categories</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">Manage uploads for each OCV/GOV section.</p>
+                  <h2 className="text-base font-semibold text-text-primary">Categories</h2>
+                  <p className="text-xs text-text-secondary mt-0.5">Manage uploads for each OCV/GOV section.</p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className={`grid sm:grid-cols-2 lg:grid-cols-4 ${embedded ? "grid-cols-2 gap-3 sm:gap-4" : "grid-cols-1 gap-4"}`}>
                 {CARDS.map((card) => {
                   const Icon = card.icon;
                   const href = buildHref(card);
                   const cardCls =
-                    "group relative rounded-xl border border-slate-200" +
+                    "group relative rounded-2lg border border-separator-border" +
                     card.gradient +
                     " p-4 transition ring-1 ring-transparent " +
                     card.ring +
-                    " hover:shadow-md hover:-translate-y-0.5";
+                    // embedded (club admin): no hover lift or shadow (owner rule: no hover movement)
+                    (embedded ? "" : " hover:shadow-md hover:-translate-y-0.5");
 
                   if (hasNoYear) {
                     return (
@@ -414,8 +404,8 @@ function CardInner({ card, Icon }: { card: OcvCard; Icon: LucideIcon }) {
       <div className={`flex h-11 w-11 items-center justify-center rounded-lg ${card.bg} ${card.accent} mb-3`}>
         <Icon size={20} />
       </div>
-      <p className="text-sm font-semibold text-slate-800 leading-tight">{card.title}</p>
-      <p className="text-xs text-slate-500 mt-1 leading-snug">{card.description}</p>
+      <p className="text-headline-semibold text-text-primary leading-tight">{card.title}</p>
+      <p className="text-xs text-text-secondary mt-1 leading-snug">{card.description}</p>
       <span className={`absolute top-3 right-3 ${card.accent} opacity-0 group-hover:opacity-100 transition`}>
         <ChevronRight size={16} />
       </span>

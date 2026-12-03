@@ -18,7 +18,7 @@ export default function EventsLayout({ children }: { children: ReactNode }) {
         <NavigationProgress />
       </Suspense>
       <div className="min-h-screen bg-background">
-        <header className="flex items-center justify-between gap-3 border-b border-[color:var(--row-line)] px-6 py-3">
+        <header className="flex items-center justify-between gap-3 border-b border-(--row-line) px-6 py-3">
           <Link href="/events/manage" className="flex items-center gap-3">
             <Image src={withBase("/brand/row-logo.png")} alt="Roster On Wheels" width={120} height={52} className="h-8 w-auto" />
             <span className="text-sm font-semibold text-primary">Events</span>

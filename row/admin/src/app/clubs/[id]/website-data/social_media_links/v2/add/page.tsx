@@ -30,32 +30,32 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 function FieldLabel({
-  children, hint, dot, required = false,
+  children, hint, required = false,
 }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 mb-4 overflow-hidden">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default mb-4 overflow-hidden">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -163,46 +163,46 @@ export default function SocialMediaLinksV2AddPage() {
         onSave={handleSave}
       >
         {/* 1. Platform */}
-        <SectionCard number={1} icon={Share2} title="Platform" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" required>Social Media Platform</FieldLabel>
-          <select
+        <SectionCard number={1} icon={Share2} title="Platform" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" required>Social Media Platform</FieldLabel>
+          <V2Select
             value={formPlatform}
             onChange={(e) => setFormPlatform(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] bg-card"
+            className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring bg-background-primary-default"
           >
             <option value="">Select a platform</option>
             {SOCIAL_PLATFORMS.map((p) => (
               <option key={p.value} value={p.value}>{p.label}</option>
             ))}
-          </select>
+          </V2Select>
         </SectionCard>
 
         {/* 2. Link URL */}
-        <SectionCard number={2} icon={Link2} title="Link URL" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" required>URL</FieldLabel>
+        <SectionCard number={2} icon={Link2} title="Link URL" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" required>URL</FieldLabel>
           <input
             type="text"
             placeholder="https://…"
             value={formLinkUrl}
             onChange={(e) => setFormLinkUrl(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+            className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           />
-          <p className="text-xs text-slate-400 mt-1.5">
+          <p className="text-xs text-text-tertiary mt-1.5">
             Full URL including protocol (https://). Will be made clickable on the public website.
           </p>
         </SectionCard>
 
         {/* 3. Status */}
-        <SectionCard number={3} icon={ToggleRight} title="Visibility" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]">Status</FieldLabel>
-          <select
+        <SectionCard number={3} icon={ToggleRight} title="Visibility" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700">Status</FieldLabel>
+          <V2Select
             value={formIsActive}
             onChange={(e) => setFormIsActive(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] bg-card"
+            className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring bg-background-primary-default"
           >
             <option value="1">Active: shown on public website</option>
             <option value="0">Inactive: hidden</option>
-          </select>
+          </V2Select>
         </SectionCard>
 
         <SuccessAlert

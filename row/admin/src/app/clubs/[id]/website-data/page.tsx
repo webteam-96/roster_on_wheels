@@ -5,14 +5,17 @@ import { useParams, useRouter } from "next/navigation";
 import { Club } from "@/types/club";
 import { WebsiteDataModule } from "@/types/websiteDataModule";
 import { getClub, getWebsiteDataModules, getClubHasWebsite } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, AlertCircle, Globe } from "@/components/icons";
+import { AlertCircle, Globe } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import ModuleIcon from "@/components/ModuleIcon";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import type { ReactNode } from "react";
+import { RiArrowRightSLine } from "@remixicon/react";
+import { AG, AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty } from "@/components/sa/SaModuleKit";
 
 export default function ClubWebsiteDataPage() {
   const params = useParams();
@@ -46,137 +49,74 @@ export default function ClubWebsiteDataPage() {
     fetchData();
   }, [clubId]);
 
+  const open = (key: string) => {
+    setNavigatingKey(key);
+    router.push(`/clubs/${clubId}/website-data/${key}`);
+  };
+
+  // One section of the club website: a full-width row button; disabled until the club website exists.
+  const tile = (key: string, name: string, icon: ReactNode, disabled: boolean) => (
+    <li key={key}>
+      <button
+        type="button"
+        disabled={disabled || navigatingKey === key}
+        title={disabled ? "Club website not created yet" : undefined}
+        onClick={() => open(key)}
+        className="flex w-full items-center gap-3 rounded-2lg border border-border-button-default bg-background-primary-default px-4 py-3.5 text-start outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <span className="flex size-5 shrink-0 items-center justify-center text-foreground-icon-secondary">{navigatingKey === key ? <RotaryLoader size="sm" /> : icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-body-semibold text-text-primary">{name}</span>
+          <span className="block truncate text-caption-1-medium text-text-tertiary">{disabled ? "Needs a club website" : "Open and edit"}</span>
+        </span>
+        <RiArrowRightSLine className="size-5 shrink-0 text-foreground-icon-tertiary" aria-hidden />
+      </button>
+    </li>
+  );
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button aria-label="Back"
-            variant="outline"
-            size="icon"
-            onClick={() => router.push(`/clubs/${clubId}/dashboard`)}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {club ? `${club.clubName} - Website Data` : "Website Data"}
-            </h2>
-            <p className="text-muted-foreground text-base">
-              Manage club website content
-            </p>
-          </div>
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<><HeroChip>{club?.clubName || "Club"}</HeroChip><HeroChip dot={hasWebsite ? "#4ADE80" : AG.gold}>{loading ? "Checking website" : hasWebsite ? "Website created" : "No website yet"}</HeroChip></>}
+          title="Website Data"
+          lead="Everything shown on the club website: banners, menus, pages, contact details, theme and logos. Pick a section to edit it."
+        >
+          <HeroTile label="Sections" value={loading ? "-" : modules.length + 1} sub="Including WordPress" />
+          <HeroTile label="Club website" value={loading ? "-" : hasWebsite ? "Created" : "Not created"} sub={hasWebsite ? "Sections are editable" : "Sections stay inactive"} />
+        </AgHero>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListPageSkeleton />}
 
-        {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-            <h3 className="text-lg font-semibold">Error</h3>
-            <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
-          </div>
-        )}
-
-        {!loading && !error && modules.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Globe className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No sub-modules found</h3>
-            <p className="text-muted-foreground mt-2">
-              No website data modules have been configured yet.
-            </p>
-          </div>
-        )}
+        {error && <SaEmpty icon={AlertCircle} title="Website data did not load" body={error} />}
 
         {!loading && !error && !hasWebsite && modules.length > 0 && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
-              <div>
-                <p className="font-semibold">Club website not created yet</p>
-                {isSuperAdmin ? (
-                  <p className="text-sm mt-1">
-                    These modules are inactive until you create a club website from <span className="font-medium">Settings &rarr; Club Websites</span>.
-                  </p>
-                ) : (
-                  <div className="text-sm mt-1 space-y-1">
-                    <p>These modules are inactive until a club website is created for your club.</p>
-                    <p>
-                      For assistance, please contact support:
-                      {" "}<span className="font-medium"></span> / <span className="font-medium"></span>
-                      {" "}(Mon&ndash;Fri, 10:00 AM &ndash; 6:30 PM)
-                      {" "}or email <a href="mailto:support@example.org" className="font-medium underline">support@example.org</a>.
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {!loading && !error && modules.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {modules.map((mod) => {
-              const disabled = !hasWebsite;
-              return (
-                <Card
-                  key={mod.id}
-                  className={
-                    disabled
-                      ? "opacity-50 cursor-not-allowed"
-                      : `cursor-pointer hover:shadow-md hover:border-primary/30 transition-all ${navigatingKey === mod.moduleKey ? "opacity-70 pointer-events-none" : ""}`
-                  }
-                  onClick={() => {
-                    if (disabled) return;
-                    setNavigatingKey(mod.moduleKey);
-                    router.push(`/clubs/${clubId}/website-data/${mod.moduleKey}`);
-                  }}
-                  title={disabled ? "Club website not created yet" : undefined}
-                >
-                  <CardContent className="flex flex-col items-center justify-center p-6 text-center gap-3">
-                    {!disabled && navigatingKey === mod.moduleKey ? (
-                      <RotaryLoader size="sm" />
-                    ) : (
-                      <ModuleIcon
-                        name={mod.iconClass}
-                        className="h-10 w-10 text-primary"
-                      />
-                    )}
-                    <div>
-                      <p className="font-semibold text-sm">{mod.moduleName}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {mod.moduleKey}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-
-        {/* WordPress connector: works without a ROW club website, so it is never disabled. */}
-        {!loading && !error && (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <Card
-              className={`cursor-pointer hover:shadow-md hover:border-primary/30 transition-all ${navigatingKey === "wordpress" ? "opacity-70 pointer-events-none" : ""}`}
-              onClick={() => {
-                setNavigatingKey("wordpress");
-                router.push(`/clubs/${clubId}/website-data/wordpress`);
-              }}
-            >
-              <CardContent className="flex flex-col items-center justify-center p-6 text-center gap-3">
-                {navigatingKey === "wordpress" ? <RotaryLoader size="sm" /> : <Globe className="h-10 w-10 text-primary" />}
-                <div>
-                  <p className="font-semibold text-sm">WordPress connector</p>
-                  <p className="text-xs text-muted-foreground">wordpress</p>
+          <AgCard className="flex items-start gap-3 bg-status-orange-background! border-transparent!">
+            <AlertCircle className="mt-0.5 size-5 shrink-0 text-status-orange-text" aria-hidden />
+            <div className="text-status-orange-text">
+              <p className="m-0 text-body-semibold">Club website not created yet</p>
+              {isSuperAdmin ? (
+                <p className="m-0 mt-1 text-body-regular">These sections are inactive until you create a club website from Settings, Club Websites.</p>
+              ) : (
+                <div className="mt-1 flex flex-col gap-1 text-body-regular">
+                  <p className="m-0">These sections are inactive until a club website is created for your club.</p>
+                  <p className="m-0">For assistance, email <a href="mailto:support@example.org" className="underline">support@example.org</a> (Mon to Fri, 10:00 AM to 6:30 PM).</p>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+              )}
+            </div>
+          </AgCard>
+        )}
+
+        {!loading && !error && (
+          <AgCard>
+            <AgSectionHead title="Website sections" hint={modules.length === 0 ? "No website data sections have been configured yet." : `${modules.length} sections on the club website, plus the WordPress connector`} />
+            <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
+              {modules.map((mod) => tile(mod.moduleKey, mod.moduleName, <ModuleIcon name={mod.iconClass} className="size-5" />, !hasWebsite))}
+              {/* WordPress connector: works without a ROW club website, so it is never disabled. */}
+              {tile("wordpress", "WordPress connector", <Globe className="size-5" />, false)}
+            </ul>
+          </AgCard>
         )}
       </div>
     </ProtectedRoute>

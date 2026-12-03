@@ -1,25 +1,22 @@
 "use client";
 
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { SaHeader } from "@/app/settings/_ag/SaParts";
 import { useState, useEffect, useCallback, useRef } from "react";
-import Link from "next/link";
+
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  getRotaryYears, importGoalFoundationMonthly, importGoalFoundationClub, importGoalDistrictMembership,
-  downloadGoalFoundationSample, downloadGoalFoundationClubSample, convertGoalFoundationClubFile,
-} from "@/services/api";
+import { getRotaryYears, importGoalFoundationMonthly, importGoalFoundationClub, importGoalDistrictMembership, downloadGoalFoundationSample, downloadGoalFoundationClubSample, convertGoalFoundationClubFile } from "@/services/api";
 import type { RotaryYear } from "@/types/rotaryYear";
 import type { GoalFoundationImportResultDto } from "@/types/goalSetting";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Upload, FileSpreadsheet, AlertTriangle, Download } from "@/components/icons";
+import { Upload, FileSpreadsheet, AlertTriangle, Download } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -180,8 +177,8 @@ export default function GoalImportsPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can import goal data.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can import goal data.</p>
         </div>
       </ProtectedRoute>
     );
@@ -189,19 +186,11 @@ export default function GoalImportsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Goal Setting: Data Import</h2>
-            <p className="text-muted-foreground text-base">Foundation (district and club) and District Membership imports for goal setting.</p>
-          </div>
-        </div>
+        <SaHeader title="Goal Setting: Data Import" lead="Foundation (district and club) and District Membership imports that fill the Achieved side of goals." />
 
         <Tabs defaultValue="import" className="space-y-6">
           <TabsList>
@@ -214,22 +203,13 @@ export default function GoalImportsPage() {
           <TabsContent value="import" className="space-y-6 mt-0">
 
         {/* Foundation monthly benchmark import */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-              Foundation Benchmark Import (Till-Date)
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Upload the official ROW district Foundation Excel (fields as rows, districts as columns).
-              Only the 10 Foundation metrics are read into each field&apos;s <span className="font-medium">Achieved</span> value
-              per district; other rows are ignored and any non-numeric characters in a cell are stripped. Re-importing overwrites with the latest figures.
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+          <AgCard className="lg:col-span-2" ariaLabel="Foundation Benchmark Import (Till-Date)">
+            <AgSectionHead title="Foundation Benchmark Import (Till-Date)" hint="Pick the year, choose the file, then Import." />
+            <div className="flex flex-col gap-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Rotary Year</label>
+                <label className="mb-1 block text-body-medium text-text-primary">Rotary Year</label>
                 <Select value={impYearId} onValueChange={(v) => { setImpYearId(v); setImpMonth(""); setImportResult(null); }}>
                   <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
                   <SelectContent>
@@ -240,7 +220,7 @@ export default function GoalImportsPage() {
                 </Select>
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Month (this Excel is for)</label>
+                <label className="mb-1 block text-body-medium text-text-primary">Month (this Excel is for)</label>
                 <Select value={impMonth} onValueChange={(v) => { setImpMonth(v); setImportResult(null); }} disabled={!impYearId}>
                   <SelectTrigger><SelectValue placeholder={impYearId ? "Select month" : "Pick a year first"} /></SelectTrigger>
                   <SelectContent>
@@ -249,11 +229,11 @@ export default function GoalImportsPage() {
                 </Select>
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1 block">Master Excel</label>
+                <label className="mb-1 block text-body-medium text-text-primary">Master Excel</label>
                 <Input type="file" accept=".xlsx" onChange={(e) => setImpFile(e.target.files?.[0] || null)} />
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap justify-end gap-2 border-t border-separator-border pt-5">
               <Button onClick={handleImport} disabled={importing || !impFile || !impYearId || !impMonth}>
                 {importing ? <RotaryLoader size="sm" /> : <><Upload className="h-4 w-4 mr-2" />Import</>}
               </Button>
@@ -263,18 +243,18 @@ export default function GoalImportsPage() {
               </Button>
             </div>
             {importResult && (
-              <div className="rounded-lg border p-3 space-y-2 bg-muted/30">
+              <div className="rounded-2lg border border-separator-border bg-background-secondary-default p-4 space-y-2">
                 <div className="text-sm font-medium">
                   Imported {importResult.importedDistricts} district(s) · {importResult.valuesWritten} value(s) written.
                 </div>
                 {importResult.skippedRows.length > 0 ? (
                   <div>
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-amber-700 mb-1">
+                    <div className="flex items-center gap-1.5 text-sm font-medium text-status-orange-text mb-1">
                       <AlertTriangle className="h-4 w-4" />{importResult.skippedRows.length} row(s) skipped
                     </div>
                     <div className="overflow-x-auto">
                       <Table>
-                        <TableHeader>
+                        <TableHeader className="bg-background-secondary-default">
                           <TableRow className="bg-muted/50">
                             <TableHead className="w-16">Row</TableHead>
                             <TableHead>District Number</TableHead>
@@ -286,7 +266,7 @@ export default function GoalImportsPage() {
                             <TableRow key={i}>
                               <TableCell>{s.row}</TableCell>
                               <TableCell className="font-medium">{s.districtNumber || "–"}</TableCell>
-                              <TableCell className="text-sm text-muted-foreground">{s.reason}</TableCell>
+                              <TableCell className="text-sm text-text-secondary">{s.reason}</TableCell>
                             </TableRow>
                           ))}
                         </TableBody>
@@ -294,34 +274,33 @@ export default function GoalImportsPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="text-sm text-emerald-700">All rows imported. No skipped rows.</div>
+                  <div className="text-sm text-status-lime-text">All rows imported. No skipped rows.</div>
                 )}
               </div>
             )}
-          </CardContent>
-        </Card>
+            </div>
+          </AgCard>
+          <AgCard ariaLabel="How it works">
+            <AgSectionHead title="How it works" />
+            <p className="m-0 text-body-regular text-text-secondary">
+              Upload the official ROW district Foundation Excel (fields as rows, districts as columns).
+              Only the 10 Foundation metrics are read into each field&apos;s <span className="font-medium">Achieved</span> value
+              per district; other rows are ignored and any non-numeric characters in a cell are stripped. Re-importing overwrites with the latest figures.
+            </p>
+          </AgCard>
+        </div>
 
           </TabsContent>
 
           {/* ── CLUB FOUNDATION IMPORT TAB — Year → upload the MCR Excel (all districts) ── */}
           <TabsContent value="clubimport" className="space-y-6 mt-0">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                  Club Foundation Import (Monthly Contribution Report)
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Pick a year, then upload the Rotary <span className="font-medium">Monthly Contribution Report (MCR)</span> Excel.
-                  The file lists <span className="font-medium">every district's clubs</span>: each club is matched by <span className="font-medium">Club No = Club Rotary ID</span> and has its Foundation goals filled: Goal Amount &amp; Goal % Achieved
-                  (the club can edit these) and the AF Per Capita / Annual Fund / PolioPlus / Other / Endowment / Total figures (read-only).
-                  Wrong-format files are rejected (the bad column is named); non-numeric characters are ignored; any Club No not found in the system is skipped and listed below.
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid items-start gap-6 lg:grid-cols-3">
+              <AgCard className="lg:col-span-2" ariaLabel="Club Foundation Import (Monthly Contribution Report)">
+                <AgSectionHead title="Club Foundation Import (Monthly Contribution Report)" hint="Pick the year, choose the file, then Import." />
+                <div className="flex flex-col gap-5">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1 block">Rotary Year</label>
+                    <label className="mb-1 block text-body-medium text-text-primary">Rotary Year</label>
                     <Select value={impYearId} onValueChange={(v) => { setImpYearId(v); setCfMonth(""); setCfResult(null); }}>
                       <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
                       <SelectContent>
@@ -332,7 +311,7 @@ export default function GoalImportsPage() {
                     </Select>
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1 block">Month (this Excel is for)</label>
+                    <label className="mb-1 block text-body-medium text-text-primary">Month (this Excel is for)</label>
                     <Select value={cfMonth} onValueChange={(v) => { setCfMonth(v); setCfResult(null); }} disabled={!impYearId}>
                       <SelectTrigger><SelectValue placeholder={impYearId ? "Select month" : "Pick a year first"} /></SelectTrigger>
                       <SelectContent>
@@ -341,11 +320,11 @@ export default function GoalImportsPage() {
                     </Select>
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1 block">MCR Excel</label>
+                    <label className="mb-1 block text-body-medium text-text-primary">MCR Excel</label>
                     <Input type="file" accept=".xlsx" onChange={(e) => setCfFile(e.target.files?.[0] || null)} />
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap justify-end gap-2 border-t border-separator-border pt-5">
                   <Button onClick={handleClubImport} disabled={cfImporting || !cfFile || !impYearId || !cfMonth}>
                     {cfImporting ? <RotaryLoader size="sm" /> : <><Upload className="h-4 w-4 mr-2" />Import</>}
                   </Button>
@@ -361,19 +340,19 @@ export default function GoalImportsPage() {
                   </Button>
                 </div>
                 {cfResult && (
-                  <div className="rounded-lg border p-3 bg-muted/30 text-sm space-y-2">
+                  <div className="rounded-2lg border border-separator-border bg-background-secondary-default p-4 text-body-regular space-y-2">
                     <div>
                       <span className="font-medium">{cfResult.message}</span>
-                      {cfResult.valuesWritten > 0 && <span className="text-emerald-700"> · {cfResult.valuesWritten} value(s) written.</span>}
+                      {cfResult.valuesWritten > 0 && <span className="text-status-lime-text"> · {cfResult.valuesWritten} value(s) written.</span>}
                     </div>
                     {cfResult.skippedRows.length > 0 && (
-                      <div className="rounded border border-amber-200 bg-amber-50">
-                        <div className="px-3 py-2 text-xs font-semibold text-amber-800 border-b border-amber-200">
+                      <div className="rounded border border-separator-border bg-status-orange-background">
+                        <div className="px-3 py-2 text-xs font-semibold text-status-orange-text border-b border-separator-border">
                           {cfResult.skippedRows.length} club row(s) skipped: Club No not found in the system
                         </div>
                         <div className="max-h-64 overflow-auto">
                           <table className="w-full text-xs">
-                            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B] sticky top-0">
+                            <thead className="bg-background-secondary-default text-text-tertiary sticky top-0">
                               <tr>
                                 <th className="text-left px-3 py-1.5 font-medium">Row</th>
                                 <th className="text-left px-3 py-1.5 font-medium">Club No</th>
@@ -383,11 +362,11 @@ export default function GoalImportsPage() {
                             </thead>
                             <tbody>
                               {cfResult.skippedRows.map((s, i) => (
-                                <tr key={i} className="border-t border-amber-100">
+                                <tr key={i} className="border-t border-separator-border">
                                   <td className="px-3 py-1 tabular-nums">{s.row}</td>
                                   <td className="px-3 py-1 tabular-nums">{s.clubNo || "–"}</td>
                                   <td className="px-3 py-1">{s.clubName || "–"}</td>
-                                  <td className="px-3 py-1 text-amber-800">{s.reason}</td>
+                                  <td className="px-3 py-1 text-status-orange-text">{s.reason}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -397,33 +376,29 @@ export default function GoalImportsPage() {
                     )}
                   </div>
                 )}
-              </CardContent>
-            </Card>
+                </div>
+              </AgCard>
+              <AgCard ariaLabel="How it works">
+                <AgSectionHead title="How it works" />
+                <p className="m-0 text-body-regular text-text-secondary">
+                  Pick a year, then upload the Rotary <span className="font-medium">Monthly Contribution Report (MCR)</span> Excel.
+                  The file lists <span className="font-medium">every district&apos;s clubs</span>: each club is matched by <span className="font-medium">Club No = Club Rotary ID</span> and has its Foundation goals filled: Goal Amount &amp; Goal % Achieved
+                  (the club can edit these) and the AF Per Capita / Annual Fund / PolioPlus / Other / Endowment / Total figures (read-only).
+                  Wrong-format files are rejected (the bad column is named); non-numeric characters are ignored; any Club No not found in the system is skipped and listed below.
+                </p>
+              </AgCard>
+            </div>
           </TabsContent>
 
           {/* ── DISTRICT MEMBERSHIP IMPORT TAB (user 2026-10-08) ── */}
           <TabsContent value="membershipimport" className="space-y-6 mt-0">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                  District Membership Import (Rotary.org)
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Upload the two Rotary.org files as downloaded. From <span className="font-medium">Rotary_Comparison_to_1_July</span>:
-                  Clubs and Members on 1 July and on the report date. From <span className="font-medium">Members Admitted by Gender</span>:
-                  women admitted minus women terminated (Rotary sheets only). Women on 1 July is the system&apos;s own count, fixed at the first import.
-                  The month is taken from the report date (e.g. 30 September 2026 = Sep); earlier months stay blank.
-                  Optional third file <span className="font-medium">Rotaract_Comparison_to_1_July</span>: fills Youth Service &rarr; Rotaract
-                  &ldquo;Existing Clubs&rdquo;, &ldquo;Clubs Achieved&rdquo;, &ldquo;No. of Rotaractors as on July 1st&rdquo; and &ldquo;Rotaractors Achieved&rdquo;. Optional <span className="font-medium">Interact_Statistics</span>:
-                  fills Youth Service &rarr; Interact &ldquo;Clubs Achieved&rdquo; (Total Active Clubs, sheet By District). Percentages are worked out as usual.
-                  Only districts that are in the system are written.
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid items-start gap-6 lg:grid-cols-3">
+              <AgCard className="lg:col-span-2" ariaLabel="District Membership Import (Rotary.org)">
+                <AgSectionHead title="District Membership Import (Rotary.org)" hint="Pick the year, choose the file, then Import." />
+                <div className="flex flex-col gap-5">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1 block">Rotary Year</label>
+                    <label className="mb-1 block text-body-medium text-text-primary">Rotary Year</label>
                     <Select value={impYearId} onValueChange={(v) => { setImpYearId(v); setDmResult(null); }}>
                       <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
                       <SelectContent>
@@ -434,30 +409,32 @@ export default function GoalImportsPage() {
                     </Select>
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1 block">Rotary Comparison to 1 July</label>
+                    <label className="mb-1 block text-body-medium text-text-primary">Rotary Comparison to 1 July</label>
                     <Input type="file" accept=".xlsx" onChange={(e) => { setDmMembers(e.target.files?.[0] || null); setDmResult(null); }} />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1 block">Members Admitted by Gender</label>
+                    <label className="mb-1 block text-body-medium text-text-primary">Members Admitted by Gender</label>
                     <Input type="file" accept=".xlsx" onChange={(e) => { setDmGender(e.target.files?.[0] || null); setDmResult(null); }} />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1 block">Rotaract Comparison to 1 July (optional)</label>
+                    <label className="mb-1 block text-body-medium text-text-primary">Rotaract Comparison to 1 July (optional)</label>
                     <Input type="file" accept=".xlsx" onChange={(e) => { setDmRotaract(e.target.files?.[0] || null); setDmResult(null); }} />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1 block">Interact Statistics (optional)</label>
+                    <label className="mb-1 block text-body-medium text-text-primary">Interact Statistics (optional)</label>
                     <Input type="file" accept=".xlsx" onChange={(e) => { setDmInteract(e.target.files?.[0] || null); setDmResult(null); }} />
                   </div>
                 </div>
+                <div className="flex justify-end border-t border-separator-border pt-5">
                 <Button onClick={handleMembershipImport} disabled={dmImporting || !dmMembers || !dmGender || !impYearId}>
                   {dmImporting ? <RotaryLoader size="sm" /> : <><Upload className="h-4 w-4 mr-2" />Import</>}
                 </Button>
+                </div>
                 {dmResult && (
-                  <div className="rounded-lg border p-3 bg-muted/30 text-sm space-y-2">
+                  <div className="rounded-2lg border border-separator-border bg-background-secondary-default p-4 text-body-regular space-y-2">
                     <div className="font-medium">{dmResult.message}</div>
                     {dmResult.skippedRows.length > 0 && (
-                      <div className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                      <div className="rounded border border-separator-border bg-status-orange-background px-3 py-2 text-xs text-status-orange-text">
                         {dmResult.skippedRows.map((s, i) => (
                           <div key={i}>District {s.districtNumber}: {s.reason}</div>
                         ))}
@@ -465,8 +442,22 @@ export default function GoalImportsPage() {
                     )}
                   </div>
                 )}
-              </CardContent>
-            </Card>
+                </div>
+              </AgCard>
+              <AgCard ariaLabel="How it works">
+                <AgSectionHead title="How it works" />
+                <p className="m-0 text-body-regular text-text-secondary">
+                  Upload the two Rotary.org files as downloaded. From <span className="font-medium">Rotary_Comparison_to_1_July</span>:
+                  Clubs and Members on 1 July and on the report date. From <span className="font-medium">Members Admitted by Gender</span>:
+                  women admitted minus women terminated (Rotary sheets only). Women on 1 July is the system&apos;s own count, fixed at the first import.
+                  The month is taken from the report date (e.g. 30 September 2026 = Sep); earlier months stay blank.
+                  Optional third file <span className="font-medium">Rotaract_Comparison_to_1_July</span>: fills Youth Service &rarr; Rotaract
+                  &ldquo;Existing Clubs&rdquo;, &ldquo;Clubs Achieved&rdquo;, &ldquo;No. of Rotaractors as on July 1st&rdquo; and &ldquo;Rotaractors Achieved&rdquo;. Optional <span className="font-medium">Interact_Statistics</span>:
+                  fills Youth Service &rarr; Interact &ldquo;Clubs Achieved&rdquo; (Total Active Clubs, sheet By District). Percentages are worked out as usual.
+                  Only districts that are in the system are written.
+                </p>
+              </AgCard>
+            </div>
           </TabsContent>
         </Tabs>
       </div>

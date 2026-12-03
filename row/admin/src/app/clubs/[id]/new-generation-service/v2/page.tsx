@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/base/buttons/button";
 
 /**
  * New Generation Service v2 listing — frontend overhaul, additive only.
@@ -15,9 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Briefcase, Users, IndianRupee, Clock4, Loader2, Search, Plus, Edit3, Trash2,
-  Download, ArrowLeft, AlertTriangle, Info, Eye,
-  Puzzle,
+  Search, Edit3, Trash2, Download, AlertTriangle, Info, Eye, Puzzle,
 } from "@/components/icons";
 import {
   getClub,
@@ -29,7 +28,6 @@ import {
 } from "@/services/api";
 import { ProjectListItem } from "@/types/project";
 import { useAuth } from "@/contexts/AuthContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt, fmtDate } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
@@ -45,8 +43,12 @@ import AddToOrgConfirmDialog from "@/components/AddToOrgConfirmDialog";
 
 import { currencySymbol } from "@/lib/appFormat";
 import { SkeletonRows } from "@/components/row/AppKit";
-import Pagination from "@/components/Pagination";
+import { V2Pager as Pagination, V2Hero, V2Select, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
 import AgreeText from "@/components/AgreeText";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { RiAddLine } from "@remixicon/react";
 const SYNC_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const AGREE_MESSAGE = `The data I will enter is for a New generation Service Project conducted by my club that has benefitted my community. E.g., Formation of an Interact Club, Formation of a Rotaract Club, etc.
@@ -55,11 +57,11 @@ Please Note: The content posted here will be displayed on the ROW Website, Distr
 
 function projectTypeChipStyle(t: string): string {
   const lo = (t || "").toLowerCase();
-  if (lo.includes("one"))    return "bg-blue-50 text-blue-700 border-blue-200";
-  if (lo.includes("recur"))  return "bg-slate-50 text-slate-700 border-slate-200";
-  if (lo.includes("annual")) return "bg-amber-50 text-amber-700 border-amber-200";
-  if (lo.includes("ongoing")) return "bg-slate-50 text-slate-700 border-slate-200";
-  return "bg-slate-50 text-slate-700 border-slate-200";
+  if (lo.includes("one"))    return "bg-status-blue-background text-status-blue-text border-transparent";
+  if (lo.includes("recur"))  return "bg-background-secondary-default text-text-primary border-separator-border";
+  if (lo.includes("annual")) return "bg-status-orange-background text-status-orange-text border-transparent";
+  if (lo.includes("ongoing")) return "bg-background-secondary-default text-text-primary border-separator-border";
+  return "bg-background-secondary-default text-text-primary border-separator-border";
 }
 
 function shortCurrency(value: number, currency?: string | null): string {
@@ -267,64 +269,39 @@ export default function NewGenerationServiceV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={`/clubs/${clubId}/dashboard`}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">New Generation Service</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                RY {yearLabel} · {clubName || "–"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard title="Projects"      value={fmtInt(totalProjects)}        subtitle="New Generation Service" icon={Briefcase}   color="blue" />
-          <KpiCard title="Beneficiaries" value={fmtInt(totalBeneficiaries)}   subtitle="Lives impacted"         icon={Users}       color="green" />
-          {/* Sums raw cost across rows regardless of currency — not currency-pure once
-              mixed-currency projects exist on one page. Known limitation, not a bug. */}
-          <KpiCard title="Amount Spent"  value={totalCost}  subtitle="Project investment"     icon={IndianRupee} color="gold" />
-          <KpiCard title="Man Hours"     value={fmtInt(totalManHours)}        subtitle="Volunteer time"         icon={Clock4}      color="purple" />
-        </div>
+        <V2Hero title="New Generation Service" lead={<>RY {yearLabel} · {clubName || "–"}</>} backHref={`/clubs/${clubId}/dashboard`}>
+<HeroTile label="Projects" value={fmtInt(totalProjects)} sub="New Generation Service" />
+<HeroTile label="Beneficiaries" value={fmtInt(totalBeneficiaries)} sub="Lives impacted" />
+<HeroTile label="Amount Spent" value={totalCost} sub="Project investment" />
+<HeroTile label="Man Hours" value={fmtInt(totalManHours)} sub="Volunteer time" />
+</V2Hero>
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">New Generation Service</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Project records · {yearLabel}</p>
+              <h3 className="text-headline-semibold text-text-primary">New Generation Service</h3>
+              <p className="text-xs text-text-secondary mt-0.5">Project records · {yearLabel}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div role="group" aria-label="Project type" className="inline-flex rounded-lg border border-slate-200 overflow-hidden text-xs">
+              <div role="group" aria-label="Project type" className="inline-flex rounded-lg border border-separator-border overflow-hidden text-xs">
                 <button
                   type="button"
                   aria-pressed={subTab === "one_time"}
                   onClick={() => setSubTab("one_time")}
-                  className={`px-3 py-1.5 ${subTab === "one_time" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}
-                >
-                  One time Project
-                </button>
+                  className={`px-3 py-1.5 ${subTab === "one_time" ? "bg-accent-700 text-white" : "text-text-secondary hover:bg-background-secondary-default"}`}
+                >One time Project</button>
                 <button
                   type="button"
                   aria-pressed={subTab === "ongoing"}
                   onClick={() => setSubTab("ongoing")}
-                  className={`px-3 py-1.5 border-l border-slate-200 ${subTab === "ongoing" ? "bg-[#17458F] text-white" : "text-slate-600 hover:bg-slate-50"}`}
-                >
-                  Ongoing/Repeat Projects
-                </button>
+                  className={`px-3 py-1.5 border-l border-separator-border ${subTab === "ongoing" ? "bg-accent-700 text-white" : "text-text-secondary hover:bg-background-secondary-default"}`}
+                >Ongoing/Repeat Projects</button>
               </div>
-              <select
+              <V2Select
                 value={selectedYearId ?? ""}
                 onChange={(e) => { setSelectedYearId(e.target.value ? Number(e.target.value) : null); setPage(1); }}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {years.length === 0 && <option value="">No years</option>}
                 {years.map((y) => (
@@ -332,22 +309,22 @@ export default function NewGenerationServiceV2Page() {
                     {y.yearLabel}{y.isCurrent ? " · current" : ""}
                   </option>
                 ))}
-              </select>
+              </V2Select>
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search title or location…"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-56 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-56 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleSearch}
-                className="text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 Search
               </button>
@@ -355,7 +332,7 @@ export default function NewGenerationServiceV2Page() {
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  className="text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
                 >
                   Clear
                 </button>
@@ -363,18 +340,15 @@ export default function NewGenerationServiceV2Page() {
               <button
                 type="button"
                 onClick={() => exportToCsv(filtered, yearLabel, clubName || "club")}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 <Download size={13} /> Export CSV
               </button>
               {canManage && (
-                <button
+                <Button
                   type="button"
                   onClick={handleAddClick}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Project
-                </button>
+                 leadingIcon={RiAddLine}>Add Project</Button>
               )}
             </div>
           </div>
@@ -384,87 +358,87 @@ export default function NewGenerationServiceV2Page() {
             {loading ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left whitespace-nowrap">Date</th>
-                    <th className="px-3 py-2.5 text-left">Title</th>
-                    <th className="px-3 py-2.5 text-left">Category</th>
-                    <th className="px-3 py-2.5 text-left">Type</th>
-                    <th className="px-3 py-2.5 text-left">Location</th>
-                    <th className="px-3 py-2.5 text-right">Cost</th>
-                    <th className="px-3 py-2.5 text-right">Direct Benf</th>
-                    <th className="px-3 py-2.5 text-right w-16">View</th>
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
-                    {isBotEnabled && installed === true && <th className="px-3 py-2.5 text-right w-16">Rotary.org</th>}
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={cx(agTh, "whitespace-nowrap")}>Date</th>
+                    <th className={agTh}>Title</th>
+                    <th className={agTh}>Category</th>
+                    <th className={agTh}>Type</th>
+                    <th className={agTh}>Location</th>
+                    <th className={cx(agTh, "text-end!")}>Cost</th>
+                    <th className={cx(agTh, "text-end!")}>Direct Benf</th>
+                    <th className={cx(agTh, "text-end! w-16")}>View</th>
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Edit</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Delete</th>}
+                    {isBotEnabled && installed === true && <th className={cx(agTh, "text-end! w-16")}>Rotary.org</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {filtered.map((m, i) => {
                     const typeLabel = m.projectType || "–";
                     return (
-                      <tr key={m.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{i + 1}</td>
-                        <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{fmtDate(m.projectDate)}</td>
-                        <td className="px-3 py-2 font-medium text-slate-800">{m.title || "–"}</td>
-                        <td className="px-3 py-2 text-slate-600">{m.areaOfFocusName || m.otherAreaOfFocus || "–"}</td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${projectTypeChipStyle(typeLabel)}`}>
+                      <tr key={m.id} className="hover:bg-background-secondary-default">
+                        <td className={cx(agTd, "text-text-secondary")}>{i + 1}</td>
+                        <td className={cx(agTd, "text-text-primary whitespace-nowrap")}>{fmtDate(m.projectDate)}</td>
+                        <td className={cx(agTd, "text-text-primary")}>{m.title || "–"}</td>
+                        <td className={cx(agTd, "text-text-secondary")}>{m.areaOfFocusName || m.otherAreaOfFocus || "–"}</td>
+                        <td className={agTd}>
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${projectTypeChipStyle(typeLabel)}`}>
                             {typeLabel}
                           </span>
                         </td>
-                        <td className="px-3 py-2 text-slate-600">{m.location || "–"}</td>
-                        <td className="px-3 py-2 text-right text-slate-600 whitespace-nowrap">
+                        <td className={cx(agTd, "text-text-secondary")}>{m.location || "–"}</td>
+                        <td className={cx(agTd, "text-end text-text-secondary whitespace-nowrap")}>
                           {m.projectCost && m.projectCost > 0 ? shortCurrency(Number(m.projectCost), m.currency) : "–"}
                         </td>
-                        <td className="px-3 py-2 text-right text-slate-600">
+                        <td className={cx(agTd, "text-end text-text-secondary")}>
                           {m.directBeneficiaries && m.directBeneficiaries > 0 ? fmtInt(m.directBeneficiaries) : "–"}
                         </td>
-                        <td className="px-3 py-2 text-right">
+                        <td className={cx(agTd, "text-end")}>
                           <Link
                             href={`/clubs/${clubId}/new-generation-service/${m.id}?yearId=${selectedYearId}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"
+                            className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-lime-text hover:bg-status-lime-background"
                             aria-label="View project"
                           >
-                            <Eye size={13} />
+                            <Eye size={16} />
                           </Link>
                         </td>
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <Link
                               href={`/clubs/${clubId}/new-generation-service/v2/${m.id}/edit?returnTo=${returnTo}&yearId=${selectedYearId}`}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               aria-label="Edit project"
                             >
-                              <Edit3 size={13} />
+                              <Edit3 size={16} />
                             </Link>
                           </td>
                         )}
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(m)}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                               aria-label="Delete project"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={16} />
                             </button>
                           </td>
                         )}
                         {isBotEnabled && installed === true && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             {canSync && (
                               <button
                                 type="button"
                                 onClick={() => setSyncTarget(m)}
-                                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-blue-700 hover:bg-blue-50"
+                                className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                                 aria-label="Add to Rotary Org"
                                 title="Add to Rotary Org"
                               >
-                                <Puzzle size={13} />
+                                <Puzzle size={16} />
                               </button>
                             )}
                           </td>
@@ -479,10 +453,9 @@ export default function NewGenerationServiceV2Page() {
                           + 1 /* View: always visible */
                           + (canManage ? 2 /* Edit, Delete */ : 0)
                           + (isBotEnabled && installed === true ? 1 : 0)}
-                        className="px-4 py-10 text-center text-slate-400"
-                      >
-                        {search ? "No projects match your search." : "No projects in this section."}
-                      </td>
+                        className="border-t border-separator-border">
+<V2Empty title={<>{search ? "No projects match your search." : "No projects in this section."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -490,13 +463,13 @@ export default function NewGenerationServiceV2Page() {
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-text-secondary">
             <span>
               {totalCount} total project{totalCount === 1 ? "" : "s"} · {yearLabel}
               {search && ` · matching "${search}"`}
             </span>
           </div>
-          {totalPages > 1 && <div className="px-5 py-3 border-t border-slate-100"><Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={pageSize} onPageChange={setPage} /></div>}
+          {totalPages > 1 && <div className="px-5 py-3 border-t border-separator-border"><Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={pageSize} onPageChange={setPage} /></div>}
         </div>
 
         {/* Agree dialog (kept from v1 — required disclaimer before creating a project) */}

@@ -12,27 +12,12 @@
  */
 
 import Link from "next/link";
-import {
-  Globe,
-  AlertTriangle,
-  CheckCircle2,
-  Image as ImageIcon,
-  Megaphone,
-  Share2,
-  Building2,
-  ListChecks,
-  Palette,
-  PhoneCall,
-  Info,
-  Languages,
-  Plus,
-  Calendar,
-  ChevronRight,
-  ExternalLink,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { RiAddLine, RiArrowRightSLine, RiExternalLinkLine } from "@remixicon/react";
+import { Chip } from "@/components/base/badges/chip";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { AgCard, AgPill, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt, fmtDate } from "@/components/dashboard/formatters";
 import ClubTrainingSection from "@/components/training/ClubTrainingSection";
 
@@ -52,15 +37,15 @@ type StatusKey =
 
 const STATUS_CHIP: Record<
   StatusKey,
-  { label: string; tone: string; dot: string; live: boolean }
+  { label: string; live: boolean }
 > = {
-  active:         { label: "Live",          tone: "bg-emerald-50 text-emerald-700 border-emerald-200", dot: "bg-emerald-500", live: true  },
-  trial:          { label: "Trial",         tone: "bg-amber-50 text-amber-700 border-amber-200",       dot: "bg-amber-500",   live: true  },
-  trial_expired:  { label: "Trial Expired", tone: "bg-red-50 text-red-700 border-red-200",             dot: "bg-red-500",     live: false },
-  expired:        { label: "Expired",       tone: "bg-red-50 text-red-700 border-red-200",             dot: "bg-red-500",     live: false },
-  inactive:       { label: "Inactive",      tone: "bg-slate-100 text-slate-600 border-slate-200",      dot: "bg-slate-400",   live: false },
-  killed:         { label: "Disabled",      tone: "bg-slate-100 text-slate-600 border-slate-200",      dot: "bg-slate-400",   live: false },
-  not_configured: { label: "Not Set Up",    tone: "bg-slate-100 text-slate-600 border-slate-200",      dot: "bg-slate-400",   live: false },
+  active:         { label: "Live",          live: true  },
+  trial:          { label: "Trial",         live: true  },
+  trial_expired:  { label: "Trial Expired", live: false },
+  expired:        { label: "Expired",       live: false },
+  inactive:       { label: "Inactive",      live: false },
+  killed:         { label: "Disabled",      live: false },
+  not_configured: { label: "Not Set Up",    live: false },
 };
 
 function chipFor(status: string) {
@@ -74,11 +59,6 @@ type MgmtCard = {
   title: string;
   description: string;
   href: (clubId: number, qs: string) => string;
-  icon: typeof ImageIcon;
-  accent: string;   // icon foreground
-  bg: string;       // icon background tile
-  ring: string;     // hover ring colour
-  gradient: string; // subtle background tint on the card
 };
 
 // Encode current tab so v2 pages can route their back arrow back here.
@@ -92,102 +72,52 @@ const MGMT_CARDS: MgmtCard[] = [
     title: "Banner Photos",
     description: "Hero banners shown on the homepage carousel.",
     href: (id, qs) => `/clubs/${id}/website-data/banners/v2${qs}`,
-    icon: ImageIcon,
-    accent: "text-blue-600",
-    bg: "bg-blue-50",
-    ring: "hover:ring-blue-200",
-    gradient: "bg-blue-50/60",
   },
   {
     title: "Advertisement Area",
     description: "Sponsor and promo blocks displayed on the site.",
     href: (id, qs) => `/clubs/${id}/website-data/advertisements/v2${qs}`,
-    icon: Megaphone,
-    accent: "text-slate-600",
-    bg: "bg-slate-50",
-    ring: "hover:ring-slate-200",
-    gradient: "bg-slate-50/60",
   },
   {
     title: "Social Media Links",
     description: "Connect your club's social channels to the site.",
     href: (id, qs) => `/clubs/${id}/website-data/social_media_links/v2${qs}`,
-    icon: Share2,
-    accent: "text-pink-600",
-    bg: "bg-pink-50",
-    ring: "hover:ring-pink-200",
-    gradient: "bg-pink-50/60",
   },
   {
     title: "Logos",
     description: "Upload Club Logo + Rotary Logo (3:1 horizontal crop). Same Club Logo column as the profile page: change here reflects everywhere.",
     href: (id, qs) => `/clubs/${id}/website-data/logos${qs}`,
-    icon: ImageIcon,
-    accent: "text-amber-600",
-    bg: "bg-amber-50",
-    ring: "hover:ring-amber-200",
-    gradient: "bg-amber-50/60",
   },
   {
     title: "Menu List",
     description: "Reorder, rename, and toggle visible menu items.",
     href: (id, qs) => `/clubs/${id}/website-data/menu_list/v2${qs}`,
-    icon: ListChecks,
-    accent: "text-emerald-600",
-    bg: "bg-emerald-50",
-    ring: "hover:ring-emerald-200",
-    gradient: "bg-emerald-50/60",
   },
   {
     title: "Change Theme",
     description: "Pick a colour palette and visual style.",
     href: (id, qs) => `/clubs/${id}/website-data/theme/v2${qs}`,
-    icon: Palette,
-    accent: "text-slate-600",
-    bg: "bg-slate-50",
-    ring: "hover:ring-slate-200",
-    gradient: "bg-slate-50/60",
   },
   {
     title: "Contact Details",
     description: "Phone, email, address shown in the footer.",
     href: (id, qs) => `/clubs/${id}/website-data/contact_details/v2${qs}`,
-    icon: PhoneCall,
-    accent: "text-teal-600",
-    bg: "bg-teal-50",
-    ring: "hover:ring-teal-200",
-    gradient: "bg-teal-50/60",
   },
   {
     title: "About",
     description: "Edit the About section that introduces your club.",
     href: (id, qs) => `/clubs/${id}/website-data/about/v2${qs}`,
-    icon: Info,
-    accent: "text-rose-600",
-    bg: "bg-rose-50",
-    ring: "hover:ring-rose-200",
-    gradient: "bg-rose-50/60",
   },
   {
     // flag website_languages: FeatureGate hides this link while the module is off
     title: "Languages",
     description: "Offer the site in more languages; translate pages by hand or by machine.",
     href: (id, qs) => `/clubs/${id}/website-data/languages${qs}`,
-    icon: Languages,
-    accent: "text-sky-600",
-    bg: "bg-sky-50",
-    ring: "hover:ring-sky-200",
-    gradient: "bg-sky-50/60",
   },
   {
     title: "Website extras",
     description: "Social media feeds, Google Analytics, search engines and QR codes.",
     href: (id, qs) => `/clubs/${id}/website-data/extras${qs}`,
-    icon: Share2,
-    accent: "text-emerald-600",
-    bg: "bg-emerald-50",
-    ring: "hover:ring-emerald-200",
-    gradient: "bg-emerald-50/60",
   },
 ];
 
@@ -253,7 +183,7 @@ export default function ClubAdminMyClubWebsitePage() {
 
   if (!website) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-2lg bg-status-rose-background p-4 text-body-regular text-status-rose-text">
         Failed to load website data. Please refresh the page.
       </div>
     );
@@ -288,283 +218,159 @@ export default function ClubAdminMyClubWebsitePage() {
   const adCount = website.announcementCount;
   const adPct = Math.min(100, Math.round((adCount / AD_TARGET) * 100));
 
+  // Simplified Yes / Expired / No per user request 2026-06-12.
+  const expired = website.status === "expired" || website.status === "trial_expired";
+  const noSite  = website.status === "not_configured" || !website.configured;
+  const yesLabel = noSite ? "No" : expired ? "Expired" : "Yes";
+
+  const statusDot = noSite ? "#94A3B8" : expired ? "#F87171" : "#4ADE80";
+  const expiryLine = noSite
+    ? "No website set up"
+    : expired
+      ? "Subscription expired"
+      : "Set up and active"; // the expiry date shows once, on the Subscription tile
+
   return (
-    <div className="space-y-6">
-      {/* ─────────────────── Header row ─────────────────── */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-azure/10 text-azure">
-            <Globe size={20} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg font-bold text-slate-800 leading-tight">My Club Website</h1>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              {publicUrl ? (
-                publicHref ? (
-                  <a
-                    href={publicHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs font-medium text-azure hover:underline inline-flex items-center gap-1"
-                  >
-                    {publicUrl}
-                    <ExternalLink size={12} />
-                  </a>
-                ) : (
-                  <span className="text-xs text-slate-500">{publicUrl}</span>
-                )
-              ) : (
-                <span className="text-xs text-slate-500">Website not yet configured</span>
-              )}
-              {/* Simplified Yes / Expired / No per user request 2026-06-12. */}
-              {(() => {
-                const expired = website.status === "expired" || website.status === "trial_expired";
-                const noSite  = website.status === "not_configured" || !website.configured;
-                const label   = noSite ? "No" : expired ? "Expired" : "Yes";
-                const tone    = noSite
-                  ? "bg-slate-100 text-slate-600 border-slate-200"
-                  : expired
-                    ? "bg-red-50 text-red-700 border-red-200"
-                    : "bg-emerald-50 text-emerald-700 border-emerald-200";
-                const dot     = noSite ? "bg-slate-400" : expired ? "bg-red-500" : "bg-emerald-500";
-                return (
-                  <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${tone}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
-                    {label}
-                  </span>
-                );
-              })()}
-            </div>
-          </div>
-        </div>
-
-        {showRenewButton && (
-          <Link
-            href="/club-admin-dashboard/website-purchase"
-            className="inline-flex items-center gap-2 self-start rounded-full bg-azure px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-azure"
-          >
-            <Plus size={16} />
+    <div className="flex flex-col gap-5">
+      {/* Lead card, same design as the club Overview (owner 3 Dec). */}
+      <AgHero
+        chips={<>
+          <HeroChip dot={statusDot}>{chip.label}</HeroChip>
+          {website.killSwitchOn && <HeroChip dot="#F87171">Hidden by district</HeroChip>}
+        </>}
+        title="My Club Website"
+        lead={publicUrl ? (
+          publicHref ? (
+            <a href={publicHref} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent-200 underline underline-offset-2">
+              {publicUrl}
+              <RiExternalLinkLine className="size-3.5" aria-hidden />
+            </a>
+          ) : publicUrl
+        ) : "Website not yet configured"}
+        action={showRenewButton ? (
+          <ButtonLink href="/club-admin-dashboard/website-purchase" variant="secondary" leadingIcon={RiAddLine}>
             Renew Club Website
-          </Link>
-        )}
-      </div>
+          </ButtonLink>
+        ) : undefined}
+      >
+        {/* Simplified Website Status per user request 2026-06-12: Yes / Expired / No. Menus card removed. */}
+        <HeroTile label="Website Status" value={yesLabel} sub={expiryLine} />
+        <HeroTile
+          label="Subscription"
+          value={chip.live ? "Active" : chip.label}
+          sub={website.expiryDate
+            ? (daysUntilExpiry !== null && daysUntilExpiry >= 0 ? `${fmtInt(daysUntilExpiry)} days left, expires ${fmtShortDate(website.expiryDate)}` : `Expired ${fmtShortDate(website.expiryDate)}`)
+            : "No expiry set"}
+        />
+        <HeroTile label="Last Updated" value={fmtShortDate(website.activatedDate)} sub={website.activatedDate ? fmtDate(website.activatedDate) : "–"} />
+      </AgHero>
 
-      {/* Kill switch banner */}
       {website.killSwitchOn && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 flex items-start gap-2">
-          <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" />
-          <div>
-            <strong className="font-semibold">Kill switch enabled</strong>: your website is hidden by district administration.
-          </div>
-        </div>
+        <AgCard className="flex flex-wrap items-center gap-3" ariaLabel="Kill switch">
+          <AgPill tone="bad">Kill switch enabled</AgPill>
+          <p className="m-0 text-body-medium text-text-primary">Your website is hidden by district administration.</p>
+        </AgCard>
       )}
 
-      {/* Not-configured CTA — replaces KPI/media tiles entirely */}
       {!website.configured ? (
-        <div className="rounded-2xl border border-slate-200 bg-card p-10 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100">
-            <Globe size={28} className="text-slate-400" />
+        <AgCard className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
+          <div className="min-w-0">
+            <h2 className="m-0 text-headline-semibold text-text-primary">Your club website is not yet set up</h2>
+            <p className="m-0 mt-1 max-w-[640px] text-body-regular text-text-secondary">
+              Get your club its own website on your own domain: manage banners, menus,
+              events and more, renewed yearly. Once it is live, banner and advert usage show here.
+            </p>
           </div>
-          <p className="text-sm font-semibold text-slate-700 mb-1">Your club website is not yet set up</p>
-          <p className="text-xs text-slate-500 max-w-md mx-auto mb-4">
-            Get your club its own website at rc&lt;name&gt;.example.org: manage banners, menus,
-            events and more, renewed yearly.
-          </p>
-          <Link
-            href="/club-admin-dashboard/website-purchase"
-            className="inline-flex items-center gap-2 rounded-full bg-azure px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-azure"
-          >
-            <Plus size={16} />
+          <ButtonLink href="/club-admin-dashboard/website-purchase" leadingIcon={RiAddLine}>
             Buy Club Website
-          </Link>
-        </div>
+          </ButtonLink>
+        </AgCard>
       ) : (
-        <>
-          {/* ─────────────────── Top KPI row ─────────────────── */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Simplified Website Status per user request 2026-06-12:
-                  Yes (active/trial — both have a live page) + expiry date
-                  Expired (expired/trial_expired)
-                  No (not_configured)
-                Menus card removed. */}
-            {(() => {
-              const expired = website.status === "expired" || website.status === "trial_expired";
-              const noSite  = website.status === "not_configured" || !website.configured;
-              const yesLabel = noSite ? "No" : expired ? "Expired" : "Yes";
-              const yesColor = noSite ? "slate" : expired ? "red" : "emerald";
-              const yesIcon  = noSite ? AlertTriangle : expired ? AlertTriangle : CheckCircle2;
-              const expSub   = noSite
-                ? "No website set up"
-                : expired
-                  ? (website.expiryDate ? `Expired ${fmtShortDate(website.expiryDate)}` : "Expired")
-                  : (website.expiryDate ? `Expiry ${fmtShortDate(website.expiryDate)}` : "No expiry on file");
-              return (
-                <KpiCard
-                  title="Website Status"
-                  value={
-                    <span className={`text-${yesColor}-700`}>{yesLabel}</span>
-                  }
-                  subtitle={expSub}
-                  icon={yesIcon}
-                  color={noSite ? "red" : expired ? "red" : "green"}
-                />
-              );
-            })()}
-            <KpiCard
-              title="Subscription"
-              value={chip.live ? "Active" : chip.label}
-              subtitle={website.expiryDate ? `Expires ${fmtShortDate(website.expiryDate)}` : "No expiry set"}
-              icon={CheckCircle2}
-              color="blue"
-            />
-            <KpiCard
-              title="Last Updated"
-              value={fmtShortDate(website.activatedDate)}
-              subtitle={website.activatedDate ? fmtDate(website.activatedDate) : "–"}
-              icon={Calendar}
-              color="purple"
-            />
-            {/* Menus card removed per user request 2026-06-12. */}
-          </div>
-
-          {/* ─────────────────── Banner & Ad tiles ─────────────────── */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <MediaTile
-              title="Banner Photos"
-              count={website.bannerCount}
-              target={BANNER_TARGET}
-              percent={bannerPct}
-              icon={ImageIcon}
-              barClass="bg-blue-500"
-              tintFrom="bg-blue-50"
-              accent="text-blue-600"
-              bg="bg-blue-50"
-              addLabel="+ Add Banner"
-              addHref={`/clubs/${clubId}/website-data/banners/v2${RETURN_TO_QS}`}
-            />
-            <MediaTile
-              title="Advertisement Area"
-              count={adCount}
-              target={AD_TARGET}
-              percent={adPct}
-              icon={Megaphone}
-              barClass="bg-[#A9C6EA]"
-              tintFrom="bg-slate-50"
-              accent="text-slate-600"
-              bg="bg-slate-50"
-              addLabel="+ Add Ad"
-              addHref={`/clubs/${clubId}/website-data/advertisements/v2${RETURN_TO_QS}`}
-            />
-          </div>
-        </>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <MediaTile
+            title="Banner Photos"
+            hint="Hero banners on the homepage carousel"
+            count={website.bannerCount}
+            target={BANNER_TARGET}
+            percent={bannerPct}
+            addLabel="Add Banner"
+            addHref={`/clubs/${clubId}/website-data/banners/v2${RETURN_TO_QS}`}
+          />
+          <MediaTile
+            title="Advertisement Area"
+            hint="Sponsor and promo blocks on the site"
+            count={adCount}
+            target={AD_TARGET}
+            percent={adPct}
+            tone="navy"
+            addLabel="Add Ad"
+            addHref={`/clubs/${clubId}/website-data/advertisements/v2${RETURN_TO_QS}`}
+          />
+        </div>
       )}
 
-      {/* Website Training — book/reschedule a 30-min session (active subscription only) */}
+      {/* Website Training: book/reschedule a 30-min session (active subscription only) */}
       <ClubTrainingSection clubId={clubId} active={(website.status === "active" || website.status === "trial") && website.configured} />
 
-      {/* ─────────────────── Website Management grid ─────────────────── */}
-      <div className="bg-card rounded-2xl border border-slate-200 p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-base font-semibold text-slate-800">Website Management</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Configure every section of your club site.</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {MGMT_CARDS.map((card) => {
-            const Icon = card.icon;
-            return (
+      <AgCard>
+        <AgSectionHead
+          title="Website Management"
+          hint="Configure every section of your club site."
+          action={<Chip variant="subtle" color="gray">Sections <span className="ms-1 tabular-nums">{MGMT_CARDS.length}</span></Chip>}
+        />
+        <ul className="m-0 grid list-none grid-cols-1 gap-x-8 p-0 md:grid-cols-2">
+          {MGMT_CARDS.map((card) => (
+            <li key={card.title} className="border-t border-separator-border">
               <Link
-                key={card.title}
                 href={card.href(clubId, RETURN_TO_QS)}
-                className={`group relative rounded-xl border border-slate-200 ${card.gradient} p-4 transition hover:shadow-md hover:-translate-y-0.5 ring-1 ring-transparent ${card.ring}`}
+                className="flex items-center gap-3 rounded-lg px-2 py-3.5 outline-none hover:bg-background-secondary-default focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
-                <div className={`flex h-11 w-11 items-center justify-center rounded-lg ${card.bg} ${card.accent} mb-3`}>
-                  <Icon size={20} />
-                </div>
-                <p className="text-sm font-semibold text-slate-800 leading-tight">{card.title}</p>
-                <p className="text-xs text-slate-500 mt-1 leading-snug">{card.description}</p>
-                <span className={`absolute top-3 right-3 ${card.accent} opacity-0 group-hover:opacity-100 transition`}>
-                  <ChevronRight size={16} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-body-medium text-text-primary">{card.title}</span>
+                  <span className="mt-0.5 block text-body-2-medium text-text-secondary">{card.description}</span>
                 </span>
+                <RiArrowRightSLine className="size-5 shrink-0 text-foreground-icon-tertiary" aria-hidden />
               </Link>
-            );
-          })}
-        </div>
-      </div>
+            </li>
+          ))}
+        </ul>
+      </AgCard>
     </div>
   );
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// MediaTile — large banner / ad summary card with a progress bar + CTA
+// MediaTile: banner / ad usage card with a meter and the add action
 
 interface MediaTileProps {
   title: string;
+  hint: string;
   count: number;
   target: number;
   percent: number;
-  icon: typeof ImageIcon;
-  barClass: string;
-  tintFrom: string;
-  accent: string;
-  bg: string;
+  tone?: "blue" | "navy";
   addLabel: string;
   addHref: string;
 }
 
-function MediaTile({
-  title,
-  count,
-  target,
-  percent,
-  icon: Icon,
-  barClass,
-  tintFrom,
-  accent,
-  bg,
-  addLabel,
-  addHref,
-}: MediaTileProps) {
+function MediaTile({ title, hint, count, target, percent, tone = "blue", addLabel, addHref }: MediaTileProps) {
   return (
-    <div className={`relative rounded-2xl border border-slate-200 ${tintFrom} p-5 overflow-hidden`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${bg} ${accent}`}>
-              <Icon size={18} />
-            </div>
-            <div>
-              <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{title}</p>
-              <p className="text-2xl font-extrabold text-slate-800 tabular-nums leading-tight">{fmtInt(count)}</p>
-            </div>
-          </div>
-        </div>
-
-        <Link
-          href={addHref}
-          className={`inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg ${bg} ${accent} hover:brightness-95 transition flex-shrink-0`}
-        >
-          <Plus size={12} />
-          {addLabel.replace(/^\+\s*/, "")}
-        </Link>
+    <AgCard>
+      <AgSectionHead
+        title={title}
+        hint={hint}
+        action={<ButtonLink href={addHref} variant="secondary" size="small" leadingIcon={RiAddLine} className="shrink-0">{addLabel}</ButtonLink>}
+      />
+      <div className="flex items-baseline gap-2">
+        <span className="text-display-4-medium tabular-nums text-text-primary">{fmtInt(count)}</span>
+        <span className="text-body-medium text-text-secondary">
+          {count > target ? `used, ${fmtInt(count - target)} over the ${target} suggested` : `of ${target} suggested slots used`}
+        </span>
+        <span className="ms-auto text-body-semibold tabular-nums text-text-primary">{percent}%</span>
       </div>
-
-      <div className="mt-5">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[11px] font-medium text-slate-500">
-            {count} of {target} slots used
-          </span>
-          <span className="text-[11px] font-semibold text-slate-600">{percent}%</span>
-        </div>
-        <div className="h-2 bg-white/70 border border-slate-100 rounded-full overflow-hidden">
-          <div
-            className={`h-full rounded-full ${barClass} transition-all`}
-            style={{ width: `${percent}%` }}
-          />
-        </div>
+      <div className="mt-3">
+        <AgProgress value={percent} label={`${title} slots used`} tone={tone} />
       </div>
-    </div>
+    </AgCard>
   );
 }

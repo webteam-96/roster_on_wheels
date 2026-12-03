@@ -21,30 +21,34 @@ import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYear
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input as BInput } from "@/components/base/input/input";
+import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
+import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { cx } from "@/utils/cx";
+
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Plus, Pencil, Trash2, Users, Search, X, Upload } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Upload } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { MemberSearch } from "../../../../MemberSearch";
 import DistrictMembershipTabBar from "@/components/dashboard/DistrictMembershipTabBar";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const PHOTO_ASPECT = 1;
 const PHOTO_MAX_OUTPUT = 500;
 
 function MemberChip() {
-  return <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">Member</span>;
+  return <Chip variant="subtle" color="lime">Member</Chip>;
 }
 function NonMemberChip() {
-  return <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">Non-Member</span>;
+  return <Chip variant="subtle" color="neutral">Non-member</Chip>;
 }
 
 type StagedMember = {
@@ -236,165 +240,104 @@ export default function DistrictAdminDashboardSubGroupAddPage() {
         <ViewOnlyBadge editableYears={editableYears} className="mb-4" />
       )}
 
-      <div className="space-y-6">
+      <AgPage>
         <DistrictMembershipTabBar />
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={goBack} className="border-slate-200 bg-card hover:bg-slate-50 text-slate-700">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-ink">Add Sub Group</h2>
-            <p className="text-slate-600 text-sm">{groupName ? `Under ${groupName}: ` : ""}Create a sub-group and add at least one member</p>
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="m-0 text-title-1-medium text-text-primary">Add sub group</h1>
+            <p className="m-0 mt-1 max-w-[680px] text-body-regular text-text-secondary">{groupName ? `Under ${groupName}: ` : ""}Name the sub group and add at least one member.</p>
           </div>
-        </div>
+          <BButton variant="secondary" leadingIcon={RiArrowLeftLine} onClick={goBack}>Back</BButton>
+        </header>
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
-
-        {!loading && (
-          <>
-            <Card>
-              <CardContent className="p-5">
-                <div className="space-y-2 max-w-md">
-                  <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Sub-Group Name *</Label>
-                  <Input value={subGroupName} onChange={(e) => setSubGroupName(e.target.value)} placeholder="Enter sub-group name"
-                    className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20" />
+        {loading ? (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
+            <Skeleton className="h-[240px] rounded-2lg lg:col-span-4" />
+            <Skeleton className="h-[320px] rounded-2lg lg:col-span-8" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            <AgCard className="lg:col-span-4">
+              <AgSectionHead title="Sub group details" />
+              <BInput label="Sub group name" isRequired value={subGroupName} onChange={setSubGroupName} placeholder="For example Youth Exchange" />
+              <div className="mt-5 border-t border-separator-border pt-4">
+                <RequiredNote missing={[!subGroupName.trim() && "Sub-Group Name", staged.length === 0 && "Members"]} />
+                <div className="mt-3 flex flex-wrap justify-end gap-2">
+                  <BButton variant="secondary" onClick={goBack} disabled={saving}>Cancel</BButton>
+                  <BButton onClick={handleSave} disabled={saving || !subGroupName.trim() || staged.length === 0}>{saving ? "Saving..." : "Save sub group"}</BButton>
                 </div>
-              </CardContent>
-            </Card>
-
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
-                  <Users className="h-5 w-5" />Members <span className="text-slate-400 font-normal">({staged.length})</span>
-                </h3>
-                <Button onClick={openAddMemberDialog} className="bg-azure hover:bg-mint-ink text-white">
-                  <Plus className="mr-2 h-4 w-4" />Add Member
-                </Button>
               </div>
-
+            </AgCard>
+            <AgCard className="min-w-0 lg:col-span-8">
+              <AgSectionHead title={`Members (${staged.length})`} hint="Search a member of the district, or add a non-member by name."
+                action={<BButton leadingIcon={RiAddLine} onClick={openAddMemberDialog}>Add member</BButton>} />
               {staged.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-14 text-center rounded-2xl border border-dashed border-slate-300 bg-card">
-                  <Users className="h-10 w-10 text-slate-400 mb-3" />
-                  <p className="text-slate-700 font-medium">At least one member is required</p>
-                  <p className="text-slate-500 text-sm mt-1">Click &quot;Add Member&quot; to add the first member of this sub-group.</p>
+                <div className="rounded-2lg border border-dashed border-border-primary p-8">
+                  <p className="m-0 text-body-semibold text-text-primary">At least one member is required</p>
+                  <p className="m-0 mt-1 text-body-regular text-text-secondary">Press Add member to add the first member of this sub group.</p>
                 </div>
               ) : (
-                <Card>
-                  <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-12">#</TableHead>
-                          <TableHead>Photo</TableHead>
-                          <TableHead>Name</TableHead>
-                          <TableHead>Mobile</TableHead>
-                          <TableHead>Email</TableHead>
-                          <TableHead>Designation</TableHead>
-                          <TableHead>Club</TableHead>
-                          <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {staged.map((m, idx) => (
-                          <TableRow key={m.key} className={!m.isMember ? "bg-slate-100 hover:bg-slate-200" : ""}>
-                            <TableCell>{idx + 1}</TableCell>
-                            <TableCell>
-                              {m.profilePhoto ? (
-                                <img src={getPhotoUrl(m.profilePhoto)} alt={m.name} className="rounded-full object-cover w-9 h-9" />
-                              ) : (
-                                <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-xs font-bold">{m.name?.charAt(0)}</div>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-medium">{m.name}</span>
-                                {m.isMember ? <MemberChip /> : <NonMemberChip />}
-                              </div>
-                            </TableCell>
-                            <TableCell>{m.mobile || "-"}</TableCell>
-                            <TableCell>{m.email || "-"}</TableCell>
-                            <TableCell>{m.districtDesignation || "-"}</TableCell>
-                            <TableCell>{m.clubName || "-"}</TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex items-center justify-end gap-1">
-                                <Button variant="ghost" size="icon" onClick={() => openEditMemberDialog(m)}><Pencil className="h-4 w-4" /></Button>
-                                <Button variant="ghost" size="icon" className="text-destructive" onClick={() => removeStaged(m.key)}><Trash2 className="h-4 w-4" /></Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
+                <AgTable label="Members">
+                  <thead><tr>
+                    <th className={agTh}>Name</th><th className={agTh}>Designation</th><th className={agTh}>Club</th>
+                    <th className={agTh}>Contact</th><th className={agTh}><span className="sr-only">Actions</span></th>
+                  </tr></thead>
+                  <tbody>
+                    {staged.map((m) => (
+                      <tr key={m.key}>
+                        <td className={agTd}>
+                          <span className="flex items-center gap-2.5">
+                            <Avatar size="sm" src={m.profilePhoto ? getPhotoUrl(m.profilePhoto) : undefined} initials={m.name} alt="" />
+                            <span className="min-w-0">
+                              <span className="block text-body-semibold">{m.name}</span>
+                              <span className="mt-0.5 block">{m.isMember ? <MemberChip /> : <NonMemberChip />}</span>
+                            </span>
+                          </span>
+                        </td>
+                        <td className={agTd}>{m.districtDesignation || "-"}</td>
+                        <td className={cx(agTd, "text-text-secondary")}>{m.clubName || "-"}</td>
+                        <td className={cx(agTd, "text-text-secondary")}>
+                          <span className="block tabular-nums">{m.mobile || "-"}</span>
+                          {m.email && <span className="block max-w-[200px] truncate" title={m.email}>{m.email}</span>}
+                        </td>
+                        <td className={cx(agTd, "whitespace-nowrap text-end")}>
+                          <span className="inline-flex gap-1">
+                            <BButton size="small" variant="secondary" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${m.name}`} onClick={() => openEditMemberDialog(m)} />
+                            <BButton size="small" variant="secondary" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Remove ${m.name}`} onClick={() => removeStaged(m.key)} />
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </AgTable>
               )}
-            </div>
-
-            <RequiredNote missing={[!subGroupName.trim() && "Sub-Group Name", staged.length === 0 && "Members"]} />
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-              <Button variant="outline" onClick={goBack} disabled={saving} className="border-slate-200 text-slate-700 hover:bg-slate-50">Cancel</Button>
-              <Button onClick={handleSave} disabled={saving || !subGroupName.trim() || staged.length === 0}
-                className="bg-azure hover:bg-mint-ink text-white">
-                {saving ? "Saving..." : "Save Sub Group"}
-              </Button>
-            </div>
-          </>
+            </AgCard>
+          </div>
         )}
 
         {/* Member Dialog */}
         <Dialog open={memberDialogOpen} onOpenChange={setMemberDialogOpen}>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingKey != null ? "Edit Member" : "Add Member"}</DialogTitle>
               <DialogDescription>{editingKey != null ? "Update the member details." : "Search for a member or add a non-member."}</DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
               {editingKey == null && (
-                <div className="space-y-2">
-                  <Label>Search Member</Label>
-                  <div className="relative">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input className="pl-9" placeholder="Search by name, mobile, email..." value={memberSearch}
-                          onChange={(e) => handleMemberSearch(e.target.value)}
-                          onFocus={() => searchResults.length > 0 && setShowSearchResults(true)} />
-                      </div>
-                      {formIsMember && formMemberId && (
-                        <Button variant="outline" size="sm" onClick={clearMember} type="button"><X className="h-4 w-4 mr-1" />Clear</Button>
-                      )}
-                    </div>
-                    {showSearchResults && searchResults.length > 0 && (
-                      <div className="absolute z-50 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                        {searchResults.map((r: any) => (
-                          <div key={r.memberId} className="px-3 py-2 hover:bg-muted cursor-pointer flex items-center gap-2" onClick={() => selectMember(r)}>
-                            {r.profilePhoto ? (
-                              <img src={getPhotoUrl(r.profilePhoto)} alt="" className="rounded-full object-cover w-7 h-7" />
-                            ) : (
-                              <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs">{r.name?.charAt(0)}</div>
-                            )}
-                            <div><p className="text-sm font-medium">{r.name}</p><p className="text-xs text-muted-foreground">{r.mobile} | {r.clubName}</p></div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {showSearchResults && memberSearch.length >= 2 && searchResults.length === 0 && !searchLoading && (
-                      <p className="text-sm text-amber-600 mt-1">No members found. Fill details below to add as non-member.</p>
-                    )}
-                  </div>
-                  {formIsMember && formMemberId && <Badge className="bg-green-100 text-green-700 border-green-300">Member Selected: {formName}</Badge>}
-                </div>
+                <MemberSearch value={memberSearch} onChange={handleMemberSearch} results={searchResults} loading={searchLoading}
+                  show={showSearchResults} onFocus={() => searchResults.length > 0 && setShowSearchResults(true)} onSelect={selectMember}
+                  selectedName={formIsMember && formMemberId ? formName : null} selectedPhoto={formPhoto} onClear={clearMember} />
               )}
-              <div className="space-y-2"><Label>Name *</Label><Input value={formName} onChange={(e) => setFormName(e.target.value)} disabled={formIsMember && !!formMemberId} placeholder="Enter full name" /></div>
-              <div className="space-y-2"><Label>Mobile Number</Label><Input value={formMobile} onChange={(e) => setFormMobile(e.target.value)} disabled={formIsMember && !!formMemberId} placeholder="Enter mobile number" /></div>
-              <div className="space-y-2"><Label>Email</Label><Input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} disabled={formIsMember && !!formMemberId} placeholder="Enter email address" /></div>
-              <div className="space-y-2"><Label>District Designation</Label><Input value={formDesignation} onChange={(e) => setFormDesignation(e.target.value)} placeholder="Enter district designation" /></div>
+              <BInput label="Name" isRequired value={formName} onChange={setFormName} isDisabled={formIsMember && !!formMemberId} placeholder="Full name" />
+              <BInput label="Mobile number" value={formMobile} onChange={setFormMobile} isDisabled={formIsMember && !!formMemberId} placeholder="Mobile number" />
+              <BInput label="Email" type="email" value={formEmail} onChange={setFormEmail} isDisabled={formIsMember && !!formMemberId} placeholder="Email address" />
+              <BInput label="District designation" value={formDesignation} onChange={setFormDesignation} placeholder="For example Chair" />
               {(formIsMember && formMemberId)
-                ? (formClubName && <div className="space-y-2"><Label>Club</Label><Input value={formClubName} disabled /></div>)
-                : <div className="space-y-2"><Label>Club Name</Label><Input value={formClubName} onChange={(e) => setFormClubName(e.target.value)} placeholder="Enter club name" /></div>}
-              <div className="space-y-2"><Label>District Remark</Label><Input value={formRemark} onChange={(e) => setFormRemark(e.target.value)} placeholder="Enter remark" /></div>
+                ? (formClubName && <BInput label="Club" value={formClubName} isDisabled />)
+                : <BInput label="Club name" value={formClubName} onChange={setFormClubName} placeholder="Club name" />}
+              <BInput className="sm:col-span-2" label="District remark" value={formRemark} onChange={setFormRemark} placeholder="Remark" />
               {(!formIsMember || !formMemberId) && (
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2 rounded-2lg bg-background-secondary-default p-3 sm:col-span-2">
                   <Label>Profile Photo</Label>
                   <div className="flex items-center gap-3">
                     {formPhoto && <img src={getPhotoUrl(formPhoto)} alt="Photo" className="rounded-full object-cover w-12 h-12" />}
@@ -427,7 +370,7 @@ export default function DistrictAdminDashboardSubGroupAddPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

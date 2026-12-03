@@ -3,10 +3,10 @@
 /** Club Admin Dashboard › Engagement: spotlight cards for the club's milestones and new Paul Harris Fellows (build list #26-#28). */
 
 import { useSelectedClub } from "@/contexts/AuthContext";
-import EngagementPanel from "@/components/engagement/EngagementPanel";
+import ClubEngagement from "./ClubEngagement";
 
 export default function ClubEngagementPage() {
   const club = useSelectedClub();
-  if (!club) return <p className="text-sm text-slate-500">No club selected.</p>;
-  return <EngagementPanel scope="clubs" scopeId={club.id} />;
+  if (!club) return <p className="m-0 text-body-regular text-text-secondary">No club selected.</p>;
+  return <ClubEngagement scopeId={club.id} />;
 }

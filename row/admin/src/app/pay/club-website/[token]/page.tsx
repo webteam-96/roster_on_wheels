@@ -330,7 +330,7 @@ export default function PublicClubWebsitePayPage() {
                 <input
                   autoFocus value={subInput} onChange={(e) => setSubInput(sanitize(e.target.value))}
                   aria-label="Website address" placeholder="yourclub"
-                  className="min-w-0 flex-1 px-3 py-3 text-sm outline-none"
+                  className="min-w-0 flex-1 px-3 py-3 text-sm outline-hidden"
                 />
                 <span className="flex items-center border-l border-slate-200 bg-slate-50 px-3 text-sm text-slate-500">.{parentDomain}</span>
               </div>

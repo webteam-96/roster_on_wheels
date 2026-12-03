@@ -68,7 +68,7 @@ export default function TagsAndFieldsSettings({ clubId, tags, fields, onChanged,
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Panel title="Tags" subtitle="Labels for members and contacts, such as Golf, Major donor or New this year."
-        headerRight={<Button size="sm" variant="outline" onClick={() => setTagEdit({ id: null, name: "", color: "#17458F" })}><Plus className="mr-1.5 h-4 w-4" />Add tag</Button>}>
+        headerRight={<Button size="sm" variant="outline" className="shrink-0" onClick={() => setTagEdit({ id: null, name: "", color: "#17458F" })}><Plus className="mr-1.5 h-4 w-4" />Add tag</Button>}>
         {tags === null ? <SkeletonRows rows={3} /> : tags.length === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500">No tags yet. Add one to start labelling members and contacts.</p>
         ) : (
@@ -88,7 +88,7 @@ export default function TagsAndFieldsSettings({ clubId, tags, fields, onChanged,
       </Panel>
 
       <Panel title="Profile fields" subtitle="Extra questions on every member's profile in this club."
-        headerRight={<Button size="sm" variant="outline" onClick={() => setFieldEdit({ id: null, form: { ...EMPTY_FIELD }, optionsText: "" })}><Plus className="mr-1.5 h-4 w-4" />Add field</Button>}>
+        headerRight={<Button size="sm" variant="outline" className="shrink-0" onClick={() => setFieldEdit({ id: null, form: { ...EMPTY_FIELD }, optionsText: "" })}><Plus className="mr-1.5 h-4 w-4" />Add field</Button>}>
         {fields === null ? <SkeletonRows rows={3} /> : fields.length === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500">No profile fields yet. Add one, for example Spouse name or Shirt size.</p>
         ) : (

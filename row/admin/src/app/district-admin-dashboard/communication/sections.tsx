@@ -188,7 +188,7 @@ function SectionShell({
               placeholder="Search…"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="pl-6 pr-2 py-1 text-[11px] border border-slate-200 rounded-[12px] w-28 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+              className="pl-6 pr-2 py-1 text-[11px] border border-slate-200 rounded-[12px] w-28 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
             />
           </div>
 
@@ -228,7 +228,7 @@ function RowActions({ onView, editHref, onDelete, canEdit, canDelete }: RowActio
         <button
           type="button"
           onClick={(e) => e.stopPropagation()}
-          className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex-shrink-0"
+          className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-800 shrink-0"
           aria-label="Row actions"
         >
           <MoreHorizontal size={14} />
@@ -281,9 +281,9 @@ function DetailModal({
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-start gap-3 flex-wrap pr-8">
-            <span className="min-w-0 flex-1 break-words">{title || "–"}</span>
+            <span className="min-w-0 flex-1 wrap-break-word">{title || "–"}</span>
             {status && (
-              <span className="flex-shrink-0">
+              <span className="shrink-0">
                 <StatusChip status={status} />
               </span>
             )}
@@ -291,7 +291,7 @@ function DetailModal({
         </DialogHeader>
         <div className="space-y-4">
           {imagePath && (
-            <div className="w-full aspect-[4/3] rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
+            <div className="w-full aspect-4/3 rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getPhotoUrl(imagePath) || ""}
@@ -307,7 +307,7 @@ function DetailModal({
                 className={`min-w-0 ${f.full ? "sm:col-span-2" : ""}`}
               >
                 <p className="text-[10px] uppercase text-slate-400 font-semibold tracking-wide">{f.label}</p>
-                <div className="text-sm text-slate-800 mt-0.5 break-words">{f.value ?? "–"}</div>
+                <div className="text-sm text-slate-800 mt-0.5 wrap-break-word">{f.value ?? "–"}</div>
               </div>
             ))}
           </div>
@@ -651,10 +651,10 @@ export function AnnouncementsSection({ districtId }: { districtId: number }) {
                     <img
                       src={getPhotoUrl(a.imagePath) || ""}
                       alt=""
-                      className="w-10 h-10 rounded-md object-cover flex-shrink-0 border border-slate-200"
+                      className="w-10 h-10 rounded-md object-cover shrink-0 border border-slate-200"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-md bg-slate-50 text-slate-600 flex items-center justify-center flex-shrink-0 border border-slate-100">
+                    <div className="w-10 h-10 rounded-md bg-slate-50 text-slate-600 flex items-center justify-center shrink-0 border border-slate-100">
                       <Megaphone size={14} />
                     </div>
                   )}
@@ -1003,7 +1003,7 @@ export function NewslettersSection({ districtId }: { districtId: number }) {
                   className="flex items-start gap-2 min-w-0 flex-1 cursor-pointer"
                   onClick={() => setViewItem(n)}
                 >
-                  <div className="w-10 h-10 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 border border-emerald-100">
+                  <div className="w-10 h-10 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
                     <FileText size={14} />
                   </div>
                   <div className="min-w-0 flex-1">

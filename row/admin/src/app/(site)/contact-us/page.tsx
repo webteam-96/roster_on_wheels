@@ -50,7 +50,7 @@ export default function ContactUsPage() {
               data-animate="up"
               data-animate-duration="0.7"
               data-animate-delay="0.1"
-              className="h-fit rounded-2xl bg-porcelain p-7 ring-1 ring-navy-950/[0.06] lg:mt-12"
+              className="h-fit rounded-2xl bg-porcelain p-7 ring-1 ring-navy-950/6 lg:mt-12"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gold/15 ring-1 ring-gold/30">
                 <MapPin className="h-5 w-5 text-gold-deep" strokeWidth={1.75} aria-hidden />

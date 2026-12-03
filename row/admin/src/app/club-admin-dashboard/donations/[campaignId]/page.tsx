@@ -8,6 +8,6 @@ import { useAuth } from "@/contexts/AuthContext";
 export default function ClubDonationCampaignPage() {
   const { selectedClubId: scopeId } = useAuth();
   const campaignId = Number(useParams().campaignId);
-  if (!scopeId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  if (!scopeId) return <p className="p-6 text-body-regular text-text-secondary">Choose a club first.</p>;
   return <CampaignDetail scope="clubs" scopeId={scopeId} campaignId={campaignId} basePath="/club-admin-dashboard/donations" />;
 }

@@ -1,22 +1,18 @@
 "use client";
 
+import { SaBack, SaFormHeader } from "@/components/sa/SaModuleKit";
 import { getCurrencySymbol } from "@/lib/currency";
-import React, { useState, useEffect, useRef, Suspense } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
-import {
-  updateMembershipDuesBasic, getMembershipDuesDetail,
-} from "@/services/api";
+import { updateMembershipDuesBasic, getMembershipDuesDetail } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Save, Upload, Eye } from "@/components/icons";
+import { Save, Upload } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import "react-quill-new/dist/quill.snow.css";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -140,21 +136,21 @@ export default function ClubMembershipDuesEditPage() {
   }
 
   const renderImageUpload = (label: string, preview: string | null, onChange: (f: File | null) => void) => (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-1.5">
       <Label>{label}</Label>
       {preview && (
-        <div className="relative w-40 h-28 border rounded-lg overflow-hidden bg-muted">
+        <div className="relative w-40 h-28 border rounded-lg overflow-hidden bg-background-tertiary-default">
           <img src={preview} alt={label} className="w-full h-full object-contain" />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 border rounded-full text-sm hover:bg-muted">
+        <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 border rounded-full text-sm hover:bg-background-tertiary-default">
           <Upload className="h-4 w-4" />
           {preview ? "Change" : "Upload"}
           <input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" className="hidden" onChange={e => onChange(e.target.files?.[0] || null)} />
         </label>
       </div>
-      <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+      <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
     </div>
   );
 
@@ -164,25 +160,17 @@ export default function ClubMembershipDuesEditPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link aria-label="Back" href={`/clubs/${clubId}/membership-dues`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Edit Club Dues</h2>
-            <p className="text-muted-foreground text-base">Update title, description, and images</p>
-          </div>
-        </div>
+        <SaFormHeader back={<SaBack href={`/clubs/${clubId}/membership-dues`} label="Back" />} title={"Edit Club Dues"} lead={<>Update title, description, and images</>} />
 
         {/* Basic Info */}
         <Card>
           <CardHeader><CardTitle>Basic Information</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div>
+            <div className="flex flex-col gap-1.5">
               <Label>Purpose / Title *</Label>
               <Input value={purpose} onChange={e => setPurpose(e.target.value)} placeholder="Title / Purpose" />
             </div>
-            <div>
+            <div className="flex flex-col gap-1.5">
               <Label>Description</Label>
               <ReactQuill
                 theme="snow"
@@ -211,18 +199,18 @@ export default function ClubMembershipDuesEditPage() {
         <Card>
           <CardHeader><CardTitle>Email Settings</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div>
+            <div className="flex flex-col gap-1.5">
               <Label>Email CC</Label>
               <Input value={emailCc} onChange={e => setEmailCc(e.target.value)} placeholder="CC email address" />
             </div>
-            <div>
+            <div className="flex flex-col gap-1.5">
               <Label>Email Subject</Label>
               <Input value={emailSubject} onChange={e => setEmailSubject(e.target.value)} placeholder="Subject" />
             </div>
             <div>
               {/* Display-only hint of the receipt-email template */}
-              <div className="mb-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                <p className="font-semibold mb-2 text-slate-800">Default template (auto-included):</p>
+              <div className="mb-3 rounded-md border border-border-button-default bg-background-secondary-default p-3 text-xs text-text-secondary">
+                <p className="font-semibold mb-2 text-text-primary">Default template (auto-included):</p>
                 <pre className="font-mono whitespace-pre-wrap text-[11px] leading-relaxed m-0">{`Dear *****,
 District Number : ****
 Club Name : **** **** **** ****
@@ -241,14 +229,14 @@ Transaction ID : ****`}</pre>
                 placeholder="Email body: supports bold/italic/sizes/colors/etc."
               />
             </div>
-            <div>
+            <div className="flex flex-col gap-1.5">
               <Label>Reminder Email Subject</Label>
               <Input value={emailReminderSubject} onChange={e => setEmailReminderSubject(e.target.value)} placeholder="Reminder subject" />
             </div>
             <div>
               {/* Display-only hint of the auto-included template — sits ABOVE the editor */}
-              <div className="mb-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                <p className="font-semibold mb-2 text-slate-800">Default template (auto-included):</p>
+              <div className="mb-3 rounded-md border border-border-button-default bg-background-secondary-default p-3 text-xs text-text-secondary">
+                <p className="font-semibold mb-2 text-text-primary">Default template (auto-included):</p>
                 <pre className="font-mono whitespace-pre-wrap text-[11px] leading-relaxed m-0">{`Dear *****,
 District Number : ****
 Club Name : **** **** **** ****
@@ -270,8 +258,8 @@ Click on the link : ****`}</pre>
         </Card>
 
         {/* Save */}
-        <div className="flex justify-end pb-8">
-          <Button onClick={handleSubmit} disabled={saving} className="bg-green-600 hover:bg-green-700">
+        <div className="flex flex-wrap justify-end gap-2 pb-8">
+          <Button onClick={handleSubmit} disabled={saving} className="bg-state-success-base hover:bg-state-success-base">
             {saving ? <RotaryLoader size="sm" className="mr-2" /> : <Save className="h-4 w-4 mr-2" />}
             {saving ? "Saving..." : "Save Changes"}
           </Button>

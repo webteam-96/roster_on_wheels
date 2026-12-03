@@ -14,15 +14,20 @@ import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AgBento, AgCard, AgPage, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgDonut } from "@/components/ag/AgCharts";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { Chip } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
+import { RiArrowLeftLine, RiRefreshLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
+import { SkeletonRows } from "@/components/row/AppKit";
+import { Busy } from "../../commsUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, RefreshCw, CheckCircle2, XCircle, Clock, Loader2 } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { RefreshCw } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import CampaignTrackingCard from "@/components/comms/CampaignTrackingCard";
 
@@ -82,18 +87,21 @@ export default function ClubAdminMassEmailViewPage() {
     setRetrying(false);
   };
 
-  const statusIcon = (s: string) => s === "Sent" ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : s === "Failed" ? <XCircle className="h-4 w-4 text-red-500" /> : <Clock className="h-4 w-4 text-yellow-500" />;
   const statusBadge = (s: string) => {
-    if (s === "Sent") return <Badge className="bg-green-500 hover:bg-green-600">Sent</Badge>;
-    if (s === "Sending") return <Badge className="bg-blue-500 hover:bg-blue-600">Sending</Badge>;
-    if (s === "Failed") return <Badge variant="destructive">Failed</Badge>;
-    return <Badge variant="secondary">{s}</Badge>;
+    if (s === "Sent") return <Chip variant="bold" color="lime">Sent</Chip>;
+    if (s === "Sending") return <Chip variant="bold" color="blue">Sending</Chip>;
+    if (s === "Failed") return <Chip variant="bold" color="rose">Failed</Chip>;
+    return <Chip variant="bold" color="neutral">{s}</Chip>;
   };
   const recipientLabel = (t: number) => (t === 1 ? "All Members" : t === 2 ? "Subgroup" : t === 3 ? "Selected Members" : "Unknown");
 
+  const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+
   if (!clubId) return null;
-  if (loading) return <RotaryLoader />;
-  if (!detail) return <div className="text-center py-20 text-muted-foreground">Email not found.</div>;
+  if (loading) return <SkeletonRows />;
+  if (!detail) return <div className="py-20 text-center text-body-medium text-text-secondary">Email not found.</div>;
+
+  const notDelivered = Math.max(0, detail.totalRecipients - detail.sentCount - detail.failedCount);
 
   return (
     <ProtectedRoute>
@@ -104,67 +112,110 @@ export default function ClubAdminMassEmailViewPage() {
         <ViewOnlyBadge currentYearOnly={ywarCurrentYearLabel} className="mb-4" />
       )}
 
-      <div className="space-y-6 max-w-5xl mx-auto">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" onClick={() => router.push(returnTo)} aria-label="Back"><ArrowLeft className="h-4 w-4" /></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-ink">Mass Email Detail</h2>
-              <p className="text-slate-500 text-sm mt-0.5">{clubName}</p>
+      <AgPage>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button variant="secondary" iconOnly leadingIcon={RiArrowLeftLine} onClick={() => router.push(returnTo)} aria-label="Back" />
+            <div className="min-w-0">
+              <h1 className="m-0 text-title-2-semibold text-text-primary">Mass email</h1>
+              <p className="m-0 mt-0.5 truncate text-body-regular text-text-secondary">{clubName}</p>
             </div>
           </div>
           {canManage && detail.status === "Failed" && (
-            <Button onClick={() => setConfirmRetry(true)} disabled={retrying} className="bg-azure hover:bg-mint-ink text-white">
-              {retrying ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}Retry Failed
-            </Button>
+            <Button onClick={() => setConfirmRetry(true)} disabled={retrying} leadingIcon={retrying ? Busy : RiRefreshLine}>Retry Failed</Button>
           )}
         </div>
 
-        <Card>
-          <CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>{detail.subject}</CardTitle>{statusBadge(detail.status)}</div></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <div><span className="text-muted-foreground">From: </span><span className="font-medium">{detail.fromName}</span><span className="text-muted-foreground"> &lt;support@example.org&gt;</span></div>
-              {detail.replyEmail && (<div><span className="text-muted-foreground">Reply To: </span><span className="font-medium">{detail.replyName || detail.replyEmail}</span><span className="text-muted-foreground"> &lt;{detail.replyEmail}&gt;</span></div>)}
-              <div><span className="text-muted-foreground">Recipients: </span><span className="font-medium">{detail.totalRecipients} ({recipientLabel(detail.recipientType)}{detail.subgroupName ? ` - ${detail.subgroupName}` : ""})</span></div>
-              <div><span className="text-muted-foreground">Date: </span><span className="font-medium">{detail.sentDate ? new Date(detail.sentDate).toLocaleString(appLocale()) : new Date(detail.createdDate).toLocaleString(appLocale())}</span></div>
+        <AgBento>
+          <AgCard className="lg:col-span-8">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h2 className="m-0 min-w-0 text-title-3-semibold text-text-primary wrap-break-word">{detail.subject}</h2>
+              {statusBadge(detail.status)}
             </div>
-            {detail.status !== "Draft" && (
-              <div className="grid grid-cols-4 gap-3">
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center"><p className="text-2xl font-bold text-blue-700">{detail.totalRecipients}</p><p className="text-xs text-blue-600">Total</p></div>
-                <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center"><p className="text-2xl font-bold text-green-700">{detail.sentCount}</p><p className="text-xs text-green-600">Sent</p></div>
-                <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center"><p className="text-2xl font-bold text-red-700">{detail.failedCount}</p><p className="text-xs text-red-600">Failed</p></div>
-                <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center"><p className="text-2xl font-bold text-orange-700">{Math.max(0, detail.totalRecipients - detail.sentCount - detail.failedCount)}</p><p className="text-xs text-orange-600">Not Delivered</p></div>
+            <dl className="m-0 mt-5 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className="text-caption-1-medium text-text-secondary">From</dt>
+                <dd className="m-0 truncate text-body-medium text-text-primary">{detail.fromName} <span className="text-text-secondary">&lt;support@example.org&gt;</span></dd>
+              </div>
+              {detail.replyEmail && (
+                <div className="min-w-0">
+                  <dt className="text-caption-1-medium text-text-secondary">Reply to</dt>
+                  <dd className="m-0 truncate text-body-medium text-text-primary">{detail.replyName || detail.replyEmail} <span className="text-text-secondary">&lt;{detail.replyEmail}&gt;</span></dd>
+                </div>
+              )}
+              <div className="min-w-0">
+                <dt className="text-caption-1-medium text-text-secondary">Recipients</dt>
+                <dd className="m-0 text-body-medium text-text-primary">{detail.totalRecipients} ({recipientLabel(detail.recipientType)}{detail.subgroupName ? `: ${detail.subgroupName}` : ""})</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-caption-1-medium text-text-secondary">{detail.sentDate ? "Sent" : "Created"}</dt>
+                <dd className="m-0 text-body-medium tabular-nums text-text-primary">{detail.sentDate ? new Date(detail.sentDate).toLocaleString(appLocale()) : new Date(detail.createdDate).toLocaleString(appLocale())}</dd>
+              </div>
+            </dl>
+            {detail.emailBody && (
+              <div className="mt-5 border-t border-separator-border pt-5">
+                <p className="m-0 mb-2 text-body-medium text-text-secondary">Email body</p>
+                <div className="bg-background-secondary-default rounded-2lg p-4 prose prose-sm max-w-none wrap-break-word wrap-anywhere **:max-w-full [&_img]:h-auto [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:break-all" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(detail.emailBody) }} />
               </div>
             )}
-            {detail.emailBody && (<div className="border-t pt-4"><p className="text-sm text-muted-foreground mb-2">Email Body:</p><div className="bg-muted/50 rounded-md p-4 prose prose-sm max-w-none break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:h-auto [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:break-all" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(detail.emailBody) }} /></div>)}
-          </CardContent>
-        </Card>
+          </AgCard>
+
+          <AgCard className="lg:col-span-4">
+            <AgSectionHead title="Delivery" hint={detail.status === "Draft" ? "Not sent yet" : "Result per recipient"} />
+            {detail.status === "Draft" ? (
+              <p className="m-0 text-body-regular text-text-secondary">This is a draft. Delivery figures appear once it is sent from the mass email list.</p>
+            ) : (
+              <div className="flex flex-col gap-6">
+              <AgDonut
+                metric="recipients"
+                total={fmtInt(detail.totalRecipients)}
+                items={[
+                  { id: "s", name: "Sent", value: detail.sentCount, display: fmtInt(detail.sentCount) },
+                  { id: "f", name: "Failed", value: detail.failedCount, display: fmtInt(detail.failedCount) },
+                  { id: "n", name: "Not delivered", value: notDelivered, display: fmtInt(notDelivered) },
+                ]}
+              />
+              {detail.totalRecipients > 0 && (
+                <div className="flex flex-col gap-1.5 border-t border-separator-border pt-4">
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-body-medium text-text-secondary">Delivery rate</span>
+                    <span className="text-body-semibold tabular-nums text-text-primary">{Math.round((detail.sentCount / detail.totalRecipients) * 100)}%</span>
+                  </div>
+                  <AgProgress value={(detail.sentCount / detail.totalRecipients) * 100} label="Delivery rate" />
+                </div>
+              )}
+              </div>
+            )}
+          </AgCard>
+        </AgBento>
 
         <CampaignTrackingCard scope="clubs" ownerId={clubId} emailId={emailId} />
 
-        <Card>
-          <CardHeader><CardTitle>Recipients ({detail.recipients.length})</CardTitle></CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Status</TableHead><TableHead>Sent Date</TableHead><TableHead>Error</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {detail.recipients.length === 0 ? (
-                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No recipients.</TableCell></TableRow>
-                ) : detail.recipients.map((r, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="font-medium">{r.memberName}</TableCell>
-                    <TableCell className="text-sm">{r.email || "No email"}</TableCell>
-                    <TableCell><div className="flex items-center gap-1.5">{statusIcon(r.status)}<span className="text-sm">{r.status}</span></div></TableCell>
-                    <TableCell className="text-sm">{r.sentDate ? new Date(r.sentDate).toLocaleString(appLocale()) : "-"}</TableCell>
-                    <TableCell className="text-sm text-red-600 max-w-[200px] truncate">{r.errorMessage || "-"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
+        <AgCard>
+          <AgSectionHead title="Recipients" hint={`${fmtInt(detail.recipients.length)} people`} />
+          <AgTable label="Recipients">
+            <thead><tr><th scope="col" className={agTh}>Name</th><th scope="col" className={agTh}>Email</th><th scope="col" className={agTh}>Status</th><th scope="col" className={agTh}>Sent date</th><th scope="col" className={agTh}>Error</th></tr></thead>
+            <tbody>
+              {detail.recipients.length === 0 ? (
+                <tr><td colSpan={5} className={cx(agTd, "py-8 text-center text-text-secondary")}>No recipients.</td></tr>
+              ) : detail.recipients.map((r, i) => (
+                <tr key={i}>
+                  <td className={cx(agTd, "whitespace-nowrap")}>
+                    <span className="flex items-center gap-3">
+                      <Avatar size="sm" initials={initials(r.memberName)} />
+                      {r.memberName}
+                    </span>
+                  </td>
+                  <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{r.email || "No email"}</td>
+                  <td className={agTd}><Chip variant="bold" color={r.status === "Sent" ? "lime" : r.status === "Failed" ? "rose" : "yellow"}>{r.status}</Chip></td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{r.sentDate ? new Date(r.sentDate).toLocaleString(appLocale()) : "-"}</td>
+                  <td className={cx(agTd, "max-w-[220px] truncate", r.errorMessage ? "text-text-error-primary" : "text-text-tertiary")} title={r.errorMessage || undefined}>{r.errorMessage || "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </AgTable>
+        </AgCard>
+      </AgPage>
 
       <AlertModal open={confirmRetry} icon={RefreshCw} iconClassName="text-ink" title="Retry Failed Emails"
         description="This will retry sending to all failed recipients. Credits will be deducted." confirmLabel="Retry" cancelLabel="Cancel"

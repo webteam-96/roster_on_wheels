@@ -14,19 +14,19 @@ import {
 } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { isValidWebUrl, INVALID_URL_MESSAGE } from "@/lib/urlValidation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/sa/SaUi";
+import { Input } from "@/components/sa/SaUi";
+import { Label } from "@/components/sa/SaUi";
+import { Card, CardContent } from "@/components/sa/SaUi";
+import { Switch } from "@/components/sa/SaUi";
+import { Badge } from "@/components/sa/SaUi";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/sa/SaUi";
 import {
   Table,
   TableBody,
@@ -34,7 +34,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components/sa/SaUi";
 import {
   Dialog,
   DialogContent,
@@ -43,12 +43,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
@@ -57,23 +51,14 @@ import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import {
-  ArrowLeft,
-  Plus,
-  Pencil,
-  Trash2,
-  MoreHorizontal,
-  FolderOpen,
-  AlertTriangle,
-  ChevronRight,
-  FolderTree,
-  Loader2,
-  Image as ImageIcon,
+  ArrowLeft, Plus, Pencil, Trash2, FolderOpen, AlertTriangle, ChevronRight, FolderTree, Loader2, Image as ImageIcon,
 } from "@/components/icons";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 import "react-quill-new/dist/quill.snow.css";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
+import { V2Action, V2Actions } from "@/app/clubs/[id]/v2/ClubV2Kit";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const quillModules = {
@@ -93,13 +78,13 @@ interface BreadcrumbItem {
 function LinkTypeBadge({ type }: { type: string }) {
   const colors: Record<string, string> = {
     None: "bg-gray-100 text-gray-700",
-    Page: "bg-blue-100 text-blue-700",
-    URL: "bg-green-100 text-green-700",
-    PDF: "bg-red-100 text-red-700",
+    Page: "bg-status-blue-background text-status-blue-text",
+    URL: "bg-status-lime-background text-status-lime-text",
+    PDF: "bg-status-rose-background text-status-rose-text",
   };
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[type] || "bg-gray-100 text-gray-700"}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-md whitespace-nowrap text-xs font-medium ${colors[type] || "bg-gray-100 text-gray-700"}`}
     >
       {type}
     </span>
@@ -549,40 +534,13 @@ export default function WeblinksPage() {
                       </TableCell>
                       {canManage && (
                         <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button aria-label="More actions"
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                              >
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
+                          <V2Actions>
                               {w.level < 3 && (
-                                <DropdownMenuItem
-                                  onClick={() => navigateInto(w)}
-                                >
-                                  <FolderTree className="mr-2 h-4 w-4" />
-                                  View Children
-                                </DropdownMenuItem>
+                                <V2Action icon={FolderTree} label="View Children" onClick={() => navigateInto(w)} />
                               )}
-                              <DropdownMenuItem
-                                onClick={() => openEditDialog(w)}
-                              >
-                                <Pencil className="mr-2 h-4 w-4" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-destructive"
-                                onClick={() => setDeleteTarget(w)}
-                              >
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                              <V2Action icon={Pencil} label="Edit" onClick={() => openEditDialog(w)} />
+                              <V2Action icon={Trash2} label="Delete" onClick={() => setDeleteTarget(w)} danger />
+                            </V2Actions>
                         </TableCell>
                       )}
                     </TableRow>
@@ -621,9 +579,9 @@ export default function WeblinksPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="space-y-4 py-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-2">
               {/* Title */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label htmlFor="wl-title">
                   Title <span className="text-destructive">*</span>
                 </Label>
@@ -636,7 +594,7 @@ export default function WeblinksPage() {
               </div>
 
               {/* Writeup/About — all levels */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label>
                   {formLevel === 1
                     ? "Writeup / About"
@@ -654,7 +612,7 @@ export default function WeblinksPage() {
               </div>
 
               {/* Logo — all levels */}
-              <div className="space-y-2">
+              <div className="flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="wl-logo">
                   {formLevel === 1 ? "Module Logo" : "Logo"}
                 </Label>
@@ -685,7 +643,7 @@ export default function WeblinksPage() {
 
               {/* Banner — Level 1 only */}
               {formLevel === 1 && (
-                <div className="space-y-2">
+                <div className="flex min-w-0 flex-col gap-1.5">
                   <Label htmlFor="wl-banner">Banner</Label>
                   {editing?.bannerPath && !formBanner && (
                     <div className="mb-2">
@@ -710,7 +668,7 @@ export default function WeblinksPage() {
 
               {/* Link Type — Level 1 and 2 */}
               {formLevel <= 2 && (
-                <div className="space-y-2">
+                <div className="flex min-w-0 flex-col gap-1.5">
                   <Label htmlFor="wl-link-type">Link Type</Label>
                   <Select
                     value={formLinkType}
@@ -732,7 +690,7 @@ export default function WeblinksPage() {
 
               {/* URL input — shown for URL link type (L1, L2) or always for L3 */}
               {(formLinkType === "URL" || formLevel === 3) && (
-                <div className="space-y-2">
+                <div className="flex min-w-0 flex-col gap-1.5">
                   <Label htmlFor="wl-url">URL</Label>
                   <Input
                     id="wl-url"
@@ -745,7 +703,7 @@ export default function WeblinksPage() {
 
               {/* PDF upload — shown for PDF link type (L1, L2) */}
               {formLinkType === "PDF" && formLevel <= 2 && (
-                <div className="space-y-2">
+                <div className="flex min-w-0 flex-col gap-1.5">
                   <Label htmlFor="wl-pdf">PDF File</Label>
                   {editing?.pdfPath && !formPdf && (
                     <p className="text-xs text-muted-foreground">
@@ -774,7 +732,7 @@ export default function WeblinksPage() {
 
               {/* YouTube — Level 1 only */}
               {formLevel === 1 && (
-                <div className="space-y-2">
+                <div className="flex min-w-0 flex-col gap-1.5">
                   <Label htmlFor="wl-youtube">YouTube Video Link</Label>
                   <Input
                     id="wl-youtube"
@@ -787,7 +745,7 @@ export default function WeblinksPage() {
 
               {/* Button Text — Level 2 and 3 */}
               {formLevel >= 2 && (
-                <div className="space-y-2">
+                <div className="flex min-w-0 flex-col gap-1.5">
                   <Label htmlFor="wl-button-text">Button Text</Label>
                   <Input
                     id="wl-button-text"
@@ -799,7 +757,7 @@ export default function WeblinksPage() {
               )}
 
               {/* Sort Order — all levels */}
-              <div className="space-y-2">
+              <div className="flex min-w-0 flex-col gap-1.5">
                 <Label htmlFor="wl-sort">Sort Order</Label>
                 <Input
                   id="wl-sort"
@@ -813,7 +771,7 @@ export default function WeblinksPage() {
               </div>
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button
                 variant="outline"
                 onClick={() => {

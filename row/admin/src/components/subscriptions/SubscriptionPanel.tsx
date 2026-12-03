@@ -129,12 +129,12 @@ export default function SubscriptionPanel({ kind, ownerId }: { kind: Kind; owner
     <div className="w-full space-y-6">
       <PageHeader title={title} description={description} />
       {lockReason && (
-        <p role="status" className="rounded-[20px] border border-[color:var(--row-line)] bg-[#EDF4FB] px-6 py-4 text-[15px] text-[#1B2C42]">
+        <p role="status" className="rounded-2xl border border-(--row-line) bg-[#EDF4FB] px-6 py-4 text-[15px] text-[#1B2C42]">
           {lockReason}
         </p>
       )}
       {notice && (
-        <p role="status" className="rounded-[20px] border border-[color:var(--row-line)] bg-[#CFE2F6] px-6 py-4 text-[15px] text-[#0B3F7A]">
+        <p role="status" className="rounded-2xl border border-(--row-line) bg-[#CFE2F6] px-6 py-4 text-[15px] text-[#0B3F7A]">
           {notice}
         </p>
       )}
@@ -188,7 +188,7 @@ export default function SubscriptionPanel({ kind, ownerId }: { kind: Kind; owner
               </thead>
               <tbody>
                 {district.flaggedClubs.map((c) => (
-                  <tr key={c.clubId} className="border-t border-[color:var(--row-line)]">
+                  <tr key={c.clubId} className="border-t border-(--row-line)">
                     <td className="py-2 pr-4 text-[#1B2C42]">{c.clubName}</td>
                     <td className="py-2 pr-4 text-[#1B2C42]">{c.reason}</td>
                     <td className="py-2 text-[#64748B]">{c.syncedAt ? formatDate(c.syncedAt) : "Never"}</td>

@@ -580,13 +580,13 @@ export default function MemberForm({
 
         <TabsContent value="personal" className="space-y-6 mt-6">
           <Card>
-            <CardHeader className="border-b border-[color:var(--row-line)] pb-4">
+            <CardHeader className="border-b border-(--row-line) pb-4">
               <CardTitle>Personal Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6 pt-6">
               <div className="flex flex-col sm:flex-row gap-6">
                 {isReadOnly ? (
-                  <div className="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-full bg-muted border">
+                  <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full bg-muted border">
                     {formData.profilePhotoPath ? (
                       <img src={formData.profilePhotoPath.startsWith("http") ? formData.profilePhotoPath : `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${formData.profilePhotoPath}`} alt="Profile" className="h-full w-full object-cover" />
                     ) : (
@@ -740,7 +740,7 @@ export default function MemberForm({
 
         <TabsContent value="social" className="space-y-6 mt-6">
           <Card>
-            <CardHeader className="border-b border-[color:var(--row-line)] pb-4">
+            <CardHeader className="border-b border-(--row-line) pb-4">
               <CardTitle>Social Media</CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
@@ -758,7 +758,7 @@ export default function MemberForm({
 
         <TabsContent value="residential" className="space-y-6 mt-6">
           <Card>
-            <CardHeader className="border-b border-[color:var(--row-line)] pb-4">
+            <CardHeader className="border-b border-(--row-line) pb-4">
               <CardTitle>Residential Address</CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
@@ -783,7 +783,7 @@ export default function MemberForm({
 
         <TabsContent value="business" className="space-y-6 mt-6">
           <Card>
-            <CardHeader className="border-b border-[color:var(--row-line)] pb-4">
+            <CardHeader className="border-b border-(--row-line) pb-4">
               <CardTitle>Business Details</CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
@@ -815,7 +815,7 @@ export default function MemberForm({
         {showFamily && (
         <TabsContent value="family" className="space-y-6 mt-6">
           <Card>
-            <CardHeader className="border-b border-[color:var(--row-line)] pb-4">
+            <CardHeader className="border-b border-(--row-line) pb-4">
               <CardTitle>Family Details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6 pt-6">

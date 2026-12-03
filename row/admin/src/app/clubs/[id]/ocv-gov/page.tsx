@@ -332,7 +332,7 @@ export default function OcvGovPage() {
                 {card.disabled && (
                   <Badge
                     variant="secondary"
-                    className="absolute top-3 right-3 bg-amber-100 text-amber-800 hover:bg-amber-100"
+                    className="absolute top-3 right-3 bg-status-orange-background text-status-orange-text hover:bg-status-orange-background"
                   >
                     Coming Soon
                   </Badge>

@@ -199,7 +199,7 @@ export default function ClubGoalSettingPanel(
           <select
             value={metricKey ?? ""}
             onChange={(e) => setMetricKey(e.target.value || null)}
-            className="h-9 rounded-[12px] border border-slate-300 bg-card px-3 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+            className="h-9 rounded-[12px] border border-slate-300 bg-card px-3 text-sm focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
           >
             {monthly.fields.map((f) => (
               <option key={f.fieldKey} value={f.fieldKey}>{metricLabel(f, monthly?.fields || [])}</option>
@@ -220,7 +220,7 @@ export default function ClubGoalSettingPanel(
                 value={clubQuery}
                 onChange={(e) => setClubQuery(e.target.value)}
                 placeholder="Filter clubs by name…"
-                className="w-full h-9 pl-8 pr-3 rounded-[12px] border border-slate-300 bg-card text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full h-9 pl-8 pr-3 rounded-[12px] border border-slate-300 bg-card text-sm focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
             </div>
             <span className="text-xs text-slate-500">{shown} of {total} club{total === 1 ? "" : "s"}</span>

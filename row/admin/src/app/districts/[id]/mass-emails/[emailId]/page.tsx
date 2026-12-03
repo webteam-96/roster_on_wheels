@@ -4,18 +4,16 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getDistrictMassEmailDetail, sendDistrictMassEmail, getDistrict } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Send, RefreshCw, CheckCircle2, XCircle, Clock, Loader2 } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { RefreshCw, CheckCircle2, XCircle, Clock } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import CampaignTrackingCard from "@/components/comms/CampaignTrackingCard";
+import { AgPage, AgCard, AgSectionHead, AgProgress, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 import { appLocale } from "@/lib/appFormat";
 interface MassEmailDetail {
@@ -62,70 +60,68 @@ export default function DistrictMassEmailViewPage() {
     setRetrying(false);
   };
 
-  const getStatusIcon = (status: string) => { switch (status) { case "Sent": return <CheckCircle2 className="h-4 w-4 text-green-500" />; case "Failed": return <XCircle className="h-4 w-4 text-red-500" />; default: return <Clock className="h-4 w-4 text-yellow-500" />; } };
-  const getStatusBadge = (status: string) => { switch (status) { case "Draft": return <Badge variant="secondary">Draft</Badge>; case "Sending": return <Badge className="bg-blue-500 hover:bg-blue-600">Sending</Badge>; case "Sent": return <Badge className="bg-green-500 hover:bg-green-600">Sent</Badge>; case "Failed": return <Badge variant="destructive">Failed</Badge>; default: return <Badge variant="secondary">{status}</Badge>; } };
+  const getStatusIcon = (status: string) => { switch (status) { case "Sent": return <CheckCircle2 className="h-4 w-4 text-status-lime-text" />; case "Failed": return <XCircle className="h-4 w-4 text-status-rose-text" />; default: return <Clock className="h-4 w-4 text-status-yellow-text" />; } };
   const getRecipientTypeLabel = (type: number) => { switch (type) { case 1: return "All Members"; case 2: return "Subgroup"; case 3: return "Selected Members"; default: return "Unknown"; } };
 
-  if (loading) return <RotaryLoader />;
-  if (!detail) return <div className="text-center py-20 text-muted-foreground">Email not found.</div>;
+  if (loading) return <AgPage><ListSkeleton /></AgPage>;
+  if (!detail) return <AgPage><EmptyCard title="Email not found" text="It may have been deleted. Go back to the mass email list." action={<AgButtonLink href={`/districts/${districtId}/mass-emails`} size="small">Back to mass emails</AgButtonLink>} /></AgPage>;
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-5xl mx-auto">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/mass-emails`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div><h2 className="text-2xl font-bold tracking-tight text-primary">Mass Email Detail</h2><p className="text-muted-foreground text-base">{districtName}</p></div>
-          </div>
-          {canManage && detail.status === "Failed" && (
-            <Button onClick={() => setConfirmRetry(true)} disabled={retrying}>{retrying ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}Retry Failed</Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip><HeroChip>{detail.status}</HeroChip></>}
+          title={detail.subject || "Mass email"}
+          lead={`Sent to ${getRecipientTypeLabel(detail.recipientType).toLowerCase()}${detail.subgroupName ? ` (${detail.subgroupName})` : ""} on ${detail.sentDate ? new Date(detail.sentDate).toLocaleString(appLocale()) : new Date(detail.createdDate).toLocaleString(appLocale())}.`}
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/mass-emails`} variant="secondary" size="small">Back</AgButtonLink>{canManage && detail.status === "Failed" && <AgButton size="small" leadingIcon={RefreshCw} onClick={() => setConfirmRetry(true)} disabled={retrying}>{retrying ? "Retrying" : "Retry failed"}</AgButton>}</div>}
+        >
+          <HeroTile label="Recipients" value={detail.totalRecipients.toLocaleString()} sub={getRecipientTypeLabel(detail.recipientType)} />
+          <HeroTile label="Sent" value={detail.status !== "Draft" ? detail.sentCount.toLocaleString() : "-"} sub={detail.status === "Draft" ? "not sent yet" : "delivered"} />
+          <HeroTile label="Failed" value={detail.status !== "Draft" ? detail.failedCount.toLocaleString() : "-"} sub={detail.status !== "Draft" ? `${Math.max(0, detail.totalRecipients - detail.sentCount - detail.failedCount)} not delivered` : "not sent yet"} />
+        </AgHero>
 
-        <Card>
-          <CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>{detail.subject}</CardTitle>{getStatusBadge(detail.status)}</div></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <div><span className="text-muted-foreground">From: </span><span className="font-medium">{detail.fromName}</span></div>
-              {detail.replyEmail && <div><span className="text-muted-foreground">Reply To: </span><span className="font-medium">{detail.replyName || detail.replyEmail} &lt;{detail.replyEmail}&gt;</span></div>}
-              <div><span className="text-muted-foreground">Recipients: </span><span className="font-medium">{detail.totalRecipients} ({getRecipientTypeLabel(detail.recipientType)}{detail.subgroupName ? ` - ${detail.subgroupName}` : ""})</span></div>
-              <div><span className="text-muted-foreground">Date: </span><span className="font-medium">{detail.sentDate ? new Date(detail.sentDate).toLocaleString(appLocale()) : new Date(detail.createdDate).toLocaleString(appLocale())}</span></div>
-              {detail.status !== "Draft" && (
-                <div className="grid grid-cols-4 gap-3 mt-3">
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center"><p className="text-2xl font-bold text-blue-700">{detail.totalRecipients}</p><p className="text-xs text-blue-600">Total</p></div>
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center"><p className="text-2xl font-bold text-green-700">{detail.sentCount}</p><p className="text-xs text-green-600">Sent</p></div>
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center"><p className="text-2xl font-bold text-red-700">{detail.failedCount}</p><p className="text-xs text-red-600">Failed</p></div>
-                  <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 text-center"><p className="text-2xl font-bold text-orange-700">{Math.max(0, detail.totalRecipients - detail.sentCount - detail.failedCount)}</p><p className="text-xs text-orange-600">Not Delivered</p></div>
-                </div>
-              )}
-            </div>
-            {detail.emailBody && <div className="border-t pt-4"><p className="text-sm text-muted-foreground mb-2">Email Body:</p><div className="bg-muted/50 rounded-md p-4 text-sm whitespace-pre-wrap">{detail.emailBody}</div></div>}
-          </CardContent>
-        </Card>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <AgCard className="lg:col-span-2">
+            <AgSectionHead title="Message" hint={`From ${detail.fromName}${detail.replyEmail ? `, replies to ${detail.replyName || detail.replyEmail} <${detail.replyEmail}>` : ""}`} />
+            {detail.emailBody ? <div className="whitespace-pre-wrap rounded-lg bg-background-secondary-default p-4 text-body-regular text-text-primary">{detail.emailBody}</div> : <p className="m-0 text-body-regular text-text-secondary">This email has no body text.</p>}
+          </AgCard>
+          <AgCard>
+            <AgSectionHead title="Delivery" hint={detail.status === "Draft" ? "Shown once the email is sent" : "Share of recipients reached"} />
+            {detail.status !== "Draft" && detail.totalRecipients > 0 ? (
+              <div className="flex flex-col gap-4">
+                {([["Sent", detail.sentCount, "blue"], ["Failed", detail.failedCount, "navy"], ["Not delivered", Math.max(0, detail.totalRecipients - detail.sentCount - detail.failedCount), "gold"]] as const).map(([label, n, tone]) => (
+                  <div key={label} className="flex flex-col gap-1.5">
+                    <div className="flex items-baseline justify-between text-body-medium"><span className="text-text-secondary">{label}</span><span className="tabular-nums text-text-primary">{n.toLocaleString()} <span className="text-text-tertiary">({Math.round((n / detail.totalRecipients) * 100)}%)</span></span></div>
+                    <AgProgress label={label} value={(n / detail.totalRecipients) * 100} tone={tone} />
+                  </div>
+                ))}
+              </div>
+            ) : <p className="m-0 text-body-regular text-text-secondary">No delivery numbers yet.</p>}
+          </AgCard>
+        </div>
 
         <CampaignTrackingCard scope="districts" ownerId={districtId} emailId={emailId} />
 
-        <Card><CardHeader><CardTitle>Recipients ({detail.recipients.length})</CardTitle></CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Status</TableHead><TableHead>Sent Date</TableHead><TableHead>Error</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {detail.recipients.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No recipients.</TableCell></TableRow> :
-                  detail.recipients.map((r, i) => (
-                    <TableRow key={i}>
-                      <TableCell className="font-medium">{r.memberName}</TableCell>
-                      <TableCell className="text-sm">{r.email || "No email"}</TableCell>
-                      <TableCell><div className="flex items-center gap-1.5">{getStatusIcon(r.status)}<span className="text-sm">{r.status}</span></div></TableCell>
-                      <TableCell className="text-sm">{r.sentDate ? new Date(r.sentDate).toLocaleString(appLocale()) : "-"}</TableCell>
-                      <TableCell className="text-sm text-red-600 max-w-[200px] truncate">{r.errorMessage || "-"}</TableCell>
-                    </TableRow>
-                  ))
-                }
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
+        <AgCard>
+          <AgSectionHead title="Recipients" hint={`${detail.recipients.length.toLocaleString()} people`} />
+          {detail.recipients.length === 0 ? <p className="m-0 py-6 text-center text-body-regular text-text-secondary">No recipients.</p> : (
+            <AgTable label="Recipients">
+              <thead><tr><th className={agTh}>Name</th><th className={agTh}>Email</th><th className={agTh}>Status</th><th className={agTh}>Sent date</th><th className={agTh}>Error</th></tr></thead>
+              <tbody>
+                {detail.recipients.map((r, i) => (
+                  <tr key={i}>
+                    <td className={`${agTd} font-medium`}>{r.memberName}</td>
+                    <td className={`${agTd} wrap-anywhere`}>{r.email || <span className="text-text-tertiary">No email</span>}</td>
+                    <td className={agTd}><div className="flex items-center gap-1.5">{getStatusIcon(r.status)}<span>{r.status}</span></div></td>
+                    <td className={`${agTd} whitespace-nowrap tabular-nums`}>{r.sentDate ? new Date(r.sentDate).toLocaleString(appLocale()) : "-"}</td>
+                    <td className={`${agTd} max-w-[220px] truncate text-status-rose-text`}>{r.errorMessage || "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </AgTable>
+          )}
+        </AgCard>
+      </AgPage>
 
       <AlertModal open={confirmRetry} icon={RefreshCw} iconClassName="text-primary" title="Retry Failed Emails" description="This will retry sending to all failed recipients. Credits will be deducted." confirmLabel="Retry" cancelLabel="Cancel" onConfirm={handleRetry} onCancel={() => setConfirmRetry(false)} />
       <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />

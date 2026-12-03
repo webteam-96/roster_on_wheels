@@ -26,7 +26,7 @@ export default function PublicEventPage({ mode }: { mode: "page" | "form" }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-[color:var(--row-line)] px-4 py-3 sm:px-8">
+      <header className="border-b border-(--row-line) px-4 py-3 sm:px-8">
         <Image src={withBase("/brand/row-logo.png")} alt="Roster On Wheels" width={120} height={52} className="h-8 w-auto" />
       </header>
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">

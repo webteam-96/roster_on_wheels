@@ -1,5 +1,8 @@
 "use client";
 
+import { AgPage, AgPill } from "@/components/ag/AgUi";
+import { EmptyCard, PageHead } from "@/app/districts/agAdminParts";
+import { Button as AgButton } from "@/components/base/buttons/button";
 import DOMPurify from "dompurify";
 
 /**
@@ -29,13 +32,10 @@ import DOMPurify from "dompurify";
  */
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { LucideIcon } from "@/components/icons";
-import {
-  ArrowLeft, FileText, Plus, Pencil, Trash2, AlertTriangle,
-  Eye, EyeOff, Info, Loader2, CheckCircle2, Lock, Hash, Activity, Sparkles,
-} from "@/components/icons";
+import { FileText, Pencil, Trash2, AlertTriangle, Eye, EyeOff, Loader2 } from "@/components/icons";
 import {
   getDistrictAbout, createDistrictAbout, updateDistrictAbout, deleteDistrictAbout,
   uploadDistrictAboutImage, getDistrict,
@@ -74,17 +74,13 @@ interface DistrictAboutRecord {
 export default function DistrictAdminAboutPage() {
   const { selectedDistrictId, isSuperAdmin, isAdmin, user } = useAuth();
   const districtId = selectedDistrictId ?? 0;
-  const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get("returnTo");
   const currentYearId = searchParams.get("yearId");
 
-  const goBack = () => {
-    const dest = returnTo || "/district-admin-dashboard/my-district-website";
-    if (!currentYearId) { router.push(dest); return; }
-    const sep = dest.includes("?") ? "&" : "?";
-    router.push(`${dest}${sep}yearId=${encodeURIComponent(currentYearId)}`);
-  };
+  // Back target: ?returnTo= (same-site paths only) or the landing, keeping ?yearId=.
+  const backDest = returnTo && /^\/(?!\/)/.test(returnTo) ? returnTo : "/district-admin-dashboard/my-district-website";
+  const backHref = currentYearId ? `${backDest}${backDest.includes("?") ? "&" : "?"}yearId=${encodeURIComponent(currentYearId)}` : backDest;
 
   // No Rotary year on this data — one menu, one set of links, one About page,
   // all live now — so changing it needs CURRENT-year rights.
@@ -272,91 +268,29 @@ export default function DistrictAdminAboutPage() {
         <ViewOnlyBadge currentYearOnly={ywarCurrentYearLabel} className="mb-4" />
       )}
 
-      <div className="space-y-5">
+      <AgPage>
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        {/* Header — navy title, slate subtitle, back button matches landing */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <button
-              type="button"
-              onClick={goBack}
-              className="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-card text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-ink">
-                {districtName ? `${districtName} · About` : "About"}
-              </h2>
-              <p className="text-slate-500 text-sm mt-0.5">
-                Your district story on the public website. One record per district.
-              </p>
-            </div>
-          </div>
-          {!loading && about && (
-            <span
-              className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full border ${
-                about.isActive
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-slate-100 text-slate-600 border-slate-200"
-              }`}
-            >
-              {about.isActive ? <CheckCircle2 size={12} /> : <EyeOff size={12} />}
-              {about.isActive ? "Active" : "Inactive"}
-            </span>
-          )}
-        </div>
+        <PageHead
+          back={backHref}
+          title="About"
+          lead={`${districtName ? districtName + ": the" : "The"} district story on the public website. One record per district, up to 5,000 characters.`}
+          action={<>
+            {!loading && about && <AgPill tone={about.isActive ? "good" : "neutral"}>{about.isActive ? "Active" : "Inactive"}</AgPill>}
+            
+            {canManage && !loading && !about && <AgButton size="small" onClick={openAddDialog}>Add about</AgButton>}
+          </>}
+        />
 
-        {/* Loading */}
-        {loading && (
-          <SkeletonRows />
-        )}
+        {loading && <SkeletonRows />}
 
-        {/* Read-only banner for non-managers */}
         {!loading && !canManage && (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600">
-            <span className="inline-flex items-center gap-1">
-              <Lock size={12} /> Read only. Only SuperAdmin or Admin can edit the About content.
-            </span>
-          </div>
+          <p className="m-0 rounded-lg bg-background-secondary-default px-4 py-2 text-caption-1-medium text-text-secondary">Read only. Only SuperAdmin or Admin can edit the About content.</p>
         )}
 
-        {/* Empty state — no record yet */}
         {!loading && !about && (
-          <div className="bg-card rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2 bg-azure/5">
-              <div className="w-9 h-9 rounded-lg bg-azure/10 text-ink flex items-center justify-center">
-                <Sparkles size={18} />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-slate-800">Tell visitors who you are</h3>
-                <p className="text-xs text-slate-500">No about content yet · single record per district</p>
-              </div>
-            </div>
-            <div className="p-10 flex flex-col items-center justify-center text-center">
-              <div className="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
-                <Info size={26} />
-              </div>
-              <h3 className="text-sm font-semibold text-slate-800">No about content yet</h3>
-              <p className="text-xs text-slate-500 mt-1 max-w-md">
-                {canManage
-                  ? "Add a paragraph or two introducing the district, its history, or its mission. Up to 5,000 characters with rich formatting and inline images."
-                  : "An Admin or SuperAdmin will add this soon."}
-              </p>
-              {canManage && (
-                <button
-                  type="button"
-                  onClick={openAddDialog}
-                  className="mt-5 inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-azure text-white hover:bg-mint-ink"
-                >
-                  <Plus size={14} /> Add About
-                </button>
-              )}
-            </div>
-          </div>
+          <EmptyCard title="No about content yet" text={canManage ? "Introduce the district to website visitors: its history, mission and people. Rich formatting and inline images are allowed." : "An Admin or SuperAdmin will add this soon."} action={canManage ? <AgButton size="small" onClick={openAddDialog}>Add about</AgButton> : undefined} />
         )}
 
         {/* Existing record — preview card only (3 KPI tiles removed on
@@ -412,11 +346,11 @@ export default function DistrictAdminAboutPage() {
                     proper padding on both top-level and nested lists. */}
                 <div
                   className={
-                    "prose prose-sm max-w-none dark:prose-invert break-words " +
-                    "[overflow-wrap:anywhere] " +
-                    "[&_*]:max-w-full [&_img]:max-w-full [&_img]:h-auto " +
+                    "prose prose-sm max-w-none dark:prose-invert wrap-break-word " +
+                    "wrap-anywhere " +
+                    "**:max-w-full [&_img]:max-w-full [&_img]:h-auto " +
                     "[&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto " +
-                    "[&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_a]:break-all " +
+                    "[&_pre]:whitespace-pre-wrap [&_pre]:wrap-break-word [&_a]:break-all " +
                     "[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 " +
                     "[&_li]:my-1 [&_ul_ul]:list-[circle] [&_ul_ul_ul]:list-[square]"
                   }
@@ -468,7 +402,7 @@ export default function DistrictAdminAboutPage() {
                 <select
                   value={formIsActive}
                   onChange={(e) => setFormIsActive(e.target.value)}
-                  className="w-40 px-3 py-1.5 text-sm border border-slate-200 rounded-lg bg-card focus:outline-none focus:border-azure focus:ring-2 focus:ring-azure/20"
+                  className="w-40 px-3 py-1.5 text-sm border border-slate-200 rounded-lg bg-card focus:outline-hidden focus:border-azure focus:ring-2 focus:ring-azure/20"
                 >
                   <option value="1">Active</option>
                   <option value="0">Inactive</option>
@@ -510,7 +444,7 @@ export default function DistrictAdminAboutPage() {
           cancelLabel="Cancel"
           onCancel={() => setShowDeleteConfirm(false)}
         />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }
@@ -532,7 +466,7 @@ function KpiTile({
   }[color];
   return (
     <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center gap-3">
-      <div className={`w-10 h-10 rounded-lg ${palette.bg} ${palette.fg} flex items-center justify-center flex-shrink-0`}>
+      <div className={`w-10 h-10 rounded-lg ${palette.bg} ${palette.fg} flex items-center justify-center shrink-0`}>
         <Icon size={18} />
       </div>
       <div className="min-w-0">

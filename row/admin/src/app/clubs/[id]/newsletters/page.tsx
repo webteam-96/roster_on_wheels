@@ -3,37 +3,22 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { NewsletterListItem } from "@/types/newsletter";
-import {
-  getClub,
-  getNewsletters,
-  deleteNewsletter,
-  getNewsletterYears,
-} from "@/services/api";
+import { getClub, getNewsletters, deleteNewsletter, getNewsletterYears } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import Pagination from "@/components/Pagination";
+import { Button } from "@/components/base/buttons/button";
+import { IconLinkButton } from "@/components/base/buttons/icon-button";
+import { RiAddLine, RiDownloadLine, RiExternalLinkLine } from "@remixicon/react";
+import { AG, AgPill, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaPager, SaRowActions, SaSearch, SaSelect, SaTableCard, SaToolbar, SaYearSelect } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Search, X, Plus, Pencil, Trash2, Eye,
-  MoreHorizontal, FolderOpen, AlertTriangle, Info, Download, ExternalLink,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { AlertTriangle } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SendStatusBadges from "@/components/SendStatusBadges";
@@ -48,28 +33,6 @@ const STATUS_OPTIONS = [
   { value: "Expired", label: "Expired" },
   { value: "Unpublished", label: "Unpublished" },
 ];
-
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    Published: "bg-green-100 text-green-700",
-    Expired: "bg-red-100 text-red-700",
-    Unpublished: "bg-yellow-100 text-yellow-700",
-  };
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>
-      {status}
-    </span>
-  );
-}
-
-function TypeBadge({ type }: { type: string }) {
-  const isLink = type === "link";
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${isLink ? "bg-blue-100 text-blue-700" : "bg-[#CFE2F6] text-slate-700"}`}>
-      {isLink ? "Link" : "File"}
-    </span>
-  );
-}
 
 export default function NewslettersPage() {
   const params = useParams();
@@ -164,7 +127,6 @@ export default function NewslettersPage() {
 
   const handleSearch = () => { setPage(1); setSearch(searchInput); };
   const clearSearch = () => { setSearchInput(""); setSearch(""); setPage(1); };
-  const totalPages = Math.ceil(totalCount / pageSize);
 
   const handleAddClick = () => {
     router.push(`/clubs/${clubId}/newsletters/add${fromParam}`);
@@ -198,211 +160,98 @@ export default function NewslettersPage() {
     );
   });
 
+  const countBy = (st: string) => newsletters.filter((n) => n.status === st).length;
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={backUrl}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Newsletters` : "Newsletters"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage newsletters</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={handleAddClick}>
-              <Plus className="mr-2 h-4 w-4" />Add Newsletter
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={backUrl} label={from === "ocv-gov" ? "Back to OCV / GOV" : "Back to club"} />
+        <AgHero
+          chips={<>{viewingYearLabel && <HeroChip dot={AG.gold}>RY {viewingYearLabel}</HeroChip>}<HeroChip>{clubName || "Club"}</HeroChip>{isClubAdmin && !canManage && selectedYearId ? <HeroChip>View only</HeroChip> : null}</>}
+          title="Newsletters"
+          lead="Club newsletters, as a file or a link, with their publish date and delivery status."
+          action={canManage ? <Button variant="secondary" leadingIcon={RiAddLine} onClick={handleAddClick}>Add newsletter</Button> : undefined}
+        >
+          <HeroTile label="Newsletters this year" value={loading ? "-" : totalCount} sub={viewingYearLabel ? `Rotary year ${viewingYearLabel}` : undefined} />
+          <HeroTile label="Published" value={loading ? "-" : countBy("Published")} sub="On this page" />
+          <HeroTile label="Unpublished or expired" value={loading ? "-" : countBy("Unpublished") + countBy("Expired")} sub="On this page" />
+        </AgHero>
 
         {isClubAdmin && !canManage && selectedYearId && (
-          <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} className="mb-4" />
+          <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
         )}
 
-        {/* Year selector + Status filter + Search */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="w-full sm:w-48">
-            <Select
-              value={selectedYearId ? String(selectedYearId) : ""}
-              onValueChange={(v) => { setSelectedYearId(Number(v)); setPage(1); }}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map((y) => (
-                  <SelectItem key={y.id} value={String(y.id)}>
-                    {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="w-full sm:w-44">
-            <Select
-              value={statusFilter}
-              onValueChange={(v) => { setStatusFilter(v); setPage(1); }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((s) => (
-                  <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2 flex-1">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by title..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-9"
-              />
-              {searchInput && (
-                <button aria-label="Clear search" onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                </button>
-              )}
-            </div>
-            <Button onClick={handleSearch} size="sm">Search</Button>
-          </div>
-        </div>
+        <SaToolbar end={search ? <Button variant="ghost" size="small" onClick={clearSearch}>Clear search</Button> : undefined}>
+          <SaYearSelect years={years} value={selectedYearId} onChange={(id) => { setSelectedYearId(id); setPage(1); }} />
+          <SaSelect label="Status" value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); }} options={STATUS_OPTIONS.map((o) => ({ id: o.value, label: o.label }))} />
+          <SaSearch value={searchInput} onChange={setSearchInput} onSubmit={handleSearch} onClear={clearSearch} placeholder="Title, then Enter" />
+        </SaToolbar>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+        {loading && <ListPageSkeleton />}
+
+        {!loading && newsletters.length === 0 && (
+          <SaEmpty
+            title={search ? "No newsletters match your search" : "No newsletters yet"}
+            body={search ? `Nothing matches "${search}". Try another word or clear the search.` : `Newsletters the club publishes in ${viewingYearLabel ?? "this year"} will be listed here, with a download or link for each.`}
+            action={search ? <Button variant="secondary" onClick={clearSearch}>Clear search</Button> : canManage ? <Button leadingIcon={RiAddLine} onClick={handleAddClick}>Add the first newsletter</Button> : undefined}
+          />
         )}
 
         {!loading && newsletters.length > 0 && (
-          <SearchBox
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search by title, date..."
-          />
-        )}
-
-        {!loading && newsletters.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No newsletters found</h3>
-            <p className="text-muted-foreground mt-2">
-              {search ? "No newsletters match your search." : canManage ? `Click "Add Newsletter" to create one.` : "No newsletters for this year."}
-            </p>
-          </div>
-        )}
-
-        {!loading && filteredNewsletters.length === 0 && newsletters.length > 0 && searchQuery && (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No results found</h3>
-            <p className="text-muted-foreground mt-2">No newsletters match your search &quot;{searchQuery}&quot;.</p>
-          </div>
-        )}
-
-        {!loading && filteredNewsletters.length > 0 && (
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                    <TableHead className="text-base font-semibold">Title</TableHead>
-                    <TableHead className="text-base font-semibold">Publish Date & Time</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Type</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Status</TableHead>
-                    <TableHead className="w-12 text-base font-semibold text-center">Download</TableHead>
-                    {canView && (
-                      <TableHead className="w-12"></TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredNewsletters.map((nl, index) => (
-                    <TableRow key={nl.id}>
-                      <TableCell className="font-medium">{(page - 1) * pageSize + index + 1}</TableCell>
-                      <TableCell>
-                        <p
-                          className="font-medium cursor-pointer hover:text-primary"
-                          onClick={() => router.push(`/clubs/${clubId}/newsletters/${nl.id}${fromParam}`)}
-                        >
-                          {nl.title}
-                        </p>
-                      </TableCell>
-                      <TableCell>{formatDateTime(nl.publishDateTime)}</TableCell>
-                      <TableCell className="text-center">
-                        <TypeBadge type={nl.attachmentType} />
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <StatusBadge status={nl.status} />
-                        <div className="mt-1 flex justify-center"><SendStatusBadges item={nl} /></div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {nl.attachmentType === "file" && nl.filePath ? (
-                          <a href={`${API_URL}${nl.filePath}`} download target="_blank" rel="noopener noreferrer" aria-label={`Open ${nl.title}`}>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary">
-                              <Download className="h-4 w-4" />
-                            </Button>
-                          </a>
-                        ) : nl.attachmentType === "link" && nl.linkUrl ? (
-                          <a href={nl.linkUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${nl.title}`}>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 hover:text-blue-700">
-                              <ExternalLink className="h-4 w-4" />
-                            </Button>
-                          </a>
-                        ) : "-"}
-                      </TableCell>
-                      {canView && (
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/newsletters/${nl.id}${fromParam}`)}>
-                                <Eye className="mr-2 h-4 w-4" />View
-                              </DropdownMenuItem>
-                              {nl.status !== "Expired" && canManage && (
-                                <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/newsletters/${nl.id}/edit${fromParam}`)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                              )}
-                              {canManage && (
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(nl)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {!loading && totalPages > 1 && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          <SaTableCard
+            title="Newsletters"
+            hint={`${totalCount} in ${viewingYearLabel ?? "the selected year"}`}
+            label="Newsletters"
+            action={<div className="w-full sm:w-[260px]"><SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Filter this page" /></div>}
+            footer={<SaPager page={page} pageSize={pageSize} totalCount={totalCount} onChange={setPage} />}
+          >
+            <thead>
+              <tr>
+                <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                <th scope="col" className={agTh}>Newsletter</th>
+                <th scope="col" className={agTh}>Publish date</th>
+                <th scope="col" className={agTh}>Status</th>
+                <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredNewsletters.length === 0 && (
+                <tr><td colSpan={5} className={cx(agTd, "py-8 text-center text-text-secondary")}>No newsletters on this page match &quot;{searchQuery}&quot;.</td></tr>
+              )}
+              {filteredNewsletters.map((nl, index) => (
+                <tr key={nl.id}>
+                  <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{(page - 1) * pageSize + index + 1}</td>
+                  <td className={agTd}>
+                    <div className="min-w-[200px]">
+                      <Link href={`/clubs/${clubId}/newsletters/${nl.id}${fromParam}`} className="text-body-semibold text-text-primary hover:underline">{nl.title}</Link>
+                      <div className="text-caption-1-medium text-text-secondary">{nl.attachmentType === "link" ? "Link" : "File"}</div>
+                    </div>
+                  </td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>{formatDateTime(nl.publishDateTime)}</td>
+                  <td className={agTd}>
+                    <div className="flex flex-col items-start gap-1">
+                      <AgPill tone={nl.status === "Published" ? "good" : nl.status === "Expired" ? "bad" : nl.status === "Unpublished" ? "warn" : "neutral"}>{nl.status}</AgPill>
+                      <SendStatusBadges item={nl} />
+                    </div>
+                  </td>
+                  <td className={agTd}>
+                    <SaRowActions
+                      name={nl.title}
+                      onView={canView ? () => router.push(`/clubs/${clubId}/newsletters/${nl.id}${fromParam}`) : undefined}
+                      onEdit={canView && nl.status !== "Expired" && canManage ? () => router.push(`/clubs/${clubId}/newsletters/${nl.id}/edit${fromParam}`) : undefined}
+                      onDelete={canView && canManage ? () => setDeleteTarget(nl) : undefined}
+                    >
+                      {nl.attachmentType === "file" && nl.filePath ? (
+                        <IconLinkButton size="small" icon={RiDownloadLine} href={`${API_URL}${nl.filePath}`} download target="_blank" rel="noopener noreferrer" aria-label={`Download ${nl.title}`} />
+                      ) : nl.attachmentType === "link" && nl.linkUrl ? (
+                        <IconLinkButton size="small" icon={RiExternalLinkLine} href={nl.linkUrl} target="_blank" rel="noopener noreferrer" aria-label={`Open ${nl.title}`} />
+                      ) : null}
+                    </SaRowActions>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* Delete confirmation */}
@@ -410,10 +259,10 @@ export default function NewslettersPage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Newsletter"
           description={
-            <>Are you sure you want to delete <span className="font-semibold text-foreground">{deleteTarget?.title}</span>? This action cannot be undone.</>
+            <>Are you sure you want to delete <span className="font-semibold text-text-primary">{deleteTarget?.title}</span>? This action cannot be undone.</>
           }
           confirmLabel="Delete"
           confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"

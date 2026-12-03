@@ -1,36 +1,18 @@
 "use client";
 
+import { SaBack, SaFormHeader } from "@/components/sa/SaModuleKit";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
-import {
-  getEventPaymentLinkDetail, updateEventPaymentLink,
-  getEventRegistrations, saveEventRegistration, updateEventRegistration, deleteEventRegistration,
-  getEventVendorSplits, saveEventVendorSplits,
-  getEventDesignations, saveEventDesignation, deleteEventDesignation,
-} from "@/services/api";
+import { getEventPaymentLinkDetail, updateEventPaymentLink, getEventRegistrations, saveEventRegistration, updateEventRegistration, deleteEventRegistration, getEventVendorSplits, saveEventVendorSplits, getEventDesignations, saveEventDesignation, deleteEventDesignation } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import { Button, Input, Label, Textarea, Card, CardContent } from "@/components/sa/SaUi";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
+
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Save, Loader2 } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
+import { Save, Loader2 } from "@/components/icons";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
@@ -267,7 +249,7 @@ export default function ClubEditPaymentLinkPage() {
   }, [linkId, activeTab, fetchRegs, fetchSplits, fetchDesigs]);
 
   if (!isSuperAdmin && !isAdmin) {
-    return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3></div></ProtectedRoute>);
+    return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="m-0 text-headline-semibold text-text-primary">Access Denied</h3></div></ProtectedRoute>);
   }
   if (loading) return (<ProtectedRoute><div className="flex justify-center py-20"><ListPageSkeleton /></div></ProtectedRoute>);
 
@@ -277,15 +259,7 @@ export default function ClubEditPaymentLinkPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/clubs/${clubId}/event-payment-links`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Edit Payment Link</h2>
-            <p className="text-muted-foreground text-base">Club #{clubId}</p>
-          </div>
-        </div>
+        <SaFormHeader back={<SaBack href={`/clubs/${clubId}/event-payment-links`} label="Back" />} title={"Edit Payment Link"} lead={<>Club #{clubId}</>} />
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="flex-wrap">
@@ -295,12 +269,12 @@ export default function ClubEditPaymentLinkPage() {
 
           <TabsContent value="basic">
             <Card><CardContent className="pt-6 space-y-4">
-              <div><Label>Title *</Label><Input value={title} onChange={e => setTitle(e.target.value)} /></div>
-              <div><Label>Description</Label><Textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} /></div>
+              <div className="flex flex-col gap-1.5"><Label>Title *</Label><Input value={title} onChange={e => setTitle(e.target.value)} /></div>
+              <div className="flex flex-col gap-1.5"><Label>Description</Label><Textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} /></div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div><Label>Logo</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setLogoFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
-                <div><Label>Event Image</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setEventImageFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
-                <div><Label>Background</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setBgImageFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
+                <div className="flex flex-col gap-1.5"><Label>Logo</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setLogoFile(e.target.files?.[0] || null)} /><p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
+                <div className="flex flex-col gap-1.5"><Label>Event Image</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setEventImageFile(e.target.files?.[0] || null)} /><p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
+                <div className="flex flex-col gap-1.5"><Label>Background</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setBgImageFile(e.target.files?.[0] || null)} /><p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
               </div>
               <div className="flex justify-end"><Button onClick={handleSaveLink} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}{saving ? "Saving..." : "Update"}</Button></div>
             </CardContent></Card>
@@ -308,14 +282,14 @@ export default function ClubEditPaymentLinkPage() {
 
           <TabsContent value="email">
             <Card><CardContent className="pt-6 space-y-4">
-              <div><Label>Email Logo</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setEmailLogoFile(e.target.files?.[0] || null)} /><p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
-              <div><Label>Email CC</Label><Input value={emailCc} onChange={e => setEmailCc(e.target.value)} /></div>
+              <div className="flex flex-col gap-1.5"><Label>Email Logo</Label><Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setEmailLogoFile(e.target.files?.[0] || null)} /><p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p></div>
+              <div className="flex flex-col gap-1.5"><Label>Email CC</Label><Input value={emailCc} onChange={e => setEmailCc(e.target.value)} /></div>
               <h3 className="font-semibold pt-4">Receipt Email</h3>
-              <div><Label>Subject</Label><Input value={emailSubject} onChange={e => setEmailSubject(e.target.value)} /></div>
-              <div><Label>Body (HTML)</Label><Textarea value={emailBody} onChange={e => setEmailBody(e.target.value)} rows={6} /></div>
+              <div className="flex flex-col gap-1.5"><Label>Subject</Label><Input value={emailSubject} onChange={e => setEmailSubject(e.target.value)} /></div>
+              <div className="flex flex-col gap-1.5"><Label>Body (HTML)</Label><Textarea value={emailBody} onChange={e => setEmailBody(e.target.value)} rows={6} /></div>
               <h3 className="font-semibold pt-4">Reminder Email</h3>
-              <div><Label>Subject</Label><Input value={emailReminderSubject} onChange={e => setEmailReminderSubject(e.target.value)} /></div>
-              <div><Label>Body (HTML)</Label><Textarea value={emailReminderBody} onChange={e => setEmailReminderBody(e.target.value)} rows={6} /></div>
+              <div className="flex flex-col gap-1.5"><Label>Subject</Label><Input value={emailReminderSubject} onChange={e => setEmailReminderSubject(e.target.value)} /></div>
+              <div className="flex flex-col gap-1.5"><Label>Body (HTML)</Label><Textarea value={emailReminderBody} onChange={e => setEmailReminderBody(e.target.value)} rows={6} /></div>
               <div className="flex justify-end"><Button onClick={handleSaveLink} disabled={saving}>{saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}{saving ? "Saving..." : "Save Email Settings"}</Button></div>
             </CardContent></Card>
           </TabsContent>

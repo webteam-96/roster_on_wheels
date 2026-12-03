@@ -35,7 +35,7 @@ export default function DistrictGrowthCard({ districtId, yearId }: { districtId:
   if (!on || growth === null || totals === null) return null;
   if (growth === undefined || totals === undefined) {
     return (
-      <div className="space-y-3 rounded-[20px] border border-slate-200 bg-card p-5">
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-card p-5">
         <Skeleton className="h-4 w-56" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-14" />)}</div>
         <Skeleton className="h-40 w-full" />
@@ -44,7 +44,7 @@ export default function DistrictGrowthCard({ districtId, yearId }: { districtId:
   }
 
   return (
-    <div className="rounded-[20px] border border-slate-200 bg-card p-5">
+    <div className="rounded-2xl border border-slate-200 bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-800">Membership growth by club</h3>

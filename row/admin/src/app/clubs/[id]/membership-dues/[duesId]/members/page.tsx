@@ -7,35 +7,23 @@ import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { getMembershipDuesMembers, getMembershipDuesDetail, recordMembershipDuesOffline, approveMembershipDuesPayment, getMembershipDuesOfflineDetails, updateMembershipDuesOffline, deleteMembershipDuesPayment, sendMembershipDuesReceipt, sendMembershipDuesReminder, bulkMembershipDuesReminderEmail } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { getCurrencySymbol } from "@/lib/currency";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  ArrowLeft, Mail, FileText, Globe, Banknote, Send,
-} from "@/components/icons";
+import { Button, Badge, Checkbox, TableCell, TableHead, Input, Label, Textarea, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FileText, Globe, Banknote } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import AlertModal from "@/components/AlertModal";
-import Link from "next/link";
-import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
 
-import { appLocale, currencySymbol } from "@/lib/appFormat";
+import ProtectedRoute from "@/components/ProtectedRoute";
+
+import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-import Pagination from "@/components/Pagination";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { CHIP_COLORS } from "@/components/base/badges/chip";
+import { RiFileTextLine, RiMailLine } from "@remixicon/react";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaPager, SaSearch, SaSelect, SaTableCard, SaThumb, SaToolbar } from "@/components/sa/SaModuleKit";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 // Read-only preview of the member's submitted offline payment — shown inside
@@ -48,8 +36,8 @@ function PendingDetailsPanel({ details, currency }: { details: any; currency?: s
     if (value === null || value === undefined || value === "") return null;
     return (
       <div className="grid grid-cols-[120px_1fr] gap-2 text-sm">
-        <div className="text-muted-foreground">{label}</div>
-        <div className="font-medium break-words">{value}</div>
+        <div className="text-text-tertiary">{label}</div>
+        <div className="font-medium wrap-break-word">{value}</div>
       </div>
     );
   };
@@ -63,8 +51,8 @@ function PendingDetailsPanel({ details, currency }: { details: any; currency?: s
     ? (String(details.attachment).startsWith("/") ? `${API_BASE_URL}${details.attachment}` : `${API_BASE_URL}/${details.attachment}`)
     : null;
   return (
-    <div className="rounded-md border border-amber-200 bg-amber-50/60 p-3 space-y-1.5">
-      <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide mb-1">Member&apos;s submitted details</p>
+    <div className="rounded-md border border-separator-border bg-status-yellow-background p-3 space-y-1.5">
+      <p className="text-xs font-semibold text-status-yellow-text uppercase tracking-wide mb-1">Member&apos;s submitted details</p>
       <Row label="Member" value={details.memberName} />
       <Row label="Fee Type" value={details.feeTypeLabel} />
       <Row label="Amount" value={amountStr} />
@@ -75,14 +63,13 @@ function PendingDetailsPanel({ details, currency }: { details: any; currency?: s
       <Row label="Member Remark" value={details.remark} />
       {attachUrl && (
         <div className="grid grid-cols-[120px_1fr] gap-2 text-sm">
-          <div className="text-muted-foreground">Attachment</div>
-          <a href={attachUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline break-all font-medium">View attachment</a>
+          <div className="text-text-tertiary">Attachment</div>
+          <a href={attachUrl} target="_blank" rel="noopener noreferrer" className="text-status-blue-text hover:underline break-all font-medium">View attachment</a>
         </div>
       )}
     </div>
   );
 }
-
 
 export default function ClubMembershipDuesMembersPage() {
   const { isSuperAdmin, isAdmin } = useAuth();
@@ -230,10 +217,10 @@ export default function ClubMembershipDuesMembersPage() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case "Paid": return <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Paid</Badge>;
-      case "Pending": return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100">Pending</Badge>;
-      case "Unpaid": return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Unpaid</Badge>;
-      case "N/A": return <span className="text-muted-foreground">N/A</span>;
+      case "Paid": return <Badge className="bg-notification-success-background text-state-success-text hover:bg-notification-success-background">Paid</Badge>;
+      case "Pending": return <Badge className="bg-status-yellow-background text-status-yellow-text hover:bg-status-yellow-background">Pending</Badge>;
+      case "Unpaid": return <Badge className="bg-background-tertiary-error text-text-error-primary hover:bg-background-tertiary-error">Unpaid</Badge>;
+      case "N/A": return <span className="text-text-tertiary">N/A</span>;
       default: return <Badge variant="secondary">{status}</Badge>;
     }
   };
@@ -255,22 +242,22 @@ export default function ClubMembershipDuesMembersPage() {
     if (mode === "Payment Gateway") {
       return (
         <span title={`Online${dateStr ? " · " + dateStr : ""}`}
-              className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-blue-600">
+              className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-status-blue-text">
           <Globe className="h-3 w-3" />Online
         </span>
       );
     }
     return (
       <span title={`Offline · ${mode}${dateStr ? " · " + dateStr : ""}`}
-            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-slate-600">
+            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-text-secondary">
         <Banknote className="h-3 w-3" />Offline
       </span>
     );
   };
 
   const getRowColor = (m: any) => {
-    if (m.hasPendingApproval) return "bg-yellow-100";
-    if (m.isNewMember) return "bg-green-200";
+    if (m.hasPendingApproval) return "bg-status-yellow-background";
+    // New members carry the "New" chip; only pending rows are tinted, so the table is not a wall of green.
     return "";
   };
 
@@ -630,7 +617,6 @@ export default function ClubMembershipDuesMembersPage() {
     } catch (e: any) { setErrorMessage(e?.response?.data?.message || "Failed to send reminder."); }
   };
 
-
   // ── Receipt — SAME as SuperAdmin ──
   const handleReceipt = async (memberFeeId: number) => {
     try {
@@ -648,7 +634,6 @@ export default function ClubMembershipDuesMembersPage() {
     } catch (e: any) { setErrorMessage(e?.response?.data?.message || "Failed."); }
   };
 
-
   // ── Pagination ──
   const totalPages = Math.ceil(members.length / pageSize);
   const paged = members.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -663,161 +648,125 @@ export default function ClubMembershipDuesMembersPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
+        <SaBack href={`/clubs/${clubId}/membership-dues`} label="Back to club dues" />
+        <AgHero
+          chips={<><HeroChip>{detail?.clubName || "Club dues"}</HeroChip>{detail?.rotaryYear && <HeroChip>{detail.rotaryYear}</HeroChip>}</>}
+          title={`${detail?.purpose || "Club dues"}: members`}
+          lead="Who has paid, who is due and which offline payments wait for approval. Record offline payments, send reminders and receipts from each row."
+          action={emailOn ? (
+            <BButton variant="secondary" leadingIcon={RiMailLine} onClick={() => { setBulkRemark(""); setBulkRemarkDialogOpen(true); }}>Bulk email reminder</BButton>
+          ) : undefined}
+        >
+          <HeroTile label="Members listed" value={loading ? "-" : members.length} sub={filter ? `Filter: ${filter}` : "All members"} />
+          <HeroTile label="Paid at least one fee" value={loading ? "-" : members.filter((m) => hasAnyPaidFee(m)).length} />
+          <HeroTile label="Pending approval" value={loading ? "-" : members.filter((m) => isPendingMember(m)).length} sub="Offline payments to review" />
+        </AgHero>
 
-        {/* Header */}
-        <div className="flex items-center gap-3 flex-wrap">
-          <Button variant="outline" size="icon" asChild>
-            <Link aria-label="Back" href={`/clubs/${clubId}/membership-dues`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {detail?.purpose || "Club Dues"} - Members
-            </h2>
-            <p className="text-muted-foreground text-base">
-              {detail?.rotaryYear || ""} {detail?.clubName ? `| ${detail.clubName}` : ""}
-            </p>
-          </div>
-        </div>
+        <SaToolbar
+          end={
+            <div className="flex flex-wrap items-center gap-4 text-body-regular text-text-secondary">
+              <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block size-3 rounded-sm bg-status-yellow-background ring-1 ring-inset ring-border-button-default" />Pending approval</span>
 
-        {/* Bulk Actions — same as SuperAdmin */}
-        <div className="flex flex-wrap items-center gap-2">
-          {emailOn && (
-          <Button size="sm" variant="outline" onClick={() => { setBulkRemark(""); setBulkRemarkDialogOpen(true); }}>
-            <Mail className="h-4 w-4 mr-1" />Bulk Email
-          </Button>
-          )}
-        </div>
-
-        {/* Search + Filter */}
-        <div className="flex items-center gap-3 flex-wrap">
-          <SearchBox value={search} onChange={setSearch} placeholder="Search by name..." className="w-64" />
-          <select value={filter} onChange={e => setFilter(e.target.value)}
-            className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm">
-            <option value="">All Members</option>
-            <option value="paid">Paid</option>
-            <option value="unpaid">Unpaid</option>
-            <option value="pending">Pending Approval</option>
-          </select>
-          <span className="text-sm text-muted-foreground">{members.length} member{members.length !== 1 ? "s" : ""}</span>
-        </div>
-
-        {/* Legend */}
-        <div className="flex gap-4 text-sm">
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-yellow-100 inline-block" /> Pending Approval</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-200 inline-block" /> New Member</span>
-        </div>
+            </div>
+          }
+        >
+          <SaSearch label="Search" value={search} onChange={setSearch} onSubmit={() => {}} onClear={() => setSearch("")} placeholder="Search by name" />
+          <SaSelect
+            label="Show"
+            value={filter || "all"}
+            onChange={(v) => setFilter(v === "all" ? "" : v)}
+            options={[{ id: "all", label: "All members" }, { id: "paid", label: "Paid" }, { id: "unpaid", label: "Unpaid" }, { id: "pending", label: "Pending approval" }]}
+          />
+        </SaToolbar>
 
         {loading ? (
-          <div className="flex justify-center py-10"><ListPageSkeleton /></div>
+          <ListPageSkeleton />
+        ) : members.length === 0 ? (
+          <SaEmpty
+            title={search || filter ? "No members match" : "No members on this dues sheet yet"}
+            body={search || filter ? "Nobody matches this search or filter. Clear them to see every member." : "Members allocated to these dues appear here with each fee, its status and the payment channel."}
+            action={search || filter ? <Button variant="outline" onClick={() => { setSearch(""); setFilter(""); }}>Clear search and filter</Button> : undefined}
+          />
         ) : (
-          <>
-            <div className="overflow-x-auto border rounded-lg">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-[50px]">Sr.</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Category</TableHead>
-                    {enabledFeeTypes.map(ft => (
-                      <TableHead key={ft.type} className="text-primary-foreground text-center">{ft.label}</TableHead>
-                    ))}
-                    <TableHead className="text-center">Offline Entry</TableHead>
-                    <TableHead className="text-center">Reminder</TableHead>
-                    <TableHead className="text-center">Receipt</TableHead>
-                    <TableHead className="text-center">Approve/Reject</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paged.length === 0 ? (
-                    <TableRow><TableCell colSpan={20} className="text-center text-muted-foreground py-8">No members found</TableCell></TableRow>
-                  ) : paged.map((m, idx) => {
-                    const globalIdx = (currentPage - 1) * pageSize + idx + 1;
-                    const isNew = isNotAllocated(m);
-                    const isPending = m.hasPendingApproval || m.HasPendingApproval;
-                    return (
-                      <TableRow key={m.memberFeeId || idx} className={`border-b ${getRowColor(m)}`}>
-                        <TableCell className="text-center">{globalIdx}</TableCell>
-                        <TableCell className="font-medium whitespace-nowrap">
-                          {m.memberName || "-"}
-                          {m.isNewMember && <Badge variant="secondary" className="ml-2 text-xs">New</Badge>}
-                          {isPending && <Badge variant="outline" className="ml-2 text-xs border-yellow-500 text-yellow-700">Pending</Badge>}
-                        </TableCell>
-                        <TableCell>{m.categoryType || "-"}</TableCell>
-
-                        {/* Fee Amount + Status merged into one column per fee type */}
-                        {enabledFeeTypes.map(ft => {
-                          const status = getEditFeeStatus(m, ft.type);
-                          return (
-                            <TableCell key={ft.type} className="text-center">
-                              {status === "N/A" ? (
-                                <span className="text-muted-foreground">N/A</span>
-                              ) : (
-                                <div className="flex flex-col items-center gap-1">
-                                  <span>{cur}{getDisplayFeeAmount(m, ft.type).toFixed(0)}</span>
-                                  {getStatusBadge(status)}
-                                  {status === "Paid" && getPaymentChannelIcon(m, ft.type)}
-                                </div>
-                              )}
-                            </TableCell>
-                          );
-                        })}
-
-                        {/* Offline Entry — one button per row; dialog auto-pre-fills from
-                            pending/paid-offline based on the fee type the admin picks. */}
-                        <TableCell className="text-center">
-                          {!isNew && (
-                            <button className="text-xs text-blue-600 hover:underline whitespace-nowrap"
-                              onClick={() => openOfflineEntry(m)}>
-                              Offline Entry
-                            </button>
-                          )}
-                        </TableCell>
-
-                        <TableCell>
-                          {!isNew && getUnpaidFeeTypes(m).length > 0 && (
-                            <div className="flex flex-wrap gap-2">
-                              {emailOn && (
-                              <button aria-label="Send Email Reminder" className="text-orange-600 hover:text-orange-800" title="Send Email Reminder" onClick={() => { setEmailRemarkMemberFeeId(m.memberFeeId); setEmailRemark(""); setEmailRemarkDialogOpen(true); }}>
-                                <Mail className="h-4 w-4" />
-                              </button>
-                              )}
+          <SaTableCard
+            title="Member fees"
+            hint={`${members.length} member${members.length !== 1 ? "s" : ""}`}
+            label="Member fees"
+            footer={totalPages > 1 ? <SaPager page={currentPage} pageSize={pageSize} totalCount={members.length} onChange={setCurrentPage} /> : undefined}
+          >
+            <thead>
+              <tr>
+                <TableHead className="w-[56px] text-end!">Sr.</TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Category</TableHead>
+                {enabledFeeTypes.map(ft => (
+                  <TableHead key={ft.type} className="text-center!">{ft.label}</TableHead>
+                ))}
+                <TableHead className="text-end!">Actions</TableHead>
+              </tr>
+            </thead>
+            <tbody>
+              {paged.map((m, idx) => {
+                const globalIdx = (currentPage - 1) * pageSize + idx + 1;
+                const isNew = isNotAllocated(m);
+                const isPending = m.hasPendingApproval || m.HasPendingApproval;
+                return (
+                  <tr key={m.memberFeeId || idx} className={getRowColor(m)}>
+                    <TableCell className="text-end tabular-nums text-text-tertiary">{globalIdx}</TableCell>
+                    <TableCell>
+                      <div className="flex min-w-[180px] items-center gap-2.5">
+                        <SaThumb name={m.memberName || "?"} size={32} />
+                        <span className="wrap-break-word">{m.memberName || "-"}</span>
+                        {m.isNewMember && <Badge variant="secondary">New</Badge>}
+                        {isPending && <Badge className={CHIP_COLORS.yellow}>Pending</Badge>}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-text-secondary">{m.categoryType || "-"}</TableCell>
+                    {enabledFeeTypes.map(ft => {
+                      const status = getEditFeeStatus(m, ft.type);
+                      return (
+                        <TableCell key={ft.type} className="text-center">
+                          {status === "N/A" ? (
+                            <span className="text-text-tertiary">N/A</span>
+                          ) : (
+                            <div className="flex flex-col items-center gap-1">
+                              <span className="tabular-nums">{cur}{getDisplayFeeAmount(m, ft.type).toFixed(0)}</span>
+                              {getStatusBadge(status)}
+                              {status === "Paid" && getPaymentChannelIcon(m, ft.type)}
                             </div>
                           )}
                         </TableCell>
-
-                        {/* Receipt — same as SuperAdmin */}
-                        <TableCell>
-                          {!isNew && hasAnyPaidFee(m) && emailOn && (
-                            <button className="text-xs text-slate-600 hover:underline whitespace-nowrap" onClick={() => handleReceipt(m.memberFeeId)}>Send</button>
+                      );
+                    })}
+                    <TableCell>
+                      {!isNew && (
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => openOfflineEntry(m)}>Offline entry</Button>
+                          {emailOn && getUnpaidFeeTypes(m).length > 0 && (
+                            <IconButton size="small" icon={RiMailLine} aria-label={`Send email reminder to ${m.memberName}`} onClick={() => { setEmailRemarkMemberFeeId(m.memberFeeId); setEmailRemark(""); setEmailRemarkDialogOpen(true); }} />
                           )}
-                        </TableCell>
-
-                        {/* Approve/Reject — same as SuperAdmin: Approve direct, Reject dialog */}
-                        <TableCell>
-                          {!isNew && isPending && (
-                            <div className="flex gap-1">
-                              <button className="text-xs text-green-700 hover:underline" onClick={() => openApprovePopup(m)}>Approve</button>
-                              <button className="text-xs text-red-600 hover:underline" onClick={() => openRejectPopup(m)}>Reject</button>
-                            </div>
+                          {emailOn && hasAnyPaidFee(m) && (
+                            <IconButton size="small" icon={RiFileTextLine} aria-label={`Send receipt to ${m.memberName}`} onClick={() => handleReceipt(m.memberFeeId)} />
                           )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="mt-4"><Pagination page={currentPage} totalPages={totalPages} totalCount={members.length} pageSize={pageSize} onPageChange={setCurrentPage} /></div>
-            )}
-          </>
+                          {isPending && (
+                            <>
+                              <Button size="sm" onClick={() => openApprovePopup(m)}>Approve</Button>
+                              <Button size="sm" variant="destructive" onClick={() => openRejectPopup(m)}>Reject</Button>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </TableCell>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* Offline Payment Dialog — record / update */}
         <Dialog open={offlineDialogOpen} onOpenChange={setOfflineDialogOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>
                 {offlineUpdatePaymentId > 0
@@ -826,8 +775,8 @@ export default function ClubMembershipDuesMembersPage() {
               </DialogTitle>
             </DialogHeader>
             {offlineMember && isPendingMember(offlineMember) && (
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 space-y-1">
-                <p className="text-sm font-medium text-yellow-800">Pending Payment Details:</p>
+              <div className="bg-status-yellow-background border border-separator-border rounded-lg p-3 space-y-1">
+                <p className="text-sm font-medium text-status-yellow-text">Pending Payment Details:</p>
                 {(offlineMember.pendingTransactionType || offlineMember.PendingTransactionType) && (
                   <p className="text-sm"><strong>Mode:</strong> {offlineMember.pendingTransactionType || offlineMember.PendingTransactionType}</p>
                 )}
@@ -848,7 +797,7 @@ export default function ClubMembershipDuesMembersPage() {
                 )}
                 {(offlineMember.pendingAttachment || offlineMember.PendingAttachment) && (
                   <a href={`${API_BASE_URL}${offlineMember.pendingAttachment || offlineMember.PendingAttachment}`}
-                    target="_blank" className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1">
+                    target="_blank" className="text-sm text-status-blue-text hover:underline inline-flex items-center gap-1">
                     <FileText className="h-3 w-3" /> View Attachment
                   </a>
                 )}
@@ -856,12 +805,12 @@ export default function ClubMembershipDuesMembersPage() {
             )}
             <div className="space-y-3">
               {offlineMember && (
-                <div className="text-sm text-muted-foreground">
+                <div className="text-sm text-text-tertiary">
                   <strong>Member:</strong> {offlineMember.memberName}
                 </div>
               )}
-              <div>
-                <Label>Fee Type <span className="text-destructive">*</span></Label>
+              <div className="flex flex-col gap-1.5">
+                <Label>Fee Type <span className="text-text-error-primary">*</span></Label>
                 <Select value={offlineFeeType} onValueChange={handleOfflineFeeTypeChange}>
                   <SelectTrigger><SelectValue placeholder="Select fee type" /></SelectTrigger>
                   <SelectContent>
@@ -871,7 +820,7 @@ export default function ClubMembershipDuesMembersPage() {
                   </SelectContent>
                 </Select>
                 {offlineUpdatePaymentId > 0 && (
-                  <p className="text-xs text-amber-700 mt-1">
+                  <p className="text-xs text-status-yellow-text mt-1">
                     {offlineUpdateIsApproved
                       ? "Editing a paid offline payment: status stays Approved."
                       : "Saving will approve this payment and email the receipt to the member. If CP/Secretary later clicks Approve/Reject from their email, they'll see “already approved”."}
@@ -882,8 +831,8 @@ export default function ClubMembershipDuesMembersPage() {
                 // Gateway-paid fee type → read-only summary. No editable fields,
                 // no Save button. Admin can still pick a different fee type from
                 // the dropdown above to switch back to editing.
-                <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 space-y-1.5">
-                  <p className="text-sm font-medium text-emerald-800">Paid via Payment Gateway (online)</p>
+                <div className="rounded-md border border-separator-border bg-notification-success-background p-3 space-y-1.5">
+                  <p className="text-sm font-medium text-state-success-text">Paid via Payment Gateway (online)</p>
                   <p className="text-sm"><strong>Mode:</strong> {offlineOnlineView.mode}</p>
                   {offlineOnlineView.txnId && (
                     <p className="text-sm"><strong>Transaction ID:</strong> {offlineOnlineView.txnId}</p>
@@ -895,11 +844,11 @@ export default function ClubMembershipDuesMembersPage() {
                     <p className="text-sm"><strong>Date:</strong> {new Date(offlineOnlineView.date).toLocaleDateString(appLocale())}</p>
                   )}
                   <p className="text-sm"><strong>Status:</strong> Paid (Online)</p>
-                  <p className="text-xs text-emerald-700 mt-1">Gateway payments can&apos;t be edited offline: viewing only.</p>
+                  <p className="text-xs text-state-success-text mt-1">Gateway payments can&apos;t be edited offline: viewing only.</p>
                 </div>
               ) : (
-                <>
-                  <div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
                     <Label>Payment Mode</Label>
                     <div className="flex gap-3 mt-1">
                       {["NEFT/IMPS/RTGS", "Cash", "Cheque"].map(mode => (
@@ -911,66 +860,63 @@ export default function ClubMembershipDuesMembersPage() {
                     </div>
                   </div>
                   {offlinePaymentMode === "NEFT/IMPS/RTGS" && (
-                    <div><Label>Transaction ID</Label><Input value={offlineTxnId} onChange={e => setOfflineTxnId(e.target.value)} placeholder="Enter transaction ID" /></div>
+                    <div className="flex flex-col gap-1.5"><Label>Transaction ID</Label><Input value={offlineTxnId} onChange={e => setOfflineTxnId(e.target.value)} placeholder="Enter transaction ID" /></div>
                   )}
                   {(offlinePaymentMode === "Cash" || offlinePaymentMode === "Cheque") && (
-                    <div><Label>Given To <span className="text-destructive">*</span></Label><Input value={offlineGivenTo} onChange={e => setOfflineGivenTo(e.target.value)} placeholder="Enter name" /></div>
+                    <div className="flex flex-col gap-1.5"><Label>Given To <span className="text-text-error-primary">*</span></Label><Input value={offlineGivenTo} onChange={e => setOfflineGivenTo(e.target.value)} placeholder="Enter name" /></div>
                   )}
-                  <div><Label>Date <span className="text-destructive">*</span></Label><DateField value={offlineDate} onChange={setOfflineDate} /></div>
-                  <div><Label>Remark</Label><Input value={offlineRemark} onChange={e => setOfflineRemark(e.target.value)} placeholder="Optional remark" /></div>
-                  <div>
+                  <div className="flex flex-col gap-1.5"><Label>Date <span className="text-text-error-primary">*</span></Label><DateField value={offlineDate} onChange={setOfflineDate} /></div>
+                  <div className="sm:col-span-2"><Label>Remark</Label><Input value={offlineRemark} onChange={e => setOfflineRemark(e.target.value)} placeholder="Optional remark" /></div>
+                  <div className="sm:col-span-2">
                     <Label>Attachment</Label>
-                    <Input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e => setOfflineAttachment(e.target.files?.[0] || null)} />
-                    <p className="text-xs text-muted-foreground mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX</p>
+                    <Input type="file" className="pt-1.5" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={e => setOfflineAttachment(e.target.files?.[0] || null)} />
+                    <p className="text-xs text-text-tertiary mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX</p>
                     {offlineMember && (offlineMember.pendingAttachment || offlineMember.PendingAttachment) && (
                       <a href={`${API_BASE_URL}${offlineMember.pendingAttachment || offlineMember.PendingAttachment}`}
-                        target="_blank" className="text-xs text-blue-600 hover:underline mt-1 inline-block">View existing attachment</a>
+                        target="_blank" className="text-xs text-status-blue-text hover:underline mt-1 inline-block">View existing attachment</a>
                     )}
                   </div>
                   {offlineUpdatePaymentId > 0 && offlineExistingAttachment && (
-                    <div className="rounded-md border border-amber-200 bg-amber-50/60 p-2 text-xs">
-                      Existing attachment: <a href={`${API_BASE_URL}${offlineExistingAttachment}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">view</a> (uploading a new one replaces it)
+                    <div className="rounded-md border border-separator-border bg-status-yellow-background p-2 text-xs">
+                      Existing attachment: <a href={`${API_BASE_URL}${offlineExistingAttachment}`} target="_blank" rel="noopener noreferrer" className="text-status-blue-text hover:underline">view</a> (uploading a new one replaces it)
                     </div>
                   )}
                   {/* Approval remark — only when updating a Pending row (auto-approve on save) */}
                   {offlineUpdatePaymentId > 0 && !offlineUpdateIsApproved && (
-                    <div>
-                      <Label>Approval Remark <span className="text-muted-foreground text-xs">(optional)</span></Label>
+                    <div className="flex flex-col gap-1.5">
+                      <Label>Approval Remark <span className="text-text-tertiary text-xs">(optional)</span></Label>
                       <Input value={offlineApprovalRemark} onChange={e => setOfflineApprovalRemark(e.target.value)} placeholder="Optional: appears on receipt email" />
                     </div>
                   )}
                   {/* Send Email Receipt — only for new entries (not for updates) */}
                   {offlineUpdatePaymentId === 0 && emailOn && (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
                       <Checkbox checked={offlineSendEmail} onCheckedChange={c => setOfflineSendEmail(!!c)} id="offlineSendEmail" />
                       <Label htmlFor="offlineSendEmail">Send Email Receipt</Label>
                     </div>
                   )}
                   {/* Send updated receipt — only when updating an already-Approved row */}
                   {offlineUpdatePaymentId > 0 && offlineUpdateIsApproved && emailOn && (
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
                       <Checkbox checked={offlineSendReceiptOnUpdate} onCheckedChange={c => setOfflineSendReceiptOnUpdate(!!c)} id="offlineSendReceiptOnUpdate" />
                       <Label htmlFor="offlineSendReceiptOnUpdate">Send updated receipt to member</Label>
                     </div>
                   )}
-                  <Button onClick={handleOfflineSave} disabled={offlineSaving} className="w-full">
+                  <div className="flex flex-wrap justify-end gap-2 pt-2">
+                  {isSuperAdmin && offlineUpdatePaymentId > 0 && offlineUpdateIsApproved && (
+                    <Button variant="destructive" onClick={handleRemovePayment} disabled={removingPayment}>
+                      {removingPayment ? <span className="mr-1"><RotaryLoader size="sm" /></span> : null}
+                      Remove payment (Super Admin)
+                    </Button>
+                  )}
+                  <Button onClick={handleOfflineSave} disabled={offlineSaving}>
                     {offlineSaving ? <span className="mr-1"><RotaryLoader size="sm" /></span> : null}
                     {offlineUpdatePaymentId > 0
                       ? (offlineUpdateIsApproved ? "Save Changes" : "Save & Approve")
                       : "Save"}
                   </Button>
-                  {isSuperAdmin && offlineUpdatePaymentId > 0 && offlineUpdateIsApproved && (
-                    <Button
-                      variant="outline"
-                      onClick={handleRemovePayment}
-                      disabled={removingPayment}
-                      className="w-full text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-                    >
-                      {removingPayment ? <span className="mr-1"><RotaryLoader size="sm" /></span> : null}
-                      Remove Payment (SuperAdmin)
-                    </Button>
-                  )}
-                </>
+                  </div>
+                </div>
               )}
             </div>
           </DialogContent>
@@ -982,15 +928,15 @@ export default function ClubMembershipDuesMembersPage() {
             <DialogHeader><DialogTitle>Approve Payment</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <PendingDetailsPanel details={pendingDetails} currency={detail?.currency} />
-              <div>
-                <Label>Approval Remark <span className="text-muted-foreground text-xs">(optional)</span></Label>
+              <div className="flex flex-col gap-1.5">
+                <Label>Approval Remark <span className="text-text-tertiary text-xs">(optional)</span></Label>
                 <Textarea
                   value={approveRemark}
                   onChange={e => setApproveRemark(e.target.value)}
                   placeholder="Optional remark: will appear on the receipt email if provided"
                 />
               </div>
-              <Button onClick={handleApproveSubmit} className="w-full bg-green-600 hover:bg-green-700">Approve Payment</Button>
+              <div className="flex justify-end"><Button onClick={handleApproveSubmit}>Approve payment</Button></div>
             </div>
           </DialogContent>
         </Dialog>
@@ -1001,8 +947,8 @@ export default function ClubMembershipDuesMembersPage() {
             <DialogHeader><DialogTitle>Reject Payment</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <PendingDetailsPanel details={pendingDetails} currency={detail?.currency} />
-              <div>
-                <Label>Rejection Reason <span className="text-red-600">*</span></Label>
+              <div className="flex flex-col gap-1.5">
+                <Label>Rejection Reason <span className="text-text-error-primary">*</span></Label>
                 <Textarea
                   value={rejectReason}
                   onChange={e => setRejectReason(e.target.value)}
@@ -1010,7 +956,7 @@ export default function ClubMembershipDuesMembersPage() {
                   required
                 />
               </div>
-              <Button variant="destructive" onClick={handleRejectSubmit} disabled={!rejectReason.trim()} className="w-full">Reject Payment</Button>
+              <div className="flex justify-end"><Button variant="destructive" onClick={handleRejectSubmit} disabled={!rejectReason.trim()}>Reject payment</Button></div>
             </div>
           </DialogContent>
         </Dialog>
@@ -1020,8 +966,8 @@ export default function ClubMembershipDuesMembersPage() {
           <DialogContent>
             <DialogHeader><DialogTitle>Send Bulk Email Reminders</DialogTitle></DialogHeader>
             <div className="space-y-3">
-              <div><Label>Remark (optional)</Label><Input value={bulkRemark} onChange={e => setBulkRemark(e.target.value)} placeholder="Optional remark" /></div>
-              <Button onClick={handleBulkEmailReminder} className="w-full">Send Reminders</Button>
+              <div className="flex flex-col gap-1.5"><Label>Remark (optional)</Label><Input value={bulkRemark} onChange={e => setBulkRemark(e.target.value)} placeholder="Optional remark" /></div>
+              <div className="flex justify-end"><Button onClick={handleBulkEmailReminder}>Send reminders</Button></div>
             </div>
           </DialogContent>
         </Dialog>
@@ -1031,12 +977,12 @@ export default function ClubMembershipDuesMembersPage() {
           <DialogContent>
             <DialogHeader><DialogTitle>Send Email Reminder</DialogTitle></DialogHeader>
             <div className="space-y-3">
-              <div><Label>Remark (optional)</Label><Input value={emailRemark} onChange={e => setEmailRemark(e.target.value)} placeholder="Add a remark to the reminder email" /></div>
-              <Button onClick={async () => {
+              <div className="flex flex-col gap-1.5"><Label>Remark (optional)</Label><Input value={emailRemark} onChange={e => setEmailRemark(e.target.value)} placeholder="Add a remark to the reminder email" /></div>
+              <div className="flex justify-end"><Button onClick={async () => {
                 await handleEmailReminder(emailRemarkMemberFeeId, 0);
                 setEmailRemarkDialogOpen(false);
                 setEmailRemark("");
-              }} className="w-full">Send Reminder</Button>
+              }}>Send reminder</Button></div>
             </div>
           </DialogContent>
         </Dialog>

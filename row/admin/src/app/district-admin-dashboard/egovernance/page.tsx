@@ -1,72 +1,37 @@
 "use client";
 
 /**
- * District Admin Dashboard ▸ E-Governance & Reporting (Wave 13D rebuild)
+ * District Admin Dashboard ▸ E-Governance & Reporting (AG design, 3 Dec)
  *
- * Design:
- *   - 2 top KPI tiles  : Monthly Reports (submitted on time count) /
- *                        Avg Citation Score (xx/1000)
- *   - sub-tabs       : CMR · District Citation · Reports
+ * Navy lead card with the CMR headline figures, then tabs (Club Monthly Report · District Awards · Rotary Network ·
+ * Reports). The page and tab bar stay still; only the panel content crossfades (AgTabSwap inside each TabPanel).
  *
- *   CMR sub-tab:
- *     • 4 KPI sub-tiles: Total Clubs · Submitted · On-Time % · Pending
- *     • District Summary by Month — 12 collapsible rows (July … June). Each row
- *       shows submitted/total + an on-time / late / pending coloured progress
- *       bar with chevron disclosure.
- *     • Per-Club Breakdown — search box + legend + per-club row of 12 status
- *       dots (Green=submitted, Red=late, Amber=pending, Grey=notStarted),
- *       summary text (X on-time / Y late / Z pending) and a total % bar.
- *       Click any club row → V2 drill page:
- *         /districts/[id]/egovernance/v2/[clubId]?returnTo=…
+ *   CMR tab : month-by-month list (submitted of total, bar, status pill; a month opens the club-wise page
+ *             /districts/[id]/club-monthly-report/[yearId]/[month]) beside a donut of where the reports stand.
+ *   Reports : downloadable district reports + DistrictReportContent (shared).
  *
- *   District Citation tab   — per-club citation total + category breakdown.
- *   Reports sub-tab         — downloadable district reports list.
- *
- * Backend contract (Wave 13A1, additive on top of the legacy
- * DistrictAdminEGovernanceResponse) is treated as optional here so this page
- * works against the current API today and lights up automatically once Wave
- * 13A1 ships. Missing data is rendered as "Pending" chips per the standard
- * District Admin convention.
- *
- * Constraints honoured:
- *   • Only this file is modified.
- *   • Multi-scope district via useDistrictAdminCache (which already passes
- *     selectedDistrictId from AuthContext to the backend).
- *   • 20 per page on the per-club grid.
- *   • Year-filter dropdowns are NOT introduced on this page — the cache uses
- *     the active RY by default.
+ * Data comes from useDistrictAdminCache (selected district + active RY). Behaviour is unchanged from Wave 13D.
  */
 
 import { DISTRICT_AWARDS_TAB_VISIBLE } from "@/lib/districtAwardsFlag";
-import {
-  ChevronRight,
-  ChevronDown,
-  ClipboardList,
-  Loader2,
-  Search,
-  Building2,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Download,
-  FileText,
-  } from "@/components/icons";
-import { useMemo, useState, useEffect } from "react";
+import { ChevronRight, Loader2, Download, FileText, Mail, Settings } from "@/components/icons";
+import { startTransition, useMemo, useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
-import SectionHeader from "@/components/dashboard/SectionHeader";
 import { fmtInt } from "@/components/dashboard/formatters";
-import DistrictAwardsModule from "@/components/dashboard/DistrictAwardsModule";
+import DistrictAwardsModule from "@/app/district-admin-dashboard/_goal-forms/DistrictAwardsModule";
 import DistrictReportContent from "@/components/dashboard/DistrictReportContent";
 import { DistrictRotaryNetworkView } from "@/app/district-admin-dashboard/rotary-network/view";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import { AgCard, AgError, AgPage, AgPageSkeleton, AgPill, AgProgress, AgSectionHead, type AgTone } from "@/components/ag/AgUi";
+import { AgDonut } from "@/components/ag/AgCharts";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { useFeatureOn } from "@/components/FeatureGate";
 import { getDistrictCmrEmailSettings, saveDistrictCmrEmailSettings } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
-import { Mail, Settings } from "@/components/icons";
 import {
   Dialog,
   DialogContent,
@@ -76,7 +41,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { SkeletonRows } from "@/components/row/AppKit";
-import Pagination from "@/components/Pagination";
 
 /* ------------------------------------------------------------------ types */
 /* Wave 13A1 additive contract — treated as optional so the page degrades
@@ -184,43 +148,21 @@ type EGovernancePayload = {
 };
 
 /* ----------------------------------------------------------------- helpers */
-const STATUS_DOT_COLOR: Record<CmrStatus, string> = {
-  submitted: "bg-emerald-500",
-  late: "bg-red-500",
-  pending: "bg-amber-400",
-  notStarted: "bg-slate-300",
-};
-
-const STATUS_LABEL: Record<CmrStatus, string> = {
-  submitted: "Submitted",
-  late: "Late",
-  pending: "Pending",
-  notStarted: "Not Started",
-};
-
 const MONTH_ORDER = [
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
+  "July", "August", "September", "October", "November", "December",
+  "January", "February", "March", "April", "May", "June",
 ];
 
-/** Tiny inline pending chip for empty data spots. */
-function PendingChip({ label = "Pending" }: { label?: string }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-amber-200">
-      <Clock size={10} /> {label}
-    </span>
-  );
+/** Headline CMR figures: wave-13A1 fields first, the legacy clubCompliance summary as fallback. */
+function cmrHeadline(data: EGovernancePayload) {
+  const totalClubs = data.cmrTab?.totalClubs ?? data.district.totalClubs ?? data.clubCompliance?.length ?? 0;
+  const submitted = data.cmrTab?.submitted ?? data.totalCmrSubmitted ?? 0;
+  const pending = data.cmrTab?.pending ?? data.totalCmrPending ?? 0;
+  const onTimePercent = data.cmrTab?.onTimePercent ?? (submitted + pending > 0 ? Math.round((submitted / (submitted + pending)) * 100) : 0);
+  return { totalClubs, submitted, pending, onTimePercent };
 }
+
+type EgTab = "cmr" | "citation" | "network" | "reports";
 
 /* ------------------------------------------------------------- main page */
 export default function DistrictAdminEGovernancePage() {
@@ -233,69 +175,69 @@ export default function DistrictAdminEGovernancePage() {
   const on = {
     cmr: useFeatureOn("club_monthly_report"),
   };
-  const initialTab: "cmr" | "citation" | "network" | "reports" =
+  const initialTab: EgTab =
     (tabParam === "citation" || tabParam === "club_points") && DISTRICT_AWARDS_TAB_VISIBLE ? "citation"
     : tabParam === "network" ? "network"
     : tabParam === "reports" ? "reports"
     : on.cmr ? "cmr" : DISTRICT_AWARDS_TAB_VISIBLE ? "citation" : "network";
-  const [activeTab, setActiveTab] = useState<
-    "cmr" | "citation" | "network" | "reports"
-  >(initialTab);
+  const [activeTab, setActiveTab] = useState<EgTab>(initialTab);
   useEffect(() => { setActiveTab(initialTab); }, [initialTab]);
 
-  if (status === "loading" && !eGovernance) {
-    return (
-      <SkeletonRows />
-    );
-  }
-  if (status === "error" && !eGovernance) {
-    return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        Failed to load e-governance.
-      </div>
-    );
-  }
+  if (status === "loading" && !eGovernance) return <AgPageSkeleton />;
+  if (status === "error" && !eGovernance) return <AgError message="Failed to load e-governance." />;
   if (!eGovernance) return null;
 
   const data = eGovernance as unknown as EGovernancePayload;
   const districtId = data.district.districtId;
+  const head = cmrHeadline(data);
 
   return (
-    <div className="space-y-6">
-      {/* ─── Sub-tabs ─────────────────────────────────────────────────── */}
-      <div className="bg-card rounded-2xl border border-slate-200">
-        <Tabs
-          value={activeTab}
-          onValueChange={(v) => {
-            setActiveTab(v as typeof activeTab);
-          }}
-        >
-          <div className="px-5 pt-3">
-            <TabsList
-              className="h-auto w-full justify-start sm:w-auto p-1.5 gap-1"
-            >
-              {on.cmr && <TabsTrigger value="cmr" className="text-sm font-semibold px-3.5 py-1.5 rounded-full">Club Monthly Report</TabsTrigger>}
-              {DISTRICT_AWARDS_TAB_VISIBLE && <TabsTrigger value="citation" className="text-sm font-semibold px-3.5 py-1.5 rounded-full">District Awards</TabsTrigger>}
-              <TabsTrigger value="network" className="text-sm font-semibold px-3.5 py-1.5 rounded-full">Rotary Network</TabsTrigger>
-              <TabsTrigger value="reports" className="text-sm font-semibold px-3.5 py-1.5 rounded-full">Reports</TabsTrigger>
-            </TabsList>
-          </div>
+    <AgPage>
+      <AgHero
+        chips={<>
+          {data.district.yearLabel && <HeroChip dot="#5EEAD4">RY {data.district.yearLabel}</HeroChip>}
+          {data.district.districtNumber && <HeroChip>District {data.district.districtNumber}</HeroChip>}
+          <HeroChip>{fmtInt(head.totalClubs)} club{head.totalClubs === 1 ? "" : "s"}</HeroChip>
+        </>}
+        title="E-Governance"
+        lead="Club monthly reports, district awards, the Rotary network and the district's reports, in one place."
+      >
+        <HeroTile label="Clubs" value={fmtInt(head.totalClubs)} sub="Expected to report each month" />
+        {on.cmr && <>
+          <HeroTile label="Reports submitted" value={fmtInt(head.submitted)} sub="Club monthly reports this year" />
+          <HeroTile label="Submission rate" value={`${head.onTimePercent}%`} sub="Submitted of all due" />
+          <HeroTile label="Reports pending" value={fmtInt(head.pending)} sub={head.pending > 0 ? "Still to come in" : "Nothing outstanding"} />
+        </>}
+      </AgHero>
 
-          <TabsContent value="cmr" className="p-5 pt-4">
-            <CmrTab data={data} districtId={districtId} />
-          </TabsContent>
-          <TabsContent value="citation" className="p-5 pt-4">
-            <DistrictAwardsModule districtId={districtId} />
-          </TabsContent>
-          <TabsContent value="network" className="p-5 pt-4">
-            <DistrictRotaryNetworkView embedded />
-          </TabsContent>
-          <TabsContent value="reports" className="p-5 pt-4">
-            <ReportsTab rows={data.reports} districtId={districtId} yearId={yearId} />
-          </TabsContent>
-        </Tabs>
-      </div>
-    </div>
+      <Tabs selectedKey={activeTab} onSelectionChange={(k) => startTransition(() => setActiveTab(String(k) as EgTab))}>
+        <div className="overflow-x-auto">
+          <TabList aria-label="E-Governance sections" className="w-max min-w-full">
+            {on.cmr ? <Tab id="cmr">Club Monthly Report</Tab> : null}
+            {DISTRICT_AWARDS_TAB_VISIBLE ? <Tab id="citation">District Awards</Tab> : null}
+            <Tab id="network">Rotary Network</Tab>
+            <Tab id="reports">Reports</Tab>
+          </TabList>
+        </div>
+        {/* AgTabSwap sits inside each panel: React Aria Tabs ignores panels wrapped in another component. */}
+        {on.cmr && (
+          <TabPanel id="cmr" className="pt-6">
+            <AgTabSwap id="cmr"><CmrTab data={data} districtId={districtId} /></AgTabSwap>
+          </TabPanel>
+        )}
+        {DISTRICT_AWARDS_TAB_VISIBLE && (
+          <TabPanel id="citation" className="pt-6">
+            <AgTabSwap id="citation"><DistrictAwardsModule districtId={districtId} /></AgTabSwap>
+          </TabPanel>
+        )}
+        <TabPanel id="network" className="pt-6">
+          <AgTabSwap id="network"><DistrictRotaryNetworkView embedded /></AgTabSwap>
+        </TabPanel>
+        <TabPanel id="reports" className="pt-6">
+          <AgTabSwap id="reports"><ReportsTab rows={data.reports} districtId={districtId} yearId={yearId} /></AgTabSwap>
+        </TabPanel>
+      </Tabs>
+    </AgPage>
   );
 }
 
@@ -307,21 +249,7 @@ function CmrTab({
   data: EGovernancePayload;
   districtId: number;
 }) {
-  /* Derive 4 KPI sub-tile values — prefer wave-13A1 fields, fall back to
-     the legacy clubCompliance summary when missing. */
-  const totalClubs =
-    data.cmrTab?.totalClubs ??
-    data.district.totalClubs ??
-    data.clubCompliance?.length ??
-    0;
-  const submitted = data.cmrTab?.submitted ?? data.totalCmrSubmitted ?? 0;
-  const pending = data.cmrTab?.pending ?? data.totalCmrPending ?? 0;
-  const onTimePercent =
-    data.cmrTab?.onTimePercent ??
-    (submitted + pending > 0
-      ? Math.round((submitted / (submitted + pending)) * 100)
-      : 0);
-
+  const { totalClubs } = cmrHeadline(data);
   /* Try to derive a 12-month breakdown from the new API. Otherwise we hide
      the section behind a Pending chip. */
   const monthlyBreakdown: ApiCmrMonthlyRow[] = useMemo(() => {
@@ -395,10 +323,36 @@ function CmrTab({
     return full.slice(0, cap);
   }, [data.cmrMonthBreakdown, data.cmrTotalClubs, data.cmrTab?.monthlyBreakdown, data.cmrTab?.perClubGrid, totalClubs, data.district?.yearLabel]);
 
+  // Where every report due so far stands, summed over the months on screen.
+  const t = monthlyBreakdown.reduce(
+    (a, m) => ({ onTime: a.onTime + m.onTime, late: a.late + m.late, pending: a.pending + m.pending, notStarted: a.notStarted + m.notStarted }),
+    { onTime: 0, late: 0, pending: 0, notStarted: 0 },
+  );
+  const due = t.onTime + t.late + t.pending + t.notStarted;
+
   return (
-    <div className="space-y-6">
-      {/* ── District Summary by Month (its header carries the CMR submission-email settings gear) ── */}
-      <MonthlySummary rows={monthlyBreakdown} totalClubs={totalClubs} districtId={districtId} />
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="min-w-0 lg:col-span-8">
+        {/* Its header carries the CMR submission-email settings gear */}
+        <MonthlySummary rows={monthlyBreakdown} totalClubs={totalClubs} districtId={districtId} />
+      </div>
+      <AgCard className="lg:col-span-4">
+        <AgSectionHead title="Where reports stand" hint={monthlyBreakdown.length ? `Every report due from July to ${monthlyBreakdown[monthlyBreakdown.length - 1].month}` : "Reports due so far this year"} />
+        {due === 0 ? (
+          <p className="m-0 text-body-regular text-text-secondary">No reports are due yet. The split appears once the first month of the year has passed.</p>
+        ) : (
+          <AgDonut
+            metric="reports due"
+            total={fmtInt(due)}
+            items={[
+              { id: "on", name: "On time", value: t.onTime, display: fmtInt(t.onTime) },
+              { id: "pending", name: "Pending", value: t.pending, display: fmtInt(t.pending) },
+              { id: "ns", name: "Not started", value: t.notStarted, display: fmtInt(t.notStarted) },
+              { id: "late", name: "Late", value: t.late, display: fmtInt(t.late) },
+            ]}
+          />
+        )}
+      </AgCard>
     </div>
   );
 }
@@ -478,7 +432,7 @@ function CmrEmailSettingsButton({ districtId }: { districtId: number }) {
           type="button"
           title="Club Monthly Report: Submission Email settings"
           aria-label="Submission email settings"
-          className="inline-flex items-center justify-center h-7 w-7 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+          className="inline-flex size-8 items-center justify-center rounded-lg border border-border-button-default text-text-secondary hover:bg-background-secondary-default"
         >
           <Settings className="h-4 w-4" />
         </button>
@@ -544,7 +498,7 @@ function CmrEmailSettingsButton({ districtId }: { districtId: number }) {
                   disabled={!canManage}
                   onChange={(e) => setCcEmails(e.target.value)}
                   placeholder="e.g. secretary@example.org, chair@example.org"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">
                   These addresses are always copied on the submission email (whether or not the District Governor is emailed).
@@ -610,321 +564,96 @@ function MonthlySummary({
   };
 
   return (
-    <div className="bg-card rounded-[20px] border border-slate-200 overflow-hidden">
-      <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <div className="flex items-center gap-1.5">
-            {cmrEmailOn && <CmrEmailSettingsButton districtId={districtId} />}
-            <h4 className="text-sm font-semibold text-slate-800">
-              District Summary: By Month
-            </h4>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            How many clubs submitted each month · click a month for club-wise detail
+    <AgCard padded={false}>
+      <div className="px-6 pt-6">
+        <AgSectionHead
+          title="Month by month"
+          hint="Clubs that sent their monthly report. Open a month for the club-wise detail."
+          action={cmrEmailOn ? <CmrEmailSettingsButton districtId={districtId} /> : undefined}
+        />
+      </div>
+      {rows.length === 0 ? (
+        <div className="mx-6 mb-6 rounded-2lg border border-dashed border-border-button-default px-5 py-8 text-center">
+          <p className="m-0 text-body-semibold text-text-primary">No months to show yet</p>
+          <p className="m-0 mx-auto mt-1 max-w-[440px] text-body-regular text-text-secondary">
+            Months appear here as the Rotary year runs. Each one shows how many clubs sent their Club Monthly Report.
           </p>
         </div>
-        {rows.length === 0 && <PendingChip label="Awaiting Wave 13A1 data" />}
-      </div>
-
-      {rows.length === 0 ? (
-        <div className="px-5 py-6 text-xs text-slate-500">
-          Monthly breakdown not yet available for this district.
-        </div>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="m-0 list-none p-0">
           {rows.map((m) => {
             const totalForMonth = m.total || totalClubs || 0;
-            const submittedPct =
-              totalForMonth > 0 ? (m.submitted / totalForMonth) * 100 : 0;
-            // Single-colour submission bar, coloured by how many clubs submitted:
-            // full = green, partial = amber, low = rose (matches the design).
-            const tone =
-              submittedPct >= 100 ? "emerald" : submittedPct >= 40 ? "amber" : "rose";
-            const barColor =
-              tone === "emerald" ? "bg-emerald-500" : tone === "amber" ? "bg-amber-500" : "bg-rose-500";
-            const textColor =
-              tone === "emerald" ? "text-emerald-600" : tone === "amber" ? "text-amber-600" : "text-rose-600";
+            const pct = totalForMonth > 0 ? (m.submitted / totalForMonth) * 100 : 0;
+            const tone: AgTone = pct >= 100 ? "good" : pct >= 40 ? "warn" : "bad";
+            const word = pct >= 100 ? "All in" : m.submitted === 0 ? "None yet" : "Partial";
             return (
-              <li key={m.month}>
+              <li key={m.month} className="border-t border-separator-border">
                 <button
                   type="button"
                   onClick={() => openMonth(m.month)}
                   title={`View ${m.month} club-wise detail`}
-                  className="group w-full flex items-center gap-4 px-5 py-4 text-left cursor-pointer hover:bg-blue-50/70 border-l-2 border-transparent hover:border-blue-500 transition"
+                  className="grid w-full cursor-pointer grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-6 py-3.5 text-start hover:bg-background-secondary-default focus-visible:outline-2 focus-visible:outline-border-focus-ring sm:grid-cols-[120px_1fr_96px_88px_20px]"
                 >
-                  <FileText size={16} className="text-blue-500 shrink-0" />
-                  <span className="text-sm font-semibold text-blue-700 flex-1 min-w-0 truncate group-hover:underline">
+                  <span className="flex items-center gap-2 text-body-semibold text-text-primary">
+                    <FileText size={16} className="shrink-0 text-text-tertiary" aria-hidden />
                     {m.month}
                   </span>
-
-                  <span className={`text-xs font-medium tabular-nums whitespace-nowrap ${textColor}`}>
-                    {fmtInt(m.submitted)}/{fmtInt(totalForMonth)} submitted
+                  <span className="order-last col-span-2 sm:order-none sm:col-span-1">
+                    <AgProgress value={pct} label={`${m.month}: ${m.submitted} of ${totalForMonth} submitted`} />
                   </span>
-
-                  {/* submission-ratio bar (single colour) */}
-                  <span className="w-40 h-2 rounded-full bg-slate-100 overflow-hidden shrink-0">
-                    <span
-                      className={`block h-full ${barColor}`}
-                      style={{ width: `${submittedPct}%` }}
-                    />
+                  <span className="text-end text-body-medium tabular-nums text-text-primary">
+                    {fmtInt(m.submitted)}<span className="text-text-secondary"> of {fmtInt(totalForMonth)}</span>
                   </span>
-
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 px-2 py-1 rounded-full border border-blue-200 bg-blue-50 group-hover:bg-blue-100 shrink-0">
-                    View <ChevronRight size={14} />
-                  </span>
+                  <span className="hidden sm:block"><AgPill tone={tone}>{word}</AgPill></span>
+                  <ChevronRight size={16} className="hidden text-text-tertiary sm:block" aria-hidden />
                 </button>
               </li>
             );
           })}
         </ul>
       )}
-    </div>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  color,
-}: {
-  label: string;
-  value: number;
-  color: "emerald" | "red" | "amber" | "slate";
-}) {
-  const map: Record<string, string> = {
-    emerald: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-    red: "bg-red-50 text-red-700 ring-red-100",
-    amber: "bg-amber-50 text-amber-700 ring-amber-100",
-    slate: "bg-slate-50 text-slate-700 ring-slate-200",
-  };
-  return (
-    <div
-      className={`rounded-lg ${map[color]} ring-1 px-3 py-2 flex items-center justify-between`}
-    >
-      <span className="text-[11px] font-medium uppercase tracking-wide">
-        {label}
-      </span>
-      <span className="text-sm font-bold tabular-nums">{fmtInt(value)}</span>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------- per-club CMR grid */
-function PerClubGrid({
-  rows,
-  legacyFallback,
-  districtId,
-}: {
-  rows: ApiCmrPerClubRow[];
-  legacyFallback: Array<{
-    clubId: number;
-    clubName: string;
-    cmrsSubmitted: number;
-    cmrsPending: number;
-  }>;
-  districtId: number;
-}) {
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const PAGE_SIZE = 20;
-
-  /* If Wave 13A1 perClubGrid is present we use it as the source of truth.
-     Otherwise we synthesise rows from the legacy `clubCompliance` payload
-     (no per-month statuses available, so dots are dimmed). */
-  const isLegacyMode = rows.length === 0 && legacyFallback.length > 0;
-  const effectiveRows: ApiCmrPerClubRow[] = useMemo(() => {
-    if (rows.length > 0) return rows;
-    return legacyFallback.map((c) => ({
-      clubId: c.clubId,
-      clubName: c.clubName,
-      monthlyStatuses: Array(12).fill("notStarted") as CmrStatus[],
-    }));
-  }, [rows, legacyFallback]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return effectiveRows;
-    return effectiveRows.filter((c) => c.clubName.toLowerCase().includes(q));
-  }, [effectiveRows, query]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageSafe = Math.min(page, totalPages);
-  const pageRows = filtered.slice(
-    (pageSafe - 1) * PAGE_SIZE,
-    pageSafe * PAGE_SIZE,
-  );
-
-  return (
-    <div className="bg-card rounded-[20px] border border-slate-200 overflow-hidden">
-      <div className="px-5 py-3 border-b border-slate-100">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h4 className="text-sm font-semibold text-slate-800">
-              Per-Club Breakdown
-            </h4>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Month-by-month submission status per club
-            </p>
-          </div>
-          {isLegacyMode && <PendingChip label="Per-month statuses pending" />}
-        </div>
-
-        {/* search + legend */}
-        <div className="mt-3 flex items-center gap-3 flex-wrap">
-          <div className="relative flex-1 max-w-sm">
-            <Search
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              type="text"
-              placeholder="Search club…"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(1);
-              }}
-              className="w-full h-9 pl-9 pr-3 rounded-md border border-slate-200 text-sm focus:outline-none focus:ring-1 focus:ring-blue-300 focus:border-blue-400"
-            />
-          </div>
-          <div className="flex items-center gap-3 text-[11px] text-slate-600">
-            {(["submitted", "late", "pending", "notStarted"] as CmrStatus[]).map(
-              (s) => (
-                <span key={s} className="inline-flex items-center gap-1.5">
-                  <span
-                    className={`inline-block h-2.5 w-2.5 rounded-full ${STATUS_DOT_COLOR[s]}`}
-                  />
-                  {STATUS_LABEL[s]}
-                </span>
-              ),
-            )}
-          </div>
-        </div>
-      </div>
-
-      {pageRows.length === 0 ? (
-        <div className="px-5 py-8 text-xs text-slate-500 text-center">
-          {effectiveRows.length === 0
-            ? "No clubs available."
-            : "No clubs match your search."}
-        </div>
-      ) : (
-        <ul className="divide-y divide-slate-100">
-          {pageRows.map((c) => {
-            const onTime = c.monthlyStatuses.filter(
-              (s) => s === "submitted",
-            ).length;
-            const late = c.monthlyStatuses.filter((s) => s === "late").length;
-            const pending = c.monthlyStatuses.filter(
-              (s) => s === "pending",
-            ).length;
-            const notStarted = c.monthlyStatuses.filter(
-              (s) => s === "notStarted",
-            ).length;
-            const completedPct = Math.round(((onTime + late) / 12) * 100);
-            const barTone =
-              completedPct >= 85 ? "bg-emerald-500" : completedPct >= 50 ? "bg-amber-500" : "bg-rose-500";
-
-            const RowInner = (
-              <div className="flex items-center gap-3 px-5 py-3">
-                <span className="text-sm font-medium text-slate-800 flex-1 min-w-0 truncate">
-                  {c.clubName}
-                </span>
-                {/* 12-month status dot array */}
-                <span className="flex items-center gap-1 shrink-0">
-                  {c.monthlyStatuses.slice(0, 12).map((s, i) => (
-                    <span
-                      key={i}
-                      title={`${MONTH_ORDER[i]}: ${STATUS_LABEL[s]}`}
-                      className={`h-3 w-3 rounded-sm ${STATUS_DOT_COLOR[s]}`}
-                    />
-                  ))}
-                </span>
-                {/* on-time / late / pending — only non-zero categories shown */}
-                <span className="flex items-center gap-3 text-[11px] tabular-nums whitespace-nowrap shrink-0">
-                  <span className="text-emerald-600 font-medium">{onTime} on-time</span>
-                  {late > 0 && <span className="text-rose-600 font-medium">{late} late</span>}
-                  {pending + notStarted > 0 && (
-                    <span className="text-amber-600 font-medium">{pending + notStarted} pending</span>
-                  )}
-                </span>
-                <span className="w-28 h-2 rounded-full bg-slate-100 overflow-hidden shrink-0">
-                  <span
-                    className={`block h-full ${barTone}`}
-                    style={{ width: `${completedPct}%` }}
-                  />
-                </span>
-                <span className="text-xs font-semibold tabular-nums text-slate-700 w-10 text-right shrink-0">
-                  {completedPct}%
-                </span>
-              </div>
-            );
-
-            return (
-              <li key={c.clubId}>{RowInner}</li>
-            );
-          })}
-        </ul>
-      )}
-
-      {/* pagination */}
-      {filtered.length > PAGE_SIZE && (
-        <div className="px-5 py-3 border-t border-slate-100"><Pagination page={pageSafe} totalPages={totalPages} totalCount={filtered.length} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>
-      )}
-    </div>
+    </AgCard>
   );
 }
 
 /* ============================================================== Reports */
-function ReportsTab({ rows, districtId, yearId }: { rows: ApiReportRow[] | undefined; districtId: number; yearId?: number | null }) {
+function ReportsTab({ rows, districtId }: { rows: ApiReportRow[] | undefined; districtId: number; yearId?: number | null }) {
   return (
-    <div className="bg-card rounded-[20px] border border-slate-200 overflow-hidden">
-      <ul className="divide-y divide-slate-100">
-        {(rows ?? []).map((r) => (
-          <li
-            key={r.id}
-            className="px-5 py-3 flex items-center gap-3 hover:bg-blue-50/40"
-          >
-            <FileText size={16} className="text-blue-600 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-slate-800 truncate">
-                {r.title}
-              </p>
-              {(r.description || r.generatedAt) && (
-                <p className="text-[11px] text-slate-500 truncate">
-                  {r.description}
-                  {r.description && r.generatedAt ? " · " : ""}
-                  {r.generatedAt && (
-                    <>
-                      <Calendar size={10} className="inline mr-0.5" />
-                      {r.generatedAt}
-                    </>
+    <div className="flex flex-col gap-4">
+      {(rows ?? []).length > 0 && (
+        <AgCard>
+          <AgSectionHead title="Ready to download" hint="Reports the district has generated" />
+          <ul className="m-0 list-none p-0">
+            {(rows ?? []).map((r) => (
+              <li key={r.id} className="flex items-center gap-3 border-t border-separator-border py-3 first:border-t-0">
+                <FileText size={16} className="shrink-0 text-text-tertiary" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 truncate text-body-medium text-text-primary">{r.title}</p>
+                  {(r.description || r.generatedAt) && (
+                    <p className="m-0 truncate text-caption-1-medium text-text-secondary">
+                      {[r.description, r.generatedAt].filter(Boolean).join(", ")}
+                    </p>
                   )}
-                </p>
-              )}
-            </div>
-            {r.downloadUrl ? (
-              <a
-                href={r.downloadUrl}
-                className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
-              >
-                <Download size={12} /> Download
-              </a>
-            ) : (
-              <PendingChip label="Unavailable" />
-            )}
-          </li>
-        ))}
-      </ul>
-
-      {/* Full Reports tab — Members / Clubs / District subsections with
-          dropdowns + everything else
-          per the District Admin reports spec. servicesOnly was the legacy
-          mode that only showed the 5 service avenue rows; removing it
-          lights up the entire new subsection structure. */}
-      <div className="px-5 py-4">
+                </div>
+                {r.downloadUrl ? (
+                  <a
+                    href={r.downloadUrl}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border-button-default px-3 text-body-medium text-text-primary hover:bg-background-secondary-default"
+                  >
+                    <Download size={14} aria-hidden /> Download
+                  </a>
+                ) : (
+                  <AgPill tone="warn">Unavailable</AgPill>
+                )}
+              </li>
+            ))}
+          </ul>
+        </AgCard>
+      )}
+      {/* Full Reports tab: Members / Clubs / District subsections (shared with other logins). */}
+      <AgCard>
         <DistrictReportContent districtId={districtId} showCommunicationLogs />
-      </div>
+      </AgCard>
     </div>
   );
 }

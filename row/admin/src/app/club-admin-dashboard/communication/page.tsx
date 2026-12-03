@@ -5,17 +5,10 @@
  * --------------------------------------------------------------------------
  * Visual layout:
  *
- *   Header: "Communication" + subtitle
- *
- *   Row 1 - KPI strip (5 cards):
- *     Upcoming Events · Active Announcements · Newsletters
- *     · Shared Documents · Greetings Today
- *
- *   Row 2 - Tab strip (navy/gold pill style — same as service-projects-and-public-image):
- *     Upcoming Events | Announcements | Shared Documents | Newsletters | Greetings
- *
- *   Row 3 - Only the selected tab's section renders below.
- *     Default = Upcoming Events.
+ *   Navy AgHero: club / email credits / greetings chips, 4 count tiles.
+ *   Tab strip, then for the list tabs a bento: the list (8 cols) beside a
+ *   content-mix donut and the greetings card (4 cols). Mass email, subgroups
+ *   and web links render full width. ?tab=greetings lands on the events view.
  *
  * Data comes from `useClubAdminCache().communication`
  * (ClubAdminCommunicationResponse).
@@ -28,22 +21,18 @@
  *   - Newsletters      → /clubs/[clubId]/newsletters/v2
  */
 
-import { useState } from "react";
+import { startTransition, useEffect, useState } from "react";
+import AgTabSwap from "@/components/ag/AgTabSwap";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import {
-  Megaphone,
-  FileText,
-  CalendarDays,
-  Folder,
-  PartyPopper,
-  Pencil,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
-import KpiCard from "@/components/dashboard/KpiCard";
-import SectionHeader from "@/components/dashboard/SectionHeader";
 import { fmtInt } from "@/components/dashboard/formatters";
+import { AgBento, AgCard, AgError, AgPage, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { getClubCreditBalance } from "@/services/api";
+import { Chip } from "@/components/base/badges/chip";
+import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import {
   UpcomingEventsSection,
   AnnouncementsSection,
@@ -67,7 +56,6 @@ const COMM_TABS: { key: CommTab; label: string }[] = [
   { key: "announcements", label: "Announcements" },
   { key: "documents",     label: "Documents" },
   { key: "newsletters",   label: "Newsletters" },
-  { key: "greetings",     label: "Greetings" },
   { key: "massemail",     label: "Mass Email" },
   { key: "subgroups",     label: "Subgroups" },
   { key: "weblinks",      label: "Web Links" },
@@ -98,8 +86,16 @@ export default function ClubAdminCommunicationPage() {
   // persistence (the greetings tab itself is chosen via ?tab=).
   const [greetingsSubTab, setGreetingsSubTab] = useState<GreetingsSubTab>("today");
 
+  // Email credits for the lead card; same balance call the compose screen makes.
+  const commsClubId = communication?.club.clubId;
+  const [emailCredits, setEmailCredits] = useState<number | null>(null);
+  useEffect(() => {
+    if (!commsClubId) return;
+    getClubCreditBalance(commsClubId).then((b) => setEmailCredits(b?.emailRemaining ?? null)).catch(() => setEmailCredits(null));
+  }, [commsClubId]);
+
   const handleTabChange = (next: CommTab) => {
-    setActiveTab(next);
+    startTransition(() => setActiveTab(next));
     const params = new URLSearchParams(Array.from(searchParams?.entries() ?? []));
     if (next === "events") params.delete("tab");
     else params.set("tab", next);
@@ -115,11 +111,7 @@ export default function ClubAdminCommunicationPage() {
     );
   }
   if (!communication) {
-    return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        Failed to load communication data.
-      </div>
-    );
+    return <AgError message="Failed to load communication data." />;
   }
 
   const data = communication;
@@ -127,102 +119,106 @@ export default function ClubAdminCommunicationPage() {
   const documentsCount = data.documentCount ?? 0;
   const greetingsTodayCount = data.greetingsTodayCount ?? 0;
 
-  return (
-    <div className="space-y-6">
-      <SectionHeader
-        title="Communication"
-        subtitle={`${data.club.clubName} · Events, announcements, newsletters, documents & greetings`}
-        icon={Megaphone}
-      />
+  // Greetings no longer has its own tab: it sits beside every list. ?tab=greetings still lands here.
+  const listTab = activeTab === "greetings" ? "events" : activeTab;
+  const isListTab = listTab === "events" || listTab === "announcements" || listTab === "documents" || listTab === "newsletters";
+  const mix = [
+    { id: "ev", name: "Events", value: data.upcomingEventCount ?? 0, display: fmtInt(data.upcomingEventCount) },
+    { id: "an", name: "Announcements", value: data.announcementCount ?? 0, display: fmtInt(data.announcementCount) },
+    { id: "nl", name: "Newsletters", value: data.newsletterCount ?? 0, display: fmtInt(data.newsletterCount) },
+    { id: "dc", name: "Documents", value: documentsCount, display: fmtInt(documentsCount) },
+  ];
+  const mixTotal = mix.reduce((t, m) => t + m.value, 0);
+  const ryLabel = data.club.yearLabel || "–";
 
-      {/* ────── Top KPI row (5 cards) ────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <KpiCard
-          title="Upcoming Events"
-          value={fmtInt(data.upcomingEventCount)}
-          subtitle="Scheduled ahead"
-          icon={CalendarDays}
-          color="blue"
-        />
-        <KpiCard
-          title="Active Announcements"
-          value={fmtInt(data.announcementCount)}
-          subtitle="Currently published"
-          icon={Megaphone}
-          color="purple"
-        />
-        <KpiCard
-          title="Newsletters"
-          value={fmtInt(data.newsletterCount)}
-          subtitle="Total published"
-          icon={FileText}
-          color="green"
-        />
-        <KpiCard
-          title="Documents"
-          value={documentsCount === null ? "–" : fmtInt(documentsCount)}
-          subtitle="Available to members"
-          icon={Folder}
-          color="gold"
-        />
-        <KpiCard
-          title="Greetings Today"
-          value={greetingsTodayCount === null ? "–" : fmtInt(greetingsTodayCount)}
-          subtitle="Birthdays & anniversaries"
-          icon={PartyPopper}
-          color="red"
-        />
+  return (
+    <AgPage>
+      {/* Phones: the kit's display-size title is wider than the screen for "Communication". */}
+      <div className="max-sm:[&_h1]:text-title-1-medium">
+      <AgHero
+        chips={<>
+          <HeroChip>{data.club.clubName}</HeroChip>
+          <HeroChip>Email credits {emailCredits === null ? "–" : fmtInt(emailCredits)}</HeroChip>
+          <HeroChip>Greetings today {fmtInt(greetingsTodayCount)}</HeroChip>
+        </>}
+        title="Communication"
+        lead="Everything the club sends to members: events, announcements, documents, newsletters and mass email."
+      >
+        {/* These count everything dated in the selected Rotary year, drafts included; the lists below open on Published. */}
+        <HeroTile label="Events" value={fmtInt(data.upcomingEventCount)} sub={`Dated in RY ${ryLabel}, any status`} />
+        <HeroTile label="Announcements" value={fmtInt(data.announcementCount)} sub={`Dated in RY ${ryLabel}, any status`} />
+        <HeroTile label="Newsletters" value={fmtInt(data.newsletterCount)} sub={`Dated in RY ${ryLabel}, any status`} />
+        <HeroTile label="Documents" value={fmtInt(documentsCount)} sub={`Dated in RY ${ryLabel}, any status`} />
+      </AgHero>
       </div>
 
-      {/* ────── Tab strip (navy/gold — same as service-projects-and-public-image) ────── */}
-      <CommTabBar active={activeTab} onChange={handleTabChange} />
+      <CommTabBar active={listTab} onChange={handleTabChange} />
 
-      {/* ────── Selected tab's section ────── */}
-      {activeTab === "events"        && <UpcomingEventsSection clubId={clubId} />}
-      {activeTab === "announcements" && <AnnouncementsSection  clubId={clubId} />}
-      {activeTab === "documents"     && <DocumentsSection      clubId={clubId} />}
-      {activeTab === "newsletters"   && <NewslettersSection    clubId={clubId} />}
-      {activeTab === "greetings"     && (
-        <GreetingsColumn
-          clubId={clubId}
-          tab={greetingsSubTab}
-          onTabChange={setGreetingsSubTab}
-          birthdays={data.birthdaysThisMonth ?? []}
-          anniversaries={data.anniversariesThisMonth ?? []}
-        />
+      {/* The four lists stay mounted (hidden when not chosen), so all load once when the page opens and switching
+          between them is instant (owner 3 Dec: no loading on tab switches); only the list column crossfades. */}
+      <AgTabSwap id={isListTab ? "lists" : listTab}>
+      {isListTab ? (
+        <AgBento>
+          <AgTabSwap className="flex min-w-0 flex-col lg:col-span-8">
+            <div hidden={listTab !== "events"}><UpcomingEventsSection clubId={clubId} /></div>
+            <div hidden={listTab !== "announcements"}><AnnouncementsSection clubId={clubId} /></div>
+            <div hidden={listTab !== "documents"}><DocumentsSection clubId={clubId} /></div>
+            <div hidden={listTab !== "newsletters"}><NewslettersSection clubId={clubId} /></div>
+          </AgTabSwap>
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+            <AgCard>
+              <AgSectionHead title="Content mix" hint={`Items dated in RY ${ryLabel}, any status`} />
+              {mixTotal > 0
+                ? (
+                  <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
+                    {mix.map((m) => (
+                      <li key={m.id} className="flex flex-col gap-1.5">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="text-body-medium text-text-primary">{m.name}</span>
+                          <span className="text-body-semibold tabular-nums text-text-primary">{m.display}</span>
+                        </div>
+                        <AgProgress value={(m.value / mixTotal) * 100} label={`${m.name}: ${m.display} of ${fmtInt(mixTotal)}`} />
+                      </li>
+                    ))}
+                  </ul>
+                )
+                : <p className="m-0 text-body-regular text-text-secondary">Nothing published yet. Add an event or announcement to start.</p>}
+            </AgCard>
+            <GreetingsColumn
+              clubId={clubId}
+              tab={greetingsSubTab}
+              onTabChange={setGreetingsSubTab}
+              birthdays={data.birthdaysThisMonth ?? []}
+              anniversaries={data.anniversariesThisMonth ?? []}
+            />
+          </div>
+        </AgBento>
+      ) : (
+        <>
+          {listTab === "massemail" && <MassEmailSection clubId={clubId} />}
+          {listTab === "subgroups" && <SubGroupsSection clubId={clubId} />}
+          {listTab === "weblinks"  && <WebLinksSection clubId={clubId} />}
+        </>
       )}
-      {activeTab === "massemail"     && <MassEmailSection clubId={clubId} />}
-      {activeTab === "subgroups"     && <SubGroupsSection clubId={clubId} />}
-      {activeTab === "weblinks"      && <WebLinksSection clubId={clubId} />}
-    </div>
+      </AgTabSwap>
+    </AgPage>
   );
 }
 
 // ──────────────────────────────────────────────────────────────────────────
-// Tab strip — visual parity with service-projects-and-public-image
+// Tab strip: BoardUI pill tabs
 // ──────────────────────────────────────────────────────────────────────────
 
 function CommTabBar({ active, onChange }: { active: CommTab; onChange: (k: CommTab) => void }) {
   return (
     <div className="overflow-x-auto">
-      <div
-        className="inline-flex items-center gap-1 rounded-full p-1.5 bg-muted"
-      >
-        {COMM_TABS.map((t) => {
-          const isActive = active === t.key;
-          return (
-            <button
-              key={t.key}
-              onClick={() => onChange(t.key)}
-              className={`inline-flex h-9 items-center px-4 text-sm font-semibold rounded-full whitespace-nowrap transition-colors ${
-                isActive ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+      <PillTabList aria-label="Communication sections" className="rounded-2lg bg-background-secondary-default p-1">
+        {COMM_TABS.map((t) => (
+          <PillTab key={t.key} variant="gray" isSelected={active === t.key} onSelect={() => onChange(t.key)}>
+            {t.label}
+          </PillTab>
+        ))}
+      </PillTabList>
     </div>
   );
 }
@@ -259,69 +255,53 @@ function GreetingsColumn({
   ];
 
   return (
-    <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden flex flex-col">
-      <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
-        <PartyPopper size={16} className="text-rose-600" />
-        <h3 className="text-sm font-semibold text-slate-800">Greetings</h3>
+    <AgCard padded={false} className="flex flex-col overflow-hidden">
+      <div className="flex items-center gap-2 border-b border-separator-border px-5 py-3">
+        <h3 className="m-0 text-headline-semibold text-text-primary">Greetings</h3>
         <div className="ml-auto flex items-center gap-2.5">
           <Link
             href={`/clubs/${clubId}/greetings?returnTo=${encodeURIComponent("/club-admin-dashboard/communication?tab=greetings")}`}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+            className="text-body-medium text-accent-500 hover:underline"
             title="Edit birthday & anniversary messages"
           >
-            <Pencil size={12} /> Edit messages
+            Edit messages
           </Link>
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-            {fmtInt(filtered.length)}
-          </span>
+          <Chip variant="bold" color="rose">{fmtInt(filtered.length)}</Chip>
         </div>
       </div>
-      <div role="group" aria-label="Message type" className="px-3 pt-2 pb-1 border-b border-slate-100 flex gap-1">
-        {tabs.map((t) => (
-          <button
-            aria-pressed={tab === t.key}
-            key={t.key}
-            type="button"
-            onClick={() => onTabChange(t.key)}
-            className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors ${
-              tab === t.key
-                ? "bg-rose-100 text-rose-800 border border-rose-200"
-                : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="border-b border-separator-border px-3 py-2">
+        <SegmentedControl
+          aria-label="Message type"
+          selectedKeys={[tab]}
+          onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) startTransition(() => onTabChange(k as GreetingsSubTab)); }}
+        >
+          {tabs.map((t) => <SegmentedControlItem key={t.key} id={t.key}>{t.label}</SegmentedControlItem>)}
+        </SegmentedControl>
       </div>
+      <AgTabSwap id={tab}>
       {filtered.length === 0 ? (
-        <div className="px-5 py-10 text-center flex-1 flex flex-col items-center justify-center gap-2">
-          <PartyPopper className="h-10 w-10 text-slate-300" />
-          <p className="text-xs text-slate-400">No greetings {tab === "today" ? "today" : tab === "week" ? "this week" : "this month"}.</p>
+        <div className="flex flex-1 items-center justify-center px-5 py-10 text-center">
+          <p className="m-0 text-body-medium text-text-secondary">No greetings {tab === "today" ? "today" : tab === "week" ? "this week" : "this month"}.</p>
         </div>
       ) : (
-        <ul className="divide-y divide-slate-100 flex-1 max-h-72 overflow-y-auto">
+        <ul className="m-0 max-h-72 flex-1 list-none divide-y divide-separator-border overflow-y-auto p-0">
           {filtered.slice(0, 30).map((r, i) => (
-            <li key={i} className="px-5 py-2 flex items-center gap-2">
-              <span className={`shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full text-[10px] font-bold border ${
-                r.kind === "birthday"
-                  ? "bg-blue-50 text-blue-700 border-blue-200"
-                  : "bg-pink-50 text-pink-700 border-pink-200"
-              }`} title={r.kind === "birthday" ? "Birthday" : "Anniversary"}>
+            <li key={i} className="flex items-center gap-2 px-5 py-2">
+              <Chip variant="bold" color={r.kind === "birthday" ? "blue" : "purple"} className="w-7 shrink-0 tabular-nums" title={r.kind === "birthday" ? "Birthday" : "Anniversary"}>
                 {r.day}
-              </span>
+              </Chip>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-slate-800 truncate">{r.name}</p>
-                <p className="text-[11px] text-slate-500 truncate">{r.mobile || "–"}</p>
+                <p className="m-0 truncate text-body-medium text-text-primary">{r.name}</p>
+                <p className="m-0 truncate text-caption-1-medium text-text-secondary">{r.mobile || "–"}</p>
               </div>
-              <span className={`text-[10px] font-semibold uppercase shrink-0 ${
-                r.kind === "birthday" ? "text-blue-600" : "text-pink-600"
-              }`}>
+              <span className={`shrink-0 text-caption-1-semibold uppercase ${r.kind === "birthday" ? "text-status-blue-text" : "text-status-purple-text"}`}>
                 {r.kind === "birthday" ? "bday" : "anniv"}
               </span>
             </li>
           ))}
         </ul>
       )}
-    </div>
+      </AgTabSwap>
+    </AgCard>
   );
 }

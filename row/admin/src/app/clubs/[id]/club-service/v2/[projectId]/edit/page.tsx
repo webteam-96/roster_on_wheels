@@ -72,32 +72,29 @@ type PhotoItem = {
   previewUrl?: string;
 };
 
-function FieldLabel({ children, hint, dot, optional }: { children: React.ReactNode; hint?: string; dot: string; optional?: boolean }) {
+function FieldLabel({ children, hint, optional }: { children: React.ReactNode; hint?: string; dot: string; optional?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      {/* The coloured bullet marks a field you must fill. An optional field doesn't get one -
-          Agenda and Minutes of Meeting read as required because of it (user 2026-10-05). */}
-      {!optional && <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />}
-      <label className="text-xs font-semibold text-slate-700">
-        {children}{!optional && <span className="text-rose-600 ml-0.5">*</span>}
-        {optional && <span className="text-slate-400 font-normal ml-1">(optional)</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
+        {children}{!optional && <span className="ml-0.5 text-destructive">*</span>}
+        {optional && <span className="text-text-tertiary font-normal ml-1">(optional)</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -107,13 +104,13 @@ function RadioPill({ checked, onChange, label }: { checked: boolean; onChange: (
     <label
       className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border-2 cursor-pointer transition-all text-sm font-medium
         ${checked
-          ? "border-blue-500 bg-blue-50 text-blue-700"
-          : "border-slate-200 text-slate-600 hover:border-blue-300 hover:text-slate-800"
+          ? "border-blue-500 bg-status-blue-background text-status-blue-text"
+          : "border-separator-border text-text-secondary hover:border-blue-300 hover:text-text-primary"
         }`}
     >
       <input type="radio" checked={checked} onChange={onChange} className="sr-only" />
       <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center ${checked ? "border-blue-500" : "border-slate-400"}`}>
-        {checked && <div className="h-2 w-2 rounded-full bg-blue-500" />}
+        {checked && <div className="h-2 w-2 rounded-full bg-status-blue-background0" />}
       </div>
       {label}
     </label>
@@ -454,49 +451,49 @@ export default function ClubServiceV2EditPage() {
         saveLabel="Update Meeting"
         onSave={handleSave}
         banner={
-          <div className="flex items-start gap-2 text-blue-800">
+          <div className="flex items-start gap-2 text-status-blue-text">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{TOP_MESSAGE}</span>
           </div>
         }
       >
         {/* 1. Meeting Details */}
-        <SectionCard number={1} icon={FileText} title="Meeting Details" dot="bg-[#17458F]">
+        <SectionCard number={1} icon={FileText} title="Meeting Details" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]">Title</FieldLabel>
+              <FieldLabel hint="(max 50 chars)" dot="bg-accent-700">Title</FieldLabel>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Meeting title"
                 maxLength={50}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{title.length}/50</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{title.length}/50</p>
             </div>
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 1000 chars)" dot="bg-[#17458F]">Description</FieldLabel>
+              <FieldLabel hint="(max 1000 chars)" dot="bg-accent-700">Description</FieldLabel>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe the meeting…"
                 rows={4}
                 maxLength={1000}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{description.length}/1000</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{description.length}/1000</p>
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Date</FieldLabel>
-              <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : new Date().toISOString().split("T")[0]} min={frozenMonth ? frozenDateMin : undefined} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+              <FieldLabel dot="bg-accent-700">Date</FieldLabel>
+              <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : new Date().toISOString().split("T")[0]} min={frozenMonth ? frozenDateMin : undefined} className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
             </div>
           </div>
         </SectionCard>
 
         {/* 2. Meeting Type */}
-        <SectionCard number={2} icon={Calendar} title="Meeting Type" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]">Select Meeting Type</FieldLabel>
+        <SectionCard number={2} icon={Calendar} title="Meeting Type" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700">Select Meeting Type</FieldLabel>
           <div className="flex flex-wrap gap-2 mt-1">
             {MEETING_TYPES.map((mt) => (
               <RadioPill
@@ -510,49 +507,49 @@ export default function ClubServiceV2EditPage() {
         </SectionCard>
 
         {/* 3. Documents */}
-        <SectionCard number={3} icon={FileUp} title="Documents" dot="bg-[#17458F]">
+        <SectionCard number={3} icon={FileUp} title="Documents" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]" optional>Agenda</FieldLabel>
+              <FieldLabel dot="bg-accent-700" optional>Agenda</FieldLabel>
               {agendaDocument ? (
-                <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg">
-                  <FileText className="h-4 w-4 text-emerald-600" />
-                  <span className="text-sm text-emerald-700 truncate flex-1">{agendaFileName}</span>
+                <div className="flex items-center gap-2 px-3 py-2 bg-status-lime-background border border-transparent rounded-lg">
+                  <FileText className="h-4 w-4 text-status-lime-text" />
+                  <span className="text-sm text-status-lime-text truncate flex-1">{agendaFileName}</span>
                   <button type="button" aria-label="Remove file" onClick={() => { setAgendaDocument(null); setAgendaFileName(""); }}>
-                    <X className="h-4 w-4 text-slate-500 hover:text-slate-700" />
+                    <X className="h-4 w-4 text-text-secondary hover:text-text-primary" />
                   </button>
                 </div>
               ) : (
                 <div>
-                  <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-200 rounded-lg cursor-pointer hover:border-blue-300 transition-colors">
-                    <Upload className="h-4 w-4 text-slate-400" />
-                    <span className="text-sm text-slate-500">Upload agenda document</span>
+                  <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-separator-border rounded-lg cursor-pointer hover:border-blue-300 transition-colors">
+                    <Upload className="h-4 w-4 text-text-tertiary" />
+                    <span className="text-sm text-text-secondary">Upload agenda document</span>
                     <input type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
                       onChange={(e) => e.target.files?.[0] && handleDocUpload(e.target.files[0], "agenda")} />
                   </label>
-                  <p className="text-xs text-slate-400 mt-1">PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG</p>
+                  <p className="text-xs text-text-tertiary mt-1">PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG</p>
                 </div>
               )}
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" optional>Minutes of Meeting</FieldLabel>
+              <FieldLabel dot="bg-accent-700" optional>Minutes of Meeting</FieldLabel>
               {minutesDocument ? (
-                <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg">
-                  <FileText className="h-4 w-4 text-emerald-600" />
-                  <span className="text-sm text-emerald-700 truncate flex-1">{minutesFileName}</span>
+                <div className="flex items-center gap-2 px-3 py-2 bg-status-lime-background border border-transparent rounded-lg">
+                  <FileText className="h-4 w-4 text-status-lime-text" />
+                  <span className="text-sm text-status-lime-text truncate flex-1">{minutesFileName}</span>
                   <button type="button" aria-label="Remove file" onClick={() => { setMinutesDocument(null); setMinutesFileName(""); }}>
-                    <X className="h-4 w-4 text-slate-500 hover:text-slate-700" />
+                    <X className="h-4 w-4 text-text-secondary hover:text-text-primary" />
                   </button>
                 </div>
               ) : (
                 <div>
-                  <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-200 rounded-lg cursor-pointer hover:border-blue-300 transition-colors">
-                    <Upload className="h-4 w-4 text-slate-400" />
-                    <span className="text-sm text-slate-500">Upload minutes document</span>
+                  <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-separator-border rounded-lg cursor-pointer hover:border-blue-300 transition-colors">
+                    <Upload className="h-4 w-4 text-text-tertiary" />
+                    <span className="text-sm text-text-secondary">Upload minutes document</span>
                     <input type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
                       onChange={(e) => e.target.files?.[0] && handleDocUpload(e.target.files[0], "minutes")} />
                   </label>
-                  <p className="text-xs text-slate-400 mt-1">PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG</p>
+                  <p className="text-xs text-text-tertiary mt-1">PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG</p>
                 </div>
               )}
             </div>
@@ -560,21 +557,21 @@ export default function ClubServiceV2EditPage() {
         </SectionCard>
 
         {/* 4. Attendance */}
-        <SectionCard number={4} icon={Users} title="Attendance" dot="bg-[#17458F]">
+        <SectionCard number={4} icon={Users} title="Attendance" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]">{`Attendance (${effectiveLabel}: ${effectiveTotal})`}</FieldLabel>
+              <FieldLabel dot="bg-accent-700">{`Attendance (${effectiveLabel}: ${effectiveTotal})`}</FieldLabel>
               <input
                 type="number"
                 value={attendance}
                 onChange={(e) => setAttendance(e.target.value)}
                 placeholder="Number of attendees"
                 min={0}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Attendance (%)</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Attendance (%)</FieldLabel>
               <input
                 type="number"
                 value={attendancePercentage}
@@ -583,24 +580,24 @@ export default function ClubServiceV2EditPage() {
                 step="0.01"
                 min={0}
                 max={100}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 mt-0.5">Auto-calculated, but you can change it</p>
+              <p className="text-xs text-text-tertiary mt-0.5">Auto-calculated, but you can change it</p>
             </div>
           </div>
         </SectionCard>
 
         {/* 5. Photos */}
-        <SectionCard number={5} icon={Camera} title="Photos" dot="bg-[#17458F]">
+        <SectionCard number={5} icon={Camera} title="Photos" dot="bg-accent-700">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <FieldLabel dot="bg-[#17458F]">Upload Photos (1 mandatory, max 5)</FieldLabel>
-              <span className="text-xs text-slate-500">{photos.length}/5</span>
+              <FieldLabel dot="bg-accent-700">Upload Photos (1 mandatory, max 5)</FieldLabel>
+              <span className="text-xs text-text-secondary">{photos.length}/5</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 items-start">
               {photos.map((photo) => (
                 <div key={photo.id} className="space-y-1">
-                  <div className="relative group rounded-lg overflow-hidden border border-slate-200 aspect-square">
+                  <div className="relative group rounded-lg overflow-hidden border border-separator-border aspect-square">
                     {photo.previewUrl && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={photo.previewUrl} alt="" className="w-full h-full object-contain" />
@@ -615,7 +612,7 @@ export default function ClubServiceV2EditPage() {
                         className={`p-1 rounded-full ${photo.isPrimary ? "bg-amber-400 text-amber-900" : "bg-black/50 text-white hover:bg-amber-400 hover:text-amber-900"}`}>
                         <Star className="h-3 w-3" />
                       </button>
-                      <button type="button" aria-label="Remove photo" onClick={() => removePhoto(photo.id)} className="p-1 rounded-full bg-black/50 text-white hover:bg-rose-500">
+                      <button type="button" aria-label="Remove photo" onClick={() => removePhoto(photo.id)} className="p-1 rounded-full bg-black/50 text-white hover:bg-status-rose-background0">
                         <X className="h-3 w-3" />
                       </button>
                     </div>
@@ -630,16 +627,16 @@ export default function ClubServiceV2EditPage() {
                     onChange={(e) => { const v = e.target.value; setPhotos((prev) => prev.map((p) => p.id === photo.id ? { ...p, description: v } : p)); }}
                     placeholder="Description (optional)"
                     maxLength={500}
-                    className="w-full text-xs border border-slate-200 rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-blue-400"
+                    className="w-full text-xs border border-separator-border rounded px-1.5 py-1 focus:outline-hidden focus:ring-1 focus:ring-blue-400"
                   />
-                  <p className="text-[10px] text-slate-400 text-right">{photo.description.length}/500</p>
+                  <p className="text-[10px] text-text-tertiary text-right">{photo.description.length}/500</p>
                 </div>
               ))}
               {photos.length < 5 && (
                 <button
                   type="button"
                   onClick={() => photoInputRef.current?.click()}
-                  className="border-2 border-dashed border-slate-200 rounded-lg aspect-square flex flex-col items-center justify-center gap-1 text-slate-500 hover:border-blue-300 hover:text-blue-700"
+                  className="border-2 border-dashed border-separator-border rounded-lg aspect-square flex flex-col items-center justify-center gap-1 text-text-secondary hover:border-blue-300 hover:text-status-blue-text"
                 >
                   <Upload className="h-5 w-5" />
                   <span className="text-xs">Add Photo</span>
@@ -647,15 +644,15 @@ export default function ClubServiceV2EditPage() {
               )}
             </div>
             <input ref={photoInputRef} type="file" className="hidden" accept=".jpg,.jpeg,.png,.gif,.webp" multiple onChange={handlePhotoSelect} />
-            <p className="text-xs text-slate-400">JPG, JPEG, PNG, GIF, WEBP · max 10 MB · caption optional per photo</p>
+            <p className="text-xs text-text-tertiary">JPG, JPEG, PNG, GIF, WEBP · max 10 MB · caption optional per photo</p>
           </div>
         </SectionCard>
 
         {/* Email notification (Club Service is email-only) — a box left ticked on save re-sends to all members (same as the other avenues). */}
-        <div className="rounded-xl border border-slate-200 p-4">
+        <div className="rounded-2lg border border-separator-border p-4">
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
             <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} className="accent-blue-600 h-4 w-4" />
-            <span className="text-sm font-medium text-slate-700">Send Email notification</span>
+            <span className="text-sm font-medium text-text-primary">Send Email notification</span>
             {sendEmail && <RecipientBadge scope="club" clubId={clubId} />}
           </label>
         </div>

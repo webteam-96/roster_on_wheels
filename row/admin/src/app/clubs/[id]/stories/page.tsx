@@ -1,18 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { ErrorState, PageHeader, Panel, SkeletonRows } from "@/components/row/AppKit";
-import { ArrowLeft } from "@/components/icons";
+import { Button, Textarea, Label } from "@/components/sa/SaUi";
 import { getClubStories, reviewClubStory, type ClubStory } from "@/services/api";
 import { appLocale } from "@/lib/appFormat";
+import { Chip } from "@/components/base/badges/chip";
+import { AgCard } from "@/components/ag/AgUi";
+import { SaBack, SaEmpty, SaFormHeader } from "@/components/sa/SaModuleKit";
+import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const FILTERS = [
   { key: "Pending", label: "Waiting" },
@@ -38,30 +36,30 @@ function StoryCard({ story, onReview }: {
   const when = (d: string) => new Date(d).toLocaleDateString(appLocale(), { day: "numeric", month: "short", year: "numeric" });
 
   return (
-    <article className="space-y-3 rounded-[16px] border border-[color:var(--row-line)] p-4">
+    <AgCard as="article" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-semibold text-[#1B2C42]">{story.title}</h3>
-          <p className="text-[13px] text-[#64748B]">{story.authorName ?? "A member"}, sent {when(story.submittedDate)}</p>
+          <h3 className="m-0 text-headline-semibold text-text-primary">{story.title}</h3>
+          <p className="m-0 mt-0.5 text-caption-1-medium text-text-secondary">{story.authorName ?? "A member"}, sent {when(story.submittedDate)}</p>
         </div>
-        <Badge variant={story.status === "Approved" ? "default" : "secondary"}>{STATUS_LABEL[story.status]}</Badge>
+        <Chip variant="subtle" color={story.status === "Approved" ? "lime" : story.status === "Rejected" ? "rose" : story.status === "ChangesRequested" ? "orange" : "neutral"}>{STATUS_LABEL[story.status]}</Chip>
       </div>
-      <p className="whitespace-pre-wrap text-[15px]">{story.body}</p>
+      <p className="m-0 whitespace-pre-wrap text-body-regular text-text-primary">{story.body}</p>
       {story.reviewNote && (
-        <p className="text-[13px] text-[#64748B]">Note from {story.reviewerName ?? "the editor"}: {story.reviewNote}</p>
+        <p className="m-0 text-caption-1-medium text-text-secondary">Note from {story.reviewerName ?? "the editor"}: {story.reviewNote}</p>
       )}
       {story.status === "Pending" && (
-        <div className="space-y-2 border-t border-[color:var(--row-line)] pt-3">
+        <div className="flex flex-col gap-2 border-t border-separator-border pt-3">
           <Label htmlFor={`note-${story.id}`}>Note to the author (needed to send back or reject)</Label>
           <Textarea id={`note-${story.id}`} rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => decide("approve")} disabled={busy}>Approve</Button>
             <Button variant="outline" onClick={() => decide("changes")} disabled={busy || !note.trim()}>Ask for changes</Button>
-            <Button variant="ghost" className="text-red-700" onClick={() => decide("reject")} disabled={busy || !note.trim()}>Reject</Button>
+            <Button variant="destructive" onClick={() => decide("reject")} disabled={busy || !note.trim()}>Reject</Button>
           </div>
         </div>
       )}
-    </article>
+    </AgCard>
   );
 }
 
@@ -97,34 +95,31 @@ export default function ClubStoriesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-4xl mx-auto">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild aria-label="Back to bulletins">
-            <Link aria-label="Back" href={`/clubs/${clubId}/bulletins`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <PageHeader title="Member stories"
-            description="Members send stories from the app. Approve them to use them in a bulletin and show them on the club website." />
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaFormHeader
+          back={<SaBack href={`/clubs/${clubId}/bulletins`} label="Back to bulletins" />}
+          title="Member stories"
+          lead="Members send stories from the app. Approve them to use them in a bulletin and show them on the club website."
+        />
 
-        <div role="tablist" aria-label="Story status" className="flex flex-wrap gap-2">
+        <div role="tablist" aria-label="Story status" className="flex w-fit flex-wrap gap-1 rounded-2lg border border-border-button-default bg-background-primary-default p-1">
           {FILTERS.map((f) => (
-            <Button key={f.key} role="tab" aria-selected={filter === f.key} variant={filter === f.key ? "default" : "outline"}
+            <Button key={f.key} role="tab" aria-selected={filter === f.key} size="sm" variant={filter === f.key ? "default" : "ghost"}
               onClick={() => setFilter(f.key)}>{f.label}</Button>
           ))}
         </div>
 
-        {loadError ? <ErrorState message={loadError} onRetry={load} retryLabel="Try again" />
-          : data === null ? <Panel title="Stories"><SkeletonRows rows={4} /></Panel>
+        {loadError ? <SaEmpty title="Stories did not load" body={loadError} action={<Button variant="outline" onClick={load}>Try again</Button>} />
+          : data === null ? <ListPageSkeleton />
           : !data.canReview ? (
-            <Panel title="Only editors review stories">
-              <p className="text-[15px] text-[#64748B]">The club&apos;s managers and the Public Image or Bulletin Editor office on this year&apos;s board review stories.</p>
-            </Panel>
+            <SaEmpty title="Only editors review stories" body="The club's managers and the Public Image or Bulletin Editor office on this year's board review stories." />
           ) : data.items.length === 0 ? (
-            <Panel title="Nothing here">
-              <p className="text-[15px] text-[#64748B]">No stories with this status.</p>
-            </Panel>
+            <SaEmpty
+              title={`No ${FILTERS.find((f) => f.key === filter)?.label.toLowerCase()} stories`}
+              body="Stories members send from the app land under Waiting. Once you decide, they move to Sent back, Approved or Rejected."
+            />
           ) : (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {data.items.map((s) => <StoryCard key={s.id} story={s} onReview={(d, n) => review(s.id, d, n)} />)}
             </div>
           )}

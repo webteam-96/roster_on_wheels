@@ -4,6 +4,10 @@ import { useSelectedLayoutSegments } from "next/navigation";
 import AppHeader from "@/components/AppHeader";
 import FeatureGate from "@/components/FeatureGate";
 import RoleGate from "@/components/RoleGate";
+import AgShell from "@/components/ag/AgShell";
+import LanguagePicker from "@/components/LanguagePicker";
+import { SUPER_ADMIN_ICONS, SUPER_ADMIN_NAV } from "@/components/superadmin/superAdminNav";
+import { useAuth } from "@/contexts/AuthContext";
 
 /**
  * Chooses the chrome for the current route. Public-website routes (the (site)
@@ -39,15 +43,43 @@ function isBareRoute(pathname: string): boolean {
   return BARE_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
+// Pages that never get admin chrome (AppHeader hides itself on these too).
+const AUTH_PREFIXES = ["/login", "/forgot-password", "/exec-signin", "/reset-password", "/terms-and-conditions",
+  "/refunds-and-cancellations", "/privacy-policy", "/cookies", "/data-processing-agreement", "/report/", "/public/",
+  // Public website pages (own header and footer) that also live under /admin.
+  "/admin/about-us", "/admin/contact-us"];
+function isAuthPage(pathname: string): boolean {
+  return AUTH_PREFIXES.some((p) => pathname.startsWith(p));
+}
+
 // Dashboards, V2 pages and greetings render their own shell, which has the page's <main>; these older district V2 lists do not.
 const NO_SHELL_V2 = /^\/districts\/\d+\/(ag|citation|clubs|district-committee)\/v2(\/|$)/;
-const OWN_SHELL = /^\/(club-admin|ag|district-admin)-dashboard(\/|$)|^\/goal-overviews(\/|$)|\/v2(\/|$)|^\/(clubs|districts)\/\d+\/greetings(\/|$)/;
+// Pages that draw their own ClubAdminShell / DistrictAdminShell; wrapping them again gives two sidebars.
+const OWN_SHELL = /^\/(club-admin|ag|district-admin)-dashboard(\/|$)|\/v[23](\/|$)|^\/(clubs|districts)\/\d+\/greetings(\/|$)|^\/clubs\/\d+\/website-data\/(extras|languages)(\/|$)|^\/members\/edit-v2(\/|$)/;
 
 export default function RootShell({ children }: { children: React.ReactNode }) {
   // From the route tree, not usePathname: under the "/admin" base path, the routes in app/admin get a different
   // pathname on the server and in the browser (the prefix is removed twice), which breaks hydration.
   const pathname = "/" + useSelectedLayoutSegments().filter((s) => !s.startsWith("(")).join("/");
+  const { isSuperAdmin, isAuthenticated } = useAuth();
   if (isSiteRoute(pathname) || isBareRoute(pathname)) return <>{children}</>;
+  const ownShell = OWN_SHELL.test(pathname) && !NO_SHELL_V2.test(pathname);
+  // Super admin pages get the AG shell (owner 3 Dec), like every dashboard. Routes with their own shell (dashboards,
+  // /v2 pages) keep it; the public/auth pages AppHeader hides stay bare.
+  if (isAuthenticated && isSuperAdmin && !ownShell && !isAuthPage(pathname)) {
+    return (
+      <AgShell
+        kind="super-admin"
+        roleLabel="Super Admin"
+        nav={SUPER_ADMIN_NAV}
+        pageTitle=""
+        icons={SUPER_ADMIN_ICONS}
+        topbarEnd={<LanguagePicker signedIn />}
+      >
+        <FeatureGate><RoleGate>{children}</RoleGate></FeatureGate>
+      </AgShell>
+    );
+  }
   return (
     <>
       <AppHeader />

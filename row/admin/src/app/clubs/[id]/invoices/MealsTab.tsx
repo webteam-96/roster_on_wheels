@@ -3,19 +3,14 @@
 // Meal charges (DACdb parity): club default price, price per meeting, diners marked from the meeting's attendance
 // with guests as named lines on the host, and billing as invoice lines (monthly, or onto the open invoice).
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button, Input, Label, Badge, Checkbox, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/sa/SaUi";
 import { ErrorState, SkeletonRows } from "@/components/row/AppKit";
 import {
   billMeals, getMealMeeting, getMealMeetings, getMealSettings, saveMealDiners, saveMealSettings,
   type MealMeetingDetail, type MealMeetingRow,
 } from "@/services/api";
 
-const SELECT = "w-full border border-input bg-background rounded-md h-9 px-2 text-sm";
+const SELECT = "w-full border border-border-button-default bg-background-primary-default rounded-md h-9 px-2 text-sm";
 
 function errText(e: unknown, fallback: string): string {
   const m = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -69,7 +64,7 @@ export default function MealsTab({ clubId, today, money, onBilled }: Props) {
           <Input id="m-default" type="number" min="0" step="0.01" value={defaultPrice} onChange={(e) => setDefaultPrice(e.target.value)} /></div>
         <Button variant="outline" disabled={busy || defaultPrice === ""} onClick={savePrice}>Save price</Button>
         <div className="ml-auto flex flex-wrap items-end gap-3">
-          <div><Label htmlFor="m-month">Bill month</Label><Input id="m-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="m-month">Bill month</Label><Input id="m-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></div>
           <div className="w-60"><Label htmlFor="m-mode">How</Label>
             <select id="m-mode" className={SELECT} value={mode} onChange={(e) => setMode(e.target.value as "monthly" | "open")}>
               <option value="monthly">One invoice per member for the month</option>
@@ -82,12 +77,12 @@ export default function MealsTab({ clubId, today, money, onBilled }: Props) {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-end gap-3">
-          <div><Label htmlFor="m-from">Meetings from</Label><Input id="m-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div><Label htmlFor="m-to">To</Label><Input id="m-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="m-from">Meetings from</Label><Input id="m-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="m-to">To</Label><Input id="m-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
         </div>
         {error ? <ErrorState message={error} onRetry={load} retryLabel="Try again" />
           : meetings == null ? <SkeletonRows rows={4} />
-          : meetings.length === 0 ? <p className="py-8 text-center text-muted-foreground">No meetings in these dates. Meetings come from the club&apos;s attendance.</p>
+          : meetings.length === 0 ? <p className="py-8 text-center text-text-tertiary">No meetings in these dates. Meetings come from the club&apos;s attendance.</p>
           : (
             <Table>
               <TableHeader><TableRow>
@@ -157,7 +152,7 @@ function DinersPanel({ clubId, attendanceId, money, onSaved }: { clubId: number;
   const effective = price !== "" ? Number(price) : detail.defaultPrice;
   const count = rows.reduce((n, r) => n + (r.ate ? 1 : 0) + r.guests.split(",").filter((g) => g.trim()).length, 0);
   return (
-    <section className="space-y-3 rounded-[20px] border border-[color:var(--row-line)] p-5">
+    <section className="space-y-3 rounded-2xl border border-(--row-line) p-5">
       <div className="flex flex-wrap items-end gap-3">
         <h3 className="mr-auto text-lg font-semibold">{detail.meeting.eventName}, {detail.meeting.eventDate}</h3>
         <div className="w-44"><Label htmlFor="d-price">Price for this meeting</Label>
@@ -165,11 +160,11 @@ function DinersPanel({ clubId, attendanceId, money, onSaved }: { clubId: number;
             value={price} onChange={(e) => setPrice(e.target.value)} /></div>
         <Button disabled={saving} onClick={save}>Save diners</Button>
       </div>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-text-tertiary">
         {count} meal{count === 1 ? "" : "s"}{effective != null ? `, ${money(count * effective)} in all` : ""}. Members marked present are listed first.
         Guests go on their host, separated by commas. Billed meals can only be removed after their invoice is voided.
       </p>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-text-error-primary">{error}</p>}
       <Table>
         <TableHeader><TableRow><TableHead className="w-16">Ate</TableHead><TableHead>Member</TableHead><TableHead>Guests</TableHead><TableHead /></TableRow></TableHeader>
         <TableBody>

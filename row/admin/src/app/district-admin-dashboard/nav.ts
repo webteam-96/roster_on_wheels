@@ -27,7 +27,6 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { to: "/district-admin-dashboard/rcc-goals", label: "RCC & District Goals", moduleKey: "goal_setting" },
   // New goal flow (RIZones 2026-11-17..23, ported 2026-11-27).
   { to: "/district-admin-dashboard/rcc", label: "RCC Goals", moduleKey: "goal_setting" },
-  { to: "/district-admin-dashboard/disha-goals", label: "Disha Goals", moduleKey: "goal_setting" },
   { to: "/district-admin-dashboard/district-set-goals", label: "District Set Goals", moduleKey: "goal_setting" },
   { to: "/district-admin-dashboard/goal-setting",  label: "Goal Setting",   moduleKey: "goal_setting" },
   // Rotary.org figures + DG Sync. Hidden while the goal_setting_rotary module is off (Settings > Features).
@@ -118,8 +117,8 @@ export const DISTRICT_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/district-admin-dashboard/payment-accounts": "Payment Accounts",
   "/district-admin-dashboard/privacy":       "Privacy Requests",
   "/district-admin-dashboard/rcc": "RCC Goals",
-  "/district-admin-dashboard/disha-goals": "Disha Goals",
   "/district-admin-dashboard/district-set-goals": "District Set Goals",
+  "/district-admin-dashboard/disha-goals": "Disha Goals", // page kept, link hidden (no Disha goals in ROW)
   "/district-admin-dashboard/goal-setting-rotary": "Rotary.org Goals",
   "/district-admin-dashboard/rcc/clubs": "RCC Goals · All Clubs",
   "/district-admin-dashboard/rcc/clubs/goals": "RCC Club Goals",

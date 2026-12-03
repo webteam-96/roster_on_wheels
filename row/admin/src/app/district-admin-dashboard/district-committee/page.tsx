@@ -31,13 +31,8 @@ export default function DistrictAdminDashboardCommitteeLandingPage() {
         {/* 1. Master District Committee listing (its own Add + Search). */}
         <CommitteeMembersView embedded />
 
-        <div className="border-t border-slate-200" />
-
         {/* 2. Group District Committee listing (its own Add + Search). Groups drill into sub-groups. */}
-        <h2 className="text-lg font-bold tracking-tight text-ink">Group District Committee</h2>
         <GroupCommitteeView embedded />
-
-        <div className="border-t border-slate-200" />
 
         {/* Officer progression (gap agent): DGN, DGE, DG, IPDG. The API enforces district admin rights per step. */}
         <OfficerProgressionPanel scope="district" scopeId={selectedDistrictId} canManage />

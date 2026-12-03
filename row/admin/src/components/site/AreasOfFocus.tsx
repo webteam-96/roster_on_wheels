@@ -108,11 +108,11 @@ export function AreasOfFocus() {
               key={a.label}
               href={`/projects?area=${encodeURIComponent(a.label)}`}
               data-animate="up"
-              className="group flex w-full flex-col overflow-hidden rounded-2xl p-6 shadow-soft ring-1 ring-navy-950/[0.08] transition-shadow duration-300 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]"
+              className="group flex w-full flex-col overflow-hidden rounded-2xl p-6 shadow-soft ring-1 ring-navy-950/8 transition-shadow duration-300 hover:shadow-lift focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]"
               style={{ borderLeft: `3px solid ${a.color}`, backgroundColor: `${a.color}1A` }}
             >
               <span
-                className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/70 ring-1 ring-navy-950/[0.06]"
+                className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/70 ring-1 ring-navy-950/6"
                 aria-hidden
               >
                 <a.Icon className="h-[22px] w-[22px]" style={{ color: a.color }} strokeWidth={2} />
@@ -121,7 +121,7 @@ export function AreasOfFocus() {
                 {a.label}
               </h3>
               <p className="mt-2 text-[13.5px] leading-relaxed text-ink/70">{a.desc}</p>
-              <div className="mt-auto border-t border-navy-950/10 pt-4">
+              <div className="mt-auto border-t divider-soft pt-4">
                 <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-navy-900">
                   View projects
                   <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

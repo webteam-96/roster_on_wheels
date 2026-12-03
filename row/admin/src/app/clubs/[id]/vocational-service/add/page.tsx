@@ -1,5 +1,9 @@
 "use client";
 
+import { FormHead, RecordLoading } from "../../recordParts";
+
+
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
@@ -12,22 +16,13 @@ import {
   createProject,
   uploadProjectImage,
 } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import { Button, Input, Label, Textarea, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import {
-  ArrowLeft, Upload, X, Star, Info,
-  MapPin, Target, IndianRupee, Camera, Send,
-} from "@/components/icons";
+import { Upload, X, Star, Info, MapPin, Target, IndianRupee, Camera, Send } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -36,7 +31,6 @@ import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropQueue } from "@/hooks/useImageCropQueue";
 
 import { currencySymbol } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 // Project photos are shown 16:9 on the public site (components/pages/projects/shared.tsx),
 // so the crop is locked to that shape. 1600×900 keeps the widest card retina-sharp.
 const PROJECT_PHOTO_ASPECT = 16 / 9;
@@ -52,27 +46,21 @@ interface PhotoItem {
   uploading?: boolean;
 }
 
-function Section({ icon: Icon, title, children, number }: {
-  icon: React.ElementType; title: string; children: React.ReactNode; number: number;
-}) {
+function Section({ title, children }: { icon?: React.ElementType; title: string; children: React.ReactNode; number?: number }) {
   return (
-    <div className="relative bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-primary/5 border-b">
-        <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground text-sm font-bold shrink-0">{number}</div>
-        <Icon className="h-5 w-5 text-primary shrink-0" />
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
+    <AgCard>
+      <AgSectionHead title={title} />
+      {children}
+    </AgCard>
   );
 }
 
 function Req({ children, hint, optional }: { children: React.ReactNode; hint?: string; optional?: boolean }) {
   return (
     <Label className="text-sm font-medium">
-      {children}{!optional && <span className="text-destructive ml-0.5">*</span>}
-      {optional && <span className="text-xs text-muted-foreground font-normal ml-1">(optional)</span>}
-      {hint && <span className="text-xs text-muted-foreground ml-1.5">{hint}</span>}
+      {children}{!optional && <span className="text-text-error-primary ml-0.5">*</span>}
+      {optional && <span className="text-xs text-text-tertiary font-normal ml-1">(optional)</span>}
+      {hint && <span className="text-xs text-text-tertiary ml-1.5">{hint}</span>}
     </Label>
   );
 }
@@ -325,34 +313,20 @@ export default function VocationalServiceAddPage() {
   };
 
   if (loading) {
-    return <ProtectedRoute><div className="flex items-center justify-center py-20"><ListPageSkeleton /></div></ProtectedRoute>;
+    return <ProtectedRoute><RecordLoading /></ProtectedRoute>;
   }
 
   const todayStr = new Date().toISOString().split("T")[0];
 
   return (
     <ProtectedRoute>
-      <div className="space-y-5 max-w-4xl mx-auto pb-10">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={returnUrl || `/clubs/${clubId}/vocational-service`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Vocational Service` : "Vocational Service"}
-              </h2>
-              <p className="text-muted-foreground text-base">Add new project</p>
-            </div>
-          </div>
-          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
+      <div className="mx-auto flex max-w-5xl flex-col gap-5 pb-10">
+        <FormHead back={returnUrl || `/clubs/${clubId}/vocational-service`} title="Add project" lead={<>{clubName ? `${clubName}, ` : ""}{"Vocational Service"}</>} action={<><Button onClick={handleSave} disabled={saving} size="lg">
             <Send className="mr-2 h-4 w-4" />{saving ? "Saving..." : "Save Project"}
-          </Button>
-        </div>
+          </Button></>} />
 
         {/* Top message */}
-        <div className="flex gap-3 rounded-xl border border-blue-200 bg-blue-50/80 p-4 text-sm text-blue-800">
+        <div className="flex gap-3 rounded-2lg border border-separator-border bg-background-secondary-default p-4 text-body-regular text-text-secondary">
           <Info className="h-5 w-5 shrink-0 mt-0.5" />
           <p>{TOP_MESSAGE}</p>
         </div>
@@ -360,21 +334,21 @@ export default function VocationalServiceAddPage() {
         {/* 1. Project Details */}
         <Section icon={MapPin} title="Project Details" number={1}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Req hint="(max 50 chars)">Title</Req>
               <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Project title" maxLength={50} />
-              <p className="text-xs text-muted-foreground text-right">{title.length}/50</p>
+              <p className="text-xs text-text-tertiary text-right">{title.length}/50</p>
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Req hint="(max 1000 chars)">Description</Req>
               <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the project, its objectives, and impact..." rows={4} maxLength={1000} />
-              <p className="text-xs text-muted-foreground text-right">{description.length}/1000</p>
+              <p className="text-xs text-text-tertiary text-right">{description.length}/1000</p>
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Location of Project</Req>
               <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="City, Venue, etc." />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Date of Project</Req>
               <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : todayStr} min={frozenMonth ? frozenDateMin : undefined} />
             </div>
@@ -384,7 +358,7 @@ export default function VocationalServiceAddPage() {
         {/* 2. Classification — renamed labels */}
         <Section icon={Target} title="Category" number={2}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Category</Req>
               <Select value={selectedAofId} onValueChange={setSelectedAofId}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
@@ -407,11 +381,11 @@ export default function VocationalServiceAddPage() {
         {/* 3. Financial & Impact */}
         <Section icon={IndianRupee} title="Financial & Impact" number={3}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Project Cost ({currencySymbol()})</Req>
               <Input type="number" value={projectCost} onChange={(e) => setProjectCost(e.target.value)} placeholder="0" min="0" />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Funding</Req>
               <Select value={selectedFundingId} onValueChange={handleFundingChange}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
@@ -425,35 +399,35 @@ export default function VocationalServiceAddPage() {
 
             {/* Funding-conditional: Global Grant fields */}
             {showGlobalGrantBlock && (
-              <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-primary/30 bg-primary/5 rounded-md p-4 mt-1">
+              <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-primary/30 bg-background-secondary-default rounded-md p-4 mt-1">
                 <h4 className="text-sm font-semibold text-primary">Global Grant Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <Label>Global Grant Number</Label>
                     <Input inputMode="numeric" pattern="[0-9]*" value={globalGrantNumber}
                       onChange={(e) => setGlobalGrantNumber(onlyDigits(e.target.value))} placeholder="e.g., 2434521" />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <Label>Amount Sanctioned ({currencySymbol()})</Label>
                     <Input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
                       onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0" />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <Label>Amount Received ({currencySymbol()})</Label>
                     <Input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
                       onChange={(e) => setAmountReceived(onlyDigits(e.target.value))} placeholder="0" />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <Label>Amount spent till date ({currencySymbol()})</Label>
                     <Input inputMode="numeric" pattern="[0-9]*" value={amountSpent}
                       onChange={(e) => setAmountSpent(onlyDigits(e.target.value))} placeholder="0" />
                   </div>
-                  <div className="space-y-1.5 md:col-span-2">
+                  <div className="flex flex-col gap-1.5 md:col-span-2">
                     <Req>Host Clubs/Districts</Req>
                     <Input type="text" value={hostClubsDistricts}
                       onChange={(e) => setHostClubsDistricts(e.target.value)} placeholder="e.g., RC Chicago, RC Paris" />
                   </div>
-                  <div className="space-y-1.5 md:col-span-2">
+                  <div className="flex flex-col gap-1.5 md:col-span-2">
                     <Req>Global Partner Clubs/Districts</Req>
                     <Input type="text" value={globalPartnerClubsDistricts}
                       onChange={(e) => setGlobalPartnerClubsDistricts(e.target.value)} placeholder="e.g., RC Tokyo" />
@@ -464,20 +438,20 @@ export default function VocationalServiceAddPage() {
 
             {/* Funding-conditional: CSR fields */}
             {showCsrBlock && (
-              <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-primary/30 bg-primary/5 rounded-md p-4 mt-1">
+              <div className="sm:col-span-2 lg:col-span-3 space-y-3 border border-primary/30 bg-background-secondary-default rounded-md p-4 mt-1">
                 <h4 className="text-sm font-semibold text-primary">CSR Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5 md:col-span-2">
+                  <div className="flex flex-col gap-1.5 md:col-span-2">
                     <Req>Name of the CSR Company</Req>
                     <Input type="text" value={csrCompanyName}
                       onChange={(e) => setCsrCompanyName(e.target.value)} placeholder="e.g., ABC Industries Ltd" />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <Req>Amount Sanctioned ({currencySymbol()})</Req>
                     <Input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned}
                       onChange={(e) => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0" />
                   </div>
-                  <div className="space-y-1.5">
+                  <div className="flex flex-col gap-1.5">
                     <Req>Amount Received ({currencySymbol()})</Req>
                     <Input inputMode="numeric" pattern="[0-9]*" value={amountReceived}
                       onChange={(e) => setAmountReceived(onlyDigits(e.target.value))} placeholder="0" />
@@ -485,23 +459,23 @@ export default function VocationalServiceAddPage() {
                 </div>
               </div>
             )}
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Direct Beneficiaries</Req>
               <Input type="number" value={directBeneficiaries} onChange={(e) => setDirectBeneficiaries(e.target.value)} placeholder="0" min="0" />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req hint="(Rotarians x Hours)">Man Hours</Req>
               <Input type="number" value={manHours} onChange={(e) => setManHours(e.target.value)} placeholder="0" min="0" />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Rotarians Involved</Req>
               <Input type="number" value={rotariansInvolved} onChange={(e) => setRotariansInvolved(e.target.value)} placeholder="0" min="0" />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req optional>Rotaractors Involved</Req>
               <Input type="number" value={rotaractorsInvolved} onChange={(e) => setRotaractorsInvolved(e.target.value)} placeholder="0" min="0" />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req optional>RCC Involved</Req>
               <Input type="number" value={rccInvolved} onChange={(e) => setRccInvolved(e.target.value)} placeholder="0" min="0" />
             </div>
@@ -512,35 +486,35 @@ export default function VocationalServiceAddPage() {
         <Section icon={Camera} title="Photos" number={4}>
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">Upload 1-5 photos. First photo is set as primary by default.</p>
+              <p className="text-sm text-text-tertiary">Upload 1-5 photos. First photo is set as primary by default.</p>
               {photos.length < 5 && (
                 <div>
                   <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.gif,.webp" multiple onChange={handlePhotoUpload} className="hidden" />
                   <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
                     <Upload className="mr-2 h-4 w-4" />Upload
                   </Button>
-                  <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
+                  <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
                 </div>
               )}
             </div>
             {photos.length === 0 && (
               <div onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center justify-center py-10 border-2 border-dashed rounded-xl cursor-pointer hover:border-primary/40 hover:bg-primary/5 transition-colors">
-                <Camera className="h-10 w-10 text-muted-foreground/50 mb-2" />
-                <p className="text-sm text-muted-foreground">Click to upload photos</p>
-                <p className="text-xs text-muted-foreground mt-1">Allowed: JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
+                <Camera className="h-10 w-10 text-text-tertiary/50 mb-2" />
+                <p className="text-sm text-text-tertiary">Click to upload photos</p>
+                <p className="text-xs text-text-tertiary mt-1">Allowed: JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
               </div>
             )}
             {photos.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {photos.map((photo, index) => (
-                  <div key={index} className="relative group rounded-xl border overflow-hidden bg-muted/30">
+                  <div key={index} className="relative group rounded-xl border overflow-hidden bg-background-tertiary-default">
                     {photo.uploading ? (
                       <div className="h-36 flex items-center justify-center"><RotaryLoader size="sm" /></div>
                     ) : (
                       <div className="relative">
                         <img src={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${photo.imagePath}`} alt={`Photo ${index + 1}`} className="h-36 w-full object-contain" />
                         {photo.isPrimary && (
-                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-medium shadow">
+                          <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-400 text-white text-xs font-medium shadow">
                             <Star className="h-3 w-3 fill-white" />Primary
                           </div>
                         )}
@@ -551,9 +525,9 @@ export default function VocationalServiceAddPage() {
                     )}
                     <div className="p-3 space-y-2">
                       <Textarea value={photo.description} onChange={(e) => { if (e.target.value.length <= 500) updatePhotoDescription(index, e.target.value); }} placeholder="Photo description (max 500 chars)" rows={3} maxLength={500} className="text-sm resize-none" />
-                      <p className="text-xs text-muted-foreground text-right">{photo.description.length}/500</p>
+                      <p className="text-xs text-text-tertiary text-right">{photo.description.length}/500</p>
                       {!photo.isPrimary && (
-                        <button onClick={() => setPrimaryPhoto(index)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-amber-500 transition-colors">
+                        <button onClick={() => setPrimaryPhoto(index)} className="flex items-center gap-1 text-xs text-text-tertiary hover:text-status-yellow-text transition-colors">
                           <Star className="h-3 w-3" />Set as primary
                         </button>
                       )}
@@ -565,9 +539,9 @@ export default function VocationalServiceAddPage() {
           </div>
         </Section>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
+        <div className="flex flex-col gap-4 rounded-2lg border border-separator-border bg-background-primary-default p-4 sm:flex-row sm:items-center sm:justify-between">
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
-            <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} className="accent-primary h-4 w-4" />
+            <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} className="size-4 shrink-0 cursor-pointer rounded accent-button-primary" />
             <span className="text-sm font-medium">Send Email notification</span>
             {sendEmail && <RecipientBadge scope="club" clubId={clubId} />}
           </label>
@@ -575,7 +549,7 @@ export default function VocationalServiceAddPage() {
             <Button variant="outline" asChild>
               <Link href={returnUrl || `/clubs/${clubId}/vocational-service`}>Cancel</Link>
             </Button>
-            <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
+            <Button onClick={handleSave} disabled={saving} size="lg">
               <Send className="mr-2 h-4 w-4" />{saving ? "Saving..." : "Save Project"}
             </Button>
           </div>
@@ -588,10 +562,10 @@ export default function VocationalServiceAddPage() {
               <DialogTitle>Project Saved Successfully</DialogTitle>
               <DialogDescription className="sr-only">Project save confirmation</DialogDescription>
             </DialogHeader>
-            <div className="text-sm text-muted-foreground space-y-3 py-2">
-              <p className="font-medium text-foreground">Dear Club Leader,</p>
+            <div className="text-sm text-text-tertiary space-y-3 py-2">
+              <p className="font-medium text-text-primary">Dear Club Leader,</p>
               <p>You have successfully added a project in ROW. You can check after 10 minutes.</p>
-              <p>Thank you,<br /><span className="font-medium text-foreground">Team ROW</span></p>
+              <p>Thank you,<br /><span className="font-medium text-text-primary">Team ROW</span></p>
             </div>
             <Button className="w-full" onClick={() => { setShowProjectSuccess(false); router.push(returnUrl || `/clubs/${clubId}/vocational-service`); }}>OK</Button>
           </DialogContent>

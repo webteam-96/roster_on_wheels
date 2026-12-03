@@ -2,12 +2,10 @@
 
 import { useFeatureOn } from "@/components/FeatureGate";
 import { DISTRICT_AWARDS_TAB_VISIBLE } from "@/lib/districtAwardsFlag";
-import { useState } from "react";
+import { startTransition, useState } from "react";
+import AgTabSwap from "@/components/ag/AgTabSwap";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { ClipboardList } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
-import SectionHeader from "@/components/dashboard/SectionHeader";
 // Live module views rendered inline (embedded) so each tab opens its module's
 // data in-place instead of navigating away — same UX as the Communication tab.
 // These are named exports from sibling `view.tsx` files (the route `page.tsx`
@@ -19,7 +17,12 @@ import { AttendanceV2View } from "@/app/clubs/[id]/attendance/v2/view";
 import { ClubCitationV2View } from "@/app/clubs/[id]/citation/v2/view";
 import { ClubReportV2PageImpl } from "@/app/clubs/[id]/club-report/v2/view";
 import { DashboardRotaryNetworkView } from "@/app/club-admin-dashboard/dashboard/rotary-network/view";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgCard, AgPageSkeleton } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { Chip } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
+import { Tab, TabList, Tabs } from "@/components/base/tabs/tabs";
 
 // Tabs render their module inline (embedded) rather than navigating away.
 // Default tab = Club Monthly Report.
@@ -57,9 +60,14 @@ export default function ClubAdminEGovernancePage() {
     return isEGovTab(t) && tabOn[t] ? t : tabOn.cmr ? "cmr" : "attendance";
   })();
   const [activeTab, setActiveTab] = useState<EGovTab>(initialTab);
+  // Tabs opened once stay mounted (hidden), so going back to one shows it at once instead of reloading it (owner 3 Dec).
+  const [visited, setVisited] = useState<EGovTab[]>([initialTab]);
 
   const handleTabChange = (next: EGovTab) => {
-    setActiveTab(next);
+    startTransition(() => {
+      setActiveTab(next);
+      setVisited((v) => (v.includes(next) ? v : [...v, next]));
+    });
     const params = new URLSearchParams(Array.from(searchParams?.entries() ?? []));
     if (next === "cmr") params.delete("tab");
     else params.set("tab", next);
@@ -71,36 +79,38 @@ export default function ClubAdminEGovernancePage() {
 
   // ── Loading / error guards ─────────────────────────────────────────────
   if (status === "loading" && !eGovernance && !overview) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <ListPageSkeleton />
-      </div>
-    );
+    return <AgPageSkeleton />;
   }
   if (!eGovernance && !overview) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 flex items-center justify-between">
-        <span>Failed to load e-governance data.</span>
-        <button
-          onClick={() => refresh()}
-          className="text-xs font-semibold text-red-700 underline"
-        >
-          Retry
-        </button>
-      </div>
+      <AgCard className="flex items-center gap-3" ariaLabel="Error">
+        <Chip variant="bold" color="rose">Error</Chip>
+        <p role="alert" className="m-0 flex-1 text-body-medium text-text-primary">Failed to load e-governance data.</p>
+        <Button variant="secondary" size="small" onClick={() => refresh()}>Retry</Button>
+      </AgCard>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <SectionHeader
+    <div className="flex flex-col gap-5">
+      {/* AG lead card (owner 3 Dec): the year's reporting figures from the e-governance cache. */}
+      <AgHero
+        chips={<>
+          <HeroChip dot="#5EEAD4">RY {(eGovernance ?? overview)!.club.yearLabel || "–"}</HeroChip>
+          {eGovernance && <HeroChip dot={eGovernance.cmrPending > 0 ? "#F7A81B" : "#4ADE80"}>{eGovernance.cmrPending > 0 ? `${fmtInt(eGovernance.cmrPending)} reports pending` : "Reports up to date"}</HeroChip>}
+        </>}
         title="E-Governance & Reporting"
-        subtitle="Attendance, reports, citations, TRF and district submissions"
-        icon={ClipboardList}
-      />
+        lead="Club monthly reports, OCV / GOV documents, dues, attendance and the reports the district asks for."
+      >
+        {eGovernance && <>
+          <HeroTile label="Meetings Held" value={fmtInt(eGovernance.meetingsHeld)} sub="This Rotary year" />
+          <HeroTile label="Avg Attendance" value={`${eGovernance.avgAttendance.toFixed(1)}%`} sub="From meeting records" />
+          <HeroTile label="Reports Submitted" value={fmtInt(eGovernance.cmrSubmitted)} sub="Club monthly reports" />
+          <HeroTile label="Reports Pending" value={fmtInt(eGovernance.cmrPending)} sub="Not yet sent to district" />
+        </>}
+      </AgHero>
 
-      {/* ── Tab strip — buttons swap the section inline (no navigation), same
-             navy/gold visual as the Communication tab bar. ── */}
+      {/* ── Tab strip — tabs swap the section inline (no navigation). ── */}
       <EGovTabBar active={activeTab} onChange={handleTabChange} />
 
       {/* ══ Each tab renders its live v2 module inline (embedded) ══ */}
@@ -108,20 +118,26 @@ export default function ClubAdminEGovernancePage() {
         <>
           {/* CMR, OCV and Reports follow the GLOBAL dashboard year (no own year dropdown).
               Attendance and Awards keep their own module-wise year filter. */}
-          {activeTab === "cmr"        && <ClubMonthlyReportV2View clubId={clubId} embedded yearId={yearId} />}
-          {activeTab === "ocv"        && <OcvGovV2View            clubId={clubId} embedded yearId={yearId} />}
-          {activeTab === "dues"       && <OcvCategoryV2View       clubId={clubId} embedded yearId={yearId} categoryCode="dues" />}
-          {activeTab === "attendance" && <AttendanceV2View        clubId={clubId} embedded />}
-          {activeTab === "awards"     && <ClubCitationV2View      clubId={clubId} embedded />}
-          {activeTab === "network"    && <DashboardRotaryNetworkView embedded />}
-          {activeTab === "reports"    && <ClubReportV2PageImpl clubId={clubId} embedded yearId={yearId} />}
+          <AgTabSwap>
+            {visited.map((t) => (
+              <div key={t} hidden={t !== activeTab}>
+                {t === "cmr"        && <ClubMonthlyReportV2View clubId={clubId} embedded yearId={yearId} />}
+                {t === "ocv"        && <OcvGovV2View            clubId={clubId} embedded yearId={yearId} />}
+                {t === "dues"       && <OcvCategoryV2View       clubId={clubId} embedded yearId={yearId} categoryCode="dues" />}
+                {t === "attendance" && <AttendanceV2View        clubId={clubId} embedded />}
+                {t === "awards"     && <ClubCitationV2View      clubId={clubId} embedded />}
+                {t === "network"    && <DashboardRotaryNetworkView embedded />}
+                {t === "reports"    && <ClubReportV2PageImpl clubId={clubId} embedded yearId={yearId} />}
+              </div>
+            ))}
+          </AgTabSwap>
         </>
       )}
     </div>
   );
 }
 
-// ── Tab strip — navy/gold pills, active state (mirrors Communication) ────────
+// ── Tab strip: BoardUI underline tabs; each tab swaps the section below inline ──
 function useEGovTabsOn(): Record<EGovTab, boolean> {
   const cmr = useFeatureOn("club_monthly_report");
   const ocv = useFeatureOn("ocv");
@@ -132,25 +148,12 @@ function useEGovTabsOn(): Record<EGovTab, boolean> {
 function EGovTabBar({ active, onChange }: { active: EGovTab; onChange: (k: EGovTab) => void }) {
   const tabOn = useEGovTabsOn();
   return (
-    <div className="overflow-x-auto">
-      <div
-        className="inline-flex items-center gap-1 rounded-full p-1.5 bg-muted"
-      >
-        {EGOV_TABS.filter((t) => tabOn[t.key]).map((t) => {
-          const isActive = active === t.key;
-          return (
-            <button
-              key={t.key}
-              onClick={() => onChange(t.key)}
-              className={`inline-flex h-9 items-center px-4 text-sm font-semibold rounded-full whitespace-nowrap transition-colors ${
-                isActive ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
+    <div className="min-w-0 overflow-x-auto">
+      <Tabs selectedKey={active} onSelectionChange={(k) => onChange(k as EGovTab)}>
+        <TabList aria-label="E-Governance sections" className="w-max">
+          {EGOV_TABS.filter((t) => tabOn[t.key]).map((t) => <Tab key={t.key} id={t.key}>{t.label}</Tab>)}
+        </TabList>
+      </Tabs>
     </div>
   );
 }

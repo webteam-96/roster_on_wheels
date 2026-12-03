@@ -1,20 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   getClub, getClubMembers, getClubPasswordResets, sendClubMemberPasswordReset, type ClubPasswordResetRow,
 } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/sa/SaUi";
 import SearchableCombo from "@/components/SearchableCombo";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ErrorState, ListPageSkeleton, SkeletonRows } from "@/components/row/AppKit";
-import { ArrowLeft, KeyRound } from "@/components/icons";
+import { ListPageSkeleton, SkeletonRows } from "@/components/row/AppKit";
+import { KeyRound } from "@/components/icons";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { SaBack, SaEmpty, SaFormHeader } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 
 function apiMessage(err: unknown, fallback: string): string {
   const data = (err as { response?: { data?: { message?: string } | string } })?.response?.data;
@@ -74,33 +75,28 @@ export default function ClubPasswordResetsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto max-w-4xl space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/clubs/${clubId}/members`} aria-label="Back to members"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Password resets</h2>
-            <p className="text-base text-muted-foreground">{clubName}</p>
-          </div>
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaFormHeader
+          back={<SaBack href={`/clubs/${clubId}/members`} label="Back to members" />}
+          title="Password resets"
+          lead={clubName ? `Send a member of ${clubName} a link to set a new password, and see the links sent so far.` : "Send a member a link to set a new password."}
+        />
 
         <SuccessAlert open={!!success} title="Reset link sent" description={success ?? ""} onOk={() => setSuccess(null)} />
         <ErrorAlert open={!!error} title="Not sent" description={error ?? ""} onOk={() => setError(null)} />
 
         {loadError ? (
-          <ErrorState message={loadError} onRetry={load} retryLabel="Try again" />
+          <SaEmpty title="Password resets did not load" body={loadError} action={<Button variant="outline" onClick={load}>Try again</Button>} />
         ) : rows === null ? (
           <ListPageSkeleton tiles={0} rows={6} />
         ) : (
-          <>
-            <section className="space-y-3 rounded-[20px] border border-[color:var(--row-line)] p-6">
-              <h3 className="text-lg font-semibold">Send a reset link</h3>
-              <p className="text-sm text-muted-foreground">
-                The member gets an email with a link to set a new password. You will not see their password.
-                A member can get 3 of these a day, and you can send 20 a day.
-              </p>
-              <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <AgCard className="lg:col-span-5 lg:self-start">
+              <AgSectionHead
+                title="Send a reset link"
+                hint="The member gets an email with a link to set a new password. You will not see their password. A member can get 3 of these a day, and you can send 20 a day."
+              />
+              <div className="flex flex-col gap-3">
                 <SearchableCombo
                   value={memberId}
                   onChange={setMemberId}
@@ -108,42 +104,45 @@ export default function ClubPasswordResetsPage() {
                   placeholder="Choose a member"
                   searchPlaceholder="Search members"
                   emptyText="No member found"
-                  className="sm:flex-1"
                 />
-                <Button onClick={handleSend} disabled={!memberId || sending}>
-                  <KeyRound className="mr-2 h-4 w-4" />{sending ? "Sending" : "Send reset link"}
-                </Button>
+                <div className="flex justify-end">
+                  <Button onClick={handleSend} disabled={!memberId || sending}>
+                    <KeyRound className="h-4 w-4" />{sending ? "Sending" : "Send reset link"}
+                  </Button>
+                </div>
               </div>
-            </section>
+            </AgCard>
 
-            <section className="space-y-3">
-              <h3 className="text-lg font-semibold">Sent in this club</h3>
+            <AgCard className="lg:col-span-7">
+              <AgSectionHead title="Sent in this club" hint={rows.length ? `${rows.length} link${rows.length === 1 ? "" : "s"} sent` : undefined} />
               {sending ? <SkeletonRows rows={3} /> : rows.length === 0 ? (
-                <p className="rounded-[20px] border border-[color:var(--row-line)] p-6 text-sm text-muted-foreground">
-                  No reset links have been sent from this club yet.
-                </p>
+                <div className="flex flex-col items-center py-8 text-center">
+                  <KeyRound className="mb-2 size-6 text-foreground-icon-tertiary" aria-hidden />
+                  <p className="m-0 text-body-medium text-text-primary">No reset links sent yet</p>
+                  <p className="m-0 mt-1 max-w-[360px] text-body-regular text-text-secondary">Each link you send appears here with who sent it and when.</p>
+                </div>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Member</TableHead>
-                      <TableHead>Sent by</TableHead>
-                      <TableHead>When</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <AgTable label="Reset links sent">
+                  <thead>
+                    <tr>
+                      <th scope="col" className={agTh}>Member</th>
+                      <th scope="col" className={agTh}>Sent by</th>
+                      <th scope="col" className={agTh}>When</th>
+                    </tr>
+                  </thead>
+                  <tbody>
                     {rows.map((r) => (
-                      <TableRow key={r.id}>
-                        <TableCell>{r.memberName ?? `Member ${r.memberId}`}</TableCell>
-                        <TableCell>{r.sentByName ?? `Member ${r.sentById}`}</TableCell>
-                        <TableCell>{new Date(r.sentAtUtc).toLocaleString()}</TableCell>
-                      </TableRow>
+                      <tr key={r.id}>
+                        <td className={cx(agTd, "text-body-semibold")}>{r.memberName ?? `Member ${r.memberId}`}</td>
+                        <td className={agTd}>{r.sentByName ?? `Member ${r.sentById}`}</td>
+                        <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>{new Date(r.sentAtUtc).toLocaleString()}</td>
+                      </tr>
                     ))}
-                  </TableBody>
-                </Table>
+                  </tbody>
+                </AgTable>
               )}
-            </section>
-          </>
+            </AgCard>
+          </div>
         )}
       </div>
     </ProtectedRoute>

@@ -1,0 +1,40 @@
+// Super admin menu for the AG shell (owner 3 Dec: super admin gets the AG design too). The Settings page keeps the
+// full list of settings; this menu holds the places a super admin goes to most.
+import {
+  RiBuilding2Line, RiDashboardLine, RiFileChartLine, RiFileList3Line, RiGroupLine, RiHistoryLine, RiLayoutGridLine,
+  RiMapPin2Line, RiSearchLine, RiSettings3Line, RiToggleLine, RiUserSearchLine, RiVipCrownLine,
+} from "@remixicon/react";
+import type { NavItem } from "@/components/dashboard/DashboardShell";
+import type { IconComponent } from "@/components/ag/AgShell";
+
+export const SUPER_ADMIN_NAV: NavItem[] = [
+  { to: "/settings/global-search", label: "Global Search", group: "Find" },
+  { to: "/settings/global-member-search", label: "Member Search", group: "Find" },
+  { to: "/districts", label: "Districts", group: "Organisation" },
+  { to: "/clubs", label: "Clubs", group: "Organisation" },
+  { to: "/admin/modules", label: "Modules", group: "Modules" },
+  { to: "/admin/club-modules", label: "Club Modules", group: "Modules" },
+  { to: "/admin/district-modules", label: "District Modules", group: "Modules" },
+  { to: "/settings/features", label: "Features", group: "Modules" },
+  { to: "/settings/subscriptions", label: "Subscriptions", group: "Platform" },
+  { to: "/settings/reports", label: "Reports", group: "Platform" },
+  { to: "/admin/login-logs", label: "Login Logs", group: "Platform" },
+  { to: "/settings/audit-log", label: "Audit Log", group: "Platform" },
+  { to: "/settings", label: "All Settings", group: "Platform" },
+];
+
+export const SUPER_ADMIN_ICONS: Record<string, IconComponent> = {
+  "/settings/global-search": RiSearchLine,
+  "/settings/global-member-search": RiUserSearchLine,
+  "/districts": RiMapPin2Line,
+  "/clubs": RiBuilding2Line,
+  "/admin/modules": RiLayoutGridLine,
+  "/admin/club-modules": RiGroupLine,
+  "/admin/district-modules": RiDashboardLine,
+  "/settings/features": RiToggleLine,
+  "/settings/subscriptions": RiVipCrownLine,
+  "/settings/reports": RiFileChartLine,
+  "/admin/login-logs": RiHistoryLine,
+  "/settings/audit-log": RiFileList3Line,
+  "/settings": RiSettings3Line,
+};

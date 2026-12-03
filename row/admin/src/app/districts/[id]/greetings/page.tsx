@@ -19,19 +19,18 @@ import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import GreetingPauseNotice from "@/components/GreetingPauseNotice";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { Button as AgButton } from "@/components/base/buttons/button";
+import { PageHead } from "@/app/districts/agAdminParts";
 
-function Section({ icon: Icon, title, number, children }: {
+function Section({ title, number, children }: {
   icon: React.ElementType; title: string; number: number; children: React.ReactNode;
 }) {
   return (
-    <div className="bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-muted/40 border-b">
-        <div className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</div>
-        <Icon className="h-4 w-4 text-primary" />
-        <h3 className="font-semibold text-base">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
+    <AgCard>
+      <AgSectionHead title={`${number}. ${title}`} />
+      {children}
+    </AgCard>
   );
 }
 
@@ -172,23 +171,15 @@ export default function DistrictGreetingsSettingsPage() {
         <ViewOnlyBadge currentYearOnly={currentYearLabel} className="mb-4" />
       )}
 
-      <div className="space-y-6 max-w-3xl mx-auto">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={backTo}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Greetings Settings</h2>
-            <p className="text-muted-foreground text-base">{districtName}</p>
-          </div>
-        </div>
+      <AgPage>
+        <PageHead back={backTo} title="Greetings" lead={`Birthday and anniversary wishes ${districtName ? `for ${districtName} ` : ""}members get in the app and by email.`} action={canManage ? <AgButton size="small" onClick={handleSave} disabled={saving}>{saving ? "Saving" : "Save settings"}</AgButton> : undefined} />
 
         <GreetingPauseNotice paused={pauseInfo.paused} reviewedYear={pauseInfo.reviewedYear} currentYear={pauseInfo.currentYear} />
 
         <Section icon={MessageSquare} title="In-App Notifications" number={1}>
           <div className="space-y-5">
             <label className="flex items-center gap-3 cursor-pointer">
-              <input type="checkbox" checked={isEnableBirthdayNotification} onChange={(e) => setIsEnableBirthdayNotification(e.target.checked)} disabled={!canManage} className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
+              <input type="checkbox" checked={isEnableBirthdayNotification} onChange={(e) => setIsEnableBirthdayNotification(e.target.checked)} disabled={!canManage} className="h-4 w-4 rounded border-border-button-default text-primary focus:ring-primary" />
               <span className="text-sm font-medium">Enable Birthday Notifications</span>
             </label>
             {isEnableBirthdayNotification && (
@@ -200,7 +191,7 @@ export default function DistrictGreetingsSettingsPage() {
             )}
 
             <label className="flex items-center gap-3 cursor-pointer">
-              <input type="checkbox" checked={isEnableAnniversaryNotification} onChange={(e) => setIsEnableAnniversaryNotification(e.target.checked)} disabled={!canManage} className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
+              <input type="checkbox" checked={isEnableAnniversaryNotification} onChange={(e) => setIsEnableAnniversaryNotification(e.target.checked)} disabled={!canManage} className="h-4 w-4 rounded border-border-button-default text-primary focus:ring-primary" />
               <span className="text-sm font-medium">Enable Anniversary Notifications</span>
             </label>
             {isEnableAnniversaryNotification && (
@@ -213,7 +204,7 @@ export default function DistrictGreetingsSettingsPage() {
 
 
             <label className="flex items-center gap-3 cursor-pointer">
-              <input type="checkbox" checked={isGreetingSendPush} onChange={(e) => setIsGreetingSendPush(e.target.checked)} disabled={!canManage} className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
+              <input type="checkbox" checked={isGreetingSendPush} onChange={(e) => setIsGreetingSendPush(e.target.checked)} disabled={!canManage} className="h-4 w-4 rounded border-border-button-default text-primary focus:ring-primary" />
               <span className="text-sm font-medium">Send In-App Push Notification</span>
             </label>
             <p className="text-xs text-muted-foreground pl-7 -mt-3">
@@ -227,7 +218,7 @@ export default function DistrictGreetingsSettingsPage() {
           <div className="space-y-5">
             <div className="space-y-4 border rounded-lg p-4">
               <label className="flex items-center gap-3 cursor-pointer">
-                <input type="checkbox" checked={isEnableBirthdayEmail} onChange={(e) => setIsEnableBirthdayEmail(e.target.checked)} disabled={!canManage} className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
+                <input type="checkbox" checked={isEnableBirthdayEmail} onChange={(e) => setIsEnableBirthdayEmail(e.target.checked)} disabled={!canManage} className="h-4 w-4 rounded border-border-button-default text-primary focus:ring-primary" />
                 <span className="text-sm font-semibold">Enable Birthday Email</span>
               </label>
               {isEnableBirthdayEmail && (
@@ -236,7 +227,7 @@ export default function DistrictGreetingsSettingsPage() {
                     <Label className="text-sm font-semibold text-foreground">Subject<span className="text-destructive ml-0.5">*</span></Label>
                     <Input value={birthdayEmailSubject} onChange={(e) => setBirthdayEmailSubject(e.target.value)} placeholder="Email subject" disabled={!canManage} />
                   </div>
-                  <div className="flex gap-3 rounded-lg border border-blue-200 bg-blue-50/80 p-3 text-sm text-blue-800">
+                  <div className="flex gap-3 rounded-lg border border-accent-200 bg-background-secondary-default p-3 text-sm text-accent-700">
                     <Info className="h-4 w-4 shrink-0 mt-0.5" />
                     <p>Every email will start with: Dear Rotarian &lt;Recipient Name&gt;</p>
                   </div>
@@ -251,7 +242,7 @@ export default function DistrictGreetingsSettingsPage() {
 
             <div className="space-y-4 border rounded-lg p-4">
               <label className="flex items-center gap-3 cursor-pointer">
-                <input type="checkbox" checked={isEnableAnniversaryEmail} onChange={(e) => setIsEnableAnniversaryEmail(e.target.checked)} disabled={!canManage} className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary" />
+                <input type="checkbox" checked={isEnableAnniversaryEmail} onChange={(e) => setIsEnableAnniversaryEmail(e.target.checked)} disabled={!canManage} className="h-4 w-4 rounded border-border-button-default text-primary focus:ring-primary" />
                 <span className="text-sm font-semibold">Enable Anniversary Email</span>
               </label>
               {isEnableAnniversaryEmail && (
@@ -260,7 +251,7 @@ export default function DistrictGreetingsSettingsPage() {
                     <Label className="text-sm font-semibold text-foreground">Subject<span className="text-destructive ml-0.5">*</span></Label>
                     <Input value={anniversaryEmailSubject} onChange={(e) => setAnniversaryEmailSubject(e.target.value)} placeholder="Email subject" disabled={!canManage} />
                   </div>
-                  <div className="flex gap-3 rounded-lg border border-blue-200 bg-blue-50/80 p-3 text-sm text-blue-800">
+                  <div className="flex gap-3 rounded-lg border border-accent-200 bg-background-secondary-default p-3 text-sm text-accent-700">
                     <Info className="h-4 w-4 shrink-0 mt-0.5" />
                     <p>Every email will start with: Dear Rotarian &lt;Recipient Name&gt;</p>
                   </div>
@@ -277,15 +268,13 @@ export default function DistrictGreetingsSettingsPage() {
 
         {canManage && (
           <div className="flex justify-end pb-8">
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? "Saving…" : "Save Settings"}
-            </Button>
+            <AgButton onClick={handleSave} disabled={saving}>{saving ? "Saving" : "Save settings"}</AgButton>
           </div>
         )}
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => router.push(backTo)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </DistrictAdminShell>
   );
 }

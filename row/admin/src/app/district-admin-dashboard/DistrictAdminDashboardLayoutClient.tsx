@@ -3,11 +3,11 @@
 import { ReactNode, Suspense, useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import DashboardGuard from "@/components/dashboard/DashboardGuard";
-import DashboardShell from "@/components/dashboard/DashboardShell";
+import AgShell from "@/components/ag/AgShell";
+import { DISTRICT_ADMIN_ICONS } from "./navIcons";
 import DashboardYearFooterText from "@/components/dashboard/DashboardYearFooterText";
 import DistrictAdminYearSelector from "@/components/dashboard/DistrictAdminYearSelector";
 import DistrictAdminTopbarStatus from "@/components/dashboard/DistrictAdminTopbarStatus";
-import DistrictAdminHeaderSubtitle from "@/components/dashboard/DistrictAdminHeaderSubtitle";
 import PlanningBanner from "@/components/planning/PlanningBanner";
 import SubscriptionLock, { useSubscriptionLevel } from "@/components/subscriptions/SubscriptionLock";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,20 +22,9 @@ import { keepNavItem } from "@/lib/events/menu";
 // selector would change nothing there (user 2026-11-10, same as the Club Dues member list).
 const HIDE_YEAR_SELECTOR_PATHS = new Set(["/district-admin-dashboard/club-dues"]);
 
-function getInitials(name = "") {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join("");
-}
-
 export default function DistrictAdminDashboardLayoutClient({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/district-admin-dashboard";
   const { user, selectedDistrictId, isSuperAdmin } = useAuth();
-  const name = user?.name ?? "District Admin";
-  const initials = getInitials(name);
   const title = districtPageTitle(pathname);
 
   // Wallet holds one balance, spent NOW — so it belongs to the current year's
@@ -62,24 +51,20 @@ export default function DistrictAdminDashboardLayoutClient({ children }: { child
           call useSearchParams() internally. */}
       <Suspense fallback={null}>
         <DistrictAdminDashboardCacheProvider>
-          <DashboardShell
-            brand="District Dashboard"
-            identityLabel="Signed in"
-            identityName={name}
-            identityRole="District Admin"
-            initials={initials || "DA"}
+          {/* Same shell as the AG and club dashboards (owner 3 Dec): logo, search and account in the header, navy sidebar. */}
+          <AgShell
+            kind="district-admin"
+            roleLabel="District Admin"
             nav={nav}
-            footerText={<DashboardYearFooterText />}
             pageTitle={title}
-            pageSubtitle={<DistrictAdminHeaderSubtitle />}
-            variant="dot"
-            switcherKind="district-admin"
-            topbarStart={<DistrictAdminTopbarStatus />}
-            topbarCenter={HIDE_YEAR_SELECTOR_PATHS.has(pathname) ? undefined : <DistrictAdminYearSelector />}
+            icons={DISTRICT_ADMIN_ICONS}
+            sidebarFooter={<DashboardYearFooterText />}
+            scope={<DistrictAdminTopbarStatus />}
+            topbarEnd={HIDE_YEAR_SELECTOR_PATHS.has(pathname) ? undefined : <DistrictAdminYearSelector />}
           >
             <PlanningBanner districtId={selectedDistrictId} />
             <SubscriptionLock kind="district" level={subscription.level} loading={subscription.loading}>{children}</SubscriptionLock>
-          </DashboardShell>
+          </AgShell>
         </DistrictAdminDashboardCacheProvider>
       </Suspense>
     </DashboardGuard>

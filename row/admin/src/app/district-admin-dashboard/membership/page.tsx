@@ -20,31 +20,34 @@
  *      Active Members KPI are removed.
  */
 
-import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Users, UserPlus, UserMinus, Loader2,
-  Search, User, MoreHorizontal, ShieldCheck, ShieldOff, X, Eye, CalendarDays,
-} from "@/components/icons";
+import { startTransition, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import DistrictCommitteeTab from "../district-committee/page";
+import AgTab from "../ag/page";
+import ClubsTab from "../clubs/page";
+import { MoreHorizontal, ShieldCheck, ShieldOff, Eye, CalendarDays } from "@/components/icons";
+import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AG, AgCard, AgError, AgPageSkeleton, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgDonut } from "@/components/ag/AgCharts";
+import { AgClubBars } from "@/components/ag/AgClubBars";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Button as BoardButton } from "@/components/base/buttons/button";
+import { Pagination as BoardPagination } from "@/components/base/pagination/pagination";
+import { cx } from "@/utils/cx";
 import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
 import { useAuth } from "@/contexts/AuthContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import Pagination from "@/components/Pagination";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import RotaryLoader from "@/components/RotaryLoader";
 import MemberDetailDialog from "@/components/MemberDetailDialog";
 import { DistrictMember } from "@/types/district";
 import { PagedResult } from "@/types/member";
@@ -101,37 +104,11 @@ const TAB_LABELS: Record<TabKey, string> = {
 
 const ROLE_TAB_KEYS: RoleTabKey[] = ["districtCommittee", "assistantGovernors", "clubs"];
 
-// Route each role tab to the matching page UNDER /district-admin-dashboard/
-// so the target page inherits DistrictAdminDashboardLayoutClient (navy
-// sidebar + shell). The tab also carries the CURRENT global yearId so
-// the target page inherits the same year filter as the dashboard tab the
-// user was just on.
-//
-// returnTo carries ?tab=<key> so when the user clicks Back on the module page,
-// this membership page re-mounts with the tab bar visually selected on the
-// module they came from — not reset to Directory (added 2026-07-10).
-const DASHBOARD_RETURN_BASE = "/district-admin-dashboard/membership";
-function getRoleTabV2Href(k: RoleTabKey, _districtId: number, yearId: string | null): string | null {
-  const returnParams = new URLSearchParams();
-  returnParams.set("tab", k);
-  if (yearId) returnParams.set("yearId", yearId);
-  const returnTo = `${DASHBOARD_RETURN_BASE}?${returnParams.toString()}`;
-
-  const params = new URLSearchParams();
-  params.set("returnTo", returnTo);
-  if (yearId) params.set("yearId", yearId);
-  const qs = `?${params.toString()}`;
-  switch (k) {
-    case "districtCommittee":
-      return `/district-admin-dashboard/district-committee${qs}`;
-    case "assistantGovernors":
-      return `/district-admin-dashboard/ag${qs}`;
-    case "clubs":
-      return `/district-admin-dashboard/clubs${qs}`;
-    default:
-      return null;
-  }
-}
+const TAB_HINTS: Record<RoleTabKey, string> = {
+  districtCommittee: "District committee and group committees, with officer progression",
+  assistantGovernors: "Who looks after which clubs this Rotary year",
+  clubs: "Every club in the district, with meetings, sync and websites",
+};
 
 function PendingChip({ label = "Pending" }: { label?: string }) {
   return (
@@ -167,7 +144,6 @@ export default function DistrictAdminMembershipPage() {
   const { years: rotaryYears, currentYearId: currentRotaryYearId } = useRotaryYears();
   const currentRotaryYearLabel =
     rotaryYears.find((y) => y.id === currentRotaryYearId)?.yearLabel ?? "";
-  const router = useRouter();
   const searchParams = useSearchParams();
   const currentYearId = searchParams.get("yearId");
 
@@ -185,6 +161,8 @@ export default function DistrictAdminMembershipPage() {
   // that jump straight to the module's V2 page. If tabs value goes stale
   // after a click (before the route swap paints), we snap it back.
   const [activeTab, setActiveTab] = useState<TabKey>(initialTabFromUrl);
+  // Tabs opened once stay mounted (hidden), so going back to one shows it at once.
+  const [visited, setVisited] = useState<TabKey[]>([initialTabFromUrl]);
 
   // Directory-tab local state — mirrors /districts/[id]/members --------------
   const [dirData, setDirData] = useState<PagedResult<DistrictMember> | null>(null);
@@ -232,14 +210,8 @@ export default function DistrictAdminMembershipPage() {
   // render, or React counts a different number once the data arrives.
   const [adminYearTarget, setAdminYearTarget] = useState<{ id: number; name: string; editing?: boolean } | null>(null);
 
-  if (status === "loading" && !membership) {
-    return (
-      <SkeletonRows />
-    );
-  }
-  if (status === "error" && !membership) {
-    return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Failed to load membership.</div>;
-  }
+  if (status === "loading" && !membership) return <AgPageSkeleton />;
+  if (status === "error" && !membership) return <AgError message="Failed to load membership." />;
   if (!membership || !data || !ext) return null;
 
   // ── Resolve KPI values ──────────────────────────────────────────────────
@@ -327,83 +299,126 @@ export default function DistrictAdminMembershipPage() {
     }
   };
 
+  const genderUnknown = Math.max(0, kpiTotal - (data.maleMembers ?? 0) - (data.femaleMembers ?? 0));
+  const clubRows = [...(data.clubBreakdown ?? [])].sort((a, b) => b.members - a.members);
+  const trend = data.monthlyTrend ?? [];
+  const ageGroups = data.ageGroups ?? [];
+  const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
+
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-5">
       {/* Full-screen loader while a Make/Remove Admin request is in flight. */}
       {roleLoading !== null && (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-3 bg-slate-950/60">
+        <div className="fixed inset-0 z-100 flex flex-col items-center justify-center gap-3 bg-accent-950/60">
           <ListPageSkeleton />
-          <p className="text-sm font-medium text-slate-100">Updating admin role…</p>
+          <p className="m-0 text-body-medium text-white">Updating admin role…</p>
         </div>
       )}
-      {/* ── Tabs (moved to top per new design) ───────────────────────────
-          Role tabs behave as NAVIGATION LINKS — clicking any of the four
-          module tabs jumps straight to its /v2 page (which already carries
-          the new navy/gold/slate design and full add/edit/delete UX). The
-          Directory tab keeps rendering inline below.                     */}
-      <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-3">
+
+      <AgHero
+        chips={<>
+          <HeroChip dot="#5EEAD4">RY {data.district.yearLabel || "–"}</HeroChip>
+          {data.district.districtNumber && <HeroChip>District {data.district.districtNumber}</HeroChip>}
+          <HeroChip>{fmtInt(data.district.totalClubs ?? clubRows.length)} clubs</HeroChip>
+        </>}
+        title="Membership"
+        lead="Every member across the district's clubs: who joined, who left, and the full directory with admin roles."
+      >
+        <HeroTile label="Total Members" value={kpisPending ? "–" : fmtInt(kpiTotal)} sub={kpisPending ? "Pending" : "District-wide"} />
+        <HeroTile label="New This Year" value={kpisPending ? "–" : fmtInt(kpiNewThisYear)} sub={`RY ${data.district.yearLabel}`} />
+        <HeroTile label="Terminated" value={kpisPending ? "–" : fmtInt(kpiTerminated)} sub={`RY ${data.district.yearLabel}`} />
+        <HeroTile label="Net Change" value={kpisPending ? "–" : `${kpiNewThisYear - kpiTerminated >= 0 ? "+" : ""}${fmtInt(kpiNewThisYear - kpiTerminated)}`} sub="Joined minus left" />
+      </AgHero>
+
+      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12">
+        <AgCard className="xl:col-span-5">
+          <AgSectionHead title="Who our members are" hint="Gender split and the size of each club" />
+          <AgDonut
+            metric="Members"
+            total={fmtInt(kpiTotal)}
+            items={[
+              { id: "male", name: "Male", value: data.maleMembers ?? 0, display: fmtInt(data.maleMembers ?? 0) },
+              { id: "female", name: "Female", value: data.femaleMembers ?? 0, display: fmtInt(data.femaleMembers ?? 0) },
+              { id: "unknown", name: "Not recorded", value: genderUnknown, display: fmtInt(genderUnknown) },
+            ]}
+          />
+          {clubRows.length > 0 && (
+            <div className="mt-5 border-t border-separator-border pt-5">
+              <p className="m-0 mb-3 text-body-medium text-text-secondary">Members by club</p>
+              <AgClubBars metric="members" items={clubRows.slice(0, 8).map((c) => ({ id: c.clubId, name: c.clubName, value: c.members, display: fmtInt(c.members) }))} />
+            </div>
+          )}
+        </AgCard>
+
+        <AgCard className="xl:col-span-7">
+          <AgSectionHead title="Joiners by month" hint={`New members by month · RY ${data.district.yearLabel}`} />
+          {trend.length === 0 ? (
+            <p className="m-0 text-body-regular text-text-secondary">No joiners recorded yet this year.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={260}>
+              <AreaChart data={trend}>
+                <CartesianGrid vertical={false} stroke={AG.line} />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: AG.muted }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: AG.muted }} width={28} allowDecimals={false} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: `1px solid ${AG.line}`, boxShadow: "none" }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Area type="monotone" dataKey="male" name="Male" stroke={AG.blueDark} fill={AG.blueDark} fillOpacity={0.12} strokeWidth={2} />
+                <Area type="monotone" dataKey="female" name="Female" stroke={AG.gold} fill={AG.gold} fillOpacity={0.12} strokeWidth={2} />
+                <Area type="monotone" dataKey="honorary" name="Honorary" stroke={AG.blue} fill="transparent" strokeWidth={2} />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
+          {ageGroups.length > 0 && (
+            <div className="mt-5 flex flex-col gap-2.5 border-t border-separator-border pt-5">
+              <p className="m-0 text-body-medium text-text-secondary">Age groups</p>
+              {ageGroups.map((g) => (
+                <div key={g.label} className="grid grid-cols-[4rem_1fr_2.5rem] items-center gap-3">
+                  <span className="text-body-2-medium text-text-secondary">{g.label}</span>
+                  <AgProgress value={(g.count / Math.max(1, ...ageGroups.map((x) => x.count))) * 100} tone="navy" label={`Age ${g.label}: ${g.count}`} />
+                  <span className="text-end text-body-2-medium tabular-nums text-text-primary">{fmtInt(g.count)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </AgCard>
+      </div>
+
+      <AgCard>
+        {/* Role tabs are NAVIGATION LINKS to their module pages; only Directory renders inline below. */}
         <Tabs
           value={activeTab}
           onValueChange={(v) => {
             const key = v as TabKey;
-            if (key === "directory") {
-              setActiveTab("directory");
-              return;
-            }
-            const href = getRoleTabV2Href(key as RoleTabKey, districtIdForApi, currentYearId);
-            if (href) router.push(href);
+            startTransition(() => {
+              setActiveTab(key);
+              setVisited((list) => (list.includes(key) ? list : [...list, key]));
+            });
+            // Keep the tab in the URL (no navigation) so Back from a club or member returns to it.
+            const qs = new URLSearchParams(window.location.search);
+            if (key === "directory") qs.delete("tab"); else qs.set("tab", key);
+            window.history.replaceState(null, "", `${window.location.pathname}${qs.size ? `?${qs}` : ""}`);
           }}
         >
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <TabsList
-              className="h-auto flex-wrap gap-1 p-1.5 rounded-full bg-muted"
-            >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="m-0 text-headline-semibold text-text-primary">{TAB_LABELS[activeTab]}</h2>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">
+                {activeTab !== "directory"
+                  ? TAB_HINTS[activeTab]
+                  : dirData ? `${fmtInt(dirData.totalCount)} records · click a row for details` : "Members of every club"}
+              </p>
+            </div>
+            <TabsList className="h-auto flex-wrap gap-1 rounded-2lg bg-background-secondary-default p-1">
               {(Object.keys(TAB_LABELS) as TabKey[]).map((k) => (
-                <TabsTrigger
-                  key={k}
-                  value={k}
-                  className="text-sm font-semibold px-3.5 py-1.5 rounded-full"
-                >
+                <TabsTrigger key={k} value={k} className="rounded-lg px-3 py-1.5 text-body-medium">
                   {TAB_LABELS[k]}
                 </TabsTrigger>
               ))}
             </TabsList>
           </div>
 
-          {/* ── DIRECTORY TAB ─────────────────────────────────────────────
-              Only rendered when activeTab === "directory". When user returns
-              from a module via returnTo?tab=<key>, activeTab = <key>, the
-              tab bar highlights that key and this content is hidden — user
-              sees only the tab bar with their last-clicked module marked.
-              Clicking the Directory tab surfaces this content back.       */}
-          <TabsContent value="directory" className="mt-4 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <KpiCard
-                title="Total Members"
-                value={kpisPending ? "–" : fmtInt(kpiTotal)}
-                subtitle={kpisPending ? "Pending" : "District-wide"}
-                icon={Users}
-                color="blue"
-              />
-              <KpiCard
-                title="New This Year"
-                value={kpisPending ? "–" : fmtInt(kpiNewThisYear)}
-                subtitle={kpisPending ? "Pending" : `RY ${data.district.yearLabel}`}
-                icon={UserPlus}
-                color="teal"
-              />
-              <KpiCard
-                title="Terminated"
-                value={kpisPending ? "–" : fmtInt(kpiTerminated)}
-                subtitle={kpisPending ? "Pending" : `RY ${data.district.yearLabel}`}
-                icon={UserMinus}
-                color="red"
-              />
-            </div>
-
-            {/* YWAR-DISTRICT-DIRECTORY-REMOVE-ADMIN — says why Remove Admin is gone.
-                Shown only to someone who would otherwise have had it: without this
-                the row's menu just disappears and the page looks broken. */}
+          <TabsContent value="directory" className="mt-5 flex flex-col gap-4">
+            {/* YWAR-DISTRICT-DIRECTORY-REMOVE-ADMIN: says why Remove Admin is gone, only to someone who would have had it. */}
             {(isSuperAdmin || isDistrictAdmin) && !canRemoveAdmin && (
               <ViewOnlyBadge
                 currentYearOnly={currentRotaryYearLabel}
@@ -411,153 +426,90 @@ export default function DistrictAdminMembershipPage() {
               />
             )}
 
-            {/* Search bar — dashboard palette (slate wrapper, navy button) */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <Input
-                  placeholder="Search by member name, email, or Rotary ID..."
-                  value={dirSearch}
-                  onChange={(e) => setDirSearch(e.target.value)}
-                  onKeyDown={handleDirKeyDown}
-                  className="pl-9 border-slate-200 bg-card focus:border-azure focus:ring-azure/20 text-sm"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  onClick={handleDirSearch}
-                  size="sm"
-                  className="bg-azure hover:bg-mint-ink text-white"
-                >
-                  <Search className="mr-2 h-4 w-4" />
-                  Search
-                </Button>
-                {dirSearch && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => { setDirSearch(""); setDirPage(1); fetchDirectory(1, ""); }}
-                    className="text-slate-600 hover:text-slate-800"
-                  >
-                    <X className="mr-1 h-4 w-4" />Clear
-                  </Button>
-                )}
-              </div>
+            <div className="flex flex-wrap items-center gap-2" onKeyDown={handleDirKeyDown}>
+              <SearchField
+                aria-label="Search members"
+                placeholder="Search by member name, email, or Rotary ID"
+                value={dirSearch}
+                onChange={setDirSearch}
+                className="min-w-[220px] flex-[1_1_360px]"
+              />
+              <BoardButton size="medium" onClick={handleDirSearch}>Search</BoardButton>
+              {dirSearch && (
+                <BoardButton variant="ghost" size="medium" onClick={() => { setDirSearch(""); setDirPage(1); fetchDirectory(1, ""); }}>
+                  Clear
+                </BoardButton>
+              )}
             </div>
 
-            {dirLoading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+            {dirLoading && <SkeletonRows />}
 
             {!dirLoading && dirData && dirData.items.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-20 text-center">
-                <Users className="h-12 w-12 text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold">No members found</h3>
-                <p className="text-muted-foreground mt-2">Try a different search term.</p>
+              <div className="flex flex-col gap-1 rounded-2lg bg-background-secondary-default p-8 text-center">
+                <p className="m-0 text-headline-semibold text-text-primary">No members found</p>
+                <p className="m-0 text-body-regular text-text-secondary">Try a different name, email or Rotary ID.</p>
               </div>
             )}
 
             {!dirLoading && dirData && dirFiltered.length > 0 && (
               <>
-                {/* Dashboard-palette table: white card, navy header row with
-                    gold underline, slate row hovers. Mirrors the look of the
-                    other dashboard listings (Overview leaderboard, Foundation
-                    project tables). */}
-                <div className="rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
-                  <Table>
-                    <TableHeader>
-                      <TableRow
-                        className="hover:opacity-100 border-b-2 border-marigold"
-                        style={{ backgroundColor: "#17458f" }}
-                      >
-                        <TableHead className="w-12/90"></TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide">Member Name</TableHead>
-                        <TableHead className="hidden md:table-cell text-xs font-semibold uppercase tracking-wide">Rotary ID</TableHead>
-                        <TableHead className="hidden md:table-cell text-xs font-semibold uppercase tracking-wide">Email</TableHead>
-                        <TableHead className="hidden lg:table-cell text-xs font-semibold uppercase tracking-wide">Phone</TableHead>
-                        <TableHead className="hidden lg:table-cell text-xs font-semibold uppercase tracking-wide">Club</TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide">Roles</TableHead>
-                        <TableHead className="w-12/90"></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {dirFiltered.map((member) => {
-                        const photoUrl = getPhotoUrl(member.profilePhotoPath);
-                        return (
-                          <TableRow
-                            key={member.id}
-                            className={`hover:bg-slate-50/70 transition-colors cursor-pointer border-slate-100 ${roleLoading === member.id ? "opacity-60 pointer-events-none" : ""}`}
-                            onClick={() => setDetailMemberId(member.id)}
-                          >
-                            <TableCell>
-                              <div className="relative h-8 w-8 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200">
-                                {photoUrl ? (
-                                  <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
-                                ) : (
-                                  <div className="flex h-full w-full items-center justify-center bg-slate-100 text-slate-500">
-                                    <User className="h-4 w-4" />
-                                  </div>
-                                )}
+                <AgTable label="District member directory">
+                  <thead>
+                    <tr>
+                      <th scope="col" className={agTh}>Member</th>
+                      <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Rotary ID</th>
+                      <th scope="col" className={cx(agTh, "hidden lg:table-cell")}>Phone</th>
+                      <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Club</th>
+                      <th scope="col" className={agTh}>Roles</th>
+                      <th scope="col" className={cx(agTh, "text-end!")}><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dirFiltered.map((member, i) => {
+                      const photoUrl = getPhotoUrl(member.profilePhotoPath);
+                      const displayRoles = member.roles?.filter(r => !(r === "Member" && member.roles.some(x => x === "Admin" || x === "Club Admin" || x === "District Admin" || x === "SuperAdmin")));
+                      return (
+                        <tr
+                          // The same member appears once per club, so the id alone is not unique.
+                          key={`${member.id}-${member.clubName ?? ""}-${i}`}
+                          className={cx("cursor-pointer", roleLoading === member.id && "pointer-events-none opacity-60")}
+                          onClick={() => setDetailMemberId(member.id)}
+                        >
+                          <td className={agTd}>
+                            <div className="flex min-w-0 items-center gap-3">
+                              <Avatar size="md" color="blue" src={photoUrl || undefined} alt="" initials={initials(member.memberName)} aria-hidden />
+                              <div className="min-w-0">
+                                <p className="m-0 truncate text-body-semibold text-text-primary">{member.memberName}</p>
+                                <p className="m-0 truncate text-body-2-medium text-text-secondary">{member.emailId || "No email"}</p>
                               </div>
-                            </TableCell>
-                            <TableCell className="font-semibold text-slate-800">{member.memberName}</TableCell>
-                            <TableCell className="hidden md:table-cell text-slate-600 text-sm">{member.rotaryId || "–"}</TableCell>
-                            <TableCell className="hidden md:table-cell text-slate-600 text-sm">{member.emailId || "–"}</TableCell>
-                            <TableCell className="hidden lg:table-cell text-slate-600 text-sm">{member.primaryMobileNumber || "–"}</TableCell>
-                            <TableCell className="hidden lg:table-cell text-sm text-slate-500">{member.clubName || "–"}</TableCell>
-                            <TableCell>
-                              <div className="flex flex-wrap gap-1">
-                                {(() => {
-                                  const displayRoles = member.roles?.filter(r => !(r === "Member" && member.roles.some(x => x === "Admin" || x === "Club Admin" || x === "District Admin" || x === "SuperAdmin")));
-                                  return displayRoles && displayRoles.length > 0 ? displayRoles.map((role) => (
-                                    <Badge
-                                      key={role}
-                                      variant="outline"
-                                      className="text-[10px] font-medium border-slate-200 bg-slate-50 text-slate-700"
-                                    >
-                                      {role}
-                                    </Badge>
-                                  )) : (
-                                    <Badge
-                                      variant="outline"
-                                      className="text-[10px] font-medium border-slate-200 bg-slate-50 text-slate-700"
-                                    >
-                                      Member
-                                    </Badge>
-                                  );
-                                })()}
-                              </div>
-                            </TableCell>
-                            <TableCell className="w-24 text-right" onClick={(e) => e.stopPropagation()}>
-                              <div className="inline-flex items-center gap-1.5">
-                              {/* View (eye) — ALWAYS shown, outside every permission gate,
-                                  mirroring the club Directory tab. The whole row already
-                                  opens this dialog, but the cell stops propagation, so
-                                  without a button of its own the Actions column rendered
-                                  empty for a past-year admin and read as broken. */}
-                              <button
-                                type="button"
-                                onClick={() => setDetailMemberId(member.id)}
-                                aria-label={`View details for ${member.memberName}`}
-                                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors"
-                              >
-                                <Eye size={15} />
-                              </button>
-                              {/* YWAR-DISTRICT-DIRECTORY-REMOVE-ADMIN — the menu holds
-                                  exactly one item, so when Remove Admin is hidden the
-                                  trigger goes with it rather than opening empty. */}
+                            </div>
+                          </td>
+                          <td className={cx(agTd, "hidden whitespace-nowrap tabular-nums text-text-secondary md:table-cell")}>{member.rotaryId || "–"}</td>
+                          <td className={cx(agTd, "hidden whitespace-nowrap tabular-nums text-text-secondary lg:table-cell")}>{member.primaryMobileNumber || "–"}</td>
+                          <td className={cx(agTd, "hidden text-text-secondary md:table-cell")}>{member.clubName || "–"}</td>
+                          <td className={agTd}>
+                            <div className="flex flex-wrap gap-1">
+                              {(displayRoles && displayRoles.length > 0 ? displayRoles : ["Member"]).map((role) => (
+                                <Chip key={role} variant="subtle" color={role.includes("Admin") ? "blue" : "gray"}>{role}</Chip>
+                              ))}
+                            </div>
+                          </td>
+                          <td className={cx(agTd, "text-end")} onClick={(e) => e.stopPropagation()}>
+                            <div className="inline-flex items-center gap-1">
+                              {/* View: always shown, outside every permission gate (the cell stops row clicks). */}
+                              <BoardButton variant="ghost" size="small" iconOnly leadingIcon={Eye} aria-label={`View details for ${member.memberName}`} onClick={() => setDetailMemberId(member.id)} />
                               {(isSuperAdmin || isDistrictAdmin) && (
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
-                                    <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-800 hover:bg-slate-100">
+                                    <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-text-secondary">
                                       <MoreHorizontal className="h-4 w-4" />
                                     </Button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end">
-                                    {/* A SuperAdmin can also be made this district's Admin (user 2026-10-09) -
-                                        the menu used to be empty on their row. Roles no longer conflict. */}
+                                    {/* A SuperAdmin can also be made this district's Admin (user 2026-10-09). */}
                                     {member.hasDistrictAdminRole ? (
                                       <>
-                                        {/* Edit Years follows Make Admin's rule (years being
-                                            granted), not Remove Admin's current-year gate. */}
+                                        {/* Edit Years follows Make Admin's rule (years being granted), not Remove Admin's gate. */}
                                         <DropdownMenuItem onClick={() => setAdminYearTarget({ id: member.id, name: member.memberName, editing: true })}>
                                           <CalendarDays className="mr-2 h-4 w-4" />Edit Years
                                         </DropdownMenuItem>
@@ -575,25 +527,32 @@ export default function DistrictAdminMembershipPage() {
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </AgTable>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-body-2-medium tabular-nums text-text-secondary">
+                    Showing {(dirData.page - 1) * dirData.pageSize + 1} to {Math.min(dirData.page * dirData.pageSize, dirData.totalCount)} of {fmtInt(dirData.totalCount)}
+                  </span>
+                  {dirData.totalPages > 1 && <BoardPagination page={dirData.page} totalPages={dirData.totalPages} onChange={handleDirPageChange} />}
                 </div>
-                <Pagination page={dirData.page} totalPages={dirData.totalPages} totalCount={dirData.totalCount} pageSize={dirData.pageSize} onPageChange={handleDirPageChange} />
               </>
             )}
           </TabsContent>
 
-          {/* Role-tab click is intercepted by onValueChange above — it
-              navigates to the V2 page instead of switching content, so no
-              TabsContent panels are needed here. Directory tab is the
-              only tab with inline content (rendered above).              */}
+          <AgTabSwap>
+            {ROLE_TAB_KEYS.filter((k) => visited.includes(k)).map((k) => (
+              <div key={k} hidden={activeTab !== k} className="mt-5">
+                {k === "districtCommittee" ? <DistrictCommitteeTab /> : k === "assistantGovernors" ? <AgTab /> : <ClubsTab />}
+              </div>
+            ))}
+          </AgTabSwap>
         </Tabs>
-      </div>
+      </AgCard>
 
       <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />

@@ -93,7 +93,7 @@ export default function NavigationProgress() {
 
   return (
     <div
-      className="pointer-events-none fixed left-0 right-0 top-0 z-[100] h-[3px] bg-primary/15"
+      className="pointer-events-none fixed left-0 right-0 top-0 z-100 h-[3px] bg-primary/15"
       aria-hidden="true"
     >
       <div className="animate-loading-bar h-full bg-primary" />

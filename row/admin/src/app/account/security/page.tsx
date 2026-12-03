@@ -151,7 +151,7 @@ function ClubPolicyRow({ clubId, fallbackName }: { clubId: number; fallbackName:
   };
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--row-line)] py-3 last:border-b-0">
+    <li className="flex flex-wrap items-center justify-between gap-3 border-b border-(--row-line) py-3 last:border-b-0">
       <div className="min-w-0">
         <p className="font-semibold text-[#1B2C42]">{policy?.clubName || fallbackName}</p>
         {policy && (

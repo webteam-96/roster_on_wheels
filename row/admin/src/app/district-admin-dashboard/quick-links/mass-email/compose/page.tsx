@@ -28,25 +28,27 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
 import ComposeComms from "@/components/comms/ComposeComms";
 import ComposeTools, { uploadPendingAttachments } from "@/components/massEmail/ComposeTools";
-import { ArrowLeft, Save, Send, Loader2, Users } from "@/components/icons";
+import { RiArrowLeftLine, RiSave3Line, RiSendPlaneLine } from "@remixicon/react";
+import { AgCard, AgKpi, AgPage, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { Checkbox as BCheckbox } from "@/components/base/checkbox/checkbox";
+import { Input as BInput } from "@/components/base/input/input";
+import { Label as BLabel } from "@/components/base/input/label";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { FieldSelect } from "@/app/club-admin-dashboard/volunteers/boardFields";
+import { cx } from "@/utils/cx";
 import RichTextEditor from "@/components/RichTextEditor";
 import { useFeatureOn } from "@/components/FeatureGate";
 import ContactGroupPicker from "@/components/contacts/ContactGroupPicker";
 import { CONTACTS_FEATURE } from "@/lib/contacts";
 
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 const BASE = "/district-admin-dashboard/quick-links/mass-email";
 
 function withSearch(base: string, extra: Record<string, string | null | undefined>) {
@@ -302,199 +304,146 @@ export default function DistrictAdminMassEmailComposePage() {
   if (!districtId) return null;
   // The effect above is already sending them back; don't flash the form first.
   if (dCurrentYearId !== undefined && !canManage) return null;
-  if (loading) return <div className="flex justify-center py-20"><ListPageSkeleton /></div>;
+  if (loading) return (
+    <AgPage>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true">
+        <Skeleton className="h-[560px] rounded-2lg lg:col-span-8" />
+        <Skeleton className="h-[360px] rounded-2lg lg:col-span-4" />
+      </div>
+    </AgPage>
+  );
+
+  const recipientOptions = [
+    { value: "1", label: "All members", hint: "Every member of the district with an email" },
+    { value: "2", label: "Clubs", hint: "Members of the clubs you tick" },
+    ...(subGroupsOn ? [{ value: "3", label: "Sub groups", hint: "Members of the sub groups you tick" }] : []),
+    ...(contactsOn ? [{ value: "4", label: "Contact groups", hint: "Non-members in your contact groups" }] : []),
+  ];
+  const sendBlockedReason = insufficientCredits
+    ? `Insufficient email credits. Need ${recipientCount.membersWithEmail} but only ${emailRemaining} available.`
+    : recipientCount.membersWithEmail === 0 ? "No recipients with an email address." : undefined;
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-4xl mx-auto">
+      <AgPage>
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={goBack}
-            className="border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-            aria-label="Back"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-ink">{editId ? "Edit Mass Email" : "Compose Mass Email"}</h2>
-            <p className="text-slate-500 text-sm mt-0.5">{districtName}</p>
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="m-0 text-title-1-medium text-text-primary">{editId ? "Edit mass email" : "Compose mass email"}</h1>
+            <p className="m-0 mt-1 max-w-[680px] text-body-regular text-text-secondary">{districtName ? `${districtName}: ` : ""}Write the email, choose who gets it, then save it as a draft or send it.</p>
           </div>
-        </div>
+          <BButton variant="secondary" leadingIcon={RiArrowLeftLine} onClick={goBack}>Back</BButton>
+        </header>
 
-        {/* Recipients */}
-        <div className="rounded-2xl border border-slate-200 shadow-sm bg-card overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 bg-azure/5">
-            <h3 className="text-sm font-semibold text-slate-800">Select Recipients</h3>
-          </div>
-          <div className="p-5 space-y-4">
-            <div className="flex flex-col gap-2">
-              {[
-                { value: "1", label: "All Members" },
-                { value: "2", label: "Clubs" },
-                ...(subGroupsOn ? [{ value: "3", label: "Subgroups" }] : []),
-                ...(contactsOn ? [{ value: "4", label: "Contact groups (non-members)" }] : []),
-              ].map((opt) => (
-                <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="recipientType"
-                    value={opt.value}
-                    checked={recipientType === opt.value}
-                    onChange={() => { setRecipientType(opt.value); setSelectedClubIds(new Set()); setSelectedSubgroupIds(new Set()); setSelectedContactGroupIds(new Set()); }}
-                    className="accent-azure"
-                  />
-                  <span className="text-sm text-slate-700">{opt.label}</span>
-                </label>
-              ))}
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          <AgCard className="min-w-0 lg:col-span-8">
+            <AgSectionHead title="Email" hint="Sent from the address below. Replies go to the reply email when you give one." />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <BInput label="From name" isRequired value={fromName} onChange={setFromName} placeholder="For example Rotary District 3141" />
+              <BInput label="Sender email" value={senderEmail} isDisabled />
+              <BInput label="Reply name" value={replyName} onChange={setReplyName} placeholder="Optional" />
+              <BInput label="Reply email" type="email" value={replyEmail} onChange={setReplyEmail} placeholder="Optional" />
+              <BInput className="sm:col-span-2" label="Subject" isRequired value={subject} onChange={setSubject} placeholder="Email subject" />
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <BLabel isRequired>Email body</BLabel>
+                <RichTextEditor value={emailBody} onChange={setEmailBody} placeholder="Write your email content here..." />
+              </div>
             </div>
+            <div className="mt-5 flex flex-col gap-4 border-t border-separator-border pt-4">
+              <ComposeTools scope="districts" ownerId={districtId} emailId={editId} subject={subject} body={emailBody}
+                onApply={(s, b) => { setSubject(s); setEmailBody(b); }} pendingFiles={pendingFiles} onPendingFiles={setPendingFiles} />
+              {commsOn && <ComposeComms scope="districts" ownerId={districtId} templateKey={templateKey} onTemplateKey={setTemplateKey} needed={recipientCount.membersWithEmail} />}
+            </div>
+          </AgCard>
 
-            {recipientType === "2" && (
-              <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100">
-                {clubs.length === 0 ? (
-                  <div className="text-center py-4 text-slate-500 text-sm">No clubs found</div>
-                ) : clubs.map((c) => (
-                  <label key={c.id} className="flex items-center gap-3 px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                    <Checkbox checked={selectedClubIds.has(c.id)} onCheckedChange={() => toggleClub(c.id)} />
-                    <p className="text-sm font-medium text-slate-700">{c.clubName}</p>
+          <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4 lg:col-span-4">
+            <AgCard>
+              <AgSectionHead title="Recipients" />
+              <div role="radiogroup" aria-label="Recipients" className="flex flex-col gap-2">
+                {recipientOptions.map((opt) => (
+                  <label key={opt.value} className={cx("flex cursor-pointer items-start gap-3 rounded-2lg border px-3 py-2.5",
+                    recipientType === opt.value ? "border-border-button-active bg-background-secondary-default" : "border-separator-border")}>
+                    <input type="radio" name="recipientType" value={opt.value} checked={recipientType === opt.value}
+                      onChange={() => { setRecipientType(opt.value); setSelectedClubIds(new Set()); setSelectedSubgroupIds(new Set()); setSelectedContactGroupIds(new Set()); }}
+                      className="mt-1 accent-azure" />
+                    <span className="min-w-0">
+                      <span className="block text-body-medium text-text-primary">{opt.label}</span>
+                      <span className="block text-caption-1-regular text-text-secondary">{opt.hint}</span>
+                    </span>
                   </label>
                 ))}
               </div>
-            )}
 
-            {recipientType === "3" && (
-              <div className="space-y-3">
-                <select
-                  value={selectedYearId}
-                  onChange={(e) => { setSelectedYearId(e.target.value); setSelectedSubgroupIds(new Set()); }}
-                  className="h-10 rounded-lg border border-slate-200 bg-card px-3 py-2 text-sm w-full md:w-64 focus:outline-none focus:border-azure focus:ring-2 focus:ring-azure/20"
-                >
-                  {rotaryYears.map((y) => <option key={y.id} value={String(y.id)}>{y.yearLabel}</option>)}
-                </select>
-                <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100">
-                  {subgroups.length === 0 ? (
-                    <div className="text-center py-4 text-slate-500 text-sm">No subgroups found for this year</div>
-                  ) : subgroups.map((sg) => (
-                    <label key={sg.id} className="flex items-center gap-3 px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                      <Checkbox checked={selectedSubgroupIds.has(sg.id)} onCheckedChange={() => toggleSubgroup(sg.id)} />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-slate-700">{sg.groupName}</p>
-                        <p className="text-xs text-slate-400">{sg.memberCount} members</p>
-                      </div>
-                    </label>
-                  ))}
+              {recipientType === "2" && (
+                <div className="mt-4">
+                  <p className="m-0 mb-2 text-caption-1-medium text-text-secondary">{selectedClubIds.size} of {clubs.length} clubs ticked</p>
+                  <ul className="m-0 max-h-64 list-none overflow-y-auto rounded-2lg border border-separator-border p-0">
+                    {clubs.length === 0 ? <li className="p-4 text-center text-body-regular text-text-secondary">No clubs found</li> : clubs.map((c) => (
+                      <li key={c.id} className="border-t border-separator-border first:border-t-0">
+                        <BCheckbox className="flex w-full px-3 py-2 hover:bg-background-secondary-default" isSelected={selectedClubIds.has(c.id)} onChange={() => toggleClub(c.id)}>
+                          <span className="text-body-regular text-text-primary">{c.clubName}</span>
+                        </BCheckbox>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
+              )}
+
+              {recipientType === "3" && (
+                <div className="mt-4 flex flex-col gap-3">
+                  <FieldSelect label="Rotary year" value={selectedYearId} onChange={(v) => { setSelectedYearId(v); setSelectedSubgroupIds(new Set()); }}
+                    options={rotaryYears.map((y) => ({ value: String(y.id), label: y.yearLabel }))} />
+                  <ul className="m-0 max-h-64 list-none overflow-y-auto rounded-2lg border border-separator-border p-0">
+                    {subgroups.length === 0 ? <li className="p-4 text-center text-body-regular text-text-secondary">No sub groups for this year</li> : subgroups.map((sg) => (
+                      <li key={sg.id} className="border-t border-separator-border first:border-t-0">
+                        <BCheckbox className="flex w-full px-3 py-2 hover:bg-background-secondary-default" isSelected={selectedSubgroupIds.has(sg.id)} onChange={() => toggleSubgroup(sg.id)}>
+                          <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+                            <span className="truncate text-body-regular text-text-primary">{sg.groupName}</span>
+                            <span className="shrink-0 text-caption-1-regular tabular-nums text-text-tertiary">{sg.memberCount} members</span>
+                          </span>
+                        </BCheckbox>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {recipientType === "4" && (
+                <div className="mt-4"><ContactGroupPicker scope="districts" ownerId={districtId} selected={selectedContactGroupIds} onChange={setSelectedContactGroupIds} /></div>
+              )}
+            </AgCard>
+
+            <AgCard>
+              <AgSectionHead title="Delivery" />
+              <div className="grid grid-cols-2 gap-4">
+                <AgKpi label="Recipients" value={recipientCount.membersWithEmail.toLocaleString(appLocale())} sub="with an email" />
+                {/* With the communication module on, the monthly allowance (shown under the editor) applies, not credits. */}
+                {emailRemaining !== null && !commsOn && (
+                  <AgKpi label="Credits left" value={emailRemaining.toLocaleString(appLocale())}
+                    sub={<span className={insufficientCredits ? "text-text-error-primary" : undefined}>
+                      {insufficientCredits ? `Need ${recipientCount.membersWithEmail - emailRemaining} more to send` : `${(emailRemaining - recipientCount.membersWithEmail).toLocaleString(appLocale())} after send`}
+                    </span>} />
+                )}
               </div>
-            )}
+              {emailRemaining !== null && !commsOn && emailRemaining > 0 && (
+                <div className="mt-4">
+                  <AgProgress label="Credits this email uses" tone={insufficientCredits ? "gold" : "blue"} value={(recipientCount.membersWithEmail / emailRemaining) * 100} />
+                </div>
+              )}
+            </AgCard>
+          </div>
 
-            {recipientType === "4" && (
-              <ContactGroupPicker scope="districts" ownerId={districtId} selected={selectedContactGroupIds} onChange={setSelectedContactGroupIds} />
-            )}
-
-            <div className="flex items-center gap-2 rounded-lg bg-azure/5 px-3 py-2 text-sm text-slate-700">
-              <Users size={15} className="text-ink" />
-              Estimated recipients:{" "}
-              <span className="font-semibold text-ink">
-                {recipientCount.membersWithEmail}
-              </span>
-            </div>
-
-            {emailRemaining !== null && (
-              <div
-                className={
-                  "flex items-center justify-between rounded-lg px-3 py-2 text-sm border " +
-                  (insufficientCredits
-                    ? "bg-red-50 border-red-200 text-red-800"
-                    : "bg-emerald-50 border-emerald-200 text-emerald-800")
-                }
-              >
-                <span>
-                  Email credits remaining:{" "}
-                  <span className="font-semibold">{emailRemaining.toLocaleString(appLocale())}</span>
-                </span>
-                <span className="text-xs">
-                  {insufficientCredits
-                    ? `Need ${recipientCount.membersWithEmail - emailRemaining} more to send`
-                    : `${(emailRemaining - recipientCount.membersWithEmail).toLocaleString(appLocale())} credits will remain after send`}
-                </span>
-              </div>
-            )}
+          <div className="flex flex-wrap items-center justify-end gap-2 lg:col-span-12">
+            <BButton variant="secondary" onClick={goBack}>Cancel</BButton>
+            <BButton variant="secondary" leadingIcon={RiSave3Line} onClick={() => handleSave(true)} disabled={saving}>{saving ? "Saving..." : "Save draft"}</BButton>
+            <span title={sendBlockedReason}>
+              <BButton leadingIcon={RiSendPlaneLine} onClick={() => handleSave(false)} disabled={saving || insufficientCredits || recipientCount.membersWithEmail === 0}>Save and send</BButton>
+            </span>
           </div>
         </div>
-
-        {/* Email Details */}
-        <div className="rounded-2xl border border-slate-200 shadow-sm bg-card overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 bg-azure/5">
-            <h3 className="text-sm font-semibold text-slate-800">Email Details</h3>
-          </div>
-          <div className="p-5 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-slate-700 text-sm font-medium">From Name *</Label>
-                <Input className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20" value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder="e.g. Rotary District..." />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-slate-700 text-sm font-medium">Sender Email</Label>
-                <Input value={senderEmail} disabled className="bg-slate-50 border-slate-200" />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-slate-700 text-sm font-medium">Reply Name</Label>
-                <Input className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20" value={replyName} onChange={(e) => setReplyName(e.target.value)} placeholder="Optional" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-slate-700 text-sm font-medium">Reply Email</Label>
-                <Input className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20" value={replyEmail} onChange={(e) => setReplyEmail(e.target.value)} placeholder="Optional" type="email" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-slate-700 text-sm font-medium">Subject *</Label>
-              <Input className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Email subject" />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-slate-700 text-sm font-medium">Email Body *</Label>
-              <RichTextEditor value={emailBody} onChange={setEmailBody} placeholder="Write your email content here..." />
-            </div>
-            <ComposeTools scope="districts" ownerId={districtId} emailId={editId} subject={subject} body={emailBody}
-              onApply={(s, b) => { setSubject(s); setEmailBody(b); }} pendingFiles={pendingFiles} onPendingFiles={setPendingFiles} />
-            {commsOn && <ComposeComms scope="districts" ownerId={districtId} templateKey={templateKey} onTemplateKey={setTemplateKey} needed={recipientCount.membersWithEmail} />}
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center justify-between pb-8">
-          <Button variant="ghost" onClick={goBack} className="text-slate-600 hover:text-slate-800 hover:bg-slate-50">
-            <ArrowLeft className="h-4 w-4 mr-2" />Cancel
-          </Button>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="border-slate-200 text-slate-700 hover:bg-slate-50" onClick={() => handleSave(true)} disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-              Save Draft
-            </Button>
-            <Button
-              className="bg-azure hover:bg-mint-ink text-white"
-              onClick={() => handleSave(false)}
-              disabled={saving || insufficientCredits || recipientCount.membersWithEmail === 0}
-              title={
-                insufficientCredits
-                  ? `Insufficient email credits. Need ${recipientCount.membersWithEmail} but only ${emailRemaining} available.`
-                  : recipientCount.membersWithEmail === 0
-                  ? "No recipients with an email address."
-                  : undefined
-              }
-            >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
-              Save &amp; Send
-            </Button>
-          </div>
-        </div>
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

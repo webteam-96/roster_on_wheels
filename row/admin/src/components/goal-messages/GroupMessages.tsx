@@ -248,7 +248,7 @@ export default function GroupMessages({
 
   const pane = active && (activeGroup || activePerson) ? (
     <>
-      <ChatPaneHeader name={title} sub={<span className="block whitespace-normal break-words leading-snug max-h-24 overflow-y-auto">{headerSub}</span>} onBack={() => { setActive(null); setMessages(null); }}
+      <ChatPaneHeader name={title} sub={<span className="block whitespace-normal wrap-break-word leading-snug max-h-24 overflow-y-auto">{headerSub}</span>} onBack={() => { setActive(null); setMessages(null); }}
         right={!canPost && !loadingMsgs ? <span className="text-[11px] text-slate-400 shrink-0">Read only</span> : undefined} />
       <div ref={scrollRef} className={`flex-1 min-h-0 overflow-y-auto px-4 py-3 ${CHAT_BG}`}>
         {loadingMsgs ? (
@@ -264,14 +264,14 @@ export default function GroupMessages({
           {activePerson && (
             <select value={postCat} onChange={(e) => setPostCat(Number(e.target.value))} disabled={posting}
               title="Which category is this message about?"
-              className="h-10 px-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              className="h-10 px-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
               {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           )}
           {activePerson && tagDistricts.length > 0 && (
             <select value={postDistrict} onChange={(e) => setPostDistrict(Number(e.target.value))} disabled={posting}
               title="Which district is this message about?"
-              className="h-10 px-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              className="h-10 px-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500">
               <option value={0}>All districts</option>
               {tagDistricts.map((d) => <option key={d.id} value={d.id}>District {d.number}</option>)}
             </select>
@@ -280,7 +280,7 @@ export default function GroupMessages({
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             placeholder={activeGroup?.kind === "Broadcast" ? "Message to all these districts" : "Type a message"}
-            className="flex-1 min-w-[160px] min-h-[40px] max-h-32 resize-none px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            className="flex-1 min-w-[160px] min-h-[40px] max-h-32 resize-none px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500" />
           <button aria-label="Send" type="button" onClick={send} disabled={posting || !text.trim()} title="Send"
             className="h-10 w-10 rounded-full bg-emerald-600 text-white flex items-center justify-center hover:bg-emerald-700 disabled:opacity-40 shrink-0">
             {posting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}

@@ -1,4 +1,8 @@
 "use client";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+import { Button as AgButton } from "@/components/base/buttons/button";
 import RequiredNote from "@/components/form/RequiredNote";
 
 /**
@@ -63,14 +67,9 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal,
-  AlertTriangle, Eye, EyeOff, ExternalLink, Share2, GripVertical,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Pencil, Trash2, MoreHorizontal, AlertTriangle, Eye, EyeOff, ExternalLink, GripVertical } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 function getPlatformLabel(value: string): string {
   return SOCIAL_PLATFORMS.find((p) => p.value === value)?.label || value;
@@ -85,7 +84,7 @@ function getPlatformIcon(platform: string) {
   const bg = colors[platform] || "bg-azure";
   const initial = getPlatformLabel(platform).charAt(0).toUpperCase();
   return (
-    <div className={`h-8 w-8 rounded-full ${bg} flex items-center justify-center text-white text-xs font-bold flex-shrink-0`}>
+    <div className={`h-8 w-8 rounded-full ${bg} flex items-center justify-center text-white text-xs font-bold shrink-0`}>
       {initial}
     </div>
   );
@@ -287,78 +286,30 @@ export default function DistrictAdminSocialLinksPage() {
         <ViewOnlyBadge currentYearOnly={ywarCurrentYearLabel} className="mb-4" />
       )}
 
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={goBack}
-              className="border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-ink">
-                {districtNumber ? `District ${districtNumber} - Social Media Links` : "Social Media Links"}
-              </h2>
-              <p className="text-slate-500 text-sm mt-0.5">Manage district social media links</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button
-              onClick={openAddDialog}
-              className="bg-azure hover:bg-mint-ink text-white"
-            >
-              <Plus className="mr-2 h-4 w-4" />Add Link
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtNumber ? `District ${districtNumber}` : "District"}</HeroChip><HeroChip>District website</HeroChip><HeroChip>Same in every Rotary year</HeroChip></>}
+          title="Social media links"
+          lead="The Facebook, Instagram, X, LinkedIn and YouTube links shown in the website header and footer. Drag to set the order."
+          action={<div className="flex flex-wrap gap-2"><AgButton variant="secondary" size="small" onClick={goBack}>Back</AgButton>{canManage && <AgButton size="small" onClick={openAddDialog}>Add link</AgButton>}</div>}
+        >
+          <HeroTile label="Links" value={loading || loadingLinks ? "..." : links.length} sub="on the website" />
+          <HeroTile label="Active" value={loading || loadingLinks ? "..." : links.filter((l) => l.isActive).length} sub="shown to visitors" />
+          <HeroTile label="Platforms" value={loading || loadingLinks ? "..." : new Set(links.map((l) => l.platform)).size} sub="different networks" />
+        </AgHero>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {!loading && !loadingLinks && links.length > 0 && (
-          <div className="flex items-center gap-4 flex-wrap">
-            <Badge
-              variant="outline"
-              className="border-slate-200 bg-slate-50 text-slate-700 font-medium"
-            >
-              {links.length} Link{links.length !== 1 ? "s" : ""}
-            </Badge>
-          </div>
-        )}
-
-        {loadingLinks && (
-          <div className="flex items-center justify-center py-12">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {(loading || loadingLinks) && <ListSkeleton />}
 
         {!loading && !loadingLinks && links.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
-            <Share2 className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">No social media links yet</h3>
-            <p className="text-slate-500 mt-2 text-sm">
-              {canManage
-                ? 'Click "Add Link" to add your first social media link.'
-                : "No social media links have been added yet."}
-            </p>
-          </div>
+          <EmptyCard title="No social media links yet" text={canManage ? "Links to the district's social pages appear in the website header and footer. Add the first one." : "No social media links have been added yet."} action={canManage ? <AgButton size="small" onClick={openAddDialog}>Add link</AgButton> : undefined} />
         )}
 
         {!loading && !loadingLinks && links.length > 0 && (
           <>
-            <SearchBox
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search social links..."
-            />
+            <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <span className="text-body-medium text-text-secondary">{filteredLinks.length} of {links.length} shown</span>
+              <SearchBox value={searchQuery} onChange={setSearchQuery} className="w-full sm:ml-auto sm:w-72" placeholder="Search social links..." />
+            </div>
             {filteredLinks.length === 0 && searchQuery.trim() !== "" ? (
               <p className="text-slate-500 text-sm py-8 text-center">
                 No results found for &quot;{searchQuery}&quot;
@@ -439,20 +390,19 @@ export default function DistrictAdminSocialLinksPage() {
                 </div>
 
                 {/* ── Desktop table ────────────────────────────────────── */}
-                <div className="hidden sm:block rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
+                <div className="hidden sm:block rounded-2lg border border-border-button-default overflow-hidden bg-background-primary-default">
                   <Table>
                     <TableHeader>
                       <TableRow
-                        className="hover:opacity-100 border-b-2 border-marigold"
-                        style={{ backgroundColor: "#17458f" }}
+                        className="bg-background-secondary-default hover:bg-background-secondary-default"
                       >
                         <TableHead className="w-12/90"></TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide">Platform</TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wide">Link URL</TableHead>
-                        <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide">Status</TableHead>
+                        <TableHead className="text-body-medium font-normal text-text-tertiary">Platform</TableHead>
+                        <TableHead className="text-body-medium font-normal text-text-tertiary">Link URL</TableHead>
+                        <TableHead className="w-24 text-body-medium font-normal text-text-tertiary">Status</TableHead>
                         {canManage && <TableHead className="w-12/90"></TableHead>}
                         {canManage && (
-                          <TableHead className="w-20 text-xs font-semibold uppercase tracking-wide text-center">
+                          <TableHead className="w-20 text-body-medium font-normal text-text-tertiary text-center">
                             Sorting
                           </TableHead>
                         )}
@@ -652,7 +602,7 @@ export default function DistrictAdminSocialLinksPage() {
           description={errorMessage || ""}
           onOk={() => setErrorMessage(null)}
         />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

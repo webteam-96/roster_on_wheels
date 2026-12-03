@@ -76,7 +76,7 @@ export function ChatListHeader({
       <div className="relative">
         <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
         <input value={q} onChange={(e) => onQ(e.target.value)} placeholder={placeholder}
-          className="w-full pl-9 pr-3 py-2 text-sm bg-slate-100 rounded-lg border border-transparent focus:outline-none focus:bg-white focus:border-emerald-400" />
+          className="w-full pl-9 pr-3 py-2 text-sm bg-slate-100 rounded-lg border border-transparent focus:outline-hidden focus:bg-white focus:border-emerald-400" />
       </div>
       <div className="flex gap-2">
         <button type="button" onClick={() => onUnreadOnly(false)} className={pill(!unreadOnly)}>All</button>

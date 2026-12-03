@@ -2,18 +2,19 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  ArrowLeft, Search, Globe, Building, MapPin, LayoutDashboard, AlertCircle,
-  Loader2, Inbox, ChevronRight,
-} from "@/components/icons";
+import { RiArrowLeftLine, RiArrowRightSLine, RiDashboardLine, RiErrorWarningLine, RiSearchLine } from "@remixicon/react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { globalSearchAll, type GlobalSearchResult, type GlobalSearchRow } from "@/services/api";
-import Pagination from "@/components/Pagination";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgClubMark } from "@/components/ag/AgClubMark";
+import { Chip } from "@/components/base/badges/chip";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
 import { withBase } from "@/lib/basePath";
 
 type ResultRow = GlobalSearchRow & { type: "zone" | "district" | "club" };
@@ -70,10 +71,19 @@ function districtWebsiteUrl(raw: string | null | undefined): string | null {
   return v.includes(".") ? `https://${v}` : `https://${v}.example.org`;
 }
 
-function badge(type: ResultRow["type"]) {
-  if (type === "zone")     return { label: "Zone",     icon: Globe,    color: "bg-[#CFE2F6] text-slate-700 border-slate-200" };
-  if (type === "district") return { label: "District", icon: MapPin,   color: "bg-blue-100   text-blue-700   border-blue-200"   };
-  return                         { label: "Club",     icon: Building, color: "bg-emerald-100 text-emerald-700 border-emerald-200" };
+const TYPE_LABEL: Record<ResultRow["type"], string> = { zone: "Zone", district: "District", club: "Club" };
+const TYPE_CHIP: Record<ResultRow["type"], "cyan" | "blue" | "lime"> = { zone: "cyan", district: "blue", club: "lime" };
+
+function WebsiteCell({ status, url }: { status: string | null | undefined; url: string | null }) {
+  if (status === "active") {
+    return url ? (
+      <a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+        <Chip variant="caption" color="lime">Active</Chip>
+      </a>
+    ) : <Chip variant="caption" color="lime">Active</Chip>;
+  }
+  if (status === "expired") return <Chip variant="caption" color="rose">Expired</Chip>;
+  return <span className="text-text-tertiary">None</span>;
 }
 
 export default function GlobalSearchPage() {
@@ -168,10 +178,12 @@ export default function GlobalSearchPage() {
   if (!isSuperAdmin) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center justify-center py-20">
-          <AlertCircle className="h-12 w-12 text-amber-500 mb-4" />
-          <h2 className="text-lg font-semibold">Access Denied</h2>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can use Global Search.</p>
+        <div className="mx-auto w-full max-w-[1200px]">
+          <AgCard className="flex flex-col items-center py-14 text-center">
+            <RiErrorWarningLine className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
+            <h2 className="m-0 text-headline-semibold text-text-primary">Access denied</h2>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Only SuperAdmin can use Global Search.</p>
+          </AgCard>
         </div>
       </ProtectedRoute>
     );
@@ -196,250 +208,174 @@ export default function GlobalSearchPage() {
   const pageStart = (safePage - 1) * PAGE_SIZE;
   const pageRows = rows.slice(pageStart, pageStart + PAGE_SIZE);
 
+  const counts = result ? { zone: result.zones.length, district: result.districts.length, club: result.clubs.length } : null;
+
   return (
     <ProtectedRoute>
-      <div className="container mx-auto p-6 max-w-4xl">
-        <div className="mb-4">
-          <Link href="/settings">
-            <Button variant="ghost" size="sm" className="gap-2">
-              <ArrowLeft className="h-4 w-4" /> Back to Settings
-            </Button>
-          </Link>
-        </div>
-
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <Search className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold">Global Search</h1>
-            <p className="text-sm text-muted-foreground">
-              Search zones, districts or clubs. Click any result to open its dashboard.
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="m-0 text-title-1-medium text-text-primary">Global Search</h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">
+              Find any zone, district or club, then open its dashboard.
             </p>
           </div>
-        </div>
+          <ButtonLink href="/settings" variant="secondary" leadingIcon={RiArrowLeftLine}>Settings</ButtonLink>
+        </header>
 
-        <Card className="mb-4">
-          <CardContent className="p-5">
-            <label className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
-              Zone, District &amp; Club Search
-            </label>
-            <div className="relative mt-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input
-                id="zdc-search-input"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Type at least 2 characters: zone name, district number, or club name"
-                className="pl-10"
-                autoFocus
-              />
-              {loading && (
-                <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-slate-400" />
-              )}
+        <AgCard>
+          <SearchField
+            label="Zone, district or club"
+            aria-label="Search zones, districts or clubs"
+            placeholder="Zone name, district number or club name"
+            hint="Type at least 2 characters. Click a result to open its dashboard."
+            value={query}
+            onChange={setQuery}
+            isLoading={loading}
+            autoFocus
+            className="w-full"
+          />
+          {error && (
+            <p role="alert" className="m-0 mt-3 flex items-center gap-2 text-body-medium text-status-rose-text">
+              <RiErrorWarningLine className="size-4 shrink-0" aria-hidden /> {error}
+            </p>
+          )}
+          {counts && totalCount > 0 && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {counts.zone > 0 && <Chip variant="subtle" color="cyan">Zones <span className="ms-1 tabular-nums">{fmtInt(counts.zone)}</span></Chip>}
+              {counts.district > 0 && <Chip variant="subtle" color="blue">Districts <span className="ms-1 tabular-nums">{fmtInt(counts.district)}</span></Chip>}
+              {counts.club > 0 && <Chip variant="subtle" color="lime">Clubs <span className="ms-1 tabular-nums">{fmtInt(counts.club)}</span></Chip>}
             </div>
-            {error && (
-              <div className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 flex items-center gap-2">
-                <AlertCircle className="h-4 w-4" /> {error}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          )}
+        </AgCard>
 
         {!hasSearched && (
-          <div className="text-sm text-slate-500 text-center py-10">
-            Type a name or number to start searching.
-          </div>
+          <AgCard className="flex flex-col items-center py-14 text-center">
+            <RiSearchLine className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
+            <p className="m-0 text-body-medium text-text-primary">Start with a name or number</p>
+            <p className="m-0 mt-1 max-w-[460px] text-body-regular text-text-secondary">
+              A zone opens its district list, a district opens the district admin dashboard, and a club opens the club admin dashboard.
+            </p>
+          </AgCard>
         )}
 
         {hasSearched && !loading && totalCount === 0 && !error && (
-          <Card>
-            <CardContent className="p-10 flex flex-col items-center text-slate-500">
-              <Inbox className="h-10 w-10 mb-2" />
-              <div className="text-sm">No results found for &ldquo;{query.trim()}&rdquo;.</div>
-            </CardContent>
-          </Card>
+          <AgCard className="flex flex-col items-center py-14 text-center">
+            <RiSearchLine className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
+            <p className="m-0 text-body-medium text-text-secondary">No results found for &ldquo;{query.trim()}&rdquo;.</p>
+          </AgCard>
         )}
 
         {totalCount > 0 && (
-          <div className="space-y-2">
-            <div className="text-xs text-slate-500 mb-1">
-              {totalCount} result{totalCount === 1 ? "" : "s"}
-              {totalCount > PAGE_SIZE && (
-                <span> · showing {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, totalCount)}</span>
-              )}
-            </div>
-            {pageRows.map((row) => {
-              const b = badge(row.type);
-              const Icon = b.icon;
-              const rowKey = `${row.type}-${row.id}`;
-              const newKey = `new-${rowKey}`;
-              const isNavigating = navigatingKey === rowKey;
-              const isNavigatingNew = navigatingKey === newKey;
-              // Once ANY row is navigating, dim everything else so the SA
-              // can't queue up extra clicks while the first one's still loading.
-              const isOtherNavigating = navigatingKey != null && !isNavigating && !isNavigatingNew;
-              const isRotaract = row.type === "club" && row.clubType === "Rotaract Club";
-              // The row itself opens the new dashboard; this icon is the way back to the old one.
-              const dashboardIcon = row.type === "zone" ? null : (
-                <button
-                  type="button"
-                  disabled={isNavigating || isNavigatingNew || isOtherNavigating}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigateTo(row);
-                  }}
-                  title={`Open the old ${row.type} dashboard`}
-                  aria-label={`Open the old ${row.type} dashboard`}
-                  className="inline-flex items-center text-slate-400 hover:text-slate-600 disabled:opacity-50"
-                >
-                  {isNavigating ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <LayoutDashboard className="h-4 w-4" />
-                  )}
-                </button>
-              );
-              return (
-                <Card
-                  key={rowKey}
-                  className={`transition-all ${
-                    isNavigating || isNavigatingNew
-                      ? "border-primary/40 shadow-sm cursor-wait"
-                      : isOtherNavigating
-                      ? "opacity-60 pointer-events-none"
-                      : "hover:border-primary/40 hover:shadow-sm cursor-pointer"
-                  }`}
+          <AgCard>
+            <AgSectionHead
+              title={`${fmtInt(totalCount)} result${totalCount === 1 ? "" : "s"}`}
+              hint={totalCount > PAGE_SIZE ? `Showing ${pageStart + 1} to ${Math.min(pageStart + PAGE_SIZE, totalCount)}` : undefined}
+            />
+            <AgTable label="Search results">
+              <thead>
+                <tr>
+                  <th scope="col" className={agTh}>Name</th>
+                  <th scope="col" className={cx(agTh, "hidden md:table-cell text-end")}>Clubs</th>
+                  <th scope="col" className={cx(agTh, "text-end")}>Members</th>
+                  <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Rotary.org sync</th>
+                  <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Website</th>
+                  <th scope="col" className={agTh}><span className="sr-only">Open</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((row) => {
+                  const rowKey = `${row.type}-${row.id}`;
+                  const isNavigating = navigatingKey === rowKey;
+                  const isNavigatingNew = navigatingKey === `new-${rowKey}`;
+                  // Once ANY row is navigating, dim everything else so the SA
+                  // can't queue up extra clicks while the first one's still loading.
+                  const isOtherNavigating = navigatingKey != null && !isNavigating && !isNavigatingNew;
+                  const isRotaract = row.type === "club" && row.clubType === "Rotaract Club";
                   // The new dashboard is the primary destination, so the whole row goes there.
-                  // Zones have no V2 dashboard — their row keeps the old one.
-                  onClick={() => (row.type === "zone" ? navigateTo(row) : openNewDashboard(row))}
-                >
-                  <CardContent className="p-3 flex items-center gap-3">
-                    <div className={`flex h-10 w-10 items-center justify-center rounded-full border ${b.color}`}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide border ${b.color}`}>
-                          {b.label}
-                        </span>
-                        <span className="font-medium text-slate-800 truncate">{row.label}</span>
-                      </div>
-                      {(row.subLabel || row.type === "district") && (
-                        <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
-                          {/* "Zone 0" / "N/A" are placeholders for a district with no zone: show nothing */}
-                          {row.subLabel && !/^(zone\s*0|n\/a)$/i.test(row.subLabel.trim()) && <span>{row.subLabel}</span>}
-                          {/* Districts have no detail line of their own, so their icon rides here. */}
-                          {row.type === "district" && dashboardIcon}
-                        </div>
+                  // Zones have no V2 dashboard: their row keeps the old one.
+                  const open = () => (row.type === "zone" ? navigateTo(row) : openNewDashboard(row));
+                  const busy = row.type === "zone" ? isNavigating : isNavigatingNew;
+                  // "Zone 0" / "N/A" are placeholders for a district with no zone: show nothing
+                  const sub = row.subLabel && !/^(zone\s*0|n\/a)$/i.test(row.subLabel.trim()) ? row.subLabel : null;
+                  return (
+                    <tr
+                      key={rowKey}
+                      onClick={open}
+                      className={cx(
+                        isNavigating || isNavigatingNew ? "cursor-wait bg-background-primary-hover"
+                          : isOtherNavigating ? "pointer-events-none opacity-60"
+                          : "cursor-pointer hover:bg-background-primary-hover",
                       )}
-                      {/* District rollup line (user 2026-10-01): how big the district is, at a glance. */}
-                      {row.type === "district" && (
-                        <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                          <span>Active clubs:&nbsp;<span className="text-slate-700 font-medium">{row.clubCount ?? 0}</span></span>
-                          <span>Sync:&nbsp;<span className="text-slate-700 font-medium">{row.syncedClubCount ?? 0}</span></span>
-                          <span>Non-sync:&nbsp;<span className="text-slate-700 font-medium">{row.nonSyncedClubCount ?? 0}</span></span>
-                          <span>Members:&nbsp;<span className="text-slate-700 font-medium">{row.memberCount ?? 0}</span></span>
-                          <span>
-                            Website:&nbsp;
-                            {row.districtWebsiteStatus === "active" ? (
-                              districtWebsiteUrl(row.districtWebsiteClientDomain || row.districtWebsiteSubdomain) ? (
-                                <a
-                                  href={districtWebsiteUrl(row.districtWebsiteClientDomain || row.districtWebsiteSubdomain)!}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-emerald-600 hover:underline font-medium"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  Yes
-                                </a>
-                              ) : (
-                                <span className="text-emerald-600 font-medium">Yes</span>
-                              )
-                            ) : row.districtWebsiteStatus === "expired" ? (
-                              <span className="text-amber-600 font-medium">Expired</span>
-                            ) : (
-                              <span className="text-slate-600">No</span>
-                            )}
+                    >
+                      <td className={agTd}>
+                        <div className="flex min-w-[200px] items-center gap-3">
+                          <AgClubMark name={row.label} lead={row.type !== "club"} size={36} />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-body-medium text-text-primary">{row.label}</span>
+                              {row.type === "club"
+                                ? <Chip variant="caption" color={isRotaract ? "purple" : "lime"}>{row.clubType || "Rotary Club"}</Chip>
+                                : <Chip variant="caption" color={TYPE_CHIP[row.type]}>{TYPE_LABEL[row.type]}</Chip>}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap gap-x-3 text-caption-1-medium text-text-secondary">
+                              {sub && <span>{sub}</span>}
+                              {row.type === "club" && row.clubRotaryId && <span>Rotary ID <span className="tabular-nums text-text-primary">{row.clubRotaryId}</span></span>}
+                              {row.type === "zone" && <span><span className="tabular-nums text-text-primary">{fmtInt(row.districtCount ?? 0)}</span> districts</span>}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className={cx(agTd, "hidden md:table-cell whitespace-nowrap text-end tabular-nums")}>
+                        {row.type === "club" ? null : fmtInt(row.clubCount ?? 0)}
+                      </td>
+                      <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums")}>{fmtInt(row.memberCount ?? 0)}</td>
+                      <td className={cx(agTd, "hidden md:table-cell whitespace-nowrap")}>
+                        {row.type === "club" ? (
+                          row.isSyncedFromRotaryOrg ? <Chip variant="caption" color="lime">Synced</Chip> : <span className="text-text-tertiary">Not synced</span>
+                        ) : row.type === "district" ? (
+                          <span className="tabular-nums">
+                            {fmtInt(row.syncedClubCount ?? 0)} synced
+                            <span className="text-text-tertiary"> · {fmtInt(row.nonSyncedClubCount ?? 0)} not</span>
                           </span>
-                        </div>
-                      )}
-                      {row.type === "zone" && (
-                        <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                          <span>Districts:&nbsp;<span className="text-slate-700 font-medium">{row.districtCount ?? 0}</span></span>
-                          <span>Clubs:&nbsp;<span className="text-slate-700 font-medium">{row.clubCount ?? 0}</span></span>
-                          <span>Members:&nbsp;<span className="text-slate-700 font-medium">{row.memberCount ?? 0}</span></span>
-                        </div>
-                      )}
-                      {row.type === "club" && (
-                        <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                          {row.clubRotaryId && (
-                            <span>
-                              Rotary ID:&nbsp;
-                              <span className="text-slate-700 font-medium">{row.clubRotaryId}</span>
-                            </span>
+                        ) : <span className="text-text-tertiary">Not tracked</span>}
+                      </td>
+                      <td className={cx(agTd, "hidden md:table-cell whitespace-nowrap")}>
+                        {row.type === "club" ? <WebsiteCell status={row.clubWebsiteStatus} url={clubWebsiteUrl(row.clubWebsiteSubdomain)} />
+                          : row.type === "district" ? <WebsiteCell status={row.districtWebsiteStatus} url={districtWebsiteUrl(row.districtWebsiteClientDomain || row.districtWebsiteSubdomain)} />
+                          : <span className="text-text-tertiary">Not tracked</span>}
+                      </td>
+                      <td className={cx(agTd, "w-px whitespace-nowrap text-end")}>
+                        <div className="flex items-center justify-end gap-1">
+                          {/* The row opens the new dashboard; this icon is the way back to the old one. */}
+                          {row.type !== "zone" && (
+                            isNavigating ? <Spinner size="sm" aria-label={`Opening the old ${row.type} dashboard`} /> : (
+                              <Button
+                                size="small" variant="ghost" iconOnly leadingIcon={RiDashboardLine}
+                                disabled={isNavigatingNew || isOtherNavigating}
+                                onClick={(e) => { e.stopPropagation(); navigateTo(row); }}
+                                title={`Open the old ${row.type} dashboard`} aria-label={`Open the old ${row.type} dashboard for ${row.label}`}
+                              />
+                            )
                           )}
-                          <span>
-                            Sync:&nbsp;
-                            <span className={row.isSyncedFromRotaryOrg ? "text-emerald-600 font-medium" : "text-slate-600"}>
-                              {row.isSyncedFromRotaryOrg ? "Yes" : "No"}
-                            </span>
-                          </span>
-                          <span>
-                            Members:&nbsp;
-                            <span className="text-slate-700 font-medium">{row.memberCount ?? 0}</span>
-                          </span>
-                          <span>
-                            Website:&nbsp;
-                            {row.clubWebsiteStatus === "active" ? (
-                              clubWebsiteUrl(row.clubWebsiteSubdomain) ? (
-                                <a
-                                  href={clubWebsiteUrl(row.clubWebsiteSubdomain)!}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-emerald-600 hover:underline font-medium"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  Yes
-                                </a>
-                              ) : (
-                                <span className="text-emerald-600 font-medium">Yes</span>
-                              )
-                            ) : row.clubWebsiteStatus === "expired" ? (
-                              <span className="text-red-600 font-medium">Expired</span>
-                            ) : (
-                              <span className="text-slate-500">No website</span>
-                            )}
-                          </span>
-                          <span>
-                            Type:&nbsp;
-                            <span className={isRotaract ? "text-pink-600 font-medium" : "text-slate-700 font-medium"}>
-                              {row.clubType || "Rotary Club"}
-                            </span>
-                          </span>
-                          {dashboardIcon}
+                          {busy ? <Spinner size="sm" aria-label={`Opening ${row.label}`} /> : (
+                            <Button
+                              size="small" variant="ghost" trailingIcon={RiArrowRightSLine}
+                              onClick={(e) => { e.stopPropagation(); open(); }}
+                              aria-label={`Open ${row.label}`}
+                            >Open</Button>
+                          )}
                         </div>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      {/* Zones have no V2 dashboard, so their row IS the old dashboard — no
-                          separate link needed. Clubs/districts get a quiet opt-out to the old one. */}
-                      {/* Row click = new dashboard. The old one lives on the inline icon above. */}
-                      {(row.type === "zone" ? isNavigating : isNavigatingNew) ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
-                      ) : (
-                        <ChevronRight className="h-4 w-4 text-slate-400" />
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </AgTable>
             {pageCount > 1 && (
-              <div className="pt-2"><Pagination page={safePage} totalPages={pageCount} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>
+              <div className="mt-4"><Pagination page={safePage} totalPages={pageCount} onChange={setPage} /></div>
             )}
-          </div>
+          </AgCard>
         )}
       </div>
     </ProtectedRoute>
