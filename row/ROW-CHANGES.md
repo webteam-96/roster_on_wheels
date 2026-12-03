@@ -4,6 +4,20 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-03: ClubRunner gaps (done)
+
+Plan `docs/plans/2026-12-03-clubrunner-gaps.md`. Owner answers: event features go on ROW's own club upcoming events
+(not Kaizen Events); web admin + app; GDPR stays club admin + confirm (already built).
+- Participation points are computed, not entered: meetings (present + approved make-ups), meeting duties, volunteer
+  sign-ups, approved service hours, each weighted per club (defaults 1/2/2/1, 0-100), plus manual awards (-100..100,
+  with a reason). Only past dates count. Behind platform flag `participation_points`, off until a SuperAdmin turns it on.
+- The points roster is every member during the year plus anyone with recorded activity, honorary members included
+  (the attendance percentage keeps excluding them).
+- Repeating events are stored as separate rows linked by `upcoming_events.series_id` (2-26 dates), so reminders, the
+  app and the websites need no change; monthly repeats count from the first date (31 Jan, 28 Feb, 31 Mar).
+- A removed event type stays on the events that have it and stays selectable when editing them.
+- Member Insights (ages, last web/app sign-in) has no flag: it only reads existing data, club managers only.
+
 ## 2026-12-01: Events + QR module (Kaizen Events behind a ROW bridge; owner; uncommitted)
 
 Plan: `docs/plans/2026-12-01-events-qr-integration.md` (decisions E1-E12, asks A1-A14). Owner decisions this day:

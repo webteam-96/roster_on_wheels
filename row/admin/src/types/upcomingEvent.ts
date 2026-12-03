@@ -1,4 +1,8 @@
 export interface UpcomingEventListItem {
+  /** The club's event type, if any, and the repeat this event belongs to (series id = its first event). */
+  eventTypeId?: number | null;
+  eventTypeName?: string | null;
+  seriesId?: number | null;
   id: number;
   clubId: number;
   title: string;
@@ -19,6 +23,10 @@ export interface UpcomingEventListItem {
 }
 
 export interface UpcomingEventDetail {
+  /** The club's event type, if any, and the repeat this event belongs to (series id = its first event). */
+  eventTypeId?: number | null;
+  eventTypeName?: string | null;
+  seriesId?: number | null;
   id: number;
   clubId: number;
   title: string;
@@ -41,6 +49,10 @@ export interface EventReminder {
 }
 
 export interface CreateUpcomingEventRequest {
+  eventTypeId?: number | null;
+  /** "" or omitted: one event; otherwise repeatCount events, linked as one series. */
+  repeat?: "" | "weekly" | "fortnightly" | "monthly";
+  repeatCount?: number;
   title: string;
   description: string | null;
   imagePath: string | null;
@@ -55,6 +67,8 @@ export interface CreateUpcomingEventRequest {
 }
 
 export interface UpdateUpcomingEventRequest {
+  /** Omitted: keep the type; 0: no type. */
+  eventTypeId?: number | null;
   title: string;
   description: string | null;
   imagePath: string | null;

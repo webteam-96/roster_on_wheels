@@ -23,7 +23,9 @@ import {
   getUpcomingEvent,
   updateUpcomingEvent,
   uploadUpcomingEventImage,
+  getEventTypes,
 } from "@/services/api";
+import type { EventType } from "@/types/clubGaps";
 import V2FormShell, { useV2ReturnTo } from "@/components/v2/V2FormShell";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import RotaryLoader from "@/components/RotaryLoader";
@@ -104,6 +106,9 @@ export default function UpcomingEventsV2EditPage() {
   const [isSendEmail, setIsSendEmail] = useState(false);
   const [isRepeatNotification, setIsRepeatNotification] = useState(false);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
+  const [types, setTypes] = useState<EventType[]>([]);
+  const [eventTypeId, setEventTypeId] = useState("");
+  const [eventTypeName, setEventTypeName] = useState<string | null>(null);
 
   // Track original dates to allow existing past dates (only block future moves into the past).
   const [originalEventDate, setOriginalEventDate] = useState("");
@@ -128,11 +133,15 @@ export default function UpcomingEventsV2EditPage() {
   useEffect(() => {
     async function init() {
       try {
-        const [club, evt] = await Promise.all([
+        const [club, evt, clubTypes] = await Promise.all([
           getClub(clubId),
           getUpcomingEvent(clubId, eventId),
+          getEventTypes(clubId),
         ]);
         setClubName(club.clubName);
+        setTypes(clubTypes);
+        setEventTypeId(evt.eventTypeId ? String(evt.eventTypeId) : "");
+        setEventTypeName(evt.eventTypeName ?? null);
 
         setTitle(evt.title || "");
         setDescription(evt.description || "");
@@ -289,6 +298,7 @@ export default function UpcomingEventsV2EditPage() {
         isSendEmail,
         isRepeatNotification,
         reminders: reminderStrings,
+        eventTypeId: eventTypeId ? Number(eventTypeId) : 0,
       });
       setSuccessMessage("Event updated successfully.");
       setShowSuccessDialog(true);
@@ -329,6 +339,22 @@ export default function UpcomingEventsV2EditPage() {
         {/* 1. Event Details */}
         <SectionCard number={1} icon={FileText} title="Event Details" dot="bg-[#17458F]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <FieldLabel dot="bg-[#17458F]">Event Type</FieldLabel>
+              <select
+                aria-label="Event type"
+                value={eventTypeId}
+                onChange={(e) => setEventTypeId(e.target.value)}
+                className="w-full h-10 px-3 text-sm border border-slate-200 rounded-[12px] bg-white"
+              >
+                <option value="">No type</option>
+                {/* a type deleted since stays selectable on the events that carry it */}
+                {eventTypeId && !types.some((t) => String(t.id) === eventTypeId) && (
+                  <option value={eventTypeId}>{eventTypeName ?? "Removed type"}</option>
+                )}
+                {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </div>
             <div className="sm:col-span-2">
               <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]" required>Title</FieldLabel>
               <input

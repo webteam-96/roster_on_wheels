@@ -45,6 +45,12 @@ class CalendarEventDetailScreen extends StatelessWidget {
                   ? DateFormatter.eventDateTime(event.eventRaw, event.timeZone)
                   : _formatDateTime(event.eventDate!),
             ),
+          if ((event.eventType ?? '').isNotEmpty)
+            _InfoRow(
+              icon: Icons.label_outline_rounded,
+              label: 'Type',
+              value: event.eventType!,
+            ),
           if ((event.eventVenue ?? '').isNotEmpty)
             _InfoRow(
               icon: Icons.place_rounded,

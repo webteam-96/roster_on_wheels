@@ -4,6 +4,20 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-03, ClubRunner gaps BUILT (committed 3 Dec; plan `docs/plans/2026-12-03-clubrunner-gaps.md`, all Done-when lines checked):**
+Of the 7 "missing" items from the ClubRunner comparison, 3 already existed (duty roster = Speakers & Duties; GDPR =
+Privacy page; image library = website builder MediaLibrary). Built the other 4, web admin + app:
+participation points (flag `participation_points`, off by default; club admin Participation Points page, app
+"My participation points"), Member Insights (ages + login activity, club admin), and on club upcoming events: event
+types, templates, weekly/fortnightly/monthly repeats (one row per date linked by `series_id`; "delete this and later").
+New: `api/Services/{ParticipationPointsService,MemberInsightsService}.cs`, `api/Controllers/{ParticipationPoints,
+MemberInsights,ClubEventSetup}Controller.cs`, `DatabaseInitializer.ClubGaps.cs`, `api.Tests/ClubGapsTests.cs`, admin
+`club-admin-dashboard/{participation-points,member-insights}`, `components/club-events/EventSetupPanel.tsx`,
+`types/clubGaps.ts`, app `screens/participation_points/`. Local checks: scratchpad scripts `clubgaps_live.py` (39
+API checks on the copy), `clubgaps_shots.py`, `flag_check.py`. Test JWTs for the admin need `roles` as a comma string
+and must be set on `/privacy-policy` (visiting `/login` signs out). Note: a RotaryApi I did not start was running on
+127.0.0.1:5002 (from `row/api/bin/Debug`), so tests were built with `--artifacts-path` to a scratch folder.
+
 **2026-12-02, AG dashboard UI work moved to a worktree; new deploy package:** the uncommitted Assistant Governor
 dashboard rework (10 pages + `components/ag/`, screenshots in `_local/screens/`) now lives in worktree
 `E:/row-lanes/ag-dashboard-ui`, branch `feat/ag-dashboard-ui` (from `8be655b1`, uncommitted, not yet built or tested;

@@ -5333,6 +5333,8 @@ public partial class DatabaseInitializer
                 await EnsureSpeakerBureauTablesAsync(connection);
                 // Service hours and contributions: DatabaseInitializer.ServiceHours.cs.
                 await EnsureServiceHoursTablesAsync(connection);
+                // Participation points, event types / templates / series: DatabaseInitializer.ClubGaps.cs.
+                await EnsureClubGapTablesAsync(connection);
                 await EnsureVolunteerExtrasTablesAsync(connection);
                 // Club website visitor counter: table in DatabaseInitializer.Visits.cs.
                 await EnsureVisitTablesAsync(connection);

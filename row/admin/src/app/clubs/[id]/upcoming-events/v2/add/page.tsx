@@ -14,13 +14,17 @@ import { useEffect, useRef, useState } from "react";
 import DateField from "@/components/DateField";
 import { useParams } from "next/navigation";
 import {
-  Upload, X, Plus, Trash2, FileText, Bell, Image as ImageIcon,
+  Upload, X, Plus, Trash2, FileText, Bell, Image as ImageIcon, Calendar,
 } from "@/components/icons";
 import {
   getClub,
   createUpcomingEvent,
   uploadUpcomingEventImage,
+  getEventTypes,
+  getEventTemplates,
+  addEventTemplate,
 } from "@/services/api";
+import type { EventRepeat, EventTemplate, EventType } from "@/types/clubGaps";
 import V2FormShell, { useV2ReturnTo } from "@/components/v2/V2FormShell";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import RotaryLoader from "@/components/RotaryLoader";
@@ -98,6 +102,15 @@ export default function UpcomingEventsV2AddPage() {
   const [isSendEmail, setIsSendEmail] = useState(false);
   const [isRepeatNotification, setIsRepeatNotification] = useState(false);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
+  // club event types, templates and the repeat (ClubEventSetupController; UpcomingEventService.RepeatOffsets)
+  const [types, setTypes] = useState<EventType[]>([]);
+  const [templates, setTemplates] = useState<EventTemplate[]>([]);
+  const [eventTypeId, setEventTypeId] = useState("");
+  const [repeat, setRepeat] = useState<EventRepeat>("");
+  const [repeatCount, setRepeatCount] = useState("4");
+  const [templateName, setTemplateName] = useState("");
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [templateSaved, setTemplateSaved] = useState<string | null>(null);
 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const imageCrop = useImageCropUpload();
@@ -117,6 +130,9 @@ export default function UpcomingEventsV2AddPage() {
         // Pre-fill Event Venue from club address (same as v1)
         const venueParts = [club.meetingAddress, club.city, club.state, club.pincode].filter(Boolean);
         if (venueParts.length > 0) setEventVenue(venueParts.join(", "));
+        const [t, tpl] = await Promise.all([getEventTypes(clubId), getEventTemplates(clubId)]);
+        setTypes(t);
+        setTemplates(tpl);
       } catch (err: unknown) {
         const e = err as { response?: { data?: { message?: string } } };
         setErrorMessage(e?.response?.data?.message || "Failed to initialize.");
@@ -172,6 +188,42 @@ export default function UpcomingEventsV2AddPage() {
 
   const removeReminder = (id: string) => {
     setReminders((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+  // Fills the form from a template; the template's start time goes onto the picked event date (if one is picked).
+  const applyTemplate = (id: string) => {
+    const t = templates.find((x) => String(x.id) === id);
+    if (!t) return;
+    setTitle(t.title);
+    setDescription(t.description ?? "");
+    setEventVenue(t.eventVenue ?? "");
+    setRegistrationLink(t.registrationLink ?? "");
+    setEventTypeId(t.eventTypeId ? String(t.eventTypeId) : "");
+    setImagePath(t.imagePath);
+    setImagePreview(t.imagePath ? (t.imagePath.startsWith("http") ? t.imagePath : `${API}${t.imagePath}`) : null);
+    if (t.startTime && eventDate) setEventDate(`${eventDate.slice(0, 10)}T${t.startTime}`);
+  };
+
+  const saveAsTemplate = async () => {
+    if (!templateName.trim() || !title.trim()) { setErrorMessage("Give the template a name and the event a title first."); return; }
+    setSavingTemplate(true);
+    try {
+      const saved = await addEventTemplate(clubId, {
+        name: templateName.trim(), title: title.trim(), description: description.trim() || null, imagePath,
+        eventVenue: eventVenue.trim() || null, registrationLink: registrationLink.trim() || null,
+        eventTypeId: eventTypeId ? Number(eventTypeId) : null, startTime: eventDate ? eventDate.slice(11, 16) : null,
+      });
+      setTemplates((list) => [...list, saved].sort((a, b) => a.name.localeCompare(b.name)));
+      setTemplateName("");
+      setTemplateSaved(`Template "${saved.name}" saved.`);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } } };
+      setErrorMessage(e?.response?.data?.message || "Failed to save the template.");
+    } finally {
+      setSavingTemplate(false);
+    }
   };
 
   const handleSave = async () => {
@@ -234,8 +286,11 @@ export default function UpcomingEventsV2AddPage() {
         isSendEmail,
         isRepeatNotification,
         reminders: reminderStrings,
+        eventTypeId: eventTypeId ? Number(eventTypeId) : null,
+        repeat,
+        repeatCount: repeat ? Number(repeatCount) : undefined,
       });
-      setSuccessMessage("Event created successfully.");
+      setSuccessMessage(repeat ? `${repeatCount} events created, one per date.` : "Event created successfully.");
       setShowSuccessDialog(true);
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
@@ -274,6 +329,33 @@ export default function UpcomingEventsV2AddPage() {
         {/* 1. Event Details */}
         <SectionCard number={1} icon={FileText} title="Event Details" dot="bg-[#17458F]">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {templates.length > 0 && (
+              <div>
+                <FieldLabel dot="bg-[#17458F]">Start from a template</FieldLabel>
+                <select
+                  aria-label="Start from a template"
+                  defaultValue=""
+                  onChange={(e) => applyTemplate(e.target.value)}
+                  className="w-full h-10 px-3 text-sm border border-slate-200 rounded-[12px] bg-white"
+                >
+                  <option value="">No template</option>
+                  {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </div>
+            )}
+            <div>
+              <FieldLabel dot="bg-[#17458F]">Event Type</FieldLabel>
+              <select
+                aria-label="Event type"
+                value={eventTypeId}
+                onChange={(e) => setEventTypeId(e.target.value)}
+                className="w-full h-10 px-3 text-sm border border-slate-200 rounded-[12px] bg-white"
+              >
+                <option value="">No type</option>
+                {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+              {types.length === 0 && <p className="text-xs text-slate-400 mt-0.5">Add types on the events list.</p>}
+            </div>
             <div className="sm:col-span-2">
               <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]" required>Title</FieldLabel>
               <input
@@ -395,8 +477,67 @@ export default function UpcomingEventsV2AddPage() {
           {imageCrop.error && <p className="text-xs text-rose-600 mt-1">{imageCrop.error}</p>}
         </SectionCard>
 
-        {/* 3. Notification Settings */}
-        <SectionCard number={3} icon={Bell} title="Notification Settings" dot="bg-[#17458F]">
+        {/* 3. Repeat */}
+        <SectionCard number={3} icon={Calendar} title="Repeat" dot="bg-[#17458F]">
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <FieldLabel dot="bg-[#17458F]">Repeats</FieldLabel>
+              <select
+                aria-label="Repeats"
+                value={repeat}
+                onChange={(e) => setRepeat(e.target.value as EventRepeat)}
+                className="h-10 px-3 text-sm border border-slate-200 rounded-[12px] bg-white"
+              >
+                <option value="">Does not repeat</option>
+                <option value="weekly">Every week</option>
+                <option value="fortnightly">Every 2 weeks</option>
+                <option value="monthly">Every month</option>
+              </select>
+            </div>
+            {repeat && (
+              <div>
+                <FieldLabel dot="bg-[#17458F]" hint="(2 to 26)">Number of events</FieldLabel>
+                <input
+                  type="number" min={2} max={26} aria-label="Number of events"
+                  value={repeatCount}
+                  onChange={(e) => setRepeatCount(e.target.value)}
+                  className="w-28 h-10 px-3 text-sm border border-slate-200 rounded-[12px]"
+                />
+              </div>
+            )}
+          </div>
+          {repeat && (
+            <p className="text-xs text-slate-500 mt-2">
+              Each event is saved on its own date, with the publish, expiry and reminder times moved by the same step.
+              Each one can be edited on its own later.
+            </p>
+          )}
+        </SectionCard>
+
+        {/* 4. Template */}
+        <SectionCard number={4} icon={FileText} title="Save as template" dot="bg-[#17458F]">
+          <p className="text-xs text-slate-500 mb-2">Keep the title, description, image, venue, link, type and start time to reuse for the next event.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text" maxLength={100} aria-label="Template name" placeholder="Template name, for example Weekly meeting"
+              value={templateName}
+              onChange={(e) => setTemplateName(e.target.value)}
+              className="w-72 h-10 px-3 text-sm border border-slate-200 rounded-[12px]"
+            />
+            <button
+              type="button"
+              onClick={saveAsTemplate}
+              disabled={savingTemplate || !templateName.trim()}
+              className="h-10 px-4 text-sm rounded-[12px] border border-[#17458F] text-[#17458F] disabled:opacity-50"
+            >
+              {savingTemplate ? "Saving..." : "Save template"}
+            </button>
+            {templateSaved && <span role="status" className="text-sm text-slate-600">{templateSaved}</span>}
+          </div>
+        </SectionCard>
+
+        {/* 5. Notification Settings */}
+        <SectionCard number={5} icon={Bell} title="Notification Settings" dot="bg-[#17458F]">
           <div className="space-y-3">
             <label className="flex w-fit items-center gap-3 cursor-pointer">
               <input

@@ -91,6 +91,10 @@ public static class FeatureGate
         new("service_hours", "Service hours: member hours, officer approval, contributions, reports", Kind.Flagged,
             new[] { @"^/api/(clubs|districts)/\d+/service-hours(/|$)", @"^/api/mobile/service-hours(/|$)" },
             new[] { @"/service-hours(/|$)" }),
+        // ClubRunner gap (2026-12-03): points from attendance, duties, volunteering, service hours and manual awards.
+        new("participation_points", "Participation points: weights, leaderboard, manual awards, my points in the app", Kind.Flagged,
+            new[] { @"^/api/clubs/\d+/participation-points(/|$)", @"^/api/mobile/participation-points(/|$)" },
+            new[] { @"/participation-points(/|$)" }),
         // N3 (2026-10-23). The existing potential-members list/add/edit stay on; the new parts switch with this.
         new("contacts_growth", "Contacts, prospect pipeline, join form, invite prompts and growth", Kind.Flagged,
             new[]

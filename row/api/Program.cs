@@ -546,6 +546,8 @@ builder.Services.AddScoped<ProfileUpdateService>();
 // Service hours (gap agent)
 builder.Services.AddScoped<ServiceHoursService>();
 // Volunteer sheet extras (gap agent): confirmation text, follow-ups, archive, copy, coordinators.
+builder.Services.AddScoped<ParticipationPointsService>();
+builder.Services.AddScoped<MemberInsightsService>();
 // VolunteerFollowups:Enabled runs the follow-up job alone on a dev copy.
 builder.Services.AddScoped<VolunteerExtrasService>();
 if (enableBackgroundJobs || builder.Configuration.GetValue<bool>("VolunteerFollowups:Enabled"))

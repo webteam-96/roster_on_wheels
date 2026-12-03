@@ -162,6 +162,7 @@ import '../../presentation/screens/donations/donations_screen.dart';
 import '../../presentation/screens/youth/youth_screen.dart';
 import '../../presentation/screens/clubs/club_website_share_screen.dart';
 import '../../presentation/screens/service_hours/service_hours_screen.dart';
+import '../../presentation/screens/participation_points/participation_points_screen.dart';
 import '../../presentation/screens/job_board/job_board_screen.dart';
 import 'package:rotary_flutter_app/presentation/widgets/common/empty_state_widget.dart';
 
@@ -270,6 +271,7 @@ class AppRouter {
         GoRoute(path: RouteNames.surveys, builder: (_, __) => const SurveysScreen()),
         GoRoute(path: RouteNames.youth, builder: (_, __) => const YouthScreen()),
         GoRoute(path: RouteNames.serviceHours, builder: (_, __) => const ServiceHoursScreen()),
+        GoRoute(path: RouteNames.participationPoints, builder: (_, __) => const ParticipationPointsScreen()),
         GoRoute(path: RouteNames.myVolunteerSignups, builder: (_, __) => const MyVolunteerSignupsScreen()),
         GoRoute(path: RouteNames.inviteGuest, builder: (_, __) => const InviteGuestScreen()),
         GoRoute(path: RouteNames.anniversaries, builder: (_, __) => const AnniversariesScreen()),

@@ -7,6 +7,6 @@ public interface IUpcomingEventService
     Task<UpcomingEventDetailDto?> GetByIdAsync(int id);
     Task<int> CreateAsync(int clubId, CreateUpcomingEventDto dto, int createdBy, int? districtId = null);
     Task UpdateAsync(int id, UpdateUpcomingEventDto dto, int modifiedBy);
-    Task DeleteAsync(int id, int deletedBy);
+    Task DeleteAsync(int id, int deletedBy, bool andLaterInSeries = false);
     Task<string> UploadImageAsync(int clubId, IFormFile file);
 }

@@ -1297,6 +1297,17 @@ class CalendarEventTile extends StatelessWidget {
                         ],
                       ),
                     ],
+                    if ((event.eventType ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        event.eventType!,
+                        style: AppFonts.body(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                     if ((event.eventVenue ?? '').isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Row(

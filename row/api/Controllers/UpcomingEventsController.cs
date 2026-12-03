@@ -67,12 +67,12 @@ public class UpcomingEventsController : ControllerBase
 
     [HttpDelete("api/clubs/{clubId}/upcoming-events/{id}")]
     [OwnedBy(Owns.ClubEvent, "id", "clubId")]
-    public async Task<ActionResult> Delete(int clubId, int id)
+    public async Task<ActionResult> Delete(int clubId, int id, [FromQuery] bool andLater = false)
     {
         var denied = await _guard.ClubYearlessAsync(User, clubId);
         if (denied != null) return denied;
 
-        await _service.DeleteAsync(id, GetUserId());
+        await _service.DeleteAsync(id, GetUserId(), andLater);
         _purger.PurgeByClub(clubId);
         return Ok(new { message = "Event deleted successfully." });
     }

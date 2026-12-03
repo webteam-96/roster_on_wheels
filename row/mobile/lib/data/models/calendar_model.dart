@@ -309,6 +309,7 @@ class CalendarEvent {
   final String? eventRaw; // as sent, for DateFormatter.eventDateTime
   final String? timeZone; // the club's or district's zone (spec 3.3)
   final String? eventVenue;
+  final String? eventType; // the club's event type name (ROW events only)
   final String? registrationLink;
   final DateTime? publishDate;
   final DateTime? expiryDate;
@@ -322,6 +323,7 @@ class CalendarEvent {
     this.eventRaw,
     this.timeZone,
     this.eventVenue,
+    this.eventType,
     this.registrationLink,
     this.publishDate,
     this.expiryDate,
@@ -338,6 +340,7 @@ class CalendarEvent {
         eventRaw: j['eventDate']?.toString(),
         timeZone: timeZone,
         eventVenue: j['eventVenue']?.toString(),
+        eventType: j['eventType']?.toString(),
         registrationLink: j['registrationLink']?.toString(),
         publishDate: _parseDate(j['publishDate']),
         expiryDate: _parseDate(j['expiryDate']),

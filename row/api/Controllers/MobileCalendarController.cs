@@ -198,7 +198,8 @@ public class MobileCalendarController : ControllerBase
                    END AS imagePath,
                    EventDate AS eventDate, EventVenue AS eventVenue,
                    RegistrationLink AS registrationLink,
-                   PublishDate AS publishDate, ExpiryDate AS expiryDate
+                   PublishDate AS publishDate, ExpiryDate AS expiryDate,
+                   (SELECT t.name FROM upcoming_event_types t WHERE t.pk_event_type_id = upcoming_events.fk_event_type_id) AS eventType
             FROM upcoming_events
             WHERE fk_club_id = @ClubId AND isdeleted = 0
               AND EventDate >= @MonthStart AND EventDate <= @MonthEnd

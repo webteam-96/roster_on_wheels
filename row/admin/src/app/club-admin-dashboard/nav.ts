@@ -53,6 +53,10 @@ export const CLUB_ADMIN_NAV: NavItem[] = [
   { to: "/club-admin-dashboard/business-directory", label: "Business Directory" },
   // Service hours: platform switch "service_hours" (FeatureGate hides the link while it is off).
   { to: "/club-admin-dashboard/service-hours",                       label: "Service Hours" },
+  // Participation points: platform switch "participation_points" (FeatureGate hides the link while it is off).
+  { to: "/club-admin-dashboard/participation-points",                label: "Participation Points" },
+  // Age distribution and login activity of the active members.
+  { to: "/club-admin-dashboard/member-insights",                     label: "Member Insights",                  moduleKey: "directory" },
   { to: "/club-admin-dashboard/communication",                      label: "Communication",                    moduleKey: "announcements" },
   // Enhanced committees (gap agent): platform switch "committees" (FeatureGate hides the link while it is off).
   { to: "/club-admin-dashboard/committees",                          label: "Committees" },
@@ -115,6 +119,8 @@ export const CLUB_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/club-admin-dashboard/volunteers":                                  "Volunteers",
   "/club-admin-dashboard/surveys": "Surveys and Polls",
   "/club-admin-dashboard/service-hours":                               "Service Hours",
+  "/club-admin-dashboard/participation-points":                        "Participation Points",
+  "/club-admin-dashboard/member-insights":                             "Member Insights",
   "/club-admin-dashboard/speakers":                                    "Speakers and Meeting Duties",
   "/club-admin-dashboard/donations": "Donations",
   "/club-admin-dashboard/speaker-bureau":                              "Speaker Bureau",

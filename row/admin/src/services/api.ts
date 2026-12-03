@@ -9375,3 +9375,59 @@ export async function removeAttendanceQrClub(clubId: number): Promise<{ message:
   const { data } = await api.delete(`/api/settings/attendance-qr/club/${clubId}`);
   return data;
 }
+
+// ===== ClubRunner gaps (2026-12-03) =====
+// Participation points (flagged "participation_points"), member insights, club event types and templates.
+import type {
+  AgeDistribution, EventTemplate, EventType, LoginActivityRow, MemberPoints, PointAward, PointRules,
+} from "@/types/clubGaps";
+
+const pointsBase = (clubId: number) => `/api/clubs/${clubId}/participation-points`;
+
+export async function getPointsLeaderboard(clubId: number, yearId: number): Promise<{ rules: PointRules; members: MemberPoints[] }> {
+  return (await api.get(pointsBase(clubId), { params: { yearId } })).data;
+}
+export async function savePointRules(clubId: number, rules: PointRules): Promise<PointRules> {
+  return (await api.put(`${pointsBase(clubId)}/rules`, rules)).data;
+}
+export async function getPointAwards(clubId: number, yearId: number): Promise<PointAward[]> {
+  return (await api.get(`${pointsBase(clubId)}/awards`, { params: { yearId } })).data;
+}
+export async function addPointAward(
+  clubId: number, body: { yearId: number; memberId: number; points: number; reason: string; awardDate: string },
+): Promise<{ id: number }> {
+  return (await api.post(`${pointsBase(clubId)}/awards`, body)).data;
+}
+export async function deletePointAward(clubId: number, id: number): Promise<void> {
+  await api.delete(`${pointsBase(clubId)}/awards/${id}`);
+}
+
+export async function getMemberAges(clubId: number): Promise<AgeDistribution> {
+  return (await api.get(`/api/clubs/${clubId}/member-insights/ages`)).data;
+}
+export async function getMemberLogins(clubId: number): Promise<LoginActivityRow[]> {
+  return (await api.get(`/api/clubs/${clubId}/member-insights/logins`)).data;
+}
+
+export async function getEventTypes(clubId: number): Promise<EventType[]> {
+  return (await api.get(`/api/clubs/${clubId}/event-types`)).data;
+}
+export async function addEventType(clubId: number, name: string): Promise<EventType> {
+  return (await api.post(`/api/clubs/${clubId}/event-types`, { name })).data;
+}
+export async function deleteEventType(clubId: number, id: number): Promise<void> {
+  await api.delete(`/api/clubs/${clubId}/event-types/${id}`);
+}
+export async function getEventTemplates(clubId: number): Promise<EventTemplate[]> {
+  return (await api.get(`/api/clubs/${clubId}/event-templates`)).data;
+}
+export async function addEventTemplate(clubId: number, body: Omit<EventTemplate, "id">): Promise<EventTemplate> {
+  return (await api.post(`/api/clubs/${clubId}/event-templates`, body)).data;
+}
+export async function deleteEventTemplate(clubId: number, id: number): Promise<void> {
+  await api.delete(`/api/clubs/${clubId}/event-templates/${id}`);
+}
+/** andLater: this event and every later event of its repeat. */
+export async function deleteClubEvent(clubId: number, id: number, andLater: boolean): Promise<void> {
+  await api.delete(`/api/clubs/${clubId}/upcoming-events/${id}`, { params: andLater ? { andLater: true } : {} });
+}

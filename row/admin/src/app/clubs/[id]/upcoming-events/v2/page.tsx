@@ -23,8 +23,9 @@ import {
 import {
   getClub,
   getUpcomingEvents,
-  deleteUpcomingEvent,
+  deleteClubEvent,
 } from "@/services/api";
+import EventSetupPanel from "@/components/club-events/EventSetupPanel";
 import { UpcomingEventListItem } from "@/types/upcomingEvent";
 import { useAuth } from "@/contexts/AuthContext";
 import KpiCard from "@/components/dashboard/KpiCard";
@@ -121,6 +122,7 @@ export default function UpcomingEventsV2Page() {
   const [kpiExpired, setKpiExpired] = useState(0);
 
   const [deleteTarget, setDeleteTarget] = useState<UpcomingEventListItem | null>(null);
+  const [deleteLater, setDeleteLater] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -197,9 +199,9 @@ export default function UpcomingEventsV2Page() {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await deleteUpcomingEvent(clubId, deleteTarget.id);
+      await deleteClubEvent(clubId, deleteTarget.id, deleteLater);
       setDeleteTarget(null);
-      setSuccessMessage("Event deleted successfully.");
+      setSuccessMessage(deleteLater ? "This event and the later ones of its repeat were deleted." : "Event deleted successfully.");
       fetchEvents();
       refreshKpis();
     } catch {
@@ -335,7 +337,14 @@ export default function UpcomingEventsV2Page() {
                                 className="h-10 w-10 rounded object-cover border border-slate-200"
                               />
                             )}
-                            <span>{e.title || "–"}</span>
+                            <span>
+                              {e.title || "–"}
+                              {(e.eventTypeName || e.seriesId) && (
+                                <span className="block text-xs font-normal text-slate-500">
+                                  {[e.eventTypeName, e.seriesId ? "Repeats" : null].filter(Boolean).join(" · ")}
+                                </span>
+                              )}
+                            </span>
                           </div>
                         </td>
                         <td className="px-3 py-2">
@@ -374,7 +383,7 @@ export default function UpcomingEventsV2Page() {
                                 )}
                                 <DropdownMenuItem
                                   className="text-destructive"
-                                  onClick={() => setDeleteTarget(e)}
+                                  onClick={() => { setDeleteLater(false); setDeleteTarget(e); }}
                                 >
                                   <Trash2 className="mr-2 h-4 w-4" />Delete
                                 </DropdownMenuItem>
@@ -414,6 +423,8 @@ export default function UpcomingEventsV2Page() {
           />
         )}
 
+        {canManage && <EventSetupPanel clubId={clubId} />}
+
         {/* Delete confirm */}
         <AlertModal
           open={!!deleteTarget}
@@ -422,7 +433,15 @@ export default function UpcomingEventsV2Page() {
           iconClassName="text-destructive"
           title="Delete Event"
           description={
-            <>Are you sure you want to delete <span className="font-semibold text-foreground">{deleteTarget?.title}</span>? This action cannot be undone.</>
+            <>
+              Are you sure you want to delete <span className="font-semibold text-foreground">{deleteTarget?.title}</span>? This action cannot be undone.
+              {deleteTarget?.seriesId && (
+                <label className="mt-3 flex items-center gap-2 text-sm text-foreground">
+                  <input type="checkbox" checked={deleteLater} onChange={(ev) => setDeleteLater(ev.target.checked)} className="h-4 w-4" />
+                  Also delete the later events of this repeat
+                </label>
+              )}
+            </>
           }
           confirmLabel="Delete"
           confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"

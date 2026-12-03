@@ -46,6 +46,7 @@ const _meItems = [
   (feature: 'surveys', item: _DrawerItem('Surveys', Icons.poll_outlined, RouteNames.surveys, push: true)),
   (feature: 'youth_programs', item: _DrawerItem('Youth programs', Icons.shield_outlined, RouteNames.youth, push: true)),
   (feature: 'service_hours', item: _DrawerItem('My service hours', Icons.handshake_outlined, RouteNames.serviceHours, push: true)),
+  (feature: 'participation_points', item: _DrawerItem('My participation points', Icons.emoji_events_outlined, RouteNames.participationPoints, push: true)),
   (feature: 'contacts_growth', item: _DrawerItem('Invite a guest', Icons.group_add_outlined, RouteNames.inviteGuest, push: true)),
   (feature: 'cross_district_access', item: _DrawerItem('Other districts', Icons.map_outlined, RouteNames.myDistrictAccess, push: true)),
   (feature: 'donations', item: _DrawerItem('Donations', Icons.savings_outlined, RouteNames.donations, push: true)),

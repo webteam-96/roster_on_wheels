@@ -2,6 +2,9 @@ namespace RotaryApi.DTOs;
 
 public class UpcomingEventListDto
 {
+    public int? EventTypeId { get; set; }
+    public string? EventTypeName { get; set; }
+    public int? SeriesId { get; set; }
     public int Id { get; set; }
     public int ClubId { get; set; }
     public string Title { get; set; } = "";
@@ -23,6 +26,9 @@ public class UpcomingEventListDto
 
 public class UpcomingEventDetailDto
 {
+    public int? EventTypeId { get; set; }
+    public string? EventTypeName { get; set; }
+    public int? SeriesId { get; set; }
     public int Id { get; set; }
     public int ClubId { get; set; }
     public string Title { get; set; } = "";
@@ -58,6 +64,10 @@ public class CreateUpcomingEventDto
     public bool IsSendEmail { get; set; }
     public bool IsRepeatNotification { get; set; }
     public List<DateTime>? Reminders { get; set; }
+    public int? EventTypeId { get; set; }
+    /// <summary>null: one event. "weekly", "fortnightly" or "monthly": RepeatCount events, linked by series_id.</summary>
+    public string? Repeat { get; set; }
+    public int RepeatCount { get; set; }
 }
 
 public class UpdateUpcomingEventDto
@@ -73,4 +83,6 @@ public class UpdateUpcomingEventDto
     public bool IsSendEmail { get; set; }
     public bool IsRepeatNotification { get; set; }
     public List<DateTime>? Reminders { get; set; }
+    /// <summary>Not sent: the event keeps its type. Sent: the new type, or 0 for none.</summary>
+    public int? EventTypeId { get; set; }
 }
