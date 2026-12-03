@@ -96,4 +96,33 @@ public class StripePaymentsTests
         Assert.Throws<StripeException>(() => EventUtility.ConstructEvent(CompletedEvent.Replace("1050", "1"),
             Sign(CompletedEvent, "whsec_test", now), "whsec_test", throwOnApiVersionMismatch: false));
     }
+
+    // Every club/district country name in the data that country_master spells differently (checked 2026-12-03).
+    [Theory]
+    [InlineData("India", "IN")]
+    [InlineData(" united states ", "US")]
+    [InlineData("England", "GB")]
+    [InlineData("Northern Ireland", "GB")]
+    [InlineData("Korea, Republic of", "KR")]
+    [InlineData("Côte d'Ivoire", "CI")]
+    [InlineData("Réunion", "RE")]
+    [InlineData("Curaçao", "CW")]
+    [InlineData("Saint Barthélemy", "BL")]
+    [InlineData("Congo, The Democratic Republic of the", "CD")]
+    [InlineData("Kosovo", "XK")]
+    [InlineData("", null)]
+    [InlineData("Atlantis", null)]
+    public void StripeCountry_MapsRotaryCountryNames(string name, string? expected)
+    {
+        var master = new[] { ("India", "IN"), ("United States", "US"), ("South Korea", "KR") };
+        Assert.Equal(expected, RotaryApi.Controllers.PaymentAccountsController.StripeCountry(name, master));
+    }
+
+    [Fact]
+    public void StripeCountry_CoversEveryUnmatchedNameInTheClubData()
+    {
+        var names = "American Samoa|Anguilla|Aruba|Bermuda|Bonaire|British Virgin Islands|Brunei Darussalam|Cayman Islands|China, People's Republic of|Congo|Congo, The Democratic Republic of the|Cook Islands|Curaçao|Côte d'Ivoire|England|Faroe Islands|French Guiana|French Polynesia|Gibraltar|Guadeloupe|Guam|Hong Kong|Isle of Man|Korea, Republic of|Korea, Democratic People's Republic of|Kosovo|Lao People's Democratic Republic|Macao|Martinique|Mayotte|Micronesia, Federated States of|Montserrat|New Caledonia|Norfolk Island|Northern Ireland|Northern Mariana Islands|Puerto Rico|Russian Federation|Réunion|Saint Barthélemy|Saint Martin|Saint Pierre and Miquelon|Scotland|Sint Maarten|Tanzania, United Republic of|Turks and Caicos Islands|United States Virgin Islands|Viet Nam|Wales";
+        foreach (var n in names.Split('|'))
+            Assert.True(RotaryApi.Controllers.PaymentAccountsController.StripeCountry(n, Array.Empty<(string, string)>()) is { Length: 2 }, n);
+    }
 }

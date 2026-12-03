@@ -122,8 +122,18 @@ public class PaymentAccountsController : ControllerBase
         var accountId = existing?.GatewayAccountId;
         if (accountId == null)
         {
+            var country = StripeCountry(await conn.ExecuteScalarAsync<string?>(req.OwnerType == "club"
+                ? "SELECT Country FROM club_master WHERE pk_club_id = @OwnerId"
+                : "SELECT Country FROM district_master WHERE pk_district_id = @OwnerId", new { req.OwnerId }),
+                await conn.QueryAsync<(string Name, string Code)>("SELECT CountryName, CountryCode FROM country_master"));
+            if (country == null)
+                return BadRequest(new { message = $"Set the {req.OwnerType}'s country first: Stripe needs it to open the account." });
+            var email = await conn.ExecuteScalarAsync<string?>(
+                "SELECT EmailId FROM member_master_profile WHERE pk_member_master_profile_id = @MemberId", new { MemberId });
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains('@'))
+                return BadRequest(new { message = "Add an email address to your profile first: Stripe sends the account's notices there." });
             // Same key for a double click, so Stripe makes one account, not two.
-            var created = await _stripe.CreateConnectedAccountAsync(req.OwnerType!, req.OwnerId, currency,
+            var created = await _stripe.CreateConnectedAccountAsync(req.OwnerType!, req.OwnerId, country, email.Trim(),
                 $"row-connect-{req.OwnerType}-{req.OwnerId}-{DateTime.UtcNow:yyyyMMddHH}");
             accountId = created.Id;
         }
@@ -137,6 +147,39 @@ public class PaymentAccountsController : ControllerBase
             Select + " WHERE owner_type = @OwnerType AND owner_id = @OwnerId AND gateway = 'stripe'", new { req.OwnerType, req.OwnerId });
         return Ok(View(row, await _stripe.OnboardingUrlAsync(accountId, ReturnUrl(row))));
     }
+
+    /// <summary>ISO code for a club/district country name: country_master first, then the names Rotary's club data uses
+    /// that country_master spells differently (UK nations, "Korea, Republic of", territories). Letters outside ASCII
+    /// are ignored when comparing, because some stored names lost their accents to a bad encoding.</summary>
+    public static string? StripeCountry(string? name, IEnumerable<(string Name, string Code)> countries)
+    {
+        var key = AsciiKey(name);
+        if (key.Length == 0) return null;
+        var code = countries.FirstOrDefault(c => AsciiKey(c.Name) == key).Code?.Trim()
+            ?? RotaryCountryNames.GetValueOrDefault(key);
+        return code is { Length: 2 } ? code.ToUpperInvariant() : null;
+    }
+
+    private static string AsciiKey(string? s) =>
+        new string((s ?? "").Trim().Where(ch => ch < 128).ToArray()).ToLowerInvariant();
+
+    private static readonly Dictionary<string, string> RotaryCountryNames = new Dictionary<string, string>
+    {
+        ["England"] = "GB", ["Scotland"] = "GB", ["Wales"] = "GB", ["Northern Ireland"] = "GB", ["Great Britain"] = "GB",
+        ["Korea, Republic of"] = "KR", ["Korea, Democratic People's Republic of"] = "KP",
+        ["China, People's Republic of"] = "CN", ["Hong Kong"] = "HK", ["Macao"] = "MO", ["Russian Federation"] = "RU",
+        ["Tanzania, United Republic of"] = "TZ", ["Côte d'Ivoire"] = "CI", ["Congo"] = "CG",
+        ["Congo, The Democratic Republic of the"] = "CD", ["Viet Nam"] = "VN", ["Lao People's Democratic Republic"] = "LA",
+        ["Brunei Darussalam"] = "BN", ["Micronesia, Federated States of"] = "FM", ["Kosovo"] = "XK",
+        ["Puerto Rico"] = "PR", ["United States Virgin Islands"] = "VI", ["Guam"] = "GU", ["American Samoa"] = "AS",
+        ["Northern Mariana Islands"] = "MP", ["British Virgin Islands"] = "VG", ["Cayman Islands"] = "KY",
+        ["Bermuda"] = "BM", ["Anguilla"] = "AI", ["Montserrat"] = "MS", ["Turks and Caicos Islands"] = "TC",
+        ["Gibraltar"] = "GI", ["Isle of Man"] = "IM", ["Faroe Islands"] = "FO", ["Aruba"] = "AW", ["Curaçao"] = "CW",
+        ["Sint Maarten"] = "SX", ["Bonaire"] = "BQ", ["Saint Martin"] = "MF", ["Saint Barthélemy"] = "BL",
+        ["Guadeloupe"] = "GP", ["Martinique"] = "MQ", ["French Guiana"] = "GF", ["Réunion"] = "RE", ["Mayotte"] = "YT",
+        ["Saint Pierre and Miquelon"] = "PM", ["French Polynesia"] = "PF", ["New Caledonia"] = "NC",
+        ["Cook Islands"] = "CK", ["Norfolk Island"] = "NF",
+    }.ToDictionary(kv => AsciiKey(kv.Key), kv => kv.Value);
 
     /// <summary>Where Stripe sends the owner back after onboarding: the same payment accounts page.</summary>
     private string ReturnUrl(AccountRow a) =>

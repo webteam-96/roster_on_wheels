@@ -4,6 +4,8 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-03 (evening), Stripe sandbox claimed + Connect proven (uncommitted):** sandbox `acct_1UiQX0…` (owner's, claimed; Marketplace, platform liable, Express). Club accounts now created with Accounts v2 (Stripe refuses v1 for new platforms; `ROW-CHANGES.md` 2026-12-03 evening). ROW Test Club 31753 on the local copy is connected to sandbox account `acct_1UiUIxAPjQ5DuS90` (onboarded with test data, verified) for re-runs of `kb/tools/payments_stripe_connect_sandbox.py <api> 31753` (needs `ROW_E2E_STRIPE_KEY`; the sk_test key is only in the session scratchpad, never the repo). Onboarding cannot be scripted: Stripe shows a CAPTCHA to automated browsers.
+
 **2026-12-03, Stripe payments BUILT (uncommitted; full note `ROW-CHANGES.md` 2026-12-03):** Stripe Checkout behind
 the existing gateway seam, Connect (Express) for district/club accounts, signed webhook, Stripe error handling. Tested:
 real sandbox Checkout with test cards (`kb/tools/payments_stripe_e2e.py`, 19/19), Connect on stripe-mock

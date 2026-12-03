@@ -173,24 +173,47 @@ public sealed class StripePaymentGateway : IPaymentGateway
     }
 
     // ── Stripe Connect: a district or club onboards its own Express account ─────────────────
-    public Task<Account> CreateConnectedAccountAsync(string ownerType, int ownerId, string currency, string idempotencyKey) =>
-        CallAsync("create connected account", () => new AccountService(Client).CreateAsync(new AccountCreateOptions
+    /// <summary>
+    /// Accounts v2 (POST /v2/core/accounts): Stripe refuses v1 account creation for new Connect platforms. The account
+    /// is still read, linked and paid with v1 calls, which accept v2 accounts. Express dashboard, Stripe collects the
+    /// owner's details on its own page; ROW pays Stripe's fees and is liable for losses the owner's balance cannot cover
+    /// (the only choice Stripe allows with the Express dashboard). Merchant = can be seller of record (on_behalf_of),
+    /// recipient = can receive the transfer of a destination charge. Stripe needs the country before the merchant part.
+    /// </summary>
+    public Task<Stripe.V2.Core.Account> CreateConnectedAccountAsync(string ownerType, int ownerId, string country,
+        string contactEmail, string idempotencyKey) =>
+        CallAsync("create connected account", () => Client.V2.Core.Accounts.CreateAsync(new Stripe.V2.Core.AccountCreateOptions
         {
-            // Stripe's current way to ask for what used to be type=express (deprecated for new platforms): Stripe
-            // collects the owner's details on its own page and gives them the Express dashboard. ROW pays Stripe's
-            // fees and is liable for losses (refunds, disputes) the owner's balance cannot cover.
-            Controller = new AccountControllerOptions
+            ContactEmail = contactEmail,
+            Dashboard = "express",
+            Identity = new Stripe.V2.Core.AccountCreateIdentityOptions { Country = country.ToLowerInvariant() },
+            Configuration = new Stripe.V2.Core.AccountCreateConfigurationOptions
             {
-                StripeDashboard = new AccountControllerStripeDashboardOptions { Type = "express" },
-                RequirementCollection = "stripe",
-                Fees = new AccountControllerFeesOptions { Payer = "application" },
-                Losses = new AccountControllerLossesOptions { Payments = "application" },
+                Merchant = new Stripe.V2.Core.AccountCreateConfigurationMerchantOptions
+                {
+                    Capabilities = new Stripe.V2.Core.AccountCreateConfigurationMerchantCapabilitiesOptions
+                    {
+                        CardPayments = new Stripe.V2.Core.AccountCreateConfigurationMerchantCapabilitiesCardPaymentsOptions { Requested = true },
+                    },
+                },
+                Recipient = new Stripe.V2.Core.AccountCreateConfigurationRecipientOptions
+                {
+                    Capabilities = new Stripe.V2.Core.AccountCreateConfigurationRecipientCapabilitiesOptions
+                    {
+                        StripeBalance = new Stripe.V2.Core.AccountCreateConfigurationRecipientCapabilitiesStripeBalanceOptions
+                        {
+                            StripeTransfers = new Stripe.V2.Core.AccountCreateConfigurationRecipientCapabilitiesStripeBalanceStripeTransfersOptions { Requested = true },
+                        },
+                    },
+                },
             },
-            DefaultCurrency = currency.ToLowerInvariant(),
-            Capabilities = new AccountCapabilitiesOptions
+            Defaults = new Stripe.V2.Core.AccountCreateDefaultsOptions
             {
-                CardPayments = new AccountCapabilitiesCardPaymentsOptions { Requested = true },
-                Transfers = new AccountCapabilitiesTransfersOptions { Requested = true },
+                Responsibilities = new Stripe.V2.Core.AccountCreateDefaultsResponsibilitiesOptions
+                {
+                    FeesCollector = "application",
+                    LossesCollector = "application",
+                },
             },
             Metadata = new Dictionary<string, string> { ["row_owner_type"] = ownerType, ["row_owner_id"] = ownerId.ToString() },
         }, new RequestOptions { IdempotencyKey = idempotencyKey }));

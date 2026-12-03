@@ -1666,3 +1666,24 @@ and event fees) gets the full price and the fee pays Stripe. Services such as em
 - **Not done:** the app's wallet screen still shows the old breakdown (the card fee appears on Stripe's page); the
   other pay pages show the price and Stripe's page shows the fee line. Club website and subscription prices are single
   figures the owner sets (include any provider cost in them).
+
+### 2026-12-03 (evening): Stripe Connect accounts made with Accounts v2
+
+Stripe refuses v1 account creation (`POST /v1/accounts`) for new Connect platforms ("Stripe no longer recommends
+Accounts v1 for new Connect integrations"); the owner's platform (Marketplace, platform liable for losses, Express
+dashboard) is new, so `StripePaymentGateway.CreateConnectedAccountAsync` now calls `POST /v2/core/accounts`
+(Stripe.net `Client.V2.Core.Accounts`): dashboard express, fees and losses collected by the application,
+merchant config (card_payments, so the club can be seller of record) + recipient config (stripe_transfers, so it
+receives the destination charge). Everything else stays v1, which accepts v2 accounts (checked on the sandbox):
+onboarding link, account read (`charges_enabled`), Checkout destination charge, `account.updated` webhook.
+
+v2 needs two things v1 did not: the **country** before the merchant part, taken from `club_master.Country` /
+`district_master.Country` via `country_master`, plus a table for the names Rotary's data spells differently
+(England/Scotland/Wales/Northern Ireland = GB, "Korea, Republic of", territories; every unmatched name in the data is
+covered by a unit test); and a **contact email**: the admin who clicks Connect (their profile email). Missing country
+or email = a clear message, no Stripe call.
+
+Tested on the real sandbox: ROW's Connect created the account, the test onboarding was completed in Chrome (Stripe
+shows a CAPTCHA to scripted browsers), `account.updated` marked the club verified, dues of 120.00 paid with 4242 charged
+123.90 and transferred exactly 120.00 to the club (`kb/tools/payments_stripe_connect_sandbox.py`). stripe-mock has no
+v2, so `payments_stripe_connect_e2e.py` now seeds the account row (11/11). `dotnet test` 1043.
