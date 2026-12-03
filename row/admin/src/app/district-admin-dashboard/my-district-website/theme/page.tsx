@@ -13,7 +13,7 @@
  */
 
 import { AgPage } from "@/components/ag/AgUi";
-import { PageHead } from "@/app/districts/agAdminParts";
+import { RecordHero, HeroChip, HeroTile } from "@/app/clubs/[id]/recordParts";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { Lock, Palette, AlertTriangle } from "@/components/icons";
@@ -116,11 +116,16 @@ export default function DistrictAdminWebsiteThemePage() {
         <SuccessAlert open={!!successMessage} title="Saved" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <PageHead
+        <RecordHero
           back={backHref}
+          chips={<>{districtName && <HeroChip>{districtName}</HeroChip>}<HeroChip>District website</HeroChip>{!loading && <HeroChip dot={hasWebsite ? "#4ADE80" : "#F7A81B"}>{hasWebsite ? "Website set up" : "No website yet"}</HeroChip>}</>}
           title="Website theme"
-          lead={`${districtName ? districtName + ": the" : "The"} look of the public district website. Content stays the same in every theme.`}
-                  />
+          lead="The look of the public district website. Content stays the same in every theme."
+        >
+          <HeroTile label="Current theme" value={loading ? "..." : THEMES.find((t) => t.key === savedKey)?.name ?? savedKey} sub="what visitors see now" />
+          <HeroTile label="Selected" value={loading ? "..." : THEMES.find((t) => t.key === selectedKey)?.name ?? selectedKey} sub={dirty ? "not saved yet" : "saved"} />
+          <HeroTile label="Themes" value={THEMES.length} sub="to choose from" />
+        </RecordHero>
 
         {loading && <SkeletonRows rows={7} />}
 

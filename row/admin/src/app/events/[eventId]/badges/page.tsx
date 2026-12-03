@@ -4,15 +4,16 @@
 // the pass mapping that turns registrations into badges.
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { NativeSelect } from "@/components/ui/native-select";
 import { confirmDialog } from "@/lib/confirm";
 import { useFormat } from "@/hooks/useFormat";
+import { EventHero } from "@/components/events/EventHero";
 import {
-  EventsData, Field, Figures, PageTitle, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
+  EventsData, Field, Figures, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
 import {
   QR_FIELD, applyPassMapping, badgeSendAction, cancelPrintJob, clampField, createTemplate, deleteTemplate, generateBlanks,
@@ -27,20 +28,20 @@ export default function EventBadgesPage() {
   const eventId = useEventId();
   return (
     <div className="space-y-6">
-      <PageTitle title="Badges" description="Design the badge, print it, and email it to registrants." />
-      <Tabs defaultValue="design">
-        <TabsList>
-          <TabsTrigger value="design">Templates</TabsTrigger>
-          <TabsTrigger value="print">Print</TabsTrigger>
-          <TabsTrigger value="blank">Blank badges</TabsTrigger>
-          <TabsTrigger value="send">Email badges</TabsTrigger>
-          <TabsTrigger value="mapping">Pass mapping</TabsTrigger>
-        </TabsList>
-        <TabsContent value="design" className="pt-4"><TemplatesTab eventId={eventId} /></TabsContent>
-        <TabsContent value="print" className="pt-4"><PrintTab eventId={eventId} /></TabsContent>
-        <TabsContent value="blank" className="pt-4"><BlankTab eventId={eventId} /></TabsContent>
-        <TabsContent value="send" className="pt-4"><SendTab eventId={eventId} /></TabsContent>
-        <TabsContent value="mapping" className="pt-4"><MappingTab eventId={eventId} /></TabsContent>
+      <EventHero section="Badges" lead="Design the badge, print it, and email it to registrants." />
+      <Tabs defaultSelectedKey="design">
+        <TabList aria-label="Badges sections" className="overflow-x-auto">
+          <Tab id="design">Templates</Tab>
+          <Tab id="print">Print</Tab>
+          <Tab id="blank">Blank badges</Tab>
+          <Tab id="send">Email badges</Tab>
+          <Tab id="mapping">Pass mapping</Tab>
+        </TabList>
+        <TabPanel id="design"><TemplatesTab eventId={eventId} /></TabPanel>
+        <TabPanel id="print"><PrintTab eventId={eventId} /></TabPanel>
+        <TabPanel id="blank"><BlankTab eventId={eventId} /></TabPanel>
+        <TabPanel id="send"><SendTab eventId={eventId} /></TabPanel>
+        <TabPanel id="mapping"><MappingTab eventId={eventId} /></TabPanel>
       </Tabs>
     </div>
   );
@@ -82,7 +83,7 @@ function TemplatesTab({ eventId }: { eventId: string }) {
       <EventsData state={list} isEmpty={(d) => d.length === 0} emptyText="No badge templates yet.">
         {(d) => (
           <SimpleTable rows={d} rowKey={(r) => r.id} columns={[
-            { header: "Template", cell: (r) => <><strong>{r.name}</strong><span className="block text-xs text-muted-foreground">{r.categoryName ?? "Default"} · {r.pageSize}</span></> },
+            { header: "Template", cell: (r) => <><strong>{r.name}</strong><span className="block text-caption-1-medium text-text-secondary">{r.categoryName ?? "Default"} · {r.pageSize}</span></> },
             { header: "Background", cell: (r) => (r.hasDesign ? "Uploaded" : "None") },
             { header: "Updated", cell: (r) => fmt.dateTime(r.updatedAt) },
             { header: "", cell: (r) => (
@@ -188,7 +189,7 @@ function DesignerForm({ eventId, template, catalog, onClose, onReload }: { event
               </div>
             ))}
           </div>
-          <p className="mt-2 text-center text-xs text-muted-foreground">Drag a field, or select it and use the arrow keys (Shift for 5 mm).</p>
+          <p className="mt-2 text-center text-caption-1-medium text-text-secondary">Drag a field, or select it and use the arrow keys (Shift for 5 mm).</p>
         </div>
         <div className="space-y-3">
           <Field label="Add a field" htmlFor="addField">
@@ -203,7 +204,7 @@ function DesignerForm({ eventId, template, catalog, onClose, onReload }: { event
             </NativeSelect>
           </Field>
           {field && (
-            <fieldset className="space-y-2 rounded-lg border p-3">
+            <fieldset className="space-y-2 rounded-2lg border border-separator-border p-3">
               <legend className="px-1 text-sm font-medium">{labels[field.field_id] ?? field.field_id}</legend>
               <div className="grid grid-cols-2 gap-2">
                 {(["x", "y", "width", "height"] as const).map((k) => (
@@ -417,7 +418,7 @@ function MappingForm({ eventId, view, categories, onSaved }: { eventId: string; 
     <div className="space-y-4">
       <Panel title="Pass mapping" description="Which registration form answer decides the badge category and the code prefix."
         actions={<Button size="sm" variant="outline" disabled={busy} onClick={async () => { const s = await run(() => suggestPassMapping(eventId)); if (s) setMapping(s); }}>Suggest from the form</Button>}>
-        {view.fields.length === 0 ? <p className="text-sm text-muted-foreground">The registration form has no choice field yet. Add one in the form builder first.</p> : (
+        {view.fields.length === 0 ? <p className="text-body-regular text-text-secondary">The registration form has no choice field yet. Add one in the form builder first.</p> : (
           <Field label="Form field with the pass type" htmlFor="passField">
             <NativeSelect id="passField" value={mapping.passTypeFieldKey} onChange={(e) => pickField(e.target.value)}>
               <option value="">Choose a field</option>

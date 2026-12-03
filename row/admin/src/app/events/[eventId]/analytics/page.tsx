@@ -3,13 +3,18 @@
 // M24 Event analytics: registrations, gate check-in and visitor engagement for a date range, and every export in one
 // place. Payment figures come with the Stripe phase.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFormat } from "@/hooks/useFormat";
+import { EventHero } from "@/components/events/EventHero";
 import {
-  EventsData, Field, Figures, PageTitle, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
+  EventsData, Figures, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
+import { AG, AgBento, AgCard } from "@/components/ag/AgUi";
+import { AgDonut, AgShareBar } from "@/components/ag/AgCharts";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Columns, DailyArea, shareOf } from "@/components/events/EventCharts";
 import { exportRegistrations, getEventAnalytics, getGateAnalytics, getRegistrationSummary, type Range } from "@/lib/events/analytics";
 import { exportGateReport, SCAN_STATUS_LABELS } from "@/lib/events/gate";
 import { exportExhibitorEngagement, getEngagement } from "@/lib/events/engagement";
@@ -20,19 +25,23 @@ const STATUS_LABELS: Record<string, string> = {
 };
 const label = (k: string) => STATUS_LABELS[k] ?? k.replace(/_/g, " ");
 
-/** A plain horizontal bar list: the share of the largest value. */
-function Bars({ rows }: { rows: { key: string; label: string; value: number }[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.value));
+/** A titled chart block inside a section card. */
+function Block({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
   return (
-    <ul className="space-y-2">
-      {rows.map((r) => (
-        <li key={r.key} className="grid grid-cols-[minmax(6rem,12rem)_1fr_3rem] items-center gap-2 text-sm">
-          <span className="truncate">{r.label}</span>
-          <span className="h-2 rounded-sm bg-muted" aria-hidden><span className="block h-2 rounded-sm bg-primary" style={{ width: `${(r.value / max) * 100}%` }} /></span>
-          <span className="text-right tabular-nums">{r.value}</span>
-        </li>
-      ))}
-    </ul>
+    <AgCard className={className}>
+      <h3 className="m-0 mb-4 text-body-semibold text-text-primary">{title}</h3>
+      {children}
+    </AgCard>
+  );
+}
+
+/** Date input on the navy lead card. */
+function RangeInput({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-caption-1-medium text-accent-200">{label}</label>
+      <Input id={id} type="date" className="w-[160px] bg-background-primary-default text-text-primary" value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
   );
 }
 
@@ -46,55 +55,87 @@ export default function EventAnalyticsPage() {
   const gate = useEventsData(`gan:${key}`, (s) => getGateAnalytics(eventId, range, s));
   const eng = useEventsData(`engan:${key}`, (s) => getEngagement(eventId, range, s));
   const { busy, run } = useEventsAction();
+  const s = summary.data;
+  const g = gate.data;
+  const wait = <Skeleton className="h-9 w-20 bg-white/10" />;
+  const n = (v: number | undefined) => (v === undefined ? wait : fmt.number(v));
   return (
     <div className="space-y-6">
-      <PageTitle title="Analytics" description="Registrations, check-in and engagement for this event." />
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label="From" htmlFor="anFrom"><Input id="anFrom" type="date" value={range.from ?? ""} onChange={(e) => setRange({ ...range, from: e.target.value || undefined })} /></Field>
-        <Field label="To" htmlFor="anTo"><Input id="anTo" type="date" value={range.to ?? ""} onChange={(e) => setRange({ ...range, to: e.target.value || undefined })} /></Field>
-      </div>
+      <EventHero
+        section="Analytics"
+        lead="Registrations, check-in and engagement for this event."
+        action={<>
+          <RangeInput id="anFrom" label="From" value={range.from ?? ""} onChange={(v) => setRange({ ...range, from: v || undefined })} />
+          <RangeInput id="anTo" label="To" value={range.to ?? ""} onChange={(v) => setRange({ ...range, to: v || undefined })} />
+        </>}
+        tiles={[
+          { label: "Registrations", value: n(s?.total) },
+          { label: "Today", value: n(s?.today) },
+          { label: "Last 7 days", value: n(s?.last7Days) },
+          { label: "Check-in rate", value: g ? (g.totals.badgesEnabled ? `${g.totals.checkInRatePercent}%` : "Badges off") : wait,
+            sub: g?.totals.badgesEnabled ? `${fmt.number(g.totals.checkedIn)} of ${fmt.number(g.totals.registrants)} in` : undefined },
+        ]}
+      />
+      {summary.error && <EventsData state={summary}>{() => null}</EventsData>}
 
-      <EventsData state={summary} skeleton="tiles">
-        {(s) => <Figures items={[{ label: "Registrations", value: s.total }, { label: "Today", value: s.today }, { label: "Last 7 days", value: s.last7Days }]} />}
-      </EventsData>
-
-      <Panel title="Registrations">
+      <Panel title="Registrations" description="For the dates chosen above; all dates when none are set.">
         <EventsData state={reg} isEmpty={(a) => Object.keys(a.byStatus).length === 0} emptyText="No registrations in this period.">
-          {(a) => (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="space-y-2"><h4 className="font-medium">By status</h4><Bars rows={Object.entries(a.byStatus).map(([k, v]) => ({ key: k, label: label(k), value: v }))} /></div>
-              <div className="space-y-2"><h4 className="font-medium">By source</h4><Bars rows={Object.entries(a.bySource).map(([k, v]) => ({ key: k, label: label(k), value: v }))} /></div>
-              {a.daily.length > 0 && (
-                <div className="lg:col-span-2">
-                  <SimpleTable rows={a.daily} rowKey={(r) => r.day} columns={[
-                    { header: "Day", cell: (r) => fmt.date(r.day) }, { header: "Registrations", cell: (r) => r.registrations }, { header: "Confirmed", cell: (r) => r.confirmed },
-                  ]} />
-                </div>
-              )}
-              {a.coupons.length > 0 && <div className="space-y-2"><h4 className="font-medium">Coupon codes used</h4><Bars rows={a.coupons.map((c) => ({ key: c.code, label: c.code, value: c.uses }))} /></div>}
-            </div>
-          )}
+          {(a) => {
+            const total = Object.values(a.byStatus).reduce((x, y) => x + y, 0);
+            return (
+              <AgBento>
+                {a.daily.length > 0 && (
+                  <Block title="Registrations per day" className="lg:col-span-8">
+                    <DailyArea rows={a.daily} x="day" format={(d) => fmt.date(d)} label={`Registrations per day from ${fmt.date(a.range.from)} to ${fmt.date(a.range.to)}`}
+                      series={[{ key: "registrations", label: "Registrations", color: AG.blue }, { key: "confirmed", label: "Confirmed", color: AG.gold }]} />
+                  </Block>
+                )}
+                <Block title="By status" className={a.daily.length > 0 ? "lg:col-span-4" : "lg:col-span-6"}>
+                  <AgDonut items={shareOf(a.byStatus, label, fmt.number)} metric="registrations" total={fmt.number(total)} />
+                </Block>
+                <Block title="By source" className="lg:col-span-6">
+                  <AgShareBar items={shareOf(a.bySource, label, fmt.number)} metric="registrations" total={fmt.number(total)} />
+                </Block>
+                {a.coupons.length > 0 && (
+                  <Block title="Coupon codes used" className="lg:col-span-6">
+                    <AgShareBar items={a.coupons.map((c) => ({ id: c.code, name: c.code, value: c.uses, display: fmt.number(c.uses) }))} metric="uses"
+                      total={fmt.number(a.coupons.reduce((x, c) => x + c.uses, 0))} />
+                  </Block>
+                )}
+              </AgBento>
+            );
+          }}
         </EventsData>
       </Panel>
 
       <Panel title="Gate check-in">
         <EventsData state={gate} skeleton="tiles">
-          {(g) => !g.totals.badgesEnabled ? <p className="text-sm text-muted-foreground">Badges are off for this event.</p> : (
+          {(g) => !g.totals.badgesEnabled ? <p className="m-0 text-body-regular text-text-secondary">Badges are off for this event.</p> : (
             <div className="space-y-4">
               <Figures items={[
-                { label: "Checked in", value: `${g.totals.checkedIn} of ${g.totals.registrants}` }, { label: "Check-in rate", value: `${g.totals.checkInRatePercent}%` },
-                { label: "Scans", value: g.totals.totalScans },
+                { label: "Checked in", value: `${fmt.number(g.totals.checkedIn)} of ${fmt.number(g.totals.registrants)}` }, { label: "Check-in rate", value: `${g.totals.checkInRatePercent}%` },
+                { label: "Scans", value: fmt.number(g.totals.totalScans) },
               ]} />
-              <div className="grid gap-4 lg:grid-cols-2">
-                <div className="space-y-2"><h4 className="font-medium">Scans by hour ({fmt.date(g.date)})</h4>
-                  <Bars rows={g.hourly.filter((h) => h.scans > 0).map((h) => ({ key: String(h.hour), label: `${String(h.hour).padStart(2, "0")}:00`, value: h.scans }))} /></div>
-                <div className="space-y-2"><h4 className="font-medium">By scanner</h4><Bars rows={g.byBooth.map((b) => ({ key: b.boothId, label: b.name, value: b.scans }))} /></div>
-                <div className="space-y-2"><h4 className="font-medium">Scan results</h4><Bars rows={Object.entries(g.byStatus).map(([k, v]) => ({ key: k, label: SCAN_STATUS_LABELS[k] ?? k, value: v }))} /></div>
-                <div className="space-y-2"><h4 className="font-medium">Check-in by category</h4>
+              <AgBento>
+                <Block title={`Scans by hour, ${fmt.date(g.date)}`} className="lg:col-span-8">
+                  <Columns rows={g.hourly.map((h) => ({ hour: `${String(h.hour).padStart(2, "0")}:00`, scans: h.scans }))} x="hour"
+                    series={[{ key: "scans", label: "Scans", color: AG.blue }]} label={`Gate scans per hour on ${fmt.date(g.date)}`} />
+                </Block>
+                <Block title="Scan results" className="lg:col-span-4">
+                  <AgDonut items={shareOf(g.byStatus, (k) => SCAN_STATUS_LABELS[k] ?? k, fmt.number)} metric="scans" total={fmt.number(g.totals.totalScans)} />
+                </Block>
+                <Block title="By scanner" className="lg:col-span-5">
+                  <AgShareBar items={g.byBooth.map((b) => ({ id: b.boothId, name: b.name, value: b.scans, display: fmt.number(b.scans) }))} metric="scans"
+                    total={fmt.number(g.byBooth.reduce((x, b) => x + b.scans, 0))} />
+                </Block>
+                <Block title="Check-in by category" className="lg:col-span-7">
                   <SimpleTable rows={g.byCategory} rowKey={(c) => c.categoryId ?? "none"} columns={[
-                    { header: "Category", cell: (c) => c.name }, { header: "Checked in", cell: (c) => `${c.checkedIn} of ${c.people}` }, { header: "Rate", cell: (c) => `${c.ratePercent}%` },
-                  ]} /></div>
-              </div>
+                    { header: "Category", cell: (c) => c.name },
+                    { header: "Checked in", className: "text-right tabular-nums", cell: (c) => `${fmt.number(c.checkedIn)} of ${fmt.number(c.people)}` },
+                    { header: "Rate", className: "text-right tabular-nums", cell: (c) => `${c.ratePercent}%` },
+                  ]} />
+                </Block>
+              </AgBento>
             </div>
           )}
         </EventsData>
@@ -102,17 +143,17 @@ export default function EventAnalyticsPage() {
 
       <Panel title="Visitor engagement">
         <EventsData state={eng} skeleton="tiles">
-          {(e) => !e.totals.exhibitorsEnabled ? <p className="text-sm text-muted-foreground">Exhibitors are not part of this event.</p> : (
+          {(e) => !e.totals.exhibitorsEnabled ? <p className="m-0 text-body-regular text-text-secondary">Exhibitors are not part of this event.</p> : (
             <Figures items={[
-              { label: "Stall visits", value: e.totals.stallScans }, { label: "Enquiries", value: e.totals.leads },
-              { label: "Meetings", value: e.totals.meetings }, { label: "Reviews", value: e.totals.reviews },
+              { label: "Stall visits", value: fmt.number(e.totals.stallScans) }, { label: "Enquiries", value: fmt.number(e.totals.leads) },
+              { label: "Meetings", value: fmt.number(e.totals.meetings) }, { label: "Reviews", value: fmt.number(e.totals.reviews) },
             ]} />
           )}
         </EventsData>
       </Panel>
 
       <Panel title="Exports" description="Excel files of the figures above, for this event.">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" disabled={busy} onClick={() => run(() => exportRegistrations(eventId, "xlsx"))}>Registrations</Button>
           <Button variant="outline" disabled={busy} onClick={() => run(() => exportGateReport(eventId, "summary", "xlsx"))}>Gate scan summary</Button>
           <Button variant="outline" disabled={busy} onClick={() => run(() => exportGateReport(eventId, "attendees", "xlsx"))}>Attendees</Button>

@@ -42,7 +42,8 @@ import { useBrand } from "@/contexts/BrandContext";
 import { isFeatureOn } from "@/lib/brand";
 import { withBase } from "@/lib/basePath";
 import { cx } from "@/utils/cx";
-import { AgCard } from "./AgUi";
+import { AgCard, AgSectionHead } from "./AgUi";
+import { AgHero, HeroChip } from "@/app/ag-dashboard/membership/agPageParts";
 
 export type IconComponent = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
 
@@ -311,10 +312,11 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
         <main className="min-w-0 flex-1 pt-6 pb-14">
           <div className="px-[clamp(16px,2.6vw,36px)]">
             {currentItem?.feature && !isFeatureOn(brandInfo, currentItem.feature) ? (
-              <div className="flex min-h-[60vh] items-center justify-center text-center">
-                <AgCard className="max-w-md p-8">
-                  <h2 className="text-title-3-semibold">{currentItem.label}</h2>
-                  <p className="mt-3 text-body-regular text-text-secondary">This section is not available on {brandInfo.productName}.</p>
+              <div className="flex flex-col gap-5">
+                <AgHero chips={<HeroChip>Not switched on</HeroChip>} title={currentItem.label}
+                  lead={`This section is not available on ${brandInfo.productName}.`}>{null}</AgHero>
+                <AgCard>
+                  <AgSectionHead title="Why you see this" hint={`${currentItem.label} is turned off for ${brandInfo.productName}. Ask ROW support if your club or district needs it.`} />
                 </AgCard>
               </div>
             ) : currentIsComingSoon && currentItem ? (

@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { AgCard, AgPage } from "@/components/ag/AgUi";
-import { PageHead } from "@/app/districts/agAdminParts";
+import { RecordHero, HeroChip, HeroTile } from "@/app/clubs/[id]/recordParts";
 import { Languages, Plus, X } from "@/components/icons";
 
 const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
@@ -190,7 +190,16 @@ export default function WebsiteLanguagesEditor({ scope, ownerId, fallbackBack }:
 
   return (
     <AgPage>
-      <PageHead back={back} title="Website languages" lead="Visitors pick a language on the public site. Pages without a translation show the default language." />
+      <RecordHero
+        back={back}
+        chips={<HeroChip>{scope === "districts" ? "District website" : "Club website"}</HeroChip>}
+        title="Website languages"
+        lead="Visitors pick a language on the public site. Pages without a translation show the default language."
+      >
+        <HeroTile label="Languages" value={saved ? saved.languages.length : "..."} sub="offered to visitors" />
+        <HeroTile label="Default" value={saved ? nativeLanguageName(saved.defaultLanguage) : "..."} sub={saved?.defaultLanguage ?? "language"} />
+        <HeroTile label="Texts" value={items ? visible.length : "..."} sub="to translate" />
+      </RecordHero>
 
       {notice && <p role="status" className="rounded-md border bg-muted/40 px-4 py-2 text-sm">{notice}</p>}
 

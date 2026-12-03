@@ -14,6 +14,7 @@ import { RiAddLine, RiDeleteBinLine, RiEditLine, RiTranslate2 } from "@remixicon
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
 import RichTextEditor from "@/components/RichTextEditor";
 import { AgBento, AgCard, AgPage, AgPill, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Input, InputBase, TextField } from "@/components/base/input/input";
@@ -59,6 +60,7 @@ export default function ClubCommsSettings({ id }: { id: number }) {
   const on = useFeatureLoadedOn("communication");
   const [settings, setSettings] = useState<CommSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [usage, setUsage] = useState<CommUsage | null>(null);
 
   useEffect(() => {
     if (!on || !id) return;
@@ -69,15 +71,20 @@ export default function ClubCommsSettings({ id }: { id: number }) {
 
   return (
     <AgPage>
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="m-0 text-title-1-medium text-text-primary">Email settings</h1>
-          <p className="m-0 mt-1 max-w-[680px] text-body-regular text-text-secondary">
-            Allowance, templates in each language, your sender address, bounces and opt-outs for this club.
-          </p>
-        </div>
-        {settings && <AgPill tone="info">Language: {settings.effectiveLanguage}</AgPill>}
-      </header>
+      <AgHero
+        chips={<>
+          <HeroChip>Club</HeroChip>
+          {settings && <HeroChip dot="#4ADE80">Language: {settings.effectiveLanguage}</HeroChip>}
+        </>}
+        title="Email settings"
+        lead="Allowance, templates in each language, your sender address, bounces and opt-outs for this club."
+      >
+        <HeroTile label="Sent" value={usage ? num(usage.used) : "-"} sub={usage ? `Mass emails in ${usage.month}` : "Mass emails this month"} />
+        <HeroTile label="Left" value={usage ? (usage.remaining === null ? "Not limited" : num(usage.remaining)) : "-"}
+          sub={usage ? (usage.allowance === null ? "No monthly limit" : `Of ${num(usage.allowance)} this month`) : "Monthly allowance"} />
+        <HeroTile label="Language" value={settings ? settings.effectiveLanguage : "-"} sub={settings?.defaultLanguage ? "Set for this club" : "Default language"} />
+        <HeroTile label="Sender" value={settings ? (settings.senderFromName || "Default") : "-"} sub={settings?.senderFromEmail || "ROW sender address"} />
+      </AgHero>
       {error && <AgCard className="flex items-center gap-3"><AgPill tone="bad">Error</AgPill><p role="alert" className="m-0 text-body-medium">{error}</p></AgCard>}
 
       {!settings ? (
@@ -89,7 +96,7 @@ export default function ClubCommsSettings({ id }: { id: number }) {
       ) : (
         <>
           <AgBento>
-            <UsageSection id={id} />
+            <UsageSection id={id} onUsage={setUsage} />
             <LanguageSection id={id} settings={settings} onSaved={setSettings} />
           </AgBento>
           <SenderSection id={id} settings={settings} onSaved={setSettings} />
@@ -101,7 +108,7 @@ export default function ClubCommsSettings({ id }: { id: number }) {
   );
 }
 
-function UsageSection({ id }: { id: number }) {
+function UsageSection({ id, onUsage }: { id: number; onUsage: (u: CommUsage | null) => void }) {
   const [month, setMonth] = useState(currentMonth);
   const [usage, setUsage] = useState<CommUsage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +118,7 @@ function UsageSection({ id }: { id: number }) {
     setError(null);
     if (month) getCommUsage(SCOPE, id, month).then(setUsage).catch((e) => setError(errorOf(e, "Usage could not be loaded.")));
   }, [id, month]);
+  useEffect(() => { onUsage(usage); }, [usage, onUsage]);
 
   const figures: [string, string][] = usage ? [
     ["Monthly allowance", usage.allowance === null ? "Not limited" : num(usage.allowance)],
@@ -602,7 +610,7 @@ function BouncesSection({ id }: { id: number }) {
             <tbody>
               {suppressions.map((s) => (
                 <tr key={s.id}>
-                  <td className={cx(agTd, "break-all")}>{s.email}</td>
+                  <td className={cx(agTd, "min-w-[200px] break-all")}>{s.email}</td>
                   <td className={cx(agTd, "whitespace-nowrap")}><AgPill tone={s.reason === "complaint" ? "bad" : "warn"}>{REASONS[s.reason] ?? s.reason}</AgPill></td>
                   <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{date(s.createdDate)}</td>
                   <td className={cx(agTd, "text-end")}>

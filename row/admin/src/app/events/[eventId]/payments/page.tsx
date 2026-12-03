@@ -13,6 +13,7 @@ import {
   EventsData, Field, Figures, Pager, Panel, SimpleTable, useEventId, useEventsAction, useEventsData, type Column,
 } from "@/components/events/EventsData";
 import { PaymentsGate, SectionSwitch } from "@/components/events/PaymentsGate";
+import { EventHero } from "@/components/events/EventHero";
 import { useFormat } from "@/hooks/useFormat";
 import { useAuth } from "@/contexts/AuthContext";
 import { exportTransactions } from "@/lib/events/finance";
@@ -25,7 +26,12 @@ import {
 type Section = "payments" | "review" | "refunds";
 
 export default function PaymentsPage() {
-  return <PaymentsGate><Payments /></PaymentsGate>;
+  return (
+    <div className="space-y-6">
+      <EventHero section="Payments" lead="Every payment and refund for this event, and the ones that need a review." />
+      <PaymentsGate><Payments /></PaymentsGate>
+    </div>
+  );
 }
 
 function Payments() {
@@ -49,7 +55,7 @@ function Payments() {
 function usePaymentColumns(): Column<PaymentRow>[] {
   const fmt = useFormat();
   return [
-    { header: "Registration", cell: (p) => <><span className="font-medium">{p.reference ?? "No registration"}</span><div className="text-xs text-muted-foreground">{p.registrantName}</div></> },
+    { header: "Registration", cell: (p) => <><span className="font-medium">{p.reference ?? "No registration"}</span><div className="text-caption-1-medium text-text-secondary">{p.registrantName}</div></> },
     { header: "Amount", className: "text-right tabular-nums", cell: (p) => money(p.amountPaise) },
     { header: "Refunded", className: "text-right tabular-nums", cell: (p) => (p.refundedPaise ? money(p.refundedPaise) : "") },
     { header: "Status", cell: (p) => PAYMENT_STATUS_LABEL[p.status] ?? p.status },
@@ -95,7 +101,7 @@ function PaymentList() {
           return (
             <div className="space-y-3">
               {rows.length === 0
-                ? <p className="text-sm text-muted-foreground">No payment on this page matches.</p>
+                ? <p className="text-body-regular text-text-secondary">No payment on this page matches.</p>
                 : <SimpleTable rows={rows} rowKey={(p) => p.id} columns={[...columns, { header: "", cell: (p) => <Button size="sm" variant="outline" onClick={() => setOpen(p)}>Details</Button> }]} />}
               <Pager page={page} pageSize={PAGE_SIZE} total={d.total} onPage={setPage} />
             </div>
@@ -135,12 +141,12 @@ function PaymentDetail({ payment: p, onClose }: { payment: PaymentRow; onClose: 
         { label: "Fee", value: p.feePaise != null ? money(p.feePaise + (p.taxPaise ?? 0)) : "None" },
       ]} />
       <dl className="grid gap-2 text-sm sm:grid-cols-2">
-        <div><dt className="text-muted-foreground">Started</dt><dd>{fmt.dateTime(p.createdAt)}</dd></div>
-        {p.paidAt && <div><dt className="text-muted-foreground">Paid</dt><dd>{fmt.dateTime(p.paidAt)}</dd></div>}
-        {p.method && <div><dt className="text-muted-foreground">Method</dt><dd>{p.method}</dd></div>}
-        {p.invoiceNumber && <div><dt className="text-muted-foreground">Invoice</dt><dd>{p.invoiceNumber}</dd></div>}
-        {p.manualReference && <div><dt className="text-muted-foreground">Reference</dt><dd>{p.manualReference}</dd></div>}
-        {p.reviewReason && <div><dt className="text-muted-foreground">Review</dt><dd>{REVIEW_REASON_LABEL[p.reviewReason] ?? p.reviewReason}{p.reviewNote ? `: ${p.reviewNote}` : ""}</dd></div>}
+        <div><dt className="text-text-secondary">Started</dt><dd>{fmt.dateTime(p.createdAt)}</dd></div>
+        {p.paidAt && <div><dt className="text-text-secondary">Paid</dt><dd>{fmt.dateTime(p.paidAt)}</dd></div>}
+        {p.method && <div><dt className="text-text-secondary">Method</dt><dd>{p.method}</dd></div>}
+        {p.invoiceNumber && <div><dt className="text-text-secondary">Invoice</dt><dd>{p.invoiceNumber}</dd></div>}
+        {p.manualReference && <div><dt className="text-text-secondary">Reference</dt><dd>{p.manualReference}</dd></div>}
+        {p.reviewReason && <div><dt className="text-text-secondary">Review</dt><dd>{REVIEW_REASON_LABEL[p.reviewReason] ?? p.reviewReason}{p.reviewNote ? `: ${p.reviewNote}` : ""}</dd></div>}
       </dl>
       <div className="flex flex-wrap gap-2">
         {p.registrationId && p.status === "paid" && <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => downloadInvoice(eventId, p))}>Download invoice</Button>}
@@ -148,7 +154,7 @@ function PaymentDetail({ payment: p, onClose }: { payment: PaymentRow; onClose: 
         {left > 0 && !refund && canRefund && <Button size="sm" onClick={() => setRefund({ amount: (left / 100).toFixed(2), reason: "", note: "", kind: "gateway", cancel: left === p.amountPaise, key: newKey("rf") })}>Refund</Button>}
       </div>
       {refund && (
-        <div className="space-y-3 rounded-lg border p-4">
+        <div className="space-y-3 rounded-2lg border border-separator-border p-4">
           <h4 className="font-semibold">Refund</h4>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Amount" htmlFor="rf-amount" hint={`Up to ${money(left)}`}>
@@ -231,7 +237,7 @@ function RefundList() {
               { header: "Amount", className: "text-right tabular-nums", cell: (r) => money(r.amountPaise) },
               { header: "Status", cell: (r) => <>{REFUND_STATUS_LABEL[r.status] ?? r.status}{r.failureMessage && <div className="text-xs text-destructive">{r.failureMessage}</div>}</> },
               { header: "Kind", cell: (r) => (r.kind === "manual" ? "Outside the system" : "To the payer") },
-              { header: "Reason", cell: (r) => <>{r.reason}{r.cancelRegistration && <div className="text-xs text-muted-foreground">Registration cancelled</div>}</> },
+              { header: "Reason", cell: (r) => <>{r.reason}{r.cancelRegistration && <div className="text-caption-1-medium text-text-secondary">Registration cancelled</div>}</> },
             ]} />
             <Pager page={page} pageSize={PAGE_SIZE} total={d.total} onPage={setPage} />
           </div>

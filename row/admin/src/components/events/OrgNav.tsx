@@ -1,38 +1,43 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import {
+  RiCalendarEventLine,
+  RiDeleteBin6Line,
+  RiFolderLine,
+  RiMoneyDollarCircleLine,
+  RiOrganizationChart,
+} from "@remixicon/react";
+import type { NavItem } from "@/components/dashboard/DashboardShell";
+import type { IconComponent } from "@/components/ag/AgShell";
 import { platformMoneyAllowed } from "@/lib/events/money";
-import { useAuth } from "@/contexts/AuthContext";
 
-/** Section links of one Events org (a district or club). */
-export default function OrgNav({ orgId }: { orgId: string }) {
-  const pathname = usePathname() ?? "";
-  const { isSuperAdmin } = useAuth();
+// The Events sidebar menu (app/events/layout.tsx). Inside one org (a district or club) it adds that org's sections.
+
+function orgIdOf(pathname: string): string | null {
+  return /^\/events\/org\/([^/]+)/.exec(pathname)?.[1] ?? null;
+}
+
+export function eventsMenu(pathname: string, isSuperAdmin: boolean): NavItem[] {
+  const all: NavItem = { to: "/events/manage", label: "All districts and clubs" };
+  const orgId = orgIdOf(pathname);
+  if (!orgId) return [all];
   const base = `/events/org/${orgId}`;
-  const items = [
-    { to: base, label: "Events" },
-    { to: `${base}/groups`, label: "Event groups" },
+  const group = "This district or club";
+  return [
+    all,
+    { to: base, label: "Events", group },
+    { to: `${base}/groups`, label: "Event groups", group },
     // Events lists deleted events only on a platform route the bridge opens to ROW SuperAdmins alone.
-    ...(isSuperAdmin ? [{ to: `${base}/recycle-bin`, label: "Recycle bin" }] : []),
-    ...(platformMoneyAllowed(isSuperAdmin) ? [{ to: `${base}/fees`, label: "Fee rules" }] : []),
+    ...(isSuperAdmin ? [{ to: `${base}/recycle-bin`, label: "Recycle bin", group }] : []),
+    ...(platformMoneyAllowed(isSuperAdmin) ? [{ to: `${base}/fees`, label: "Fee rules", group }] : []),
   ];
-  return (
-    <nav className="flex flex-wrap gap-1 border-b border-(--row-line)" aria-label="Events sections">
-      <Link href="/events/manage" className="px-3 py-2 text-sm text-muted-foreground hover:text-foreground">All districts and clubs</Link>
-      {items.map((i) => (
-        <Link
-          key={i.to}
-          href={i.to}
-          className={cn(
-            "-mb-px border-b-2 px-3 py-2 text-sm font-medium",
-            pathname === i.to ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {i.label}
-        </Link>
-      ))}
-    </nav>
-  );
+}
+
+export function eventsMenuIcons(pathname: string): Record<string, IconComponent> {
+  const base = `/events/org/${orgIdOf(pathname) ?? ""}`;
+  return {
+    "/events/manage": RiOrganizationChart,
+    [base]: RiCalendarEventLine,
+    [`${base}/groups`]: RiFolderLine,
+    [`${base}/recycle-bin`]: RiDeleteBin6Line,
+    [`${base}/fees`]: RiMoneyDollarCircleLine,
+  };
 }

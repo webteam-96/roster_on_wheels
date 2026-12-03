@@ -14,12 +14,9 @@ export default function DistrictWebsitePagesPage() {
 
   return (
     <AgPage>
-      <div>
-        <ButtonLink href="/district-admin-dashboard/my-district-website" variant="secondary" size="small" leadingIcon={ArrowLeft}>My district website</ButtonLink>
-      </div>
       {districtId > 0
-        ? <WebsiteBuilder scope="districts" ownerId={districtId} />
-        : <EmptyCard title="Pick a district first" text="Choose a district in the top bar to edit its website pages." />}
+        ? <WebsiteBuilder scope="districts" ownerId={districtId} back="/district-admin-dashboard/my-district-website" />
+        : <EmptyCard title="Pick a district first" text="Choose a district in the top bar to edit its website pages." action={<ButtonLink href="/district-admin-dashboard/my-district-website" variant="secondary" size="small" leadingIcon={ArrowLeft}>My district website</ButtonLink>} />}
     </AgPage>
   );
 }

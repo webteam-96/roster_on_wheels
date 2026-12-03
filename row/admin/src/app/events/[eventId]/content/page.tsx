@@ -5,15 +5,17 @@
 
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { Switch } from "@/components/base/switch/switch";
+import { EventHero } from "@/components/events/EventHero";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useFormat } from "@/hooks/useFormat";
 import { CrudList, type CrudField } from "@/components/events/CrudList";
 import {
-  EventsData, Field, PageTitle, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
+  EventsData, Field, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
 import {
   FEATURES, GALLERY_MAX, deleteScheduleItem, deleteSession, deleteSponsor, deleteZone, getContentSettings, getEventFeatures,
@@ -25,8 +27,8 @@ import {
 export default function EventContentPage() {
   const eventId = useEventId();
   return (
-    <div className="space-y-6">
-      <PageTitle title="Content" description="What attendees see in the app: programme, speakers, sponsors, venue and gallery." />
+    <AgPage>
+      <EventHero section="Content" lead="What attendees see in the app: programme, speakers, sponsors, venue and gallery." />
       <Tabs defaultValue="schedule">
         <TabsList>
           <TabsTrigger value="schedule">Schedule</TabsTrigger>
@@ -45,7 +47,7 @@ export default function EventContentPage() {
         <TabsContent value="about" className="pt-4"><AboutTab eventId={eventId} /></TabsContent>
         <TabsContent value="features" className="pt-4"><FeaturesTab eventId={eventId} /></TabsContent>
       </Tabs>
-    </div>
+    </AgPage>
   );
 }
 
@@ -59,18 +61,18 @@ function ImportButton({ eventId, kind, onDone }: { eventId: string; kind: Conten
   };
   return (
     <div className="flex flex-col gap-2">
-      <label className="inline-flex cursor-pointer items-center text-sm underline">
+      <label className="inline-flex cursor-pointer items-center rounded-sm text-body-semibold text-accent-500 underline focus-within:ring-2 focus-within:ring-border-focus-ring">
         Import from Excel or CSV
         <input type="file" className="sr-only" accept=".xlsx,.csv" disabled={busy}
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setFile(f); void go(f, true); } }} />
       </label>
       {result && (
-        <div role="status" className="space-y-2 rounded-lg border p-3 text-sm">
+        <div role="status" className="space-y-2 rounded-lg border border-separator-border p-3 text-body-medium text-text-primary">
           <p>{result.dryRun ? "Check only, nothing saved: " : "Done: "}{result.total} rows, {result.created} new, {result.errors} with errors.</p>
-          {result.rows.filter((r) => r.message).slice(0, 20).map((r) => <p key={r.row} className="text-destructive">Row {r.row}: {r.message}</p>)}
+          {result.rows.filter((r) => r.message).slice(0, 20).map((r) => <p key={r.row} className="m-0 text-text-error-primary">Row {r.row}: {r.message}</p>)}
           <div className="flex gap-2">
-            {result.dryRun && file && result.errors < result.total && <Button size="sm" disabled={busy} onClick={() => go(file, false)}>Import now</Button>}
-            <Button size="sm" variant="outline" onClick={() => { setResult(null); setFile(null); }}>Close</Button>
+            {result.dryRun && file && result.errors < result.total && <Button size="small" disabled={busy} onClick={() => go(file, false)}>Import now</Button>}
+            <Button size="small" variant="secondary" onClick={() => { setResult(null); setFile(null); }}>Close</Button>
           </div>
         </div>
       )}
@@ -183,8 +185,8 @@ function SponsorsTab({ eventId }: { eventId: string }) {
           const i = rows.findIndex((x) => x.id === r.id);
           return (
             <div className="flex gap-1">
-              <Button size="sm" variant="ghost" aria-label={`Move ${r.name} up`} disabled={busy || i <= 0} onClick={() => move(rows, i, -1)}>Up</Button>
-              <Button size="sm" variant="ghost" aria-label={`Move ${r.name} down`} disabled={busy || i >= rows.length - 1} onClick={() => move(rows, i, 1)}>Down</Button>
+              <Button size="xs" variant="ghost" aria-label={`Move ${r.name} up`} disabled={busy || i <= 0} onClick={() => move(rows, i, -1)}>Up</Button>
+              <Button size="xs" variant="ghost" aria-label={`Move ${r.name} down`} disabled={busy || i >= rows.length - 1} onClick={() => move(rows, i, 1)}>Down</Button>
             </div>
           );
         } },
@@ -227,7 +229,7 @@ function AboutForm({ eventId, initial, onSaved }: { eventId: string; initial: Co
   const links = gallery.split("\n").map((s) => s.trim()).filter(Boolean);
   const badLink = links.find((l) => !/^https:\/\//i.test(l));
   return (
-    <div className="space-y-4">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Panel title="Event figures" description="Shown on the event's About page in the app.">
         <div className="grid gap-3 md:grid-cols-3">
           {(["exhibitors", "delegates", "visitors"] as const).map((k) => (
@@ -246,13 +248,12 @@ function AboutForm({ eventId, initial, onSaved }: { eventId: string; initial: Co
       </Panel>
       <Panel title="Gallery" description={`Image links, one per line, up to ${GALLERY_MAX}.`}>
         <Textarea aria-label="Gallery image links" rows={6} value={gallery} onChange={(e) => setGallery(e.target.value)} />
-        {badLink && <p className="text-sm text-destructive">Each link must start with https://</p>}
-        {links.length > GALLERY_MAX && <p className="text-sm text-destructive">At most {GALLERY_MAX} images.</p>}
+        {badLink && <p className="m-0 text-body-medium text-text-error-primary">Each link must start with https://</p>}
+        {links.length > GALLERY_MAX && <p className="m-0 text-body-medium text-text-error-primary">At most {GALLERY_MAX} images.</p>}
       </Panel>
       <Panel title="Sponsors in the app">
         <div className="flex items-center gap-2">
-          <Switch id="sponsBtn" checked={form.sponsorsButton} onCheckedChange={(v) => setForm({ ...form, sponsorsButton: v })} />
-          <label htmlFor="sponsBtn" className="text-sm">Show the Sponsors button on the event home</label>
+          <Switch isSelected={form.sponsorsButton} onChange={(v) => setForm({ ...form, sponsorsButton: v })}>Show the Sponsors button on the event home</Switch>
         </div>
         <Field label="Sponsor order" htmlFor="sponsOrder">
           <NativeSelect id="sponsOrder" value={form.sponsorOrder} onChange={(e) => setForm({ ...form, sponsorOrder: e.target.value as ContentSettings["sponsorOrder"] })}>
@@ -260,9 +261,11 @@ function AboutForm({ eventId, initial, onSaved }: { eventId: string; initial: Co
           </NativeSelect>
         </Field>
       </Panel>
-      <Button disabled={busy || !!badLink || links.length > GALLERY_MAX} onClick={async () => {
-        if (await run(() => saveContentSettings(eventId, { gallery: links, stats: form.stats, secretariat: form.secretariat, sponsorsButton: form.sponsorsButton, sponsorOrder: form.sponsorOrder }), "Saved")) onSaved();
-      }}>Save</Button>
+      <div className="flex justify-end lg:col-span-2">
+        <Button disabled={busy || !!badLink || links.length > GALLERY_MAX} onClick={async () => {
+          if (await run(() => saveContentSettings(eventId, { gallery: links, stats: form.stats, secretariat: form.secretariat, sponsorsButton: form.sponsorsButton, sponsorOrder: form.sponsorOrder }), "Saved")) onSaved();
+        }}>Save</Button>
+      </div>
     </div>
   );
 }
@@ -279,17 +282,23 @@ function FeaturesForm({ eventId, event, onSaved }: { eventId: string; event: Eve
   const missing = FEATURES.filter((f) => on.includes(f.key) && f.needs && !on.includes(f.needs));
   return (
     <Panel title="Features" description={editable ? "Choose what this event offers in the app." : "This kind of event has a fixed set of features. Only a custom event chooses its own."}>
-      <ul className="grid gap-2 md:grid-cols-2">
+      <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
         {FEATURES.map((f) => (
           <li key={f.key} className="flex items-center gap-2">
-            <Switch id={`feat-${f.key}`} checked={on.includes(f.key)} disabled={!editable}
-              onCheckedChange={(v) => setOn(v ? [...on, f.key] : on.filter((x) => x !== f.key))} />
-            <label htmlFor={`feat-${f.key}`} className="text-sm">{f.label}{f.needs && <span className="text-muted-foreground"> (needs {FEATURES.find((x) => x.key === f.needs)?.label})</span>}</label>
+            <Switch isSelected={on.includes(f.key)} isDisabled={!editable}
+              onChange={(v) => setOn(v ? [...on, f.key] : on.filter((x) => x !== f.key))}>
+              {f.label}{f.needs && <span className="text-text-secondary"> (needs {FEATURES.find((x) => x.key === f.needs)?.label})</span>}
+            </Switch>
           </li>
         ))}
       </ul>
-      {missing.length > 0 && <p className="text-sm text-destructive">Turn on {missing.map((m) => FEATURES.find((x) => x.key === m.needs)?.label).join(", ")} too.</p>}
-      {editable && <Button disabled={busy || missing.length > 0} onClick={async () => { if (await run(() => saveEventFeatures(eventId, on), "Features saved")) onSaved(); }}>Save</Button>}
+      {missing.length > 0 && <p className="m-0 text-body-medium text-text-error-primary">Turn on {missing.map((m) => FEATURES.find((x) => x.key === m.needs)?.label).join(", ")} too.</p>}
+      {editable && <div className="mt-4 flex justify-end"><Button disabled={busy || missing.length > 0} onClick={async () => { if (await run(() => saveEventFeatures(eventId, on), "Features saved")) onSaved(); }}>Save</Button></div>}
     </Panel>
   );
+}
+
+/** Section of the About and Features tabs: AG card with a heading (EventsData's Panel had the old look). */
+function Panel({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+  return <AgCard><AgSectionHead title={title} hint={description} /><div className="space-y-3">{children}</div></AgCard>;
 }

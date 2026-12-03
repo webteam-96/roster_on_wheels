@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Copy } from "@/components/icons";
+import { RiCheckLine, RiFileCopyLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
 
 /** A read-only link with a Copy button. */
 export default function CopyLink({ url, label }: { url: string; label: string }) {
@@ -18,9 +18,9 @@ export default function CopyLink({ url, label }: { url: string; label: string })
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <code className="min-w-0 flex-1 truncate rounded-md border bg-muted px-3 py-2 text-xs" aria-label={label}>{url}</code>
-      <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={copy}>
-        <Copy className="h-4 w-4" /> {copied ? "Copied" : "Copy"}
+      <code className="min-w-0 flex-1 truncate rounded-lg border border-border-button-default bg-background-secondary-default px-3 py-2 text-caption-1-medium text-text-primary" aria-label={label}>{url}</code>
+      <Button type="button" size="small" variant="secondary" leadingIcon={copied ? RiCheckLine : RiFileCopyLine} onClick={copy}>
+        {copied ? "Copied" : "Copy"}
       </Button>
     </div>
   );

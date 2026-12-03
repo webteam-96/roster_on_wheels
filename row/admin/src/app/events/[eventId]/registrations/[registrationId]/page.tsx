@@ -3,12 +3,12 @@
 // M09 one registration: answers, files, edit answers, cancel. Payment parts of the record are not shown.
 
 import { useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { ArrowLeft, Download } from "@/components/icons";
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { Input } from "@/components/ui/input";
+import { EventHero } from "@/components/events/EventHero";
 import ErrorAlert from "@/components/ErrorAlert";
 import { useEvent } from "@/components/events/EventContext";
 import DataState from "@/components/events/EventsStates";
@@ -74,54 +74,54 @@ export default function RegistrationDetailPage() {
     }
   }
 
+  const tiles = [
+    { label: "Status", value: r ? REG_STATUS_LABEL[r.status] ?? r.status : "...", sub: r?.cancelledAt ? `Cancelled ${fmt.date(r.cancelledAt)}` : undefined },
+    { label: "Registered", value: r ? fmt.date(r.createdAt) : "...", sub: r ? `From ${SOURCE_LABEL[r.source] ?? r.source}` : undefined },
+    { label: "Check-in", value: r ? (r.checkIn ? "Checked in" : "Not yet") : "...", sub: r?.checkIn ? fmt.dateTime(r.checkIn.at) : undefined },
+    { label: "Files", value: r ? (r.files?.length ?? 0) : "..." },
+  ];
+  const canChange = !!r && r.status !== "cancelled" && !editing;
+
   return (
-    <>
-      <Link href={`/events/${event.id}/registrations`} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> All registrations
-      </Link>
+    <AgPage>
+      <EventHero
+        section={r ? `Registration ${r.reference}` : "Registration"}
+        lead={r ? `${r.name ?? r.reference}${r.cancelReason ? `. Cancelled: ${r.cancelReason}` : ""}` : "One registration: the answers given, uploaded files, edits and cancelling."}
+        action={<>
+          <ButtonLink size="small" variant="secondary" leadingIcon={ArrowLeft} href={`/events/${event.id}/registrations`}>All registrations</ButtonLink>
+          {canChange && <Button size="small" variant="secondary" onClick={startEdit}>Edit answers</Button>}
+          {canChange && <Button size="small" variant="danger" onClick={() => setCancelling("")}>Cancel registration</Button>}
+        </>}
+        tiles={tiles}
+      />
       <DataState loading={reg.loading && !r} error={reg.error} onRetry={reg.reload}>
         {r && (
           <>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="text-xl font-semibold">{r.name ?? r.reference}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {r.reference} · {REG_STATUS_LABEL[r.status] ?? r.status} · {SOURCE_LABEL[r.source] ?? r.source} · {fmt.dateTime(r.createdAt)}
-                </p>
-                {r.checkIn && <p className="text-sm">Checked in {fmt.dateTime(r.checkIn.at)}</p>}
-                {r.cancelledAt && <p className="text-sm">Cancelled {fmt.dateTime(r.cancelledAt)}{r.cancelReason ? `: ${r.cancelReason}` : ""}</p>}
-              </div>
-              {r.status !== "cancelled" && !editing && (
-                <div className="flex gap-2">
-                  <Button variant="outline" onClick={startEdit}>Edit answers</Button>
-                  <Button variant="destructive" onClick={() => setCancelling("")}>Cancel registration</Button>
-                </div>
-              )}
-            </div>
-
             {cancelling != null && (
-              <Card>
-                <CardContent className="flex flex-wrap items-end gap-2 p-4">
-                  <label className="flex-1 space-y-1.5 text-sm">
-                    <span>Reason (optional, kept with the registration)</span>
-                    <Input value={cancelling} maxLength={500} onChange={(e) => setCancelling(e.target.value)} />
-                  </label>
-                  <Button variant="ghost" onClick={() => setCancelling(null)}>Keep it</Button>
-                  <Button variant="destructive" disabled={busy}
+              <AgCard ariaLabel="Cancel registration">
+                <AgSectionHead title="Cancel this registration" hint="The registrant's place is released. The record stays with its answers." />
+                <label className="block space-y-1.5 text-body-medium text-text-primary">
+                  <span>Reason (optional, kept with the registration)</span>
+                  <Input value={cancelling} maxLength={500} onChange={(e) => setCancelling(e.target.value)} />
+                </label>
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
+                  <Button size="small" variant="ghost" onClick={() => setCancelling(null)}>Keep it</Button>
+                  <Button size="small" variant="danger" disabled={busy}
                     onClick={async () => { if (await run(() => cancelRegistration(event.id, r.id, cancelling))) setCancelling(null); }}>
                     Cancel registration
                   </Button>
-                </CardContent>
-              </Card>
+                </div>
+              </AgCard>
             )}
 
-            <Card>
-              <CardContent className="p-0">
-                <dl className="divide-y text-sm">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <AgCard className={r.files?.length ? "lg:col-span-8" : "lg:col-span-12"}>
+                <AgSectionHead title="Answers" hint={editing ? "Text answers can be changed. Choices, names and files keep what was given." : `${r.answers.length} answers on the form.`} />
+                <dl className="m-0">
                   {r.answers.map((a) => (
-                    <div key={a.fieldId} className="grid gap-1 p-3 sm:grid-cols-[220px_1fr]">
-                      <dt className="text-muted-foreground">{a.label}</dt>
-                      <dd>
+                    <div key={a.fieldId} className="grid gap-1 border-t border-separator-border py-3 first:border-t-0 first:pt-0 sm:grid-cols-[220px_1fr]">
+                      <dt className="text-body-medium text-text-secondary">{a.label}</dt>
+                      <dd className="m-0 text-body-medium text-text-primary">
                         {editing && a.fieldId in editing ? (
                           <Input aria-label={a.label} value={editing[a.fieldId]} onChange={(e) => setEditing({ ...editing, [a.fieldId]: e.target.value })} />
                         ) : (
@@ -131,37 +131,39 @@ export default function RegistrationDetailPage() {
                     </div>
                   ))}
                 </dl>
-              </CardContent>
-            </Card>
-            {editing && (
-              <div className="flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => setEditing(null)}>Discard</Button>
-                <Button disabled={busy} onClick={saveEdit}>{busy ? "Saving..." : "Save answers"}</Button>
-              </div>
-            )}
+                {editing && (
+                  <div className="mt-4 flex justify-end gap-2 border-t border-separator-border pt-4">
+                    <Button size="small" variant="ghost" onClick={() => setEditing(null)}>Discard</Button>
+                    <Button size="small" disabled={busy} onClick={saveEdit}>{busy ? "Saving..." : "Save answers"}</Button>
+                  </div>
+                )}
+              </AgCard>
 
-            {!!r.files?.length && (
-              <Card>
-                <CardContent className="space-y-2 p-4">
-                  <h4 className="font-semibold">Uploaded files</h4>
-                  <ul className="space-y-1 text-sm">
+              {!!r.files?.length && (
+                <AgCard className="lg:col-span-4">
+                  <AgSectionHead title="Uploaded files" />
+                  <ul className="m-0 list-none space-y-3 p-0">
                     {r.files.map((f) => (
-                      <li key={f.id} className="flex flex-wrap items-center gap-2">
-                        <span>{f.fileName}</span>
-                        <span className="text-xs text-muted-foreground">{fmt.number(Math.ceil(f.sizeBytes / 1024))} KB</span>
-                        {f.scanStatus === "not_scanned" && !f.removed && <span className="text-xs text-muted-foreground">Not scanned for viruses</span>}
-                        {f.removed ? <span className="text-xs text-muted-foreground">Removed</span>
-                          : <Button size="sm" variant="outline" onClick={() => openFile(f.id, f.fileName)}>Download</Button>}
+                      <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-separator-border pt-3 first:border-t-0 first:pt-0">
+                        <div className="min-w-0">
+                          <div className="truncate text-body-medium text-text-primary">{f.fileName}</div>
+                          <div className="text-caption-1-medium text-text-secondary">
+                            {fmt.number(Math.ceil(f.sizeBytes / 1024))} KB
+                            {f.scanStatus === "not_scanned" && !f.removed && ", not scanned for viruses"}
+                            {f.removed && ", removed"}
+                          </div>
+                        </div>
+                        {!f.removed && <Button size="small" variant="secondary" leadingIcon={Download} onClick={() => openFile(f.id, f.fileName)}>Download</Button>}
                       </li>
                     ))}
                   </ul>
-                </CardContent>
-              </Card>
-            )}
+                </AgCard>
+              )}
+            </div>
           </>
         )}
       </DataState>
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
-    </>
+    </AgPage>
   );
 }

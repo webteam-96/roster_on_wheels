@@ -153,13 +153,20 @@ export default function DistrictGrantsPage() {
           <HeroTile label="Not yet committed" value={fmt.money(cycle.ddfBudget - cycle.committed)} sub="Still available" />
         </AgHero>
       ) : (
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="m-0 text-title-1-medium text-text-primary">Grants</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">District grant cycles, club applications, payments and final reports.</p>
-          </div>
-          {actions}
-        </div>
+        <AgHero
+          chips={<>
+            <HeroChip>District grants</HeroChip>
+            <HeroChip dot={cycles === null ? undefined : "#F7A81B"}>{cycles === null ? "Loading cycles" : "No cycle open yet"}</HeroChip>
+          </>}
+          title="Grants"
+          lead="District grant cycles, club applications, payments and final reports."
+          action={actions}
+        >
+          <HeroTile label="Cycles" value={cycles ? cycles.length : "-"} sub="Grant cycles set up" />
+          <HeroTile label="DDF budget" value={summary ? fmt.money(summary.reduce((s, y) => s + y.budget, 0)) : "-"} sub="All years" />
+          <HeroTile label="Approved" value={summary ? fmt.money(summary.reduce((s, y) => s + y.approved, 0)) : "-"} sub="All years" />
+          <HeroTile label="Paid" value={summary ? fmt.money(summary.reduce((s, y) => s + y.paid, 0)) : "-"} sub="All years" />
+        </AgHero>
       )}
       {notice && <p className="m-0 text-body-medium text-status-green-text" role="status">{notice}</p>}
 

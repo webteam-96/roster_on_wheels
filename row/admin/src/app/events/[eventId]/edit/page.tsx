@@ -4,7 +4,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { AgError, AgPage } from "@/components/ag/AgUi";
 import { useEvent } from "@/components/events/EventContext";
+import { EventHero } from "@/components/events/EventHero";
 import EventForm from "@/components/events/EventForm";
 import DataState from "@/components/events/EventsStates";
 import { useEventsData } from "@/components/events/useEventsData";
@@ -31,12 +34,17 @@ export default function EditEventPage() {
   }
 
   return (
-    <>
-      {error != null && <p className="text-sm text-destructive" role="alert">{eventsErrorMessage(error)}</p>}
+    <AgPage>
+      <EventHero
+        section="Edit details"
+        lead="Change the event's details and registration settings. Saving returns you to the overview."
+        action={<ButtonLink href={`/events/${event.id}`} variant="secondary">Back to overview</ButtonLink>}
+      />
+      {error != null && <AgError message={eventsErrorMessage(error)} />}
       {/* Event groups are org-level; an event admin without org access still edits the rest. */}
       <DataState loading={groups.loading} error={null}>
         <EventForm event={event} groups={groups.data ?? []} saving={saving} error={error} submitLabel="Save changes" onSubmit={save} />
       </DataState>
-    </>
+    </AgPage>
   );
 }

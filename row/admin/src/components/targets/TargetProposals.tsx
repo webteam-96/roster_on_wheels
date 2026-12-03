@@ -13,6 +13,8 @@ import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TARGETS_FEATURE } from "@/lib/targets";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { Button as BButton } from "@/components/base/buttons/button";
 import { errorText } from "./ClubTargets";
 
 export const PROPOSAL_METRICS: { key: ProposalMetric; label: string }[] = [
@@ -150,33 +152,30 @@ export function ClubTargetProposals({ clubId, yearId }: { clubId: number | null;
   };
 
   return (
-    <section className={`${panel} mt-6 space-y-4`} aria-labelledby="club-proposals-h">
-      <div>
-        <h3 id="club-proposals-h" className="text-lg font-semibold">Targets proposed by the district</h3>
-        <p className="text-sm text-muted-foreground">Accept a target, or counter with the value your club can commit to.</p>
-      </div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <AgCard ariaLabel="Targets proposed by the district">
+      <AgSectionHead title="Targets proposed by the district" hint="Accept a target, or counter with the value your club can commit to." />
+      {error && <p role="alert" className="m-0 mb-3 text-body-regular text-text-error-primary">{error}</p>}
       {rows === null ? <Skeleton className="h-24" /> : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">The district has not proposed targets for this Rotary year.</p>
+        <p className="m-0 text-body-regular text-text-secondary">The district has not proposed targets for this Rotary year.</p>
       ) : (
-        <ul className="divide-y">
+        <ul className="m-0 list-none divide-y divide-separator-border p-0">
           {rows.map((p) => {
             const c = counter[p.id] ?? { value: "", note: "" };
             return (
               <li key={p.id} className="space-y-2 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span><strong>{label(p.metric)}</strong>: <span className="tabular-nums">{p.proposedValue}</span></span>
+                  <span className="text-body-regular text-text-primary"><strong>{label(p.metric)}</strong>: <span className="tabular-nums">{p.proposedValue}</span></span>
                   <Status p={p} />
                 </div>
                 {p.status === "proposed" && (
                   <div className="grid gap-2 sm:grid-cols-[auto_8rem_1fr_auto] sm:items-center">
-                    <Button size="sm" disabled={busy} onClick={() => answer(p, { accept: true })}>Accept</Button>
+                    <BButton size="small" disabled={busy} onClick={() => answer(p, { accept: true })}>Accept</BButton>
                     <Input aria-label={`Counter value for ${label(p.metric)}`} type="number" min={0} placeholder="Counter"
                       value={c.value} onChange={(e) => setCounter({ ...counter, [p.id]: { ...c, value: e.target.value } })} />
                     <Input aria-label="Note to the district" maxLength={500} placeholder="Note to the district (optional)"
                       value={c.note} onChange={(e) => setCounter({ ...counter, [p.id]: { ...c, note: e.target.value } })} />
-                    <Button size="sm" variant="outline" disabled={busy || c.value === ""}
-                      onClick={() => answer(p, { value: Number(c.value), note: c.note || undefined })}>Counter</Button>
+                    <BButton size="small" variant="secondary" disabled={busy || c.value === ""}
+                      onClick={() => answer(p, { value: Number(c.value), note: c.note || undefined })}>Counter</BButton>
                   </div>
                 )}
               </li>
@@ -184,6 +183,6 @@ export function ClubTargetProposals({ clubId, yearId }: { clubId: number | null;
           })}
         </ul>
       )}
-    </section>
+    </AgCard>
   );
 }

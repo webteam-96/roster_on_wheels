@@ -15,15 +15,16 @@ import { useDownloadProgress } from "@/lib/downloadProgress";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import GoalSettingPanel from "@/components/dashboard/GoalSettingPanelRotary";
-import GoalTargetSplitPanelRotary from "@/components/dashboard/GoalTargetSplitPanelRotary";
+import GoalSettingPanel from "@/app/district-admin-dashboard/_goal-forms/DistrictGoalSettingPanelRotary";
+import GoalTargetSplitPanelRotary from "@/app/district-admin-dashboard/_goal-forms/DistrictGoalTargetSplitPanelRotary";
 import RotaryOrgSync from "@/components/goal-rotary/RotaryOrgSync";
 import { rccTransformForm } from "@/lib/rccGoals";
 import { getClubGoalForm, saveClubGoalForm, getClubMonthlyGoals, saveClubTargetSplit, downloadRccClubReport } from "@/services/api";
 import type { GoalMonthlyForm, SaveGoalTargetSplitRequest } from "@/services/api";
 import type { GoalCategoryFormDto, SaveGoalEntriesRequest } from "@/types/goalSetting";
-import { AgCard } from "@/components/ag/AgUi";
-import { Chip } from "@/components/base/badges/chip";
+import { AgCard, AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { appLocale } from "@/lib/appFormat";
 import { Button } from "@/components/base/buttons/button";
 
 const SPLIT_CATEGORIES = [1, 210];
@@ -84,39 +85,58 @@ function ClubRcc() {
     try { saveAs(await downloadRccClubReport(clubId, forms[0]?.yearId ?? yearId), `RCC_Club_Goals_${fileTimestamp()}.xlsx`); } catch { /* try again */ }
   });
 
+  // Targets typed per section, as last saved (same figures as the district RCC page).
+  const filled = forms.map((f) => {
+    const t = f.fields.filter((x) => x.fieldRole === "Target");
+    const n = t.filter((x) => x.numericValue != null || x.boolValue != null || (x.textValue ?? "") !== "").length;
+    return { total: t.length, n };
+  }).filter((r) => r.total > 0);
+  const totT = filled.reduce((t, r) => t + r.total, 0);
+  const totN = filled.reduce((t, r) => t + r.n, 0);
+  const pct = totT > 0 ? Math.round((totN / totT) * 100) : 0;
+  const synced = forms.find((f) => f.rotaryOrgUpdatedAt)?.rotaryOrgUpdatedAt;
+  const yearLabel = viewingYearLabel || forms[0]?.yearLabel;
+
   return (
-    <div>
-      <AgCard dark padded={false} className="flex flex-wrap items-center justify-between gap-4 px-6 pt-5 pb-24">
-        <div>
-          <h2 className="m-0 flex flex-wrap items-center gap-2.5 text-title-1-semibold text-white">RCC <Chip variant="bold" color="yellow">Rotary.org</Chip></h2>
-          <p className="m-0 mt-1 text-body-regular text-accent-300">Goals come from Rotary.org; the boxes Rotary.org does not fill are typed here.</p>
-          {selectedClubId && viewingYearId === currentYearId && (
-            <div className="mt-3"><RotaryOrgSync clubId={selectedClubId} onSynced={onSynced} /></div>
-          )}
-        </div>
-        <Button variant="secondary" onClick={downloadReport} disabled={dl.busy || forms.length === 0}
-          title="RCC & District Goals report - RCC and District Goals"
-          leadingIcon={dl.is("report") ? undefined : RiDownloadLine}>
-          {dl.is("report") ? dl.bar("report") : "Report"}
-        </Button>
-      </AgCard>
-      <div className="-mt-16 mx-2 sm:mx-5">
-        {!canEditThisYear && <div className="mb-3"><ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} /></div>}
-        <GoalSettingPanel
-          title="RCC"
-          highlightEmpty
-          readOnly={!canEditThisYear}
-          subtitle={forms[0] ? `${forms[0].entityName} · RY ${forms[0].yearLabel}` : "Club goals for the year, by Rotary.org section"}
-          fetchForm={fetchForm}
-          saveForm={saveForm}
-          transformForm={rccTransformForm}
-          reloadKey={`${yearId ?? "current"}-${syncTick}`}
-          onFormsLoaded={setForms}
-          categoryExtras={(f) => monthly[f.categoryId]
-            ? <GoalTargetSplitPanelRotary form={monthly[f.categoryId]} onSave={(b) => saveSplit(f.categoryId, b)} onDownload={downloadReport} reloadKey={`${f.categoryId}-${yearId ?? "cur"}`} />
-            : null}
-        />
-      </div>
-    </div>
+    <AgPage>
+      <AgHero
+        chips={<>
+          <HeroChip dot="#F7A81B">Rotary.org</HeroChip>
+          {yearLabel && <HeroChip>RY {yearLabel}</HeroChip>}
+          {!canEditThisYear && <HeroChip>View only</HeroChip>}
+        </>}
+        title="RCC Goals"
+        lead={forms[0] ? `${forms[0].entityName}. Goals come from Rotary.org; the boxes Rotary.org does not fill are typed here.` : "Goals come from Rotary.org; the boxes Rotary.org does not fill are typed here."}
+        action={
+          <Button variant="secondary" onClick={downloadReport} disabled={dl.busy || forms.length === 0}
+            title="RCC & District Goals report - RCC and District Goals"
+            leadingIcon={dl.is("report") ? undefined : RiDownloadLine}>
+            {dl.is("report") ? dl.bar("report") : "Report"}
+          </Button>
+        }
+      >
+        <HeroTile label="Sections" value={forms.length || "-"} sub="Rotary.org goal sections" />
+        <HeroTile label="Targets set" value={totT ? `${totN} of ${totT}` : "-"} sub="Boxes with a value, as last saved" />
+        <HeroTile label="Complete" value={`${pct}%`} sub={pct >= 100 ? "Every target is set" : "Targets still to type"} />
+        <HeroTile label="Rotary.org" value={synced ? "Synced" : "Not yet"} sub={synced ? `As on ${new Date(synced).toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" })}` : "No sync yet"} />
+      </AgHero>
+
+      {selectedClubId && viewingYearId === currentYearId && (
+        <AgCard><RotaryOrgSync clubId={selectedClubId} tone="light" alert onSynced={onSynced} /></AgCard>
+      )}
+      {!canEditThisYear && <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />}
+      <GoalSettingPanel
+        highlightEmpty
+        readOnly={!canEditThisYear}
+        fetchForm={fetchForm}
+        saveForm={saveForm}
+        transformForm={rccTransformForm}
+        reloadKey={`${yearId ?? "current"}-${syncTick}`}
+        onFormsLoaded={setForms}
+        categoryExtras={(f) => monthly[f.categoryId]
+          ? <GoalTargetSplitPanelRotary form={monthly[f.categoryId]} onSave={(b) => saveSplit(f.categoryId, b)} onDownload={downloadReport} reloadKey={`${f.categoryId}-${yearId ?? "cur"}`} />
+          : null}
+      />
+    </AgPage>
   );
 }

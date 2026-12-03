@@ -4,15 +4,18 @@
 // gate reports and exports.
 
 import { useEffect, useRef, useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { NativeSelect } from "@/components/ui/native-select";
 import { confirmDialog } from "@/lib/confirm";
 import { useFormat } from "@/hooks/useFormat";
+import { EventHero } from "@/components/events/EventHero";
+import { AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 import {
-  EventsData, EventsError, Field, Figures, PageTitle, Pager, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
+  EventsData, EventsError, Field, Figures, Pager, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
 import { toEventsError, type EventsApiError } from "@/lib/events/http";
 import {
@@ -29,24 +32,24 @@ export default function EventGatePage() {
   const eventId = useEventId();
   return (
     <div className="space-y-6">
-      <PageTitle title="Gate" description="Check-in at the gate: who may enter where, how often, and who has come in." />
-      <Tabs defaultValue="live">
-        <TabsList>
-          <TabsTrigger value="live">Live</TabsTrigger>
-          <TabsTrigger value="categories">Categories</TabsTrigger>
-          <TabsTrigger value="limits">Scan limits</TabsTrigger>
-          <TabsTrigger value="booths">Scanners</TabsTrigger>
-          <TabsTrigger value="log">Scan log</TabsTrigger>
-          <TabsTrigger value="reports">Reports</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-        </TabsList>
-        <TabsContent value="live" className="pt-4"><LiveTab eventId={eventId} /></TabsContent>
-        <TabsContent value="categories" className="pt-4"><CategoriesTab eventId={eventId} /></TabsContent>
-        <TabsContent value="limits" className="pt-4"><LimitsTab eventId={eventId} /></TabsContent>
-        <TabsContent value="booths" className="pt-4"><BoothsTab eventId={eventId} /></TabsContent>
-        <TabsContent value="log" className="pt-4"><ScanLogTab eventId={eventId} /></TabsContent>
-        <TabsContent value="reports" className="pt-4"><ReportsTab eventId={eventId} /></TabsContent>
-        <TabsContent value="settings" className="pt-4"><SettingsTab eventId={eventId} /></TabsContent>
+      <EventHero section="Gate" lead="Check-in at the gate: who may enter where, how often, and who has come in." />
+      <Tabs defaultSelectedKey="live">
+        <TabList aria-label="Gate sections" className="overflow-x-auto">
+          <Tab id="live">Live</Tab>
+          <Tab id="categories">Categories</Tab>
+          <Tab id="limits">Scan limits</Tab>
+          <Tab id="booths">Scanners</Tab>
+          <Tab id="log">Scan log</Tab>
+          <Tab id="reports">Reports</Tab>
+          <Tab id="settings">Settings</Tab>
+        </TabList>
+        <TabPanel id="live"><LiveTab eventId={eventId} /></TabPanel>
+        <TabPanel id="categories"><CategoriesTab eventId={eventId} /></TabPanel>
+        <TabPanel id="limits"><LimitsTab eventId={eventId} /></TabPanel>
+        <TabPanel id="booths"><BoothsTab eventId={eventId} /></TabPanel>
+        <TabPanel id="log"><ScanLogTab eventId={eventId} /></TabPanel>
+        <TabPanel id="reports"><ReportsTab eventId={eventId} /></TabPanel>
+        <TabPanel id="settings"><SettingsTab eventId={eventId} /></TabPanel>
       </Tabs>
     </div>
   );
@@ -88,16 +91,16 @@ function LiveTab({ eventId }: { eventId: string }) {
   return (
     <div className="space-y-4">
       {error && <EventsError error={error} />}
-      {!live.badgesEnabled && <p className="rounded-lg border p-3 text-sm">Badges are off for this event, so nobody can be scanned yet. Turn them on in Settings.</p>}
+      {!live.badgesEnabled && <p className="rounded-2lg border border-separator-border bg-background-secondary-default p-3 text-body-regular">Badges are off for this event, so nobody can be scanned yet. Turn them on in Settings.</p>}
       <Figures items={[
         { label: "Checked in", value: `${r.checkedIn} of ${r.registrants}` }, { label: "Check-in rate", value: `${r.ratePercent}%` },
         { label: "Scans today", value: r.scansToday }, { label: "Last 5 minutes", value: r.last5Minutes },
       ]} />
-      <p className="text-sm text-muted-foreground">
+      <p className="text-body-regular text-text-secondary">
         {r.busiestBoothToday ? `Busiest scanner today: ${r.busiestBoothToday.name} (${r.busiestBoothToday.scans}). ` : ""}Updated {fmt.dateTime(r.asOf)}.
       </p>
       <Panel title="Latest scans">
-        {feed.length === 0 ? <p className="text-sm text-muted-foreground">No scans yet.</p> : (
+        {feed.length === 0 ? <p className="text-body-regular text-text-secondary">No scans yet.</p> : (
           <SimpleTable rows={feed} rowKey={(x) => x.scanId} columns={[
             { header: "Time", cell: (x) => fmt.dateTime(x.at) },
             { header: "Scanner", cell: (x) => x.boothName },
@@ -177,15 +180,14 @@ function LimitsForm({ eventId, matrix, onSaved }: { eventId: string; matrix: Lim
   }));
   return (
     <Panel title="Scan limits" description="How many times a person of each category may be scanned at each kind of scanner. Empty means no limit; 0 means not allowed.">
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50"><tr><th scope="col" className="px-3 py-2 text-left">Category</th>{matrix.boothTypes.map((t) => <th key={t} scope="col" className="px-3 py-2 text-left capitalize">{t}</th>)}</tr></thead>
-          <tbody className="divide-y">
+      <AgTable label="Scan limits per category and scanner kind">
+          <thead><tr><th scope="col" className={agTh}>Category</th>{matrix.boothTypes.map((t) => <th key={t} scope="col" className={cx(agTh, "capitalize")}>{t}</th>)}</tr></thead>
+          <tbody>
             {matrix.categories.map((c) => (
               <tr key={c.id}>
-                <th scope="row" className="px-3 py-2 text-left font-medium">{c.name}</th>
+                <th scope="row" className={cx(agTd, "text-start text-body-semibold")}>{c.name}</th>
                 {matrix.boothTypes.map((t) => (
-                  <td key={t} className="px-3 py-2">
+                  <td key={t} className={cx(agTd, "py-2")}>
                     <Input aria-label={`${c.name} at ${t}`} type="number" min={0} className="w-20" value={cells[key(c.id, t)] ?? ""}
                       onChange={(e) => setCells({ ...cells, [key(c.id, t)]: e.target.value })} />
                   </td>
@@ -193,9 +195,8 @@ function LimitsForm({ eventId, matrix, onSaved }: { eventId: string; matrix: Lim
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
-      {matrix.boothTypes.length === 0 && <p className="text-sm text-muted-foreground">Add a scanner first: limits are set per kind of scanner.</p>}
+      </AgTable>
+      {matrix.boothTypes.length === 0 && <p className="text-body-regular text-text-secondary">Add a scanner first: limits are set per kind of scanner.</p>}
       <Button disabled={busy || matrix.boothTypes.length === 0} onClick={async () => { if (await run(() => saveLimits(eventId, payload), "Limits saved")) onSaved(); }}>Save limits</Button>
     </Panel>
   );
@@ -221,7 +222,7 @@ function BoothsTab({ eventId }: { eventId: string }) {
   return (
     <div className="space-y-4">
       {shown && (
-        <div role="status" className="space-y-1 rounded-lg border border-primary p-4">
+        <div role="status" className="space-y-1 rounded-2lg border border-accent-500 bg-background-tertiary-default p-4">
           <p className="font-medium">Scanner sign-in. Copy it now: the password is not shown again.</p>
           <p className="text-sm">Event code: <code>{shown.eventSlug}</code> · Username: <code>{shown.username}</code> · Password: <code>{shown.password}</code></p>
           <Button size="sm" variant="outline" onClick={() => setShown(null)}>Done</Button>
@@ -264,7 +265,7 @@ function BoothsTab({ eventId }: { eventId: string }) {
       <EventsData state={booths} isEmpty={(d) => d.length === 0} emptyText="No scanners yet.">
         {(d) => (
           <SimpleTable rows={d} rowKey={(b) => b.id} columns={[
-            { header: "Scanner", cell: (b) => <><strong>{b.name}</strong><span className="block text-xs capitalize text-muted-foreground">{b.type}{b.isActive ? "" : " · off"}</span></> },
+            { header: "Scanner", cell: (b) => <><strong>{b.name}</strong><span className="block text-xs capitalize text-text-secondary">{b.type}{b.isActive ? "" : " · off"}</span></> },
             { header: "Username", cell: (b) => <code>{b.username}</code> },
             { header: "Categories", cell: (b) => (b.allowedCategoryIds.length === 0 ? "All" : b.allowedCategoryIds.map((id) => cats.data?.find((c: Category) => c.id === id)?.name ?? "?").join(", ")) },
             { header: "Last sign-in", cell: (b) => (b.lastLoginAt ? fmt.dateTime(b.lastLoginAt) : "Never") },
@@ -320,8 +321,8 @@ function ScanLogTab({ eventId }: { eventId: string }) {
             <SimpleTable rows={d.items} rowKey={(r) => r.id} columns={[
               { header: "Time", cell: (r) => fmt.dateTime(r.scannedAt) },
               { header: "Scanner", cell: (r) => r.boothName ?? "" },
-              { header: "Person", cell: (r) => <>{r.name ?? "Unknown"}<span className="block text-xs text-muted-foreground">{r.code}</span></> },
-              { header: "Result", cell: (r) => <>{statusText(r.status)}{r.scanNumber != null && ` (scan ${r.scanNumber})`}{r.reason && <span className="block text-xs text-muted-foreground">{r.reason}</span>}</> },
+              { header: "Person", cell: (r) => <>{r.name ?? "Unknown"}<span className="block text-caption-1-medium text-text-secondary">{r.code}</span></> },
+              { header: "Result", cell: (r) => <>{statusText(r.status)}{r.scanNumber != null && ` (scan ${r.scanNumber})`}{r.reason && <span className="block text-caption-1-medium text-text-secondary">{r.reason}</span>}</> },
             ]} />
             <Pager page={d.page} pageSize={d.pageSize} total={d.total} onPage={(p) => setF({ ...f, page: p })} />
           </div>
@@ -361,9 +362,9 @@ function ReportsTab({ eventId }: { eventId: string }) {
               { label: "Registrants", value: r.totals.registrants }, { label: "Checked in", value: r.totals.checkedIn },
               { label: "Check-in rate", value: `${r.totals.checkInRatePercent}%` }, { label: "Total scans", value: r.totals.totalScans },
             ]} />
-            {r.rows.items.length === 0 ? <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground">No badges match.</p> : (
+            {r.rows.items.length === 0 ? <p className="m-0 rounded-2lg border border-dashed border-border-button-default bg-background-secondary-default px-6 py-8 text-center text-body-regular text-text-secondary">No badges match.</p> : (
               <SimpleTable rows={r.rows.items} rowKey={(x) => x.badgeId} columns={[
-                { header: "Person", cell: (x) => <>{x.name ?? "Unknown"}<span className="block text-xs text-muted-foreground">{x.code}</span></> },
+                { header: "Person", cell: (x) => <>{x.name ?? "Unknown"}<span className="block text-caption-1-medium text-text-secondary">{x.code}</span></> },
                 { header: "Categories", cell: (x) => x.categories.map((c) => c.name).join(", ") },
                 { header: "Scans", cell: (x) => x.totalScans },
                 ...r.booths.map((b) => ({ header: b.name, cell: (x: (typeof r.rows.items)[number]) => x.perBooth.find((p) => p.boothId === b.boothId)?.count ?? 0 })),

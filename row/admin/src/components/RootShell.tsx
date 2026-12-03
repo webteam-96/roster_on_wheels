@@ -38,7 +38,7 @@ function isSiteRoute(pathname: string): boolean {
 
 // Full-bleed public routes that render their own chrome (e.g. PayPageShell). They must NOT get the
 // admin padded <main>, otherwise the branded header/footer leave white gutters at the screen edges.
-const BARE_PREFIXES = ["/pay/", "/invite/", "/e/", "/register/"]; // /invite/[token]: a guest RSVP; /e/, /register/: public event pages (lib/events)
+const BARE_PREFIXES = ["/pay/", "/invite/", "/e/", "/register/", "/badge"]; // /invite/[token]: a guest RSVP; /e/, /register/: public event pages (lib/events)
 function isBareRoute(pathname: string): boolean {
   return BARE_PREFIXES.some((p) => pathname.startsWith(p));
 }

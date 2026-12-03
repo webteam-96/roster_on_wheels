@@ -4,8 +4,9 @@
 
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { EventHero } from "@/components/events/EventHero";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -81,105 +82,117 @@ export default function LandingBuilderPage() {
     }
   }
 
+  const tiles = [
+    { label: "Sections", value: page ? sections.length : "..." },
+    { label: "Shown", value: page ? sections.filter((x) => x.visible).length : "...", sub: page && sections.some((x) => !x.visible) ? "Others hidden" : undefined },
+    { label: "Register button", value: page ? (page.showRegistrationButton ? "On" : "Off") : "..." },
+    { label: "Last saved", value: saved.data?.savedAt ? fmt.date(saved.data.savedAt) : saved.data ? "Not yet" : "...", sub: saved.data?.savedByName ?? undefined },
+  ];
+  const iconBtn = "inline-flex size-8 items-center justify-center rounded-lg text-foreground-icon-secondary hover:bg-background-secondary-hover disabled:opacity-40";
+
   return (
-    <>
-      <Card>
-        <CardContent className="space-y-2 p-5">
-          <h3 className="font-semibold">Event page</h3>
+    <AgPage>
+      <EventHero section="Landing page" lead="Sections shown above the registration form on the event page, in this order." tiles={tiles} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <AgCard className="lg:col-span-7">
+          <AgSectionHead title="Event page" hint="The public page people open to read about the event and register." />
           <CopyLink url={publicEventLink(event.slug)} label="Event page link" />
-        </CardContent>
-      </Card>
+        </AgCard>
+        <AgCard className="lg:col-span-5">
+          <AgSectionHead title="Page options" />
+          {page ? (
+            <div className="space-y-4">
+              <Toggle id="lp-btn" label="Show a Register button" checked={page.showRegistrationButton} onChange={(v) => setPage({ ...page, showRegistrationButton: v })} />
+              <Toggle id="lp-home" label="List on the public events page" checked={showOnHome} onChange={setShowOnHome} />
+            </div>
+          ) : <p className="m-0 text-body-medium text-text-secondary">Shown once the page loads.</p>}
+        </AgCard>
+      </div>
       <DataState loading={saved.loading || !page} error={saved.error} onRetry={saved.reload}>
         {page && (
           <>
-            <Card>
-              <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
-                <Toggle id="lp-btn" label="Show a Register button" checked={page.showRegistrationButton} onChange={(v) => setPage({ ...page, showRegistrationButton: v })} />
-                <Toggle id="lp-home" label="List on the public events page" checked={showOnHome} onChange={setShowOnHome} />
-              </CardContent>
-            </Card>
-
-            {sections.length === 0 && <Card><CardContent className="p-5 text-sm text-muted-foreground">No sections yet. Add one below.</CardContent></Card>}
+            {sections.length === 0 && (
+              <AgCard><AgSectionHead title="No sections yet" hint="Without sections the event page shows the event details and the form. Add a section below." /></AgCard>
+            )}
             {sections.map((s, i) => (
-              <Card key={s.id}>
-                <CardContent className="space-y-3 p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="font-semibold">{SECTION_LABEL[s.type] ?? s.type}</h4>
-                    <div className="flex items-center gap-1">
-                      <Toggle id={`vis-${s.id}`} label="Shown" checked={s.visible} onChange={(v) => patch(i, { visible: v })} />
-                      <Button size="icon" variant="ghost" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="ghost" aria-label="Move down" disabled={i === sections.length - 1} onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="ghost" aria-label="Remove section" onClick={() => setSections((x) => x.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+              <AgCard key={s.id} ariaLabel={SECTION_LABEL[s.type] ?? s.type}>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="m-0 text-headline-semibold text-text-primary"><span className="text-text-tertiary tabular-nums">{i + 1}.</span> {SECTION_LABEL[s.type] ?? s.type}</h2>
+                  <div className="flex items-center gap-3">
+                    <Toggle id={`vis-${s.id}`} label="Shown" checked={s.visible} onChange={(v) => patch(i, { visible: v })} />
+                    <div className="flex items-center gap-0.5">
+                      <button type="button" className={iconBtn} aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="size-4" /></button>
+                      <button type="button" className={iconBtn} aria-label="Move down" disabled={i === sections.length - 1} onClick={() => move(i, 1)}><ArrowDown className="size-4" /></button>
+                      <button type="button" className={iconBtn} aria-label="Remove section" onClick={() => setSections((x) => x.filter((_, j) => j !== i))}><Trash2 className="size-4" /></button>
                     </div>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <TextField label="Title" value={s.title} onChange={(v) => patch(i, { title: v })} />
-                    <TextField label="Subtitle" value={s.subtitle} onChange={(v) => patch(i, { subtitle: v })} />
-                    {s.type === "hero" && <TextField label="Image address" value={s.imageUrl} onChange={(v) => patch(i, { imageUrl: v })} />}
-                    {s.type === "contact" && (
-                      <>
-                        <TextField label="Email" value={s.email} onChange={(v) => patch(i, { email: v })} />
-                        <TextField label="Phone" value={s.phone} onChange={(v) => patch(i, { phone: v })} />
-                        <TextField label="Address" value={s.address} onChange={(v) => patch(i, { address: v })} />
-                      </>
-                    )}
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField label="Title" value={s.title} onChange={(v) => patch(i, { title: v })} />
+                  <TextField label="Subtitle" value={s.subtitle} onChange={(v) => patch(i, { subtitle: v })} />
+                  {s.type === "hero" && <TextField label="Image address" value={s.imageUrl} onChange={(v) => patch(i, { imageUrl: v })} />}
+                  {s.type === "contact" && (
+                    <>
+                      <TextField label="Email" value={s.email} onChange={(v) => patch(i, { email: v })} />
+                      <TextField label="Phone" value={s.phone} onChange={(v) => patch(i, { phone: v })} />
+                      <TextField label="Address" value={s.address} onChange={(v) => patch(i, { address: v })} />
+                    </>
+                  )}
+                </div>
+                {hasContent(s.type) && (
+                  <div className="mt-4 space-y-1.5">
+                    <Label htmlFor={`c-${s.id}`}>Text</Label>
+                    <Textarea id={`c-${s.id}`} rows={4} value={s.content ?? ""} onChange={(e) => patch(i, { content: e.target.value })} />
                   </div>
-                  {hasContent(s.type) && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor={`c-${s.id}`}>Text</Label>
-                      <Textarea id={`c-${s.id}`} rows={4} value={s.content ?? ""} onChange={(e) => patch(i, { content: e.target.value })} />
-                    </div>
-                  )}
-                  {hasItems(s.type) && (
-                    <div className="space-y-2">
-                      {(s.items ?? []).map((it, k) => (
-                        <div key={k} className="grid gap-2 rounded-md border p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
-                          {ITEM_FIELDS[s.type].map((fd) => (
-                            <Input key={fd.key} aria-label={fd.label} placeholder={fd.label} value={(it[fd.key] as string) ?? ""}
-                              onChange={(e) => patch(i, { items: (s.items ?? []).map((x, j) => (j === k ? { ...x, [fd.key]: e.target.value } : x)) })} />
-                          ))}
-                          <Button size="icon" variant="ghost" aria-label="Remove item" onClick={() => patch(i, { items: (s.items ?? []).filter((_, j) => j !== k) })}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
-                      <Button size="sm" variant="outline" className="gap-1.5" onClick={() => patch(i, { items: [...(s.items ?? []), {}] })}>
-                        <Plus className="h-4 w-4" /> Add item
-                      </Button>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                )}
+                {hasItems(s.type) && (
+                  <div className="mt-4 space-y-2">
+                    {(s.items ?? []).map((it, k) => (
+                      <div key={k} className="grid gap-2 rounded-lg border border-separator-border p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                        {ITEM_FIELDS[s.type].map((fd) => (
+                          <Input key={fd.key} aria-label={fd.label} placeholder={fd.label} value={(it[fd.key] as string) ?? ""}
+                            onChange={(e) => patch(i, { items: (s.items ?? []).map((x, j) => (j === k ? { ...x, [fd.key]: e.target.value } : x)) })} />
+                        ))}
+                        <button type="button" className={iconBtn} aria-label="Remove item" onClick={() => patch(i, { items: (s.items ?? []).filter((_, j) => j !== k) })}>
+                          <Trash2 className="size-4" />
+                        </button>
+                      </div>
+                    ))}
+                    <Button size="small" variant="secondary" leadingIcon={Plus} onClick={() => patch(i, { items: [...(s.items ?? []), {}] })}>Add item</Button>
+                  </div>
+                )}
+              </AgCard>
             ))}
 
-            <div className="flex flex-wrap items-center gap-2">
-              <NativeSelect className="max-w-[200px]" value={addType} onChange={(e) => setAddType(e.target.value as SectionType)} aria-label="Section type">
-                {SECTION_TYPES.map((t) => <option key={t} value={t}>{SECTION_LABEL[t]}</option>)}
-              </NativeSelect>
-              <Button variant="outline" className="gap-1.5" onClick={() => setSections((s) => [...s, newSection(addType)])}><Plus className="h-4 w-4" /> Add section</Button>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">
-                {saved.data?.savedAt ? `Saved ${fmt.dateTime(saved.data.savedAt)}${saved.data.savedByName ? ` by ${saved.data.savedByName}` : ""}` : "Not saved yet."}
-              </p>
-              <div className="flex gap-2">
-                {!!saved.data?.version && <Button variant="outline" disabled={busy} onClick={reset}>Remove landing page</Button>}
-                <Button disabled={busy} onClick={save}>{busy ? "Saving..." : "Save"}</Button>
+            <AgCard>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <NativeSelect className="max-w-[200px]" value={addType} onChange={(e) => setAddType(e.target.value as SectionType)} aria-label="Section type">
+                    {SECTION_TYPES.map((t) => <option key={t} value={t}>{SECTION_LABEL[t]}</option>)}
+                  </NativeSelect>
+                  <Button size="small" variant="secondary" leadingIcon={Plus} onClick={() => setSections((s) => [...s, newSection(addType)])}>Add section</Button>
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <p className="m-0 text-caption-1-medium text-text-secondary">
+                    {saved.data?.savedAt ? `Saved ${fmt.dateTime(saved.data.savedAt)}${saved.data.savedByName ? ` by ${saved.data.savedByName}` : ""}` : "Not saved yet."}
+                  </p>
+                  {!!saved.data?.version && <Button variant="secondary" disabled={busy} onClick={reset}>Remove landing page</Button>}
+                  <Button disabled={busy} onClick={save}>{busy ? "Saving..." : "Save"}</Button>
+                </div>
               </div>
-            </div>
+            </AgCard>
           </>
         )}
       </DataState>
       <ErrorAlert open={!!error} title="Could not save" description={error || ""} onOk={() => setError(null)} />
-    </>
+    </AgPage>
   );
 }
 
 function TextField({ label, value, onChange }: { label: string; value?: string; onChange: (v: string) => void }) {
   return (
     <Label className="block space-y-1.5">
-      <span>{label}</span>
+      <span className="text-body-medium text-text-primary">{label}</span>
       <Input value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
     </Label>
   );

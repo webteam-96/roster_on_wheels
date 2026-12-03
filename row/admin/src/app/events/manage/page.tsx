@@ -4,12 +4,15 @@
 // one to Events on the way), and the way into its events.
 
 import { useState } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { useAuth } from "@/contexts/AuthContext";
+import { useFormat } from "@/hooks/useFormat";
+import { cx } from "@/utils/cx";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
-import DataState, { EventsHeader } from "@/components/events/EventsStates";
+import DataState from "@/components/events/EventsStates";
 import { useEventsData } from "@/components/events/useEventsData";
 import { eventsErrorMessage } from "@/lib/events/http";
 import { getEventsLink, getEventsLinks, syncRoles, type EventsLink } from "@/lib/events/orgs";
@@ -18,6 +21,8 @@ const key = (l: EventsLink) => `${l.scopeType}-${l.scopeId}`;
 
 export default function EventsHubPage() {
   const links = useEventsData(() => getEventsLinks(), []);
+  const { isSuperAdmin } = useAuth();
+  const fmt = useFormat();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -47,12 +52,20 @@ export default function EventsHubPage() {
   }
 
   const rows = links.data ?? [];
+  const districts = rows.filter((l) => l.scopeType === "district").length;
+  const linked = rows.filter((l) => l.eventsOrgId).length;
   return (
-    <div className="space-y-6 p-6">
-      <EventsHeader
+    <AgPage>
+      <AgHero
+        chips={<><HeroChip dot="#F7A81B">Events and QR</HeroChip>{isSuperAdmin && <HeroChip>Super admin</HeroChip>}</>}
         title="Events"
-        text="Registered and ticketed events: conferences, fundraisers, expos. Open a district or club to create events, build the registration form and follow registrations."
-      />
+        lead="Registered and ticketed events: conferences, fundraisers, expos. Open a district or club to create events, build the registration form and follow registrations."
+      >
+        <HeroTile label="Districts and clubs" value={links.data ? fmt.number(rows.length) : "-"} sub="With Events and QR on" />
+        <HeroTile label="Districts" value={links.data ? fmt.number(districts) : "-"} />
+        <HeroTile label="Clubs" value={links.data ? fmt.number(rows.length - districts) : "-"} />
+        <HeroTile label="Connected" value={links.data ? `${fmt.number(linked)} of ${fmt.number(rows.length)}` : "-"} sub="Reached in Events" />
+      </AgHero>
       <DataState
         loading={links.loading}
         error={links.error}
@@ -60,46 +73,43 @@ export default function EventsHubPage() {
         empty={rows.length === 0}
         emptyText="Events and QR is not switched on for any district or club you manage. A super admin can assign the module."
       >
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-muted text-[13px]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">District or club</th>
-                  <th className="p-3 text-right font-medium">Actions</th>
+        <AgCard>
+          <AgSectionHead title="Your districts and clubs" hint="Refresh admins copies this district's or club's admins into Events." />
+          <AgTable label="Districts and clubs">
+            <thead>
+              <tr>
+                <th scope="col" className={agTh}>District or club</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((l) => (
+                <tr key={key(l)}>
+                  <td className={agTd}>
+                    <div className="text-body-semibold">{l.name}</div>
+                    <div className="text-caption-1-medium text-text-secondary">{l.scopeType === "district" ? "District" : "Club"}</div>
+                  </td>
+                  <td className={agTd}>
+                    {l.eventsOrgId ? (
+                      <div className="flex justify-end gap-2">
+                        <Button size="small" variant="secondary" disabled={busy === key(l)} onClick={() => sync(l)}>Refresh admins</Button>
+                        <ButtonLink size="small" href={`/events/org/${l.eventsOrgId}`}>Open events</ButtonLink>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-end gap-3">
+                        <span className="text-body-regular text-text-secondary">Events could not be reached.</span>
+                        <Button size="small" variant="secondary" disabled={busy === key(l)} onClick={() => retry(l)}>Retry</Button>
+                      </div>
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {rows.map((l) => (
-                  <tr key={key(l)} className="border-b last:border-0">
-                    <td className="p-3">
-                      <div className="font-medium">{l.name}</div>
-                      <div className="text-xs text-muted-foreground">{l.scopeType === "district" ? "District" : "Club"}</div>
-                    </td>
-                    <td className="p-3">
-                      {l.eventsOrgId ? (
-                        <div className="flex justify-end gap-2">
-                          <Button variant="outline" size="sm" disabled={busy === key(l)} onClick={() => sync(l)}>Refresh admins</Button>
-                          <Button asChild size="sm">
-                            <Link href={`/events/org/${l.eventsOrgId}`}>Open events</Link>
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-end gap-3">
-                          <span className="text-muted-foreground">Events could not be reached.</span>
-                          <Button variant="outline" size="sm" disabled={busy === key(l)} onClick={() => retry(l)}>Retry</Button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
+              ))}
+            </tbody>
+          </AgTable>
+        </AgCard>
       </DataState>
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
       <SuccessAlert open={!!note} title="Done" description={note || ""} onOk={() => setNote(null)} />
-    </div>
+    </AgPage>
   );
 }

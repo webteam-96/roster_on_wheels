@@ -35,6 +35,7 @@ import { SearchField } from "@/components/base/search-field/search-field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { cx } from "@/utils/cx";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import AlertModal from "@/components/AlertModal";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -150,18 +151,24 @@ export default function MemberListsManager({ clubId }: { clubId: number }) {
   const fieldLabel = "mb-1.5 block text-body-medium text-text-secondary";
 
   return (
-    <div className="flex w-full flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="m-0 text-title-2-semibold text-text-primary">Member Lists</h1>
-          <p className="m-0 mt-1 text-body-regular text-text-secondary">Filter members, save the filter as a list, then export it or email it.</p>
-        </div>
-        <SegmentedControl aria-label="Member lists view" selectedKeys={[tab]}
-          onSelectionChange={(keys) => { const k = [...keys][0]; if (k) startTransition(() => setTab(k as "lists" | "settings")); }}>
-          <SegmentedControlItem id="lists">Lists</SegmentedControlItem>
-          <SegmentedControlItem id="settings">Tags and fields</SegmentedControlItem>
-        </SegmentedControl>
-      </header>
+    <div className="flex w-full flex-col gap-5">
+      <AgHero
+        chips={<><HeroChip>Member lists</HeroChip>{current && <HeroChip dot="#4ADE80">{current.name}</HeroChip>}</>}
+        title="Member Lists"
+        lead="Filter members, save the filter as a list, then export it or email it."
+        action={
+          <SegmentedControl aria-label="Member lists view" selectedKeys={[tab]}
+            onSelectionChange={(keys) => { const k = [...keys][0]; if (k) startTransition(() => setTab(k as "lists" | "settings")); }}>
+            <SegmentedControlItem id="lists">Lists</SegmentedControlItem>
+            <SegmentedControlItem id="settings">Tags and fields</SegmentedControlItem>
+          </SegmentedControl>
+        }
+      >
+        <HeroTile label="Members matching" value={data ? data.totalCount : "-"} sub={current ? "In this saved list" : "With the current filter"} />
+        <HeroTile label="Saved lists" value={lists ? lists.length : "-"} sub="Ready to export or email" />
+        <HeroTile label="Tags" value={tags ? tags.length : "-"} sub="To group members" />
+        <HeroTile label="Profile fields" value={fields ? fields.length : "-"} sub="Extra details per member" />
+      </AgHero>
 
       {setupError && <ErrorState message={setupError} onRetry={loadSetup} retryLabel="Try again" />}
 

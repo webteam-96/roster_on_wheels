@@ -3,15 +3,16 @@
 // M23 CCT (contact and referral exchange): settings, sessions, and the present screen shown on the hall display.
 
 import { useEffect, useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { confirmDialog } from "@/lib/confirm";
 import { useFormat } from "@/hooks/useFormat";
+import { EventHero } from "@/components/events/EventHero";
 import {
-  EventsData, Field, Figures, PageTitle, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
+  EventsData, Field, Figures, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
 import {
   CCT_GROUPS_MAX, CCT_LABEL_MAX, deleteCctNotes, deleteCctSession, exportCct, getCctDashboard, getCctSessions, getCctSettings,
@@ -22,16 +23,16 @@ export default function EventCctPage() {
   const eventId = useEventId();
   return (
     <div className="space-y-6">
-      <PageTitle title="CCT" description="Members pass contacts and referrals to each other during the event." />
-      <Tabs defaultValue="present">
-        <TabsList>
-          <TabsTrigger value="present">Present screen</TabsTrigger>
-          <TabsTrigger value="sessions">Sessions</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-        </TabsList>
-        <TabsContent value="present" className="pt-4"><PresentTab eventId={eventId} /></TabsContent>
-        <TabsContent value="sessions" className="pt-4"><SessionsTab eventId={eventId} /></TabsContent>
-        <TabsContent value="settings" className="pt-4"><SettingsTab eventId={eventId} /></TabsContent>
+      <EventHero section="CCT" lead="Members pass contacts and referrals to each other during the event." />
+      <Tabs defaultSelectedKey="present">
+        <TabList aria-label="Cct sections" className="overflow-x-auto">
+          <Tab id="present">Present screen</Tab>
+          <Tab id="sessions">Sessions</Tab>
+          <Tab id="settings">Settings</Tab>
+        </TabList>
+        <TabPanel id="present"><PresentTab eventId={eventId} /></TabPanel>
+        <TabPanel id="sessions"><SessionsTab eventId={eventId} /></TabPanel>
+        <TabPanel id="settings"><SettingsTab eventId={eventId} /></TabPanel>
       </Tabs>
     </div>
   );
@@ -63,7 +64,7 @@ function Present({ d }: { d: CctDashboard }) {
     <div id="cct-present" className="space-y-4 bg-background p-4">
       <div>
         <h3 className="text-3xl font-bold text-primary">{d.eventName}</h3>
-        <p className="text-muted-foreground">{d.session.name} · updated {fmt.dateTime(d.generatedAt)}</p>
+        <p className="text-text-secondary">{d.session.name} · updated {fmt.dateTime(d.generatedAt)}</p>
       </div>
       <Figures items={[
         { label: "Referrals passed", value: d.totals.references }, { label: "In the last hour", value: d.totals.lastHour },
@@ -71,12 +72,12 @@ function Present({ d }: { d: CctDashboard }) {
       ]} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Top givers">
-          {d.topReferrers.length === 0 ? <p className="text-sm text-muted-foreground">None yet.</p> : (
-            <ol className="space-y-1">{d.topReferrers.slice(0, 10).map((p, i) => <li key={`${p.name}${i}`} className="flex justify-between"><span>{i + 1}. {p.name}{p.company && <span className="text-muted-foreground">, {p.company}</span>}</span><strong className="tabular-nums">{p.count}</strong></li>)}</ol>
+          {d.topReferrers.length === 0 ? <p className="text-body-regular text-text-secondary">None yet.</p> : (
+            <ol className="space-y-1">{d.topReferrers.slice(0, 10).map((p, i) => <li key={`${p.name}${i}`} className="flex justify-between"><span>{i + 1}. {p.name}{p.company && <span className="text-text-secondary">, {p.company}</span>}</span><strong className="tabular-nums">{p.count}</strong></li>)}</ol>
           )}
         </Panel>
         <Panel title="By group">
-          {d.groups.length === 0 ? <p className="text-sm text-muted-foreground">No groups set.</p> : (
+          {d.groups.length === 0 ? <p className="text-body-regular text-text-secondary">No groups set.</p> : (
             <SimpleTable rows={d.groups} rowKey={(g) => g.group} columns={[
               { header: "Group", cell: (g) => g.group }, { header: "Given", cell: (g) => g.given }, { header: "Received", cell: (g) => g.received }, { header: "Last hour", cell: (g) => g.lastHour },
             ]} />
@@ -149,7 +150,7 @@ function SettingsForm({ eventId, initial, onSaved }: { eventId: string; initial:
   const list = [...new Set(groups.split("\n").map((g) => g.trim()).filter(Boolean))];
   return (
     <div className="space-y-4">
-      {!initial.cctOn && <p className="rounded-lg border p-3 text-sm">CCT is off for this event. Turn on the CCT feature in Content, Features.</p>}
+      {!initial.cctOn && <p className="rounded-2lg border border-separator-border bg-background-secondary-default p-3 text-body-regular">CCT is off for this event. Turn on the CCT feature in Content, Features.</p>}
       <Panel title="Groups" description={`The business groups members pick from, one per line, up to ${CCT_GROUPS_MAX}.`}>
         <Textarea aria-label="CCT groups" rows={8} value={groups} onChange={(e) => setGroups(e.target.value)} />
         {list.length > CCT_GROUPS_MAX && <p className="text-sm text-destructive">At most {CCT_GROUPS_MAX} groups.</p>}
@@ -157,7 +158,7 @@ function SettingsForm({ eventId, initial, onSaved }: { eventId: string; initial:
           <Switch id="cctLocked" checked={locked} onCheckedChange={setLocked} />
           <label htmlFor="cctLocked" className="text-sm">Lock the groups members chose</label>
         </div>
-        {usage.data && usage.data.length > 0 && <p className="text-sm text-muted-foreground">In use: {usage.data.map((u) => `${u.group} (${u.total})`).join(", ")}</p>}
+        {usage.data && usage.data.length > 0 && <p className="text-body-regular text-text-secondary">In use: {usage.data.map((u) => `${u.group} (${u.total})`).join(", ")}</p>}
       </Panel>
       <Panel title="App tile names" description={`Leave empty for "${initial.tiles.eventTotal}" and "${initial.tiles.myCct}".`}>
         <div className="grid gap-3 md:grid-cols-2">

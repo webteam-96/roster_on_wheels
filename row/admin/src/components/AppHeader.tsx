@@ -85,6 +85,7 @@ export default function AppHeader() {
     "/admin/about-us",
     "/admin/contact-us",
     "/tutorial",
+    "/badge",
   ];
   const isPublicPage = pathname.startsWith("/pay/") || pathname.startsWith("/report/") || pathname.startsWith("/public/") || hideOnPages.some(p => pathname.startsWith(p));
   if (isPublicPage) return null;

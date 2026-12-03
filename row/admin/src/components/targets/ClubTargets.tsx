@@ -3,12 +3,14 @@
 // One club's live targets (spec B.3 #30, feature target_dashboard): every figure against its target with a status.
 // ClubTargetCard is the drill-in of the district dashboard; the default export loads a club on its own (club admin).
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { getClubTargets, type TargetClubRow, type TargetDashboardData, type TargetMetric, type TargetMetricKey, type TargetStatus } from "@/services/api";
 import { useFeatureOn } from "@/components/FeatureGate";
 import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
 import { ProgressBar } from "@/components/growth/GrowthCard";
 import { METRICS, STATUS, TARGETS_FEATURE, formatMetric } from "@/lib/targets";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 
 export function StatusChip({ status }: { status: TargetStatus }) {
   return (
@@ -86,20 +88,38 @@ export default function ClubTargets({ clubId, yearId }: { clubId: number | null;
   }, [on, clubId, yearId]);
 
   if (!on) return null;
-  if (!clubId) return <p className="rounded-2xl border border-slate-200 bg-card p-5 text-sm text-slate-600">Select a club first.</p>;
-  if (error) return <p className="rounded-2xl border border-slate-200 bg-card p-5 text-sm text-slate-600">{error}</p>;
+  const row = data?.clubs[0];
+  const count = (st: TargetStatus) => (row ? METRICS.filter((m) => row.metrics[m.key].status === st).length : 0);
+  const withTarget = row ? METRICS.length - count("none") : 0;
+  const dash = (v: number | string) => (row ? v : "-");
+  const hero = (
+    <AgHero
+      chips={<>{data && <HeroChip>RY {data.yearLabel}</HeroChip>}{row && <HeroChip>{STATUS[row.status].label}</HeroChip>}</>}
+      title="Targets"
+      lead="The club's targets for this Rotary year against what it has reached so far, and the targets the district proposed."
+    >
+      <HeroTile label="Year passed" value={data ? `${data.yearElapsedPercent}%` : "-"} sub="Share of the Rotary year so far" />
+      <HeroTile label="Figures with a target" value={dash(`${withTarget} of ${METRICS.length}`)} sub="Set by the club or district" />
+      <HeroTile label="On track" value={dash(count("green"))} sub="At or ahead of the year's pace" />
+      <HeroTile label="Behind" value={dash(count("red") + count("amber"))} sub={row ? `${count("amber")} slightly, ${count("red")} well behind` : "Behind the year's pace"} />
+    </AgHero>
+  );
+  const box = (body: ReactNode) => <div className="flex flex-col gap-5">{hero}{body}</div>;
+  if (!clubId) return box(<AgCard><p className="m-0 text-body-regular text-text-secondary">Select a club first.</p></AgCard>);
+  if (error) return box(<AgCard><p role="alert" className="m-0 text-body-regular text-text-secondary">{error}</p></AgCard>);
   if (!data) {
-    return (
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-card p-5">
+    return box(
+      <AgCard className="space-y-3">
         <Skeleton className="h-4 w-56" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{METRICS.map((m) => <Skeleton key={m.key} className="h-20" />)}</div>
-      </div>
+      </AgCard>,
     );
   }
-  return (
-    <div className="space-y-3">
-      <TargetsNote elapsed={data.yearElapsedPercent} />
-      {data.clubs[0] && <ClubTargetCard row={data.clubs[0]} yearLabel={data.yearLabel} />}
-    </div>
+  return box(
+    <AgCard>
+      <AgSectionHead title="Target against actual"
+        hint={`${data.yearElapsedPercent}% of the Rotary year has passed. A figure is on track when it has reached at least that share of its target, slightly behind within a quarter of it, behind below that.`} />
+      {row ? <MetricGrid metrics={row.metrics} /> : <p className="m-0 text-body-regular text-text-secondary">No targets for this club yet.</p>}
+    </AgCard>,
   );
 }

@@ -6,12 +6,16 @@
 import { FormEvent, useState } from "react";
 import { Download } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ChartSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import ErrorAlert from "@/components/ErrorAlert";
 import { useEvent } from "@/components/events/EventContext";
-import DataState, { Figure } from "@/components/events/EventsStates";
+import DataState from "@/components/events/EventsStates";
+import { EventHero } from "@/components/events/EventHero";
+import { Columns, shareOf } from "@/components/events/EventCharts";
+import { AG, AgBento, AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgDonut, AgShareBar } from "@/components/ag/AgCharts";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { useEventsData } from "@/components/events/useEventsData";
 import { useFormat } from "@/hooks/useFormat";
 import { eventsErrorMessage } from "@/lib/events/http";
@@ -29,7 +33,6 @@ export default function EventReportsPage() {
   const data = useEventsData(() => getEventAnalytics(event.id, range.from, range.to), [event.id, range.from, range.to]);
   const a = data.data;
   const total = a ? Object.values(a.byStatus).reduce((x, y) => x + y, 0) : 0;
-  const peak = Math.max(1, ...(a?.daily ?? []).map((d) => d.registrations));
 
   async function download(format: "csv" | "xlsx") {
     setBusy(true);
@@ -42,74 +45,65 @@ export default function EventReportsPage() {
     }
   }
 
+  const wait = <Skeleton className="h-9 w-20 bg-white/10" />;
+  const n = (v: number) => (a ? fmt.number(v) : wait);
+
   return (
-    <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); setRange({ from, to }); }}>
-          <label className="space-y-1 text-sm"><span className="block">From</span><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label className="space-y-1 text-sm"><span className="block">To</span><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-          <Button type="submit" variant="outline">Show</Button>
-        </form>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="gap-1.5" disabled={busy} onClick={() => download("csv")}><Download className="h-4 w-4" /> All registrations, CSV</Button>
-          <Button size="sm" variant="outline" className="gap-1.5" disabled={busy} onClick={() => download("xlsx")}><Download className="h-4 w-4" /> Excel</Button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <EventHero
+        section="Reports"
+        lead={a ? `Registrations from ${fmt.date(a.range.from)} to ${fmt.date(a.range.to)}.` : "Registrations by day, status and source, and the registration exports."}
+        action={
+          <div className="flex flex-col items-end gap-3">
+            <form className="flex flex-wrap items-end gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); setRange({ from, to }); }}>
+              <label className="flex flex-col gap-1"><span className="text-caption-1-medium text-accent-200">From</span>
+                <Input type="date" className="w-[160px] bg-background-primary-default text-text-primary" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+              <label className="flex flex-col gap-1"><span className="text-caption-1-medium text-accent-200">To</span>
+                <Input type="date" className="w-[160px] bg-background-primary-default text-text-primary" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+              <Button type="submit" variant="secondary">Show</Button>
+            </form>
+            <div className="flex gap-2">
+              <Button size="sm" variant="secondary" className="gap-1.5" disabled={busy} onClick={() => download("csv")}><Download className="h-4 w-4" /> All registrations, CSV</Button>
+              <Button size="sm" variant="secondary" className="gap-1.5" disabled={busy} onClick={() => download("xlsx")}><Download className="h-4 w-4" /> Excel</Button>
+            </div>
+          </div>
+        }
+        tiles={[
+          { label: "Registrations", value: n(total) },
+          { label: "Confirmed", value: n(a?.byStatus.confirmed ?? 0), sub: a && total > 0 ? `${Math.round(((a.byStatus.confirmed ?? 0) / total) * 100)}% of all` : undefined },
+          { label: "Cancelled", value: n(a?.byStatus.cancelled ?? 0) },
+          { label: "Coupons used", value: n(a?.coupons.reduce((x, c) => x + c.uses, 0) ?? 0) },
+        ]}
+      />
 
       <DataState loading={data.loading} error={data.error} onRetry={data.reload} skeleton={<ChartSkeleton />}
         empty={!!a && total === 0} emptyText="No registrations in this period.">
         {a && (
-          <>
-            <p className="text-sm text-muted-foreground">{fmt.date(a.range.from)} to {fmt.date(a.range.to)}</p>
-            <div className="grid gap-3 sm:grid-cols-4">
-              <Figure label="Registrations" value={fmt.number(total)} />
-              <Figure label="Confirmed" value={fmt.number(a.byStatus.confirmed ?? 0)} />
-              <Figure label="Cancelled" value={fmt.number(a.byStatus.cancelled ?? 0)} />
-              <Figure label="Coupons used" value={fmt.number(a.coupons.reduce((x, c) => x + c.uses, 0))} />
-            </div>
-            <Card>
-              <CardContent className="space-y-2 p-4">
-                <h3 className="font-semibold">Registrations by day</h3>
-                <table className="w-full text-sm">
-                  <caption className="sr-only">Registrations per day, with confirmed</caption>
-                  <tbody>
-                    {a.daily.map((d) => (
-                      <tr key={d.day}>
-                        <th scope="row" className="w-28 py-0.5 pr-2 text-left font-normal text-muted-foreground">{fmt.date(d.day)}</th>
-                        <td className="py-0.5">
-                          <div className="h-3 rounded-sm bg-primary/80" style={{ width: `${(d.registrations / peak) * 100}%`, minWidth: d.registrations ? 4 : 0 }} />
-                        </td>
-                        <td className="w-24 py-0.5 text-right tabular-nums">{fmt.number(d.registrations)} ({fmt.number(d.confirmed)})</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Breakdown title="By status" rows={Object.entries(a.byStatus).map(([k, v]) => [REG_STATUS_LABEL[k] ?? k, v])} fmt={fmt.number} />
-              <Breakdown title="By source" rows={Object.entries(a.bySource).map(([k, v]) => [SOURCE_LABEL[k] ?? k, v])} fmt={fmt.number} />
-            </div>
-            {a.coupons.length > 0 && <Breakdown title="Coupon use" rows={a.coupons.map((c) => [c.code, c.uses])} fmt={fmt.number} />}
-          </>
+          <AgBento>
+            <AgCard className="lg:col-span-12">
+              <AgSectionHead title="Registrations by day" hint="All registrations, with the confirmed ones beside them." />
+              <Columns rows={a.daily} x="day" xFormat={(d) => fmt.date(d)} label={`Registrations and confirmed per day, ${fmt.date(a.range.from)} to ${fmt.date(a.range.to)}`} height={280}
+                series={[{ key: "registrations", label: "Registrations", color: AG.blue }, { key: "confirmed", label: "Confirmed", color: AG.gold }]} />
+            </AgCard>
+            <AgCard className="lg:col-span-5">
+              <AgSectionHead title="By status" />
+              <AgDonut items={shareOf(a.byStatus, (k) => REG_STATUS_LABEL[k] ?? k, fmt.number)} metric="registrations" total={fmt.number(total)} />
+            </AgCard>
+            <AgCard className="lg:col-span-7">
+              <AgSectionHead title="By source" />
+              <AgShareBar items={shareOf(a.bySource, (k) => SOURCE_LABEL[k] ?? k, fmt.number)} metric="registrations" total={fmt.number(total)} />
+            </AgCard>
+            {a.coupons.length > 0 && (
+              <AgCard className="lg:col-span-12">
+                <AgSectionHead title="Coupon use" />
+                <AgShareBar items={a.coupons.map((c) => ({ id: c.code, name: c.code, value: c.uses, display: fmt.number(c.uses) }))} metric="uses"
+                  total={fmt.number(a.coupons.reduce((x, c) => x + c.uses, 0))} />
+              </AgCard>
+            )}
+          </AgBento>
         )}
       </DataState>
       <ErrorAlert open={!!error} title="Could not export" description={error || ""} onOk={() => setError(null)} />
-    </>
-  );
-}
-
-function Breakdown({ title, rows, fmt }: { title: string; rows: [string, number][]; fmt: (n: number) => string }) {
-  return (
-    <Card>
-      <CardContent className="p-4">
-        <h3 className="mb-2 font-semibold">{title}</h3>
-        <dl className="divide-y text-sm">
-          {rows.map(([k, v]) => (
-            <div key={k} className="flex justify-between py-1.5"><dt>{k}</dt><dd className="tabular-nums">{fmt(v)}</dd></div>
-          ))}
-        </dl>
-      </CardContent>
-    </Card>
+    </div>
   );
 }

@@ -11,7 +11,8 @@ import { RiCheckLine, RiCloseLine, RiSearchLine } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { SearchField } from "@/components/base/search-field/search-field";
-import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import ErrorAlert from "@/components/ErrorAlert";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useFormat } from "@/hooks/useFormat";
@@ -54,18 +55,37 @@ function Empty({ title, body }: { title: string; body: string }) {
   );
 }
 
-export default function BusinessDirectoryAdmin({ scope, id }: { scope: MapScope; id: number }) {
+type Counts = { status: ListingStatus | ""; list: BusinessListing[] | null };
+
+/** `lead` is the one line under the title in the navy lead card (club and district word it differently). */
+export default function BusinessDirectoryAdmin({ scope, id, lead }: { scope: MapScope; id: number; lead?: string }) {
   const [error, setError] = useState<string | null>(null);
+  const [review, setReview] = useState<Counts>({ status: "pending", list: null });
+  const [found, setFound] = useState<{ q: string; list: BusinessListing[] | null }>({ q: "", list: null });
+  const statusLabel = STATUSES.find((s) => s.key === review.status)?.label ?? "All";
   return (
-    <div className="flex flex-col gap-5">
-      <ReviewSection scope={scope} id={id} onError={setError} />
-      <SearchSection scope={scope} id={id} onError={setError} />
+    <AgPage>
+      <AgHero
+        chips={<>
+          <HeroChip>{scope === "district" ? "District" : "Club"}</HeroChip>
+          <HeroChip dot="#F7A81B">Approval before listing</HeroChip>
+        </>}
+        title="Business directory"
+        lead={lead ?? "Members' businesses, listed for everyone in the district and on the club websites once approved."}
+      >
+        <HeroTile label={statusLabel} value={review.list ? review.list.length : "-"} sub="Listings in the review list" />
+        <HeroTile label="Directory" value={found.list ? found.list.length : "-"} sub={found.q ? "Listings matching the search" : "Approved listings"} />
+        <HeroTile label="Clubs" value={found.list ? new Set(found.list.map((l) => l.clubName).filter(Boolean)).size : "-"} sub={found.q ? "Clubs in the results" : "Clubs with a listing"} />
+        <HeroTile label="Classifications" value={found.list ? new Set(found.list.map((l) => l.classification).filter(Boolean)).size : "-"} sub="Different classifications" />
+      </AgHero>
+      <ReviewSection scope={scope} id={id} onError={setError} onList={setReview} />
+      <SearchSection scope={scope} id={id} onError={setError} onList={setFound} />
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
-    </div>
+    </AgPage>
   );
 }
 
-function ReviewSection({ scope, id, onError }: { scope: MapScope; id: number; onError: (m: string) => void }) {
+function ReviewSection({ scope, id, onError, onList }: { scope: MapScope; id: number; onError: (m: string) => void; onList: (c: Counts) => void }) {
   const fmt = useFormat();
   const [status, setStatus] = useState<ListingStatus | "">("pending");
   const [list, setList] = useState<BusinessListing[] | null>(null);
@@ -79,6 +99,7 @@ function ReviewSection({ scope, id, onError }: { scope: MapScope; id: number; on
       .catch((err) => { setList([]); onError(message(err, "Could not load the listings.")); });
   }, [scope, id, status, onError]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { onList({ status, list }); }, [status, list, onList]);
 
   const review = async (l: BusinessListing, approve: boolean) => {
     const note = notes[l.id]?.trim();
@@ -147,17 +168,22 @@ function ReviewSection({ scope, id, onError }: { scope: MapScope; id: number; on
   );
 }
 
-function SearchSection({ scope, id, onError }: { scope: MapScope; id: number; onError: (m: string) => void }) {
+function SearchSection({ scope, id, onError, onList }: {
+  scope: MapScope; id: number; onError: (m: string) => void; onList: (f: { q: string; list: BusinessListing[] | null }) => void;
+}) {
   const [q, setQ] = useState("");
+  const [searched, setSearched] = useState("");
   const [list, setList] = useState<BusinessListing[] | null>(null);
 
   const search = useCallback((text: string) => {
     setList(null);
+    setSearched(text);
     searchBusinessDirectory(scope, id, text)
       .then(setList)
       .catch((err) => { setList([]); onError(message(err, "Could not search the directory.")); });
   }, [scope, id, onError]);
   useEffect(() => { search(""); }, [search]);
+  useEffect(() => { onList({ q: searched, list }); }, [searched, list, onList]);
 
   return (
     <AgCard>

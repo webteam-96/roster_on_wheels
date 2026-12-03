@@ -14,7 +14,8 @@ import type { GoalMonthlyForm, SaveGoalTargetSplitRequest } from "@/services/api
 import type { GoalCategoryFormDto, SaveGoalEntriesRequest } from "@/types/goalSetting";
 import ClubGoalComingSoon from "@/components/ClubGoalComingSoon";
 import { CLUB_GOAL_SETTING_COMING_SOON } from "@/lib/clubGoalSetting";
-import { AgCard } from "@/components/ag/AgUi";
+import { AgCard, AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 
 export default function ClubAdminGoalSettingPage() {
   const { selectedClubId, user, isSuperAdmin } = useAuth();
@@ -74,13 +75,27 @@ export default function ClubAdminGoalSettingPage() {
     );
   }
 
+  // Hero figures come from the category form the panel has loaded (targets as last saved).
+  const targets = form?.fields.filter((f) => f.fieldRole === "Target") ?? [];
+  const targetsSet = targets.filter((f) => f.numericValue != null || f.boolValue != null || (f.textValue ?? "") !== "").length;
+  const yearLabel = viewingYearLabel || form?.yearLabel;
+
   return (
-    <div className="space-y-6">
-      {/* Clean page header (form page, owner 3 Dec), same as Report builder; the panel keeps the form's own title. */}
-      <div>
-        <h2 className="m-0 text-title-2-semibold text-text-primary">Goal Setting</h2>
-        <p className="m-0 mt-1 text-body-regular text-text-secondary">Set the club&apos;s targets for the Rotary year by category, then split them by quarter or month.</p>
-      </div>
+    <AgPage>
+      <AgHero
+        chips={<>
+          {yearLabel && <HeroChip>RY {yearLabel}</HeroChip>}
+          {form?.isLocked && <HeroChip dot="#F7A81B">Locked</HeroChip>}
+          {!canEditThisYear && <HeroChip>View only</HeroChip>}
+        </>}
+        title="Goal Setting"
+        lead={form ? `${form.entityName}. Set the club's targets for the Rotary year by category, then split them by quarter or month.` : "Set the club's targets for the Rotary year by category, then split them by quarter or month."}
+      >
+        <HeroTile label="Category" value={form?.categoryName ?? "-"} sub="Open in the form below" />
+        <HeroTile label="Targets set" value={targets.length ? `${targetsSet} of ${targets.length}` : "-"} sub="In this category, as last saved" />
+        <HeroTile label="Split" value={monthly ? "Available" : "Annual only"} sub={monthly ? "Quarterly or month-wise" : "No split for this category"} />
+        <HeroTile label="Status" value={form ? (form.isLocked ? "Locked" : canEditThisYear ? "Open" : "View only") : "-"} sub={form?.isLocked && form.lockedByName ? `By ${form.lockedByName}` : "Editing for this year"} />
+      </AgHero>
       {!canEditThisYear && (
         <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
       )}
@@ -93,6 +108,6 @@ export default function ClubAdminGoalSettingPage() {
         belowCategories={<GoalTargetSplitPanel form={monthly} onSave={saveSplit} reloadKey={`${catId}-${yearId ?? "cur"}`} />}
         readOnly={!canEditThisYear}
       />
-    </div>
+    </AgPage>
   );
 }

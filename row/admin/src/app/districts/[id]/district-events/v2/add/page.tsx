@@ -33,7 +33,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
-import { FieldLabel, SectionCard, agField } from "@/app/districts/[id]/agFormParts";
+import { FieldLabel, agField } from "@/app/districts/[id]/agFormParts";
 import { cx } from "@/utils/cx";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
@@ -67,6 +67,22 @@ function useSyncDistrictIdFromUrl(): void {
       selectScope({ districtId: urlDistrictId });
     }
   }, [urlDistrictId, selectedDistrictId, selectScope]);
+}
+
+/** Numbered form section, same as the club event form (clubs/[id]/upcoming-events/v2/add). */
+function SectionCard({
+  number, icon: Icon, title, children,
+}: { number: number; icon: React.ElementType; title: string; dot?: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
+      </div>
+      <div className="p-6">{children}</div>
+    </div>
+  );
 }
 
 export default function DistrictEventsV2AddPage() {

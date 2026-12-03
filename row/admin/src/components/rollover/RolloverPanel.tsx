@@ -9,7 +9,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Undo2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { AgCard } from "@/components/ag/AgUi";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -33,7 +34,7 @@ function ActionTag({ action }: { action: RolloverAction }) {
   );
 }
 
-export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope; scopeId: number }) {
+export default function RolloverPanel({ scope, scopeId, lead }: { scope: RolloverScope; scopeId: number; lead: string }) {
   const fmt = useFormat();
   const [years, setYears] = useState<RotaryYear[]>([]);
   const [fromYearId, setFromYearId] = useState<number | undefined>(undefined);
@@ -45,7 +46,13 @@ export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  useEffect(() => { getRotaryYears().then(setYears).catch(() => setYears([])); }, []);
+  // Only the current year and earlier: a rollover goes into the following year, which must already exist.
+  useEffect(() => {
+    getRotaryYears().then((all) => {
+      const cur = all.find((y) => y.isCurrent);
+      setYears(cur ? all.filter((y) => y.yearLabel <= cur.yearLabel) : all);
+    }).catch(() => setYears([]));
+  }, []);
 
   const load = useCallback(() => {
     setPreview(null);
@@ -94,19 +101,31 @@ export default function RolloverPanel({ scope, scopeId }: { scope: RolloverScope
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end gap-3">
-        <Select label="Roll over from" className="w-full sm:w-64" selectedKey={fromYearId ? String(fromYearId) : "current"}
-          onSelectionChange={(k) => setFromYearId(k == null || k === "current" ? undefined : Number(k))}>
-          {[<SelectItem key="current" id="current">Current Rotary year</SelectItem>,
-            ...years.map((y) => <SelectItem key={y.id} id={String(y.id)}>{y.yearLabel}</SelectItem>)]}
-        </Select>
-        {preview && <p className="m-0 pb-2 text-body-medium text-text-secondary">Into {preview.toYear.label}. Nothing changes until you apply.</p>}
-      </div>
+      <AgHero
+        chips={<>
+          <HeroChip>{scope === "club" ? "Club" : "District"}</HeroChip>
+          {preview && <HeroChip>{preview.fromYear.label} to {preview.toYear.label}</HeroChip>}
+        </>}
+        title="Year-end rollover"
+        lead={lead}
+        action={
+          <Select aria-label="Roll over from" size="sm" className="w-52" selectedKey={fromYearId ? String(fromYearId) : "current"}
+            onSelectionChange={(k) => setFromYearId(k == null || k === "current" ? undefined : Number(k))}>
+            {[<SelectItem key="current" id="current">Current Rotary year</SelectItem>,
+              ...years.map((y) => <SelectItem key={y.id} id={String(y.id)}>{y.yearLabel}</SelectItem>)]}
+          </Select>
+        }
+      >
+        <HeroTile label="Committees" value={preview ? preview.committees.length : "-"} sub={preview ? `In ${preview.fromYear.label}` : undefined} />
+        <HeroTile label="Changes ticked" value={preview ? changes : "-"} sub="Nothing changes until you apply" />
+        <HeroTile label="Already in new year" value={preview ? preview.incoming.length : "-"} sub="Officers entered" />
+        <HeroTile label="Earlier runs" value={preview ? preview.runs.length : "-"} sub="Each can be undone" />
+      </AgHero>
 
       {loadError ? (
-        <AgCard className="space-y-3">
-          <p className="text-sm">{loadError}</p>
-          <Button variant="outline" size="sm" onClick={load}>Try again</Button>
+        <AgCard>
+          <AgSectionHead title="Nothing to roll over from this year" hint={loadError} />
+          <div className="mt-4"><Button variant="outline" size="sm" onClick={load}>Try again</Button></div>
         </AgCard>
       ) : !preview || !sel ? (
         <div className="space-y-4" aria-busy="true">

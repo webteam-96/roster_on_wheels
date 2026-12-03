@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Download } from "@/components/icons";
 import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { Button } from "@/components/base/buttons/button";
-import { ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
+import { ListSkeleton } from "@/app/districts/agAdminParts";
+import { RecordHero, HeroChip, HeroTile } from "@/app/clubs/[id]/recordParts";
 
 const apiMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
@@ -94,7 +95,16 @@ export default function WebsiteExtrasEditor({ scope, ownerId, fallbackBack }: Pr
 
   return (
     <AgPage>
-      <PageHead back={back} title="Website extras" lead="Social media feeds, visitor statistics, search engines and QR codes for the public website." />
+      <RecordHero
+        back={back}
+        chips={<><HeroChip>{scope === "districts" ? "District website" : "Club website"}</HeroChip>{view && <HeroChip dot={siteUrl ? "#4ADE80" : "#F7A81B"}>{siteUrl ? "Live" : "No address yet"}</HeroChip>}</>}
+        title="Website extras"
+        lead="Social media feeds, visitor statistics, search engines and QR codes for the public website."
+      >
+        <HeroTile label="Social feeds" value={view ? [view.settings.facebookPageUrl, view.settings.instagramUsername, view.settings.xUsername].filter(Boolean).length : "..."} sub="of 3 switched on" />
+        <HeroTile label="Analytics" value={view ? (view.settings.gaMeasurementId ? "On" : "Off") : "..."} sub="Google Analytics" />
+        <HeroTile label="QR codes" value={view ? (siteUrl ? view.pages.length : 0) : "..."} sub={siteUrl ? "pages to print" : "need a website address"} />
+      </RecordHero>
 
       {loadError ? (
         <ErrorState message={loadError} onRetry={() => setReload((n) => n + 1)} retryLabel="Try again" />

@@ -4,10 +4,15 @@
 // design (RccGoalsTable), read only. District Admin club form + the RCC transform, Quarterly / Month-wise of
 // Membership / Foundation on their section's heading bar. ?clubId=&club=<name>[&yearId=]
 
-import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
+import { AgCard, AgPage, AgPill, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BoardButton, ButtonLink } from "@/components/base/buttons/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { getDistrictClubsGoalList } from "@/services/goalFlowApi";
 import { saveAs } from "file-saver";
 import { ArrowLeft, Download } from "@/components/icons";
 import { SkeletonRows } from "@/components/row/AppKit";
@@ -70,23 +75,85 @@ export default function DistrictRccClubGoalsPage() {
     return m && m.fields.length > 0 ? <GoalTargetSplitPanelRotary form={m} readOnly noLabel onDownload={report} reloadKey={`${clubId}-${m.categoryId}`} /> : null;
   };
 
+  if (!clubId) return <ClubPicker yearId={yearId} yq={yq} />;
+
   return (
-    <div className="space-y-4">
-      <Link href={`/district-admin-dashboard/rcc/clubs${yq ? `?${yq}` : ""}`} className="inline-flex items-center gap-1.5 text-go-body font-semibold text-go-navy-700 hover:underline">
-        <ArrowLeft size={15} /> Back to all clubs
-      </Link>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-go-kpi font-bold text-go-navy-900">{club}</h2>
-          <div className="text-go-body text-go-text-secondary">RCC goals{yearLabel ? ` · RY ${yearLabel}` : ""}</div>
-        </div>
-        <Button type="button" onClick={report} disabled={dl.busy || !sections}>
-          {dl.is("r") ? dl.bar("r") : <><Download size={15} /> Report</>}
-        </Button>
-      </div>
-      {error && <div className="rounded-go-md border border-go-danger-600 bg-go-danger-50 p-4 text-go-body text-go-danger-600">{error}</div>}
+    <AgPage>
+      <AgHero
+        chips={<>
+          {yearLabel && <HeroChip dot="#4ADE80">RY {yearLabel}</HeroChip>}
+          <HeroChip>Rotary.org</HeroChip>
+          <HeroChip>Read only</HeroChip>
+        </>}
+        title={club}
+        lead="The club's Rotary.org goals and what it achieved, synced from Rotary.org."
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink variant="secondary" leadingIcon={ArrowLeft} href={`/district-admin-dashboard/rcc/clubs${yq ? `?${yq}` : ""}`}>All clubs</ButtonLink>
+            <BoardButton variant="secondary" leadingIcon={Download} onClick={report} disabled={dl.busy || !sections}>
+              {dl.is("r") ? dl.bar("r") : "Report"}
+            </BoardButton>
+          </div>
+        }
+      >
+        <HeroTile label="Sections" value={sections ? sections.length : "..."} sub="Membership, Foundation and more" />
+        <HeroTile label="Goals" value={sections ? sections.reduce((n, x) => n + x.cards.length, 0) : "..."} sub="tracked on Rotary.org" />
+      </AgHero>
+      {error && <AgCard className="flex items-center gap-3"><AgPill tone="bad">Error</AgPill><p role="alert" className="m-0 text-body-medium">{error}</p></AgCard>}
       {!sections && !error && <SkeletonRows rows={6} />}
       {sections && <RccGoalsTable sections={sections} headingExtras={splitOf} />}
-    </div>
+    </AgPage>
+  );
+}
+
+/** No ?clubId: pick the club here (same club list as /rcc/clubs); choosing one sets clubId + club in the URL. */
+function ClubPicker({ yearId, yq }: { yearId: number | null; yq: string }) {
+  const router = useRouter();
+  const { selectedDistrictId } = useAuth();
+  const [clubs, setClubs] = useState<{ id: number; name: string }[] | null>(null);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedDistrictId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const cats = await getGoalCategories();
+        const lists = await Promise.allSettled(cats.map((c) => getDistrictClubsGoalList(c.id, yearId, selectedDistrictId)));
+        const map = new Map<number, string>();
+        lists.forEach((r) => { if (r.status === "fulfilled") r.value.forEach((c) => map.set(c.clubId, c.clubName)); });
+        if (map.size === 0 && lists.every((r) => r.status === "rejected")) throw new Error();
+        if (!cancelled) setClubs(Array.from(map, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)));
+      } catch { if (!cancelled) setLoadErr("Failed to load clubs."); }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedDistrictId, yearId]);
+
+  const pick = (v: string) => {
+    const c = clubs?.find((x) => String(x.id) === v);
+    if (c) router.push(`/district-admin-dashboard/rcc/clubs/goals?clubId=${c.id}&club=${encodeURIComponent(c.name)}${yq ? `&${yq}` : ""}`);
+  };
+
+  return (
+    <AgCard className="mx-auto flex max-w-xl flex-col gap-4">
+      <AgSectionHead title="Pick a club" hint="Choose a club to see its RCC goals and achievements for the Rotary year." />
+      {!selectedDistrictId ? (
+        <p className="m-0 text-body-regular text-text-secondary">Select a district in the top bar first.</p>
+      ) : loadErr ? (
+        <p role="alert" className="m-0 text-body-regular text-text-secondary">{loadErr}</p>
+      ) : !clubs ? (
+        <Skeleton className="h-10 rounded-lg" />
+      ) : clubs.length === 0 ? (
+        <p className="m-0 text-body-regular text-text-secondary">No clubs have RCC goals for this year yet.</p>
+      ) : (
+        <V2Select aria-label="Club" value="" onChange={(e) => pick(e.target.value)} className="w-full">
+          <option value="">Select a club</option>
+          {clubs.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
+        </V2Select>
+      )}
+      <div>
+        <ButtonLink href={`/district-admin-dashboard/rcc/clubs${yq ? `?${yq}` : ""}`} variant="secondary" size="small" leadingIcon={ArrowLeft}>All clubs</ButtonLink>
+      </div>
+    </AgCard>
   );
 }

@@ -3,14 +3,14 @@
 /**
  * District admin Report builder in the AG design: saved reports beside the builder, BoardUI controls on a grid,
  * results in an AgTable. Covers every club of the district (api/Controllers/CustomReportsController.cs).
- * FORK of components/custom-reports/ReportBuilder.tsx (still used by club admin), district scope only. Same API
- * calls, validation (definitionProblem), messages and exports. Logic changes must be made in BOTH places.
+ * Club admin uses it too (scope "club", 2026-12-03); the old components/custom-reports/ReportBuilder.tsx is gone.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseDate } from "@internationalized/date";
 import { RiAddLine, RiCloseLine, RiDeleteBinLine, RiDownload2Line, RiMailSendLine, RiPlayLine, RiSave3Line } from "@remixicon/react";
 import { AgCard, AgPage, AgPill, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button } from "@/components/base/buttons/button";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
@@ -24,11 +24,10 @@ import {
   saveCustomReport, sendCustomReport,
 } from "@/services/api";
 import { OP_LABELS, cellText, definitionProblem, emptyDefinition, keepValid, needsValue, opsFor } from "@/lib/customReports";
-import type { CustomReport, CustomReportDefinition, CustomReportFormat, CustomReportOp, CustomReportResult, CustomReportSource } from "@/types/customReports";
+import type { CustomReport, CustomReportDefinition, CustomReportScope, CustomReportFormat, CustomReportOp, CustomReportResult, CustomReportSource } from "@/types/customReports";
 import type { RotaryYear } from "@/types/rotaryYear";
 import { cx } from "@/utils/cx";
 
-const SCOPE = "district" as const;
 const FORMATS: { key: CustomReportFormat; label: string }[] = [
   { key: "xlsx", label: "Excel" }, { key: "csv", label: "CSV" }, { key: "pdf", label: "PDF" },
 ];
@@ -51,7 +50,7 @@ function Step({ n, title, hint, children }: { n: number; title: string; hint?: s
   );
 }
 
-export default function DistrictReportBuilder({ scopeId }: { scopeId: number }) {
+export default function DistrictReportBuilder({ scopeId, scope: SCOPE = "district" }: { scopeId: number; scope?: CustomReportScope }) {
   const fmt = useFormat();
   const [catalog, setCatalog] = useState<CustomReportSource[] | null>(null);
   const [saved, setSaved] = useState<CustomReport[] | null>(null);
@@ -74,7 +73,7 @@ export default function DistrictReportBuilder({ scopeId }: { scopeId: number }) 
 
   const loadSaved = useCallback(() => {
     getCustomReports(SCOPE, scopeId).then(setSaved).catch((err) => setLoadError(message(err, "Could not load the saved reports.")));
-  }, [scopeId]);
+  }, [SCOPE, scopeId]);
 
   useEffect(() => {
     setCatalog(null);
@@ -83,7 +82,7 @@ export default function DistrictReportBuilder({ scopeId }: { scopeId: number }) 
     getCustomReportCatalog(SCOPE, scopeId).then(setCatalog).catch((err) => setLoadError(message(err, "Could not load the report builder.")));
     loadSaved();
     getRotaryYears().then(setYears).catch(() => setYears([]));
-  }, [scopeId, loadSaved]);
+  }, [SCOPE, scopeId, loadSaved]);
 
   const source = useMemo(() => catalog?.find((s) => s.key === def.source) ?? null, [catalog, def.source]);
   const fields = source?.fields ?? [];
@@ -179,15 +178,22 @@ export default function DistrictReportBuilder({ scopeId }: { scopeId: number }) 
 
   return (
     <AgPage>
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="m-0 text-title-1-medium text-text-primary">Report builder</h1>
-          <p className="m-0 mt-1 max-w-[680px] text-body-regular text-text-secondary">
-            Build a report across the district&apos;s clubs, then export it or email it to the district officers every month.
-          </p>
-        </div>
-        <Button variant="secondary" leadingIcon={RiAddLine} onClick={newReport}>New report</Button>
-      </header>
+      <AgHero
+        chips={<>
+          <HeroChip>{SCOPE === "club" ? "Club" : "District"}</HeroChip>
+          {editingId != null && <HeroChip dot="#4ADE80">Editing a saved report</HeroChip>}
+        </>}
+        title="Report builder"
+        lead={SCOPE === "club"
+          ? "Build a report on the club's members, attendance, dues, projects or contacts, then export it or email it to the officers every month."
+          : "Build a report across the district's clubs, then export it or email it to the district officers every month."}
+        action={<Button variant="secondary" leadingIcon={RiAddLine} onClick={newReport}>New report</Button>}
+      >
+        <HeroTile label="Saved reports" value={saved ? saved.length : "-"} sub={saved?.length ? "Open one to run or edit it" : "None saved yet"} />
+        <HeroTile label="Monthly emails" value={saved ? saved.filter((r) => r.scheduleMonthly).length : "-"} sub="Reports sent to the officers" />
+        <HeroTile label="Sources" value={catalog ? catalog.length : "-"} sub="Data you can report on" />
+        <HeroTile label="Last run" value={result ? fmt.number(result.rows.length) : "-"} sub={result ? (result.truncated ? "Rows, first ones only" : "Rows") : "Run a report to see rows"} />
+      </AgHero>
 
       {loadError ? (
         <AgCard className="flex items-center gap-3"><AgPill tone="bad">Error</AgPill><p role="alert" className="m-0 text-body-medium">{loadError}</p></AgCard>
@@ -203,7 +209,7 @@ export default function DistrictReportBuilder({ scopeId }: { scopeId: number }) 
               <div className="flex flex-col gap-5">
                 <Step n={1} title="Name and source">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Input label="Report name" maxLength={150} value={name} onChange={setName} placeholder="Members by club" />
+                    <Input label="Report name" maxLength={150} value={name} onChange={setName} placeholder={SCOPE === "club" ? undefined : "Members by club"} />
                     <FieldSelect label="Source" value={def.source} onChange={changeSource} options={catalog.map((s) => ({ value: s.key, label: s.label }))} />
                     {def.source === "projects" && (
                       <FieldSelect label="Rotary year" value={def.yearId ? String(def.yearId) : ""}
@@ -286,7 +292,7 @@ export default function DistrictReportBuilder({ scopeId }: { scopeId: number }) 
                 </Step>
 
                 <Step n={5} title="Monthly email" hint="Saved reports only.">
-                  <Checkbox isSelected={monthly} onChange={setMonthly}>Email this report to the district&apos;s officers every month</Checkbox>
+                  <Checkbox isSelected={monthly} onChange={setMonthly}>Email this report to the {SCOPE === "club" ? "club's" : "district's"} officers every month</Checkbox>
                   {monthly && (
                     <div className="mt-3 grid grid-cols-2 gap-4 sm:max-w-[420px]">
                       <FieldInput label="Day of the month" type="number" min={1} max={28} value={String(day)}

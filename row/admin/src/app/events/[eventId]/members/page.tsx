@@ -5,8 +5,10 @@
 
 import { FormEvent, useState } from "react";
 import { Download, Upload } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { EventHero } from "@/components/events/EventHero";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import Pagination from "@/components/Pagination";
@@ -84,119 +86,118 @@ export default function InviteListPage() {
       run(() => deleteMember(event.id, m.id));
   }
 
-  return (
-    <>
-      {event.registrationVisibility !== "invited_only" && (
-        <p className="text-sm text-muted-foreground">Anyone can register for this event. Turn on Invited members only on the overview to limit it to this list.</p>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant={adding === "row" ? "default" : "outline"} onClick={() => setAdding(adding === "row" ? null : "row")}>Add from members</Button>
-          <Button size="sm" variant={adding === "one" ? "default" : "outline"} onClick={() => setAdding(adding === "one" ? null : "one")}>Add one person</Button>
-          <Button size="sm" variant={adding === "csv" ? "default" : "outline"} className="gap-1.5" onClick={() => setAdding(adding === "csv" ? null : "csv")}><Upload className="h-4 w-4" /> Import CSV</Button>
-        </div>
-        <Button size="sm" variant="outline" className="gap-1.5" disabled={busy}
-          onClick={() => run(() => exportMembers(event.id, { search: query, status }, `${event.slug}-invite-list.csv`))}>
-          <Download className="h-4 w-4" /> Export
-        </Button>
-      </div>
+  const items = list.data?.items ?? [];
+  const tiles = [
+    { label: query || status ? "Matching" : "On the list", value: list.data ? list.data.total : "..." },
+    { label: "Registered", value: list.data ? items.filter((m) => m.registrationReference).length : "...", sub: list.data && list.data.total > items.length ? "On this page" : undefined },
+    { label: "Invitation live", value: list.data ? items.filter((m) => m.invitation.status === "live").length : "...", sub: list.data && list.data.total > items.length ? "On this page" : undefined },
+    { label: "Registration", value: event.registrationVisibility === "invited_only" ? "Invited only" : "Open to all" },
+  ];
+  const panel = (title: string, hint: string, body: React.ReactNode) => (
+    <AgCard><AgSectionHead title={title} hint={hint} action={<Button size="small" variant="ghost" onClick={() => setAdding(null)}>Close</Button>} />{body}</AgCard>
+  );
 
-      {adding === "row" && (
-        <Card><CardContent className="p-5"><RowMemberPicker orgId={event.organizationId} multiple actionLabel="Add to invite list" busy={busy} onPick={importRow} /></CardContent></Card>
-      )}
-      {adding === "one" && (
-        <Card>
-          <CardContent className="p-5">
-            <form onSubmit={addOne} className="flex flex-wrap gap-2">
-              <Input className="max-w-[220px]" placeholder="Name" required value={one.name} onChange={(e) => setOne({ ...one, name: e.target.value })} aria-label="Name" />
-              <Input className="max-w-[180px]" placeholder="Phone" required value={one.phone} onChange={(e) => setOne({ ...one, phone: e.target.value })} aria-label="Phone" />
-              <Input className="max-w-[240px]" type="email" placeholder="Email (optional)" value={one.email} onChange={(e) => setOne({ ...one, email: e.target.value })} aria-label="Email" />
-              <Button type="submit" disabled={busy}>Add</Button>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-      {adding === "csv" && (
-        <Card>
-          <CardContent className="space-y-2 p-5 text-sm">
-            <p>A .csv file with a header row: name, phone, email. At most 5000 rows and 1 MB. People already on the list are skipped.</p>
-            <Input type="file" accept=".csv,text/csv" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ""; }} aria-label="CSV file" />
-          </CardContent>
-        </Card>
-      )}
+  return (
+    <AgPage>
+      <EventHero
+        section="Invite list"
+        lead={event.registrationVisibility === "invited_only"
+          ? "Only the people on this list can register. Send each one their invitation link."
+          : "Anyone can register for this event. Turn on Invited members only on the overview to limit it to this list."}
+        action={<>
+          <Button size="small" variant={adding === "row" ? "primary" : "secondary"} aria-pressed={adding === "row"} onClick={() => setAdding(adding === "row" ? null : "row")}>Add from members</Button>
+          <Button size="small" variant={adding === "one" ? "primary" : "secondary"} aria-pressed={adding === "one"} onClick={() => setAdding(adding === "one" ? null : "one")}>Add one person</Button>
+          <Button size="small" variant={adding === "csv" ? "primary" : "secondary"} aria-pressed={adding === "csv"} leadingIcon={Upload} onClick={() => setAdding(adding === "csv" ? null : "csv")}>Import CSV</Button>
+        </>}
+        tiles={tiles}
+      />
+
+      {adding === "row" && panel("Add from members", "Pick ROW members. Members without a phone number are left out.",
+        <RowMemberPicker orgId={event.organizationId} multiple actionLabel="Add to invite list" busy={busy} onPick={importRow} />)}
+      {adding === "one" && panel("Add one person", "Name and phone are needed; email is optional.",
+        <form onSubmit={addOne} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+          <Input placeholder="Name" required value={one.name} onChange={(e) => setOne({ ...one, name: e.target.value })} aria-label="Name" />
+          <Input placeholder="Phone" required value={one.phone} onChange={(e) => setOne({ ...one, phone: e.target.value })} aria-label="Phone" />
+          <Input type="email" placeholder="Email (optional)" value={one.email} onChange={(e) => setOne({ ...one, email: e.target.value })} aria-label="Email" />
+          <Button type="submit" size="small" disabled={busy}>Add</Button>
+        </form>)}
+      {adding === "csv" && panel("Import a CSV file", "A .csv file with a header row: name, phone, email. At most 5000 rows and 1 MB. People already on the list are skipped.",
+        <Input type="file" accept=".csv,text/csv" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ""; }} aria-label="CSV file" />)}
       {imported && (
-        <Card>
-          <CardContent className="space-y-1 p-4 text-sm" role="status">
-            <p>Added {fmt.number(imported.added)}, skipped {fmt.number(imported.skipped)}{imported.errorCount ? `, ${fmt.number(imported.errorCount)} rows could not be read` : ""}.</p>
-            {imported.errors.slice(0, 10).map((er) => <p key={er.row} className="text-destructive">Row {er.row}: {er.message}</p>)}
-            <Button size="sm" variant="ghost" onClick={() => setImported(null)}>Close</Button>
-          </CardContent>
-        </Card>
+        <AgCard ariaLabel="Import result">
+          <div role="status" className="space-y-1 text-body-medium text-text-primary">
+            <p className="m-0">Added {fmt.number(imported.added)}, skipped {fmt.number(imported.skipped)}{imported.errorCount ? `, ${fmt.number(imported.errorCount)} rows could not be read` : ""}.</p>
+            {imported.errors.slice(0, 10).map((er) => <p key={er.row} className="m-0 text-text-error-primary">Row {er.row}: {er.message}</p>)}
+          </div>
+          <div className="mt-3 flex justify-end"><Button size="small" variant="ghost" onClick={() => setImported(null)}>Close</Button></div>
+        </AgCard>
       )}
       {link && (
-        <Card>
-          <CardContent className="space-y-2 p-4">
-            <p className="text-sm">Invitation link for {link.name}. It works for 30 days; send it to them by email or message.</p>
-            <CopyLink url={link.url} label="Invitation link" />
-            <Button size="sm" variant="ghost" onClick={() => setLink(null)}>Close</Button>
-          </CardContent>
-        </Card>
+        <AgCard ariaLabel="Invitation link">
+          <AgSectionHead title={`Invitation link for ${link.name}`} hint="It works for 30 days; send it to them by email or message." action={<Button size="small" variant="ghost" onClick={() => setLink(null)}>Close</Button>} />
+          <CopyLink url={link.url} label="Invitation link" />
+        </AgCard>
       )}
 
-      <form onSubmit={(e) => { e.preventDefault(); setQuery(search.trim()); setPage(1); }} className="flex flex-wrap gap-2">
-        <Input className="max-w-xs" placeholder="Name, phone or email" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search invite list" />
-        <NativeSelect className="max-w-[200px]" value={status} onChange={(e) => { setStatus(e.target.value as MemberQuery["status"]); setPage(1); }} aria-label="Registration">
-          <option value="">Everyone</option>
-          <option value="registered">Registered</option>
-          <option value="not_registered">Not registered yet</option>
-        </NativeSelect>
-        <Button type="submit" variant="outline">Search</Button>
-      </form>
-
-      <DataState
-        loading={list.loading}
-        error={list.error}
-        onRetry={list.reload}
-        empty={(list.data?.items.length ?? 0) === 0}
-        emptyText={query || status ? "Nobody matches." : "The invite list is empty. Add people from your members or a CSV file."}
-      >
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[760px] text-sm">
-              <thead className="bg-muted text-[13px]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Name</th><th className="p-3 font-medium">Contact</th><th className="p-3 font-medium">Registration</th>
-                  <th className="p-3 font-medium">Invitation</th><th className="p-3" />
+      <AgCard>
+        <AgSectionHead
+          title="People on the list"
+          hint={`${PAGE_SIZE} a page. A new invitation link stops the older ones working.`}
+          action={<Button size="small" variant="secondary" leadingIcon={Download} disabled={busy}
+            onClick={() => run(() => exportMembers(event.id, { search: query, status }, `${event.slug}-invite-list.csv`))}>Export</Button>}
+        />
+        <form onSubmit={(e) => { e.preventDefault(); setQuery(search.trim()); setPage(1); }} className="mb-4 flex flex-wrap items-center gap-2">
+          <SearchField className="w-72 max-w-full" placeholder="Name, phone or email" value={search} onChange={setSearch} aria-label="Search invite list" />
+          <NativeSelect className="max-w-[200px]" value={status} onChange={(e) => { setStatus(e.target.value as MemberQuery["status"]); setPage(1); }} aria-label="Registration">
+            <option value="">Everyone</option>
+            <option value="registered">Registered</option>
+            <option value="not_registered">Not registered yet</option>
+          </NativeSelect>
+          <Button type="submit" size="small" variant="secondary">Search</Button>
+        </form>
+        <DataState
+          loading={list.loading}
+          error={list.error}
+          onRetry={list.reload}
+          empty={items.length === 0}
+          emptyText={query || status ? "Nobody matches." : "The invite list is empty. Add people from your members or a CSV file."}
+        >
+          <AgTable label="Invite list">
+            <thead>
+              <tr>
+                <th className={agTh}>Name</th><th className={agTh}>Contact</th><th className={agTh}>Registration</th>
+                <th className={agTh}>Invitation</th><th className={agTh}><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((m) => (
+                <tr key={m.id}>
+                  <td className={agTd}>{m.name}</td>
+                  <td className={agTd}><div>{m.phone}</div><div className="text-caption-1-medium text-text-secondary">{m.email}</div></td>
+                  <td className={agTd}>{m.registrationReference ?? <span className="text-text-secondary">Not yet</span>}</td>
+                  <td className={agTd}>
+                    {INVITE_LABEL[m.invitation.status] ?? m.invitation.status}
+                    {m.invitation.status === "live" && m.invitation.expiresAt && <div className="text-caption-1-medium text-text-secondary">until {fmt.date(m.invitation.expiresAt)}</div>}
+                  </td>
+                  <td className={agTd}>
+                    <div className="flex justify-end gap-2">
+                      <Button size="small" variant="secondary" disabled={busy} onClick={() => invite(m)}>{m.invitation.status === "none" ? "Invitation link" : "New link"}</Button>
+                      {m.invitation.status === "live" && <Button size="small" variant="ghost" disabled={busy} onClick={() => run(() => revokeInvitation(event.id, m.id))}>Stop link</Button>}
+                      <Button size="small" variant="ghost" disabled={busy} onClick={() => remove(m)}>Remove</Button>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {list.data?.items.map((m) => (
-                  <tr key={m.id} className="border-b last:border-0">
-                    <td className="p-3 font-medium">{m.name}</td>
-                    <td className="p-3"><div>{m.phone}</div><div className="text-xs text-muted-foreground">{m.email}</div></td>
-                    <td className="p-3">{m.registrationReference ?? <span className="text-muted-foreground">Not yet</span>}</td>
-                    <td className="p-3">
-                      {INVITE_LABEL[m.invitation.status] ?? m.invitation.status}
-                      {m.invitation.status === "live" && m.invitation.expiresAt && <div className="text-xs text-muted-foreground">until {fmt.date(m.invitation.expiresAt)}</div>}
-                    </td>
-                    <td className="p-3">
-                      <div className="flex justify-end gap-2">
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => invite(m)}>{m.invitation.status === "none" ? "Invitation link" : "New link"}</Button>
-                        {m.invitation.status === "live" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => revokeInvitation(event.id, m.id))}>Stop link</Button>}
-                        <Button size="sm" variant="ghost" disabled={busy} onClick={() => remove(m)}>Remove</Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
-        {list.data && list.data.total > PAGE_SIZE && (
-          <Pagination page={page} totalPages={Math.ceil(list.data.total / PAGE_SIZE)} totalCount={list.data.total} pageSize={PAGE_SIZE} onPageChange={setPage} />
-        )}
-      </DataState>
+              ))}
+            </tbody>
+          </AgTable>
+          {list.data && list.data.total > PAGE_SIZE && (
+            <div className="mt-4">
+              <Pagination page={page} totalPages={Math.ceil(list.data.total / PAGE_SIZE)} totalCount={list.data.total} pageSize={PAGE_SIZE} onPageChange={setPage} />
+            </div>
+          )}
+        </DataState>
+      </AgCard>
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
-    </>
+    </AgPage>
   );
 }

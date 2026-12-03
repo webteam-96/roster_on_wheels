@@ -3,12 +3,15 @@
 // A list with add / edit / delete for the simple event content records (sessions, schedule, sponsors, zones).
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { RiAddLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { confirmDialog } from "@/lib/confirm";
-import { EventsData, Field, Panel, SimpleTable, useEventsAction, type Column, type DataState } from "@/components/events/EventsData";
+import { EventsData, Field, useEventsAction, type Column, type DataState } from "@/components/events/EventsData";
 
 export interface CrudField {
   key: string;
@@ -78,19 +81,28 @@ export function CrudList<T extends { id: string }>({ title, description, noun, s
     if (!edit || missing) return;
     if (await run(() => onSave(edit.id, toBody(fields, edit.values, edit.row)), `${noun} saved`)) { setEdit(null); state.reload(); }
   };
+  const editRow = (r: T) => { const row = r as unknown as Record<string, unknown>; setEdit({ id: r.id, values: toValues(fields, row), row }); };
+  const remove = async (r: T) => {
+    if (!(await confirmDialog({ title: `Delete ${noun.toLowerCase()}`, message: `Delete "${label(r)}"?`, destructive: true, confirmLabel: "Delete" }))) return;
+    if (await run(() => onDelete(r.id), `${noun} deleted`)) state.reload();
+  };
   return (
-    <div className="space-y-4">
-      <Panel title={edit ? (edit.id ? `Edit ${noun.toLowerCase()}` : `New ${noun.toLowerCase()}`) : title} description={edit ? undefined : description}
-        actions={!edit && <>{extraActions}<Button size="sm" onClick={() => setEdit({ id: null, values: toValues(fields) })}>Add {noun.toLowerCase()}</Button></>}>
+    <div className="flex flex-col gap-4">
+      <AgCard>
+        <AgSectionHead
+          title={edit ? (edit.id ? `Edit ${noun.toLowerCase()}` : `New ${noun.toLowerCase()}`) : title}
+          hint={edit ? undefined : description}
+          action={!edit && <div className="flex flex-wrap gap-2">{extraActions}<Button leadingIcon={RiAddLine} onClick={() => setEdit({ id: null, values: toValues(fields) })}>Add {noun.toLowerCase()}</Button></div>}
+        />
         {edit && (
-          <div className="space-y-3">
-            <div className="grid gap-3 md:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            <div className="grid gap-4 md:grid-cols-2">
               {fields.map((f) => {
                 const id = `crud-${f.key}`;
                 const v = edit.values[f.key];
                 const set = (x: string | boolean) => setEdit({ ...edit, values: { ...edit.values, [f.key]: x } });
                 if (f.type === "switch") {
-                  return <div key={f.key} className="flex items-center gap-2"><Switch id={id} checked={Boolean(v)} onCheckedChange={set} /><label htmlFor={id} className="text-sm">{f.label}</label></div>;
+                  return <div key={f.key} className="flex items-center gap-2"><Switch id={id} checked={Boolean(v)} onCheckedChange={set} /><label htmlFor={id} className="text-body-medium text-text-primary">{f.label}</label></div>;
                 }
                 const label = f.required ? `${f.label} (required)` : f.label;
                 return (
@@ -105,24 +117,36 @@ export function CrudList<T extends { id: string }>({ title, description, noun, s
                 );
               })}
             </div>
-            <div className="flex gap-2"><Button disabled={busy || missing} onClick={save}>Save</Button><Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button></div>
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button>
+              <Button disabled={busy || missing} onClick={save}>Save</Button>
+            </div>
           </div>
         )}
-      </Panel>
+      </AgCard>
       <EventsData state={state} isEmpty={(d) => d.length === 0} emptyText={emptyText}>
         {(rows) => (
-          <SimpleTable rows={rows} rowKey={(r) => r.id} columns={[
-            ...columns,
-            { header: "", cell: (r) => (
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => { const row = r as unknown as Record<string, unknown>; setEdit({ id: r.id, values: toValues(fields, row), row }); }}>Edit</Button>
-                <Button size="sm" variant="outline" disabled={busy} onClick={async () => {
-                  if (!(await confirmDialog({ title: `Delete ${noun.toLowerCase()}`, message: `Delete "${label(r)}"?`, destructive: true, confirmLabel: "Delete" }))) return;
-                  if (await run(() => onDelete(r.id), `${noun} deleted`)) state.reload();
-                }}>Delete</Button>
-              </div>
-            ) },
-          ]} />
+          <AgTable label={title}>
+            <thead>
+              <tr>
+                {columns.map((c) => <th key={c.header} scope="col" className={cx(agTh, c.className)}>{c.header}</th>)}
+                <th scope="col" className={cx(agTh, "text-end")}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  {columns.map((c) => <td key={c.header} className={cx(agTd, c.className)}>{c.cell(r)}</td>)}
+                  <td className={agTd}>
+                    <div className="flex justify-end gap-2">
+                      <Button size="small" variant="secondary" onClick={() => editRow(r)}>Edit</Button>
+                      <Button size="small" variant="secondary" disabled={busy} onClick={() => remove(r)}>Delete</Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </AgTable>
         )}
       </EventsData>
     </div>

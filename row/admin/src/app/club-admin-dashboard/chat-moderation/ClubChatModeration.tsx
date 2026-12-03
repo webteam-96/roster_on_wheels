@@ -12,7 +12,8 @@ import { getChatReports, resolveChatReport, setChatMemberMuted, setChatMessageHi
 import { useFormat } from "@/hooks/useFormat";
 import ErrorAlert from "@/components/ErrorAlert";
 import AgTabSwap from "@/components/ag/AgTabSwap";
-import { AgCard, AgPill, AgSectionHead } from "@/components/ag/AgUi";
+import { AgCard, AgPage, AgPill, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
@@ -56,17 +57,21 @@ export default function ClubChatModeration({ ownerId }: { ownerId: number }) {
     () => setReports((list) => list?.filter((x) => x.messageId !== r.messageId) ?? null), "Could not resolve the report.");
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="m-0 text-title-1-medium text-text-primary">Chat moderation</h1>
-          <p className="m-0 mt-1 max-w-[680px] text-body-regular text-text-secondary">
-            Messages members reported in your club&apos;s chats. Hide a message, mute its sender in that chat, then resolve the
-            report. You see the reported message only, never the whole chat.
-          </p>
-        </div>
-        <Button variant="secondary" leadingIcon={RiRefreshLine} onClick={load}>Refresh</Button>
-      </div>
+    <AgPage>
+      <AgHero
+        chips={<>
+          <HeroChip>Club chats</HeroChip>
+          <HeroChip dot={status === "open" ? "#F7A81B" : "#4ADE80"}>{status === "open" ? "Open reports" : "Resolved reports"}</HeroChip>
+        </>}
+        title="Chat moderation"
+        lead="Messages members reported in your club's chats. Hide a message, mute its sender in that chat, then resolve the report. You see the reported message only, never the whole chat."
+        action={<Button variant="secondary" leadingIcon={RiRefreshLine} onClick={load}>Refresh</Button>}
+      >
+        <HeroTile label={status === "open" ? "Open" : "Resolved"} value={reports ? reports.length : "-"} sub={reports?.length === 1 ? "Report" : "Reports"} />
+        <HeroTile label="Messages" value={reports ? new Set(reports.map((r) => r.messageId)).size : "-"} sub="Reported messages" />
+        <HeroTile label="Hidden" value={reports ? new Set(reports.filter((r) => r.hidden).map((r) => r.messageId)).size : "-"} sub="Hidden from members" />
+        <HeroTile label="Muted" value={reports ? new Set(reports.filter((r) => r.senderMuted).map((r) => `${r.conversationId}-${r.senderId}`)).size : "-"} sub="Senders muted in a chat" />
+      </AgHero>
 
       <AgCard>
         <AgSectionHead title={status === "open" ? "Open reports" : "Resolved reports"}
@@ -145,6 +150,6 @@ export default function ClubChatModeration({ ownerId }: { ownerId: number }) {
       </AgCard>
 
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-    </div>
+    </AgPage>
   );
 }

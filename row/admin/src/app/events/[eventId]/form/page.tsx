@@ -5,12 +5,13 @@
 
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { Switch } from "@/components/base/switch/switch";
+import { EventHero } from "@/components/events/EventHero";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Switch } from "@/components/ui/switch";
 import ErrorAlert from "@/components/ErrorAlert";
 import CopyLink from "@/components/events/CopyLink";
 import { useEvent } from "@/components/events/EventContext";
@@ -121,47 +122,55 @@ export default function FormBuilderPage() {
     }
   }
 
+  const tiles = [
+    { label: "Fields", value: schema ? fields.length : "..." },
+    { label: "Pages", value: schema ? schema.pageBreaks.length + 1 : "..." },
+    { label: "Required", value: schema ? fields.filter((f) => f.required).length : "..." },
+    { label: "Saved version", value: saved.data ? (saved.data.savedAt ? saved.data.version : "Not yet") : "...", sub: saved.data?.savedAt ? fmt.date(saved.data.savedAt) : undefined },
+  ];
+  const iconBtn = "inline-flex size-8 items-center justify-center rounded-lg text-foreground-icon-secondary hover:bg-background-secondary-hover disabled:opacity-40";
+
   return (
+    <AgPage>
+    <EventHero section="Registration form" lead="Fields, pages and rules of the form people fill in to register. The preview checks unsaved changes." tiles={tiles} />
     <DataState loading={saved.loading || !schema} error={saved.error} onRetry={saved.reload}>
       {schema && (
-        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
             {saved.data?.chargesMoney && (
-              <p className="rounded-md border px-3 py-2 text-sm">This form has prices set in Events. Prices are kept as they are; online payment in ROW comes with Stripe.</p>
+              <AgCard ariaLabel="Prices"><p className="m-0 text-body-medium text-text-primary">This form has prices set in Events. Prices are kept as they are; online payment in ROW comes with Stripe.</p></AgCard>
             )}
-            <div className="flex flex-wrap gap-2" role="tablist">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Form parts">
               {([["fields", "Fields and pages"], ["fieldRules", "Field rules"], ["pageRules", "Page rules"]] as [Tab, string][]).map(([k, l]) => (
-                <Button key={k} role="tab" aria-selected={tab === k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>{l}</Button>
+                <Button key={k} role="tab" aria-selected={tab === k} size="small" variant={tab === k ? "primary" : "secondary"} onClick={() => setTab(k)}>{l}</Button>
               ))}
             </div>
 
             {tab === "fields" && (
               <>
                 {fields.length === 0 && (
-                  <Card>
-                    <CardContent className="space-y-3 p-5">
-                      <p className="text-sm text-muted-foreground">No fields yet. Start from a template or add fields one by one.</p>
-                      <div className="grid gap-2 sm:grid-cols-3">
-                        {FORM_TEMPLATES.map((t) => (
-                          <button key={t.id} type="button" onClick={() => pickTemplate(t.id)} className="rounded-md border p-3 text-left hover:border-primary">
-                            <div className="font-medium">{t.name}</div>
-                            <div className="text-xs text-muted-foreground">{t.description}</div>
-                          </button>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
+                  <AgCard>
+                    <AgSectionHead title="No fields yet" hint="Start from a template or add fields one by one." />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {FORM_TEMPLATES.map((t) => (
+                        <button key={t.id} type="button" onClick={() => pickTemplate(t.id)}
+                          className="rounded-lg border border-border-button-default p-3 text-start outline-none hover:border-accent-500 focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+                          <div className="text-body-semibold text-text-primary">{t.name}</div>
+                          <div className="text-caption-1-medium text-text-secondary">{t.description}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </AgCard>
                 )}
                 {fields.map((f, i) => (
                   <div key={`${f.id}-${i}`}>
-                    <Card>
-                      <CardContent className="space-y-3 p-4">
+                    <AgCard className="space-y-3" ariaLabel={f.label || f.id}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs uppercase tracking-wide text-muted-foreground">{FIELD_TYPE_LABEL[f.type] ?? f.type} · {f.id}</span>
-                          <div className="flex items-center gap-1">
-                            <Button size="icon" variant="ghost" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="h-4 w-4" /></Button>
-                            <Button size="icon" variant="ghost" aria-label="Move down" disabled={i === fields.length - 1} onClick={() => move(i, 1)}><ArrowDown className="h-4 w-4" /></Button>
-                            <Button size="icon" variant="ghost" aria-label="Remove field" onClick={() => removeField(i)}><Trash2 className="h-4 w-4" /></Button>
+                          <span className="text-body-medium text-text-secondary"><span className="tabular-nums text-text-tertiary">{i + 1}.</span> {FIELD_TYPE_LABEL[f.type] ?? f.type}, {f.id}</span>
+                          <div className="flex items-center gap-0.5">
+                            <button type="button" className={iconBtn} aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="size-4" /></button>
+                            <button type="button" className={iconBtn} aria-label="Move down" disabled={i === fields.length - 1} onClick={() => move(i, 1)}><ArrowDown className="size-4" /></button>
+                            <button type="button" className={iconBtn} aria-label="Remove field" onClick={() => removeField(i)}><Trash2 className="size-4" /></button>
                           </div>
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2">
@@ -182,35 +191,32 @@ export default function FormBuilderPage() {
                           </Labelled>
                         </div>
                         {!["section_header", "rich_text"].includes(f.type) && (
-                          <label className="flex items-center gap-2 text-sm">
-                            <Switch checked={f.required} onCheckedChange={(v) => patch(i, { required: v })} aria-label="Required" /> Required
-                          </label>
+                          <Switch isSelected={f.required} onChange={(v) => patch(i, { required: v })}>Required</Switch>
                         )}
                         {isChoice(f.type) && (
                           <div className="space-y-2">
-                            <span className="text-sm font-medium">Options</span>
+                            <span className="text-body-medium text-text-primary">Options</span>
                             {(f.options ?? []).map((o, k) => (
                               <div key={k} className="flex gap-2">
                                 <Input aria-label="Option label" value={o.label}
                                   onChange={(e) => patch(i, { options: (f.options ?? []).map((x, j) => (j === k ? { ...x, label: e.target.value } : x)) })} />
                                 <Input aria-label="Option value" className="max-w-[160px]" value={o.value}
                                   onChange={(e) => patch(i, { options: (f.options ?? []).map((x, j) => (j === k ? { ...x, value: e.target.value } : x)) })} />
-                                <Button size="icon" variant="ghost" aria-label="Remove option" onClick={() => patch(i, { options: (f.options ?? []).filter((_, j) => j !== k) })}>
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
+                                <button type="button" className={iconBtn} aria-label="Remove option" onClick={() => patch(i, { options: (f.options ?? []).filter((_, j) => j !== k) })}>
+                                  <Trash2 className="size-4" />
+                                </button>
                               </div>
                             ))}
-                            <Button size="sm" variant="outline" className="gap-1.5"
+                            <Button size="small" variant="secondary" leadingIcon={Plus}
                               onClick={() => { const n = (f.options?.length ?? 0) + 1; patch(i, { options: [...(f.options ?? []), { label: `Option ${n}`, value: `option_${n}` }] }); }}>
-                              <Plus className="h-4 w-4" /> Option
+                              Option
                             </Button>
                           </div>
                         )}
-                      </CardContent>
-                    </Card>
+                    </AgCard>
                     {i < fields.length - 1 && (
-                      <div className="flex items-center gap-2 py-1">
-                        <Button size="sm" variant="ghost" onClick={() => toggleBreak(i)}>{breakAfter(i) ? "Remove page break" : "Page break here"}</Button>
+                      <div className="flex flex-wrap items-center gap-2 py-1">
+                        <Button size="xs" variant="ghost" onClick={() => toggleBreak(i)}>{breakAfter(i) ? "Remove page break" : "Page break here"}</Button>
                         {breakAfter(i) && (
                           <Input className="max-w-xs" placeholder="Next page title" aria-label="Next page title" value={breakAfter(i)?.title ?? ""}
                             onChange={(e) => setSchema((s) => s && ({ ...s, pageBreaks: s.pageBreaks.map((b) => (b.position === i + 1 ? { ...b, title: e.target.value } : b)) }))} />
@@ -219,11 +225,11 @@ export default function FormBuilderPage() {
                     )}
                   </div>
                 ))}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 rounded-2lg border border-dashed border-border-button-default p-4">
                   <NativeSelect className="max-w-[200px]" value={addType} onChange={(e) => setAddType(e.target.value as FieldType)} aria-label="Field type">
                     {(Object.keys(FIELD_TYPE_LABEL) as FieldType[]).map((t) => <option key={t} value={t}>{FIELD_TYPE_LABEL[t]}</option>)}
                   </NativeSelect>
-                  <Button variant="outline" className="gap-1.5" onClick={() => setFields((f) => [...f, newField(addType, f)])}><Plus className="h-4 w-4" /> Add field</Button>
+                  <Button size="small" variant="secondary" leadingIcon={Plus} onClick={() => setFields((f) => [...f, newField(addType, f)])}>Add field</Button>
                   {fields.length > 0 && (
                     <NativeSelect className="max-w-[220px]" value="" onChange={(e) => e.target.value && pickTemplate(e.target.value)} aria-label="Replace with a template">
                       <option value="">Replace with a template</option>
@@ -236,32 +242,31 @@ export default function FormBuilderPage() {
             {tab === "fieldRules" && <FieldRulesEditor schema={schema} onChange={setSchema} />}
             {tab === "pageRules" && <PageRulesEditor schema={schema} onChange={setSchema} />}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-              <p className="text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-separator-border pt-4">
+              <p className="m-0 text-caption-1-medium text-text-secondary">
                 {saved.data?.savedAt ? `Version ${saved.data.version}, saved ${fmt.dateTime(saved.data.savedAt)}${saved.data.savedByName ? ` by ${saved.data.savedByName}` : ""}` : "Not saved yet."}
               </p>
               <Button disabled={busy} onClick={save}>{busy ? "Saving..." : "Save form"}</Button>
             </div>
           </div>
 
-          <aside className="space-y-4">
-            <Card>
-              <CardContent className="space-y-2 p-4">
-                <h3 className="font-semibold">Preview</h3>
+          <aside className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+            <AgCard>
+                <AgSectionHead title="Preview" hint="As a new registrant sees it: crossed out fields start hidden. Unsaved changes are included." />
                 {fields.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Add fields to see the preview.</p>
+                  <p className="m-0 text-body-medium text-text-secondary">Add fields to see the preview.</p>
                 ) : previewError ? (
-                  <p className="text-sm text-destructive">{previewError}</p>
+                  <p className="m-0 text-body-medium text-text-error-primary">{previewError}</p>
                 ) : !preview ? (
-                  <p className="text-sm text-muted-foreground" aria-busy="true">Checking the form...</p>
+                  <p className="m-0 text-body-medium text-text-secondary" aria-busy="true">Checking the form...</p>
                 ) : (
-                  <ol className="space-y-2 text-sm">
+                  <ol className="m-0 list-none space-y-3 p-0 text-body-medium text-text-primary">
                     {preview.pagePath.map((p) => (
                       <li key={p}>
-                        <div className="font-medium">Page {p}</div>
-                        <ul className="ml-3 list-disc">
+                        <div className="text-body-semibold">Page {p}</div>
+                        <ul className="m-0 mt-1 list-disc ps-5">
                           {pageFields(schema, p).map((f) => (
-                            <li key={f.id} className={preview.hiddenFieldIds.includes(f.id) ? "text-muted-foreground line-through" : ""}>
+                            <li key={f.id} className={preview.hiddenFieldIds.includes(f.id) ? "text-text-tertiary line-through" : ""}>
                               {f.label || f.id}{f.required ? " (required)" : ""}
                             </li>
                           ))}
@@ -270,25 +275,21 @@ export default function FormBuilderPage() {
                     ))}
                   </ol>
                 )}
-                <p className="text-xs text-muted-foreground">As a new registrant sees it: crossed out fields start hidden. Unsaved changes are included.</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="space-y-2 p-4">
-                <h3 className="font-semibold">Preview link</h3>
-                <p className="text-xs text-muted-foreground">A private link to try the saved form before the event is published. Registrations made with it are test entries.</p>
-                {link && <CopyLink url={link} label="Preview link" />}
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" disabled={busy} onClick={makeLink}>New preview link</Button>
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={revokeLinks}>Stop all preview links</Button>
+            </AgCard>
+            <AgCard>
+                <AgSectionHead title="Preview link" hint="A private link to try the saved form before the event is published. Registrations made with it are test entries." />
+                {link && <div className="mb-3"><CopyLink url={link} label="Preview link" /></div>}
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button size="small" variant="ghost" disabled={busy} onClick={revokeLinks}>Stop all preview links</Button>
+                  <Button size="small" variant="secondary" disabled={busy} onClick={makeLink}>New preview link</Button>
                 </div>
-              </CardContent>
-            </Card>
+            </AgCard>
           </aside>
           <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
         </div>
       )}
     </DataState>
+    </AgPage>
   );
 }
 
@@ -299,5 +300,5 @@ function pageFields(s: FormSchema, p: number): FormField[] {
 }
 
 function Labelled({ label, children }: { label: string; children: React.ReactNode }) {
-  return <Label className="block space-y-1.5"><span>{label}</span>{children}</Label>;
+  return <Label className="block space-y-1.5"><span className="text-body-medium text-text-primary">{label}</span>{children}</Label>;
 }

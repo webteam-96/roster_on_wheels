@@ -22,7 +22,8 @@
  */
 
 import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
-import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+import { RecordHero, HeroChip, HeroTile } from "@/app/clubs/[id]/recordParts";
 import { Button as AgButton } from "@/components/base/buttons/button";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
@@ -218,12 +219,17 @@ export default function DistrictAdminContactDetailsPage() {
       )}
 
       <AgPage>
-        <PageHead
+        <RecordHero
           back={backHref}
+          chips={<>{districtName && <HeroChip>{districtName}</HeroChip>}<HeroChip>District website</HeroChip>{contact && <HeroChip dot={contact.isActive ? "#4ADE80" : "#F7A81B"}>{contact.isActive ? "Active" : "Inactive"}</HeroChip>}</>}
           title="Contact details"
-          lead={`${districtName ? districtName + ": the" : "The"} email and phone shown on the public district website, for the year chosen in the top bar.`}
-          action={<>{canManage && !contact && !loading && !loadingContact && selectedYearId && <AgButton size="small" onClick={openAddDialog}>Add contact</AgButton>}</>}
-        />
+          lead="The email and phone shown on the public district website, for the year chosen in the top bar."
+          action={canManage && !contact && !loading && !loadingContact && selectedYearId ? <AgButton variant="secondary" onClick={openAddDialog}>Add contact</AgButton> : undefined}
+        >
+          <HeroTile label="Email" value={loading || loadingContact ? "..." : contact?.email ? "Set" : "Not set"} sub={contact?.email || "for this Rotary year"} />
+          <HeroTile label="Phone" value={loading || loadingContact ? "..." : contact?.phone ? "Set" : "Not set"} sub={contact?.phone || "for this Rotary year"} />
+          <HeroTile label="Status" value={loading || loadingContact ? "..." : contact ? (contact.isActive ? "Active" : "Inactive") : "Not added"} sub={contact?.isActive ? "visitors see these details" : "not on the website"} />
+        </RecordHero>
 
         {(loading || loadingContact) && <ListSkeleton rows={2} />}
 

@@ -3,8 +3,8 @@
 // Field rules (show or hide fields) and page rules (skip or jump pages) of the form builder. Events evaluates them.
 
 import { Plus, Trash2 } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/base/buttons/button";
+import { AgCard } from "@/components/ag/AgUi";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
@@ -32,10 +32,10 @@ function Conditions({ schema, value, onChange }: { schema: FormSchema; value: Co
             {OPERATORS.map((o) => <option key={o} value={o}>{OPERATOR_LABEL[o]}</option>)}
           </NativeSelect>
           {needsValue(c.operator) && <Input className="max-w-[180px]" aria-label="Value" value={c.value ?? ""} onChange={(e) => set(i, { value: e.target.value })} />}
-          <Button size="icon" variant="ghost" aria-label="Remove condition" onClick={() => onChange(value.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+          <Button size="small" variant="ghost" iconOnly leadingIcon={Trash2} aria-label="Remove condition" onClick={() => onChange(value.filter((_, j) => j !== i))} />
         </div>
       ))}
-      <Button size="sm" variant="outline" className="gap-1.5" onClick={() => onChange([...value, blankCondition(schema)])}><Plus className="h-4 w-4" /> Condition</Button>
+      <Button size="small" variant="secondary" leadingIcon={Plus} onClick={() => onChange([...value, blankCondition(schema)])}>Condition</Button>
     </div>
   );
 }
@@ -52,13 +52,12 @@ export function FieldRulesEditor({ schema, onChange }: Props) {
   const set = (i: number, r: FieldRule) => onChange({ ...schema, fieldRules: rules.map((x, j) => (j === i ? r : x)) });
   return (
     <div className="space-y-3">
-      {rules.length === 0 && <p className="text-sm text-muted-foreground">No field rules. Every field is shown.</p>}
+      {rules.length === 0 && <p className="m-0 text-body-medium text-text-secondary">No field rules. Every field is shown.</p>}
       {rules.map((r, i) => (
-        <Card key={i}>
-          <CardContent className="space-y-3 p-4">
+        <AgCard key={i} className="space-y-3">
             <div className="flex justify-between gap-2">
               <Match value={r.matchType} onChange={(v) => set(i, { ...r, matchType: v })} />
-              <Button size="sm" variant="ghost" onClick={() => onChange({ ...schema, fieldRules: rules.filter((_, j) => j !== i) })}>Remove rule</Button>
+              <Button size="small" variant="ghost" onClick={() => onChange({ ...schema, fieldRules: rules.filter((_, j) => j !== i) })}>Remove rule</Button>
             </div>
             <Conditions schema={schema} value={r.conditions} onChange={(c) => set(i, { ...r, conditions: c })} />
             <div className="space-y-2">
@@ -73,20 +72,19 @@ export function FieldRulesEditor({ schema, onChange }: Props) {
                     onChange={(e) => set(i, { ...r, actions: r.actions.map((x, j) => (j === k ? { ...x, targetFieldId: e.target.value } : x)) })}>
                     {schema.fields.map((f) => <option key={f.id} value={f.id}>{f.label || f.id}</option>)}
                   </NativeSelect>
-                  <Button size="icon" variant="ghost" aria-label="Remove action" onClick={() => set(i, { ...r, actions: r.actions.filter((_, j) => j !== k) })}><Trash2 className="h-4 w-4" /></Button>
+                  <Button size="small" variant="ghost" iconOnly leadingIcon={Trash2} aria-label="Remove action" onClick={() => set(i, { ...r, actions: r.actions.filter((_, j) => j !== k) })} />
                 </div>
               ))}
-              <Button size="sm" variant="outline" className="gap-1.5"
+              <Button size="small" variant="secondary" leadingIcon={Plus}
                 onClick={() => set(i, { ...r, actions: [...r.actions, { action: "show", targetFieldId: schema.fields[0]?.id ?? "" }] })}>
-                <Plus className="h-4 w-4" /> Action
+                Action
               </Button>
             </div>
-          </CardContent>
-        </Card>
+        </AgCard>
       ))}
-      <Button variant="outline" className="gap-1.5" disabled={answerable(schema).length === 0}
+      <Button size="small" variant="secondary" leadingIcon={Plus} disabled={answerable(schema).length === 0}
         onClick={() => onChange({ ...schema, fieldRules: [...rules, { matchType: "all", conditions: [blankCondition(schema)], actions: [{ action: "show", targetFieldId: schema.fields[0]?.id ?? "" }] }] })}>
-        <Plus className="h-4 w-4" /> Field rule
+        Field rule
       </Button>
     </div>
   );
@@ -96,14 +94,13 @@ export function PageRulesEditor({ schema, onChange }: Props) {
   const rules = schema.pageRules;
   const pages = Array.from({ length: pageCount(schema) }, (_, i) => i + 1);
   const set = (i: number, r: PageRule) => onChange({ ...schema, pageRules: rules.map((x, j) => (j === i ? r : x)) });
-  if (pages.length < 2) return <p className="text-sm text-muted-foreground">Add a page break to split the form into pages; then pages can be skipped by answers.</p>;
+  if (pages.length < 2) return <p className="m-0 text-body-medium text-text-secondary">Add a page break to split the form into pages; then pages can be skipped by answers.</p>;
   return (
     <div className="space-y-3">
       {rules.map((r, i) => (
-        <Card key={i}>
-          <CardContent className="space-y-3 p-4">
+        <AgCard key={i} className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm">After page</span>
+              <span className="text-body-medium text-text-primary">After page</span>
               <NativeSelect className="max-w-[90px]" aria-label="Source page" value={r.sourcePage} onChange={(e) => set(i, { ...r, sourcePage: Number(e.target.value) })}>
                 {pages.map((p) => <option key={p} value={p}>{p}</option>)}
               </NativeSelect>
@@ -115,15 +112,14 @@ export function PageRulesEditor({ schema, onChange }: Props) {
                 {pages.map((p) => <option key={p} value={p}>{p}</option>)}
               </NativeSelect>
               <Match value={r.matchType} onChange={(v) => set(i, { ...r, matchType: v })} />
-              <Button size="sm" variant="ghost" onClick={() => onChange({ ...schema, pageRules: rules.filter((_, j) => j !== i) })}>Remove rule</Button>
+              <Button size="small" variant="ghost" onClick={() => onChange({ ...schema, pageRules: rules.filter((_, j) => j !== i) })}>Remove rule</Button>
             </div>
             <Conditions schema={schema} value={r.conditions} onChange={(c) => set(i, { ...r, conditions: c })} />
-          </CardContent>
-        </Card>
+        </AgCard>
       ))}
-      <Button variant="outline" className="gap-1.5"
+      <Button size="small" variant="secondary" leadingIcon={Plus}
         onClick={() => onChange({ ...schema, pageRules: [...rules, { sourcePage: 1, matchType: "all", conditions: [blankCondition(schema)], action: "jump_to", targetPage: pages[pages.length - 1] }] })}>
-        <Plus className="h-4 w-4" /> Page rule
+        Page rule
       </Button>
     </div>
   );

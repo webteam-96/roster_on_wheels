@@ -1,6 +1,7 @@
 // Public event pages hosted by ROW (app/e/[slug], app/register/[slug]), through the anonymous bridge
 // /api/events/public/... Shapes from Kaizen.Application/Forms/PublicEventDtos.cs and Registrations/RegistrationDtos.cs.
-import { json, publicEventsFetch } from "./http";
+import { json, publicEventsFetch, requestEnvelope } from "./http";
+import { publicApiClient } from "@/services/api";
 import type { LandingPage } from "./landing";
 
 export interface PublicOption { label: string; value: string; priceModifier?: number | null }
@@ -109,4 +110,44 @@ export function pageErrors(fieldIds: string[], hidden: string[], errors: Record<
   const out: Record<string, string> = {};
   for (const id of fieldIds) if (!hidden.includes(id) && errors?.[id]) out[id] = errors[id];
   return out;
+}
+
+// /badge#token=... (the holder's web badge, link from the confirmation and badge emails). Events reads the token only from
+// the X-Badge-Link header; every call is anonymous POST (Kaizen web sections/public-badge/api.ts).
+export interface PublicBadge {
+  holderName: string;
+  eventName: string;
+  startsOn: string | null;
+  endsOn: string | null;
+  venue: string | null;
+  categoryNames: string[];
+  status: "active" | "cancelled" | "voided" | string;
+  imageAvailable: boolean;
+}
+
+const BADGE_TOKEN = /^#token=([A-Za-z0-9_-]{43})$/;
+
+/** The token from the address bar, which is cleared at once (before any request); null when missing or malformed. */
+export function takeBadgeToken(): string | null {
+  if (typeof window === "undefined") return null;
+  const { hash, pathname, search } = window.location;
+  const token = BADGE_TOKEN.exec(hash)?.[1] ?? null;
+  if (hash) window.history.replaceState(window.history.state, "", pathname + search);
+  return token;
+}
+
+export const getPublicBadge = (token: string, signal?: AbortSignal) =>
+  requestEnvelope<PublicBadge>("/api/events/public/badge-page", { method: "POST", headers: { "X-Badge-Link": token }, signal }, true);
+
+/** The badge picture (png) or printable file (pdf). */
+export async function getPublicBadgeFile(token: string, kind: "png" | "pdf", signal?: AbortSignal): Promise<Blob> {
+  const res = await publicApiClient.request({
+    url: `/api/events/public/badge-page/badge.${kind}`,
+    method: "POST",
+    headers: { "X-Badge-Link": token },
+    responseType: "blob",
+    timeout: 120000,
+    signal,
+  });
+  return res.data as Blob;
 }

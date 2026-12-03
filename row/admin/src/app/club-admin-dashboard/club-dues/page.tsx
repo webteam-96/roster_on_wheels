@@ -15,7 +15,8 @@ import { Input } from "@/components/base/input/input";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Spinner } from "@/components/base/spinner/spinner";
-import { AgCard, AgPill, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
+import { AgCard, AgPage, AgPill, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 
@@ -45,6 +46,9 @@ export default function ClubAdminClubDuesPage() {
   const { selectedClubId } = useAuth();
   const { overview } = useClubAdminCache();
   const openClubId = selectedClubId ?? overview?.club?.clubId ?? null;
+  // Snapshots the dues cards have loaded, for the hero figures (summed over the club's open campaigns).
+  const [snaps, setSnaps] = useState<Record<string, any>>({});
+  const onLoaded = useCallback((key: string, d: any) => setSnaps((p) => ({ ...p, [key]: d })), []);
 
   useEffect(() => {
     (async () => {
@@ -57,15 +61,32 @@ export default function ClubAdminClubDuesPage() {
   if (loading) return <div className="flex justify-center py-20"><ListPageSkeleton /></div>;
   const shown = openClubId ? clubs.filter((c) => c.clubId === openClubId) : [];
 
+  const loaded = shown.map((c) => snaps[`${c.duesId}-${c.clubId}`]).filter(Boolean);
+  const sum = (k: string) => loaded.reduce((t, d) => t + Number(d[k] ?? 0), 0);
+  const members = sum("memberCount");
+  const paid = sum("paidCount");
+  const heroCur = getCurrencySymbol(loaded[0]?.currency);
+  const first = shown[0];
+
   return (
-    <div className="flex flex-col gap-5">
-      <header className="min-w-0">
-        <h1 className="m-0 text-title-1-semibold text-text-primary">District Dues</h1>
-        <p className="m-0 mt-1 text-body-regular text-text-secondary">Pay your club&apos;s district dues. Amount due = unpaid members × rate.</p>
-      </header>
+    <AgPage>
+      <AgHero
+        chips={<>
+          {first?.districtNumber && <HeroChip>District {first.districtNumber}</HeroChip>}
+          {first?.rotaryYear && <HeroChip>RY {first.rotaryYear}</HeroChip>}
+          <HeroChip dot={shown.length ? "#F7A81B" : undefined}>{shown.length ? (shown.length === 1 ? "1 campaign open" : `${shown.length} campaigns open`) : "No campaign open"}</HeroChip>
+        </>}
+        title="District Dues"
+        lead="Pay your club's district dues. Amount due = unpaid members × rate."
+      >
+        <HeroTile label="Members billed" value={loaded.length ? members.toLocaleString(appLocale()) : "-"} sub="In the open campaign" />
+        <HeroTile label="Paid" value={loaded.length ? paid.toLocaleString(appLocale()) : "-"} sub={members > 0 ? `${Math.round((paid / members) * 100)}% of members` : "Members paid so far"} />
+        <HeroTile label="Rate / member" value={loaded.length === 1 ? `${heroCur}${loaded[0].perMemberRate}` : "-"} sub={loaded.length > 1 ? "Differs by campaign" : "Set by the district"} />
+        <HeroTile label="Amount due" value={loaded.length ? `${heroCur}${sum("amountOwed").toLocaleString(appLocale())}` : "-"} sub="Offline amount, before any online fee" />
+      </AgHero>
 
       {shown.length === 0 ? (
-        <AgCard className="grid gap-6 md:grid-cols-[1fr_minmax(0,320px)] md:items-center">
+        <AgCard>
           <div className="min-w-0">
             <h2 className="m-0 text-headline-semibold text-text-primary">No district dues to pay</h2>
             <p className="m-0 mt-1 max-w-[620px] text-body-regular text-text-secondary">
@@ -76,30 +97,22 @@ export default function ClubAdminClubDuesPage() {
               the rate per member and the amount owed here, and can pay online, record an offline payment or share a pay link.
             </p>
           </div>
-          <dl className="m-0 grid grid-cols-2 gap-3">
-            {["Members billed", "Paid", "Rate / member", "Amount due"].map((k) => (
-              <div key={k} className="rounded-2lg bg-background-secondary-default p-4">
-                <dt className="text-body-medium text-text-secondary">{k}</dt>
-                <dd className="m-0 mt-1 text-title-1-medium text-text-tertiary">–</dd>
-              </div>
-            ))}
-          </dl>
         </AgCard>
       ) : (
         <div className="flex flex-col gap-4">
           {shown.map((c) => (
-            <ClubDuesCard key={`${c.duesId}-${c.clubId}`} club={c} onSuccess={setSuccess} onError={setError} />
+            <ClubDuesCard key={`${c.duesId}-${c.clubId}`} club={c} onSuccess={setSuccess} onError={setError} onLoaded={onLoaded} />
           ))}
         </div>
       )}
 
       <SuccessAlert open={!!success} title="Success" description={success || ""} onOk={() => setSuccess(null)} />
       <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />
-    </div>
+    </AgPage>
   );
 }
 
-function ClubDuesCard({ club, onSuccess, onError }: { club: OfficerClub; onSuccess: (m: string) => void; onError: (m: string) => void }) {
+function ClubDuesCard({ club, onSuccess, onError, onLoaded }: { club: OfficerClub; onSuccess: (m: string) => void; onError: (m: string) => void; onLoaded: (key: string, d: any) => void }) {
   const [data, setData] = useState<any>(null);
   const cur = getCurrencySymbol(data?.currency); // sign only - the charge stays INR
   const [loading, setLoading] = useState(true);
@@ -108,10 +121,14 @@ function ClubDuesCard({ club, onSuccess, onError }: { club: OfficerClub; onSucce
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { setData(await getClubDuesOfficerSnapshot(club.duesId, club.clubId)); }
+    try {
+      const d = await getClubDuesOfficerSnapshot(club.duesId, club.clubId);
+      setData(d);
+      onLoaded(`${club.duesId}-${club.clubId}`, d);
+    }
     catch (e: any) { onError(e?.response?.data?.message || "Failed to load dues."); }
     finally { setLoading(false); }
-  }, [club.duesId, club.clubId, onError]);
+  }, [club.duesId, club.clubId, onError, onLoaded]);
 
   useEffect(() => { load(); }, [load]);
 

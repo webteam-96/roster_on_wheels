@@ -7,6 +7,7 @@ import { InputBase, TextField } from "@/components/base/input/input";
 import { Label } from "@/components/base/input/label";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { AgCard, AgPill, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { RiCheckLine } from "@remixicon/react";
 import { cx } from "@/utils/cx";
 
@@ -169,6 +170,10 @@ function WebsitePurchasePageBody() {
     }
   }
 
+  const backButton = (label: string) => (
+    <Button variant="secondary" onClick={() => router.push("/club-admin-dashboard/my-club-website")}>{label}</Button>
+  );
+
   if (!selectedClubId) return <AgCard className="text-body-regular text-text-secondary">Select a club to buy or renew its website.</AgCard>;
   if (loadingQuote) return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-busy="true" aria-label="Loading">
@@ -182,10 +187,16 @@ function WebsitePurchasePageBody() {
   );
   if (loadError) return (
     <div className="flex flex-col gap-5">
-      <header className="min-w-0">
-        <h1 className="m-0 text-title-1-semibold text-text-primary">Club Website</h1>
-        <p className="m-0 mt-1 text-body-regular text-text-secondary">Buy or renew your club&apos;s own website on your own domain.</p>
-      </header>
+      <AgHero
+        chips={<HeroChip dot="#F7A81B">Pricing not loaded</HeroChip>}
+        title="Club Website"
+        lead="Buy or renew your club's own website on your own domain."
+        action={backButton("My Club Website")}
+      >
+        <HeroTile label="Website address" value="-" sub="Chosen in step 1" />
+        <HeroTile label="Validity" value="-" sub="Set by the server quote" />
+        <HeroTile label="Total payable" value="-" sub="Shown once pricing loads" />
+      </AgHero>
       {/* One message for the failure: the reason from the API, then what the page does once it loads. */}
       <AgCard className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
         <div className="min-w-0" role="alert">
@@ -196,23 +207,22 @@ function WebsitePurchasePageBody() {
             with the order summary and total payable beside them.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => router.push("/club-admin-dashboard/my-club-website")}>My Club Website</Button>
-          <Button onClick={loadQuote}>Try again</Button>
-        </div>
+        <Button onClick={loadQuote}>Try again</Button>
       </AgCard>
     </div>
   );
 
   // Active site with plenty of validity left: renewal isn't open yet.
   if (quote && quote.canPurchase === false) return (
-    <AgCard className="flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="m-0 text-headline-semibold text-text-primary">Your club website is active</h1>
-        <p className="m-0 mt-1 text-body-regular text-text-secondary">{quote.purchaseBlockedReason || "Renewal opens closer to expiry."}</p>
-      </div>
-      <Button variant="secondary" onClick={() => router.push("/club-admin-dashboard/my-club-website")}>Go to My Club Website</Button>
-    </AgCard>
+    <AgHero
+      chips={<HeroChip dot="#5EEAD4">Active</HeroChip>}
+      title="Your club website is active"
+      lead={quote.purchaseBlockedReason || "Renewal opens closer to expiry."}
+      action={backButton("Go to My Club Website")}
+    >
+      <HeroTile label="Website" value={<span className="break-all text-title-3-medium">{quote.currentSubdomain ? `${quote.currentSubdomain}.${parentDomain}` : "-"}</span>} sub="Your club's address" />
+      <HeroTile label="Valid until" value={fmtDate(quote.currentEndDate)} sub="Renewal opens before this" />
+    </AgHero>
   );
 
   const row = "flex justify-between gap-3";
@@ -226,17 +236,20 @@ function WebsitePurchasePageBody() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="m-0 text-title-1-semibold text-text-primary">{isRenewal ? "Renew Club Website" : "Buy Club Website"}</h1>
-          <p className="m-0 mt-1 text-body-regular text-text-secondary">
-            {isRenewal
-              ? "Extend your club website for another year."
-              : "Get your club's own website on your own domain."}
-          </p>
-        </div>
-        <Button variant="secondary" size="small" onClick={() => router.push("/club-admin-dashboard/my-club-website")}>Back to My Club Website</Button>
-      </header>
+      <AgHero
+        chips={<>
+          <HeroChip dot="#F7A81B">{isRenewal ? "Renewal" : "New website"}</HeroChip>
+          <HeroChip>{quote.validityMonths} months validity</HeroChip>
+        </>}
+        title={isRenewal ? "Renew Club Website" : "Buy Club Website"}
+        lead={isRenewal ? "Extend your club website for another year." : "Get your club's own website on your own domain."}
+        action={backButton("Back to My Club Website")}
+      >
+        <HeroTile label="Website address" value={<span className="break-all text-title-3-medium">{isRenewal || subInput ? address : "Not chosen"}</span>} sub={isRenewal ? "Stays the same" : "Cannot change once created"} />
+        <HeroTile label={isRenewal ? "Current expiry" : "Step"} value={isRenewal ? fmtDate(quote.currentEndDate) : `${Math.min(current + 1, steps.length)} of ${steps.length}`} sub={isRenewal ? "Before this renewal" : steps[Math.min(current, steps.length - 1)].label} />
+        <HeroTile label="Valid until" value={fmtDate(quote.newEndDate)} sub="After payment" />
+        <HeroTile label="Total payable" value={inr(quote.totalAmount)} sub={`Includes ${quote.gstPercent}% tax`} />
+      </AgHero>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">

@@ -5,10 +5,13 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { KpiTileSkeleton, TableSkeleton, Skeleton } from "@/components/dashboard/DashboardSkeleton";
 import { toast } from "@/hooks/use-toast";
-import { EventsApiError, EVENTS_MODULE_OFF, EVENTS_UNAVAILABLE_TEXT, isEventsUnavailable, toEventsError } from "@/lib/events/http";
+import { AgCard, AgKpi, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Button as BoardButton } from "@/components/base/buttons/button";
+import { EventsEmptyCard, EventsErrorCard } from "@/components/events/EventsStates";
+import { cx } from "@/utils/cx";
+import { EventsApiError, EVENTS_UNAVAILABLE_TEXT, toEventsError } from "@/lib/events/http";
 
 export interface DataState<T> {
   data: T | undefined;
@@ -51,19 +54,13 @@ type SkeletonKind = "table" | "tiles" | "form";
 
 function SkeletonFor({ kind }: { kind: SkeletonKind }) {
   if (kind === "tiles") return <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <KpiTileSkeleton key={i} />)}</div>;
-  if (kind === "form") return <div className="space-y-3 rounded-lg border p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-9 w-full" />)}</div>;
+  if (kind === "form") return <div className="space-y-3 rounded-2lg border border-separator-border p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-9 w-full" />)}</div>;
   return <TableSkeleton rows={5} />;
 }
 
+/** The module's one error card (EventsStates), typed for EventsApiError callers. */
 export function EventsError({ error, onRetry }: { error: EventsApiError; onRetry?: () => void }) {
-  const unavailable = isEventsUnavailable(error);
-  return (
-    <div role="alert" className="rounded-lg border border-destructive/40 p-4">
-      <p className="font-medium">{unavailable ? EVENTS_UNAVAILABLE_TEXT : error.status === 403 && error.code !== EVENTS_MODULE_OFF ? "You do not have access to this." : error.message}</p>
-      {unavailable && <p className="mt-1 text-sm text-muted-foreground">Try again in a few minutes.</p>}
-      {onRetry && <Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>Try again</Button>}
-    </div>
-  );
+  return <EventsErrorCard error={error} onRetry={onRetry} />;
 }
 
 interface EventsDataProps<T> {
@@ -88,7 +85,7 @@ export function EventsData<T>({ state, skeleton = "table", isEmpty, emptyText = 
 }
 
 export function EventsEmpty({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground">{children}</p>;
+  return <EventsEmptyCard>{children}</EventsEmptyCard>;
 }
 
 /** Runs one write at a time; shows the server's message on failure and an optional note on success. */
@@ -111,28 +108,29 @@ export function useEventsAction() {
   return { busy, run };
 }
 
+/** A titled AgCard section; actions sit top-right. */
 export function Panel({ title, description, actions, children }: { title: string; description?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <section className="space-y-3 rounded-lg border p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="text-lg font-semibold">{title}</h3>
-          {description && <p className="text-sm text-muted-foreground">{description}</p>}
+    <AgCard>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="m-0 text-headline-semibold text-text-primary">{title}</h2>
+          {description && <p className="m-0 mt-1 text-body-regular text-text-secondary">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      {children}
-    </section>
+      <div className="space-y-4">{children}</div>
+    </AgCard>
   );
 }
 
+/** Figure tiles: BoardUI stat type on hairline tiles, two a row on phones. */
 export function Figures({ items }: { items: { label: string; value: ReactNode }[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <dl className="m-0 grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
       {items.map((i) => (
-        <div key={i.label} className="rounded-lg border p-3">
-          <dt className="text-sm text-muted-foreground">{i.label}</dt>
-          <dd className="mt-1 text-2xl font-semibold tabular-nums">{i.value}</dd>
+        <div key={i.label} className="min-w-0 rounded-2lg border border-separator-border bg-background-secondary-default p-4">
+          <AgKpi label={i.label} value={i.value} />
         </div>
       ))}
     </dl>
@@ -146,19 +144,19 @@ export interface Column<T> {
 }
 
 export function SimpleTable<T>({ rows, columns, rowKey }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string }) {
+  // Right-aligned columns keep their alignment in the header too.
+  const end = (c: Column<T>) => (c.className?.includes("text-right") ? "text-end!" : "");
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-left">
-          <tr>{columns.map((c) => <th key={c.header} scope="col" className={`px-3 py-2 font-medium ${c.className ?? ""}`}>{c.header}</th>)}</tr>
-        </thead>
-        <tbody className="divide-y">
-          {rows.map((r) => (
-            <tr key={rowKey(r)}>{columns.map((c) => <td key={c.header} className={`px-3 py-2 align-top ${c.className ?? ""}`}>{c.cell(r)}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <AgTable label={columns.map((c) => c.header).filter(Boolean).join(", ")}>
+      <thead>
+        <tr>{columns.map((c) => <th key={c.header} scope="col" className={cx(agTh, end(c))}>{c.header}</th>)}</tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={rowKey(r)}>{columns.map((c) => <td key={c.header} className={cx(agTd, c.className)}>{c.cell(r)}</td>)}</tr>
+        ))}
+      </tbody>
+    </AgTable>
   );
 }
 
@@ -167,10 +165,10 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
   const pages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   if (pages <= 1) return null;
   return (
-    <div className="flex items-center justify-end gap-2 text-sm">
-      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
-      <span>Page {page} of {pages}</span>
-      <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</Button>
+    <div className="flex items-center justify-end gap-3 text-body-medium text-text-secondary">
+      <BoardButton variant="secondary" size="small" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</BoardButton>
+      <span className="tabular-nums">Page {page} of {pages}</span>
+      <BoardButton variant="secondary" size="small" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</BoardButton>
     </div>
   );
 }

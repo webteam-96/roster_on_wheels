@@ -4,8 +4,9 @@
 // volunteers (event admin, scanner) picked from ROW members. Events emails each volunteer an invitation.
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { EventHero } from "@/components/events/EventHero";
 import { NativeSelect } from "@/components/ui/native-select";
 import ErrorAlert from "@/components/ErrorAlert";
 import { useEvent } from "@/components/events/EventContext";
@@ -51,88 +52,85 @@ export default function EventTeamPage() {
   }
 
   const memberRow = (s: StaffMember, action?: React.ReactNode) => (
-    <tr key={s.membershipId} className="border-b last:border-0">
-      <td className="p-3"><div className="font-medium">{s.name}</div><div className="text-xs text-muted-foreground">{s.email}</div></td>
-      <td className="p-3">{ROLE_LABEL[s.role] ?? s.role}</td>
-      <td className="p-3">{fmt.date(s.since)}</td>
-      <td className="p-3 text-right">{action}</td>
+    <tr key={s.membershipId}>
+      <td className={agTd}><div>{s.name}</div><div className="text-caption-1-medium text-text-secondary">{s.email}</div></td>
+      <td className={`${agTd} whitespace-nowrap`}>{ROLE_LABEL[s.role] ?? s.role}</td>
+      <td className={`${agTd} whitespace-nowrap`}>{fmt.date(s.since)}</td>
+      <td className={`${agTd} text-end`}>{action}</td>
     </tr>
   );
   const head = (
-    <thead className="bg-muted text-[13px]">
-      <tr className="border-b text-left text-muted-foreground">
-        <th className="p-3 font-medium">Name</th><th className="p-3 font-medium">Role</th><th className="p-3 font-medium">Since</th><th className="p-3" />
-      </tr>
+    <thead>
+      <tr><th className={agTh}>Name</th><th className={agTh}>Role</th><th className={agTh}>Since</th><th className={agTh}><span className="sr-only">Actions</span></th></tr>
     </thead>
   );
+  const members = staff.data?.members ?? [];
+  const tiles = [
+    { label: "Event admins", value: staff.data ? members.filter((m) => m.role === "event_admin").length : "..." },
+    { label: "Scanner volunteers", value: staff.data ? members.filter((m) => m.role === "scanner").length : "..." },
+    { label: "Invites waiting", value: staff.data ? staff.data.invites.length : "..." },
+    { label: "Synced admins", value: org.data ? org.data.members.length : "...", sub: "District or club" },
+  ];
 
   return (
-    <>
-      <section className="space-y-3">
-        <div>
-          <h3 className="text-lg font-semibold">Event volunteers</h3>
-          <p className="text-sm text-muted-foreground">Event admins manage this event; scanner volunteers check people in at the gate.</p>
-        </div>
-        <DataState
-          loading={staff.loading}
-          error={staff.error}
-          onRetry={staff.reload}
-          empty={!staff.data?.members.length && !staff.data?.invites.length}
-          emptyText="No volunteers yet. Add them from your members below."
-        >
-          <Card>
-            <CardContent className="overflow-x-auto p-0">
-              <table className="w-full min-w-[620px] text-sm">
-                {head}
-                <tbody>
-                  {staff.data?.members.map((s) => memberRow(s, <Button size="sm" variant="outline" disabled={busy} onClick={() => remove(s)}>Remove</Button>))}
-                  {staff.data?.invites.map((i) => (
-                    <tr key={i.id} className="border-b last:border-0">
-                      <td className="p-3"><div className="font-medium">{i.fullName}</div><div className="text-xs text-muted-foreground">{i.email}</div></td>
-                      <td className="p-3">{ROLE_LABEL[i.role] ?? i.role}</td>
-                      <td className="p-3 text-muted-foreground">Invited, until {fmt.date(i.expiresAt)}</td>
-                      <td className="p-3 text-right">
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => revokeEventInvite(event.id, i.id))}>Cancel invite</Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
-        </DataState>
-        <Card>
-          <CardContent className="space-y-3 p-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-medium">Add as</span>
-              <NativeSelect className="max-w-[200px]" value={role} onChange={(e) => setRole(e.target.value as EventTeamRole)} aria-label="Role">
+    <AgPage>
+      <EventHero section="Team" lead="Event admins manage this event; scanner volunteers check people in at the gate. Events emails each volunteer an invitation." tiles={tiles} />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <AgCard className="lg:col-span-8">
+          <AgSectionHead title="Event volunteers" hint="People with access to this event only." />
+          <DataState
+            loading={staff.loading}
+            error={staff.error}
+            onRetry={staff.reload}
+            empty={!staff.data?.members.length && !staff.data?.invites.length}
+            emptyText="No volunteers yet. Add them from your members."
+          >
+            <AgTable label="Event volunteers">
+              {head}
+              <tbody>
+                {members.map((s) => memberRow(s, <Button size="small" variant="secondary" disabled={busy} onClick={() => remove(s)}>Remove</Button>))}
+                {staff.data?.invites.map((i) => (
+                  <tr key={i.id}>
+                    <td className={agTd}><div>{i.fullName}</div><div className="text-caption-1-medium text-text-secondary">{i.email}</div></td>
+                    <td className={`${agTd} whitespace-nowrap`}>{ROLE_LABEL[i.role] ?? i.role}</td>
+                    <td className={`${agTd} whitespace-nowrap text-text-secondary`}>Invited, until {fmt.date(i.expiresAt)}</td>
+                    <td className={`${agTd} text-end`}>
+                      <Button size="small" variant="secondary" disabled={busy} onClick={() => run(() => revokeEventInvite(event.id, i.id))}>Cancel invite</Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </AgTable>
+          </DataState>
+        </AgCard>
+
+        <AgCard className="lg:col-span-4">
+          <AgSectionHead title="Add a volunteer" hint="Pick a member. They get an email invitation for the role you choose." />
+          <div className="space-y-4">
+            <label className="block space-y-1.5 text-body-medium text-text-primary">
+              <span>Add as</span>
+              <NativeSelect value={role} onChange={(e) => setRole(e.target.value as EventTeamRole)}>
                 <option value="scanner">Scanner volunteer</option>
                 <option value="event_admin">Event admin</option>
               </NativeSelect>
-            </div>
+            </label>
             <RowMemberPicker orgId={event.organizationId} actionLabel="Add to team" busy={busy} onPick={add} />
-          </CardContent>
-        </Card>
-      </section>
+          </div>
+        </AgCard>
+      </div>
 
-      <section className="space-y-3">
-        <div>
-          <h3 className="text-lg font-semibold">District or club admins</h3>
-          <p className="text-sm text-muted-foreground">Kept in step with ROW roles. Change them in ROW, then use Refresh admins on the Events page.</p>
-        </div>
+      <AgCard>
+        <AgSectionHead title="District or club admins" hint="Kept in step with ROW roles. Change them in ROW, then use Refresh admins on the Events page." />
         <DataState loading={org.loading} error={org.error} onRetry={org.reload} empty={!org.data?.members.length} emptyText="No admins are synced yet.">
-          <Card>
-            <CardContent className="overflow-x-auto p-0">
-              <table className="w-full min-w-[620px] text-sm">
-                {head}
-                <tbody>{org.data?.members.map((s) => memberRow(s))}</tbody>
-              </table>
-            </CardContent>
-          </Card>
+          <AgTable label="District or club admins">
+            {head}
+            <tbody>{org.data?.members.map((s) => memberRow(s))}</tbody>
+          </AgTable>
         </DataState>
-      </section>
+      </AgCard>
 
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
-    </>
+    </AgPage>
   );
 }

@@ -4,7 +4,7 @@
 // A district can narrow to one club. Uses the existing ROW member lists, so ROW's own access rules apply.
 
 import { FormEvent, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
@@ -63,7 +63,7 @@ export default function RowMemberPicker({ orgId, multiple, actionLabel, busy, on
   }
 
   if (!links.loading && !links.error && !link) {
-    return <p className="text-sm text-muted-foreground">This event belongs to a district or club you do not manage in ROW, so its members cannot be listed here.</p>;
+    return <p className="m-0 text-body-medium text-text-secondary">This event belongs to a district or club you do not manage in ROW, so its members cannot be listed here.</p>;
   }
 
   const rows = members.data ?? [];
@@ -76,8 +76,8 @@ export default function RowMemberPicker({ orgId, multiple, actionLabel, busy, on
             {(clubs.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.clubName}</option>)}
           </NativeSelect>
         )}
-        <Input className="max-w-xs" placeholder="Search name, email or phone" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search members" />
-        <Button type="submit" variant="outline">Search</Button>
+        <Input className="max-w-xs flex-1" placeholder="Search name, email or phone" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search members" />
+        <Button type="submit" size="small" variant="secondary">Search</Button>
       </form>
       <DataState
         loading={links.loading || members.loading}
@@ -87,22 +87,22 @@ export default function RowMemberPicker({ orgId, multiple, actionLabel, busy, on
         empty={rows.length === 0}
         emptyText="No members match."
       >
-        <ul className="max-h-72 divide-y overflow-y-auto rounded-md border">
+        <ul className="m-0 max-h-72 list-none divide-y divide-separator-border overflow-y-auto rounded-lg border border-separator-border p-0">
           {rows.map((m) => (
             <li key={m.key}>
-              <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm">
+              <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-body-medium text-text-primary">
                 <input type={multiple ? "checkbox" : "radio"} name="row-member" checked={picked.has(m.key)} onChange={() => toggle(m)} />
                 <span className="min-w-0 flex-1">
-                  <span className="font-medium">{m.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{[m.email, m.phone].filter(Boolean).join(", ")}</span>
+                  <span>{m.name}</span>
+                  <span className="block truncate text-caption-1-medium text-text-secondary">{[m.email, m.phone].filter(Boolean).join(", ")}</span>
                 </span>
               </label>
             </li>
           ))}
         </ul>
-        {rows.length === PAGE && <p className="text-xs text-muted-foreground">Showing the first {PAGE}. Search to narrow the list.</p>}
+        {rows.length === PAGE && <p className="m-0 text-caption-1-medium text-text-secondary">Showing the first {PAGE}. Search to narrow the list.</p>}
       </DataState>
-      <Button disabled={busy || picked.size === 0} onClick={() => onPick([...picked.values()])}>
+      <Button size="small" disabled={busy || picked.size === 0} onClick={() => onPick([...picked.values()])}>
         {actionLabel}{multiple && picked.size > 0 ? ` (${picked.size})` : ""}
       </Button>
     </div>

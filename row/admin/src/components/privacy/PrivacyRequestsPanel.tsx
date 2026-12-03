@@ -8,13 +8,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download, Loader2, Plus, RefreshCw, Search, ShieldAlert } from "@/components/icons";
+import { Loader2, Search, ShieldAlert } from "@/components/icons";
+import { RiAddLine, RiDownload2Line, RiRefreshLine } from "@remixicon/react";
+import { AgCard, AgPage, AgPill, AgSectionHead, AgTable, agTd, agTh, type AgTone } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BoardButton } from "@/components/base/buttons/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import AlertModal from "@/components/AlertModal";
 import EraseMemberDialog from "@/components/privacy/EraseMemberDialog";
 import { useFormat } from "@/hooks/useFormat";
@@ -35,13 +38,13 @@ interface MemberHit {
   mobile?: string;
 }
 
-const STATUS_STYLE: Record<PrivacyRequestStatus, string> = {
-  pending: "bg-slate-100 text-slate-700",
-  awaiting_approval: "bg-amber-100 text-amber-800",
-  processing: "bg-sky-100 text-sky-800",
-  completed: "bg-emerald-100 text-emerald-800",
-  rejected: "bg-slate-200 text-slate-600",
-  failed: "bg-red-100 text-red-700",
+const STATUS_TONE: Record<PrivacyRequestStatus, AgTone> = {
+  pending: "neutral",
+  awaiting_approval: "warn",
+  processing: "info",
+  completed: "good",
+  rejected: "neutral",
+  failed: "bad",
 };
 
 function NewRequestDialog({
@@ -243,95 +246,96 @@ export default function PrivacyRequestsPanel({ districtId }: { districtId: numbe
     }
   };
 
-  if (!districtId) return <div className="p-6 text-sm text-slate-500">{t("selectDistrict")}</div>;
+  if (!districtId) return <p className="m-0 p-6 text-body-regular text-text-secondary">{t("selectDistrict")}</p>;
+  const count = (st: PrivacyRequestStatus[]) => (rows ? rows.filter((r) => st.includes(r.status)).length : "-");
 
   return (
-    <div className="space-y-5 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-xl font-semibold text-slate-900">{t("title")}</h2>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">{t("intro")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={load} className="gap-1.5">
-            <RefreshCw className="h-4 w-4" />
-            {t("refresh")}
-          </Button>
-          <Button onClick={() => setDialogOpen(true)} className="gap-1.5">
-            <Plus className="h-4 w-4" />
-            {t("new")}
-          </Button>
-        </div>
-      </div>
+    <AgPage>
+      <AgHero
+        chips={<><HeroChip>District</HeroChip><HeroChip dot="#F7A81B">Privacy</HeroChip></>}
+        title={t("title")}
+        lead={t("intro")}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <BoardButton variant="secondary" leadingIcon={RiRefreshLine} onClick={load}>{t("refresh")}</BoardButton>
+            <BoardButton leadingIcon={RiAddLine} onClick={() => setDialogOpen(true)}>{t("new")}</BoardButton>
+          </div>
+        }
+      >
+        <HeroTile label="Requests" value={rows ? rows.length : "-"} sub="Export and erasure" />
+        <HeroTile label={t("status.awaiting_approval")} value={count(["awaiting_approval"])} sub="Need a second District Admin" />
+        <HeroTile label="In progress" value={count(["pending", "processing"])} sub="Being prepared" />
+        <HeroTile label={t("status.completed")} value={count(["completed"])} sub="Finished requests" />
+      </AgHero>
 
-      {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-      {notice && <p className="text-sm text-emerald-700" role="status">{notice}</p>}
+      <AgCard>
+        <AgSectionHead title={t("title")} hint={rows ? `${rows.length} ${rows.length === 1 ? "request" : "requests"}` : t("loading")} />
+        {error && <p className="m-0 mb-4 text-body-medium text-text-error-primary" role="alert">{error}</p>}
+        {notice && <p className="m-0 mb-4 text-body-medium text-status-lime-text" role="status">{notice}</p>}
 
-      {rows === null ? (
-        <div className="flex items-center gap-2 py-10 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" /> {t("loading")}
-        </div>
-      ) : rows.length === 0 ? (
-        !error && <div className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-slate-600">{t("empty")}</div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
-          <Table className="min-w-[720px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("columns.member")}</TableHead>
-                <TableHead>{t("columns.kind")}</TableHead>
-                <TableHead>{t("columns.status")}</TableHead>
-                <TableHead>{t("columns.requested")}</TableHead>
-                <TableHead className="text-right">{t("columns.actions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+        {rows === null ? (
+          <div className="space-y-2" aria-busy="true">
+            {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
+          </div>
+        ) : rows.length === 0 ? (
+          !error && <p className="m-0 rounded-2lg bg-background-secondary-default px-5 py-8 text-center text-body-regular text-text-secondary">{t("empty")}</p>
+        ) : (
+          <AgTable label={t("title")}>
+            <thead>
+              <tr>
+                <th className={agTh}>{t("columns.member")}</th>
+                <th className={agTh}>{t("columns.kind")}</th>
+                <th className={agTh}>{t("columns.status")}</th>
+                <th className={agTh}>{t("columns.requested")}</th>
+                <th className={`${agTh} text-end!`}>{t("columns.actions")}</th>
+              </tr>
+            </thead>
+            <tbody>
               {rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <span className="font-medium text-slate-900">{r.memberName}</span>
-                    {r.clubName && <span className="block text-xs text-slate-500">{r.clubName}</span>}
-                  </TableCell>
-                  <TableCell>
+                <tr key={r.id}>
+                  <td className={agTd}>
+                    <span className="block text-body-medium text-text-primary" data-no-translate>{r.memberName}</span>
+                    {r.clubName && <span className="block text-body-regular text-text-secondary" data-no-translate>{r.clubName}</span>}
+                  </td>
+                  <td className={agTd}>
                     {t(`kind.${r.kind}`)}
-                    {r.reason && <span className="block max-w-[16rem] truncate text-xs text-slate-500" title={r.reason}>{r.reason}</span>}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className={`border-transparent ${STATUS_STYLE[r.status]}`}>{t(`status.${r.status}`)}</Badge>
-                    {r.approvedBy && <span className="block text-xs text-slate-500">{t("approvedBy", { name: r.approvedBy })}</span>}
-                  </TableCell>
-                  <TableCell>
+                    {r.reason && <span className="block max-w-64 truncate text-body-regular text-text-secondary" title={r.reason}>{r.reason}</span>}
+                  </td>
+                  <td className={agTd}>
+                    <AgPill tone={STATUS_TONE[r.status]}>{t(`status.${r.status}`)}</AgPill>
+                    {r.approvedBy && <span className="mt-1 block text-body-regular text-text-secondary">{t("approvedBy", { name: r.approvedBy })}</span>}
+                  </td>
+                  <td className={`${agTd} whitespace-nowrap`}>
                     {fmt.dateTime(r.requestedAt)}
-                    <span className="block text-xs text-slate-500">{t("requestedBy", { name: r.requestedBy })}</span>
-                  </TableCell>
-                  <TableCell className="text-right">
+                    <span className="block text-body-regular text-text-secondary">{t("requestedBy", { name: r.requestedBy })}</span>
+                  </td>
+                  <td className={`${agTd} text-end`}>
                     <div className="flex flex-wrap justify-end gap-2">
                       {r.kind === "export" && r.status === "completed" && r.downloadUrl && (
-                        <Button asChild size="sm" variant="outline" className="gap-1.5">
-                          <a href={r.downloadUrl} title={r.downloadExpiresAt ? t("downloadUntil", { date: fmt.date(r.downloadExpiresAt) }) : undefined}>
-                            <Download className="h-3.5 w-3.5" />
-                            {t("download")}
-                          </a>
-                        </Button>
+                        <a href={r.downloadUrl} className="inline-flex items-center gap-1.5 text-body-medium text-text-primary underline underline-offset-2"
+                          title={r.downloadExpiresAt ? t("downloadUntil", { date: fmt.date(r.downloadExpiresAt) }) : undefined}>
+                          <RiDownload2Line className="size-4" aria-hidden />
+                          {t("download")}
+                        </a>
                       )}
                       {r.status === "awaiting_approval" && (
                         <>
-                          <Button size="sm" variant="destructive" disabled={busyId === r.id} onClick={() => setConfirming(r)}>
+                          <BoardButton size="small" variant="secondary" className="text-text-destructive" disabled={busyId === r.id} onClick={() => setConfirming(r)}>
                             {t("approve")}
-                          </Button>
-                          <Button size="sm" variant="outline" disabled={busyId === r.id} onClick={() => act(r, rejectPrivacyRequest)}>
+                          </BoardButton>
+                          <BoardButton size="small" variant="secondary" disabled={busyId === r.id} onClick={() => act(r, rejectPrivacyRequest)}>
                             {t("reject")}
-                          </Button>
+                          </BoardButton>
                         </>
                       )}
                     </div>
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+            </tbody>
+          </AgTable>
+        )}
+      </AgCard>
 
       <NewRequestDialog
         open={dialogOpen}
@@ -368,6 +372,6 @@ export default function PrivacyRequestsPanel({ districtId }: { districtId: numbe
           setConfirming(null);
         }}
       />
-    </div>
+    </AgPage>
   );
 }

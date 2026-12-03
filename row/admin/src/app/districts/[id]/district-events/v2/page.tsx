@@ -33,13 +33,12 @@ import ErrorAlert from "@/components/ErrorAlert";
 import DistrictAdminShell from "@/components/v2/DistrictAdminShell";
 
 import { appLocale } from "@/lib/appFormat";
-import { AgPage, AgCard, AgSectionHead, AgTable, agTh, agTd } from "@/components/ag/AgUi";
-import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgPage, AgCard, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { RecordHero, HeroChip, HeroTile } from "@/app/clubs/[id]/recordParts";
+import { V2Empty, V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { RiAddLine } from "@remixicon/react";
 import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+import { ListSkeleton } from "@/app/districts/agAdminParts";
 interface EventListItem {
   id: number;
   title: string | null;
@@ -202,36 +201,50 @@ export default function DistrictEventsV2Page() {
         activeNavHref="/district-admin-dashboard/foundation"
       >
         <AgPage>
-          <AgHero
+          <RecordHero
+            back={`/districts/${districtId}/dashboard`}
             chips={<><HeroChip>{districtName || "District"}</HeroChip>{yearId && <HeroChip>RY {currentYearLabel}</HeroChip>}</>}
             title="District events"
             lead="Events the district itself runs, posted for the district website and the year's record."
-            action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink><AgButtonLink href={addUrl} size="small">Add event</AgButtonLink></div>}
           >
             <HeroTile label="Events" value={loading ? "..." : fmtInt(totalCount)} sub={search ? "match the search" : "in this Rotary year"} />
             <HeroTile label="Upcoming" value={loading ? "..." : String(items.filter((i) => i.eventDate && Date.parse(i.eventDate) >= new Date().setHours(0, 0, 0, 0)).length)} sub={totalPages > 1 ? "on this page" : "from today on"} />
             <HeroTile label="Years with events" value={fmtInt(years.length)} sub="pick one below" />
-          </AgHero>
+          </RecordHero>
 
-          <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <div className="w-full sm:w-48">
-              <Select value={yearId} onValueChange={(v) => { setYearId(v); setPage(1); }}>
-                <SelectTrigger aria-label="Rotary year"><SelectValue placeholder="Select year" /></SelectTrigger>
-                <SelectContent>{years.map((y) => <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>)}</SelectContent>
-              </Select>
+          <AgCard className="overflow-hidden p-0">
+            <div className="flex flex-col gap-3 border-b border-separator-border px-6 py-4 xl:flex-row xl:items-center xl:justify-between">
+              <div>
+                <h2 className="m-0 text-headline-semibold text-text-primary">Event records</h2>
+                <p className="m-0 mt-0.5 text-caption-1-regular text-text-secondary">District-executed events · {loading ? "..." : `Showing ${items.length} of ${totalCount}`}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <V2Select aria-label="Rotary year" value={yearId} onChange={(e) => { setYearId(e.target.value); setPage(1); }} className="w-full sm:w-44">
+                  {years.map((y) => <option key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</option>)}
+                </V2Select>
+                <div className="relative w-full sm:w-auto">
+                  <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
+                  <input
+                    type="text"
+                    aria-label="Search events"
+                    placeholder="Search title..."
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applySearch(); } }}
+                    className="h-9 w-full rounded-2lg border border-border-button-default bg-background-primary-default pl-7 pr-2 text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring sm:w-48"
+                  />
+                </div>
+                <AgButton variant="secondary" size="small" leadingIcon={Search} onClick={applySearch}>Search</AgButton>
+                <AgButtonLink href={addUrl} leadingIcon={RiAddLine}>Add event</AgButtonLink>
+              </div>
             </div>
-            <div className="flex flex-1 gap-2">
-              <Input aria-label="Search events" placeholder="Search by title..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && applySearch()} className="sm:max-w-sm" />
-              <Button size="sm" onClick={applySearch}><Search className="mr-1 h-4 w-4" />Search</Button>
-            </div>
-          </div>
 
-          {loading ? <ListSkeleton /> : items.length === 0 ? (
-            <EmptyCard title={search ? "No event matches the search" : "No district events this year"} text={search ? "Clear the search to see every event in this year." : "Post each event the district runs, with its date. They appear on the district website and in the year's record."} action={search ? undefined : <AgButtonLink href={addUrl} size="small">Add event</AgButtonLink>} />
-          ) : (
-            <AgCard>
-              <AgSectionHead title="Event list" hint={`Showing ${items.length} of ${totalCount}`} />
-              <AgTable label="District events">
+            {loading ? <div className="p-6"><ListSkeleton /></div> : items.length === 0 ? (
+              <V2Empty title={search ? "No event matches the search" : "No district events this year"} action={search ? undefined : <AgButtonLink href={addUrl} size="small">Add event</AgButtonLink>}>
+                {search ? "Clear the search to see every event in this year." : "Post each event the district runs, with its date. They appear on the district website and in the year's record."}
+              </V2Empty>
+            ) : (
+              <div className="p-4"><AgTable label="District events">
                 <thead><tr><th className={agTh}>Date</th><th className={agTh}>Title</th><th className={`${agTh} text-end`}><span className="sr-only">Actions</span></th></tr></thead>
                 <tbody>
                   {items.map((item) => {
@@ -258,9 +271,9 @@ export default function DistrictEventsV2Page() {
                     );
                   })}
                 </tbody>
-              </AgTable>
-            </AgCard>
-          )}
+              </AgTable></div>
+            )}
+          </AgCard>
 
           {!loading && totalPages > 1 && (
             <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={pageSize} onPageChange={setPage} />

@@ -4,10 +4,12 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { cx } from "@/utils/cx";
 import { Download } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { EventHero } from "@/components/events/EventHero";
 import Pagination from "@/components/Pagination";
 import ErrorAlert from "@/components/ErrorAlert";
 import { useEvent } from "@/components/events/EventContext";
@@ -50,62 +52,76 @@ export default function RegistrationsPage() {
     setPage(1);
   }
 
+  const total = Object.values(byStatus).reduce((n, v) => n + v, 0);
+  const tiles = [
+    { label: "Registrations", value: summary.data ? fmt.number(total) : "..." },
+    { label: "Today", value: summary.data ? fmt.number(summary.data.today) : "..." },
+    { label: "Last 7 days", value: summary.data ? fmt.number(summary.data.last7Days) : "..." },
+    { label: query || status ? "Matching" : "Listed", value: list.data ? fmt.number(list.data.total) : "...", sub: status ? REG_STATUS_LABEL[status] : query ? `"${query}"` : undefined },
+  ];
+
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Status">
-          {["", ...REG_STATUSES].map((s) => (
-            <Button key={s || "all"} size="sm" variant={status === s ? "default" : "outline"} onClick={() => { setStatus(s); setPage(1); }}>
-              {s ? REG_STATUS_LABEL[s] : "All"}{s && byStatus[s] != null ? ` (${fmt.number(byStatus[s])})` : ""}
-            </Button>
-          ))}
+    <AgPage>
+      <EventHero
+        section="Registrations"
+        lead="Everyone who registered, with search, status filter and export."
+        action={<>
+          <Button size="small" variant="secondary" leadingIcon={Download} disabled={busy} onClick={() => download("csv")}>CSV</Button>
+          <Button size="small" variant="secondary" leadingIcon={Download} disabled={busy} onClick={() => download("xlsx")}>Excel</Button>
+          <ButtonLink size="small" variant="secondary" href={`/events/${event.id}/registrations/sync`}>Google Form and Sheet</ButtonLink>
+        </>}
+        tiles={tiles}
+      />
+      <AgCard>
+        <AgSectionHead title="All registrations" hint={`${PAGE_SIZE} a page, newest first. Open a reference to see the answers.`} />
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Status">
+            {["", ...REG_STATUSES].map((s) => (
+              <Button key={s || "all"} size="small" variant={status === s ? "primary" : "secondary"} aria-pressed={status === s} onClick={() => { setStatus(s); setPage(1); }}>
+                {s ? REG_STATUS_LABEL[s] : "All"}{s && byStatus[s] != null ? ` (${fmt.number(byStatus[s])})` : ""}
+              </Button>
+            ))}
+          </div>
+          <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
+            <SearchField className="w-72 max-w-full" placeholder="Reference, name, phone or email" value={search} onChange={setSearch} aria-label="Search registrations" />
+            <Button type="submit" size="small" variant="secondary">Search</Button>
+          </form>
         </div>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="gap-1.5" disabled={busy} onClick={() => download("csv")}><Download className="h-4 w-4" /> CSV</Button>
-          <Button size="sm" variant="outline" className="gap-1.5" disabled={busy} onClick={() => download("xlsx")}><Download className="h-4 w-4" /> Excel</Button>
-          <Button asChild size="sm" variant="outline"><Link href={`/events/${event.id}/registrations/sync`}>Google Form and Sheet</Link></Button>
-        </div>
-      </div>
-      <form onSubmit={submit} className="flex flex-wrap gap-2">
-        <Input className="max-w-sm" placeholder="Reference, name, phone or email" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search registrations" />
-        <Button type="submit" variant="outline">Search</Button>
-      </form>
-      <DataState
-        loading={list.loading}
-        error={list.error}
-        onRetry={list.reload}
-        empty={(list.data?.items.length ?? 0) === 0}
-        emptyText={query || status ? "No registrations match." : "No registrations yet. Share the event page to get the first ones."}
-      >
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[760px] text-sm">
-              <thead className="bg-muted text-[13px]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Reference</th><th className="p-3 font-medium">Name</th><th className="p-3 font-medium">Contact</th>
-                  <th className="p-3 font-medium">Status</th><th className="p-3 font-medium">From</th><th className="p-3 font-medium">Registered</th>
+        <DataState
+          loading={list.loading}
+          error={list.error}
+          onRetry={list.reload}
+          empty={(list.data?.items.length ?? 0) === 0}
+          emptyText={query || status ? "No registrations match." : "No registrations yet. Share the event page to get the first ones."}
+        >
+          <AgTable label="Registrations">
+            <thead>
+              <tr>
+                <th className={agTh}>Reference</th><th className={agTh}>Name</th><th className={agTh}>Contact</th>
+                <th className={agTh}>Status</th><th className={agTh}>From</th><th className={agTh}>Registered</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.data?.items.map((r) => (
+                <tr key={r.id}>
+                  <td className={agTd}><Link href={`/events/${event.id}/registrations/${r.id}`} className="rounded-sm text-body-semibold text-accent-500 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring">{r.reference}</Link></td>
+                  <td className={agTd}>{r.name ?? ""}</td>
+                  <td className={agTd}><div>{r.email}</div><div className="text-caption-1-medium text-text-secondary">{r.phone}</div></td>
+                  <td className={agTd}>{REG_STATUS_LABEL[r.status] ?? r.status}</td>
+                  <td className={agTd}>{SOURCE_LABEL[r.source] ?? r.source}</td>
+                  <td className={cx(agTd, "whitespace-nowrap")}>{fmt.dateTime(r.createdAt)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {list.data?.items.map((r) => (
-                  <tr key={r.id} className="border-b last:border-0">
-                    <td className="p-3"><Link href={`/events/${event.id}/registrations/${r.id}`} className="font-medium text-primary hover:underline">{r.reference}</Link></td>
-                    <td className="p-3">{r.name ?? ""}</td>
-                    <td className="p-3"><div>{r.email}</div><div className="text-xs text-muted-foreground">{r.phone}</div></td>
-                    <td className="p-3">{REG_STATUS_LABEL[r.status] ?? r.status}</td>
-                    <td className="p-3">{SOURCE_LABEL[r.source] ?? r.source}</td>
-                    <td className="p-3">{fmt.dateTime(r.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
-        {list.data && list.data.total > PAGE_SIZE && (
-          <Pagination page={page} totalPages={Math.ceil(list.data.total / PAGE_SIZE)} totalCount={list.data.total} pageSize={PAGE_SIZE} onPageChange={setPage} />
-        )}
-      </DataState>
+              ))}
+            </tbody>
+          </AgTable>
+          {list.data && list.data.total > PAGE_SIZE && (
+            <div className="mt-4">
+              <Pagination page={page} totalPages={Math.ceil(list.data.total / PAGE_SIZE)} totalCount={list.data.total} pageSize={PAGE_SIZE} onPageChange={setPage} />
+            </div>
+          )}
+        </DataState>
+      </AgCard>
       <ErrorAlert open={!!error} title="Could not export" description={error || ""} onOk={() => setError(null)} />
-    </>
+    </AgPage>
   );
 }

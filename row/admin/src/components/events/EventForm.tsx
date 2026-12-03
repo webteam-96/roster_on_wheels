@@ -3,12 +3,12 @@
 // Create and edit form of an Events event (SaveEventRequest). Sends "" to clear a text field, as Events expects.
 
 import { FormEvent, ReactNode, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { Switch } from "@/components/base/switch/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { localInput, toUtc } from "@/lib/surveys";
 import { EventsApiError } from "@/lib/events/http";
@@ -89,9 +89,10 @@ export default function EventForm({ event, groups, saving, error, submitLabel, o
   );
 
   return (
-    <form onSubmit={submit} className="space-y-6">
-      <Card>
-        <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <AgCard>
+        <AgSectionHead title="Event details" hint="Name, dates, place and who to contact. Shown on the event page and in the app." />
+        <div className="grid gap-4 sm:grid-cols-2">
           {text("name", "Event name", { required: true, maxLength: 190 })}
           {text("slug", "Web address name", { maxLength: 64, placeholder: "Made from the name when left empty" })}
           <Field label="Type" id="kind">
@@ -126,11 +127,12 @@ export default function EventForm({ event, groups, saving, error, submitLabel, o
           {text("contactEmail", "Contact email", { type: "email", maxLength: 254 })}
           {text("contactPhone", "Contact phone", { maxLength: 32 })}
           {text("website", "Website", { type: "url", maxLength: 255 })}
-        </CardContent>
-      </Card>
+        </div>
+      </AgCard>
 
-      <Card>
-        <CardContent className="grid gap-4 p-5 sm:grid-cols-2">
+      <AgCard>
+        <AgSectionHead title="Registration" hint="Who can register, when, and how many places there are." />
+        <div className="grid gap-4 sm:grid-cols-2">
           <Toggle id="inviteOnly" label="Invited members only" hint="Only people on the event's invite list can register." checked={f.inviteOnly} onChange={(v) => set("inviteOnly", v)} />
           <Toggle
             id="inApp"
@@ -151,8 +153,8 @@ export default function EventForm({ event, groups, saving, error, submitLabel, o
             <Input id="closes" type="datetime-local" value={f.closesAt} onChange={(e) => set("closesAt", e.target.value)} />
           </Field>
           <div className="sm:col-span-2">{text("registrationClosedMessage", "Message when registration is closed", { maxLength: 500 })}</div>
-        </CardContent>
-      </Card>
+        </div>
+      </AgCard>
 
       <div className="flex justify-end">
         <Button type="submit" disabled={saving || !f.name.trim()}>{saving ? "Saving..." : submitLabel}</Button>
@@ -166,7 +168,7 @@ function Field({ label, id, error, children }: { label: string; id: string; erro
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="m-0 text-caption-1-medium text-text-error-primary">{error}</p>}
     </div>
   );
 }
@@ -176,11 +178,11 @@ export function Toggle({ id, label, hint, checked, disabled, onChange }: {
 }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <div>
-        <Label htmlFor={id}>{label}</Label>
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <div className="min-w-0">
+        <span id={`${id}-label`} className="block text-body-medium text-text-primary">{label}</span>
+        {hint && <p id={`${id}-hint`} className="m-0 mt-0.5 text-caption-1-medium text-text-secondary">{hint}</p>}
       </div>
-      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+      <Switch id={id} aria-labelledby={`${id}-label`} aria-describedby={hint ? `${id}-hint` : undefined} isSelected={checked} isDisabled={disabled} onChange={onChange} />
     </div>
   );
 }

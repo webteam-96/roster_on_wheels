@@ -4,11 +4,13 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { RiArrowGoBackLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { cx } from "@/utils/cx";
 import ErrorAlert from "@/components/ErrorAlert";
-import DataState, { EventsHeader } from "@/components/events/EventsStates";
-import OrgNav from "@/components/events/OrgNav";
+import DataState from "@/components/events/EventsStates";
 import { useEventsData } from "@/components/events/useEventsData";
 import { useFormat } from "@/hooks/useFormat";
 import { confirmDialog } from "@/lib/confirm";
@@ -37,38 +39,43 @@ export default function RecycleBinPage() {
 
   const rows = bin.data ?? [];
   return (
-    <div className="space-y-6 p-6">
-      <OrgNav orgId={orgId} />
-      <EventsHeader title="Recycle bin" text="Deleted events stay here until Events staff remove them for good." />
+    <AgPage>
+      <AgHero
+        chips={<><HeroChip dot="#F7A81B">Events and QR</HeroChip><HeroChip>Super admin</HeroChip></>}
+        title="Recycle bin"
+        lead="Deleted events stay here until Events staff remove them for good."
+      >
+        <HeroTile label="Deleted events" value={bin.data ? fmt.number(rows.length) : "-"} />
+        <HeroTile label="Their registrations" value={bin.data ? fmt.number(rows.reduce((a, d) => a + d.registrations, 0)) : "-"} sub="Come back on restore" />
+      </AgHero>
       <DataState loading={bin.loading} error={bin.error} onRetry={bin.reload} empty={rows.length === 0} emptyText="The recycle bin is empty.">
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[620px] text-sm">
-              <thead className="bg-muted text-[13px]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Event</th>
-                  <th className="p-3 font-medium">Deleted</th>
-                  <th className="p-3 text-right font-medium">Registrations</th>
-                  <th className="p-3 text-right font-medium">Actions</th>
+        <AgCard>
+          <AgSectionHead title="Deleted events" />
+          <AgTable label="Deleted events">
+            <thead>
+              <tr>
+                <th scope="col" className={agTh}>Event</th>
+                <th scope="col" className={agTh}>Deleted</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Registrations</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((d) => (
+                <tr key={d.id}>
+                  <td className={cx(agTd, "text-body-semibold")}>{d.name}</td>
+                  <td className={cx(agTd, "whitespace-nowrap")}>{fmt.dateTime(d.deletedAt)}</td>
+                  <td className={cx(agTd, "text-end tabular-nums")}>{fmt.number(d.registrations)}</td>
+                  <td className={cx(agTd, "text-end")}>
+                    <Button size="small" variant="secondary" leadingIcon={RiArrowGoBackLine} disabled={busy === d.id} onClick={() => restore(d.id, d.name)}>Restore</Button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {rows.map((d) => (
-                  <tr key={d.id} className="border-b last:border-0">
-                    <td className="p-3 font-medium">{d.name}</td>
-                    <td className="p-3">{fmt.dateTime(d.deletedAt)}</td>
-                    <td className="p-3 text-right tabular-nums">{fmt.number(d.registrations)}</td>
-                    <td className="p-3 text-right">
-                      <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => restore(d.id, d.name)}>Restore</Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
+              ))}
+            </tbody>
+          </AgTable>
+        </AgCard>
       </DataState>
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
-    </div>
+    </AgPage>
   );
 }

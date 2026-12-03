@@ -15,6 +15,7 @@ import { RiRefreshLine } from "@remixicon/react";
 import { AgBento, AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
 import { AgDonut } from "@/components/ag/AgCharts";
 import AgTabSwap from "@/components/ag/AgTabSwap";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button } from "@/components/base/buttons/button";
 import { Chip } from "@/components/base/badges/chip";
 import { Input } from "@/components/base/input/input";
@@ -79,17 +80,20 @@ export default function DistrictJobBoardPage() {
 
   return (
     <AgPage>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="m-0 text-title-1-medium text-text-primary">Job board</h1>
-          <p className="m-0 mt-1 max-w-2xl text-body-regular text-text-secondary">
-            Jobs and business offers that members of your district post in the app. Members of the district see a post
-            once you approve it, until its expiry date. A post that three members report is hidden until you keep or
-            remove it. Your note is shown to the poster.
-          </p>
-        </div>
-        <Button variant="secondary" onClick={load} leadingIcon={RiRefreshLine}>Refresh</Button>
-      </div>
+      <AgHero
+        chips={<>
+          <HeroChip>District job board</HeroChip>
+          <HeroChip dot={filter === "pending" || filter === "reported" ? "#F7A81B" : undefined}>{current.label}</HeroChip>
+        </>}
+        title="Job board"
+        lead="Jobs and business offers that members of your district post in the app. Members of the district see a post once you approve it, until its expiry date. A post that three members report is hidden until you keep or remove it. Your note is shown to the poster."
+        action={<Button variant="secondary" onClick={load} leadingIcon={RiRefreshLine}>Refresh</Button>}
+      >
+        <HeroTile label={current.label} value={posts ? posts.length : "-"} sub={posts?.length === 1 ? "Post" : "Posts"} />
+        <HeroTile label="Jobs" value={posts ? jobs : "-"} sub="Job postings" />
+        <HeroTile label="Business offers" value={posts ? offers : "-"} sub="Business-to-business" />
+        <HeroTile label="Reported" value={posts ? reported : "-"} sub="With open reports" />
+      </AgHero>
 
       <div className="overflow-x-auto">
         <PillTabList aria-label="Posts" className="rounded-2lg bg-background-secondary-default p-1">

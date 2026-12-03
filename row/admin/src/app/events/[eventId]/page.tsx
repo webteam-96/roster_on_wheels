@@ -3,17 +3,17 @@
 // Event overview (M06 status and toggles, M07 share link, M24 dashboard figures).
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pencil } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { KpiTileSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { EventHero } from "@/components/events/EventHero";
 import ErrorAlert from "@/components/ErrorAlert";
 import CopyLink from "@/components/events/CopyLink";
 import { useEvent } from "@/components/events/EventContext";
 import { Toggle } from "@/components/events/EventForm";
-import DataState, { Figure } from "@/components/events/EventsStates";
+import DataState from "@/components/events/EventsStates";
 import { useEventsData } from "@/components/events/useEventsData";
 import { useFormat } from "@/hooks/useFormat";
 import { confirmDialog } from "@/lib/confirm";
@@ -82,63 +82,49 @@ export default function EventOverviewPage() {
     }
   }
 
-  const figures = (
-    <div className="grid gap-3 sm:grid-cols-4">
-      <Figure label="Registrations" value={fmt.number(stats.data?.currentRegistrations ?? 0) + (stats.data?.maxRegistrations ? ` of ${fmt.number(stats.data.maxRegistrations)}` : "")} />
-      <Figure label="Today" value={fmt.number(summary.data?.today ?? 0)} />
-      <Figure label="Last 7 days" value={fmt.number(summary.data?.last7Days ?? 0)} />
-      <Figure label="Registration" value={stats.data?.registrationOpen ? "Open" : "Closed"} />
-    </div>
-  );
+  const regs = fmt.number(stats.data?.currentRegistrations ?? 0);
+  const loadingFigures = stats.loading || summary.loading;
+  const wait = <Skeleton className="h-9 w-20 rounded-lg bg-white/10" />;
+  const tiles = [
+    { label: "Registrations", value: loadingFigures ? wait : fmt.number(stats.data?.currentRegistrations ?? 0), sub: stats.data?.maxRegistrations ? `of ${fmt.number(stats.data.maxRegistrations)} places` : "No limit set" },
+    { label: "Today", value: loadingFigures ? wait : fmt.number(summary.data?.today ?? 0) },
+    { label: "Last 7 days", value: loadingFigures ? wait : fmt.number(summary.data?.last7Days ?? 0) },
+    { label: "Registration", value: loadingFigures ? wait : stats.data?.registrationOpen ? "Open" : "Closed", sub: stats.data && !stats.data.registrationOpen ? stats.data.registrationMessage ?? undefined : undefined },
+  ];
 
   return (
-    <>
-      <DataState
-        loading={stats.loading || summary.loading}
-        error={stats.error || summary.error}
-        onRetry={() => { stats.reload(); summary.reload(); }}
-        skeleton={<div className="grid gap-3 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <KpiTileSkeleton key={i} />)}</div>}
-      >
-        {figures}
-        {stats.data && !stats.data.registrationOpen && stats.data.registrationMessage && (
-          <p className="text-sm text-muted-foreground">{stats.data.registrationMessage}</p>
-        )}
-        {summary.data && (
-          <Card>
-            <CardContent className="flex flex-wrap gap-x-6 gap-y-2 p-4 text-sm">
+    <AgPage>
+      <EventHero
+        section="Overview"
+        lead="Registration figures, the event status and switches, and the links to share."
+        action={<ButtonLink href={`/events/${event.id}/edit`} variant="secondary" leadingIcon={Pencil}>Edit details</ButtonLink>}
+        tiles={tiles}
+      />
+
+      <DataState loading={false} error={stats.error || summary.error} onRetry={() => { stats.reload(); summary.reload(); }}>
+        {summary.data && Object.keys(summary.data.byStatus).length > 0 && (
+          <AgCard>
+            <AgSectionHead title="Registrations by status" hint="Every registration made for this event, by where it stands now." />
+            <dl className="m-0 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
               {Object.entries(summary.data.byStatus).map(([k, v]) => (
-                <span key={k}>{REG_STATUS_LABEL[k] ?? k}: <strong className="tabular-nums">{fmt.number(v)}</strong></span>
+                <div key={k} className="min-w-0 border-s border-separator-border ps-3">
+                  <dt className="text-body-medium text-text-secondary">{REG_STATUS_LABEL[k] ?? k}</dt>
+                  <dd className="m-0 text-title-2-medium tabular-nums text-text-primary">{fmt.number(v)}</dd>
+                </div>
               ))}
-            </CardContent>
-          </Card>
+            </dl>
+          </AgCard>
         )}
       </DataState>
 
-      <Card>
-        <CardContent className="space-y-4 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-semibold">Status: {STATUS_LABEL[event.status] ?? event.status}</h3>
-              <p className="text-sm text-muted-foreground">{STATUS_HINT[event.status] ?? ""}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {event.nextStatuses.map((s) => (
-                <Button key={s} size="sm" variant={s === "active" ? "default" : "outline"} disabled={busy} onClick={() => status(s)}>
-                  {ACTION_LABEL[s] ?? STATUS_LABEL[s] ?? s}
-                </Button>
-              ))}
-              {event.status === "archived" ? (
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => unarchiveEvent(event.id))}>Unarchive</Button>
-              ) : (
-                <Button size="sm" variant="outline" disabled={busy} onClick={archive}>Archive</Button>
-              )}
-              <Button size="sm" variant="destructive" disabled={busy} onClick={remove}>Delete</Button>
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <AgCard className="lg:col-span-7">
+          <AgSectionHead title={`Status: ${STATUS_LABEL[event.status] ?? event.status}`} hint={STATUS_HINT[event.status] ?? ""} />
+          <div className="grid gap-5 sm:grid-cols-2">
             <Toggle
               id="ov-invite"
               label="Invited members only"
+              hint="Only people on the invite list can register."
               checked={event.registrationVisibility === "invited_only"}
               disabled={busy}
               onChange={(v) => run(() => updateEvent(event.id, { registrationVisibility: v ? "invited_only" : "public" }))}
@@ -146,29 +132,38 @@ export default function EventOverviewPage() {
             <Toggle
               id="ov-app"
               label="Show in the ROW app"
-              hint={event.canEditMobileAppAccess ? undefined : "Only Events staff can change this for this event."}
+              hint={event.canEditMobileAppAccess ? "Members see the event in the app's Events tab." : "Only Events staff can change this for this event."}
               checked={event.mobileAppEnabled}
               disabled={busy || !event.canEditMobileAppAccess}
               onChange={(v) => run(() => updateEvent(event.id, { mobileAppEnabled: v }))}
             />
           </div>
-          <Button asChild variant="outline" size="sm" className="gap-1.5">
-            <Link href={`/events/${event.id}/edit`}><Pencil className="h-4 w-4" /> Edit details</Link>
-          </Button>
-        </CardContent>
-      </Card>
+          <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-separator-border pt-4">
+            <Button size="small" variant="danger" disabled={busy} onClick={remove}>Delete</Button>
+            {event.status === "archived" ? (
+              <Button size="small" variant="secondary" disabled={busy} onClick={() => run(() => unarchiveEvent(event.id))}>Unarchive</Button>
+            ) : (
+              <Button size="small" variant="secondary" disabled={busy} onClick={archive}>Archive</Button>
+            )}
+            {event.nextStatuses.map((s) => (
+              <Button key={s} size="small" variant={s === "active" ? "primary" : "secondary"} disabled={busy} onClick={() => status(s)}>
+                {ACTION_LABEL[s] ?? STATUS_LABEL[s] ?? s}
+              </Button>
+            ))}
+          </div>
+        </AgCard>
 
-      <Card>
-        <CardContent className="space-y-2 p-5">
-          <h3 className="font-semibold">Share the event</h3>
-          <p className="text-sm text-muted-foreground">The event page shows the landing page and the form; the form link opens the form alone.</p>
-          <CopyLink url={publicEventLink(event.slug)} label="Event page link" />
-          <CopyLink url={publicFormLink(event.slug)} label="Registration form link" />
-          {event.status === "draft" && <p className="text-xs text-muted-foreground">The link works once the event is published.</p>}
-        </CardContent>
-      </Card>
+        <AgCard className="lg:col-span-5">
+          <AgSectionHead title="Share the event" hint="The event page shows the landing page and the form; the form link opens the form alone." />
+          <div className="space-y-3">
+            <CopyLink url={publicEventLink(event.slug)} label="Event page link" />
+            <CopyLink url={publicFormLink(event.slug)} label="Registration form link" />
+          </div>
+          {event.status === "draft" && <p className="m-0 mt-3 text-caption-1-medium text-text-secondary">The links work once the event is published.</p>}
+        </AgCard>
+      </div>
 
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
-    </>
+    </AgPage>
   );
 }

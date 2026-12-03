@@ -1,7 +1,8 @@
 "use client";
 
-import { AgPage, AgPill } from "@/components/ag/AgUi";
-import { EmptyCard, PageHead } from "@/app/districts/agAdminParts";
+import { AgPage } from "@/components/ag/AgUi";
+import { EmptyCard } from "@/app/districts/agAdminParts";
+import { RecordHero, HeroChip, HeroTile } from "@/app/clubs/[id]/recordParts";
 import { Button as AgButton } from "@/components/base/buttons/button";
 import DOMPurify from "dompurify";
 
@@ -272,16 +273,16 @@ export default function DistrictAdminAboutPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <PageHead
+        <RecordHero
           back={backHref}
+          chips={<>{districtName && <HeroChip>{districtName}</HeroChip>}<HeroChip>District website</HeroChip>{!loading && about && <HeroChip dot={about.isActive ? "#4ADE80" : "#F7A81B"}>{about.isActive ? "Active" : "Inactive"}</HeroChip>}</>}
           title="About"
-          lead={`${districtName ? districtName + ": the" : "The"} district story on the public website. One record per district, up to 5,000 characters.`}
-          action={<>
-            {!loading && about && <AgPill tone={about.isActive ? "good" : "neutral"}>{about.isActive ? "Active" : "Inactive"}</AgPill>}
-            
-            {canManage && !loading && !about && <AgButton size="small" onClick={openAddDialog}>Add about</AgButton>}
-          </>}
-        />
+          lead="The district story on the public website. One record per district, up to 5,000 characters."
+          action={canManage && !loading && !about ? <AgButton variant="secondary" onClick={openAddDialog}>Add about</AgButton> : undefined}
+        >
+          <HeroTile label="Status" value={loading ? "..." : about ? (about.isActive ? "Active" : "Inactive") : "Not added"} sub={about?.isActive ? "shown on the website" : "not on the website"} />
+          <HeroTile label="Length" value={loading ? "..." : (about?.content ?? "").replace(/<[^>]*>/g, "").length.toLocaleString()} sub="of 5,000 characters" />
+        </RecordHero>
 
         {loading && <SkeletonRows />}
 

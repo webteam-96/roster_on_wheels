@@ -11,6 +11,7 @@ import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import ErrorAlert from "@/components/ErrorAlert";
 import { Skeleton, TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { getMemberMap, type MapScope, type MemberMap } from "@/services/api";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 
 const LEAFLET = "https://unpkg.com/leaflet@1.9.4/dist";
 
@@ -100,9 +101,27 @@ export default function MemberMapView({ scope, id }: { scope: MapScope; id: numb
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [data]);
 
+  const district = scope === "district";
+  const clubsOnMap = new Set(data?.members.map((m) => m.clubName)).size;
+  const hero = (
+    <AgHero
+      chips={<><HeroChip>{district ? "District" : "Club"}</HeroChip><HeroChip dot="#4ADE80">Opt-in only</HeroChip></>}
+      title="Member map"
+      lead={district
+        ? "Members across the district by area, and where each club meets. Members choose in the app whether to appear, and only their approximate area is kept."
+        : "Where your members are, by area. Members choose in the app whether to appear, and only their approximate area is kept."}
+    >
+      <HeroTile label="Members on the map" value={data ? data.members.length : "-"} sub="Opted in from the app" />
+      <HeroTile label="Cities" value={data ? byCity.length : "-"} sub="Where those members live" />
+      <HeroTile label="Meeting places" value={data ? data.meetingPlaces.length : "-"} sub="Pins with a location" />
+      {district && <HeroTile label="Clubs with members" value={data ? clubsOnMap : "-"} sub="At least one member on the map" />}
+    </AgHero>
+  );
+
   if (!data && !error) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
+        {hero}
         <Skeleton className="h-[420px] w-full rounded-2lg" />
         <TableSkeleton rows={4} />
       </div>
@@ -111,6 +130,7 @@ export default function MemberMapView({ scope, id }: { scope: MapScope; id: numb
 
   return (
     <div className="flex flex-col gap-5">
+      {hero}
       {data && !hasPoints && (
         <AgCard className="grid gap-2">
           <h2 className="m-0 text-headline-semibold text-text-primary">Nothing on the map yet</h2>

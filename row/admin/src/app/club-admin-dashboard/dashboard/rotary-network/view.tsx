@@ -22,8 +22,9 @@ import { SearchField } from "@/components/base/search-field/search-field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Spinner } from "@/components/base/spinner/spinner";
-import { AgCard, AgError, AgKpi, AgPageSkeleton, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgCard, AgError, AgPageSkeleton, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { cx } from "@/utils/cx";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 
 // Re-enabled per user request. Kept as a plain (unexported) function rather
 // than deleted, in case the "Coming Soon" placeholder needs to come back.
@@ -246,18 +247,19 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
           live Rotary.org count once that fetch lands. */}
       {/* Embedded (e-governance tab): the two counts move into the section head instead of two half-empty cards */}
       {!embedded && (
-      <div className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
-        <AgCard className="p-5">
-          <AgKpi
+        <AgHero
+          chips={<>{data.club.clubName && <HeroChip>{data.club.clubName}</HeroChip>}<HeroChip dot="#F7A81B">Rotary.org</HeroChip></>}
+          title="Rotary Network"
+          lead="Members who left the club, live from Rotary.org, and the prospective members the club is talking to."
+        >
+          <HeroTile
             label="Total Terminated"
             value={terminatedCountLoading ? <Spinner size="sm" aria-label="Loading" /> : fmtInt(liveTerminated ? liveTerminated.length : data.totalTerminated)}
             sub={terminatedCountLoading ? "Loading…" : (liveTerminated ? "Live from Rotary.org" : "All records")}
           />
-        </AgCard>
-        <AgCard className="p-5">
-          <AgKpi label="Total Prospective" value={fmtInt(data.potentialMembers.length)} sub="All records" />
-        </AgCard>
-      </div>
+          <HeroTile label="Total Prospective" value={fmtInt(data.potentialMembers.length)} sub="All records" />
+          <HeroTile label="Showing" value={terminatedPending ? "-" : fmtInt(rows.length)} sub={search.trim() ? "Matching the search" : view === "terminated" ? "Terminated members" : "Potential members"} />
+        </AgHero>
       )}
 
       {view === "terminated" && liveTerminatedLoading && (
@@ -284,8 +286,8 @@ export function DashboardRotaryNetworkView({ embedded = false }: { embedded?: bo
                 selectedKeys={[view]}
                 onSelectionChange={(keys) => { const k = [...keys][0]; if (isToggleView(k == null ? null : String(k))) handleViewChange(k as ToggleView); }}
               >
-                <SegmentedControlItem id="terminated">Terminated<span className="max-sm:hidden"> Members</span></SegmentedControlItem>
-                <SegmentedControlItem id="potential">Potential<span className="max-sm:hidden"> Members</span></SegmentedControlItem>
+                <SegmentedControlItem id="terminated">Terminated<span className="max-sm:hidden">&nbsp;Members</span></SegmentedControlItem>
+                <SegmentedControlItem id="potential">Potential<span className="max-sm:hidden">&nbsp;Members</span></SegmentedControlItem>
               </SegmentedControl>
               </div>
               <SearchField aria-label="Search members" placeholder="Search…" value={search} onChange={setSearch} className="w-full sm:w-48" />

@@ -12,18 +12,26 @@ import {
   EventsData, Field, Figures, Pager, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
 import { PaymentsGate, SectionSwitch } from "@/components/events/PaymentsGate";
+import { EventHero } from "@/components/events/EventHero";
+import { Columns } from "@/components/events/EventCharts";
+import { AG } from "@/components/ag/AgUi";
 import { useFormat } from "@/hooks/useFormat";
 import {
   LINE_LABEL, RECEIVED_VIA, addManual, exportStatement, exportTransactions, getFinanceSummary, getManualExpected, getStatement,
   listManual, manualReferenceError, searchManualRegistrations, sendVoidCode, voidManual, voidReasonError,
-  type ManualOption, type ManualTransaction,
+  type ManualOption, type ManualTransaction, type StatementLine,
 } from "@/lib/events/finance";
 import { PAGE_SIZE, PAYMENT_STATUS_LABEL, money, newKey, toPaise } from "@/lib/events/money";
 
 type Section = "statement" | "reports" | "manual";
 
 export default function FinancePage() {
-  return <PaymentsGate><Finance /></PaymentsGate>;
+  return (
+    <div className="space-y-6">
+      <EventHero section="Finance" lead="The event's statement by financial year, the transactions report and manual entries." />
+      <PaymentsGate><Finance /></PaymentsGate>
+    </div>
+  );
 }
 
 function Finance() {
@@ -38,6 +46,19 @@ function Finance() {
       {section === "manual" && <Manual />}
     </div>
   );
+}
+
+/** Statement lines summed per calendar month (YYYY-MM), in date order. */
+function byMonth(lines: StatementLine[]): { month: string; in: number; out: number }[] {
+  const m = new Map<string, { month: string; in: number; out: number }>();
+  for (const l of lines) {
+    const k = l.date.slice(0, 7);
+    const row = m.get(k) ?? { month: k, in: 0, out: 0 };
+    row.in += l.creditPaise;
+    row.out += l.debitPaise;
+    m.set(k, row);
+  }
+  return [...m.values()].sort((a, b) => a.month.localeCompare(b.month));
 }
 
 /** Financial years run April to March: the start year of the current one and the three before it. */
@@ -79,14 +100,16 @@ function StatementView() {
         <EventsData state={statement}>
           {(st) => (
             <div className="space-y-3">
-              {st.provisional && <p className="text-sm text-muted-foreground">Some figures are provisional until the payments settle.</p>}
+              {st.provisional && <p className="m-0 text-body-regular text-text-secondary">Some figures are provisional until the payments settle.</p>}
               <Figures items={[
                 { label: "Opening", value: money(st.openingPaise) },
                 { label: "Payments in", value: money(st.creditsPaise) },
                 { label: "Refunds", value: money(st.refundsPaise) },
                 { label: "Closing", value: money(st.closingPaise) },
               ]} />
-              {st.lines.length === 0 ? <p className="text-sm text-muted-foreground">No money moved in {st.label}.</p> : (
+              {st.lines.length === 0 ? <p className="m-0 text-body-regular text-text-secondary">No money moved in {st.label}.</p> : (<>
+                <Columns rows={byMonth(st.lines)} x="month" format={money} label={`Money in and out per month, ${st.label}`}
+                  series={[{ key: "in", label: "In", color: AG.blue }, { key: "out", label: "Out", color: AG.gold }]} />
                 <SimpleTable rows={st.lines} rowKey={(l) => `${l.at}|${l.reference}|${l.type}`} columns={[
                   { header: "Date", cell: (l) => fmt.date(l.date) },
                   { header: "Type", cell: (l) => LINE_LABEL[l.type] ?? l.type },
@@ -95,7 +118,7 @@ function StatementView() {
                   { header: "Out", className: "text-right tabular-nums", cell: (l) => (l.debitPaise ? money(l.debitPaise) : "") },
                   { header: "Balance", className: "text-right tabular-nums", cell: (l) => (l.balancePaise == null ? "" : money(l.balancePaise)) },
                 ]} />
-              )}
+              </>)}
             </div>
           )}
         </EventsData>
@@ -171,8 +194,8 @@ function Manual() {
               <SimpleTable rows={d.items} rowKey={(t) => t.paymentId} columns={[
                 { header: "Registration", cell: (t) => t.registrationReference ?? "" },
                 { header: "Amount", className: "text-right tabular-nums", cell: (t) => money(t.amountPaise) },
-                { header: "Received", cell: (t) => <>{RECEIVED_VIA[t.receivedVia ?? ""] ?? t.receivedVia}<div className="text-xs text-muted-foreground">{t.reference}{t.receivedAt ? `, ${fmt.date(t.receivedAt)}` : ""}</div></> },
-                { header: "Status", cell: (t) => <>{PAYMENT_STATUS_LABEL[t.status] ?? t.status}{t.voidReason && <div className="text-xs text-muted-foreground">{t.voidReason}</div>}</> },
+                { header: "Received", cell: (t) => <>{RECEIVED_VIA[t.receivedVia ?? ""] ?? t.receivedVia}<div className="text-caption-1-medium text-text-secondary">{t.reference}{t.receivedAt ? `, ${fmt.date(t.receivedAt)}` : ""}</div></> },
+                { header: "Status", cell: (t) => <>{PAYMENT_STATUS_LABEL[t.status] ?? t.status}{t.voidReason && <div className="text-caption-1-medium text-text-secondary">{t.voidReason}</div>}</> },
                 { header: "Entered by", cell: (t) => t.enteredBy?.name ?? "" },
                 { header: "", cell: (t) => (!t.voidedAt && t.status !== "voided" ? <Button size="sm" variant="outline" disabled={busy} onClick={() => sendCode(t)}>Void</Button> : null) },
               ]} />
@@ -221,7 +244,7 @@ function AddManual({ onClose }: { onClose: (saved: boolean) => void }) {
             <EventsData state={options} isEmpty={(d) => d.items.length === 0} emptyText="No registration matches.">
               {(d) => (
                 <SimpleTable rows={d.items} rowKey={(o) => o.id} columns={[
-                  { header: "Registration", cell: (o) => <><span className="font-medium">{o.reference}</span><div className="text-xs text-muted-foreground">{o.name}</div></> },
+                  { header: "Registration", cell: (o) => <><span className="font-medium">{o.reference}</span><div className="text-caption-1-medium text-text-secondary">{o.name}</div></> },
                   { header: "Status", cell: (o) => o.status },
                   { header: "", cell: (o) => <Button size="sm" variant="outline" onClick={() => setPicked(o)}>Choose</Button> },
                 ]} />
@@ -235,7 +258,7 @@ function AddManual({ onClose }: { onClose: (saved: boolean) => void }) {
           <EventsData state={expected} skeleton="form">
             {(x) => !x.payable ? <p className="text-sm text-destructive">This registration cannot take a manual payment ({x.reason ?? x.status}).</p> : (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">Amount due: <span className="font-medium text-foreground">{money(x.expectedPaise)}</span></p>
+                <p className="text-body-regular text-text-secondary">Amount due: <span className="font-medium text-foreground">{money(x.expectedPaise)}</span></p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Amount received" htmlFor="man-amount"><Input id="man-amount" inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
                   <Field label="Received by" htmlFor="man-via">

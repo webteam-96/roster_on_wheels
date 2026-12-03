@@ -4,7 +4,7 @@
 // announcements with push, and the delivery log. Email + push only (ROW has no WhatsApp).
 
 import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,8 +12,9 @@ import { Switch } from "@/components/ui/switch";
 import { NativeSelect } from "@/components/ui/native-select";
 import { confirmDialog } from "@/lib/confirm";
 import { useFormat } from "@/hooks/useFormat";
+import { EventHero } from "@/components/events/EventHero";
 import {
-  EventsData, Field, Figures, PageTitle, Pager, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
+  EventsData, Field, Figures, Pager, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
 import { splitList } from "@/lib/events/shared";
 import {
@@ -28,20 +29,20 @@ export default function EventMessagingPage() {
   const eventId = useEventId();
   return (
     <div className="space-y-6">
-      <PageTitle title="Messaging" description="Emails, push notifications and announcements for this event." />
-      <Tabs defaultValue="templates">
-        <TabsList>
-          <TabsTrigger value="templates">Email templates</TabsTrigger>
-          <TabsTrigger value="send">Invite and remind</TabsTrigger>
-          <TabsTrigger value="announcements">Announcements</TabsTrigger>
-          <TabsTrigger value="log">Delivery log</TabsTrigger>
-          <TabsTrigger value="settings">Sender</TabsTrigger>
-        </TabsList>
-        <TabsContent value="templates" className="pt-4"><Templates eventId={eventId} /></TabsContent>
-        <TabsContent value="send" className="pt-4"><SendToMembers eventId={eventId} /></TabsContent>
-        <TabsContent value="announcements" className="pt-4"><Announcements eventId={eventId} /></TabsContent>
-        <TabsContent value="log" className="pt-4"><DeliveryLog eventId={eventId} /></TabsContent>
-        <TabsContent value="settings" className="pt-4"><SenderSettings eventId={eventId} /></TabsContent>
+      <EventHero section="Messaging" lead="Emails, push notifications and announcements for this event." />
+      <Tabs defaultSelectedKey="templates">
+        <TabList aria-label="Messaging sections" className="overflow-x-auto">
+          <Tab id="templates">Email templates</Tab>
+          <Tab id="send">Invite and remind</Tab>
+          <Tab id="announcements">Announcements</Tab>
+          <Tab id="log">Delivery log</Tab>
+          <Tab id="settings">Sender</Tab>
+        </TabList>
+        <TabPanel id="templates"><Templates eventId={eventId} /></TabPanel>
+        <TabPanel id="send"><SendToMembers eventId={eventId} /></TabPanel>
+        <TabPanel id="announcements"><Announcements eventId={eventId} /></TabPanel>
+        <TabPanel id="log"><DeliveryLog eventId={eventId} /></TabPanel>
+        <TabPanel id="settings"><SenderSettings eventId={eventId} /></TabPanel>
       </Tabs>
     </div>
   );
@@ -95,9 +96,9 @@ function Templates({ eventId }: { eventId: string }) {
               const row = d.templates.find((x) => x.trigger === t);
               return (
                 <button key={t} type="button" onClick={() => setTrigger(t)} aria-current={trigger === t}
-                  className={`rounded-md border px-3 py-2 text-left text-sm ${trigger === t ? "border-primary bg-primary/5 font-medium" : "border-transparent hover:bg-muted"}`}>
+                  className={`rounded-md border px-3 py-2 text-left text-sm ${trigger === t ? "border-accent-500 bg-background-tertiary-default font-medium" : "border-transparent hover:bg-muted"}`}>
                   {triggerLabel(t)}
-                  <span className="block text-xs text-muted-foreground">{row?.isActive ? "On" : "Off"}</span>
+                  <span className="block text-caption-1-medium text-text-secondary">{row?.isActive ? "On" : "Off"}</span>
                 </button>
               );
             })}
@@ -147,7 +148,7 @@ function TemplateEditor({ eventId, trigger, all, saved, onSaved }: { eventId: st
         <Button variant="outline" disabled={busy} onClick={() => run(() => testEmailTemplate(eventId, trigger), "Test email queued to the saved test recipients")}>Send test</Button>
       </div>
       {preview && (
-        <div className="space-y-2 rounded-lg border p-3">
+        <div className="space-y-2 rounded-2lg border border-separator-border p-3">
           <p className="text-sm"><strong>From:</strong> {preview.fromName} {preview.fromEmail && `<${preview.fromEmail}>`}</p>
           <p className="text-sm"><strong>Subject:</strong> {preview.subject}</p>
           {preview.unknownPlaceholders.length > 0 && <p className="text-sm text-destructive">Unknown placeholders: {preview.unknownPlaceholders.join(", ")}</p>}
@@ -183,7 +184,7 @@ function SendToMembers({ eventId }: { eventId: string }) {
             { label: "Members reached", value: result.members }, { label: "Emails queued", value: result.email },
             { label: "Already registered", value: result.skippedRegistered }, { label: "No email address", value: result.skippedNoAddress },
           ]} />
-          {(result.skippedRecent > 0 || result.failed > 0) && <p className="text-sm text-muted-foreground">Sent recently: {result.skippedRecent}. Failed: {result.failed}.</p>}
+          {(result.skippedRecent > 0 || result.failed > 0) && <p className="text-body-regular text-text-secondary">Sent recently: {result.skippedRecent}. Failed: {result.failed}.</p>}
           {result.remaining > 0 && result.nextAfter && (
             <Button variant="outline" disabled={busy} onClick={() => send(result.nextAfter ?? undefined)}>Send to the next {Math.min(500, result.remaining)} ({result.remaining} left)</Button>
           )}
@@ -226,7 +227,7 @@ function Announcements({ eventId }: { eventId: string }) {
             <label htmlFor="annPush" className="text-sm">Also send a push notification</label>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body-regular text-text-secondary">
           {reach.data ? `Reaches ${reach.data.people} people, ${reach.data.withDevice} with the app on a phone.` : reach.error ? "Could not count the audience." : "Counting the audience..."}
         </p>
         <Button disabled={busy || !form.title.trim() || !form.body.trim()} onClick={submit}>Send announcement</Button>
@@ -235,7 +236,7 @@ function Announcements({ eventId }: { eventId: string }) {
         {(d) => (
           <div className="space-y-2">
             <SimpleTable rows={d.items} rowKey={(r) => r.id} columns={[
-              { header: "Title", cell: (r) => <><strong>{r.title}</strong><p className="text-muted-foreground">{r.body}</p></> },
+              { header: "Title", cell: (r) => <><strong>{r.title}</strong><p className="text-text-secondary">{r.body}</p></> },
               { header: "Audience", cell: (r) => AUDIENCE_LABELS[r.audience] ?? r.audience },
               { header: "Reached", cell: (r) => `${r.recipients}${r.push ? `, ${r.pushQueued} push` : ""}` },
               { header: "Status", cell: (r) => (r.status === "sent" ? "Sent" : "Sending") },
@@ -272,8 +273,8 @@ function DeliveryLog({ eventId }: { eventId: string }) {
           <div className="space-y-2">
             <SimpleTable rows={d.items.filter((m) => m.channel !== "whatsapp")} rowKey={(r) => r.id} columns={[
               { header: "Recipient", cell: (r) => r.recipient },
-              { header: "Message", cell: (r) => <>{r.summary}<span className="block text-xs text-muted-foreground">{r.channel === "push" ? "Push" : "Email"} · {r.purpose}</span></> },
-              { header: "Status", cell: (r) => <>{MESSAGE_STATUS_LABELS[r.status] ?? r.status}{r.deliveryStatus && <span className="block text-xs text-muted-foreground">{r.deliveryStatus}</span>}{r.lastError && <span className="block text-xs text-destructive">{r.lastError}</span>}</> },
+              { header: "Message", cell: (r) => <>{r.summary}<span className="block text-caption-1-medium text-text-secondary">{r.channel === "push" ? "Push" : "Email"} · {r.purpose}</span></> },
+              { header: "Status", cell: (r) => <>{MESSAGE_STATUS_LABELS[r.status] ?? r.status}{r.deliveryStatus && <span className="block text-caption-1-medium text-text-secondary">{r.deliveryStatus}</span>}{r.lastError && <span className="block text-xs text-destructive">{r.lastError}</span>}</> },
               { header: "Sent", cell: (r) => fmt.dateTime(r.sentAt ?? r.createdAt) },
               { header: "", cell: (r) => canRetry(r) && <Button size="sm" variant="outline" disabled={busy} onClick={async () => { if (await run(() => retryMessage(eventId, r.id), "Queued again")) state.reload(); }}>Retry</Button> },
             ]} />

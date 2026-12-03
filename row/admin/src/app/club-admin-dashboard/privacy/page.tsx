@@ -14,6 +14,7 @@ import { Button } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { AgCard, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Avatar } from "@/components/base/avatar/avatar";
 import EraseMemberDialog from "@/components/privacy/EraseMemberDialog";
 import { useSelectedClub } from "@/contexts/AuthContext";
@@ -57,17 +58,21 @@ export default function ClubPrivacyPage() {
 
   if (!clubId) return <AgCard className="text-body-regular text-text-secondary">{t("noClub")}</AgCard>;
 
+  const latest = rows?.reduce<string | null>((a, r) => (r.leftOn && (!a || r.leftOn > a) ? r.leftOn : a), null);
   const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="m-0 text-title-1-semibold text-text-primary">{t("title")}</h1>
-          <p className="m-0 mt-1 max-w-[720px] text-body-regular text-text-secondary">{t("intro")}</p>
-        </div>
-        <SearchField className="w-full sm:w-72" value={query} placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")} onChange={setQuery} />
-      </header>
+      <AgHero
+        chips={<><HeroChip>{club?.name ?? "Club"}</HeroChip><HeroChip dot="#F7A81B">Privacy</HeroChip></>}
+        title={t("title")}
+        lead={t("intro")}
+        action={<SearchField className="w-full sm:w-72" value={query} placeholder={t("searchPlaceholder")} aria-label={t("searchPlaceholder")} onChange={setQuery} />}
+      >
+        <HeroTile label="Former members" value={rows ? rows.length : "-"} sub={query.trim() ? "Matching the search" : "No active membership anywhere"} />
+        <HeroTile label="Leaving date known" value={rows ? rows.filter((r) => r.leftOn).length : "-"} sub="Of the members listed" />
+        <HeroTile label="Most recent" value={latest ? fmt.date(latest) : "-"} sub="Latest leaving date listed" />
+      </AgHero>
 
       <AgCard>
 

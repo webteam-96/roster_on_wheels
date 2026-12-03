@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -14,9 +14,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { NativeSelect } from "@/components/ui/native-select";
 import { confirmDialog } from "@/lib/confirm";
 import { useFormat } from "@/hooks/useFormat";
+import { EventHero } from "@/components/events/EventHero";
 import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
 import {
-  EventsData, Field, Figures, PageTitle, Pager, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
+  EventsData, Field, Figures, Pager, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
 import {
   ACTION_LABELS, PARTICIPATION_STATUSES, STATUS_LABELS, actionsFor, addExhibitor, assignStalls, exhibitorAction, exportExhibitors,
@@ -31,19 +32,19 @@ export default function EventExhibitorsPage() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="space-y-6">
-      <PageTitle title="Exhibitors" description="Companies taking a stall: review, stalls, sign-ins and QR cards." />
+      <EventHero section="Exhibitors" lead="Companies taking a stall: review, stalls, sign-ins and QR cards." />
       {open ? <Detail eventId={eventId} id={open} onClose={() => setOpen(null)} /> : (
-        <Tabs defaultValue="list">
-          <TabsList>
-            <TabsTrigger value="list">Exhibitors</TabsTrigger>
-            <TabsTrigger value="add">Add or import</TabsTrigger>
-            <TabsTrigger value="qr">QR cards</TabsTrigger>
-            <TabsTrigger value="removed">Removed</TabsTrigger>
-          </TabsList>
-          <TabsContent value="list" className="pt-4"><ListTab eventId={eventId} onOpen={setOpen} /></TabsContent>
-          <TabsContent value="add" className="pt-4"><AddTab eventId={eventId} /></TabsContent>
-          <TabsContent value="qr" className="pt-4"><QrTab eventId={eventId} /></TabsContent>
-          <TabsContent value="removed" className="pt-4"><RemovedTab eventId={eventId} /></TabsContent>
+        <Tabs defaultSelectedKey="list">
+          <TabList aria-label="Exhibitors sections" className="overflow-x-auto">
+            <Tab id="list">Exhibitors</Tab>
+            <Tab id="add">Add or import</Tab>
+            <Tab id="qr">QR cards</Tab>
+            <Tab id="removed">Removed</Tab>
+          </TabList>
+          <TabPanel id="list"><ListTab eventId={eventId} onOpen={setOpen} /></TabPanel>
+          <TabPanel id="add"><AddTab eventId={eventId} /></TabPanel>
+          <TabPanel id="qr"><QrTab eventId={eventId} /></TabPanel>
+          <TabPanel id="removed"><RemovedTab eventId={eventId} /></TabPanel>
         </Tabs>
       )}
     </div>
@@ -133,7 +134,7 @@ function DetailBody({ eventId, x, onChanged, onRemoved }: { eventId: string; x: 
       <Panel title={x.companyName} description={`${STATUS_LABELS[x.status] ?? x.status} · joined ${fmt.date(x.createdAt)}${x.reviewedAt ? ` · reviewed ${fmt.date(x.reviewedAt)}` : ""}`}
         actions={actionsFor(x.status).map((a) => <Button key={a} size="sm" variant={a === "approve" ? "default" : "outline"} disabled={busy} onClick={() => act(a)}>{ACTION_LABELS[a]}</Button>)}>
         {x.rejectionReason && <p className="text-sm">Reason given: {x.rejectionReason}</p>}
-        <p className="text-sm text-muted-foreground">Documents: {x.documentTypes.length ? x.documentTypes.join(", ") : "none"} · QR card {x.qrReady ? "ready" : "not ready"}</p>
+        <p className="text-body-regular text-text-secondary">Documents: {x.documentTypes.length ? x.documentTypes.join(", ") : "none"} · QR card {x.qrReady ? "ready" : "not ready"}</p>
       </Panel>
       <Panel title="Stall">
         <div className="flex flex-wrap items-end gap-3">
@@ -281,14 +282,14 @@ function QrCardItem({ card }: { card: StallQrCard }) {
   const stall = [card.zone, card.stallNo].filter(Boolean).join(" · ");
   const file = `stall-qr-${(card.stallNo || card.companyName).replace(/[^\w-]+/g, "-")}.png`;
   return (
-    <li className="flex break-inside-avoid flex-col items-center gap-2 rounded-lg border p-4 text-center">
+    <li className="flex break-inside-avoid flex-col items-center gap-2 rounded-2lg border border-separator-border p-4 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element -- a generated data: URL, nothing for next/image to optimise */}
       {src ? <img src={src} alt={`Stall QR code for ${card.companyName}`} className="h-44 w-44" />
         : failed ? <p className="flex h-44 w-44 items-center text-sm text-destructive">Could not draw this code.</p>
         : <Skeleton className="h-44 w-44" />}
       <div>
         <p className="font-medium" data-no-translate>{card.companyName}</p>
-        {stall && <p className="text-sm text-muted-foreground">{stall}</p>}
+        {stall && <p className="text-body-regular text-text-secondary">{stall}</p>}
       </div>
       {src && <Button size="sm" variant="outline" asChild><a href={src} download={file}>Download</a></Button>}
     </li>

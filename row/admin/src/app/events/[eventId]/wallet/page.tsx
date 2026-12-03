@@ -11,6 +11,7 @@ import {
   EventsData, Figures, Pager, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
 import { PaymentsGate, SectionSwitch } from "@/components/events/PaymentsGate";
+import { EventHero } from "@/components/events/EventHero";
 import { useFormat } from "@/hooks/useFormat";
 import { TX_TYPE_LABEL, exportWallet, getGroupWallet, getWalletSummary, listTopUps, listVendorSales } from "@/lib/events/finance";
 import { PAGE_SIZE, money } from "@/lib/events/money";
@@ -18,7 +19,12 @@ import { PAGE_SIZE, money } from "@/lib/events/money";
 type Section = "overview" | "topups" | "vendors" | "group";
 
 export default function WalletPage() {
-  return <PaymentsGate><Wallet /></PaymentsGate>;
+  return (
+    <div className="space-y-6">
+      <EventHero section="Wallets" lead="Badge wallets: balances, top-ups, booth sales and the group wallet." />
+      <PaymentsGate><Wallet /></PaymentsGate>
+    </div>
+  );
 }
 
 function Wallet() {
@@ -50,7 +56,7 @@ function Overview() {
       <EventsData state={state} skeleton="tiles" isEmpty={(s) => s.wallets === 0} emptyText="No wallets yet. They appear once attendees top up their badge.">
         {(s) => (
           <div className="space-y-3">
-            {s.scopeType === "group" && <p className="text-sm text-muted-foreground">These wallets are shared across the group {s.scopeName}.</p>}
+            {s.scopeType === "group" && <p className="text-body-regular text-text-secondary">These wallets are shared across the group {s.scopeName}.</p>}
             <Figures items={[
               { label: "Wallets", value: fmt.number(s.wallets) },
               { label: "Balance held", value: money(s.balancePaise) },
@@ -119,7 +125,7 @@ function GroupWallet() {
   return (
     <Panel title={`Group wallet: ${event.eventGroupName ?? "event group"}`} description="One wallet balance used across every event of the group.">
       <EventsData state={state} skeleton="tiles">
-        {(g) => !g.groupWalletEnabled ? <p className="text-sm text-muted-foreground">The group wallet is off for this group. Each event keeps its own wallets.</p> : (
+        {(g) => !g.groupWalletEnabled ? <p className="text-body-regular text-text-secondary">The group wallet is off for this group. Each event keeps its own wallets.</p> : (
           <div className="space-y-3">
             <Figures items={[
               { label: "Wallets", value: fmt.number(g.wallets) },

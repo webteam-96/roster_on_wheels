@@ -4,7 +4,9 @@
 
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { AgCard, AgPill, AgSectionHead, AgTable, agTd, agTh, type AgTone } from "@/components/ag/AgUi";
+import { EventHero } from "@/components/events/EventHero";
+import { cx } from "@/utils/cx";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -19,6 +21,7 @@ import { EventsApiError, eventsErrorMessage } from "@/lib/events/http";
 import { createCoupon, deleteCoupon, listCoupons, setCouponActive, updateCoupon, type Coupon, type SaveCoupon } from "@/lib/events/forms";
 
 const STATUS: Record<string, string> = { active: "Active", scheduled: "Scheduled", expired: "Expired", exhausted: "Used up", inactive: "Off" };
+const TONE: Record<string, AgTone> = { active: "good", scheduled: "info", expired: "neutral", exhausted: "warn", inactive: "neutral" };
 /** The date input shows only the day: send the stored time back when the day did not change. */
 const keepTime = (day: string, stored?: string | null) => (!day ? undefined : stored?.slice(0, 10) === day ? stored : day);
 const empty = { code: "", discountType: "percentage", discountValue: "", description: "", validFrom: "", validUntil: "", usageLimit: "" };
@@ -93,32 +96,41 @@ export default function CouponsPage() {
   );
 
   return (
-    <>
-      <p className="text-sm text-muted-foreground">Coupons lower the fee of a paid event. They apply once online payment opens.</p>
+    <div className="space-y-6">
+      <EventHero
+        section="Coupons"
+        lead="Coupons lower the fee of a paid event. They apply once online payment opens."
+        tiles={coupons.data ? [
+          { label: "Coupons", value: fmt.number(rows.length) },
+          { label: "Switched on", value: fmt.number(rows.filter((c) => c.isActive).length) },
+          { label: "Active now", value: fmt.number(rows.filter((c) => c.status === "active").length) },
+          { label: "Times used", value: fmt.number(rows.reduce((x, c) => x + c.timesUsed, 0)) },
+        ] : undefined}
+      />
       <DataState loading={coupons.loading} error={coupons.error} onRetry={coupons.reload} empty={rows.length === 0} emptyText="No coupons yet.">
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="bg-muted text-[13px]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Code</th><th className="p-3 font-medium">Discount</th><th className="p-3 font-medium">Valid</th>
-                  <th className="p-3 text-right font-medium">Used</th><th className="p-3 font-medium">Status</th><th className="p-3" />
+        <AgCard>
+          <AgSectionHead title="All coupons" hint="Switch a coupon off to stop it without deleting it." />
+            <AgTable label="Coupons">
+              <thead>
+                <tr>
+                  <th scope="col" className={agTh}>Code</th><th scope="col" className={agTh}>Discount</th><th scope="col" className={agTh}>Valid</th>
+                  <th scope="col" className={cx(agTh, "text-end!")}>Used</th><th scope="col" className={agTh}>Status</th><th scope="col" className={agTh}><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((c) => (
-                  <tr key={c.id} className="border-b last:border-0">
-                    <td className="p-3 font-medium">{c.code}<div className="text-xs font-normal text-muted-foreground">{c.description}</div></td>
-                    <td className="p-3">{c.discountType === "percentage" ? `${fmt.number(c.discountValue)}%` : c.discountType === "fixed" ? fmt.number(c.discountValue) : "Formula"}</td>
-                    <td className="p-3">{[c.validFrom ? fmt.date(c.validFrom) : null, c.validUntil ? fmt.date(c.validUntil) : null].filter(Boolean).join(" to ") || "Always"}</td>
-                    <td className="p-3 text-right tabular-nums">{fmt.number(c.timesUsed)}{c.usageLimit ? ` of ${fmt.number(c.usageLimit)}` : ""}</td>
-                    <td className="p-3">
-                      <label className="flex items-center gap-2">
+                  <tr key={c.id}>
+                    <td className={agTd}><span className="text-body-semibold">{c.code}</span><div className="text-caption-1-medium text-text-secondary">{c.description}</div></td>
+                    <td className={cx(agTd, "tabular-nums")}>{c.discountType === "percentage" ? `${fmt.number(c.discountValue)}%` : c.discountType === "fixed" ? fmt.number(c.discountValue) : "Formula"}</td>
+                    <td className={agTd}>{[c.validFrom ? fmt.date(c.validFrom) : null, c.validUntil ? fmt.date(c.validUntil) : null].filter(Boolean).join(" to ") || "Always"}</td>
+                    <td className={cx(agTd, "text-end tabular-nums")}>{fmt.number(c.timesUsed)}{c.usageLimit ? ` of ${fmt.number(c.usageLimit)}` : ""}</td>
+                    <td className={agTd}>
+                      <label className="flex items-center gap-3">
                         <Switch checked={c.isActive} disabled={busy} aria-label={`${c.code} on`} onCheckedChange={(v) => run(() => setCouponActive(event.id, c.id, v))} />
-                        {STATUS[c.status] ?? c.status}
+                        <AgPill tone={TONE[c.status] ?? "neutral"}>{STATUS[c.status] ?? c.status}</AgPill>
                       </label>
                     </td>
-                    <td className="p-3 text-right">
+                    <td className={cx(agTd, "text-end")}>
                       <div className="flex justify-end gap-2">
                         {c.discountType !== "formula" && <Button size="sm" variant="outline" onClick={() => edit(c)}>Edit</Button>}
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => remove(c)}>Delete</Button>
@@ -127,15 +139,13 @@ export default function CouponsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </CardContent>
-        </Card>
+            </AgTable>
+        </AgCard>
       </DataState>
 
-      <Card>
-        <CardContent className="p-5">
+      <AgCard>
+          <AgSectionHead title={editId ? "Edit coupon" : "New coupon"} hint="Percent or amount off, an optional date window and a use limit." />
           <form onSubmit={submit} className="grid gap-4 sm:grid-cols-3">
-            <h3 className="font-semibold sm:col-span-3">{editId ? "Edit coupon" : "New coupon"}</h3>
             {input("code", "Code", { required: true, maxLength: 40 })}
             <Label className="block space-y-1.5">
               <span>Discount type</span>
@@ -154,9 +164,8 @@ export default function CouponsPage() {
               <Button type="submit" disabled={busy || !form.code.trim() || !form.discountValue}>{editId ? "Save" : "Add coupon"}</Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
+      </AgCard>
       <ErrorAlert open={error != null && Object.keys(fields).length === 0} title="Could not do that" description={eventsErrorMessage(error)} onOk={() => setError(null)} />
-    </>
+    </div>
   );
 }

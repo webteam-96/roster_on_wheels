@@ -4,16 +4,18 @@
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import DataState, { EventsHeader } from "@/components/events/EventsStates";
+import DataState, { EventsErrorCard } from "@/components/events/EventsStates";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { useFormat } from "@/hooks/useFormat";
 import EventForm from "@/components/events/EventForm";
-import OrgNav from "@/components/events/OrgNav";
 import { useEventsData } from "@/components/events/useEventsData";
-import { eventsErrorMessage } from "@/lib/events/http";
 import { createEvent, listEventGroups, type SaveEvent } from "@/lib/events/events";
 
 export default function NewEventPage() {
   const { orgId } = useParams<{ orgId: string }>();
   const router = useRouter();
+  const fmt = useFormat();
   const groups = useEventsData(() => listEventGroups(orgId), [orgId]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -31,13 +33,19 @@ export default function NewEventPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
-      <OrgNav orgId={orgId} />
-      <EventsHeader title="New event" text="The event starts as a draft. Build its form, then publish it from the event's overview." />
-      {error != null && <p className="text-sm text-destructive" role="alert">{eventsErrorMessage(error)}</p>}
+    <AgPage>
+      <AgHero
+        chips={<><HeroChip dot="#F7A81B">Events and QR</HeroChip><HeroChip>Starts as a draft</HeroChip></>}
+        title="New event"
+        lead="The event starts as a draft. Build its form, then publish it from the event's overview."
+      >
+        <HeroTile label="Status on create" value="Draft" sub="Publish from the overview" />
+        <HeroTile label="Event groups" value={groups.data ? fmt.number(groups.data.length) : "-"} sub="To put the event in" />
+      </AgHero>
+      {error != null && <EventsErrorCard error={error} />}
       <DataState loading={groups.loading} error={groups.error} onRetry={groups.reload}>
         <EventForm groups={groups.data ?? []} saving={saving} error={error} submitLabel="Create event" onSubmit={save} />
       </DataState>
-    </div>
+    </AgPage>
   );
 }

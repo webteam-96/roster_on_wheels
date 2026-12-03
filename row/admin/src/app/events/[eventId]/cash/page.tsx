@@ -12,6 +12,7 @@ import {
   EventsData, Field, Figures, Pager, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
 import { PaymentsGate, SectionSwitch } from "@/components/events/PaymentsGate";
+import { EventHero } from "@/components/events/EventHero";
 import { useFormat } from "@/hooks/useFormat";
 import {
   PAGE_SIZE, addVolunteer, getKiosk, kioskCheckIn, listCashPending, listVolunteers, markNoShow, money, newKey, removeVolunteer,
@@ -21,7 +22,12 @@ import {
 type Section = "desk" | "kiosk";
 
 export default function CashPage() {
-  return <PaymentsGate><Cash /></PaymentsGate>;
+  return (
+    <div className="space-y-6">
+      <EventHero section="Cash and kiosk" lead="Cash at the venue desk, the registration kiosk and its volunteers." />
+      <PaymentsGate><Cash /></PaymentsGate>
+    </div>
+  );
 }
 
 function Cash() {
@@ -52,15 +58,15 @@ function useTakeCash(onDone: () => void) {
 function Receipt({ r, onClose }: { r: CashReceipt; onClose: () => void }) {
   const fmt = useFormat();
   return (
-    <section aria-live="polite" className="space-y-2 rounded-lg border border-primary p-4">
+    <section aria-live="polite" className="space-y-2 rounded-2lg border border-accent-500 bg-background-tertiary-default p-4">
       <h3 className="text-lg font-semibold">Receipt {r.receiptNumber}</h3>
       <dl className="grid gap-2 text-sm sm:grid-cols-2">
-        <div><dt className="text-muted-foreground">Registration</dt><dd>{r.reference}</dd></div>
-        <div><dt className="text-muted-foreground">Amount</dt><dd className="tabular-nums">{money(r.amountPaise)}</dd></div>
-        <div><dt className="text-muted-foreground">Collected</dt><dd>{fmt.dateTime(r.collectedAt)} by {r.collectedBy.name}</dd></div>
-        <div><dt className="text-muted-foreground">Checked in</dt><dd>{r.checkedIn ? "Yes" : "No"}</dd></div>
+        <div><dt className="text-text-secondary">Registration</dt><dd>{r.reference}</dd></div>
+        <div><dt className="text-text-secondary">Amount</dt><dd className="tabular-nums">{money(r.amountPaise)}</dd></div>
+        <div><dt className="text-text-secondary">Collected</dt><dd>{fmt.dateTime(r.collectedAt)} by {r.collectedBy.name}</dd></div>
+        <div><dt className="text-text-secondary">Checked in</dt><dd>{r.checkedIn ? "Yes" : "No"}</dd></div>
       </dl>
-      {r.replayed && <p className="text-sm text-muted-foreground">This cash was already recorded; this is the same receipt.</p>}
+      {r.replayed && <p className="text-body-regular text-text-secondary">This cash was already recorded; this is the same receipt.</p>}
       <div className="flex gap-2">
         <Button size="sm" variant="outline" onClick={() => window.print()}>Print</Button>
         <Button size="sm" variant="outline" onClick={onClose}>Close</Button>
@@ -93,7 +99,7 @@ function CashDesk() {
           <EventsData state={found} isEmpty={(d) => d.length === 0} emptyText="Nobody matches that search.">
             {(rows) => (
               <SimpleTable rows={rows} rowKey={(p) => p.registrationId ?? p.memberId ?? p.name} columns={[
-                { header: "Name", cell: (p) => <><span className="font-medium">{p.name}</span><div className="text-xs text-muted-foreground">{p.reference}</div></> },
+                { header: "Name", cell: (p) => <><span className="font-medium">{p.name}</span><div className="text-caption-1-medium text-text-secondary">{p.reference}</div></> },
                 { header: "Status", cell: (p) => p.status },
                 { header: "Due", className: "text-right tabular-nums", cell: (p) => (p.amountDuePaise ? money(p.amountDuePaise) : "Nothing") },
                 { header: "Checked in", cell: (p) => (p.checkedInAt ? fmt.time(p.checkedInAt) : "No") },
@@ -115,7 +121,7 @@ function CashDesk() {
           {(d) => (
             <div className="space-y-3">
               <SimpleTable rows={d.items} rowKey={(r) => r.registrationId} columns={[
-                { header: "Registration", cell: (r) => <><span className="font-medium">{r.name ?? r.reference}</span><div className="text-xs text-muted-foreground">{r.reference}</div></> },
+                { header: "Registration", cell: (r) => <><span className="font-medium">{r.name ?? r.reference}</span><div className="text-caption-1-medium text-text-secondary">{r.reference}</div></> },
                 { header: "Due", className: "text-right tabular-nums", cell: (r) => money(r.amountPaise) },
                 { header: "Held until", cell: (r) => fmt.dateTime(r.holdUntil) },
                 { header: "", cell: (r) => (
@@ -169,7 +175,7 @@ function Kiosk() {
                 { label: "My cash today", value: money(k.stats.myCashTodayPaise) },
                 { label: "Revenue", value: money(k.stats.revenuePaise) },
               ]} />
-              <p className="text-sm text-muted-foreground">
+              <p className="text-body-regular text-text-secondary">
                 {k.cashOpen ? "Cash is being taken at the venue." : "Cash at the venue is closed."}{" "}
                 {k.canWalkIn ? "Walk-ins can register." : "Walk-ins cannot register now."}
               </p>

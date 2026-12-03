@@ -5,155 +5,164 @@
  * sign-in, last app visit). api/Services/MemberInsightsService.cs. Times are stored in UTC and shown in the viewer's zone.
  */
 
-import { useEffect, useMemo, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import ErrorAlert from "@/components/ErrorAlert";
-import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import { AgCard, AgPage, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, FilterSelect, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
 import { getMemberAges, getMemberLogins } from "@/services/api";
 import type { AgeDistribution, LoginActivityRow } from "@/types/clubGaps";
 
-const SELECT = "h-10 rounded-md border border-input bg-background px-3 text-sm";
-const TH = "p-3 font-medium";
 const DAY = 24 * 60 * 60 * 1000;
 const message = (err: unknown, fallback: string): string =>
   (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
 
 /** The stored UTC time; the API sends it without a zone. */
 const utc = (value: string | null): Date | null => (value ? new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`) : null);
+/** Latest of the web sign-in and the app visit, 0 when neither. */
+const lastSeen = (r: LoginActivityRow) => Math.max(utc(r.lastWebLogin)?.getTime() ?? 0, utc(r.lastAppVisit)?.getTime() ?? 0);
+
+type Tab = "ages" | "logins";
+type LoginFilter = "all" | "never" | "90";
+const FILTERS: { value: LoginFilter; label: string }[] = [
+  { value: "all", label: "All active members" },
+  { value: "never", label: "Never signed in" },
+  { value: "90", label: "Not signed in for 90 days" },
+];
+
+function Rows({ n }: { n: number }) {
+  return <div className="flex flex-col gap-2" aria-busy="true">{Array.from({ length: n }, (_, i) => <Skeleton key={i} className="h-10 rounded-lg" />)}</div>;
+}
 
 export default function MemberInsightsPage() {
   const { selectedClubId: clubId } = useAuth();
+  const fmt = useFormat();
   const [error, setError] = useState<string | null>(null);
-  if (!clubId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  const [tab, setTab] = useState<Tab>("ages");
+  const [ages, setAges] = useState<AgeDistribution | null>(null);
+  const [rows, setRows] = useState<LoginActivityRow[] | null>(null);
+
+  useEffect(() => {
+    if (!clubId) return;
+    setAges(null);
+    setRows(null);
+    getMemberAges(clubId).then(setAges).catch((err) => setError(message(err, "Could not load the ages.")));
+    getMemberLogins(clubId).then(setRows).catch((err) => { setRows([]); setError(message(err, "Could not load the login activity.")); });
+  }, [clubId]);
+
+  const counts = useMemo(() => {
+    if (!rows) return null;
+    const cutoff = Date.now() - 90 * DAY;
+    return { never: rows.filter((r) => lastSeen(r) === 0).length, stale: rows.filter((r) => lastSeen(r) < cutoff).length };
+  }, [rows]);
+
+  if (!clubId) return <p className="m-0 text-body-regular text-text-secondary">Choose a club first.</p>;
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-primary">Member Insights</h2>
-        <p className="text-base text-muted-foreground">The ages of your active members, and who has signed in to ROW on the web or in the app.</p>
-      </div>
-      <Tabs defaultValue="ages">
-        <TabsList>
-          <TabsTrigger value="ages">Age distribution</TabsTrigger>
-          <TabsTrigger value="logins">Login activity</TabsTrigger>
-        </TabsList>
-        <TabsContent value="ages"><Ages clubId={clubId} onError={setError} /></TabsContent>
-        <TabsContent value="logins"><Logins clubId={clubId} onError={setError} /></TabsContent>
-      </Tabs>
+    <AgPage>
+      <AgHero
+        chips={<><HeroChip>Club</HeroChip><HeroChip>Active members</HeroChip></>}
+        title="Member Insights"
+        lead="The ages of your active members, and who has signed in to ROW on the web or in the app."
+      >
+        <HeroTile label="Active members" value={ages ? fmt.number(ages.members) : rows ? fmt.number(rows.length) : "-"} sub="Counted in these figures" />
+        <HeroTile label="Average age" value={ages ? (ages.averageAge == null ? "Not known" : fmt.number(ages.averageAge)) : "-"} sub="Members with a birth date" />
+        <HeroTile label="Never signed in" value={counts ? fmt.number(counts.never) : "-"} sub="Not on the web, not in the app" />
+        <HeroTile label="Away 90 days" value={counts ? fmt.number(counts.stale) : "-"} sub="No sign-in for 90 days or more" />
+      </AgHero>
+
+      <AgCard>
+        <AgSectionHead title={tab === "ages" ? "Age distribution" : "Login activity"}
+          hint={tab === "ages" ? "Active members by age band." : "Last web sign-in and last app visit, in your time zone."}
+          action={
+            <SegmentedControl aria-label="Insight" selectedKeys={[tab]}
+              onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) startTransition(() => setTab(k as Tab)); }}>
+              <SegmentedControlItem id="ages">Age distribution</SegmentedControlItem>
+              <SegmentedControlItem id="logins">Login activity</SegmentedControlItem>
+            </SegmentedControl>
+          } />
+        <AgTabSwap id={tab}>
+          {tab === "ages" ? <Ages data={ages} /> : <Logins rows={rows} />}
+        </AgTabSwap>
+      </AgCard>
       <ErrorAlert open={!!error} title="Could not load" description={error || ""} onOk={() => setError(null)} />
+    </AgPage>
+  );
+}
+
+function Ages({ data }: { data: AgeDistribution | null }) {
+  if (!data) return <Rows n={6} />;
+  const max = Math.max(1, ...data.bands.map((b) => b.count));
+  return (
+    <div className="flex flex-col gap-4">
+      <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Members by age">
+        {data.bands.map((b) => (
+          <li key={b.label} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[6.5rem_1fr_5.5rem] text-body-medium text-text-primary">
+            <span>{b.label}</span>
+            <AgProgress value={(b.count / max) * 100} label={`${b.label}: ${b.count}`} tone={b.label === "Not given" ? "gold" : "blue"} />
+            <span className="text-end tabular-nums">
+              {b.count}{data.members > 0 && <span className="text-text-secondary"> ({Math.round((b.count / data.members) * 100)}%)</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {data.bands.find((b) => b.label === "Not given")?.count ? (
+        <p className="m-0 text-body-regular text-text-secondary">&quot;Not given&quot; members have no usable birth date in their profile.</p>
+      ) : null}
     </div>
   );
 }
 
-function Ages({ clubId, onError }: { clubId: number; onError: (m: string) => void }) {
+function Logins({ rows }: { rows: LoginActivityRow[] | null }) {
   const fmt = useFormat();
-  const [data, setData] = useState<AgeDistribution | null>(null);
-  useEffect(() => {
-    setData(null);
-    getMemberAges(clubId).then(setData).catch((err) => onError(message(err, "Could not load the ages.")));
-  }, [clubId, onError]);
-
-  if (!data) return <div aria-busy="true" className="pt-3"><TableSkeleton rows={6} /></div>;
-  const max = Math.max(1, ...data.bands.map((b) => b.count));
-  return (
-    <Card className="mt-3">
-      <CardContent className="space-y-5 p-5">
-        <dl className="flex flex-wrap gap-x-10 gap-y-2 text-sm">
-          <div><dt className="text-muted-foreground">Active members</dt><dd className="text-xl font-semibold tabular-nums">{data.members}</dd></div>
-          <div>
-            <dt className="text-muted-foreground">Average age</dt>
-            <dd className="text-xl font-semibold tabular-nums">{data.averageAge == null ? "Not known" : fmt.number(data.averageAge)}</dd>
-          </div>
-        </dl>
-        <ul className="space-y-3" aria-label="Members by age">
-          {data.bands.map((b) => (
-            <li key={b.label} className="grid grid-cols-[6.5rem_1fr_5.5rem] items-center gap-3 text-sm">
-              <span>{b.label}</span>
-              <span className="h-3 rounded-sm bg-[#EDF4FB]" aria-hidden="true">
-                <span className="block h-3 rounded-sm bg-primary" style={{ width: `${(b.count / max) * 100}%` }} />
-              </span>
-              <span className="text-right tabular-nums">
-                {b.count}{data.members > 0 && <span className="text-muted-foreground"> ({Math.round((b.count / data.members) * 100)}%)</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {data.bands.find((b) => b.label === "Not given")?.count ? (
-          <p className="text-sm text-muted-foreground">&quot;Not given&quot; members have no usable birth date in their profile.</p>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
-}
-
-type LoginFilter = "all" | "never" | "90";
-
-function Logins({ clubId, onError }: { clubId: number; onError: (m: string) => void }) {
-  const fmt = useFormat();
-  const [rows, setRows] = useState<LoginActivityRow[] | null>(null);
   const [filter, setFilter] = useState<LoginFilter>("all");
-  useEffect(() => {
-    setRows(null);
-    getMemberLogins(clubId).then(setRows).catch((err) => { setRows([]); onError(message(err, "Could not load the login activity.")); });
-  }, [clubId, onError]);
 
   const shown = useMemo(() => {
     if (!rows) return null;
-    const last = (r: LoginActivityRow) => Math.max(utc(r.lastWebLogin)?.getTime() ?? 0, utc(r.lastAppVisit)?.getTime() ?? 0);
     const cutoff = Date.now() - 90 * DAY;
-    return rows.filter((r) => filter === "all" || (filter === "never" ? last(r) === 0 : last(r) < cutoff));
+    return rows.filter((r) => filter === "all" || (filter === "never" ? lastSeen(r) === 0 : lastSeen(r) < cutoff));
   }, [rows, filter]);
 
   const when = (value: string | null) => {
     const d = utc(value);
-    return d ? fmt.dateTime(d) : <span className="text-muted-foreground">Never</span>;
+    return d ? fmt.dateTime(d) : <span className="text-text-tertiary">Never</span>;
   };
 
   return (
-    <div className="space-y-3 pt-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Label htmlFor="li-filter" className="text-sm">Show</Label>
-        <select id="li-filter" className={SELECT} value={filter} onChange={(e) => setFilter(e.target.value as LoginFilter)}>
-          <option value="all">All active members</option>
-          <option value="never">Never signed in</option>
-          <option value="90">Not signed in for 90 days</option>
-        </select>
-        {shown && rows && <span className="text-sm text-muted-foreground">{shown.length} of {rows.length}</span>}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <FilterSelect label="Show" value={filter} onChange={(v) => setFilter(v as LoginFilter)} options={FILTERS} />
+        {shown && rows && <span className="text-body-regular text-text-secondary">{shown.length} of {rows.length}</span>}
       </div>
       {!shown ? (
-        <div aria-busy="true"><TableSkeleton rows={6} /></div>
+        <Rows n={6} />
       ) : shown.length === 0 ? (
-        <Card><CardContent className="p-5 text-sm text-muted-foreground">No members match.</CardContent></Card>
+        <div className="rounded-lg bg-background-secondary-default p-6">
+          <p className="m-0 text-body-semibold text-text-primary">No members match</p>
+          <p className="m-0 mt-1 text-body-regular text-text-secondary">Pick another option under Show.</p>
+        </div>
       ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                <tr className="border-b text-left">
-                  <th className={TH}>Member</th>
-                  <th className={TH}>Last web sign-in</th>
-                  <th className={TH}>Last app visit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((r) => (
-                  <tr key={r.memberId} className="border-b last:border-0">
-                    <td className="p-3">
-                      <div className="font-medium">{r.memberName}</div>
-                      {r.email && <div className="text-muted-foreground">{r.email}</div>}
-                    </td>
-                    <td className="p-3 whitespace-nowrap">{when(r.lastWebLogin)}</td>
-                    <td className="p-3 whitespace-nowrap">{when(r.lastAppVisit)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
+        <AgTable label="Login activity">
+          <thead>
+            <tr><th scope="col" className={agTh}>Member</th><th scope="col" className={agTh}>Last web sign-in</th><th scope="col" className={agTh}>Last app visit</th></tr>
+          </thead>
+          <tbody>
+            {shown.map((r) => (
+              <tr key={r.memberId}>
+                <td className={agTd}>
+                  <div className="text-body-semibold" data-no-translate>{r.memberName}</div>
+                  {r.email && <div className="text-text-secondary" data-no-translate>{r.email}</div>}
+                </td>
+                <td className={`${agTd} whitespace-nowrap`}>{when(r.lastWebLogin)}</td>
+                <td className={`${agTd} whitespace-nowrap`}>{when(r.lastAppVisit)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </AgTable>
       )}
     </div>
   );
