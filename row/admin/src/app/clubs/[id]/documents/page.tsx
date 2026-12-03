@@ -13,29 +13,17 @@ import { clubYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { useCurrentRotaryYear } from "@/hooks/useCurrentRotaryYear";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import Pagination from "@/components/Pagination";
-import SearchBox from "@/components/SearchBox";
+import { Button } from "@/components/base/buttons/button";
+import { IconButton, IconLinkButton } from "@/components/base/buttons/icon-button";
+import { RiAddLine, RiDownloadLine, RiExternalLinkLine } from "@remixicon/react";
+import { AG, AgPill, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaPager, SaRowActions, SaSearch, SaSelect, SaTableCard, SaToolbar } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Search, X, Plus, Pencil, Trash2, Eye,
-  MoreHorizontal, FolderOpen, AlertTriangle, Info, Download,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { AlertTriangle } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { appLocale } from "@/lib/appFormat";
@@ -48,28 +36,6 @@ const STATUS_OPTIONS = [
   { value: "Expired", label: "Expired" },
   { value: "Unpublished", label: "Unpublished" },
 ];
-
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    Published: "bg-green-100 text-green-700",
-    Expired: "bg-red-100 text-red-700",
-    Unpublished: "bg-yellow-100 text-yellow-700",
-  };
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>
-      {status}
-    </span>
-  );
-}
-
-function AccessTypeBadge({ accessType }: { accessType: string }) {
-  const isViewOnly = accessType === "view_only";
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${isViewOnly ? "bg-[#FFC65C] text-orange-700" : "bg-green-100 text-green-700"}`}>
-      {isViewOnly ? "View Only" : "Downloadable"}
-    </span>
-  );
-}
 
 export default function DocumentsPage() {
   const params = useParams();
@@ -144,7 +110,6 @@ export default function DocumentsPage() {
 
   const handleSearch = () => { setPage(1); setSearch(searchInput); };
   const clearSearch = () => { setSearchInput(""); setSearch(""); setPage(1); };
-  const totalPages = Math.ceil(totalCount / pageSize);
 
   const handleAddClick = () => {
     router.push(`/clubs/${clubId}/documents/add`);
@@ -178,212 +143,111 @@ export default function DocumentsPage() {
     );
   });
 
+  const downloadDoc = async (doc: DocumentListItem) => {
+    try {
+      const res = await fetch(`${API_URL}${doc.filePath}`);
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = doc.originalFileName || "document";
+      a.click();
+      window.URL.revokeObjectURL(url);
+    } catch { window.open(`${API_URL}${doc.filePath}`, "_blank"); }
+  };
+  const statusLabel = STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label ?? "All";
+  const downloadable = documents.filter((d) => d.accessType === "downloadable").length;
+  const published = documents.filter((d) => d.status === "Published").length;
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Documents` : "Documents"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage documents</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={handleAddClick}>
-              <Plus className="mr-2 h-4 w-4" />Add Document
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<>{ywarCurrentYearLabel && <HeroChip dot={AG.gold}>RY {ywarCurrentYearLabel}</HeroChip>}<HeroChip>{clubName || "Club"}</HeroChip>{isClubAdmin && !canManage ? <HeroChip>View only</HeroChip> : null}</>}
+          title="Documents"
+          lead="Files the club shares with members, either to download or to view only, each with a publish and expiry time."
+          action={canManage ? <Button variant="secondary" leadingIcon={RiAddLine} onClick={handleAddClick}>Add document</Button> : undefined}
+        >
+          <HeroTile label={statusFilter === "all" ? "Documents" : statusLabel} value={loading ? "-" : totalCount} sub={search ? `Matching "${search}"` : "Matching the status filter"} />
+          <HeroTile label="Published" value={loading ? "-" : published} sub="On this page" />
+          <HeroTile label="Downloadable" value={loading ? "-" : downloadable} sub={`${documents.length - downloadable} view only on this page`} />
+        </AgHero>
 
         {isClubAdmin && !canManage && (
-          <ViewOnlyBadge currentYearOnly={ywarCurrentYearLabel} className="mb-4" />
+          <ViewOnlyBadge currentYearOnly={ywarCurrentYearLabel} />
         )}
 
-        {/* Status filter + Search */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="w-full sm:w-44">
-            <Select
-              value={statusFilter}
-              onValueChange={(v) => { setStatusFilter(v); setPage(1); }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((s) => (
-                  <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2 flex-1">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by title..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-9"
-              />
-              {searchInput && (
-                <button onClick={clearSearch} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                </button>
-              )}
-            </div>
-            <Button onClick={handleSearch} size="sm">Search</Button>
-          </div>
-        </div>
+        <SaToolbar end={search ? <Button variant="ghost" size="small" onClick={clearSearch}>Clear search</Button> : undefined}>
+          <SaSelect label="Status" value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); }} options={STATUS_OPTIONS.map((o) => ({ id: o.value, label: o.label }))} />
+          <SaSearch value={searchInput} onChange={setSearchInput} onSubmit={handleSearch} onClear={clearSearch} placeholder="Title, then Enter" />
+          {documents.length > 0 && (
+            <SaSearch label="Filter this page" value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Title, access or status" />
+          )}
+        </SaToolbar>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListPageSkeleton />}
 
-        {!loading && documents.length > 0 && (
-          <SearchBox
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search by title, file name..."
+        {!loading && documents.length === 0 && (
+          <SaEmpty
+            title={search ? "No documents match your search" : "No documents yet"}
+            body={search ? `Nothing matches "${search}". Try another word or clear the search.` : "Files the club shares with members will be listed here, with how they can be opened and when they expire."}
+            action={search ? <Button variant="secondary" onClick={clearSearch}>Clear search</Button> : canManage ? <Button leadingIcon={RiAddLine} onClick={handleAddClick}>Add the first document</Button> : undefined}
           />
         )}
 
-        {!loading && documents.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No documents found</h3>
-            <p className="text-muted-foreground mt-2">
-              {search ? "No documents match your search." : canManage ? `Click "Add Document" to create one.` : "No documents for this year."}
-            </p>
-          </div>
-        )}
-
-        {!loading && filteredDocuments.length === 0 && documents.length > 0 && searchQuery && (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No results found</h3>
-            <p className="text-muted-foreground mt-2">No documents match your search &quot;{searchQuery}&quot;.</p>
-          </div>
+        {!loading && filteredDocuments.length === 0 && searchQuery && documents.length > 0 && (
+          <SaEmpty title="No results on this page" body={`No documents on this page match "${searchQuery}".`} action={<Button variant="secondary" onClick={() => setSearchQuery("")}>Clear filter</Button>} />
         )}
 
         {!loading && filteredDocuments.length > 0 && (
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                    <TableHead className="text-base font-semibold">Title</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Access Type</TableHead>
-                    <TableHead className="text-base font-semibold">Publish Date & Time</TableHead>
-                    <TableHead className="text-base font-semibold">Expiry Date & Time</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Status</TableHead>
-                    <TableHead className="w-12 text-base font-semibold text-center">Download</TableHead>
-                    {canView && (
-                      <TableHead className="w-12"></TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredDocuments.map((doc, index) => (
-                    <TableRow key={doc.id}>
-                      <TableCell className="font-medium">{(page - 1) * pageSize + index + 1}</TableCell>
-                      <TableCell>
-                        <p
-                          className="font-medium cursor-pointer hover:text-primary"
-                          onClick={() => router.push(`/clubs/${clubId}/documents/${doc.id}`)}
-                        >
-                          {doc.title}
-                        </p>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <AccessTypeBadge accessType={doc.accessType} />
-                      </TableCell>
-                      <TableCell>{formatDateTime(doc.publishDateTime)}</TableCell>
-                      <TableCell>{formatDateTime(doc.expiryDateTime)}</TableCell>
-                      <TableCell className="text-center">
-                        <StatusBadge status={doc.status} />
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {doc.filePath && (
-                          doc.accessType === "downloadable" ? (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-primary hover:text-primary"
-                              aria-label={`Download ${doc.originalFileName || doc.title}`}
-                              onClick={async () => {
-                                try {
-                                  const res = await fetch(`${API_URL}${doc.filePath}`);
-                                  const blob = await res.blob();
-                                  const url = window.URL.createObjectURL(blob);
-                                  const a = document.createElement("a");
-                                  a.href = url;
-                                  a.download = doc.originalFileName || "document";
-                                  a.click();
-                                  window.URL.revokeObjectURL(url);
-                                } catch { window.open(`${API_URL}${doc.filePath}`, "_blank"); }
-                              }}
-                            >
-                              <Download className="h-4 w-4" />
-                            </Button>
-                          ) : (
-                            <a href={`${API_URL}${doc.filePath}`} target="_blank" rel="noopener noreferrer" aria-label={`Open ${doc.originalFileName || doc.title}`}>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary">
-                                <Download className="h-4 w-4" />
-                              </Button>
-                            </a>
-                          )
-                        )}
-                      </TableCell>
-                      {canView && (
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="More actions"><MoreHorizontal className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/documents/${doc.id}`)}>
-                                <Eye className="mr-2 h-4 w-4" />View
-                              </DropdownMenuItem>
-                              {doc.status !== "Expired" && canManage && (
-                                <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/documents/${doc.id}/edit`)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                              )}
-                              {canManage && (
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(doc)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {!loading && totalPages > 1 && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          <SaTableCard
+            title="Documents"
+            hint={`${totalCount} ${statusFilter === "all" ? "in total" : statusLabel.toLowerCase()}${search ? `, matching "${search}"` : ""}`}
+            label="Documents"
+            footer={<SaPager page={page} pageSize={pageSize} totalCount={totalCount} onChange={setPage} />}
+          >
+            <thead>
+              <tr>
+                <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                <th scope="col" className={agTh}>Title</th>
+                <th scope="col" className={agTh}>Access</th>
+                <th scope="col" className={agTh}>Publish</th>
+                <th scope="col" className={agTh}>Expiry</th>
+                <th scope="col" className={agTh}>Status</th>
+                <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredDocuments.map((doc, index) => (
+                <tr key={doc.id}>
+                  <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{(page - 1) * pageSize + index + 1}</td>
+                  <td className={agTd}>
+                    <div className="min-w-[200px] max-w-[260px]">
+                      <div className="text-body-semibold text-text-primary">{doc.title}</div>
+                      {doc.originalFileName && <div className="truncate text-caption-1-medium text-text-secondary" title={doc.originalFileName}>{doc.originalFileName}</div>}
+                    </div>
+                  </td>
+                  <td className={agTd}><AgPill tone={doc.accessType === "view_only" ? "warn" : "good"}>{doc.accessType === "view_only" ? "View only" : "Downloadable"}</AgPill></td>
+                  <td className={cx(agTd, "min-w-[110px] tabular-nums")}>{formatDateTime(doc.publishDateTime)}</td>
+                  <td className={cx(agTd, "min-w-[110px] tabular-nums")}>{formatDateTime(doc.expiryDateTime)}</td>
+                  <td className={agTd}><AgPill tone={doc.status === "Published" ? "good" : doc.status === "Expired" ? "bad" : doc.status === "Unpublished" ? "warn" : "neutral"}>{doc.status}</AgPill></td>
+                  <td className={agTd}>
+                    <SaRowActions
+                      name={doc.title}
+                      onView={canView ? () => router.push(`/clubs/${clubId}/documents/${doc.id}`) : undefined}
+                      onEdit={canView && doc.status !== "Expired" && canManage ? () => router.push(`/clubs/${clubId}/documents/${doc.id}/edit`) : undefined}
+                      onDelete={canView && canManage ? () => setDeleteTarget(doc) : undefined}
+                    >
+                      {doc.filePath && (doc.accessType === "downloadable"
+                        ? <IconButton size="small" icon={RiDownloadLine} aria-label={`Download ${doc.originalFileName || doc.title}`} onClick={() => downloadDoc(doc)} />
+                        : <IconLinkButton size="small" icon={RiExternalLinkLine} href={`${API_URL}${doc.filePath}`} target="_blank" rel="noopener noreferrer" aria-label={`Open ${doc.originalFileName || doc.title}`} />)}
+                    </SaRowActions>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* Delete confirmation */}
@@ -391,10 +255,10 @@ export default function DocumentsPage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Document"
           description={
-            <>Are you sure you want to delete <span className="font-semibold text-foreground">{deleteTarget?.title}</span>? This action cannot be undone.</>
+            <>Are you sure you want to delete <span className="font-semibold text-text-primary">{deleteTarget?.title}</span>? This action cannot be undone.</>
           }
           confirmLabel="Delete"
           confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"

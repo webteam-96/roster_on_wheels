@@ -5,11 +5,11 @@
 import { Suspense } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
-import SubscriptionPanel from "@/components/subscriptions/SubscriptionPanel";
+import ClubSubscriptionView from "./ClubSubscriptionView";
 
 export default function ClubSubscriptionPage() {
   const { selectedClubId } = useAuth();
   const { overview } = useClubAdminCache();
   // Suspense: the panel reads the address (?locked=, ?checkout=).
-  return <Suspense fallback={null}><SubscriptionPanel kind="club" ownerId={selectedClubId ?? overview?.club?.clubId ?? null} /></Suspense>;
+  return <Suspense fallback={null}><ClubSubscriptionView ownerId={selectedClubId ?? overview?.club?.clubId ?? null} /></Suspense>;
 }

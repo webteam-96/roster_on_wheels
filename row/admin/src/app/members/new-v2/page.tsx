@@ -188,9 +188,9 @@ function FieldLabel({
 }
 
 const inputCls =
-  "w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
+  "w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500";
 const errInputCls =
-  "w-full px-3 py-2 text-sm border border-rose-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-400";
+  "w-full px-3 py-2 text-sm border border-rose-400 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-rose-400";
 
 /* ----- form (inside Suspense) ----- */
 
@@ -625,7 +625,7 @@ function AddMemberV2Form() {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={handleSearchKeyDown}
-              className="w-full pl-9 pr-3 py-2 text-sm border border-blue-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-blue-200 rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
             />
           </div>
           <button
@@ -660,10 +660,10 @@ function AddMemberV2Form() {
                     return (
                       <div
                         key={member.id}
-                        className="overflow-hidden rounded-[20px] border border-slate-200 bg-card hover:shadow-md transition-shadow"
+                        className="overflow-hidden rounded-2xl border border-slate-200 bg-card hover:shadow-md transition-shadow"
                       >
                         <div className="flex items-center gap-3 p-4 bg-blue-600 text-white">
-                          <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
+                          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
                             {photoUrl ? (
                               <Image
                                 src={photoUrl}
@@ -685,19 +685,19 @@ function AddMemberV2Form() {
                         <div className="border-t border-slate-100 px-4 py-3 space-y-1.5 text-xs text-slate-600">
                           {member.rotaryId && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <IdCard className="h-3.5 w-3.5 flex-shrink-0" />
+                              <IdCard className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate">{member.rotaryId}</span>
                             </div>
                           )}
                           {member.emailId && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <Mail className="h-3.5 w-3.5 flex-shrink-0" />
+                              <Mail className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate">{member.emailId}</span>
                             </div>
                           )}
                           {member.primaryMobileNumber && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <Phone className="h-3.5 w-3.5 flex-shrink-0" />
+                              <Phone className="h-3.5 w-3.5 shrink-0" />
                               <span>{member.primaryMobileNumber}</span>
                             </div>
                           )}

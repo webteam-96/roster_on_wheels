@@ -21,15 +21,8 @@
 import { useEffect, useRef, useState } from "react";
 import DateField from "@/components/DateField";
 import { useParams } from "next/navigation";
-import {
-  Upload, X, FileText, Bell, Plus, Trash2, Info,
-} from "@/components/icons";
-import {
-  getDistrict,
-  getDistrictUpcomingEvent,
-  updateDistrictUpcomingEvent,
-  uploadDistrictUpcomingEventImage,
-} from "@/services/api";
+import { Upload, X, FileText, Bell, Plus, Trash2, Info } from "@/components/icons";
+import { getDistrict, getDistrictUpcomingEvent, updateDistrictUpcomingEvent, uploadDistrictUpcomingEventImage } from "@/services/api";
 import V2FormShell, { useV2ReturnTo } from "@/components/v2/V2FormShell";
 import DistrictAdminShell from "@/components/v2/DistrictAdminShell";
 import DistrictCommunicationTabBar from "@/components/dashboard/DistrictCommunicationTabBar";
@@ -42,6 +35,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
+import { FieldLabel, SectionCard, agField, agCheck } from "@/app/districts/[id]/agFormParts";
+import { cx } from "@/utils/cx";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 // The attached image is shown as a landscape poster on the detail view and is
@@ -53,38 +48,6 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const TOP_MESSAGE =
   "District events appear to all clubs in the district during the configured publish window. After the expiry date the event is archived but stays viewable in the listing.";
-
-function FieldLabel({
-  children, hint, dot, required = true,
-}: {
-  children: React.ReactNode; hint?: string; dot: string; required?: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
-        {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
-      </label>
-    </div>
-  );
-}
-
-function SectionCard({
-  number, icon: Icon, title, dot, children,
-}: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-      </div>
-      <div className="p-4">{children}</div>
-    </div>
-  );
-}
 
 type ReminderItem = {
   id: string;
@@ -379,7 +342,7 @@ export default function DistrictUpcomingEventsV2EditPage() {
           saveLabel="Update Event"
           onSave={handleSave}
           banner={
-            <div className="flex items-start gap-2 text-blue-800">
+            <div className="flex items-start gap-2 text-accent-700">
               <Info className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{TOP_MESSAGE}</span>
             </div>
@@ -388,34 +351,34 @@ export default function DistrictUpcomingEventsV2EditPage() {
           <div className="">
           <div className="min-w-0">
           {/* 1. Event Details */}
-          <SectionCard number={1} icon={FileText} title="Event Details" dot="bg-[#17458F]">
+          <SectionCard number={1} icon={FileText} title="Event Details" dot="bg-button-primary">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]">Title</FieldLabel>
+                <FieldLabel hint="(max 50 chars)" dot="bg-button-primary">Title</FieldLabel>
                 <input
                   type="text"
                   value={title}
                   onChange={handleTitleChange}
                   placeholder="Event title"
                   maxLength={50}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className={agField}
                 />
-                <p className="text-xs text-slate-400 text-right mt-0.5">{title.length}/50</p>
+                <p className="text-xs text-text-tertiary text-right mt-0.5">{title.length}/50</p>
               </div>
               <div className="sm:col-span-2">
-                <FieldLabel hint="(max 450 chars)" dot="bg-[#17458F]" required={false}>Description</FieldLabel>
+                <FieldLabel hint="(max 450 chars)" dot="bg-button-primary" required={false}>Description</FieldLabel>
                 <textarea
                   value={description}
                   onChange={handleDescriptionChange}
                   placeholder="Describe the event..."
                   rows={4}
                   maxLength={450}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] resize-y"
+                  className={cx(agField, "resize-y")}
                 />
-                <p className="text-xs text-slate-400 text-right mt-0.5">{description.length}/450</p>
+                <p className="text-xs text-text-tertiary text-right mt-0.5">{description.length}/450</p>
               </div>
               <div className="sm:col-span-2">
-                <FieldLabel dot="bg-[#17458F]" required={false}>Image</FieldLabel>
+                <FieldLabel dot="bg-button-primary" required={false}>Image</FieldLabel>
                 {imagePreview ? (
                   <div className="relative inline-block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -428,7 +391,7 @@ export default function DistrictUpcomingEventsV2EditPage() {
                     <button aria-label="Remove image"
                       type="button"
                       onClick={removeImage}
-                      className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-red-500"
+                      className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-status-rose-background0"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -438,12 +401,12 @@ export default function DistrictUpcomingEventsV2EditPage() {
                     <button
                       type="button"
                       onClick={() => imageInputRef.current?.click()}
-                      className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-200 rounded-lg hover:border-blue-300 transition-colors text-slate-500"
+                      className="flex items-center gap-2 px-4 py-3 border border-dashed border-border-button-default border-border-button-default rounded-lg hover:border-accent-500 transition-colors text-text-secondary"
                     >
                       <Upload className="h-4 w-4" />
                       <span className="text-sm">Upload event image</span>
                     </button>
-                    <p className="text-xs text-slate-400 mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+                    <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
                   </div>
                 )}
                 <input
@@ -453,68 +416,68 @@ export default function DistrictUpcomingEventsV2EditPage() {
                   accept=".jpg,.jpeg,.png,.gif,.webp"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) imageCrop.startCrop(f); e.target.value = ""; }}
                 />
-                {imageCrop.error && <p className="text-xs text-rose-600 mt-1">{imageCrop.error}</p>}
+                {imageCrop.error && <p className="text-xs text-status-rose-text mt-1">{imageCrop.error}</p>}
               </div>
               <div>
-                <FieldLabel dot="bg-[#17458F]">Event Date</FieldLabel>
+                <FieldLabel dot="bg-button-primary">Event Date</FieldLabel>
                 <input
                   type="datetime-local"
                   value={eventDate}
                   onChange={(e) => setEventDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className={agField}
                 />
               </div>
               <div>
-                <FieldLabel dot="bg-[#17458F]">Publish Date</FieldLabel>
+                <FieldLabel dot="bg-button-primary">Publish Date</FieldLabel>
                 <input
                   type="datetime-local"
                   value={publishDate}
                   onChange={(e) => setPublishDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className={agField}
                 />
               </div>
               <div>
-                <FieldLabel dot="bg-[#17458F]">Expiry Date</FieldLabel>
+                <FieldLabel dot="bg-button-primary">Expiry Date</FieldLabel>
                 <input
                   type="datetime-local"
                   value={expiryDate}
                   onChange={(e) => setExpiryDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className={agField}
                 />
               </div>
               <div>
-                <FieldLabel hint="(max 70 chars)" dot="bg-[#17458F]" required={false}>Event Venue</FieldLabel>
+                <FieldLabel hint="(max 70 chars)" dot="bg-button-primary" required={false}>Event Venue</FieldLabel>
                 <input
                   type="text"
                   value={eventVenue}
                   onChange={(e) => setEventVenue(e.target.value)} maxLength={70}
                   placeholder="Venue name or address"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className={agField}
                 />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{eventVenue.length}/70</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{eventVenue.length}/70</p>
               </div>
               <div className="sm:col-span-2">
-                <FieldLabel dot="bg-[#17458F]" required={false}>Registration Link</FieldLabel>
+                <FieldLabel dot="bg-button-primary" required={false}>Registration Link</FieldLabel>
                 <input
                   type="url"
                   value={registrationLink}
                   onChange={(e) => setRegistrationLink(e.target.value)}
                   placeholder="https://www.google.com/"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className={agField}
                 />
               </div>
             </div>
           </SectionCard>
 
           {/* 2. Notification Settings */}
-          <SectionCard number={2} icon={Bell} title="Notification Settings" dot="bg-[#17458F]">
+          <SectionCard number={2} icon={Bell} title="Notification Settings" dot="bg-button-primary">
             <div className="space-y-4">
               <label className="flex w-fit items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isSendEmail}
                   onChange={(e) => setIsSendEmail(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                  className={agCheck}
                 />
                 <span className="text-sm font-medium">Notify members via Email</span>
                 {isSendEmail && <RecipientBadge scope="district" districtId={districtId} reminderCount={reminders.length} />}
@@ -535,28 +498,28 @@ export default function DistrictUpcomingEventsV2EditPage() {
                       setReminders([]);
                     }
                   }}
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  className="h-4 w-4 rounded border-border-button-default text-status-lime-text focus:ring-emerald-500"
                 />
-                <span className="text-sm font-medium text-slate-700">Do you want to Repeat Notification?</span>
+                <span className="text-sm font-medium text-text-primary">Do you want to Repeat Notification?</span>
               </label>
 
               {isRepeatNotification && (
                 <div className="space-y-3 pl-7">
                   {reminders.map((reminder, idx) => (
                     <div key={reminder.id} className="flex items-center gap-3">
-                      <DateField value={reminder.date} onChange={(v: string) => updateReminder(reminder.id, "date", v)} className="w-40 px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                      <DateField value={reminder.date} onChange={(v: string) => updateReminder(reminder.id, "date", v)} className={cx(agField, "w-40")} />
                       <input
                         type="time"
                         value={reminder.time}
                         onChange={(e) => updateReminder(reminder.id, "time", e.target.value)}
-                        className="w-36 px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                        className={cx(agField, "w-36")}
                       />
                       {/* Show delete even for a single reminder so one added by mistake can be removed. */}
                       {reminders.length > 0 && (
                         <button
                           type="button"
                           onClick={() => removeReminder(reminder.id)}
-                          className="inline-flex items-center justify-center h-8 w-8 rounded-md text-rose-600 hover:bg-rose-50"
+                          className="inline-flex items-center justify-center h-8 w-8 rounded-md text-status-rose-text hover:bg-status-rose-background"
                           title="Remove reminder"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -567,7 +530,7 @@ export default function DistrictUpcomingEventsV2EditPage() {
                           type="button"
                           onClick={addReminder}
                           title="Add another reminder"
-                          className="inline-flex items-center justify-center h-8 w-8 rounded-full border border-emerald-200 text-emerald-600 hover:bg-emerald-50"
+                          className="inline-flex items-center justify-center h-8 w-8 rounded-full border border-status-lime-background text-status-lime-text hover:bg-status-lime-background"
                         >
                           <Plus className="h-4 w-4" />
                         </button>
@@ -580,7 +543,7 @@ export default function DistrictUpcomingEventsV2EditPage() {
                     <button
                       type="button"
                       onClick={addReminder}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-full border border-emerald-200 text-emerald-600 hover:bg-emerald-50"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-full border border-status-lime-background text-status-lime-text hover:bg-status-lime-background"
                     >
                       <Plus className="h-4 w-4" /> Add reminder
                     </button>

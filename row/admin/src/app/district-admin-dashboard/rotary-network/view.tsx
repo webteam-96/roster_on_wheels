@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { UserMinus, UserPlus, Search, X, RefreshCw, Eye, Download } from "@/components/icons";
+import { Search, X, RefreshCw, Eye, Download } from "@/components/icons";
 import * as XLSX from "xlsx-js-style";
 import RotaryLoader from "@/components/RotaryLoader";
 import {
@@ -19,7 +19,8 @@ import type {
   DistrictAdminRotaryNetworkClubOption,
   DistrictAdminRotaryNetworkRow,
 } from "@/types/districtAdminDashboard";
-import KpiCard from "@/components/dashboard/KpiCard";
+import { AgCard, AgError, AgKpi } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { fmtInt, fmtDate } from "@/components/dashboard/formatters";
 
 function reasonChip(reason: string | null | undefined): string {
@@ -265,29 +266,39 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
       </div>
     );
   }
-  if (error) return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>;
+  if (error) return <AgError message={error} />;
   if (!data) return null;
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-        <KpiCard
-          title="Total Terminated"
-          value={fmtInt(view === "terminated" && liveTerminated ? liveTerminated.length : data.totalTerminated)}
-          subtitle={view === "terminated" && liveTerminated ? "Live from Rotary.org" : "All clubs"}
-          icon={UserMinus}
-          color="red"
-        />
-        <KpiCard title="Total Prospective" value={fmtInt(data.totalPotential)} subtitle="All clubs" icon={UserPlus} color="blue" />
-      </div>
+    <div className="flex flex-col gap-5">
+      {embedded ? (
+        <div className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
+          <AgCard><AgKpi label="Total terminated" value={fmtInt(view === "terminated" && liveTerminated ? liveTerminated.length : data.totalTerminated)} sub={view === "terminated" && liveTerminated ? "Live from Rotary.org" : "All clubs"} /></AgCard>
+          <AgCard><AgKpi label="Total prospective" value={fmtInt(data.totalPotential)} sub="All clubs" /></AgCard>
+        </div>
+      ) : (
+        <AgHero
+          chips={<>
+            <HeroChip>District {data.district.districtNumber}</HeroChip>
+            {data.district.yearLabel && <HeroChip>RY {data.district.yearLabel}</HeroChip>}
+            <HeroChip>Source: Rotary.org</HeroChip>
+          </>}
+          title="Rotary Network"
+          lead="Terminated and prospective members across every club in the district, from Rotary.org."
+        >
+          <HeroTile label="Total terminated" value={fmtInt(view === "terminated" && liveTerminated ? liveTerminated.length : data.totalTerminated)} sub={view === "terminated" && liveTerminated ? "Live from Rotary.org" : "All clubs"} />
+          <HeroTile label="Total prospective" value={fmtInt(data.totalPotential)} sub="All clubs" />
+          <HeroTile label="Clubs" value={fmtInt(data.district.totalClubs)} sub="In the district" />
+        </AgHero>
+      )}
 
       {view === "terminated" && liveTerminatedLoading && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700 flex items-center">
+        <div className="flex items-center rounded-2lg border border-separator-border bg-background-secondary-default px-4 py-3 text-body-regular text-text-secondary">
           <RotaryLoader size="sm" label={`Fetching ${selectedClubName || "this club"}'s terminated members live from Rotary.org…`} />
         </div>
       )}
       {view === "terminated" && liveTerminatedWarning && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+        <div className="rounded-2lg border border-separator-border bg-status-yellow-background px-4 py-3 text-body-regular text-status-yellow-text">
           {liveTerminatedWarning}
         </div>
       )}
@@ -296,7 +307,7 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
         const done = Math.min(jobStatus?.clubsDone ?? 0, total);
         const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 8;
         return (
-          <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-xs text-blue-700 space-y-2">
+          <div className="space-y-2 rounded-2lg border border-separator-border bg-background-secondary-default px-4 py-3 text-body-regular text-text-secondary">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="font-medium">
                 {total > 0
@@ -315,16 +326,16 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
         );
       })()}
       {!refreshing && jobStatus?.warning && (jobStatus.status === "Done" || jobStatus.status === "Failed") && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+        <div className="rounded-2lg border border-separator-border bg-status-yellow-background px-4 py-3 text-body-regular text-status-yellow-text">
           {jobStatus.warning}
         </div>
       )}
 
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="overflow-hidden rounded-2lg border border-separator-border bg-background-primary-default">
+        <div className="px-5 py-4 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-slate-800">Rotary Network</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Terminated and prospective members across every club in the district</p>
+            <h3 className="m-0 text-headline-semibold text-text-primary">Members by club</h3>
+            <p className="m-0 mt-0.5 text-body-regular text-text-secondary">Terminated and prospective members across every club in the district</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {view === "terminated" && (
@@ -361,13 +372,13 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
             <div className="inline-flex items-center gap-1 rounded-full p-1 text-sm bg-muted">
               <button
                 onClick={() => handleViewChange("terminated")}
-                className={`inline-flex h-9 items-center px-4 font-semibold rounded-full transition-colors ${view === "terminated" ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"}`}
+                className={`inline-flex h-9 items-center px-4 font-semibold rounded-full transition-colors ${view === "terminated" ? "bg-card text-foreground ring-1 ring-(--row-line)" : "text-muted-foreground hover:text-foreground"}`}
               >
                 Terminated Members
               </button>
               <button
                 onClick={() => handleViewChange("potential")}
-                className={`inline-flex h-9 items-center px-4 font-semibold rounded-full transition-colors ${view === "potential" ? "bg-card text-foreground ring-1 ring-[color:var(--row-line)]" : "text-muted-foreground hover:text-foreground"}`}
+                className={`inline-flex h-9 items-center px-4 font-semibold rounded-full transition-colors ${view === "potential" ? "bg-card text-foreground ring-1 ring-(--row-line)" : "text-muted-foreground hover:text-foreground"}`}
               >
                 Potential Members
               </button>
@@ -382,7 +393,7 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
                 value={clubId ? selectedClubName : clubQuery}
                 onFocus={() => setClubDropdownOpen(true)}
                 onChange={(e) => { setClubId(null); setClubQuery(e.target.value); setClubDropdownOpen(true); }}
-                className="pl-7 pr-7 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-52 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="pl-7 pr-7 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-52 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
               {clubId && (
                 <button
@@ -417,7 +428,7 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
                 placeholder={showClubSummary ? "Search club…" : "Search…"}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
             </div>
           </div>
@@ -427,7 +438,7 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
           <>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                <thead className="bg-background-secondary-default text-body-medium text-text-tertiary">
                   <tr>
                     <th className="px-3 py-2.5 text-left w-12">Sr No</th>
                     <th className="px-3 py-2.5 text-left">Club</th>
@@ -486,7 +497,7 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
         <>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+            <thead className="bg-background-secondary-default text-body-medium text-text-tertiary">
               <tr>
                 <th className="px-3 py-2.5 text-left w-12">Sr No</th>
                 <th className="px-3 py-2.5 text-left">Club</th>

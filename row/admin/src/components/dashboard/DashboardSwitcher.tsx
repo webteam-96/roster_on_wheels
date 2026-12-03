@@ -396,7 +396,7 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
                         }`}
                       >
                         <span className="truncate">{display}</span>
-                        {isCurrent && <Check size={12} className="text-amber-300 flex-shrink-0" />}
+                        {isCurrent && <Check size={12} className="text-amber-300 shrink-0" />}
                       </button>
                     </li>
                   );
@@ -420,7 +420,7 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
               onChange={(e) => setDaQuery(e.target.value)}
               onMouseDown={(e) => e.stopPropagation()}
               placeholder="Search clubs…"
-              className="w-full bg-transparent text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none"
+              className="w-full bg-transparent text-xs text-slate-100 placeholder:text-slate-500 focus:outline-hidden"
             />
           </div>
           <ul className="max-h-56 overflow-y-auto py-1">
@@ -458,7 +458,7 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
   return (
     <div className="relative" ref={dropdownRef}>
       {switching && (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-3 bg-slate-950/80">
+        <div className="fixed inset-0 z-100 flex flex-col items-center justify-center gap-3 bg-slate-950/80">
           <RotaryLoader size="lg" />
           <p className="text-sm font-medium text-slate-200">Opening club dashboard…</p>
         </div>
@@ -473,10 +473,10 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
         className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium text-foreground hover:bg-muted transition-colors border border-border"
       >
         <span className="flex items-center gap-2 min-w-0">
-          <ArrowLeftRight size={13} className="flex-shrink-0" />
+          <ArrowLeftRight size={13} className="shrink-0" />
           <span className="truncate">{triggerLabel}</span>
         </span>
-        <ChevronUp size={12} className={`flex-shrink-0 transition-transform ${open ? "" : "rotate-180"}`} />
+        <ChevronUp size={12} className={`shrink-0 transition-transform ${open ? "" : "rotate-180"}`} />
       </button>
 
       {open && mounted && portalPos &&

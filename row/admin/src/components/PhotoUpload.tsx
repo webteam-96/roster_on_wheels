@@ -116,7 +116,7 @@ export default function PhotoUpload({
         JPG, PNG, WEBP · up to {PHOTO_MAX_MB} MB (larger photos auto-compressed, &gt; {HARD_CAP_MB} MB rejected)
       </p>
       {(error || crop.error) && (
-        <p className="text-xs text-destructive mt-1 max-w-[12rem] text-center">{error || crop.error}</p>
+        <p className="text-xs text-destructive mt-1 max-w-48 text-center">{error || crop.error}</p>
       )}
 
       <ImageCropDialog

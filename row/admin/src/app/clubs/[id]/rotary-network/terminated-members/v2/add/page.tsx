@@ -43,6 +43,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 const TOP_MESSAGE =
   "Terminating a member soft-deletes their membership for THIS club only. " +
   "Their master profile, login, and other-club memberships are preserved. " +
@@ -58,30 +59,29 @@ const TERMINATION_REASONS = [
   { value: "Other",                 label: "Other" },
 ];
 
-function FieldLabel({ children, hint, dot, required = true }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
+function FieldLabel({ children, hint, required = true }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -268,18 +268,18 @@ export default function TerminatedMembersV2AddPage() {
         saveLabel="Review &amp; Terminate"
         onSave={handleProceed}
         banner={
-          <div className="flex items-start gap-2 text-blue-800">
+          <div className="flex items-start gap-2 text-status-blue-text">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{TOP_MESSAGE}</span>
           </div>
         }
       >
         {/* 1. Member */}
-        <SectionCard number={1} icon={UserMinus} title="Member" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]">Select an Active Club Member</FieldLabel>
+        <SectionCard number={1} icon={UserMinus} title="Member" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700">Select an Active Club Member</FieldLabel>
           {selectedMember ? (
-            <div className="flex items-center gap-3 p-3 border rounded-lg bg-amber-50/60 border-amber-100">
-              <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-card border border-slate-200">
+            <div className="flex items-center gap-3 p-3 border rounded-lg bg-status-orange-background/60 border-transparent">
+              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-background-primary-default border border-separator-border">
                 {selectedMember.profilePhotoPath ? (
                   <Image
                     src={getPhotoUrl(selectedMember.profilePhotoPath)}
@@ -289,14 +289,14 @@ export default function TerminatedMembersV2AddPage() {
                     unoptimized
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-slate-400">
+                  <div className="flex h-full w-full items-center justify-center text-text-tertiary">
                     <User className="h-5 w-5" />
                   </div>
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="font-medium text-slate-800 truncate">{selectedMember.memberName}</div>
-                <div className="text-xs text-slate-500 truncate">
+                <div className="font-medium text-text-primary truncate">{selectedMember.memberName}</div>
+                <div className="text-xs text-text-secondary truncate">
                   {selectedMember.rotaryId ? `#${selectedMember.rotaryId}` : "No Rotary ID"}
                   {selectedMember.emailId ? ` · ${selectedMember.emailId}` : ""}
                 </div>
@@ -304,24 +304,24 @@ export default function TerminatedMembersV2AddPage() {
               <button
                 type="button"
                 onClick={clearSelectedMember}
-                className="text-xs font-medium px-2.5 py-1 rounded-full border border-slate-200 text-slate-600 hover:bg-card"
+                className="text-xs font-medium px-2.5 py-1 rounded-full border border-separator-border text-text-secondary hover:bg-card"
               >
                 Change
               </button>
             </div>
           ) : (
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
               <input
                 type="text"
                 placeholder="Search active members by name, Rotary ID, email…"
                 value={memberSearch}
                 onChange={(e) => { setMemberSearch(e.target.value); setShowResults(true); }}
-                className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full pl-9 pr-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 autoFocus
               />
               {showResults && memberSearch.trim() && memberResults.length > 0 && (
-                <div className="absolute z-20 mt-1 w-full max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-card shadow-lg">
+                <div className="absolute z-20 mt-1 w-full max-h-64 overflow-y-auto rounded-lg border border-separator-border bg-background-primary-default ">
                   {memberResults.map((m) => {
                     const photoUrl = getPhotoUrl(m.profilePhotoPath);
                     return (
@@ -329,20 +329,20 @@ export default function TerminatedMembersV2AddPage() {
                         key={m.id}
                         type="button"
                         onClick={() => handleSelectMember(m)}
-                        className="flex items-center gap-3 w-full px-3 py-2 hover:bg-amber-50/60 text-left transition-colors"
+                        className="flex items-center gap-3 w-full px-3 py-2 hover:bg-status-orange-background/60 text-left transition-colors"
                       >
-                        <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-slate-100 border border-slate-200">
+                        <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default border border-separator-border">
                           {photoUrl ? (
                             <Image src={photoUrl} alt={m.memberName} fill className="object-cover" unoptimized />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center text-slate-400">
+                            <div className="flex h-full w-full items-center justify-center text-text-tertiary">
                               <User className="h-4 w-4" />
                             </div>
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium text-slate-800 truncate">{m.memberName}</div>
-                          <div className="text-xs text-slate-500 truncate">
+                          <div className="text-sm font-medium text-text-primary truncate">{m.memberName}</div>
+                          <div className="text-xs text-text-secondary truncate">
                             {m.rotaryId ? `#${m.rotaryId}` : "–"}
                             {m.emailId ? ` · ${m.emailId}` : ""}
                           </div>
@@ -353,11 +353,11 @@ export default function TerminatedMembersV2AddPage() {
                 </div>
               )}
               {showResults && memberSearch.trim() && memberResults.length === 0 && (
-                <div className="absolute z-20 mt-1 w-full rounded-lg border border-slate-200 bg-card p-3 text-sm text-slate-500 shadow-lg">
+                <div className="absolute z-20 mt-1 w-full rounded-lg border border-separator-border bg-background-primary-default p-3 text-sm text-text-secondary ">
                   No active members found
                 </div>
               )}
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-text-tertiary mt-1">
                 Only currently active members of this club can be terminated.
               </p>
             </div>
@@ -365,20 +365,20 @@ export default function TerminatedMembersV2AddPage() {
         </SectionCard>
 
         {/* 2. Reason (the server records today as the termination date) */}
-        <SectionCard number={2} icon={Calendar} title="Termination Reason" dot="bg-[#17458F]">
+        <SectionCard number={2} icon={Calendar} title="Termination Reason" dot="bg-accent-700">
           <div>
-              <FieldLabel dot="bg-[#17458F]">Termination Reason</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700">Termination Reason</FieldLabel>
+              <V2Select
                 value={terminationReason}
                 onChange={(e) => setTerminationReason(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <option value="">Select a reason…</option>
                 {TERMINATION_REASONS.map((r) => (
                   <option key={r.value} value={r.value}>{r.label}</option>
                 ))}
-              </select>
-              <p className="text-xs text-slate-400 mt-0.5">Recorded on the member&apos;s termination record.</p>
+              </V2Select>
+              <p className="text-xs text-text-tertiary mt-0.5">Recorded on the member&apos;s termination record.</p>
             </div>
         </SectionCard>
 
@@ -387,44 +387,44 @@ export default function TerminatedMembersV2AddPage() {
           open={showConfirm}
           onOpenChange={(o) => !o && setShowConfirm(false)}
           icon={AlertTriangle}
-          iconClassName="text-amber-600"
+          iconClassName="text-status-orange-text"
           title={preview?.isLastClub ? "Fully Remove Member" : "Terminate Member"}
           description={
             previewLoading || !preview ? (
-              <span className="text-sm text-slate-500">Loading impact preview…</span>
+              <span className="text-sm text-text-secondary">Loading impact preview…</span>
             ) : (
               <div className="space-y-3 text-sm text-left">
                 {previewWarning && (
-                  <p className="text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5 text-xs">
+                  <p className="text-status-orange-text bg-status-orange-background border border-transparent rounded-md px-2.5 py-1.5 text-xs">
                     Impact preview unavailable ({previewWarning}). You can still proceed , 
                     the server will run its standard termination cascade.
                   </p>
                 )}
                 <p>
                   Terminating <span className="font-semibold">{preview.memberName}</span>
-                  {preview.emailId ? <span className="text-slate-500"> ({preview.emailId})</span> : null}
+                  {preview.emailId ? <span className="text-text-secondary"> ({preview.emailId})</span> : null}
                   {" "}from <span className="font-semibold">{preview.clubName}</span>
                   {" "}today
                   {" "}({terminationReason}).
                 </p>
                 {preview.isLastClub && (
-                  <p className="text-rose-700">
+                  <p className="text-status-rose-text">
                     This is the member&apos;s last active club: their login will be disabled
                     and all roles revoked.
                   </p>
                 )}
                 {!preview.isLastClub && preview.otherClubs.length > 0 && (
-                  <p className="text-slate-600">
+                  <p className="text-text-secondary">
                     Other club memberships ({preview.otherClubs.map((c) => c.clubName).join(", ")}) will be preserved.
                   </p>
                 )}
                 {preview.bodEntries.length > 0 && (
-                  <p className="text-slate-600">
+                  <p className="text-text-secondary">
                     Board of Directors entries to be removed: {preview.bodEntries.map((b) => `${b.designationName} (${b.yearLabel})`).join("; ")}.
                   </p>
                 )}
                 {preview.dcGroupMemberships.length > 0 && (
-                  <p className="text-slate-600">
+                  <p className="text-text-secondary">
                     District committee groups to be cleaned: {preview.dcGroupMemberships.map((g) => g.groupName).join(", ")}.
                   </p>
                 )}

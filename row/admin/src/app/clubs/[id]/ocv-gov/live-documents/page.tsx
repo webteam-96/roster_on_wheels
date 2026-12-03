@@ -256,7 +256,7 @@ export default function LiveDocumentsPage() {
                   {ocvModules.map(mod => (
                     <div key={mod.key} className="flex items-center justify-between px-6 py-3 hover:bg-muted/30">
                       <div className="flex items-center gap-3">
-                        <FileSpreadsheet className="h-5 w-5 text-green-600" />
+                        <FileSpreadsheet className="h-5 w-5 text-status-lime-text" />
                         <span className="text-sm font-medium">{mod.label}</span>
                       </div>
                       <Button variant="outline" size="sm" onClick={() => handleDownload(mod)} disabled={downloading === mod.key || !selectedYearId}>

@@ -24,7 +24,7 @@ export type Member = {
 export function CommitteeCard({ m }: { m: Member }) {
   return (
     <div data-animate="up" className="card flex flex-col overflow-hidden">
-      <div className="media-grade aspect-[4/5] w-full bg-paper-200">
+      <div className="media-grade aspect-4/5 w-full bg-paper-200">
         <Image
           src={m.photo}
           alt={m.alt}

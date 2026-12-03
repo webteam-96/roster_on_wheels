@@ -157,7 +157,7 @@ export default function TrainingAvailabilityTab() {
       </p>
 
       {/* ── 1. the repeating week ── */}
-      <div className="rounded-[20px] border border-slate-200 bg-card overflow-hidden">
+      <div className="rounded-2xl border border-slate-200 bg-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3 border-b border-slate-100 bg-blue-50 flex flex-wrap items-center gap-2">
           <Clock size={16} className="text-blue-600" />
           <h3 className="text-sm font-semibold text-slate-800">Working hours</h3>
@@ -197,14 +197,14 @@ export default function TrainingAvailabilityTab() {
                         type="time"
                         value={r.start}
                         onChange={(e) => setRange(d.dayOfWeek, i, { start: e.target.value })}
-                        className="h-8 w-28 rounded-[12px] border border-slate-300 px-2 text-sm text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                        className="h-8 w-28 rounded-[12px] border border-slate-300 px-2 text-sm text-slate-700 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                       />
                       <span className="text-slate-400 text-sm">–</span>
                       <input
                         type="time"
                         value={r.end}
                         onChange={(e) => setRange(d.dayOfWeek, i, { end: e.target.value })}
-                        className="h-8 w-28 rounded-[12px] border border-slate-300 px-2 text-sm text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                        className="h-8 w-28 rounded-[12px] border border-slate-300 px-2 text-sm text-slate-700 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                       />
                       <button
                         onClick={() => setDay(d.dayOfWeek, { ranges: d.ranges.filter((_, ix) => ix !== i) })}
@@ -240,7 +240,7 @@ export default function TrainingAvailabilityTab() {
       </div>
 
       {/* ── 2. one-off blocked dates ── */}
-      <div className="rounded-[20px] border border-slate-200 bg-card overflow-hidden">
+      <div className="rounded-2xl border border-slate-200 bg-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3 border-b border-slate-100 bg-amber-50 flex flex-wrap items-center gap-2">
           <CalendarX2 size={16} className="text-amber-600" />
           <h3 className="text-sm font-semibold text-slate-800">Blocked dates</h3>
@@ -269,7 +269,7 @@ export default function TrainingAvailabilityTab() {
                     </>
                   )}
                 </div>
-                <div className="rounded-[20px] border border-slate-200 bg-card p-4">
+                <div className="rounded-2xl border border-slate-200 bg-card p-4">
                   <div className="flex items-center justify-between mb-2">
                     <button
                       type="button"
@@ -367,13 +367,13 @@ export default function TrainingAvailabilityTab() {
                     <input
                       type="time" value={r.start}
                       onChange={(e) => setBlockRanges((p) => p.map((x, ix) => (ix === i ? { ...x, start: e.target.value } : x)))}
-                      className="h-8 w-28 rounded-[12px] border border-slate-300 px-2 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                      className="h-8 w-28 rounded-[12px] border border-slate-300 px-2 text-sm focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                     />
                     <span className="text-slate-400 text-sm">–</span>
                     <input
                       type="time" value={r.end}
                       onChange={(e) => setBlockRanges((p) => p.map((x, ix) => (ix === i ? { ...x, end: e.target.value } : x)))}
-                      className="h-8 w-28 rounded-[12px] border border-slate-300 px-2 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                      className="h-8 w-28 rounded-[12px] border border-slate-300 px-2 text-sm focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                     />
                     {blockRanges.length > 1 && (
                       <button aria-label="Remove this range" onClick={() => setBlockRanges((p) => p.filter((_, ix) => ix !== i))} className="text-slate-400 hover:text-rose-600"><X size={15} /></button>
@@ -392,7 +392,7 @@ export default function TrainingAvailabilityTab() {
                 type="text" value={reason} maxLength={200}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="e.g. Team training day"
-                className="h-9 rounded-[12px] border border-slate-300 px-2.5 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="h-9 rounded-[12px] border border-slate-300 px-2.5 text-sm focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
             </label>
 

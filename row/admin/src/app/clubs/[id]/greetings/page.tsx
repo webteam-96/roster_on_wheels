@@ -4,13 +4,12 @@ import { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { getClub, getGreetingSettings, updateGreetingSettings } from "@/services/api";
 import { UpdateGreetingSettingsRequest } from "@/types/greeting";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button, Input, Label, Switch, Textarea } from "@/components/sa/SaUi";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { SaBack, SaFormHeader } from "@/components/sa/SaModuleKit";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, MessageSquare, Mail, Info } from "@/components/icons";
+import { Info } from "@/components/icons";
 import Link from "next/link";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
@@ -20,21 +19,6 @@ import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import GreetingPauseNotice from "@/components/GreetingPauseNotice";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-
-function Section({ icon: Icon, title, number, children }: {
-  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
-}) {
-  return (
-    <div className="bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-muted/40 border-b">
-        <div className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</div>
-        <Icon className="h-4 w-4 text-primary" />
-        <h3 className="font-semibold text-base">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
-  );
-}
 
 export default function GreetingsSettingsPage() {
   useSyncClubIdFromUrl();
@@ -171,198 +155,87 @@ export default function GreetingsSettingsPage() {
     );
   }
 
+  const counter = (n: number, max: number) => <span className="text-caption-1-regular tabular-nums text-text-tertiary">{n.toLocaleString()}/{max.toLocaleString()}</span>;
+  const toggle = (id: string, label: string, hint: string, checked: boolean, set: (v: boolean) => void) => (
+    <div className="flex items-start justify-between gap-4">
+      <div className="min-w-0">
+        <Label htmlFor={id}>{label}</Label>
+        <p className="m-0 mt-0.5 text-body-regular text-text-secondary">{hint}</p>
+      </div>
+      <Switch id={id} aria-label={label} checked={checked} onCheckedChange={set} disabled={!canManage} />
+    </div>
+  );
+  const pushBlock = (kind: "Birthday" | "Anniversary", on: boolean, setOn: (v: boolean) => void, text: string, setText: (v: string) => void) => (
+    <div className="flex flex-col gap-4 rounded-2lg border border-separator-border p-5">
+      {toggle(`push-${kind}`, `${kind} notification`, `Sends an in-app greeting on each member's ${kind.toLowerCase()}.`, on, setOn)}
+      {on && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-end justify-between gap-2">
+            <Label>{kind} greeting<span className="text-text-error-primary">*</span></Label>
+            {counter(text.length, 700)}
+          </div>
+          <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={`Enter the ${kind.toLowerCase()} greeting`} rows={4} maxLength={700} disabled={!canManage} />
+          <p className="m-0 text-caption-1-regular text-text-tertiary">Any language.</p>
+        </div>
+      )}
+    </div>
+  );
+  const emailBlock = (kind: "Birthday" | "Anniversary", on: boolean, setOn: (v: boolean) => void, subject: string, setSubject: (v: string) => void, msg: string, setMsg: (v: string) => void) => (
+    <div className="flex flex-col gap-4 rounded-2lg border border-separator-border p-5">
+      {toggle(`email-${kind}`, `${kind} email`, `Emails members on their ${kind.toLowerCase()}.`, on, setOn)}
+      {on && (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <Label>Subject<span className="text-text-error-primary">*</span></Label>
+            <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Email subject" disabled={!canManage} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-end justify-between gap-2">
+              <Label>Message<span className="text-text-error-primary">*</span></Label>
+              {counter(msg.length, 10000)}
+            </div>
+            <Textarea value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={`Enter the ${kind.toLowerCase()} email message`} rows={6} maxLength={10000} disabled={!canManage} />
+            <p className="m-0 flex items-start gap-1.5 text-caption-1-regular text-text-tertiary">
+              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />Every email starts with: Dear Rotarian &lt;Recipient Name&gt;
+            </p>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <ClubAdminShell pageTitle="Greetings Settings" pageSubtitle={clubName} activeNavHref="/club-admin-dashboard/communication">
-      {!canManage && (
-        <ViewOnlyBadge currentYearOnly={currentYearLabel} className="mb-3" />
-      )}
-
-      <div className="space-y-6 max-w-3xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link aria-label="Back" href={backTo}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Greetings Settings</h2>
-            <p className="text-muted-foreground text-base">{clubName}</p>
-          </div>
-        </div>
+      <div className="mx-auto flex max-w-[1100px] flex-col gap-6">
+        <SaFormHeader
+          back={<SaBack href={backTo} label="Back" />}
+          title="Greetings"
+          lead={<>Birthday and anniversary greetings that {clubName || "the club"} sends to its members, in the app and by email.</>}
+          actions={!canManage ? <ViewOnlyBadge currentYearOnly={currentYearLabel} /> : undefined}
+        />
 
         <GreetingPauseNotice paused={pauseInfo.paused} reviewedYear={pauseInfo.reviewedYear} currentYear={pauseInfo.currentYear} />
 
-        <Section icon={MessageSquare} title="In-App Notifications" number={1}>
-          <div className="space-y-5">
-            {/* Enable Birthday Notification */}
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isEnableBirthdayNotification}
-                onChange={(e) => setIsEnableBirthdayNotification(e.target.checked)}
-                disabled={!canManage}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-              />
-              <span className="text-sm font-medium">Enable Birthday Notifications</span>
-            </label>
-
-            {/* Birthday Greeting - shown only when enabled */}
-            {isEnableBirthdayNotification && (
-              <div className="space-y-1.5 pl-7">
-                <Label className="text-sm font-semibold text-foreground">
-                  Birthday Greeting<span className="text-destructive ml-0.5">*</span>
-                  <span className="text-muted-foreground font-normal ml-1">(Any language, max 700 characters)</span>
-                </Label>
-                <Textarea
-                  value={birthdayGreeting}
-                  onChange={(e) => setBirthdayGreeting(e.target.value)}
-                  placeholder="Enter birthday greeting message..."
-                  rows={4}
-                  maxLength={700}
-                  disabled={!canManage}
-                />
-                <p className="text-xs text-muted-foreground text-right">{birthdayGreeting.length}/700</p>
-              </div>
-            )}
-
-            {/* Enable Anniversary Notification */}
-            <label className="flex items-center gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isEnableAnniversaryNotification}
-                onChange={(e) => setIsEnableAnniversaryNotification(e.target.checked)}
-                disabled={!canManage}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-              />
-              <span className="text-sm font-medium">Enable Anniversary Notifications</span>
-            </label>
-
-            {/* Anniversary Greeting - shown only when enabled */}
-            {isEnableAnniversaryNotification && (
-              <div className="space-y-1.5 pl-7">
-                <Label className="text-sm font-semibold text-foreground">
-                  Anniversary Greeting<span className="text-destructive ml-0.5">*</span>
-                  <span className="text-muted-foreground font-normal ml-1">(Any language, max 700 characters)</span>
-                </Label>
-                <Textarea
-                  value={anniversaryGreeting}
-                  onChange={(e) => setAnniversaryGreeting(e.target.value)}
-                  placeholder="Enter anniversary greeting message..."
-                  rows={4}
-                  maxLength={700}
-                  disabled={!canManage}
-                />
-                <p className="text-xs text-muted-foreground text-right">{anniversaryGreeting.length}/700</p>
-              </div>
-            )}
-
+        <AgCard>
+          <AgSectionHead title="In-app notifications" hint="Shown in the member app on the day" />
+          <div className="grid gap-4 lg:grid-cols-2">
+            {pushBlock("Birthday", isEnableBirthdayNotification, setIsEnableBirthdayNotification, birthdayGreeting, setBirthdayGreeting)}
+            {pushBlock("Anniversary", isEnableAnniversaryNotification, setIsEnableAnniversaryNotification, anniversaryGreeting, setAnniversaryGreeting)}
           </div>
-        </Section>
+        </AgCard>
 
-        {/* ── 2. Email Settings ── */}
-        <Section icon={Mail} title="Email Settings" number={2}>
-          <div className="space-y-5">
-            {/* Birthday Email */}
-            <div className="space-y-4 border rounded-lg p-4">
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isEnableBirthdayEmail}
-                  onChange={(e) => setIsEnableBirthdayEmail(e.target.checked)}
-                  disabled={!canManage}
-                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                />
-                <span className="text-sm font-semibold">Enable Birthday Email</span>
-              </label>
-
-              {isEnableBirthdayEmail && (
-                <div className="space-y-4 pl-7">
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-semibold text-foreground">Subject<span className="text-destructive ml-0.5">*</span></Label>
-                    <Input
-                      value={birthdayEmailSubject}
-                      onChange={(e) => setBirthdayEmailSubject(e.target.value)}
-                      placeholder="Email subject"
-                      disabled={!canManage}
-                    />
-                  </div>
-                  <div className="flex gap-3 rounded-lg border border-blue-200 bg-blue-50/80 p-3 text-sm text-blue-800">
-                    <Info className="h-4 w-4 shrink-0 mt-0.5" />
-                    <p>Every email will start with: Dear Rotarian &lt;Recipient Name&gt;</p>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-semibold text-foreground">
-                      Message<span className="text-destructive ml-0.5">*</span>
-                      <span className="text-muted-foreground font-normal ml-1">(max 10,000 characters)</span>
-                    </Label>
-                    <Textarea
-                      value={birthdayEmailMessage}
-                      onChange={(e) => setBirthdayEmailMessage(e.target.value)}
-                      placeholder="Enter birthday email message..."
-                      rows={6}
-                      maxLength={10000}
-                      disabled={!canManage}
-                    />
-                    <p className="text-xs text-muted-foreground text-right">{birthdayEmailMessage.length}/10000</p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Anniversary Email */}
-            <div className="space-y-4 border rounded-lg p-4">
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isEnableAnniversaryEmail}
-                  onChange={(e) => setIsEnableAnniversaryEmail(e.target.checked)}
-                  disabled={!canManage}
-                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                />
-                <span className="text-sm font-semibold">Enable Anniversary Email</span>
-              </label>
-
-              {isEnableAnniversaryEmail && (
-                <div className="space-y-4 pl-7">
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-semibold text-foreground">Subject<span className="text-destructive ml-0.5">*</span></Label>
-                    <Input
-                      value={anniversaryEmailSubject}
-                      onChange={(e) => setAnniversaryEmailSubject(e.target.value)}
-                      placeholder="Email subject"
-                      disabled={!canManage}
-                    />
-                  </div>
-                  <div className="flex gap-3 rounded-lg border border-blue-200 bg-blue-50/80 p-3 text-sm text-blue-800">
-                    <Info className="h-4 w-4 shrink-0 mt-0.5" />
-                    <p>Every email will start with: Dear Rotarian &lt;Recipient Name&gt;</p>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-semibold text-foreground">
-                      Message<span className="text-destructive ml-0.5">*</span>
-                      <span className="text-muted-foreground font-normal ml-1">(max 10,000 characters)</span>
-                    </Label>
-                    <Textarea
-                      value={anniversaryEmailMessage}
-                      onChange={(e) => setAnniversaryEmailMessage(e.target.value)}
-                      placeholder="Enter anniversary email message..."
-                      rows={6}
-                      maxLength={10000}
-                      disabled={!canManage}
-                    />
-                    <p className="text-xs text-muted-foreground text-right">{anniversaryEmailMessage.length}/10000</p>
-                  </div>
-                </div>
-              )}
-            </div>
+        <AgCard>
+          <AgSectionHead title="Emails" hint="Sent to the member's email address" />
+          <div className="grid gap-4 lg:grid-cols-2">
+            {emailBlock("Birthday", isEnableBirthdayEmail, setIsEnableBirthdayEmail, birthdayEmailSubject, setBirthdayEmailSubject, birthdayEmailMessage, setBirthdayEmailMessage)}
+            {emailBlock("Anniversary", isEnableAnniversaryEmail, setIsEnableAnniversaryEmail, anniversaryEmailSubject, setAnniversaryEmailSubject, anniversaryEmailMessage, setAnniversaryEmailMessage)}
           </div>
-        </Section>
+        </AgCard>
 
-        {/* Save Button */}
         {canManage && (
-          <div className="flex justify-end pb-8">
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? "Saving…" : "Save Settings"}
-            </Button>
+          <div className="flex flex-wrap justify-end gap-2 pb-8">
+            <Button variant="outline" asChild><Link href={backTo}>Cancel</Link></Button>
+            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save settings"}</Button>
           </div>
         )}
 

@@ -7,6 +7,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { stackOnMobile } from "@/app/club-admin-dashboard/stackTable";
 import { useRouter } from "next/navigation";
 import { getMassEmailList, deleteMassEmail, sendMassEmail } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,22 +16,26 @@ import { useSearchParams } from "next/navigation";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import SearchBox from "@/components/SearchBox";
+import { AgCard, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { RiAddLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
+import { RowMenu } from "./commsUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import RotaryLoader from "@/components/RotaryLoader";
-import { Plus, MoreHorizontal, Eye, Pencil, Trash2, Send, Mail, AlertTriangle } from "@/components/icons";
+import { Send, AlertTriangle } from "@/components/icons";
 
 import { appLocale } from "@/lib/appFormat";
-import Pagination from "@/components/Pagination";
 const BASE = "/club-admin-dashboard/communication/mass-email";
 const RETURN_TO = "/club-admin-dashboard/communication?tab=massemail";
+// Last loaded page per filter, so revisiting the tab shows the table at once and refreshes quietly.
+const listCache = new Map<string, { items: MassEmailItem[]; total: number }>();
 
 interface MassEmailItem {
   id: number; subject: string; status: string; recipientType: number;
@@ -64,10 +69,10 @@ export default function MassEmailSection({ clubId }: { clubId: number }) {
     && isCurrentYearSelected(selectedYearId, currentYearId, yearRights);
   const editableYears = heldYearLabels(yearRights, years.map((y) => ({ id: y.id, label: y.yearLabel })));
 
-  const [items, setItems] = useState<MassEmailItem[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
+  const [items, setItems] = useState<MassEmailItem[]>(() => listCache.get(`${clubId}:1::`)?.items ?? []);
+  const [totalCount, setTotalCount] = useState(() => listCache.get(`${clubId}:1::`)?.total ?? 0);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !listCache.has(`${clubId}:1::`));
   const [statusFilter, setStatusFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -81,13 +86,16 @@ export default function MassEmailSection({ clubId }: { clubId: number }) {
 
   const fetchList = useCallback(async () => {
     if (!clubId) { setLoading(false); return; }
-    setLoading(true);
+    const ck = `${clubId}:${page}:${statusFilter}:${searchQuery}`;
+    const hit = listCache.get(ck);
+    if (hit) { setItems(hit.items); setTotalCount(hit.total); }
+    setLoading(!hit);
     try {
       const p: Record<string, any> = { page, pageSize };
       if (statusFilter) p.status = statusFilter;
       if (searchQuery) p.search = searchQuery;
       const res = await getMassEmailList(clubId, p);
-      setItems(res.items); setTotalCount(res.totalCount);
+      setItems(res.items); setTotalCount(res.totalCount); listCache.set(ck, { items: res.items, total: res.totalCount });
     } catch { setErrorMessage("Failed to load mass emails."); }
     setLoading(false);
   }, [clubId, page, statusFilter, searchQuery]);
@@ -108,107 +116,110 @@ export default function MassEmailSection({ clubId }: { clubId: number }) {
   };
 
   const statusBadge = (status: string) => {
-    const map: Record<string, string> = {
-      Draft: "border-slate-200 bg-slate-50 text-slate-600",
-      Sending: "border-blue-200 bg-blue-50 text-blue-700",
-      Sent: "border-emerald-200 bg-emerald-50 text-emerald-700",
-      Failed: "border-red-200 bg-red-50 text-red-700",
-    };
-    return <Badge variant="outline" className={map[status] || map.Draft}>{status}</Badge>;
+    const map: Record<string, ChipColor> = { Draft: "neutral", Sending: "blue", Sent: "lime", Failed: "rose" };
+    return <Chip variant="bold" color={map[status] || map.Draft}>{status}</Chip>;
   };
   const recipientLabel = (t: number) => (t === 1 ? "All Members" : t === 2 ? "Subgroup" : t === 3 ? "Selected" : "–");
   const totalPages = Math.ceil(totalCount / pageSize);
 
   return (
-    <div className="space-y-4">
+    <AgCard padded={false} className="flex flex-col overflow-hidden">
+      <div className="flex flex-col gap-4 border-b border-separator-border px-6 pb-4 pt-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="m-0 text-headline-semibold text-text-primary">Mass email</h2>
+              <Chip variant="bold" color="neutral" className="tabular-nums">{totalCount}</Chip>
+            </div>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Bulk emails to members, subgroups or picked people. Drafts can be edited and sent later.</p>
+          </div>
+          {canManage && (
+            <Button size="small" onClick={() => go(`${BASE}/compose`)} leadingIcon={RiAddLine}>New email</Button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchField aria-label="Search by subject" size="small" className="min-w-0 basis-full sm:max-w-xs sm:flex-1 sm:basis-auto" value={searchQuery} onChange={(v) => { setSearchQuery(v); setPage(1); }} placeholder="Search by subject" />
+          <Select
+            aria-label="Filter by status"
+            size="sm"
+            className="w-40"
+            selectedKey={statusFilter || "all"}
+            onSelectionChange={(k) => { if (k == null) return; const v = String(k); setStatusFilter(v === "all" ? "" : v); setPage(1); }}
+          >
+            <SelectItem id="all">All statuses</SelectItem>
+            <SelectItem id="Draft">Draft</SelectItem>
+            <SelectItem id="Sending">Sending</SelectItem>
+            <SelectItem id="Sent">Sent</SelectItem>
+            <SelectItem id="Failed">Failed</SelectItem>
+          </Select>
+        </div>
+      </div>
+
       {!canManage && (
-        <ViewOnlyBadge currentYearOnly={currentYearLabel} className="mb-3" />
+        <ViewOnlyBadge currentYearOnly={currentYearLabel} className="mx-6 mt-4" />
       )}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 text-slate-700">
-          <Mail className="h-4 w-4" /><span className="text-sm font-semibold">Mass Email: send bulk emails to club members</span>
-        </div>
-        {canManage && (
-          <Button onClick={() => go(`${BASE}/compose`)} className="bg-azure hover:bg-mint-ink text-white">
-            <Plus className="mr-2 h-4 w-4" />New Email
-          </Button>
-        )}
-      </div>
-
-      <div className="rounded-2xl border border-slate-200 shadow-sm bg-card p-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Select value={statusFilter || "all"} onValueChange={(v) => { setStatusFilter(v === "all" ? "" : v); setPage(1); }}>
-            <SelectTrigger><SelectValue placeholder="All Statuses" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              <SelectItem value="Draft">Draft</SelectItem>
-              <SelectItem value="Sending">Sending</SelectItem>
-              <SelectItem value="Sent">Sent</SelectItem>
-              <SelectItem value="Failed">Failed</SelectItem>
-            </SelectContent>
-          </Select>
-          <SearchBox value={searchQuery} onChange={(v) => { setSearchQuery(v); setPage(1); }} placeholder="Search by subject..." />
-        </div>
-      </div>
-
+      <div className="p-6">
       {loading ? (
-        <div className="flex items-center justify-center py-16"><RotaryLoader size="lg" /></div>
+        <SkeletonText lines={6} />
+      ) : items.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 py-10 text-center">
+          <p className="m-0 text-headline-semibold text-text-primary">{statusFilter || searchQuery ? "Nothing matches this filter" : "No mass emails yet"}</p>
+          <p className="m-0 max-w-md text-body-regular text-text-secondary">
+            {statusFilter || searchQuery ? "Try another status or clear the search." : "Write one email and send it to all members, a subgroup or the people you pick. Each recipient uses one email credit."}
+          </p>
+          {canManage && !statusFilter && !searchQuery && (
+            <Button size="small" variant="secondary" onClick={() => go(`${BASE}/compose`)} leadingIcon={RiAddLine}>Compose the first email</Button>
+          )}
+        </div>
       ) : (
-        <div className="rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:opacity-100 border-b-2 border-marigold" style={{ backgroundColor: "#17458f" }}>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Subject</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Status</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Recipients</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-center">Sent</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide text-center">Failed</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Created</TableHead>
-                  {canManage && <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">Actions</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.length === 0 ? (
-                  <TableRow><TableCell colSpan={canManage ? 7 : 6} className="text-center text-slate-500 py-10">No mass emails found.</TableCell></TableRow>
-                ) : items.map((item) => (
-                  <TableRow key={item.id} className="hover:bg-slate-50/70 transition-colors border-slate-100">
-                    <TableCell className="font-semibold text-slate-800 max-w-[250px] truncate">{item.subject}</TableCell>
-                    <TableCell>{statusBadge(item.status)}</TableCell>
-                    <TableCell className="text-sm text-slate-700">{item.totalRecipients} <span className="text-slate-400">({recipientLabel(item.recipientType)})</span></TableCell>
-                    <TableCell className="text-center text-sm">{item.status !== "Draft" ? <span className="text-emerald-600 font-medium">{item.sentCount}</span> : <span className="text-slate-400">–</span>}</TableCell>
-                    <TableCell className="text-center text-sm">{item.status !== "Draft" ? (item.failedCount > 0 ? <span className="text-red-600 font-medium">{item.failedCount}</span> : <span className="text-slate-500">0</span>) : <span className="text-slate-400">–</span>}</TableCell>
-                    <TableCell className="text-sm text-slate-600">{new Date(item.createdDate).toLocaleDateString(appLocale())}</TableCell>
-                    {canManage && (
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-800 hover:bg-slate-100"><MoreHorizontal className="h-4 w-4" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => go(`${BASE}/${item.id}`)}><Eye className="mr-2 h-4 w-4" /> View</DropdownMenuItem>
-                            {item.status === "Draft" && (
-                              <>
-                                <DropdownMenuItem onClick={() => router.push(`${BASE}/compose?editId=${item.id}&returnTo=${encodeURIComponent(RETURN_TO)}`)}><Pencil className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => setSendId(item.id)}><Send className="mr-2 h-4 w-4" /> Send</DropdownMenuItem>
-                                <DropdownMenuItem className="text-red-600 focus:text-red-700" onClick={() => setDeleteId(item.id)}><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
-                              </>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+        <div className="flex flex-col gap-4">
+          <div className={stackOnMobile}><AgTable label="Mass emails">
+            <thead>
+              <tr>
+                <th scope="col" className={agTh}>Subject</th>
+                <th scope="col" className={agTh}>Status</th>
+                <th scope="col" className={agTh}>Recipients</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Sent</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Failed</th>
+                <th scope="col" className={agTh}>Created</th>
+                {canManage && <th scope="col" className={cx(agTh, "text-end")}><span className="sr-only">Actions</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <td className={cx(agTd, "max-w-[320px] truncate font-medium")} title={item.subject}>{item.subject}</td>
+                  <td className={agTd}>{statusBadge(item.status)}</td>
+                  <td className={cx(agTd, "whitespace-nowrap")}><span className="tabular-nums">{item.totalRecipients}</span> <span className="text-text-tertiary">{recipientLabel(item.recipientType)}</span></td>
+                  <td className={cx(agTd, "text-end tabular-nums")}>{item.status !== "Draft" ? item.sentCount : <span className="text-text-tertiary">–</span>}</td>
+                  <td className={cx(agTd, "text-end tabular-nums")}>{item.status !== "Draft" ? (item.failedCount > 0 ? <span className="text-text-error-primary">{item.failedCount}</span> : <span className="text-text-secondary">0</span>) : <span className="text-text-tertiary">–</span>}</td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{new Date(item.createdDate).toLocaleDateString(appLocale())}</td>
+                  {canManage && (
+                    <td className={cx(agTd, "text-end")}>
+                      <RowMenu items={[
+                        { label: "View", onSelect: () => go(`${BASE}/${item.id}`) },
+                        item.status === "Draft" && { label: "Edit", onSelect: () => router.push(`${BASE}/compose?editId=${item.id}&returnTo=${encodeURIComponent(RETURN_TO)}`) },
+                        item.status === "Draft" && { label: "Send", onSelect: () => setSendId(item.id) },
+                        item.status === "Draft" && { label: "Delete", onSelect: () => setDeleteId(item.id), danger: true },
+                      ]} />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </AgTable></div>
           {totalPages > 1 && (
-            <div className="px-4 py-3 border-t border-slate-100"><Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={pageSize} onPageChange={setPage} /></div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="m-0 text-body-medium text-text-secondary">
+                Showing {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, totalCount)} of {totalCount}
+              </p>
+              <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+            </div>
           )}
         </div>
       )}
+      </div>
 
       <AlertModal open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)} icon={AlertTriangle} iconClassName="text-red-500"
         title="Delete Email" description="Delete this draft email? This cannot be undone."
@@ -219,6 +230,6 @@ export default function MassEmailSection({ clubId }: { clubId: number }) {
         confirmLabel={processing ? "Sending..." : "Send"} cancelLabel="Cancel" onConfirm={handleSend} onCancel={() => setSendId(null)} />
       <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-    </div>
+    </AgCard>
   );
 }

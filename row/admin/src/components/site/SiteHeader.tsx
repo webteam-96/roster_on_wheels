@@ -114,7 +114,7 @@ export function SiteHeader() {
 
   const linkClass = (active: boolean | "" | undefined) =>
     cn(
-      "relative rounded-md px-3 py-2 text-[13px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark",
+      "relative rounded-md px-3 py-2 text-[13px] font-medium transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark",
       // 2px gold underline, offset ~6px below the label
       "after:absolute after:inset-x-3 after:bottom-0.5 after:h-[2px] after:rounded-full after:bg-gold after:opacity-0 after:transition-opacity after:duration-200",
       active ? "text-navy-950 after:opacity-100" : "text-ink/75 hover:text-navy-950 hover:after:opacity-50"
@@ -122,7 +122,7 @@ export function SiteHeader() {
 
   const dropdownItemClass = (active: boolean | "" | undefined) =>
     cn(
-      "block rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gold",
+      "block rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-gold",
       active ? "bg-cream/10 text-gold" : "text-cream/75 hover:bg-cream/10 hover:text-cream"
     );
 
@@ -136,7 +136,7 @@ export function SiteHeader() {
         // below keeps the document height stable, so the condense is pure paint.
         "fixed inset-x-0 top-0 z-50 border-b transition-all duration-300 ease-out-expo",
         scrolled
-          ? "border-navy-950/[0.10] bg-paper"
+          ? "divider-soft bg-paper"
           : "border-transparent bg-paper"
       )}
     >
@@ -182,7 +182,7 @@ export function SiteHeader() {
                   )}
                 >
                   {/* Dark-glass panel — the brand register, not a white popover */}
-                  <div className="overflow-hidden rounded-2xl bg-midnight/[0.92] p-2 shadow-lift ring-1 ring-cream/10">
+                  <div className="overflow-hidden rounded-2xl bg-midnight/92 p-2 shadow-lift ring-1 ring-cream/10">
                     {item.children.map((c) => (
                       <Link
                         key={c.label}
@@ -213,7 +213,7 @@ export function SiteHeader() {
             href={ADMIN_LOGIN_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-ghost hidden !min-h-10 !px-5 !py-2 md:inline-flex"
+            className="btn-ghost hidden min-h-10! px-5! py-2! md:inline-flex"
           >
             Admin Login
           </a>
@@ -224,7 +224,7 @@ export function SiteHeader() {
             aria-label="Open menu"
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(true)}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-navy-950 transition-colors hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark xl:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-navy-950 transition-colors hover:bg-navy-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark xl:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -248,7 +248,7 @@ export function SiteHeader() {
             initial={reduce ? { opacity: 1 } : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: reduce ? 0 : 0.25 }}
-            className="fixed inset-0 z-[70] flex flex-col bg-midnight/[0.94] text-cream xl:hidden"
+            className="fixed inset-0 z-70 flex flex-col bg-midnight/94 text-cream xl:hidden"
           >
             <div className="container-wide flex h-[76px] shrink-0 items-center justify-between">
               <Logo tone="inverse" />
@@ -257,7 +257,7 @@ export function SiteHeader() {
                 autoFocus
                 aria-label="Close menu"
                 onClick={() => setMobileOpen(false)}
-                className="flex h-11 w-11 items-center justify-center rounded-full text-cream transition-colors hover:bg-cream/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                className="flex h-11 w-11 items-center justify-center rounded-full text-cream transition-colors hover:bg-cream/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -286,7 +286,7 @@ export function SiteHeader() {
                               href={c.href}
                               onClick={() => setMobileOpen(false)}
                               className={cn(
-                                "rounded-md py-1 text-[17px] leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                                "rounded-md py-1 text-[17px] leading-snug transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold",
                                 isActive(c.href) ? "text-gold" : "text-cream/80 hover:text-cream"
                               )}
                             >
@@ -298,7 +298,7 @@ export function SiteHeader() {
                               href={ADMIN_LOGIN_URL}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="rounded-md py-1 text-[17px] leading-snug text-cream/80 transition-colors hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                              className="rounded-md py-1 text-[17px] leading-snug text-cream/80 transition-colors hover:text-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold"
                             >
                               Admin Login
                             </Link>
@@ -311,7 +311,7 @@ export function SiteHeader() {
                         {...external(item.href)}
                         onClick={() => setMobileOpen(false)}
                         className={cn(
-                          "block rounded-md font-display text-heading font-[450] tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+                          "block rounded-md font-display text-heading font-[450] tracking-tight transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold",
                           isActive(item.href) ? "text-gold" : "text-cream hover:text-gold"
                         )}
                       >
@@ -334,7 +334,7 @@ export function SiteHeader() {
                       aria-label={label}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-10 w-10 items-center justify-center rounded-full text-cream/70 ring-1 ring-cream/15 transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                      className="flex h-10 w-10 items-center justify-center rounded-full text-cream/70 ring-1 ring-cream/15 transition-colors hover:text-gold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold"
                     >
                       <Icon className="h-4 w-4" />
                     </Link>

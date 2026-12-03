@@ -1,15 +1,17 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { getEditions, getModules, updateEdition, type Edition } from "@/services/api";
 import type { Module } from "@/types/module";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Checkbox } from "@/app/settings/_ag/agUiCompat";
+import { CardContent } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ArrowLeft, Loader2, Save } from "@/components/icons";
@@ -78,8 +80,8 @@ export default function EditionsPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can access settings.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can access settings.</p>
         </div>
       </ProtectedRoute>
     );
@@ -87,14 +89,14 @@ export default function EditionsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" asChild>
             <Link href="/settings" aria-label="Back to settings"><ArrowLeft className="h-4 w-4" /></Link>
           </Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Editions</h2>
-            <p className="text-muted-foreground text-base">Choose which modules each edition switches on</p>
+            <h1 className="m-0 text-title-1-medium text-text-primary">Editions</h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Choose which modules each edition switches on</p>
           </div>
         </div>
 
@@ -114,12 +116,12 @@ export default function EditionsPage() {
               ))}
             </div>
 
-            <Card>
+            <AgCard padded={false}>
               <CardContent className="space-y-6 p-6">
                 <div className="max-w-sm space-y-2">
                   <Label htmlFor="edition-name">Name</Label>
                   <Input id="edition-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
-                  <p className="text-xs text-muted-foreground">Code: {code}</p>
+                  <p className="text-xs text-text-secondary">Code: {code}</p>
                 </div>
 
                 {grouped.map(([category, list]) => (
@@ -130,7 +132,7 @@ export default function EditionsPage() {
                         <label key={m.moduleKey} className="flex items-center gap-2 text-sm">
                           <Checkbox checked={keys.has(m.moduleKey)} onCheckedChange={() => toggle(m.moduleKey)} />
                           <span>{m.moduleName}</span>
-                          <span className="text-xs text-muted-foreground">{m.moduleLevel}</span>
+                          <span className="text-xs text-text-secondary">{m.moduleLevel}</span>
                         </label>
                       ))}
                     </div>
@@ -142,7 +144,7 @@ export default function EditionsPage() {
                   Save edition
                 </Button>
               </CardContent>
-            </Card>
+            </AgCard>
           </>
         )}
 

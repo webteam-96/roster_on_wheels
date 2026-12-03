@@ -6,9 +6,9 @@
  */
 
 import { useAuth } from "@/contexts/AuthContext";
-import PaymentAccountsPanel from "@/components/payments/PaymentAccountsPanel";
+import DistrictPaymentAccounts from "./DistrictPaymentAccounts";
 
 export default function DistrictPaymentAccountsPage() {
   const { selectedDistrictId } = useAuth();
-  return <PaymentAccountsPanel ownerType="district" ownerId={selectedDistrictId ?? null} />;
+  return <DistrictPaymentAccounts ownerType="district" ownerId={selectedDistrictId ?? null} />;
 }

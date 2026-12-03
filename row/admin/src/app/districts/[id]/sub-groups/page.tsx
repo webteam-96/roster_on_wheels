@@ -10,7 +10,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -21,12 +20,14 @@ import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, Users, User, Search, AlertTriangle, X, Eye } from "@/components/icons";
+import { Plus, Pencil, Trash2, MoreHorizontal, User, Search, AlertTriangle, X, Eye } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { ListSkeleton, EmptyCard } from "@/app/districts/agAdminParts";
 
 export default function DistrictSubGroupsPage() {
   const params = useParams();
@@ -139,66 +140,65 @@ export default function DistrictSubGroupsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName ? `${districtName} - Sub Groups` : "Sub Groups"}</h2>
-              <p className="text-muted-foreground text-base">Manage district sub groups and their members</p>
-            </div>
-          </div>
-          {canManage && !loading && selectedYearId && <Button onClick={openAddDialog}><Plus className="mr-2 h-4 w-4" />Add Sub Group</Button>}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip>{selectedYearId && <HeroChip>{allYears.find((y) => String(y.id) === selectedYearId)?.yearLabel ?? "Year"}</HeroChip>}</>}
+          title="Sub groups"
+          lead="Named groups of district members, set up per Rotary year, for messages and committees."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink>{canManage && !loading && selectedYearId && <Button size="sm" onClick={openAddDialog}><Plus className="mr-2 h-4 w-4" />Add sub group</Button>}</div>}
+        >
+          <HeroTile label="Sub groups" value={loading || loadingGroups ? "..." : groups.length.toLocaleString()} sub="in the selected year" />
+          <HeroTile label="Members placed" value={loading || loadingGroups ? "..." : groups.reduce((t, g) => t + (g.memberCount || 0), 0).toLocaleString()} sub="across all groups" />
+          <HeroTile label="Empty groups" value={loading || loadingGroups ? "..." : groups.filter((g) => !g.memberCount).length.toLocaleString()} sub="with no members yet" />
+        </AgHero>
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
         {!loading && allYears.length > 0 && (
-          <div className="max-w-xs">
-            <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-              <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
-              <SelectContent>{allYears.map((y) => <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>)}</SelectContent>
-            </Select>
+          <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="w-full sm:w-56">
+              <Select value={selectedYearId} onValueChange={setSelectedYearId}>
+                <SelectTrigger aria-label="Rotary year"><SelectValue placeholder="Select year" /></SelectTrigger>
+                <SelectContent>{allYears.map((y) => <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            {groups.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Filter by group name..." className="w-full sm:max-w-sm" />}
           </div>
         )}
 
-        {loadingGroups && <div className="flex items-center justify-center py-12"><ListPageSkeleton /></div>}
-        {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center"><Users className="h-12 w-12 text-muted-foreground mb-4" /><h3 className="text-lg font-semibold">No sub groups found</h3></div>
+        {(loading || loadingGroups) && <ListSkeleton />}
+        {!loading && !loadingGroups && allYears.length === 0 && (
+          <EmptyCard title="No Rotary years yet" text="Sub groups are set up per Rotary year. Once a year exists for this district, its groups appear here." />
         )}
-        {!loading && !loadingGroups && groups.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search by group name..." />}
+        {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
+          <EmptyCard title="No sub groups in this year" text="Create a group, give it a name and pick members from across the district's clubs." action={canManage ? <Button size="sm" onClick={openAddDialog}><Plus className="mr-2 h-4 w-4" />Add sub group</Button> : undefined} />
+        )}
+        {!loading && !loadingGroups && groups.length > 0 && filteredGroups.length === 0 && (
+          <EmptyCard title="No group matches the filter" text="Clear the filter to see every group in this year." />
+        )}
 
         {!loading && !loadingGroups && filteredGroups.length > 0 && (
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-primary hover:bg-primary">
-                  <TableHead className="text-base font-semibold">Group Name</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Members</TableHead>
-                  <TableHead className="w-12"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredGroups.map((group) => (
-                  <TableRow key={group.id} className="hover:bg-primary/5 transition-colors">
-                    <TableCell><button className="font-semibold text-primary hover:underline text-left" onClick={() => openViewDialog(group)}>{group.groupName}</button></TableCell>
-                    <TableCell className="text-center"><Badge variant="secondary"><Users className="mr-1 h-3 w-3" />{group.memberCount}</Badge></TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => openViewDialog(group)}><Eye className="mr-2 h-4 w-4" />View Members</DropdownMenuItem>
-                          {canManage && <>
-                            <DropdownMenuItem onClick={() => openEditDialog(group)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(group)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
-                          </>}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <AgTable label="Sub groups">
+            <thead><tr><th className={agTh}>Group name</th><th className={`${agTh} text-end`}>Members</th><th className={`${agTh} w-12`}><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              {filteredGroups.map((group) => (
+                <tr key={group.id}>
+                  <td className={agTd}><button className="text-start text-body-medium text-text-primary hover:underline" onClick={() => openViewDialog(group)}>{group.groupName}</button></td>
+                  <td className={`${agTd} text-end tabular-nums`}>{group.memberCount ? group.memberCount : <span className="text-text-tertiary">0</span>}</td>
+                  <td className={agTd}>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => openViewDialog(group)}><Eye className="mr-2 h-4 w-4" />View Members</DropdownMenuItem>
+                        {canManage && <>
+                          <DropdownMenuItem onClick={() => openEditDialog(group)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(group)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
+                        </>}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </AgTable>
         )}
 
         {/* Add/Edit Dialog */}
@@ -231,7 +231,7 @@ export default function DistrictSubGroupsPage() {
                             return (
                               <div key={member.memberId} className="flex items-center gap-2 px-3 py-2 hover:bg-accent transition-colors cursor-pointer border-b last:border-b-0" onClick={() => toggleMember(member.memberId)}>
                                 <Checkbox checked={selectedMemberIds.has(member.memberId)} onCheckedChange={() => toggleMember(member.memberId)} onClick={(e) => e.stopPropagation()} />
-                                <div className="relative h-7 w-7 flex-shrink-0 overflow-hidden rounded-full bg-muted">{photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary"><User className="h-3.5 w-3.5" /></div>}</div>
+                                <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-muted">{photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary"><User className="h-3.5 w-3.5" /></div>}</div>
                                 <div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{member.memberName}</p><p className="text-xs text-muted-foreground truncate">{[member.clubName, member.mobileNumber, member.email].filter(Boolean).join(" | ") || "–"}</p></div>
                               </div>
                             );
@@ -247,7 +247,7 @@ export default function DistrictSubGroupsPage() {
                             const photoUrl = getPhotoUrl(member.profilePhotoPath);
                             return (
                               <div key={member.memberId} className="flex items-center gap-2 px-3 py-2 border-b last:border-b-0">
-                                <div className="relative h-7 w-7 flex-shrink-0 overflow-hidden rounded-full bg-muted">{photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary"><User className="h-3.5 w-3.5" /></div>}</div>
+                                <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-muted">{photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary"><User className="h-3.5 w-3.5" /></div>}</div>
                                 <span className="text-sm font-medium flex-1 truncate">{member.memberName}</span>
                                 <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => removeMember(member.memberId)}><X className="h-3.5 w-3.5" /></Button>
                               </div>
@@ -273,10 +273,10 @@ export default function DistrictSubGroupsPage() {
           <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-hidden flex flex-col">
             <DialogHeader><DialogTitle>{viewGroup?.groupName || "Sub Group Members"}</DialogTitle><DialogDescription>{viewGroup ? `${viewGroup.members.length} ${viewGroup.members.length === 1 ? "member" : "members"} in this group` : "Loading..."}</DialogDescription></DialogHeader>
             {loadingView ? <div className="flex items-center justify-center py-12"><RotaryLoader size="md" /></div> :
-              viewGroup && viewGroup.members.length === 0 ? <div className="flex flex-col items-center justify-center py-12 text-center"><Users className="h-10 w-10 text-muted-foreground mb-3" /><p className="text-muted-foreground">No members in this group.</p></div> :
+              viewGroup && viewGroup.members.length === 0 ? <div className="flex flex-col items-center justify-center py-12 text-center"><p className="text-muted-foreground">No members in this group.</p></div> :
               viewGroup ? <div className="flex-1 overflow-y-auto space-y-1">{viewGroup.members.map((member: any) => { const photoUrl = getPhotoUrl(member.profilePhotoPath); return (
                 <div key={member.memberId} className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-accent transition-colors">
-                  <div className="relative h-9 w-9 flex-shrink-0 overflow-hidden rounded-full bg-muted">{photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary"><User className="h-4 w-4" /></div>}</div>
+                  <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-muted">{photoUrl ? <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary"><User className="h-4 w-4" /></div>}</div>
                   <div className="flex-1 min-w-0"><p className="text-sm font-semibold text-primary truncate">{member.memberName}</p><p className="text-xs text-muted-foreground truncate">{[member.clubName, member.mobileNumber, member.email].filter(Boolean).join(" | ") || "–"}</p></div>
                 </div>); })}</div> : null}
           </DialogContent>
@@ -288,7 +288,7 @@ export default function DistrictSubGroupsPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

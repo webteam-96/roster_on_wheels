@@ -19,28 +19,27 @@ import RequiredNote from "@/components/form/RequiredNote";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { RotaryYear } from "@/types/rotaryYear";
-import {
-  getCommitteeGroups, getCommitteeGroupAvailableYears, createCommitteeGroup,
-  updateCommitteeGroup, deleteCommitteeGroup, getRotaryYears, getDistrict, reorderCommitteeGroups,
-} from "@/services/api";
+import { getCommitteeGroups, getCommitteeGroupAvailableYears, createCommitteeGroup, updateCommitteeGroup, deleteCommitteeGroup, getRotaryYears, getDistrict, reorderCommitteeGroups } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { GripVertical } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, UsersRound, Users, MoreHorizontal, Layers, Lock, Search, X } from "@/components/icons";
+import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Users, MoreHorizontal, Layers, Lock, Search, X } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Pagination from "@/components/Pagination";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { ListSkeleton } from "@/app/districts/agAdminParts";
 
 const PAGE_SIZE = 20;
 
@@ -197,41 +196,41 @@ export default function GroupCommitteeV2Page() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <AgPage>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <Button
               variant="outline"
               size="icon"
               onClick={goBack}
-              className="border-slate-200 bg-card hover:bg-slate-50 text-slate-700"
+              className="border-border-button-default bg-card hover:bg-background-primary-hover text-text-primary"
             >
               <ArrowLeft className="h-4 w-4" />
             </Button>
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-ink">
+              <h2 className="m-0 text-title-1-medium text-text-primary">
                 {districtName ? `${districtName} - Group Committee` : "Group Committee"}
               </h2>
-              <p className="text-slate-600 text-base">Manage groups with members and sub-groups</p>
+              <p className="text-text-secondary text-base">Manage groups with members and sub-groups</p>
             </div>
           </div>
           {canManage && !loading && selectedYearId && (
             <Button
               onClick={openAddDialog}
-              className="bg-azure hover:bg-mint-ink text-white"
+             
             >
               <Plus className="mr-2 h-4 w-4" />Add Group
             </Button>
           )}
         </div>
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListSkeleton />}
 
         {!loading && allYears.length > 0 && (
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-background-primary-default p-3 rounded-2lg border border-border-button-default">
             <div className="w-full sm:w-48">
               <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-                <SelectTrigger aria-label="Rotary year" className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
+                <SelectTrigger aria-label="Rotary year" className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20">
                   <SelectValue placeholder="Select year" />
                 </SelectTrigger>
                 <SelectContent>
@@ -242,16 +241,16 @@ export default function GroupCommitteeV2Page() {
               </Select>
             </div>
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
               <Input aria-label="Search groups"
-                className="pl-9 pr-8 border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                className="pl-9 pr-8 border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                 placeholder="Search by group name..."
                 value={searchDraft}
                 onChange={(e) => setSearchDraft(e.target.value)}
                 onKeyDown={handleSearchKey}
               />
               {searchTerm && (
-                <Button aria-label="Clear search" variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-500 hover:text-slate-800" onClick={clearSearch} type="button">
+                <Button aria-label="Clear search" variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 text-text-secondary hover:text-text-primary" onClick={clearSearch} type="button">
                   <X className="h-4 w-4" />
                 </Button>
               )}
@@ -261,7 +260,7 @@ export default function GroupCommitteeV2Page() {
                 size="sm"
                 onClick={handleSearch}
                 type="button"
-                className="bg-azure hover:bg-mint-ink text-white"
+               
               >
                 <Search className="mr-2 h-4 w-4" />Search
               </Button>
@@ -270,7 +269,7 @@ export default function GroupCommitteeV2Page() {
                   variant="ghost"
                   size="sm"
                   onClick={clearSearch}
-                  className="text-slate-600 hover:text-slate-800"
+                  className="text-text-secondary hover:text-text-primary"
                 >
                   <X className="mr-1 h-4 w-4" />Clear
                 </Button>
@@ -282,10 +281,10 @@ export default function GroupCommitteeV2Page() {
         {loadingGroups && <div className="flex items-center justify-center py-12"><ListPageSkeleton /></div>}
 
         {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
-            <UsersRound className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">{searchTerm ? "No matches found" : "No groups yet"}</h3>
-            <p className="text-slate-600 mt-2">
+          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2lg border border-border-button-default bg-card">
+
+            <h3 className="text-lg font-semibold text-text-primary">{searchTerm ? "No matches found" : "No groups yet"}</h3>
+            <p className="text-text-secondary mt-2">
               {searchTerm ? `No groups match "${searchTerm}".` : (canManage ? 'Click "Add Group" to create a group.' : "No groups created yet.")}
             </p>
           </div>
@@ -297,7 +296,7 @@ export default function GroupCommitteeV2Page() {
             {groups.map((g: any, idx: number) => (
               <div
                 key={g.id}
-                className={`cursor-pointer rounded-2xl border border-slate-200 shadow-sm bg-card transition-all hover:shadow-md hover:border-azure/30 ${navigatingId === g.id ? "opacity-70 pointer-events-none" : ""}`}
+                className={`cursor-pointer rounded-2lg border border-border-button-default  bg-card transition-all hover: hover:border-azure/30 ${navigatingId === g.id ? "opacity-70 pointer-events-none" : ""}`}
                 onClick={() => {
                   setNavigatingId(g.id);
                   router.push(`/districts/${districtId}/district-committee/groups/${g.id}`);
@@ -306,15 +305,15 @@ export default function GroupCommitteeV2Page() {
                 <div className="p-5">
                   <div className="flex items-start justify-between">
                     {canManage && (
-                      <div {...dragProps(idx)} onClick={(e) => e.stopPropagation()} className="flex-shrink-0 mr-2 mt-1">
-                        <GripVertical className="h-4 w-4 text-slate-400 cursor-grab" />
+                      <div {...dragProps(idx)} onClick={(e) => e.stopPropagation()} className="shrink-0 mr-2 mt-1">
+                        <GripVertical className="h-4 w-4 text-text-tertiary cursor-grab" />
                       </div>
                     )}
                     <div className="flex items-center gap-3 flex-1">
-                      {navigatingId === g.id ? <RotaryLoader size="sm" /> : <UsersRound className="h-8 w-8 text-ink flex-shrink-0" />}
+                      {navigatingId === g.id ? <RotaryLoader size="sm" /> : null}
                       <div>
-                        <p className="font-semibold text-slate-800">{g.groupName}</p>
-                        <p className="text-xs text-slate-500">{g.yearLabel}</p>
+                        <p className="font-semibold text-text-primary">{g.groupName}</p>
+                        <p className="text-xs text-text-secondary">{g.yearLabel}</p>
                       </div>
                     </div>
                     {canManage && !isAutoManagedGroup(g.groupName) && (
@@ -323,7 +322,7 @@ export default function GroupCommitteeV2Page() {
                           <Button aria-label="More actions"
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                            className="h-8 w-8 text-text-secondary hover:text-text-primary hover:bg-background-primary-hover"
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
@@ -332,7 +331,7 @@ export default function GroupCommitteeV2Page() {
                           <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openEditDialog(g); }}>
                             <Pencil className="mr-2 h-4 w-4" />Edit
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600" onClick={(e) => { e.stopPropagation(); setDeleteTarget(g); }}>
+                          <DropdownMenuItem className="text-status-rose-text" onClick={(e) => { e.stopPropagation(); setDeleteTarget(g); }}>
                             <Trash2 className="mr-2 h-4 w-4" />Delete
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -341,7 +340,7 @@ export default function GroupCommitteeV2Page() {
                     {isAutoManagedGroup(g.groupName) && (
                       <Badge
                         variant="secondary"
-                        className="flex items-center gap-1 bg-slate-100 text-slate-600 border border-slate-200"
+                        className="flex items-center gap-1 bg-background-secondary-default text-text-secondary border border-border-button-default"
                         title="Auto-managed by BOD: edit via Board of Directors"
                       >
                         <Lock className="h-3 w-3" />Auto
@@ -349,12 +348,12 @@ export default function GroupCommitteeV2Page() {
                     )}
                   </div>
                   <div className="flex items-center gap-4 mt-3">
-                    <div className="flex items-center gap-1.5 text-sm text-slate-600">
-                      <Users className="h-4 w-4 text-slate-400" />
+                    <div className="flex items-center gap-1.5 text-sm text-text-secondary">
+                      <Users className="h-4 w-4 text-text-tertiary" />
                       <span>{g.memberCount || 0} Members</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-sm text-slate-600">
-                      <Layers className="h-4 w-4 text-slate-400" />
+                    <div className="flex items-center gap-1.5 text-sm text-text-secondary">
+                      <Layers className="h-4 w-4 text-text-tertiary" />
                       <span>{g.subGroupCount || 0} Sub-Groups</span>
                     </div>
                   </div>
@@ -375,18 +374,18 @@ export default function GroupCommitteeV2Page() {
             </DialogHeader>
             <div className="space-y-4 py-2">
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Group Name *</Label>
+                <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">Group Name *</Label>
                 <Input aria-label="Group name"
                   value={formGroupName}
                   onChange={(e) => setFormGroupName(e.target.value)}
                   placeholder="Enter group name"
-                  className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
+                  className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Rotary Year *</Label>
+                <Label className="text-text-secondary text-body-medium font-normal text-text-tertiary">Rotary Year *</Label>
                 <Select value={formYearId} onValueChange={setFormYearId}>
-                  <SelectTrigger aria-label="Rotary year" className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
+                  <SelectTrigger aria-label="Rotary year" className="border-border-button-default bg-card focus:border-azure focus:ring-azure/20">
                     <SelectValue placeholder="Select year" />
                   </SelectTrigger>
                   <SelectContent>
@@ -403,14 +402,14 @@ export default function GroupCommitteeV2Page() {
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
                 disabled={saving}
-                className="border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="border-border-button-default text-text-primary hover:bg-background-primary-hover"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleSave}
                 disabled={saving || !formGroupName.trim() || !formYearId}
-                className="bg-azure hover:bg-mint-ink text-white"
+               
               >
                 {saving ? "Saving..." : editingGroup ? "Update" : "Add"}
               </Button>
@@ -418,10 +417,10 @@ export default function GroupCommitteeV2Page() {
           </DialogContent>
         </Dialog>
 
-        <AlertModal open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)} icon={AlertTriangle} iconClassName="text-red-600" title="Delete Group" description="Are you sure? This will delete the group, all its members, sub-groups, and sub-group members." confirmLabel="Delete" confirmClassName="bg-red-600 text-white hover:bg-red-700" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setDeleteTarget(null)} />
+        <AlertModal open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)} icon={AlertTriangle} iconClassName="text-status-rose-text" title="Delete Group" description="Are you sure? This will delete the group, all its members, sub-groups, and sub-group members." confirmLabel="Delete" confirmClassName="bg-button-danger text-white hover:bg-button-danger" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

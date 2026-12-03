@@ -56,7 +56,7 @@ export function AboutSection() {
                 <br />
                 Driven by impact.
               </p>
-              <span className="chip-gold flex-shrink-0">Since 1920</span>
+              <span className="chip-gold shrink-0">Since 1920</span>
             </div>
           </SpotlightCard>
 
@@ -64,7 +64,7 @@ export function AboutSection() {
           <div
             data-animate="up"
             data-animate-delay="0.06"
-            className="flex flex-col rounded-[24px] bg-porcelain p-7 ring-1 ring-navy-950/[0.06] lg:col-span-5 lg:row-span-2 lg:p-9"
+            className="flex flex-col rounded-[24px] bg-porcelain p-7 ring-1 ring-navy-950/6 lg:col-span-5 lg:row-span-2 lg:p-9"
           >
             <p className="text-[15px] leading-relaxed text-ink/75 sm:text-base">
               We are a vibrant network of Rotary Clubs across the zones.
@@ -97,10 +97,10 @@ export function AboutSection() {
                 <li
                   key={p}
                   className={
-                    "flex items-center gap-3 py-3.5" + (i > 0 ? " border-t border-navy-950/10" : "")
+                    "flex items-center gap-3 py-3.5" + (i > 0 ? " border-t divider-soft" : "")
                   }
                 >
-                  <span className="block h-px w-4 flex-shrink-0 bg-gold" aria-hidden />
+                  <span className="block h-px w-4 shrink-0 bg-gold" aria-hidden />
                   <span className="text-[14px] font-medium text-navy-950">{p}</span>
                 </li>
               ))}

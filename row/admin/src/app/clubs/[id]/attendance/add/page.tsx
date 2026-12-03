@@ -1,70 +1,40 @@
 "use client";
 
+import { RecordLoading, FormHead, FormFoot } from "../../recordParts";
+
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
-import {
-  getClub,
-  createAttendance,
-  getClubMembersForAttendance,
-} from "@/services/api";
+import { getClub, createAttendance, getClubMembersForAttendance } from "@/services/api";
 import { ClubMemberSimple } from "@/types/attendance";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { Button, Input, Label, Textarea } from "@/components/sa/SaUi";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import {
-  ArrowLeft,
-  FileText,
-  Send,
-  Users,
-  UserPlus,
-  UserCheck,
-  Globe,
-  Award,
-  Plus,
-  X,
-  Pencil,
-  Search,
-} from "@/components/icons";
+import { FileText, Send, Plus, X, Pencil, Search } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { sanitizeText } from "@/lib/textInput";
 import MeetingModeFields from "@/components/attendance/MeetingModeFields";
 import { meetingPayload, validateMeeting, type MeetingMode } from "@/lib/meeting";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 function Req({ children, hint }: { children: React.ReactNode; hint?: string }) {
   return (
-    <Label className="text-sm font-semibold text-foreground">
-      {children}<span className="text-destructive ml-0.5">*</span>
-      {hint && <span className="text-muted-foreground font-normal ml-1">{hint}</span>}
+    <Label className="text-body-medium text-text-primary">
+      {children}<span className="text-text-error-primary ml-0.5">*</span>
+      {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
     </Label>
   );
 }
 
-function Section({ icon: Icon, title, number, children }: {
-  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
-}) {
+function Section({ title, children }: { icon?: React.ElementType; title: string; children: React.ReactNode; number?: number }) {
   return (
-    <div className="bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-muted/40 border-b">
-        <div className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</div>
-        <Icon className="h-4 w-4 text-primary" />
-        <h3 className="font-semibold text-base">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
+    <AgCard>
+      <AgSectionHead title={title} />
+      {children}
+    </AgCard>
   );
 }
 
@@ -215,41 +185,29 @@ export default function AttendanceAddPage() {
   if (loading) {
     return (
       <ProtectedRoute>
-        <div className="flex items-center justify-center py-20">
-          <ListPageSkeleton />
-        </div>
+        <RecordLoading />
       </ProtectedRoute>
     );
   }
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-3xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/clubs/${clubId}/attendance`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Add Attendance</h2>
-            <p className="text-muted-foreground text-base">{clubName}</p>
-          </div>
-        </div>
-
+      <div className="mx-auto flex max-w-5xl flex-col gap-5 pb-10">
+                <FormHead back={`/clubs/${clubId}/attendance`} title={"Add Attendance"} lead={<>{clubName}</>} />
         {/* Section 1: Event Details */}
         <Section icon={FileText} title="Event Details" number={1}>
           <div className="grid grid-cols-1 gap-4">
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req hint="(max 500 chars)">Event Name</Req>
               <Input value={eventName} onChange={handleEventNameChange} placeholder="Event name" maxLength={500} />
-              <p className="text-xs text-muted-foreground text-right">{eventName.length}/500</p>
+              <p className="m-0 text-end text-caption-1-regular tabular-nums text-text-tertiary">{eventName.length}/500</p>
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req hint="(max 10000 chars)">Description</Req>
               <Textarea value={description} onChange={handleDescriptionChange} placeholder="Describe the event..." rows={4} maxLength={10000} />
-              <p className="text-xs text-muted-foreground text-right">{description.length}/10000</p>
+              <p className="m-0 text-end text-caption-1-regular tabular-nums text-text-tertiary">{description.length}/10000</p>
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Event Date & Time</Req>
               <Input type="datetime-local" value={eventDateTime} onChange={(e) => setEventDateTime(e.target.value)} />
             </div>
@@ -258,88 +216,34 @@ export default function AttendanceAddPage() {
         </Section>
 
         {/* Section 2: Attendance */}
-        <Section icon={Users} title="Attendance" number={2}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Members Card */}
-            <div
-              onClick={() => setMembersDialogOpen(true)}
-              className="flex items-center gap-3 p-4 border rounded-lg hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 cursor-pointer transition-colors"
-            >
-              <Users className="h-5 w-5 text-blue-600" />
-              <span className="font-medium text-sm flex-1">Members</span>
-              <span className="inline-flex items-center justify-center h-6 min-w-[1.5rem] px-1.5 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">
-                {selectedMemberIds.length}
-              </span>
-            </div>
-
-            {/* Anns Card */}
-            <div
-              onClick={() => setAnnsDialogOpen(true)}
-              className="flex items-center gap-3 p-4 border rounded-lg hover:border-green-300 hover:bg-green-50/50 dark:hover:bg-green-950/20 cursor-pointer transition-colors"
-            >
-              <UserPlus className="h-5 w-5 text-green-600" />
-              <span className="font-medium text-sm flex-1">Anns</span>
-              <span className="inline-flex items-center justify-center h-6 min-w-[1.5rem] px-1.5 rounded-full bg-green-100 text-green-700 text-xs font-bold">
-                {anns.length}
-              </span>
-            </div>
-
-            {/* Annets Card */}
-            <div
-              onClick={() => setAnnetsDialogOpen(true)}
-              className="flex items-center gap-3 p-4 border rounded-lg hover:border-slate-300 hover:bg-slate-50/50 dark:hover:bg-slate-950/20 cursor-pointer transition-colors"
-            >
-              <UserPlus className="h-5 w-5 text-slate-600" />
-              <span className="font-medium text-sm flex-1">Annets</span>
-              <span className="inline-flex items-center justify-center h-6 min-w-[1.5rem] px-1.5 rounded-full bg-[#CFE2F6] text-slate-700 text-xs font-bold">
-                {annets.length}
-              </span>
-            </div>
-
-            {/* Visitors Card */}
-            <div
-              onClick={() => setVisitorsDialogOpen(true)}
-              className="flex items-center gap-3 p-4 border rounded-lg hover:border-orange-300 hover:bg-orange-50/50 dark:hover:bg-orange-950/20 cursor-pointer transition-colors"
-            >
-              <UserCheck className="h-5 w-5 text-orange-600" />
-              <span className="font-medium text-sm flex-1">Visitors</span>
-              <span className="inline-flex items-center justify-center h-6 min-w-[1.5rem] px-1.5 rounded-full bg-[#FFC65C] text-orange-700 text-xs font-bold">
-                {visitors.length}
-              </span>
-            </div>
-
-            {/* Rotarians (Other Club) Card */}
-            <div
-              onClick={() => setRotariansDialogOpen(true)}
-              className="flex items-center gap-3 p-4 border rounded-lg hover:border-teal-300 hover:bg-teal-50/50 dark:hover:bg-teal-950/20 cursor-pointer transition-colors"
-            >
-              <Globe className="h-5 w-5 text-teal-600" />
-              <span className="font-medium text-sm flex-1">Rotarians (Other Club)</span>
-              <span className="inline-flex items-center justify-center h-6 min-w-[1.5rem] px-1.5 rounded-full bg-[#CFE2F6] text-teal-700 text-xs font-bold">
-                {rotarians.length}
-              </span>
-            </div>
-
-            {/* District Delegates Card */}
-            <div
-              onClick={() => setDelegatesDialogOpen(true)}
-              className="flex items-center gap-3 p-4 border rounded-lg hover:border-red-300 hover:bg-red-50/50 dark:hover:bg-red-950/20 cursor-pointer transition-colors"
-            >
-              <Award className="h-5 w-5 text-red-600" />
-              <span className="font-medium text-sm flex-1">District Delegates</span>
-              <span className="inline-flex items-center justify-center h-6 min-w-[1.5rem] px-1.5 rounded-full bg-red-100 text-red-700 text-xs font-bold">
-                {delegates.length}
-              </span>
-            </div>
-          </div>
+        <Section title="Who attended">
+          <ul className="m-0 flex list-none flex-col p-0">
+            {([
+              ["Members", "Club members marked present", selectedMemberIds.length, () => setMembersDialogOpen(true)],
+              ["Anns", "Spouses and partners of members", anns.length, () => setAnnsDialogOpen(true)],
+              ["Annets", "Children of members", annets.length, () => setAnnetsDialogOpen(true)],
+              ["Visitors", "Guests who are not Rotarians", visitors.length, () => setVisitorsDialogOpen(true)],
+              ["Rotarians (other club)", "Rotarians visiting from other clubs", rotarians.length, () => setRotariansDialogOpen(true)],
+              ["District delegates", "District officers who attended", delegates.length, () => setDelegatesDialogOpen(true)],
+            ] as const).map(([label, hint, count, open]) => (
+              <li key={label} className="flex items-center gap-3 border-t border-separator-border py-3 first:border-t-0 first:pt-0 last:pb-0">
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 text-body-medium text-text-primary">{label}</p>
+                  <p className="m-0 text-caption-1-regular text-text-tertiary">{hint}</p>
+                </div>
+                <span className="min-w-8 text-end text-headline-semibold tabular-nums text-text-primary">{count}</span>
+                <Button variant="outline" size="sm" onClick={open}>{count ? "Edit list" : "Add"}</Button>
+              </li>
+            ))}
+          </ul>
         </Section>
 
         {/* Save Button */}
-        <div className="flex justify-end pb-8">
-          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
+        <FormFoot cancel={`/clubs/${clubId}/attendance`}>
+          <Button onClick={handleSave} disabled={saving}>
             {saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Save Attendance</>}
           </Button>
-        </div>
+        </FormFoot>
 
         {/* ═══════════════════════════════════════════ */}
         {/* DIALOGS                                     */}
@@ -451,7 +355,7 @@ function MembersDialog({
         ) : (
           <>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
               <Input
                 placeholder="Search members..."
                 value={search}
@@ -459,29 +363,29 @@ function MembersDialog({
                 className="pl-9"
               />
             </div>
-            <label className="flex items-center gap-2 py-1 cursor-pointer border-b pb-2">
+            <label className="flex cursor-pointer items-center gap-3 px-3 py-1">
               <input
                 type="checkbox"
                 checked={allMembers.length > 0 && selectedIds.length === allMembers.length}
                 onChange={onToggleAll}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                className="size-4 shrink-0 cursor-pointer rounded accent-button-primary"
               />
-              <span className="text-sm font-medium">Select All ({selectedIds.length}/{allMembers.length})</span>
+              <span className="text-body-medium text-text-primary">Select all ({selectedIds.length}/{allMembers.length})</span>
             </label>
-            <div className="flex-1 overflow-y-auto space-y-1 max-h-60">
+            <div className="max-h-72 flex-1 overflow-y-auto rounded-2lg border border-separator-border">
               {members.map((m) => (
-                <label key={m.id} className="flex items-center gap-2 py-1.5 px-1 hover:bg-muted/50 rounded cursor-pointer">
+                <label key={m.id} className="flex cursor-pointer items-center gap-3 border-t border-separator-border px-3 py-2.5 first:border-t-0 hover:bg-background-primary-hover">
                   <input
                     type="checkbox"
                     checked={selectedIds.includes(m.id)}
                     onChange={() => onToggle(m.id)}
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    className="size-4 shrink-0 cursor-pointer rounded accent-button-primary"
                   />
-                  <span className="text-sm">{m.memberName}</span>
+                  <span className="text-body-regular text-text-primary">{m.memberName}</span>
                 </label>
               ))}
               {members.length === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-4">No members found.</p>
+                <p className="text-sm text-text-tertiary text-center py-4">No members found.</p>
               )}
             </div>
           </>
@@ -550,9 +454,9 @@ function SimpleListDialog<T extends { tempId: string }>({
           />
           <Button onClick={handleAdd} size="sm"><Plus className="h-4 w-4 mr-1" />Add</Button>
         </div>
-        <div className="flex-1 overflow-y-auto space-y-1 max-h-60">
+        <div className="max-h-72 flex-1 overflow-y-auto rounded-2lg border border-separator-border">
           {items.map((item) => (
-            <div key={item.tempId} className="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-muted/50">
+            <div key={item.tempId} className="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-background-tertiary-default">
               {editingId === item.tempId ? (
                 <>
                   <Input
@@ -567,10 +471,10 @@ function SimpleListDialog<T extends { tempId: string }>({
               ) : (
                 <>
                   <span className="text-sm flex-1">{(item as Record<string, string>)[nameKey]}</span>
-                  <button aria-label="Edit" onClick={() => startEdit(item)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                  <button aria-label="Edit" onClick={() => startEdit(item)} className="p-1 rounded hover:bg-background-tertiary-default text-text-tertiary hover:text-text-primary">
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
-                  <button aria-label="Remove" onClick={() => onRemove(item.tempId)} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
+                  <button aria-label="Remove" onClick={() => onRemove(item.tempId)} className="p-1 rounded hover:bg-destructive/10 text-text-tertiary hover:text-text-error-primary">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </>
@@ -578,7 +482,7 @@ function SimpleListDialog<T extends { tempId: string }>({
             </div>
           ))}
           {items.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">No items added yet.</p>
+            <p className="text-sm text-text-tertiary text-center py-4">No items added yet.</p>
           )}
         </div>
         <DialogFooter>
@@ -638,9 +542,9 @@ function VisitorsDialog({
           <Input placeholder="Invited By" value={invitedByVal} onChange={(e) => setInvitedByVal(e.target.value)} className="flex-1" />
           <Button onClick={handleAdd} size="sm"><Plus className="h-4 w-4 mr-1" />Add</Button>
         </div>
-        <div className="flex-1 overflow-y-auto space-y-1 max-h-60">
+        <div className="max-h-72 flex-1 overflow-y-auto rounded-2lg border border-separator-border">
           {items.map((item) => (
-            <div key={item.tempId} className="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-muted/50">
+            <div key={item.tempId} className="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-background-tertiary-default">
               {editingId === item.tempId ? (
                 <>
                   <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1 h-8" autoFocus />
@@ -650,11 +554,11 @@ function VisitorsDialog({
               ) : (
                 <>
                   <span className="text-sm flex-1">{item.visitorName}</span>
-                  <span className="text-xs text-muted-foreground flex-1">{item.invitedBy && `Invited by: ${item.invitedBy}`}</span>
-                  <button aria-label="Edit" onClick={() => startEdit(item)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                  <span className="text-xs text-text-tertiary flex-1">{item.invitedBy && `Invited by: ${item.invitedBy}`}</span>
+                  <button aria-label="Edit" onClick={() => startEdit(item)} className="p-1 rounded hover:bg-background-tertiary-default text-text-tertiary hover:text-text-primary">
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
-                  <button aria-label="Remove" onClick={() => onRemove(item.tempId)} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
+                  <button aria-label="Remove" onClick={() => onRemove(item.tempId)} className="p-1 rounded hover:bg-destructive/10 text-text-tertiary hover:text-text-error-primary">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </>
@@ -662,7 +566,7 @@ function VisitorsDialog({
             </div>
           ))}
           {items.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">No visitors added yet.</p>
+            <p className="text-sm text-text-tertiary text-center py-4">No visitors added yet.</p>
           )}
         </div>
         <DialogFooter>
@@ -722,9 +626,9 @@ function RotariansDialog({
           <Input placeholder="Club Name" value={clubVal} onChange={(e) => setClubVal(e.target.value)} className="flex-1" />
           <Button onClick={handleAdd} size="sm"><Plus className="h-4 w-4 mr-1" />Add</Button>
         </div>
-        <div className="flex-1 overflow-y-auto space-y-1 max-h-60">
+        <div className="max-h-72 flex-1 overflow-y-auto rounded-2lg border border-separator-border">
           {items.map((item) => (
-            <div key={item.tempId} className="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-muted/50">
+            <div key={item.tempId} className="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-background-tertiary-default">
               {editingId === item.tempId ? (
                 <>
                   <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1 h-8" autoFocus />
@@ -734,11 +638,11 @@ function RotariansDialog({
               ) : (
                 <>
                   <span className="text-sm flex-1">{item.rotarianName}</span>
-                  <span className="text-xs text-muted-foreground flex-1">{item.clubName && `Club: ${item.clubName}`}</span>
-                  <button aria-label="Edit" onClick={() => startEdit(item)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                  <span className="text-xs text-text-tertiary flex-1">{item.clubName && `Club: ${item.clubName}`}</span>
+                  <button aria-label="Edit" onClick={() => startEdit(item)} className="p-1 rounded hover:bg-background-tertiary-default text-text-tertiary hover:text-text-primary">
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
-                  <button aria-label="Remove" onClick={() => onRemove(item.tempId)} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
+                  <button aria-label="Remove" onClick={() => onRemove(item.tempId)} className="p-1 rounded hover:bg-destructive/10 text-text-tertiary hover:text-text-error-primary">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </>
@@ -746,7 +650,7 @@ function RotariansDialog({
             </div>
           ))}
           {items.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">No rotarians added yet.</p>
+            <p className="text-sm text-text-tertiary text-center py-4">No rotarians added yet.</p>
           )}
         </div>
         <DialogFooter>
@@ -811,9 +715,9 @@ function DelegatesDialog({
           <Input placeholder="Club Name" value={clubVal} onChange={(e) => setClubVal(e.target.value)} className="flex-1 min-w-[120px]" />
           <Button onClick={handleAdd} size="sm"><Plus className="h-4 w-4 mr-1" />Add</Button>
         </div>
-        <div className="flex-1 overflow-y-auto space-y-1 max-h-60">
+        <div className="max-h-72 flex-1 overflow-y-auto rounded-2lg border border-separator-border">
           {items.map((item) => (
-            <div key={item.tempId} className="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-muted/50">
+            <div key={item.tempId} className="flex items-center gap-2 py-1.5 px-2 rounded hover:bg-background-tertiary-default">
               {editingId === item.tempId ? (
                 <div className="flex gap-2 flex-1 flex-wrap">
                   <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="flex-1 h-8 min-w-[100px]" autoFocus />
@@ -824,12 +728,12 @@ function DelegatesDialog({
               ) : (
                 <>
                   <span className="text-sm flex-1">{item.rotarianName}</span>
-                  <span className="text-xs text-muted-foreground">{item.districtDesignation && `${item.districtDesignation}`}</span>
-                  <span className="text-xs text-muted-foreground">{item.clubName && `(${item.clubName})`}</span>
-                  <button aria-label="Edit" onClick={() => startEdit(item)} className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+                  <span className="text-xs text-text-tertiary">{item.districtDesignation && `${item.districtDesignation}`}</span>
+                  <span className="text-xs text-text-tertiary">{item.clubName && `(${item.clubName})`}</span>
+                  <button aria-label="Edit" onClick={() => startEdit(item)} className="p-1 rounded hover:bg-background-tertiary-default text-text-tertiary hover:text-text-primary">
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
-                  <button aria-label="Remove" onClick={() => onRemove(item.tempId)} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
+                  <button aria-label="Remove" onClick={() => onRemove(item.tempId)} className="p-1 rounded hover:bg-destructive/10 text-text-tertiary hover:text-text-error-primary">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </>
@@ -837,7 +741,7 @@ function DelegatesDialog({
             </div>
           ))}
           {items.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">No delegates added yet.</p>
+            <p className="text-sm text-text-tertiary text-center py-4">No delegates added yet.</p>
           )}
         </div>
         <DialogFooter>

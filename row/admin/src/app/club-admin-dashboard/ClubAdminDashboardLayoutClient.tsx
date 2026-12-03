@@ -3,7 +3,9 @@
 import { ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import DashboardGuard from "@/components/dashboard/DashboardGuard";
-import DashboardShell from "@/components/dashboard/DashboardShell";
+import AgShell from "@/components/ag/AgShell";
+import ClubScope from "@/components/dashboard/ClubScope";
+import { CLUB_ADMIN_ICONS } from "./navIcons";
 import DashboardYearSelector from "@/components/dashboard/DashboardYearSelector";
 import DashboardYearFooterText from "@/components/dashboard/DashboardYearFooterText";
 import ClubAdminTopbarStatus from "@/components/dashboard/ClubAdminTopbarStatus";
@@ -25,20 +27,9 @@ import SubscriptionLock, { isLockedPath, useSubscriptionLevel } from "@/componen
 // would change nothing (user 2026-11-10, same as the Club Dues member list).
 const HIDE_YEAR_SELECTOR_PATHS = new Set(["/club-admin-dashboard/dashboard/past-presidents", "/club-admin-dashboard/club-dues"]);
 
-function getInitials(name = "") {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join("");
-}
-
 export default function ClubAdminDashboardLayoutClient({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/club-admin-dashboard";
-  const { user, selectedClubId } = useAuth();
-  const name = user?.name ?? "Club Admin";
-  const initials = getInitials(name);
+  const { selectedClubId } = useAuth();
   const title = CLUB_ADMIN_PAGE_TITLES[pathname] ?? "Club Dashboard";
   const showYearSelector = !HIDE_YEAR_SELECTOR_PATHS.has(pathname);
 
@@ -63,8 +54,6 @@ export default function ClubAdminDashboardLayoutClient({ children }: { children:
       <Suspense fallback={null}>
         <ClubAdminDashboardCacheProvider>
           <ClubAdminShell
-            name={name}
-            initials={initials}
             title={title}
             showYearSelector={showYearSelector}
             officerClubIds={officerClubIds}
@@ -79,8 +68,8 @@ export default function ClubAdminDashboardLayoutClient({ children }: { children:
 }
 
 // Inside the cache provider so the open club (overview) is known when no club is picked yet.
-function ClubAdminShell({ name, initials, title, showYearSelector, officerClubIds, selectedClubId, children }: {
-  name: string; initials: string; title: string; showYearSelector: boolean;
+function ClubAdminShell({ title, showYearSelector, officerClubIds, selectedClubId, children }: {
+  title: string; showYearSelector: boolean;
   officerClubIds: number[]; selectedClubId: number | null; children: ReactNode;
 }) {
   const { overview } = useClubAdminCache();
@@ -108,18 +97,17 @@ function ClubAdminShell({ name, initials, title, showYearSelector, officerClubId
     [isOfficer, isAdminForSelectedYear, subscription.level, eventsVisible]
   );
   return (
-    <DashboardShell
-      brand="Club Dashboard"
-      identityLabel="Signed in"
-      identityName={name}
-      identityRole="Club Admin"
-      initials={initials || "CA"}
+    // Same shell as the AG dashboard (owner 2 Dec): logo, search and account in the header, navy sidebar.
+    <AgShell
+      kind="club-admin"
+      tabbedSections={["/club-admin-dashboard/dashboard"]}
+      roleLabel="Club Admin"
       nav={nav}
-      footerText={<DashboardYearFooterText />}
       pageTitle={title}
-      variant="dot"
-      switcherKind="club-admin"
-      topbarCenter={
+      icons={CLUB_ADMIN_ICONS}
+      sidebarFooter={<DashboardYearFooterText />}
+      scope={<ClubScope />}
+      topbarEnd={
         <>
           <ClubAdminTopbarStatus />
           {showYearSelector && <DashboardYearSelector />}
@@ -128,6 +116,6 @@ function ClubAdminShell({ name, initials, title, showYearSelector, officerClubId
     >
       <PlanningBanner clubId={openClubId} />
       <SubscriptionLock kind="club" level={subscription.level} loading={subscription.loading}>{children}</SubscriptionLock>
-    </DashboardShell>
+    </AgShell>
   );
 }

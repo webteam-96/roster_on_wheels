@@ -15,7 +15,7 @@ export function UpcomingEventCard({ event }: { event: UpcomingEvent }) {
       data-animate-duration="0.35"
       className="card group flex h-full flex-col overflow-hidden rounded-2xl"
     >
-      <div className="media-grade relative aspect-[16/9] w-full flex-shrink-0">
+      <div className="media-grade relative aspect-video w-full shrink-0">
         <Image
           src={event.image}
           alt={event.title}
@@ -36,7 +36,7 @@ export function UpcomingEventCard({ event }: { event: UpcomingEvent }) {
           {event.title}
         </h3>
         <p className="mt-2.5 flex items-start gap-1.5 text-[13px] leading-snug text-muted">
-          <MapPin className="mt-px h-4 w-4 flex-shrink-0 text-gold-deep" />
+          <MapPin className="mt-px h-4 w-4 shrink-0 text-gold-deep" />
           <span>{event.venue}</span>
         </p>
         {event.description && (

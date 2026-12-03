@@ -23,7 +23,7 @@ import RequiredNote from "@/components/form/RequiredNote";
  */
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   getAGs, getAGYearsWithData, getRotaryYears, getAvailableClubsForAG, saveAG,
   deleteAGByMember,
@@ -47,7 +47,14 @@ import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import DistrictMembershipTabBar from "@/components/dashboard/DistrictMembershipTabBar";
 import type { RotaryYear } from "@/types/rotaryYear";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { SkeletonRows } from "@/components/row/AppKit";
+import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { AgCard, AgProgress } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Chip } from "@/components/base/badges/chip";
+import { Button as BoardButton } from "@/components/base/buttons/button";
 
 interface AGGroup {
   memberId: number;
@@ -63,12 +70,15 @@ interface DataYear { id: number; yearLabel: string; isCurrent: boolean }
 export default function DistrictAdminAGPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Shown as a tab inside Membership: Membership's hero already leads the page.
+  const embedded = usePathname().startsWith("/district-admin-dashboard/membership");
   const returnTo = searchParams.get("returnTo");
   const fallbackBack = "/district-admin-dashboard/membership";
   const goBack = () => router.push(returnTo || fallbackBack);
 
   const { isSuperAdmin, isAdmin, selectedDistrictId, user } = useAuth();
   const districtId = selectedDistrictId ?? 0;
+  const { overview } = useDistrictAdminCache();
 
   const [districtName, setDistrictName] = useState("");
   const [agList, setAgList] = useState<AGGroup[]>([]);
@@ -341,6 +351,8 @@ export default function DistrictAdminAGPage() {
     : availableClubs;
 
   if (!districtId) return null;
+  const coveredClubs = new Set(agList.flatMap((g) => g.clubs.map((c) => c.clubId))).size;
+  const districtClubs = overview?.totalClubs ?? 0;
 
   return (
     <ProtectedRoute>
@@ -348,115 +360,80 @@ export default function DistrictAdminAGPage() {
         <ViewOnlyBadge editableYears={editableYears} className="mb-4" />
       )}
 
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         <DistrictMembershipTabBar />
-        {/* ── Header card ────────────────────────────────────────────── */}
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-800">
-                  {districtName ? `${districtName} - Assistant Governor (AG)` : "Assistant Governor (AG)"}
-                </h2>
-                <p className="text-sm text-slate-500 mt-0.5">Assign assistant governors to clubs</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 flex-wrap">
-              {/* Year selector removed — top-bar year (?yearId=) is the
-                  single source of truth. See useEffect on urlYearId. */}
-              {canManage && (
-                <Button
-                  onClick={openAddDialog}
-                  className="bg-azure hover:bg-mint-ink text-white"
-                >
-                  <Plus className="mr-2 h-4 w-4" />Add AG
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {(loading || loadingList) && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+        {embedded ? (canManage && <div className="flex justify-end"><BoardButton size="medium" leadingIcon={Plus} onClick={openAddDialog}>Add AG</BoardButton></div>) : (
+        <AgHero
+          chips={<>
+            {overview?.district?.yearLabel && <HeroChip dot="#5EEAD4">RY {overview.district.yearLabel}</HeroChip>}
+            {districtName && <HeroChip>{districtName}</HeroChip>}
+          </>}
+          title="Assistant Governors"
+          lead="Who looks after which clubs this Rotary year. Each AG card lists the clubs assigned to them."
+          action={canManage ? <BoardButton size="medium" variant="secondary" leadingIcon={Plus} onClick={openAddDialog}>Add AG</BoardButton> : undefined}
+        >
+          <HeroTile label="Assistant Governors" value={loading || loadingList ? "–" : fmtInt(agList.length)} sub="For the year in the top bar" />
+          <HeroTile
+            label="Clubs covered"
+            value={loading || loadingList ? "–" : fmtInt(coveredClubs)}
+            sub={districtClubs > 0 ? (
+              <span className="flex flex-col gap-2">
+                <span>of {fmtInt(districtClubs)} clubs in the district</span>
+                <AgProgress dark value={(coveredClubs / districtClubs) * 100} label="Clubs with an assistant governor" />
+              </span>
+            ) : undefined}
+          />
+          <HeroTile label="Clubs per AG" value={agList.length ? (coveredClubs / agList.length).toFixed(1) : "–"} sub="Average load" />
+        </AgHero>
         )}
 
+        {(loading || loadingList) && <SkeletonRows />}
+
         {!loading && !loadingList && agList.length === 0 && (
-          <div className="bg-card rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <UserCog className="h-12 w-12 text-slate-400 mb-4" />
-              <h3 className="text-lg font-semibold text-slate-800">No assistant governors</h3>
-              <p className="text-sm text-slate-500 mt-2">{canManage ? 'Click "Add AG" to assign.' : "No assistant governors assigned."}</p>
+          <AgCard>
+            <div className="flex flex-col items-start gap-3 rounded-2lg bg-background-secondary-default p-6">
+              <p className="m-0 text-headline-semibold text-text-primary">No assistant governors yet</p>
+              <p className="m-0 max-w-[560px] text-body-regular text-text-secondary">
+                Assistant governors support a group of clubs on behalf of the district. Once assigned, each one shows here with their clubs.
+              </p>
+              {canManage && <BoardButton size="medium" leadingIcon={Plus} onClick={openAddDialog}>Add AG</BoardButton>}
             </div>
-          </div>
+          </AgCard>
         )}
 
         {!loading && !loadingList && agList.length > 0 && (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {agList.map((ag) => (
-              <div
-                key={ag.memberId}
-                className="bg-card rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition-all"
-              >
-                <div className="p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-4 min-w-0">
-                      {ag.profilePhoto ? (
-                        <img
-                          src={getPhotoUrl(ag.profilePhoto)}
-                          alt={ag.memberName}
-                          className="w-12 h-12 rounded-full object-cover ring-1 ring-slate-200"
-                        />
-                      ) : (
-                        <div
-                          className="w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold text-white shrink-0"
-                          style={{ backgroundColor: "#17458f" }}
-                        >
-                          {ag.memberName?.charAt(0)}
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="font-semibold text-base text-slate-800 truncate">{ag.memberName}</p>
-                        <p className="text-sm text-slate-500 truncate">{ag.mobile} | {ag.email}</p>
-                      </div>
+              <AgCard key={ag.memberId}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar
+                      size="lg"
+                      color="blue"
+                      src={ag.profilePhoto ? getPhotoUrl(ag.profilePhoto) || undefined : undefined}
+                      alt=""
+                      initials={ag.memberName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("")}
+                      aria-hidden
+                    />
+                    <div className="min-w-0">
+                      <p className="m-0 truncate text-headline-semibold text-text-primary">{ag.memberName}</p>
+                      <p className="m-0 truncate text-body-2-medium text-text-secondary">{[ag.mobile, ag.email].filter(Boolean).join(" · ") || "No contact details"}</p>
                     </div>
-                    {canManage && (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => openEditDialog(ag)}
-                          className="text-slate-500 hover:text-ink hover:bg-slate-100"
-                          aria-label="Edit"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                          onClick={() => setDeleteTarget(ag)}
-                          aria-label="Delete"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    )}
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {ag.clubs.map((c) => (
-                      <Badge
-                        key={c.clubId}
-                        variant="outline"
-                        className="text-xs py-1 px-2.5 border-slate-200 bg-slate-50 text-slate-700 font-medium"
-                      >
-                        <Building2 className="h-3.5 w-3.5 mr-1.5 text-ink" />{c.clubName}
-                      </Badge>
-                    ))}
+                  {canManage && (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <BoardButton variant="ghost" size="small" iconOnly leadingIcon={Pencil} aria-label={`Edit ${ag.memberName}`} onClick={() => openEditDialog(ag)} />
+                      <BoardButton variant="ghost" size="small" iconOnly leadingIcon={Trash2} aria-label={`Remove ${ag.memberName}`} onClick={() => setDeleteTarget(ag)} />
+                    </div>
+                  )}
+                </div>
+                <div className="mt-4 border-t border-separator-border pt-4">
+                  <p className="m-0 mb-2 text-body-2-medium text-text-secondary">{ag.clubs.length} club{ag.clubs.length === 1 ? "" : "s"}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ag.clubs.map((c) => <Chip key={c.clubId} variant="subtle" color="gray">{c.clubName}</Chip>)}
                   </div>
                 </div>
-              </div>
+              </AgCard>
             ))}
           </div>
         )}

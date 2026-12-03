@@ -14,13 +14,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Section } from "@/components/grants/GrantParts";
+import { FieldInput, FieldSelect } from "@/app/club-admin-dashboard/volunteers/boardFields";
 import { useFormat } from "@/hooks/useFormat";
 import { getClubMembersForAttendance } from "@/services/api";
 import { budgetTotals, dayInput, orNull } from "@/lib/grants";
 import type { ClubMemberSimple } from "@/types/attendance";
 import type { GrantApplication, GrantLine, SaveGrantApplication } from "@/types/grants";
 
-const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function toSaveBody(app: GrantApplication): SaveGrantApplication {
   return {
@@ -122,14 +122,8 @@ export default function GrantForm({ app, clubId, busy, onChange, onSave }: {
             <Label htmlFor="g-ben">Beneficiaries</Label>
             <Input id="g-ben" type="number" min={0} value={form.beneficiaries ?? ""} onChange={(e) => set("beneficiaries", e.target.value === "" ? null : Number(e.target.value))} />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="g-start">Starts</Label>
-            <Input id="g-start" type="date" value={form.startDate ?? ""} onChange={(e) => set("startDate", orNull(e.target.value))} />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="g-end">Ends</Label>
-            <Input id="g-end" type="date" value={form.endDate ?? ""} onChange={(e) => set("endDate", orNull(e.target.value))} />
-          </div>
+          <FieldInput label="Starts" type="date" value={form.startDate ?? ""} onChange={(v) => set("startDate", orNull(v))} />
+          <FieldInput label="Ends" type="date" value={form.endDate ?? ""} onChange={(v) => set("endDate", orNull(v))} />
         </div>
       </Section>
 
@@ -169,10 +163,8 @@ export default function GrantForm({ app, clubId, busy, onChange, onSave }: {
           <div className="h-10 w-full max-w-md animate-pulse rounded-md bg-muted" aria-busy="true" />
         ) : (
           <div className="flex max-w-md gap-2">
-            <select aria-label="Club member" className={SELECT} value={pick} onChange={(e) => setPick(e.target.value)}>
-              <option value="">Choose a club member</option>
-              {available.map((m) => <option key={m.id} value={m.id}>{m.memberName}</option>)}
-            </select>
+            <FieldSelect aria-label="Club member" className="min-w-0 flex-1" value={pick} onChange={setPick}
+              options={[{ value: "", label: "Choose a club member" }, ...available.map((m) => ({ value: String(m.id), label: m.memberName }))]} />
             <Button type="button" variant="outline" disabled={!pick} onClick={() => {
               const m = roster.find((r) => r.id === Number(pick));
               if (m) set("members", [...form.members, { memberId: m.id, memberName: m.memberName, note: null }]);
@@ -190,10 +182,12 @@ export default function GrantForm({ app, clubId, busy, onChange, onSave }: {
         </label>
       </Section>
 
+      <div className="flex justify-end">
       <Button type="submit" disabled={busy} className="gap-1.5">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
         Save application
       </Button>
+      </div>
     </form>
   );
 }

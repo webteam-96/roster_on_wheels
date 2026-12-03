@@ -14,13 +14,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import DateField from "@/components/DateField";
-import { Download, Loader2, Search } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RiDownload2Line, RiFileList3Line } from "@remixicon/react";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Chip } from "@/components/base/badges/chip";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgShareBar, type AgShareItem } from "@/components/ag/AgCharts";
+import { SaEmpty } from "@/app/settings/_ag/SaParts";
+import { SkeletonRows } from "@/components/row/AppKit";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
-import RotaryLoader from "@/components/RotaryLoader";
 import { exportToCSV } from "@/utils/csvExport";
 import {
   getDistricts,
@@ -128,50 +133,54 @@ export default function WalletReportsTab() {
     ], { title: reportLabel, subtitle: `${dateFrom || "…"} to ${dateTo || "today"}` });
   };
 
+  const sum = (f: (r: WalletReportRow) => number | null | undefined) => rows.reduce((t, r) => t + (Number(f(r)) || 0), 0);
+  const settled = rows.filter((r) => r.settlementDate);
+  const pending = rows.filter((r) => !r.settlementDate);
+  const settleShare: AgShareItem[] = [
+    { id: "settled", name: `Settled (${settled.length})`, value: settled.reduce((t, r) => t + (Number(r.purchaseAmount) || 0), 0), display: inr(settled.reduce((t, r) => t + (Number(r.purchaseAmount) || 0), 0)) },
+    { id: "pending", name: `Pending (${pending.length})`, value: pending.reduce((t, r) => t + (Number(r.purchaseAmount) || 0), 0), display: inr(pending.reduce((t, r) => t + (Number(r.purchaseAmount) || 0), 0)) },
+  ];
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-56">
-          <Label className="text-xs">Report</Label>
-          <Select value={reportKey} onValueChange={(v) => setReportKey(v as ReportKey)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {REPORT_OPTIONS.map((r) => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label className="text-xs">From</Label>
-          <DateField value={dateFrom} onChange={setDateFrom} className="w-40" />
-        </div>
-        <div>
-          <Label className="text-xs">To</Label>
-          <DateField value={dateTo} onChange={setDateTo} className="w-40" />
-        </div>
-        <div className="w-48">
-          <Label className="text-xs">District</Label>
-          <Select value={districtId || "all"} onValueChange={(v) => setDistrictId(v === "all" ? "" : v)}>
-            <SelectTrigger><SelectValue placeholder="All districts" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All districts</SelectItem>
-              {districts.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.districtNumber}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="w-56">
-          <Label className="text-xs">{entityLabel} name</Label>
-          <div className="relative">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${entityLabel.toLowerCase()}…`} className="pl-7" />
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 rounded-2lg border border-separator-border bg-background-secondary-default p-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="flex flex-col gap-1 sm:col-span-2 lg:col-span-1">
+            <span className="text-caption-medium text-text-secondary">Report</span>
+            <Select value={reportKey} onValueChange={(v) => setReportKey(v as ReportKey)}>
+              <SelectTrigger aria-label="Report"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {REPORT_OPTIONS.map((r) => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-caption-medium text-text-secondary">From</span>
+            <DateField value={dateFrom} onChange={setDateFrom} className="w-full" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-caption-medium text-text-secondary">To</span>
+            <DateField value={dateTo} onChange={setDateTo} className="w-full" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-caption-medium text-text-secondary">District</span>
+            <Select value={districtId || "all"} onValueChange={(v) => setDistrictId(v === "all" ? "" : v)}>
+              <SelectTrigger aria-label="District"><SelectValue placeholder="All districts" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All districts</SelectItem>
+                {districts.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.districtNumber}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-caption-medium text-text-secondary">{entityLabel} name</span>
+            <SearchField aria-label={`Search ${entityLabel.toLowerCase()}`} placeholder={`Search ${entityLabel.toLowerCase()}`} value={search} onChange={setSearch} onSubmit={() => load()} />
           </div>
         </div>
-        <Button onClick={load} disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
-          Load
-        </Button>
-        <Button variant="outline" onClick={handleExport} disabled={rows.length === 0}>
-          <Download className="h-4 w-4 mr-1.5" /> Download Report
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator-border pt-3">
+          <BButton variant="secondary" size="small" leadingIcon={RiDownload2Line} onClick={handleExport} disabled={rows.length === 0}>Download report</BButton>
+          <BButton size="small" onClick={load} disabled={loading}>{loading ? "Loading" : "Load"}</BButton>
+        </div>
       </div>
 
       <ErrorAlert
@@ -182,66 +191,83 @@ export default function WalletReportsTab() {
       />
 
       {loading ? (
-        <RotaryLoader />
+        <SkeletonRows />
       ) : rows.length === 0 ? (
-        <div className="text-sm text-muted-foreground py-10 text-center">No purchases found for these filters.</div>
+        <div className="rounded-2lg border border-separator-border">
+          <SaEmpty icon={RiFileList3Line} title="No purchases in this range"
+            text={`${reportLabel}: nothing was bought between ${dateFrom || "the start"} and ${dateTo || "today"} for these filters. Widen the dates or clear the district and name filters, then load again.`} />
+        </div>
       ) : (
-        <div className="overflow-x-auto border rounded-lg">
-          <table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+        <>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <AgCard className="lg:col-span-2">
+            <AgSectionHead title="Settlement" hint="Purchase amount settled to the bank vs still pending." />
+            <AgShareBar items={settleShare} metric="purchased" total={inr(sum((r) => r.purchaseAmount))} />
+          </AgCard>
+          <AgCard>
+            <AgSectionHead title="In this report" />
+            <dl className="m-0 grid grid-cols-2 gap-4">
+              <div><dt className="text-caption-medium text-text-secondary">Purchases</dt><dd className="m-0 mt-1 text-title-2-medium tabular-nums text-text-primary">{fmtInt(rows.length)}</dd></div>
+              <div><dt className="text-caption-medium text-text-secondary">Settled</dt><dd className="m-0 mt-1 text-title-2-medium tabular-nums text-text-primary">{inr(sum((r) => r.settlementAmount))}</dd></div>
+              {showCredits && <div><dt className="text-caption-medium text-text-secondary">Credits bought</dt><dd className="m-0 mt-1 text-title-2-medium tabular-nums text-text-primary">{fmtInt(sum((r) => r.creditsPurchased))}</dd></div>}
+            </dl>
+          </AgCard>
+        </div>
+        <AgTable label={reportLabel}>
+            <thead>
               <tr>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Sr No</th>
-                {!isDistrict && <th className="px-3 py-2.5 text-left whitespace-nowrap">District No</th>}
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">{entityLabel}</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Purchase Date</th>
-                <th className="px-3 py-2.5 text-right whitespace-nowrap">Amount</th>
-                {showCredits && <th className="px-3 py-2.5 text-right whitespace-nowrap">Credits</th>}
-                <th className="px-3 py-2.5 text-right whitespace-nowrap">Settlement Amt</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Settlement Date</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Transaction ID</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">{isDistrict ? "District Governor" : "President"}</th>
-                {!isDistrict && <th className="px-3 py-2.5 text-left whitespace-nowrap">Secretary</th>}
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Settles In</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">Start</th>
-                <th className="px-3 py-2.5 text-left whitespace-nowrap">End</th>
+                <th className={agTh}>Sr No</th>
+                {!isDistrict && <th className={agTh}>District No</th>}
+                <th className={agTh}>{entityLabel}</th>
+                <th className={agTh}>Purchase Date</th>
+                <th className={cx(agTh, "text-end")}>Amount</th>
+                {showCredits && <th className={cx(agTh, "text-end")}>Credits</th>}
+                <th className={cx(agTh, "text-end")}>Settlement Amt</th>
+                <th className={agTh}>Settlement Date</th>
+                <th className={agTh}>Transaction ID</th>
+                <th className={agTh}>{isDistrict ? "District Governor" : "President"}</th>
+                {!isDistrict && <th className={agTh}>Secretary</th>}
+                <th className={agTh}>Settles In</th>
+                <th className={agTh}>Start</th>
+                <th className={agTh}>End</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {rows.map((r, i) => (
-                <tr key={i} className="hover:bg-blue-50/40">
-                  <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{i + 1}</td>
-                  {!isDistrict && <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{r.districtNumber || "–"}</td>}
-                  <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">{r.clubName}</td>
-                  <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{fmtDate(r.purchaseDate)}</td>
-                  <td className="px-3 py-2 text-right text-slate-700 whitespace-nowrap">{inr(r.purchaseAmount)}</td>
-                  {showCredits && <td className="px-3 py-2 text-right text-slate-600">{r.creditsPurchased ?? "–"}</td>}
-                  <td className="px-3 py-2 text-right text-slate-600 whitespace-nowrap">{inr(r.settlementAmount)}</td>
-                  <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
-                    {r.settlementDate ? fmtDateTime(r.settlementDate) : <span className="text-amber-600">Pending</span>}
+                <tr key={i}>
+                  <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{i + 1}</td>
+                  {!isDistrict && <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{r.districtNumber || "–"}</td>}
+                  <td className={cx(agTd, "font-medium text-text-primary whitespace-nowrap")}>{r.clubName}</td>
+                  <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{fmtDate(r.purchaseDate)}</td>
+                  <td className={cx(agTd, "text-end tabular-nums text-text-primary whitespace-nowrap")}>{inr(r.purchaseAmount)}</td>
+                  {showCredits && <td className={cx(agTd, "text-end tabular-nums text-text-secondary")}>{r.creditsPurchased ?? "–"}</td>}
+                  <td className={cx(agTd, "text-end tabular-nums text-text-secondary whitespace-nowrap")}>{inr(r.settlementAmount)}</td>
+                  <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>
+                    {r.settlementDate ? fmtDateTime(r.settlementDate) : <Chip variant="caption" color="orange">Pending</Chip>}
                   </td>
-                  <td className="px-3 py-2 text-slate-500 whitespace-nowrap font-mono text-xs">{r.razorpayTransactionId || "–"}</td>
-                  <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
+                  <td className={cx(agTd, "text-text-secondary whitespace-nowrap font-mono text-caption-regular")}>{r.razorpayTransactionId || "–"}</td>
+                  <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>
                     <div>{r.presidentName || "–"}</div>
                     {(r.presidentMobile || r.presidentEmail) && (
-                      <div className="text-xs text-slate-400">{[r.presidentMobile, r.presidentEmail].filter(Boolean).join(" · ")}</div>
+                      <div className="text-caption-regular text-text-tertiary">{[r.presidentMobile, r.presidentEmail].filter(Boolean).join(" · ")}</div>
                     )}
                   </td>
                   {!isDistrict && (
-                    <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
+                    <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>
                       <div>{r.secretaryName || "–"}</div>
                       {(r.secretaryMobile || r.secretaryEmail) && (
-                        <div className="text-xs text-slate-400">{[r.secretaryMobile, r.secretaryEmail].filter(Boolean).join(" · ")}</div>
+                        <div className="text-caption-regular text-text-tertiary">{[r.secretaryMobile, r.secretaryEmail].filter(Boolean).join(" · ")}</div>
                       )}
                     </td>
                   )}
-                  <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{r.settlesInAccount}</td>
-                  <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{fmtDate(r.startDate)}</td>
-                  <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{fmtDate(r.endDate)}</td>
+                  <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{r.settlesInAccount}</td>
+                  <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{fmtDate(r.startDate)}</td>
+                  <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{fmtDate(r.endDate)}</td>
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </AgTable>
+        </>
       )}
     </div>
   );

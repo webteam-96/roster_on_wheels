@@ -14,7 +14,7 @@ function initials(name: string): string {
 }
 
 const ICON_BTN =
-  "flex h-10 w-10 items-center justify-center rounded-full text-ink/60 ring-1 ring-navy-950/15 transition-colors duration-200 hover:bg-gold hover:text-midnight hover:ring-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark";
+  "flex h-10 w-10 items-center justify-center rounded-full text-ink/60 ring-1 ring-navy-950/15 transition-colors duration-200 hover:bg-gold hover:text-midnight hover:ring-gold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark";
 
 /**
  * LEDGER ROW for one District Governor: the district number IS the numeral

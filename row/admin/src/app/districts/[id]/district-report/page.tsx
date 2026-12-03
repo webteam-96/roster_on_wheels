@@ -11,11 +11,10 @@
  */
 
 import { useParams, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "@/components/icons";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import DistrictReportContent from "@/components/dashboard/DistrictReportContent";
+import { AgPage } from "@/components/ag/AgUi";
+import { PageHead } from "@/app/districts/agAdminParts";
 
 export default function DistrictReportPage() {
   const params = useParams();
@@ -26,19 +25,15 @@ export default function DistrictReportPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">District Report</h2>
-            <p className="text-muted-foreground text-base">Consolidated report across all clubs</p>
-          </div>
-        </div>
+      <AgPage>
+        <PageHead
+          back={`/districts/${districtId}/dashboard`}
+          title="District report"
+          lead="Every district export in one place: members, clubs, service, money and goals, each as an Excel or Word download."
+        />
 
         <DistrictReportContent districtId={districtId} initialYearId={urlYearId} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

@@ -7,14 +7,19 @@
  * 1000 online shows both rows.
  */
 
+import { agTd, agTh } from "@/components/ag/AgUi";
+import { AgShareBar } from "@/components/ag/AgCharts";
+import { SaEmpty } from "@/app/settings/_ag/SaParts";
+import { cx } from "@/utils/cx";
+import { RiCoinsLine } from "@remixicon/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import DateField from "@/components/DateField";
 import { Download, Loader2, Search } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import { exportToCSV } from "@/utils/csvExport";
@@ -41,9 +46,9 @@ function creditsText(r: WalletCreditEntryRow): string {
 }
 
 const statusClass: Record<string, string> = {
-  Active: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  Expired: "bg-slate-100 text-slate-600 border-slate-200",
-  Deleted: "bg-red-50 text-red-700 border-red-200",
+  Active: "bg-status-lime-background text-status-lime-text border-emerald-200",
+  Expired: "bg-background-secondary-default text-text-secondary border-separator-border",
+  Deleted: "bg-status-rose-background text-status-rose-text border-red-200",
 };
 
 export default function AllCreditsList({ refreshKey = 0 }: { refreshKey?: number }) {
@@ -161,9 +166,9 @@ export default function AllCreditsList({ refreshKey = 0 }: { refreshKey?: number
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-36">
-          <Label className="text-xs">Source</Label>
+      <div className="grid grid-cols-2 items-end gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div>
+          <Label>Source</Label>
           <Select value={source || "all"} onValueChange={(v) => setSource(v === "all" ? "" : v)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -173,8 +178,8 @@ export default function AllCreditsList({ refreshKey = 0 }: { refreshKey?: number
             </SelectContent>
           </Select>
         </div>
-        <div className="w-36">
-          <Label className="text-xs">Type</Label>
+        <div>
+          <Label>Type</Label>
           <Select value={creditType || "all"} onValueChange={(v) => setCreditType(v === "all" ? "" : v)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -183,8 +188,8 @@ export default function AllCreditsList({ refreshKey = 0 }: { refreshKey?: number
             </SelectContent>
           </Select>
         </div>
-        <div className="w-40">
-          <Label className="text-xs">District</Label>
+        <div>
+          <Label>District</Label>
           <Select value={districtId || "all"} onValueChange={(v) => setDistrictId(v === "all" ? "" : v)}>
             <SelectTrigger><SelectValue placeholder="All districts" /></SelectTrigger>
             <SelectContent>
@@ -193,8 +198,8 @@ export default function AllCreditsList({ refreshKey = 0 }: { refreshKey?: number
             </SelectContent>
           </Select>
         </div>
-        <div className="w-56">
-          <Label className="text-xs">Club</Label>
+        <div>
+          <Label>Club</Label>
           <Select value={clubId === "" ? "all" : clubId} onValueChange={(v) => setClubId(v === "all" ? "" : v)} disabled={!districtId}>
             <SelectTrigger><SelectValue placeholder="All" /></SelectTrigger>
             <SelectContent>
@@ -205,21 +210,22 @@ export default function AllCreditsList({ refreshKey = 0 }: { refreshKey?: number
           </Select>
         </div>
         <div>
-          <Label className="text-xs">From</Label>
-          <DateField value={dateFrom} onChange={setDateFrom} className="w-40" />
+          <Label>From</Label>
+          <DateField value={dateFrom} onChange={setDateFrom} className="w-full" />
         </div>
         <div>
-          <Label className="text-xs">To</Label>
-          <DateField value={dateTo} onChange={setDateTo} className="w-40" />
+          <Label>To</Label>
+          <DateField value={dateTo} onChange={setDateTo} className="w-full" />
         </div>
-        <div className="w-56">
-          <Label className="text-xs">Search</Label>
+        <div className="col-span-2">
+          <Label>Search</Label>
           <div className="relative">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-secondary" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") load(); }}
               placeholder="Club, district or txn id…" className="pl-7" />
           </div>
         </div>
+        <div className="col-span-2 flex justify-end gap-2 sm:col-span-1 lg:col-span-4">
         <Button onClick={load} disabled={loading}>
           {loading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
           Load
@@ -227,17 +233,26 @@ export default function AllCreditsList({ refreshKey = 0 }: { refreshKey?: number
         <Button variant="outline" onClick={handleExport} disabled={rows.length === 0}>
           <Download className="h-4 w-4 mr-1.5" /> Download
         </Button>
+        </div>
       </div>
 
       {!loading && rows.length > 0 && (
-        <div className="flex flex-wrap gap-2 text-xs">
-          <span className="rounded-md border bg-amber-50 border-amber-200 px-2.5 py-1 text-amber-800">
-            Offline: Email <b>{totals.offlineEmail.toLocaleString(appLocale())}</b>
-          </span>
-          <span className="rounded-md border bg-blue-50 border-blue-200 px-2.5 py-1 text-blue-800">
-            Online: Email <b>{totals.onlineEmail.toLocaleString(appLocale())}</b> · Paid <b>{inr(totals.onlineAmount)}</b>
-          </span>
-          <span className="rounded-md border px-2.5 py-1 text-muted-foreground">{rows.length} entries</span>
+        <div className="grid gap-4 rounded-2lg border border-separator-border p-4 md:grid-cols-3">
+          <div className="md:col-span-2">
+            <AgShareBar
+              metric="Email credits"
+              total={(totals.offlineEmail + totals.onlineEmail).toLocaleString(appLocale())}
+              items={[
+                { id: "offline", name: "Offline (given)", value: totals.offlineEmail, display: totals.offlineEmail.toLocaleString(appLocale()) },
+                { id: "online", name: "Online (bought)", value: totals.onlineEmail, display: totals.onlineEmail.toLocaleString(appLocale()) },
+              ]}
+            />
+          </div>
+          <div className="flex flex-col justify-center gap-1 border-t border-separator-border pt-4 md:border-s md:border-t-0 md:ps-4 md:pt-0">
+            <span className="text-caption-regular text-text-tertiary">Paid online</span>
+            <span className="text-display-4-medium tabular-nums text-text-primary">{inr(totals.onlineAmount)}</span>
+            <span className="text-body-regular text-text-secondary">{rows.length} entries</span>
+          </div>
         </div>
       )}
 
@@ -251,49 +266,49 @@ export default function AllCreditsList({ refreshKey = 0 }: { refreshKey?: number
       {loading ? (
         <RotaryLoader />
       ) : rows.length === 0 ? (
-        <div className="text-sm text-muted-foreground py-10 text-center">No credit entries found for these filters.</div>
+        <SaEmpty icon={RiCoinsLine} title="No credit entries" text="Nothing matches these filters. Widen the dates or pick All districts, then Load." />
       ) : (
         <>
-          <div className="overflow-x-auto border rounded-lg">
-            <table className="w-full min-w-[640px] md:min-w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+          <div className="overflow-x-auto rounded-2lg border border-separator-border">
+            <table className="w-full min-w-[640px] md:min-w-full border-collapse text-body-medium">
+              <thead>
                 <tr>
-                  <th className="px-3 py-2.5 text-left whitespace-nowrap">Sr No</th>
-                  <th className="px-3 py-2.5 text-left whitespace-nowrap">Date</th>
-                  <th className="px-3 py-2.5 text-left whitespace-nowrap">Source</th>
-                  <th className="px-3 py-2.5 text-left whitespace-nowrap">District</th>
-                  <th className="px-3 py-2.5 text-left whitespace-nowrap">Club</th>
-                  <th className="px-3 py-2.5 text-left whitespace-nowrap">Type</th>
-                  <th className="px-3 py-2.5 text-right whitespace-nowrap">Credits</th>
-                  <th className="px-3 py-2.5 text-right whitespace-nowrap">Amount Paid</th>
-                  <th className="px-3 py-2.5 text-left whitespace-nowrap">Transaction ID</th>
-                  <th className="px-3 py-2.5 text-left whitespace-nowrap">Expiry</th>
-                  <th className="px-3 py-2.5 text-left whitespace-nowrap">Status</th>
-                  <th className="px-3 py-2.5 text-left whitespace-nowrap">By</th>
+                  <th scope="col" className={agTh}>Sr No</th>
+                  <th scope="col" className={agTh}>Date</th>
+                  <th scope="col" className={agTh}>Source</th>
+                  <th scope="col" className={agTh}>District</th>
+                  <th scope="col" className={agTh}>Club</th>
+                  <th scope="col" className={agTh}>Type</th>
+                  <th scope="col" className={cx(agTh, "text-end")}>Credits</th>
+                  <th scope="col" className={cx(agTh, "text-end")}>Amount Paid</th>
+                  <th scope="col" className={agTh}>Transaction ID</th>
+                  <th scope="col" className={agTh}>Expiry</th>
+                  <th scope="col" className={agTh}>Status</th>
+                  <th scope="col" className={agTh}>By</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {pageRows.map((r, i) => (
-                  <tr key={`${r.source}-${(page - 1) * PAGE_SIZE + i}`} className="hover:bg-blue-50/40 align-top">
-                    <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                    <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{fmtDateTime(r.entryDate)}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">
-                      <Badge variant="outline" className={r.source === "Offline" ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-blue-50 text-blue-800 border-blue-200"}>
+                  <tr key={`${r.source}-${(page - 1) * PAGE_SIZE + i}`} className="align-top">
+                    <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{(page - 1) * PAGE_SIZE + i + 1}</td>
+                    <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{fmtDateTime(r.entryDate)}</td>
+                    <td className={cx(agTd, "whitespace-nowrap")}>
+                      <Badge variant="outline" className={r.source === "Offline" ? "bg-status-orange-background" : "bg-blue-50"}>
                         {r.source}
                       </Badge>
                       {r.entryType !== "Added" && r.entryType !== "Purchased" && (
-                        <div className="text-[11px] text-slate-400 mt-0.5">{r.entryType}</div>
+                        <div className="text-[11px] text-text-tertiary mt-0.5">{r.entryType}</div>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{r.districtNumber || "–"}</td>
-                    <td className="px-3 py-2 font-medium text-slate-800">
+                    <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{r.districtNumber || "–"}</td>
+                    <td className={cx(agTd, "min-w-48  font-medium text-text-primary")}>
                       {r.clubName || "–"}
-                      {r.note && <div className="text-[11px] font-normal text-amber-700 max-w-xs">{r.note}</div>}
+                      {r.note && <div className="text-[11px] font-normal text-status-orange-text max-w-xs">{r.note}</div>}
                     </td>
-                    <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{r.creditType}</td>
-                    <td className={`px-3 py-2 text-right whitespace-nowrap ${r.credits == null ? "text-slate-400 italic" : "text-slate-800 font-medium"}`}>{creditsText(r)}</td>
-                    <td className="px-3 py-2 text-right text-slate-700 whitespace-nowrap">{inr(r.amount)}</td>
-                    <td className="px-3 py-2 text-slate-500 whitespace-nowrap font-mono text-xs">
+                    <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{r.creditType}</td>
+                    <td className={cx(agTd, "text-end whitespace-nowrap tabular-nums", r.credits == null ? "text-text-tertiary italic" : "text-text-primary")}>{creditsText(r)}</td>
+                    <td className={cx(agTd, "text-end tabular-nums text-text-primary whitespace-nowrap")}>{inr(r.amount)}</td>
+                    <td className={cx(agTd, "text-text-secondary whitespace-nowrap font-mono text-xs")}>
                       {r.transactionId || "–"}
                       {r.proofDocumentPath && (
                         <div>
@@ -301,11 +316,11 @@ export default function AllCreditsList({ refreshKey = 0 }: { refreshKey?: number
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{fmtDate(r.expiryDate)}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">
+                    <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{fmtDate(r.expiryDate)}</td>
+                    <td className={cx(agTd, "whitespace-nowrap")}>
                       {r.packStatus ? <Badge variant="outline" className={statusClass[r.packStatus] || ""}>{r.packStatus}</Badge> : "–"}
                     </td>
-                    <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{r.byName || "–"}</td>
+                    <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{r.byName || "–"}</td>
                   </tr>
                 ))}
               </tbody>

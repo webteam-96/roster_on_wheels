@@ -50,7 +50,7 @@ export function WebDirectories() {
               key={d.href}
               href={d.href}
               data-animate="up"
-              className="group flex flex-col rounded-2xl bg-card p-7 shadow-soft ring-1 ring-navy-950/[0.08] transition-shadow duration-300 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark sm:p-9"
+              className="group flex flex-col rounded-2xl bg-card p-7 shadow-soft ring-1 ring-navy-950/8 transition-shadow duration-300 hover:shadow-lift focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark sm:p-9"
             >
               <span
                 className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold/15 ring-1 ring-gold/30"
@@ -62,7 +62,7 @@ export function WebDirectories() {
                 {d.label}
               </h3>
               <p className="mt-3 max-w-md text-[14px] leading-relaxed text-muted">{d.desc}</p>
-              <div className="mt-8 border-t border-navy-950/10 pt-4">
+              <div className="mt-8 border-t divider-soft pt-4">
                 <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-gold-deep">
                   {d.cta}
                   <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

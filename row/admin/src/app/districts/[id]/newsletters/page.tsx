@@ -16,26 +16,30 @@ import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Search, X, Plus, Pencil, Trash2, MoreHorizontal, FolderOpen, AlertTriangle, Download, ExternalLink } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { ArrowLeft, Search, X, Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle, Download, ExternalLink } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SendStatusBadges from "@/components/SendStatusBadges";
 
 import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink, Button as AgButton } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton, liveCounts } from "@/app/districts/agAdminParts";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const STATUS_OPTIONS = [{ value: "all", label: "All" }, { value: "Published", label: "Published" }, { value: "Expired", label: "Expired" }, { value: "Unpublished", label: "Unpublished" }];
 
 function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = { Published: "bg-green-100 text-green-700", Expired: "bg-red-100 text-red-700", Unpublished: "bg-yellow-100 text-yellow-700" };
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>{status}</span>;
+  const colors: Record<string, string> = { Published: "bg-status-lime-background text-status-lime-text", Expired: "bg-status-rose-background text-status-rose-text", Unpublished: "bg-status-yellow-background text-status-yellow-text" };
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-background-secondary-default text-text-primary"}`}>{status}</span>;
 }
 
 function TypeBadge({ type }: { type: string }) {
   const isLink = type === "link";
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${isLink ? "bg-blue-100 text-blue-700" : "bg-[#CFE2F6] text-slate-700"}`}>{isLink ? "Link" : "File"}</span>;
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${isLink ? "bg-background-secondary-default text-accent-700" : "bg-[#CFE2F6] text-text-primary"}`}>{isLink ? "Link" : "File"}</span>;
 }
+
 
 export default function DistrictNewslettersPage() {
   const params = useParams();
@@ -100,23 +104,19 @@ export default function DistrictNewslettersPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName ? `${districtName} - Newsletters` : "Newsletters"}</h2>
-              <p className="text-muted-foreground text-base">Manage district newsletters</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={() => router.push(`/districts/${districtId}/newsletters/add`)}>
-              <Plus className="mr-2 h-4 w-4" />Add Newsletter
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip><HeroChip>{statusFilter === "all" ? "All statuses" : statusFilter}</HeroChip></>}
+          title="Newsletters"
+          lead="District newsletters by Rotary year, with when each goes live and expires."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButtonLink href={`/districts/${districtId}/newsletters/add`} size="small">Add newsletter</AgButtonLink>}</div>}
+        >
+          <HeroTile label="Newsletters" value={loading ? "..." : totalCount.toLocaleString()} sub={statusFilter === "all" ? "in this district" : `with status ${statusFilter}`} />
+          <HeroTile label="Live now" value={loading ? "..." : String(liveCounts(newsletters, (r) => r.publishDateTime, (r) => r.expiryDateTime).live)} sub="published, not expired" />
+          <HeroTile label="Expiring soon" value={loading ? "..." : String(liveCounts(newsletters, (r) => r.publishDateTime, (r) => r.expiryDateTime).expiring)} sub="within the next 30 days" />
+        </AgHero>
 
-        <div className="flex flex-col sm:flex-row gap-4">
+        <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="w-full sm:w-48">
             <Select value={selectedYearId ? String(selectedYearId) : ""} onValueChange={(v) => { setSelectedYearId(Number(v)); setPage(1); }}>
               <SelectTrigger aria-label="Rotary year"><SelectValue /></SelectTrigger>
@@ -137,23 +137,23 @@ export default function DistrictNewslettersPage() {
             </div>
             <Button onClick={handleSearch} size="sm">Search</Button>
           </div>
+          {!loading && newsletters.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Quick filter by title, date..." className="w-full sm:ml-auto sm:w-64" />}
         </div>
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
-        {!loading && newsletters.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search by title, date..." />}
-        {!loading && newsletters.length === 0 && <div className="flex flex-col items-center justify-center py-20 text-center"><FolderOpen className="h-12 w-12 text-muted-foreground mb-4" /><h3 className="text-lg font-semibold">No newsletters found</h3></div>}
+        {loading && <ListSkeleton />}
+        {!loading && newsletters.length === 0 && <EmptyCard title="No newsletters yet" text={search || statusFilter !== "all" ? "Nothing matches the search or status. Clear them to see every newsletter." : "District newsletters appear here once they are added for this Rotary year."} action={canManage && !search && statusFilter === "all" ? <AgButtonLink href={`/districts/${districtId}/newsletters/add`} size="small">Add newsletter</AgButtonLink> : undefined} />}
 
         {!loading && filteredNewsletters.length > 0 && (
-          <Card><CardContent className="p-0">
+          <Card className="overflow-hidden rounded-2lg border-border-button-default shadow-none"><CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow className="bg-primary hover:bg-primary">
-                  <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                  <TableHead className="text-base font-semibold">Title</TableHead>
-                  <TableHead className="text-base font-semibold">Publish Date & Time</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Type</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Status</TableHead>
-                  <TableHead className="w-12 text-base font-semibold text-center">Download</TableHead>
+                <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
+                  <TableHead className="w-12 text-body-medium font-normal text-text-tertiary">S.No.</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary">Title</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary">Publish Date & Time</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary text-center">Type</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary text-center">Status</TableHead>
+                  <TableHead className="w-12 text-body-medium font-normal text-text-tertiary text-center">Download</TableHead>
                   {canManage && <TableHead className="w-12"></TableHead>}
                 </TableRow>
               </TableHeader>
@@ -169,7 +169,7 @@ export default function DistrictNewslettersPage() {
                       {nl.attachmentType === "file" && nl.filePath ? (
                         <a aria-label={`Download ${nl.title}`} href={`${API_URL}${nl.filePath}`} download target="_blank" rel="noopener noreferrer"><Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary"><Download className="h-4 w-4" /></Button></a>
                       ) : nl.attachmentType === "link" && nl.linkUrl ? (
-                        <a aria-label={`Open ${nl.title}`} href={nl.linkUrl} target="_blank" rel="noopener noreferrer"><Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 hover:text-blue-700"><ExternalLink className="h-4 w-4" /></Button></a>
+                        <a aria-label={`Open ${nl.title}`} href={nl.linkUrl} target="_blank" rel="noopener noreferrer"><Button variant="ghost" size="icon" className="h-8 w-8 text-accent-700 hover:text-accent-700"><ExternalLink className="h-4 w-4" /></Button></a>
                       ) : "-"}
                     </TableCell>
                     {canManage && (
@@ -195,7 +195,7 @@ export default function DistrictNewslettersPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

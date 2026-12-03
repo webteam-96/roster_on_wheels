@@ -52,6 +52,7 @@ import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import DocumentOrLinkField from "@/components/website-data/DocumentOrLinkField";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 const MAX_ACTIVE = 10;
 
 // Ads are sponsor posters/flyers in many shapes, so the crop stays FREE-FORM
@@ -62,31 +63,30 @@ const TOP_MESSAGE =
   "Advertisements appear on the club website. Up to 10 ads can be active per year: extras must stay inactive. Crop the banner image to focus on the area you want shown.";
 
 function FieldLabel({
-  children, hint, dot, required = false,
+  children, hint, required = false,
 }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -279,24 +279,24 @@ export default function AdvertisementsV2AddPage() {
         saveLabel="Save Advertisement"
         onSave={handleSave}
         banner={
-          <div className="flex items-start gap-2 text-blue-800">
+          <div className="flex items-start gap-2 text-status-blue-text">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{TOP_MESSAGE}</span>
           </div>
         }
       >
         {/* 1. Advertisement Image */}
-        <SectionCard number={1} icon={ImageIcon} title="Advertisement Image" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" required hint="(JPG, JPEG, PNG, GIF, WEBP)">
+        <SectionCard number={1} icon={ImageIcon} title="Advertisement Image" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" required hint="(JPG, JPEG, PNG, GIF, WEBP)">
             Banner Image
           </FieldLabel>
           {imagePath ? (
-            <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+            <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-separator-border bg-background-secondary-default">
               <Image src={getPhotoUrl(imagePath)} alt="Advertisement preview" fill className="object-cover" unoptimized />
               <button
                 type="button"
                 onClick={() => setImagePath("")}
-                className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-md bg-rose-600 text-white hover:bg-rose-700 shadow"
+                className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-md bg-rose-600 text-white hover:bg-rose-700 "
                 aria-label="Remove image"
               >
                 <X size={14} />
@@ -314,22 +314,22 @@ export default function AdvertisementsV2AddPage() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex flex-col items-center justify-center gap-1 w-full h-28 border-2 border-dashed border-slate-200 rounded-lg hover:border-blue-300 hover:bg-blue-50/40 transition-colors text-slate-500"
+                className="flex flex-col items-center justify-center gap-1 w-full h-28 border-2 border-dashed border-separator-border rounded-lg hover:border-blue-300 hover:bg-background-secondary-default transition-colors text-text-secondary"
               >
                 <Upload className="h-5 w-5" />
                 <span className="text-sm">Click to upload banner image</span>
               </button>
-              <p className="text-xs text-slate-400 mt-1.5">
+              <p className="text-xs text-text-tertiary mt-1.5">
                 You will be able to crop and zoom before uploading.
               </p>
-              {adCrop.error && <p className="text-xs text-rose-600 mt-1.5">{adCrop.error}</p>}
+              {adCrop.error && <p className="text-xs text-status-rose-text mt-1.5">{adCrop.error}</p>}
             </div>
           )}
         </SectionCard>
 
         {/* 2. Document or Link (optional) */}
-        <SectionCard number={2} icon={FileText} title="Document or Link (optional)" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" hint="(document or link. Not both)">
+        <SectionCard number={2} icon={FileText} title="Document or Link (optional)" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" hint="(document or link. Not both)">
             Attached Document / Link
           </FieldLabel>
           <DocumentOrLinkField
@@ -341,44 +341,44 @@ export default function AdvertisementsV2AddPage() {
         </SectionCard>
 
         {/* 3. Description */}
-        <SectionCard number={3} icon={Type} title="Description" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" hint="(optional, max 500 chars)">Caption</FieldLabel>
+        <SectionCard number={3} icon={Type} title="Description" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" hint="(optional, max 500 chars)">Caption</FieldLabel>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value.slice(0, 500))}
             placeholder="Optional description for this advertisement"
             rows={3}
             maxLength={500}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] resize-none"
+            className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring resize-none"
           />
-          <p className="text-xs text-slate-400 text-right mt-0.5">{description.length}/500</p>
+          <p className="text-xs text-text-tertiary text-right mt-0.5">{description.length}/500</p>
         </SectionCard>
 
         {/* 4. Status + Rotary Year */}
-        <SectionCard number={4} icon={Power} title="Status & Rotary Year" dot="bg-[#17458F]">
+        <SectionCard number={4} icon={Power} title="Status & Rotary Year" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]" required>Status</FieldLabel>
-              <select
+              <FieldLabel dot="bg-accent-700" required>Status</FieldLabel>
+              <V2Select
                 value={isActive}
                 onChange={(e) => setIsActive(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <option value="1">Active</option>
                 <option value="0">Inactive</option>
-              </select>
-              <p className="text-xs text-slate-400 mt-1">
+              </V2Select>
+              <p className="text-xs text-text-tertiary mt-1">
                 Max {MAX_ACTIVE} active ads per year.
               </p>
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required>
+              <FieldLabel dot="bg-accent-700" required>
                 <Calendar className="inline h-3 w-3 mr-1 mb-0.5" /> Rotary Year
               </FieldLabel>
-              <select
+              <V2Select
                 value={yearId}
                 onChange={(e) => setYearId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <option value="">Select a year</option>
                 {allYears.map((y) => (
@@ -386,7 +386,7 @@ export default function AdvertisementsV2AddPage() {
                     {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
                   </option>
                 ))}
-              </select>
+              </V2Select>
             </div>
           </div>
         </SectionCard>

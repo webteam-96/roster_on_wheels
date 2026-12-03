@@ -69,7 +69,7 @@ export function PageBanner({
               <nav
                 data-animate="up"
                 data-animate-duration="0.7"
-                className="microlabel mt-5 !text-ink/50"
+                className="microlabel mt-5 text-ink/50!"
                 aria-label="Breadcrumb"
               >
                 {breadcrumb}

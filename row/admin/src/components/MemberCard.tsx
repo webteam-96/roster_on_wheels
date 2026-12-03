@@ -48,7 +48,7 @@ export default function MemberCard({ member, onDelete, isSuperAdmin, isAdmin: is
     <Card className="overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-primary/20 cursor-pointer group">
       <CardContent className="p-0">
         <div className="flex items-center gap-4 p-4 bg-primary text-primary-foreground rounded-t-lg group-hover:bg-primary/90 transition-colors">
-          <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
+          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
             {photoUrl ? (
               <Image
                 src={photoUrl}
@@ -134,7 +134,7 @@ export default function MemberCard({ member, onDelete, isSuperAdmin, isAdmin: is
           <div className="border-t px-4 py-3 space-y-2 text-sm text-muted-foreground group-hover:bg-primary/5 transition-colors">
             {member.designation && member.businessName && (
               <div className="flex flex-wrap items-center gap-2">
-                <Briefcase className="h-3.5 w-3.5 flex-shrink-0" />
+                <Briefcase className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
                   {member.designation}, {member.businessName}
                 </span>
@@ -142,7 +142,7 @@ export default function MemberCard({ member, onDelete, isSuperAdmin, isAdmin: is
             )}
             {(member.resCity || member.resState) && (
               <div className="flex flex-wrap items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
                   {[member.resCity, member.resState].filter(Boolean).join(", ")}
                 </span>
@@ -150,13 +150,13 @@ export default function MemberCard({ member, onDelete, isSuperAdmin, isAdmin: is
             )}
             {member.primaryMobileNumber && (
               <div className="flex flex-wrap items-center gap-2">
-                <Phone className="h-3.5 w-3.5 flex-shrink-0" />
+                <Phone className="h-3.5 w-3.5 shrink-0" />
                 <span>{member.primaryCountryPhoneCode ? `${member.primaryCountryPhoneCode}-${member.primaryMobileNumber}` : member.primaryMobileNumber}</span>
               </div>
             )}
             {member.emailId && (
               <div className="flex flex-wrap items-center gap-2">
-                <Mail className="h-3.5 w-3.5 flex-shrink-0" />
+                <Mail className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{member.emailId}</span>
               </div>
             )}

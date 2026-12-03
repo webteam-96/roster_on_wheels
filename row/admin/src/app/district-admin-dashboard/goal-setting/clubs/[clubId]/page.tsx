@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { ArrowLeft } from "@/components/icons";
-import GoalSettingPanel from "@/components/dashboard/GoalSettingPanel";
+import GoalSettingPanel from "../../../_goal-forms/DistrictGoalSettingPanel";
 import GoalTargetSplitPanel from "@/components/dashboard/GoalTargetSplitPanel";
 import { getClubGoalForm, saveClubGoalForm,
          getClubMonthlyGoals, saveClubTargetSplit } from "@/services/api";

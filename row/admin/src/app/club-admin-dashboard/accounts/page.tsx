@@ -7,11 +7,13 @@
  * sheet, budget against actual, dues owed by age) with CSV, Excel and PDF downloads. Paid membership dues post themselves.
  */
 
-import { useCallback, useEffect, useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent } from "@/components/ui/card";
+import { startTransition, useCallback, useEffect, useState } from "react";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
+import { AgCard, AgError, AgPageSkeleton, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { cx } from "@/utils/cx";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Skeleton, TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
 import { getClubAccounts, getClubAccountsSummary, getClubVendors, type ClubAccount, type ClubAccountsSummary, type ClubVendor } from "@/services/api";
@@ -21,6 +23,7 @@ import { ReconcileTab, VendorsTab } from "@/components/club-accounts/AccountsPar
 export default function ClubAccountsPage() {
   const { selectedClubId: clubId } = useAuth();
   const fmt = useFormat();
+  const [tab, setTab] = useState("overview");
   const [summary, setSummary] = useState<ClubAccountsSummary | null>(null);
   const [accounts, setAccounts] = useState<ClubAccount[] | null>(null);
   const [vendors, setVendors] = useState<ClubVendor[] | null>(null);
@@ -36,87 +39,142 @@ export default function ClubAccountsPage() {
 
   useEffect(() => { setSummary(null); setAccounts(null); setVendors(null); reload(); }, [reload]);
 
-  if (!clubId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  if (!clubId) return <p className="m-0 p-6 text-body-regular text-text-secondary">Choose a club first.</p>;
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-primary">Accounts</h2>
-        <p className="text-base text-muted-foreground">
-          The club's books in double entry. Paid membership dues are posted for you. A posted entry is never changed: reverse it and post it again.
-        </p>
-      </div>
-
+    <div className="flex flex-col gap-6">
       {loadError ? (
-        <Card><CardContent className="p-5 text-sm text-destructive">{loadError}</CardContent></Card>
+        <AgError message={loadError} />
       ) : !summary || !accounts || !vendors ? (
-        <div className="space-y-4" aria-busy="true">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-full" />)}
-          </div>
-          <TableSkeleton rows={5} />
-        </div>
+        <AgPageSkeleton />
       ) : (
-        <Tabs defaultValue="overview" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="journal">Journal</TabsTrigger>
-            <TabsTrigger value="reconcile">Reconcile</TabsTrigger>
-            <TabsTrigger value="payees">Payees</TabsTrigger>
-            <TabsTrigger value="chart">Chart of accounts</TabsTrigger>
-            <TabsTrigger value="reports">Reports</TabsTrigger>
-          </TabsList>
+        <>
+        {/* AG lead card (owner 3 Dec): the year's money figures from the summary. */}
+        <AgHero
+          chips={<>
+            {summary.yearLabel && <HeroChip dot="#5EEAD4">RY {summary.yearLabel}</HeroChip>}
+            <HeroChip>{summary.banks.length} bank account{summary.banks.length === 1 ? "" : "s"}</HeroChip>
+          </>}
+          title="Accounts"
+          lead="The club's books in double entry. Paid membership dues are posted for you. A posted entry is never changed: reverse it and post it again."
+        >
+          <HeroTile label="Cash in Bank" value={fmt.money(summary.banks.reduce((t, x) => t + x.balance, 0))} sub="All bank accounts" />
+          <HeroTile label="Money In" value={fmt.money(summary.yearIncome)} sub="Income this year" />
+          <HeroTile label="Money Out" value={fmt.money(summary.yearExpenses)} sub="Expenses this year" />
+          <HeroTile label="Surplus" value={fmt.money(summary.yearNet)} sub={summary.yearNet < 0 ? "Spent more than came in" : "Income less expenses"} />
+        </AgHero>
+        <Tabs selectedKey={tab} onSelectionChange={(k) => startTransition(() => setTab(String(k)))}>
+          <div className="overflow-x-auto">
+            <TabList aria-label="Accounts sections" className="w-max min-w-full">
+              <Tab id="overview">Overview</Tab>
+              <Tab id="journal">Journal</Tab>
+              <Tab id="reconcile">Reconcile</Tab>
+              <Tab id="payees">Payees</Tab>
+              <Tab id="chart">Chart of accounts</Tab>
+              <Tab id="reports">Reports</Tab>
+            </TabList>
+          </div>
 
-          <TabsContent value="overview" className="space-y-6">
-            <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {summary.banks.map((b) => (
-                <div key={b.id} className="rounded-md border bg-card p-4">
-                  <p className="text-sm text-muted-foreground">{b.name}{b.accountLast4 ? ` ending ${b.accountLast4}` : ""}</p>
-                  <p className="text-xl font-semibold tabular-nums">{fmt.money(b.balance)}</p>
-                </div>
-              ))}
-              <div className="rounded-md border bg-card p-4">
-                <p className="text-sm text-muted-foreground">
-                  {summary.yearLabel ? `Surplus in ${summary.yearLabel}` : "Surplus this year"}
-                </p>
-                <p className={`text-xl font-semibold tabular-nums ${summary.yearNet < 0 ? "text-destructive" : ""}`}>{fmt.money(summary.yearNet)}</p>
-                <p className="text-xs text-muted-foreground">
-                  In {fmt.money(summary.yearIncome)}, out {fmt.money(summary.yearExpenses)}
-                </p>
-              </div>
-            </section>
+          {/* Tab switches run in a transition; each panel crossfades in (owner 3 Dec). AgTabSwap sits inside the
+              panels because React Aria Tabs does not see panels wrapped in another component. */}
+          <TabPanel id="overview">
+            <AgTabSwap id="overview" className="flex flex-col gap-6">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <AgCard className="lg:col-span-5">
+                <AgSectionHead title="Bank balances" hint="Each account's share of the cash" />
+                {summary.banks.length === 0 ? (
+                  <p className="m-0 text-body-regular text-text-secondary">No bank account yet. Add one in the Chart of accounts tab.</p>
+                ) : (
+                  <ul className="m-0 flex list-none flex-col gap-4 p-0">
+                    {summary.banks.map((b) => {
+                      const cash = summary.banks.reduce((t, x) => t + Math.max(0, x.balance), 0);
+                      return (
+                        <li key={b.id} className="flex flex-col gap-1.5">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <span className="truncate text-body-medium text-text-primary">{b.name}{b.accountLast4 ? <span className="text-text-secondary"> ending {b.accountLast4}</span> : null}</span>
+                            <span className={cx("shrink-0 text-body-semibold tabular-nums", b.balance < 0 ? "text-status-rose-text" : "text-text-primary")}>{fmt.money(b.balance)}</span>
+                          </div>
+                          <AgProgress value={cash > 0 ? (Math.max(0, b.balance) / cash) * 100 : 0} label={`${b.name}: ${fmt.money(b.balance)}`} />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </AgCard>
+              <AgCard className="lg:col-span-7">
+                <AgSectionHead title={summary.yearLabel ? `Money in and out, ${summary.yearLabel}` : "Money in and out this year"} hint="Income against expenses" />
+                {(() => {
+                  const top = Math.max(summary.yearIncome, summary.yearExpenses, 1);
+                  return (
+                    <dl className="m-0 flex flex-col gap-5">
+                      {[
+                        { k: "Money in", v: summary.yearIncome, tone: "blue" as const },
+                        { k: "Money out", v: summary.yearExpenses, tone: "gold" as const },
+                      ].map((r) => (
+                        <div key={r.k} className="flex flex-col gap-1.5">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <dt className="text-body-medium text-text-secondary">{r.k}</dt>
+                            <dd className="m-0 text-title-2-medium tabular-nums text-text-primary">{fmt.money(r.v)}</dd>
+                          </div>
+                          <AgProgress value={(r.v / top) * 100} tone={r.tone} label={`${r.k}: ${fmt.money(r.v)}`} />
+                        </div>
+                      ))}
+                      <div className="flex items-baseline justify-between gap-3 border-t border-separator-border pt-4">
+                        <dt className="text-body-semibold text-text-primary">Surplus</dt>
+                        <dd className={cx("m-0 text-title-2-medium tabular-nums", summary.yearNet < 0 ? "text-status-rose-text" : "text-text-primary")}>{fmt.money(summary.yearNet)}</dd>
+                      </div>
+                      {summary.yearIncome === 0 && summary.yearExpenses === 0 && (
+                        <p className="m-0 text-body-2-medium text-text-secondary">Nothing recorded for this year yet. Record money in or out below, or post an opening balance in the Journal tab.</p>
+                      )}
+                    </dl>
+                  );
+                })()}
+              </AgCard>
+            </div>
             <QuickEntry clubId={clubId} accounts={accounts} vendors={vendors} onSaved={reload} onError={setError} />
-            <section className="space-y-3">
-              <h3 className="text-lg font-semibold">Latest entries</h3>
+            <AgCard>
+              <AgSectionHead title="Latest entries" hint="The most recent postings in the journal" />
               {summary.recent.length === 0 ? (
-                <Card><CardContent className="p-5 text-sm text-muted-foreground">Nothing posted yet. Record money in or out above, or post an opening balance in the Journal tab.</CardContent></Card>
+                <p className="m-0 text-body-regular text-text-secondary">Nothing posted yet. Record money in or out above, or post an opening balance in the Journal tab.</p>
               ) : (
                 <EntryTable entries={summary.recent}
                   voucher={{ clubId, assetIds: new Set(accounts.filter((a) => a.type === "asset").map((a) => a.id)), onError: setError }} />
               )}
-            </section>
-          </TabsContent>
+            </AgCard>
+            </AgTabSwap>
+          </TabPanel>
 
-          <TabsContent value="journal">
+          <TabPanel id="journal">
+            <AgTabSwap id="journal">
             <JournalTab clubId={clubId} accounts={accounts} onChanged={reload} onError={setError} />
-          </TabsContent>
+            </AgTabSwap>
+          </TabPanel>
 
-          <TabsContent value="reconcile">
+          <TabPanel id="reconcile">
+            <AgTabSwap id="reconcile">
             <ReconcileTab clubId={clubId} accounts={accounts} onError={setError} />
-          </TabsContent>
+            </AgTabSwap>
+          </TabPanel>
 
-          <TabsContent value="payees">
+          <TabPanel id="payees">
+            <AgTabSwap id="payees">
             <VendorsTab clubId={clubId} vendors={vendors} onChanged={reload} onError={setError} />
-          </TabsContent>
+            </AgTabSwap>
+          </TabPanel>
 
-          <TabsContent value="chart">
+          <TabPanel id="chart">
+            <AgTabSwap id="chart">
             <ChartTab clubId={clubId} accounts={accounts} onChanged={reload} onError={setError} />
-          </TabsContent>
+            </AgTabSwap>
+          </TabPanel>
 
-          <TabsContent value="reports">
+          <TabPanel id="reports">
+            <AgTabSwap id="reports">
             <ReportsTab clubId={clubId} accounts={accounts} onError={setError} />
-          </TabsContent>
+            </AgTabSwap>
+          </TabPanel>
         </Tabs>
+        </>
       )}
 
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />

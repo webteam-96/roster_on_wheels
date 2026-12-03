@@ -3,22 +3,13 @@
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter } from "next/navigation";
-import {
-  getDistrict,
-  getDistrictUpcomingEvent,
-  updateDistrictUpcomingEvent,
-  uploadDistrictUpcomingEventImage,
-} from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { getDistrict, getDistrictUpcomingEvent, updateDistrictUpcomingEvent, uploadDistrictUpcomingEventImage } from "@/services/api";
+import { Button } from "@/components/sa/SaUi";
+import { Input } from "@/components/sa/SaUi";
+import { Textarea } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import {
-  ArrowLeft, Upload, X,
-  FileText, Send, Bell, Plus, Trash2,
-} from "@/components/icons";
+import { Upload, X, FileText, Send, Bell, Plus, Trash2 } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -26,6 +17,8 @@ import RecipientBadge from "@/components/RecipientBadge";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
+import { PageHead } from "@/app/districts/agAdminParts";
+import { OptLabel, Req, Section, agCheck } from "@/app/districts/[id]/agFormParts";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 // The attached image is shown as a landscape poster on the detail view and is
@@ -34,36 +27,6 @@ const IMAGE_ASPECT = 4 / 3;
 const IMAGE_MAX_WIDTH = 1200;
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
-function Req({ children, hint }: { children: React.ReactNode; hint?: string }) {
-  return (
-    <Label className="text-sm font-semibold text-foreground">
-      {children}<span className="text-destructive ml-0.5">*</span>
-      {hint && <span className="text-muted-foreground font-normal ml-1">{hint}</span>}
-    </Label>
-  );
-}
-
-function OptLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <Label className="text-sm font-semibold text-foreground">{children}</Label>
-  );
-}
-
-function Section({ icon: Icon, title, number, children }: {
-  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
-}) {
-  return (
-    <div className="bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-muted/40 border-b">
-        <div className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</div>
-        <Icon className="h-4 w-4 text-primary" />
-        <h3 className="font-semibold text-base">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
-  );
-}
 
 type ReminderItem = {
   id: string;
@@ -292,17 +255,9 @@ export default function DistrictUpcomingEventEditPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-3xl mx-auto">
+      <div className="flex w-full flex-col gap-6">
         {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/districts/${districtId}/upcoming-events`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Edit Event</h2>
-            <p className="text-muted-foreground text-base">{districtName}</p>
-          </div>
-        </div>
+        <PageHead title={"Edit Event"} lead={districtName} back={`/districts/${districtId}/upcoming-events`} />
 
         {/* 1. Event Details */}
         <Section icon={FileText} title="Event Details" number={1}>
@@ -310,12 +265,12 @@ export default function DistrictUpcomingEventEditPage() {
             <div className="space-y-1.5 sm:col-span-2">
               <Req hint="(max 50 chars)">Title</Req>
               <Input value={title} onChange={handleTitleChange} placeholder="Event title" maxLength={50} />
-              <p className="text-xs text-muted-foreground text-right">{title.length}/50</p>
+              <p className="text-xs text-text-secondary text-right">{title.length}/50</p>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
-              <OptLabel>Description <span className="text-muted-foreground font-normal text-xs">(max 450 chars)</span></OptLabel>
+              <OptLabel>Description <span className="text-text-secondary font-normal text-xs">(max 450 chars)</span></OptLabel>
               <Textarea value={description} onChange={handleDescriptionChange} placeholder="Describe the event..." rows={4} maxLength={450} />
-              <p className="text-xs text-muted-foreground text-right">{description.length}/450</p>
+              <p className="text-xs text-text-secondary text-right">{description.length}/450</p>
             </div>
             <div className="space-y-2 sm:col-span-2">
               <OptLabel>Image</OptLabel>
@@ -327,7 +282,7 @@ export default function DistrictUpcomingEventEditPage() {
                       <RotaryLoader size="sm" />
                     </div>
                   )}
-                  <button aria-label="Remove image" onClick={removeImage} className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-red-500">
+                  <button aria-label="Remove image" onClick={removeImage} className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-status-rose-background0">
                     <X className="h-3 w-3" />
                   </button>
                 </div>
@@ -335,16 +290,16 @@ export default function DistrictUpcomingEventEditPage() {
                 <div>
                   <button
                     onClick={() => imageInputRef.current?.click()}
-                    className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg hover:border-primary/40 transition-colors text-muted-foreground"
+                    className="flex items-center gap-2 px-4 py-3 border border-dashed border-border-button-default rounded-lg hover:border-border-button-hover transition-colors text-text-secondary"
                   >
                     <Upload className="h-4 w-4" />
                     <span className="text-sm">Upload event image</span>
                   </button>
-                  <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+                  <p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
                 </div>
               )}
               <input ref={imageInputRef} type="file" className="hidden" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={(e) => { const f = e.target.files?.[0]; if (f) imageCrop.startCrop(f); e.target.value = ""; }} />
-              {imageCrop.error && <p className="text-xs text-destructive mt-1">{imageCrop.error}</p>}
+              {imageCrop.error && <p className="text-xs text-text-error-primary mt-1">{imageCrop.error}</p>}
             </div>
             <div className="space-y-1.5">
               <Req>Event Date</Req>
@@ -359,9 +314,9 @@ export default function DistrictUpcomingEventEditPage() {
               <Input type="datetime-local" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <OptLabel>Event Venue <span className="text-muted-foreground font-normal text-xs">(max 70 chars)</span></OptLabel>
+              <OptLabel>Event Venue <span className="text-text-secondary font-normal text-xs">(max 70 chars)</span></OptLabel>
               <Input value={eventVenue} onChange={(e) => setEventVenue(e.target.value)} maxLength={70} placeholder="Venue name or address" />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{eventVenue.length}/70</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{eventVenue.length}/70</p>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <OptLabel>Registration Link</OptLabel>
@@ -378,7 +333,7 @@ export default function DistrictUpcomingEventEditPage() {
                 type="checkbox"
                 checked={isSendEmail}
                 onChange={(e) => setIsSendEmail(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                className={agCheck}
               />
               <span className="text-sm font-medium">Notify members via Email</span>
               {isSendEmail && <RecipientBadge scope="district" districtId={districtId} reminderCount={reminders.length} />}
@@ -391,7 +346,7 @@ export default function DistrictUpcomingEventEditPage() {
                   setIsRepeatNotification(e.target.checked);
                   if (!e.target.checked) setReminders([]);
                 }}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                className={agCheck}
               />
               <span className="text-sm font-medium">Do you want to Repeat Notification?</span>
             </label>
@@ -407,7 +362,7 @@ export default function DistrictUpcomingEventEditPage() {
                       onChange={(e) => updateReminder(reminder.id, "time", e.target.value)}
                       className="w-36"
                     />
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => removeReminder(reminder.id)}>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-text-error-primary hover:text-text-error-primary" onClick={() => removeReminder(reminder.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -421,8 +376,9 @@ export default function DistrictUpcomingEventEditPage() {
         </Section>
 
         {/* Save Button */}
-        <div className="flex justify-end pb-8">
-          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
+        <div className="flex flex-wrap justify-end gap-2 pb-8">
+          <Button variant="outline" asChild><Link href={`/districts/${districtId}/upcoming-events`}>Cancel</Link></Button>
+          <Button onClick={handleSave} disabled={saving}>
             {saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Update Event</>}
           </Button>
         </div>

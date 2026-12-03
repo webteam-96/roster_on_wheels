@@ -173,7 +173,7 @@ function DonatePage() {
                     <Checkbox checked={hideAmount} onCheckedChange={(v) => setHideAmount(v === true)} /> Do not show my amount on this page
                   </label>
                   {/* Bots fill every field; people never see this one. */}
-                  <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                  <div aria-hidden="true" className="absolute left-[-9999px] h-px w-px overflow-hidden">
                     <label htmlFor="dn-website">Website</label>
                     <input id="dn-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
                   </div>

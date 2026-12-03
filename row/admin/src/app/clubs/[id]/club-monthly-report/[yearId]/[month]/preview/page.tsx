@@ -1,17 +1,13 @@
 "use client";
+
+import { RecordHero, HeroChip, HeroTile, RecordLoading } from "../../../../recordParts";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getMonthlyReportPreview, uploadMonthlyReportToDistrict, sendMonthlyReportEmail } from "@/services/api";
 import { generatePDFBase64 } from "@/utils/reportDownload";
-import { MonthlyReportPreview, ReportMeeting, ReportProject } from "@/types/clubMonthlyReport";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  ArrowLeft, Upload, Calendar, DollarSign, Users,
-  FolderOpen, FileText, BarChart3, CheckCircle2,
-} from "@/components/icons";
+import { MonthlyReportPreview, ReportMeeting } from "@/types/clubMonthlyReport";
+import { Button, Card, CardContent, CardHeader, CardTitle, Badge, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/sa/SaUi";
+import { ArrowLeft, Upload, Calendar, DollarSign, Users, FolderOpen, FileText, CheckCircle2 } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
@@ -156,11 +152,11 @@ function MonthlyReportPreviewPage() {
     router.push(`/clubs/${clubId}/club-monthly-report/${yearId}/${month}`);
   };
 
-  if (loading) return <RotaryLoader />;
+  if (loading) return <RecordLoading />;
 
   if (error && !report) {
     return (
-      <div className="container mx-auto p-6 max-w-5xl">
+      <div className="flex flex-col gap-4">
         <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError("")} />
         <Button variant="outline" onClick={handlePrevious} className="mt-4">
           <ArrowLeft className="w-4 h-4 mr-2" /> Back to Edit
@@ -180,12 +176,31 @@ function MonthlyReportPreviewPage() {
   }
 
   return (
-    <div className="container mx-auto p-6 max-w-5xl print:p-2 print:max-w-full">
+    <div className="flex flex-col gap-5 pb-10 print:gap-3 print:p-2">
       <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError("")} />
       <SuccessAlert open={!!success} title="Success" description={success || ""} onOk={() => setSuccess("")} />
 
+      {/* Screen-only lead; the cards below are what prints. */}
+      <div className="print:hidden">
+        <RecordHero
+          back={`/clubs/${clubId}/club-monthly-report/${yearId}/${month}`}
+          chips={<>
+            <HeroChip>Report preview</HeroChip>
+            {report.yearLabel && <HeroChip>RY {report.yearLabel}</HeroChip>}
+            {report.isUploadedToDistrict && <HeroChip>Uploaded to district</HeroChip>}
+          </>}
+          title={`${report.monthName} ${report.yearLabel} report`}
+          lead={<>{report.clubName}. Check it, then upload it to the district.</>}
+        >
+          <HeroTile label="Members" value={report.currentMemberCount} />
+          <HeroTile label="Meetings" value={report.totalMeetings} />
+          <HeroTile label="Average attendance" value={`${report.averageAttendance}%`} />
+          <HeroTile label="Prepared by" value={report.preparedBy || "-"} sub={report.designation || undefined} />
+        </RecordHero>
+      </div>
+
       {/* Report Header */}
-      <Card className="mb-6 print:shadow-none print:border">
+      <Card className="rounded-2lg print:shadow-none print:border">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <CardTitle className="text-xl font-bold flex items-center gap-2">
@@ -193,16 +208,16 @@ function MonthlyReportPreviewPage() {
               Club Monthly Report For {report.monthName} {report.yearLabel}
             </CardTitle>
             {report.isUploadedToDistrict && (
-              <Badge className="bg-green-100 text-green-800 border-green-300">
+              <Badge className="bg-notification-success-background text-state-success-text border-separator-border">
                 <CheckCircle2 className="w-3 h-3 mr-1" /> Uploaded to District
               </Badge>
             )}
           </div>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-sm text-text-tertiary mt-1">
             {formatReportDate(report.reportDate)}
           </p>
           {report.isUploadedToDistrict && report.uploadedToDistrictDate && (
-            <p className="text-base font-semibold text-green-700 mt-2">
+            <p className="text-base font-semibold text-state-success-text mt-2">
               Uploaded to District: {formatReportDate(report.uploadedToDistrictDate)}
             </p>
           )}
@@ -246,7 +261,7 @@ function MonthlyReportPreviewPage() {
       </Card>
 
       {/* TRF Contribution Section */}
-      <Card className="mb-6 print:shadow-none print:border">
+      <Card className="rounded-2lg print:shadow-none print:border">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg font-semibold flex items-center gap-2">
             <DollarSign className="w-5 h-5" />
@@ -295,13 +310,13 @@ function MonthlyReportPreviewPage() {
             </div>
           )}
           {report.trfEntries.length === 0 && (
-            <p className="text-sm text-muted-foreground italic">No TRF entries for this month.</p>
+            <p className="text-sm text-text-tertiary italic">No TRF entries for this month.</p>
           )}
         </CardContent>
       </Card>
 
       {/* Meetings Section */}
-      <Card className="mb-6 print:shadow-none print:border">
+      <Card className="rounded-2lg print:shadow-none print:border">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg font-semibold flex items-center gap-2">
             <Calendar className="w-5 h-5" />
@@ -310,7 +325,7 @@ function MonthlyReportPreviewPage() {
         </CardHeader>
         <CardContent>
           {Object.keys(meetingsByType).length === 0 ? (
-            <p className="text-sm text-muted-foreground italic">No meetings recorded for this month.</p>
+            <p className="text-sm text-text-tertiary italic">No meetings recorded for this month.</p>
           ) : (
             Object.entries(meetingsByType).map(([type, meetings]) => (
               <div key={type} className="mb-4 last:mb-0">
@@ -357,7 +372,7 @@ function MonthlyReportPreviewPage() {
         if (!projects || projects.length === 0) return null;
         const isCommunityService = key === "community_service";
         return (
-          <Card key={key} className="mb-6 print:shadow-none print:border">
+          <Card key={key} className="rounded-2lg print:shadow-none print:border">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
                 <FolderOpen className="w-5 h-5" />
@@ -401,13 +416,13 @@ function MonthlyReportPreviewPage() {
                               <>
                                 {project.projectType && (
                                   <Badge className={project.projectType === "one_time"
-                                    ? "bg-blue-100 text-blue-800 border-blue-300 text-xs"
-                                    : "bg-[#CFE2F6] text-slate-800 border-slate-300 text-xs"}>
+                                    ? "bg-status-blue-background text-status-blue-text border-border-button-hover text-xs"
+                                    : "bg-[#CFE2F6] text-text-primary border-border-button-default text-xs"}>
                                     {project.projectType === "one_time" ? "One Time" : "Ongoing"}
                                   </Badge>
                                 )}
                                 {project.parentProjectId && (
-                                  <Badge className="bg-[#FFC65C] text-orange-800 border-orange-300 text-xs">
+                                  <Badge className="bg-[#FFC65C] text-status-orange-text border-separator-border text-xs">
                                     Child Project
                                   </Badge>
                                 )}
@@ -443,7 +458,7 @@ function MonthlyReportPreviewPage() {
       })}
 
       {/* Members Section */}
-      <Card className="mb-6 print:shadow-none print:border">
+      <Card className="rounded-2lg print:shadow-none print:border">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg font-semibold flex items-center gap-2">
             <Users className="w-5 h-5" />
@@ -474,7 +489,7 @@ function MonthlyReportPreviewPage() {
               <p className="text-sm font-medium mb-1">
                 Additional achievement/participation/hosting of events/projects above club if any:
               </p>
-              <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+              <p className="text-sm text-text-tertiary whitespace-pre-wrap">
                 {report.additionalRemarks}
               </p>
             </div>
@@ -483,9 +498,9 @@ function MonthlyReportPreviewPage() {
       </Card>
 
       {/* Note */}
-      <Card className="mb-6 bg-amber-50 border-amber-200 print:shadow-none print:border">
+      <Card className="rounded-2lg bg-status-yellow-background border-separator-border print:shadow-none print:border">
         <CardContent className="pt-4">
-          <p className="text-sm text-amber-800">
+          <p className="text-sm text-status-yellow-text">
             <strong>Note:</strong> Agenda, MOM added in meeting &amp; Photographs added in Club
             Meetings will not be shared to the District, only the content displayed here will be
             shared to the District.
@@ -494,13 +509,13 @@ function MonthlyReportPreviewPage() {
       </Card>
 
       {/* Action Buttons */}
-      <div className="flex items-center justify-between print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Button variant="outline" onClick={handlePrevious}>
           <ArrowLeft className="w-4 h-4 mr-2" /> Previous (Edit)
         </Button>
         <div className="flex items-center gap-3">
           {report.isUploadedToDistrict && (
-            <Badge className="bg-green-100 text-green-800 border-green-300">
+            <Badge className="bg-notification-success-background text-state-success-text border-separator-border">
               <CheckCircle2 className="w-3 h-3 mr-1" /> Uploaded to District
             </Badge>
           )}

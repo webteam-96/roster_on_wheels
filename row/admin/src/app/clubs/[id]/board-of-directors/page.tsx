@@ -20,31 +20,24 @@ import {
 } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, Users, User, Search, AlertTriangle, GripVertical } from "@/components/icons";
+import { User, Search, AlertTriangle, GripVertical } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import Image from "next/image";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { Button as BaseButton } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { RiAddLine, RiTeamLine } from "@remixicon/react";
+import { AG, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaRowActions, SaSearch, SaTableCard, SaThumb, SaToolbar, SaYearSelect } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 export default function BoardOfDirectorsPage() {
@@ -287,240 +280,134 @@ export default function BoardOfDirectorsPage() {
     );
   });
 
+  const viewingYearLabel = filterYears.find((y) => String(y.id) === selectedFilterYearId)?.yearLabel;
+  const designationCount = new Set(records.map((r) => r.designationName).filter(Boolean)).size;
+  const withPhoto = records.filter((r) => r.profilePhotoPath).length;
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Board of Directors` : "Board of Directors"}
-              </h2>
-              <p className="text-muted-foreground text-base">Club board members by designation and year</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={openAddDialog}>
-              <Plus className="mr-2 h-4 w-4" />Add Board Director
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<>{viewingYearLabel && <HeroChip dot={AG.gold}>RY {viewingYearLabel}</HeroChip>}<HeroChip>{clubName || "Club"}</HeroChip></>}
+          title="Board of Directors"
+          lead="The club board for each Rotary year, in the order members see it. Drag rows to change the order."
+          action={canManage ? <BaseButton variant="secondary" leadingIcon={RiAddLine} onClick={openAddDialog}>Add board director</BaseButton> : undefined}
+        >
+          <HeroTile label="Directors" value={loading || loadingRecords ? "-" : records.length} sub={viewingYearLabel ? `Rotary year ${viewingYearLabel}` : "No year selected"} />
+          <HeroTile label="Designations filled" value={loading || loadingRecords ? "-" : designationCount} sub={`Of ${designations.length} designations`} />
+          <HeroTile label="With a photo" value={loading || loadingRecords ? "-" : withPhoto} sub={records.length ? `${records.length - withPhoto} without` : "Photos come from the member profile"} />
+        </AgHero>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {/* Year filter — only shown when data exists */}
         {!loading && filterYears.length > 0 && (
-          <div className="max-w-xs">
-            <Select value={selectedFilterYearId} onValueChange={handleFilterYearChange}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select year" />
-              </SelectTrigger>
-              <SelectContent>
-                {filterYears.map((y) => (
-                  <SelectItem key={y.id} value={String(y.id)}>
-                    {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <SaToolbar>
+            <SaYearSelect years={filterYears} value={selectedFilterYearId ? Number(selectedFilterYearId) : null} onChange={(id) => handleFilterYearChange(String(id))} />
+            {records.length > 0 && (
+              <SaSearch label="Filter" value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Member name or designation" />
+            )}
+          </SaToolbar>
         )}
 
-        {loadingRecords && (
-          <div className="flex items-center justify-center py-12">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {(loading || loadingRecords) && <ListPageSkeleton />}
 
         {!loading && !loadingRecords && filterYears.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Users className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No board of directors recorded</h3>
-            <p className="text-muted-foreground mt-2">
-              {canManage ? 'Click "Add Board Director" to add a record.' : "No records have been added yet."}
-            </p>
-          </div>
-        )}
-
-        {!loading && !loadingRecords && records.length > 0 && (
-          <SearchBox
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search by member name, designation..."
+          <SaEmpty
+            icon={RiTeamLine}
+            title="No board of directors recorded"
+            body="The club board for each Rotary year will be listed here with photos and designations, in the order members see it."
+            action={canManage ? <BaseButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add the first director</BaseButton> : undefined}
           />
         )}
 
         {!loading && !loadingRecords && filteredRecords.length === 0 && records.length > 0 && searchQuery && (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Users className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No results found</h3>
-            <p className="text-muted-foreground mt-2">No board directors match your search &quot;{searchQuery}&quot;.</p>
-          </div>
+          <SaEmpty
+            title="No results found"
+            body={`No board directors match "${searchQuery}".`}
+            action={<BaseButton variant="secondary" onClick={() => setSearchQuery("")}>Clear filter</BaseButton>}
+          />
         )}
 
         {!loading && !loadingRecords && selectedFilterYearId && records.length === 0 && filterYears.length > 0 && (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <p className="text-muted-foreground">No records for the selected year.</p>
-          </div>
+          <SaEmpty icon={RiTeamLine} title="No directors for this year" body={`No board directors are recorded for ${viewingYearLabel ?? "the selected year"}. Pick another year above.`} action={canManage ? <BaseButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add board director</BaseButton> : undefined} />
         )}
 
         {!loading && !loadingRecords && filteredRecords.length > 0 && (
-          <>
-            {/* Mobile card view */}
-            <div className="block sm:hidden space-y-3">
+          <SaTableCard title="Board members" hint={`${records.length} in ${viewingYearLabel ?? "the selected year"}`} label="Board of directors">
+            <thead>
+              <tr>
+                <th scope="col" className={agTh}>Member</th>
+                <th scope="col" className={agTh}>Designation</th>
+                {canManage && <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>}
+                {canManage && <th scope="col" className={cx(agTh, "w-16 text-center")}>Order</th>}
+              </tr>
+            </thead>
+            <tbody>
               {filteredRecords.map((rec) => {
-                const photoUrl = getPhotoUrl(rec.profilePhotoPath);
+                // Drag uses the row's index in the FULL records array, disabled while the filter is active.
+                const recordsIdx = records.findIndex((r) => r.id === rec.id);
+                const dragEnabled = canManage && !searchQuery;
                 return (
-                  <Card key={rec.id} className="border-primary/20">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-full bg-muted">
-                          {photoUrl ? (
-                            <Image src={photoUrl} alt={rec.memberName} fill className="object-cover" unoptimized />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
-                              <User className="h-6 w-6" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-primary truncate">{rec.memberName}</p>
-                          <p className="text-sm text-muted-foreground">{rec.designationName}</p>
-                        </div>
-                        {canManage && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="More actions">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => openEditDialog(rec)}>
-                                <Pencil className="mr-2 h-4 w-4" />Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(rec)}>
-                                <Trash2 className="mr-2 h-4 w-4" />Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
+                  <tr key={rec.id}>
+                    <td className={agTd}>
+                      <div className="flex min-w-[180px] items-center gap-3">
+                        <SaThumb src={getPhotoUrl(rec.profilePhotoPath) || null} name={rec.memberName} />
+                        <span className="text-body-semibold text-text-primary">{rec.memberName}</span>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </td>
+                    <td className={agTd}><Chip variant="subtle" color="neutral">{rec.designationName}</Chip></td>
+                    {canManage && (
+                      <td className={agTd}>
+                        <SaRowActions name={rec.memberName} onEdit={() => openEditDialog(rec)} onDelete={() => setDeleteTarget(rec)} />
+                      </td>
+                    )}
+                    {canManage && (
+                      <td
+                        className={cx(agTd, "text-center")}
+                        title={dragEnabled ? "Drag to reorder" : "Clear the filter to reorder"}
+                        {...(dragEnabled ? dragProps(recordsIdx) : {})}
+                      >
+                        <GripVertical className={cx("inline-block h-4 w-4", dragEnabled ? "cursor-grab text-foreground-icon-secondary" : "cursor-not-allowed text-foreground-icon-tertiary")} />
+                      </td>
+                    )}
+                  </tr>
                 );
               })}
-            </div>
-
-            {/* Desktop table view */}
-            <div className="hidden sm:block rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12"></TableHead>
-                    <TableHead className="text-base font-semibold">Member Name</TableHead>
-                    <TableHead className="text-base font-semibold">Designation</TableHead>
-                    {canManage && <TableHead className="w-12"></TableHead>}
-                    {canManage && <TableHead className="w-16 text-center text-base font-semibold">Sort</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredRecords.map((rec) => {
-                    const photoUrl = getPhotoUrl(rec.profilePhotoPath);
-                    // Drag uses the row's index in the FULL records array — disabled while search filter is active.
-                    const recordsIdx = records.findIndex((r) => r.id === rec.id);
-                    const dragEnabled = canManage && !searchQuery;
-                    return (
-                      <TableRow key={rec.id} className="hover:bg-primary/5 transition-colors">
-                        <TableCell>
-                          <div className="relative h-8 w-8 overflow-hidden rounded-full bg-muted">
-                            {photoUrl ? (
-                              <Image src={photoUrl} alt={rec.memberName} fill className="object-cover" unoptimized />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
-                                <User className="h-4 w-4" />
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-semibold text-primary">{rec.memberName}</TableCell>
-                        <TableCell>{rec.designationName}</TableCell>
-                        {canManage && (
-                          <TableCell>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="More actions">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => openEditDialog(rec)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(rec)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        )}
-                        {canManage && (
-                          <TableCell
-                            className="text-center"
-                            title={dragEnabled ? "Drag to reorder" : "Clear search to enable reorder"}
-                            {...(dragEnabled ? dragProps(recordsIdx) : {})}
-                          >
-                            <GripVertical className={`h-4 w-4 inline-block ${dragEnabled ? "text-muted-foreground cursor-grab" : "text-muted-foreground/30 cursor-not-allowed"}`} />
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </>
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* Add/Edit Board Director Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editingRecord ? "Edit Board Director" : "Add Board Director"}</DialogTitle>
               <DialogDescription>
                 {editingRecord ? "Update the member, designation, or year." : "Select a member, designation, and rotary year."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-2">
               {/* Selected member display */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label>Member</Label>
                 {selectedMemberId ? (
-                  <div className="flex items-center gap-3 p-3 border rounded-md bg-primary/5">
-                    <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-muted">
+                  <div className="flex items-center gap-3 rounded-2lg border border-border-button-default bg-background-secondary-default p-3">
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                       {selectedMemberPhoto ? (
                         <Image src={getPhotoUrl(selectedMemberPhoto)} alt={selectedMemberName} fill className="object-cover" unoptimized />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
+                        <div className="flex h-full w-full items-center justify-center bg-background-secondary-default text-primary">
                           <User className="h-5 w-5" />
                         </div>
                       )}
                     </div>
-                    <span className="font-medium flex-1">{selectedMemberName}</span>
+                    <span className="flex-1 text-body-medium text-text-primary">{selectedMemberName}</span>
                     <Button variant="ghost" size="sm" onClick={() => { setSelectedMemberId(null); setSelectedMemberName(""); setSelectedMemberPhoto(null); }}>
                       Change
                     </Button>
                   </div>
                 ) : (
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
                     <Input
                       placeholder="Search club members..."
                       value={memberSearch}
@@ -534,33 +421,33 @@ export default function BoardOfDirectorsPage() {
                       </div>
                     )}
                     {showResults && memberResults.length > 0 && (
-                      <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto rounded-md border bg-popover shadow-md">
+                      <div className="absolute z-10 mt-1 w-full max-h-48 overflow-y-auto rounded-2lg border border-border-button-default bg-background-primary-default">
                         {memberResults.map((m) => {
                           const photoUrl = getPhotoUrl(m.profilePhotoPath);
                           return (
                             <button
                               key={m.id}
                               type="button"
-                              className="flex items-center gap-3 w-full px-3 py-2 hover:bg-accent text-left transition-colors"
+                              className="flex items-center gap-3 w-full px-3 py-2 hover:bg-background-secondary-hover text-start"
                               onClick={() => handleSelectMember(m)}
                             >
-                              <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-muted">
+                              <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                                 {photoUrl ? (
                                   <Image src={photoUrl} alt={m.memberName} fill className="object-cover" unoptimized />
                                 ) : (
-                                  <div className="flex h-full w-full items-center justify-center bg-primary/10 text-primary">
+                                  <div className="flex h-full w-full items-center justify-center bg-background-secondary-default text-primary">
                                     <User className="h-4 w-4" />
                                   </div>
                                 )}
                               </div>
-                              <span className="text-sm font-medium">{m.memberName}</span>
+                              <span className="text-body-medium text-text-primary">{m.memberName}</span>
                             </button>
                           );
                         })}
                       </div>
                     )}
                     {showResults && memberResults.length === 0 && memberSearch.trim() && !searchLoading && (
-                      <div className="absolute z-10 mt-1 w-full rounded-md border bg-popover p-3 text-sm text-muted-foreground shadow-md">
+                      <div className="absolute z-10 mt-1 w-full rounded-2lg border border-border-button-default bg-background-primary-default p-3 text-sm text-text-tertiary">
                         No members found
                       </div>
                     )}
@@ -569,7 +456,7 @@ export default function BoardOfDirectorsPage() {
               </div>
 
               {/* Designation dropdown */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Designation</Label>
                 <Select value={selectedDesignationId} onValueChange={setSelectedDesignationId}>
                   <SelectTrigger>
@@ -597,7 +484,7 @@ export default function BoardOfDirectorsPage() {
               </div>
 
               {/* Year dropdown — ALL years */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Rotary Year</Label>
                 <Select value={selectedYearId} onValueChange={setSelectedYearId}>
                   <SelectTrigger>
@@ -613,7 +500,7 @@ export default function BoardOfDirectorsPage() {
                 </Select>
               </div>
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
                 Cancel
               </Button>
@@ -629,12 +516,12 @@ export default function BoardOfDirectorsPage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Board Director"
           description={
             <>
               Are you sure you want to delete the record for{" "}
-              <span className="font-semibold text-foreground">{deleteTarget?.memberName}</span> ({deleteTarget?.designationName}, {deleteTarget?.yearLabel})?
+              <span className="font-semibold text-text-primary">{deleteTarget?.memberName}</span> ({deleteTarget?.designationName}, {deleteTarget?.yearLabel})?
             </>
           }
           confirmLabel="Delete"

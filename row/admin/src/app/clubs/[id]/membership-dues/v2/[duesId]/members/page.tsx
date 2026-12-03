@@ -19,10 +19,8 @@ import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
-import Link from "next/link";
 import {
-  ArrowLeft, Mail, FileText, Users, CheckCircle2,
-  AlertCircle, Clock, Search, X, Globe, Banknote,
+  Mail, FileText, Search, X, Globe, Banknote,
 } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import { getMembershipDuesMembers, getMembershipDuesDetail, recordMembershipDuesOffline, approveMembershipDuesPayment, getMembershipDuesOfflineDetails, updateMembershipDuesOffline, deleteMembershipDuesPayment, sendMembershipDuesReceipt, sendMembershipDuesReminder, bulkMembershipDuesReminderEmail } from "@/services/api";
@@ -42,7 +40,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -51,7 +48,10 @@ import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
-import Pagination from "@/components/Pagination";
+import { V2Pager as Pagination, V2Hero, V2Select, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 
@@ -59,27 +59,27 @@ function statusChip(status: string): React.ReactElement {
   switch (status) {
     case "Paid":
       return (
-        <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text border border-transparent">
           Paid
         </span>
       );
     case "Pending":
       return (
-        <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+        <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap bg-status-orange-background text-status-orange-text border border-transparent">
           Pending
         </span>
       );
     case "Unpaid":
       return (
-        <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+        <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap bg-status-rose-background text-status-rose-text border border-transparent">
           Unpaid
         </span>
       );
     case "N/A":
-      return <span className="text-xs text-slate-400">N/A</span>;
+      return <span className="text-xs text-text-tertiary">N/A</span>;
     default:
       return (
-        <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
+        <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-background-secondary-default text-text-secondary border border-separator-border">
           {status}
         </span>
       );
@@ -99,7 +99,7 @@ function PendingDetailsPanel({ details, currency }: { details: any; currency?: s
     return (
       <div className="grid grid-cols-[120px_1fr] gap-2 text-sm">
         <div className="text-muted-foreground">{label}</div>
-        <div className="font-medium break-words">{value}</div>
+        <div className="font-medium wrap-break-word">{value}</div>
       </div>
     );
   };
@@ -113,8 +113,8 @@ function PendingDetailsPanel({ details, currency }: { details: any; currency?: s
     ? (String(details.attachment).startsWith("/") ? `${API_BASE_URL}${details.attachment}` : `${API_BASE_URL}/${details.attachment}`)
     : null;
   return (
-    <div className="rounded-md border border-amber-200 bg-amber-50/60 p-3 space-y-1.5">
-      <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide mb-1">Member&apos;s submitted details</p>
+    <div className="rounded-md border border-transparent bg-status-orange-background/60 p-3 space-y-1.5">
+      <p className="text-xs font-semibold text-status-orange-text uppercase tracking-wide mb-1">Member&apos;s submitted details</p>
       <Row label="Member" value={details.memberName} />
       <Row label="Fee Type" value={details.feeTypeLabel} />
       <Row label="Amount" value={amountStr} />
@@ -321,7 +321,7 @@ export default function ClubMembershipDuesV2MembersPage() {
     }
     return (
       <span title={`Offline · ${mode}${dateStr ? " · " + dateStr : ""}`}
-            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-slate-600">
+            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-text-secondary">
         <Banknote className="h-3 w-3" />Offline
       </span>
     );
@@ -365,9 +365,9 @@ export default function ClubMembershipDuesV2MembersPage() {
   // Hover gets a slightly darker shade of the same colour so the status doesn't
   // get washed away by a generic blue hover when the user mouses over the row.
   const getRowBgClass = (m: any) => {
-    if (m.hasPendingApproval) return "bg-amber-100 hover:bg-amber-200";
-    if (m.isNewMember) return "bg-emerald-100 hover:bg-emerald-200";
-    return "hover:bg-blue-50/40";
+    if (m.hasPendingApproval) return "bg-status-orange-background hover:bg-amber-200";
+    if (m.isNewMember) return "bg-status-lime-background hover:bg-emerald-200";
+    return "hover:bg-background-secondary-default";
   };
 
   const getUnpaidFeeTypes = (m: any) =>
@@ -742,7 +742,7 @@ export default function ClubMembershipDuesV2MembersPage() {
           hideYearSelector
         >
           <div className="flex flex-col items-center justify-center py-20">
-            <h3 className="text-lg font-semibold text-slate-700">Access Denied</h3>
+            <h3 className="text-title-3-medium text-text-primary">Access Denied</h3>
           </div>
         </ClubAdminShell>
       </ProtectedRoute>
@@ -766,68 +766,49 @@ export default function ClubMembershipDuesV2MembersPage() {
       >
         <div className="space-y-5">
           {/* Header */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2">
-              <Link
-                href={returnTo}
-                className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-                aria-label="Back"
-              >
-                <ArrowLeft size={15} />
-              </Link>
-              <div>
-                <h1 className="text-lg font-semibold text-slate-800">
-                  {detail?.purpose || "Club Dues"} – Members
-                </h1>
-                <p className="text-xs text-slate-500 mt-0.5">{pageSubtitle || "–"}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* KPI row */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <KpiCard title="Total Members"   value={fmtInt(totalMembers)}   subtitle="In listing"          icon={Users}         color="blue" />
-            <KpiCard title="Paid"            value={fmtInt(totalPaid)}      subtitle="Any fee settled"     icon={CheckCircle2}  color="green" />
-            <KpiCard title="Pending Approval" value={fmtInt(totalPending)}  subtitle="Awaiting approval"   icon={Clock}         color="gold" />
-            <KpiCard title="Unpaid"          value={fmtInt(totalUnpaid)}    subtitle="No payment yet"      icon={AlertCircle}   color="red" />
-          </div>
+          <V2Hero title="Members – Dues" lead={<>{pageSubtitle || "–"}</>} backHref={returnTo}>
+<HeroTile label="Total Members" value={fmtInt(totalMembers)} sub="In listing" />
+<HeroTile label="Paid" value={fmtInt(totalPaid)} sub="Any fee settled" />
+<HeroTile label="Pending Approval" value={fmtInt(totalPending)} sub="Awaiting approval" />
+<HeroTile label="Unpaid" value={fmtInt(totalUnpaid)} sub="No payment yet" />
+</V2Hero>
 
           {/* Toolbar */}
-          <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+            <div className="px-5 py-3 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-slate-800">Member Payments</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h3 className="text-headline-semibold text-text-primary">Member Payments</h3>
+                <p className="text-xs text-text-secondary mt-0.5">
                   Manage offline entries, reminders &amp; receipts · {members.length} member
                   {members.length === 1 ? "" : "s"}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <V2Select
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
-                  className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 >
                   <option value="">All Members</option>
                   <option value="paid">Paid</option>
                   <option value="unpaid">Unpaid</option>
                   <option value="pending">Pending Approval</option>
-                </select>
+                </V2Select>
                 <div className="relative w-full sm:w-auto">
-                  <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                   <input
                     type="text"
                     placeholder="Search by name…"
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
-                    className="pl-7 pr-7 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-56 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="pl-7 pr-7 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-56 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   />
                   {searchInput && (
                     <button
                       type="button"
                       onClick={() => setSearchInput("")}
                       aria-label="Clear search"
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary"
                     >
                       <X size={13} />
                     </button>
@@ -838,7 +819,7 @@ export default function ClubMembershipDuesV2MembersPage() {
                   type="button"
                   onClick={() => setBulkEmailConfirmOpen(true)}
                   title="Click here to send Email reminders to all unpaid members"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-transparent text-status-blue-text bg-status-blue-background hover:bg-status-blue-background"
                 >
                   <Mail size={13} /> Click here to send Email reminders to all unpaid members
                 </button>
@@ -847,12 +828,12 @@ export default function ClubMembershipDuesV2MembersPage() {
             </div>
 
             {/* Legend */}
-            <div className="px-5 py-2 border-b border-slate-100 flex gap-4 text-xs text-slate-500">
+            <div className="px-5 py-2 border-b border-separator-border flex gap-4 text-xs text-text-secondary">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-amber-100 border border-amber-200" /> Pending Approval
+                <span className="w-3 h-3 rounded bg-status-orange-background border border-transparent" /> Pending Approval
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-200" /> New Member
+                <span className="w-3 h-3 rounded bg-status-lime-background border border-transparent" /> New Member
               </span>
             </div>
 
@@ -863,31 +844,31 @@ export default function ClubMembershipDuesV2MembersPage() {
                   <RotaryLoader size="md" label="Loading members…" />
                 </div>
               ) : (
-                <table className="min-w-full text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                <table className="w-full border-collapse text-body-medium text-text-primary min-w-full">
+                  <thead>
                     <tr>
-                      <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                      <th className="px-3 py-2.5 text-left">Name</th>
-                      <th className="px-3 py-2.5 text-left">Category</th>
+                      <th className={cx(agTh, "w-10")}>Sr</th>
+                      <th className={agTh}>Name</th>
+                      <th className={agTh}>Category</th>
                       {enabledFeeTypes.map((ft) => (
-                        <th key={`f-${ft.type}`} className="px-3 py-2.5 text-center">
+                        <th key={`f-${ft.type}`} className={cx(agTh, "text-center!")}>
                           {ft.label}
                         </th>
                       ))}
                       {canManage && (<>
-                        <th className="px-3 py-2.5 text-center">Offline Entry</th>
-                        <th className="px-3 py-2.5 text-center">Reminder</th>
-                        <th className="px-3 py-2.5 text-center">Receipt</th>
-                        <th className="px-3 py-2.5 text-center">Approve / Reject</th>
+                        <th className={cx(agTh, "text-center!")}>Offline Entry</th>
+                        <th className={cx(agTh, "text-center!")}>Reminder</th>
+                        <th className={cx(agTh, "text-center!")}>Receipt</th>
+                        <th className={cx(agTh, "text-center!")}>Approve / Reject</th>
                       </>)}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {paged.length === 0 ? (
                       <tr>
-                        <td colSpan={20} className="px-4 py-10 text-center text-slate-400">
-                          No members found.
-                        </td>
+                        <td colSpan={20} className="border-t border-separator-border">
+<V2Empty title={<>No members found.</>} />
+</td>
                       </tr>
                     ) : paged.map((m, idx) => {
                       const globalIdx = (currentPage - 1) * pageSize + idx + 1;
@@ -895,23 +876,23 @@ export default function ClubMembershipDuesV2MembersPage() {
                       const isPending = isPendingMember(m);
                       return (
                         <tr key={m.memberFeeId || idx} className={getRowBgClass(m)}>
-                          <td className="px-3 py-2 text-slate-500">{globalIdx}</td>
-                          <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">
+                          <td className={cx(agTd, "text-text-secondary")}>{globalIdx}</td>
+                          <td className={cx(agTd, "text-text-primary whitespace-nowrap")}>
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span>{m.memberName || "–"}</span>
                               {m.isNewMember && (
-                                <span className="inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                <span className="inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text border border-transparent">
                                   New
                                 </span>
                               )}
                               {isPending && (
-                                <span className="inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-200">
+                                <span className="inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-orange-background text-status-orange-text border border-transparent">
                                   Pending
                                 </span>
                               )}
                             </div>
                           </td>
-                          <td className="px-3 py-2 text-slate-600">{m.categoryType || "–"}</td>
+                          <td className={cx(agTd, "text-text-secondary")}>{m.categoryType || "–"}</td>
 
                           {/* Fee Amount (the ONE true base amount,
                               comma-formatted — sum matches the dashboard's
@@ -920,12 +901,12 @@ export default function ClubMembershipDuesV2MembersPage() {
                           {enabledFeeTypes.map((ft) => {
                             const st = getEditFeeStatus(m, ft.type);
                             return (
-                              <td key={`f-${ft.type}`} className="px-3 py-2 text-center">
+                              <td key={`f-${ft.type}`} className={cx(agTd, "text-center")}>
                                 {st === "N/A" ? (
-                                  <span className="text-slate-400">N/A</span>
+                                  <span className="text-text-tertiary">N/A</span>
                                 ) : (
                                   <div className="flex flex-col items-center gap-1">
-                                    <span className="text-slate-700">{cur}{getDisplayFeeAmount(m, ft.type).toLocaleString(appLocale())}</span>
+                                    <span className="text-text-primary">{cur}{getDisplayFeeAmount(m, ft.type).toLocaleString(appLocale())}</span>
                                     {statusChip(st)}
                                     {st === "Paid" && getPaymentChannelIcon(m, ft.type)}
                                   </div>
@@ -940,11 +921,11 @@ export default function ClubMembershipDuesV2MembersPage() {
                               table does not shear. */}
                           {canManage && (<>
                           {/* Offline Entry — single button, smart fee-type pre-fill */}
-                          <td className="px-3 py-2 text-center">
+                          <td className={cx(agTd, "text-center")}>
                             {!isNew && (
                               <button
                                 type="button"
-                                className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline whitespace-nowrap"
+                                className="text-xs font-medium text-blue-600 hover:text-status-blue-text hover:underline whitespace-nowrap"
                                 onClick={() => openOfflineEntry(m)}
                               >
                                 Offline Entry
@@ -953,13 +934,13 @@ export default function ClubMembershipDuesV2MembersPage() {
                           </td>
 
                           {/* Reminder */}
-                          <td className="px-3 py-2 text-center">
+                          <td className={cx(agTd, "text-center")}>
                             {!isNew && getUnpaidFeeTypes(m).length > 0 && (
                               <div className="inline-flex items-center gap-2">
                                 {emailOn && (
                                 <button aria-label="Send Email Reminder"
                                   type="button"
-                                  className="inline-flex items-center justify-center w-7 h-7 rounded-full text-amber-600 hover:bg-amber-50"
+                                  className="inline-flex items-center justify-center w-7 h-7 rounded-full text-status-orange-text hover:bg-status-orange-background"
                                   title="Send Email Reminder"
                                   onClick={async () => {
                                     if ((await confirmDialog({ message: `Send email reminder to ${m.memberName || "this member"}?` }))) {
@@ -975,7 +956,7 @@ export default function ClubMembershipDuesV2MembersPage() {
                           </td>
 
                           {/* Receipt */}
-                          <td className="px-3 py-2 text-center">
+                          <td className={cx(agTd, "text-center")}>
                             {!isNew && hasAnyPaidFee(m) && emailOn && (
                               receiptSendingId === m.memberFeeId ? (
                                 <RotaryLoader size="sm" label="Sending…" />
@@ -983,7 +964,7 @@ export default function ClubMembershipDuesV2MembersPage() {
                                 <button
                                   type="button"
                                   disabled={receiptSendingId !== null}
-                                  className="text-xs font-medium text-slate-600 hover:text-slate-800 hover:underline whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                                  className="text-xs font-medium text-text-secondary hover:text-text-primary hover:underline whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                                   onClick={async () => {
                                     if ((await confirmDialog({ message: `Send receipt to ${m.memberName || "this member"}?` }))) {
                                       handleReceipt(m.memberFeeId);
@@ -997,20 +978,20 @@ export default function ClubMembershipDuesV2MembersPage() {
                           </td>
 
                           {/* Approve / Reject */}
-                          <td className="px-3 py-2 text-center">
+                          <td className={cx(agTd, "text-center")}>
                             {!isNew && isPending && (
                               <div className="inline-flex items-center gap-2">
                                 <button
                                   type="button"
-                                  className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline"
+                                  className="text-xs font-medium text-status-lime-text hover:text-status-lime-text hover:underline"
                                   onClick={() => openApprovePopup(m)}
                                 >
                                   Approve
                                 </button>
-                                <span className="text-slate-300">|</span>
+                                <span className="text-text-tertiary">|</span>
                                 <button
                                   type="button"
-                                  className="text-xs font-medium text-rose-600 hover:text-rose-800 hover:underline"
+                                  className="text-xs font-medium text-status-rose-text hover:text-status-rose-text hover:underline"
                                   onClick={() => openRejectPopup(m)}
                                 >
                                   Reject
@@ -1027,7 +1008,7 @@ export default function ClubMembershipDuesV2MembersPage() {
               )}
             </div>
 
-            <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+            <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
               {members.length} member{members.length === 1 ? "" : "s"}
             </div>
           </div>
@@ -1048,8 +1029,8 @@ export default function ClubMembershipDuesV2MembersPage() {
                 </DialogTitle>
               </DialogHeader>
               {offlineMember && isPendingMember(offlineMember) && (
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1">
-                  <p className="text-sm font-medium text-amber-800">Pending Payment Details:</p>
+                <div className="bg-status-orange-background border border-transparent rounded-lg p-3 space-y-1">
+                  <p className="text-sm font-medium text-status-orange-text">Pending Payment Details:</p>
                   {(offlineMember.pendingTransactionType || offlineMember.PendingTransactionType) && (
                     <p className="text-sm">
                       <strong>Mode:</strong>{" "}
@@ -1103,7 +1084,7 @@ export default function ClubMembershipDuesV2MembersPage() {
               )}
               <div className="space-y-3">
                 {offlineMember && (
-                  <div className="text-sm text-slate-600">
+                  <div className="text-sm text-text-secondary">
                     <strong>Member:</strong> {offlineMember.memberName}
                   </div>
                 )}
@@ -1124,7 +1105,7 @@ export default function ClubMembershipDuesV2MembersPage() {
                     </SelectContent>
                   </Select>
                   {offlineUpdatePaymentId > 0 && (
-                    <p className="text-xs text-amber-700 mt-1">
+                    <p className="text-xs text-status-orange-text mt-1">
                       {offlineUpdateIsApproved
                         ? "Editing a paid offline payment: status stays Approved."
                         : "Saving will approve this payment and email the receipt to the member. If CP/Secretary later clicks Approve/Reject from their email, they'll see “already approved”."}
@@ -1132,8 +1113,8 @@ export default function ClubMembershipDuesV2MembersPage() {
                   )}
                 </div>
                 {offlineOnlineView ? (
-                  <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 space-y-1.5">
-                    <p className="text-sm font-medium text-emerald-800">Paid via Payment Gateway (online)</p>
+                  <div className="rounded-md border border-transparent bg-status-lime-background p-3 space-y-1.5">
+                    <p className="text-sm font-medium text-status-lime-text">Paid via Payment Gateway (online)</p>
                     <p className="text-sm"><strong>Mode:</strong> {offlineOnlineView.mode}</p>
                     {offlineOnlineView.txnId && (
                       <p className="text-sm"><strong>Transaction ID:</strong> {offlineOnlineView.txnId}</p>
@@ -1145,7 +1126,7 @@ export default function ClubMembershipDuesV2MembersPage() {
                       <p className="text-sm"><strong>Date:</strong> {new Date(offlineOnlineView.date).toLocaleDateString(appLocale())}</p>
                     )}
                     <p className="text-sm"><strong>Status:</strong> Paid (Online)</p>
-                    <p className="text-xs text-emerald-700 mt-1">Gateway payments can&apos;t be edited offline: viewing only.</p>
+                    <p className="text-xs text-status-lime-text mt-1">Gateway payments can&apos;t be edited offline: viewing only.</p>
                   </div>
                 ) : (
                   <>
@@ -1227,7 +1208,7 @@ export default function ClubMembershipDuesV2MembersPage() {
                         )}
                     </div>
                     {offlineUpdatePaymentId > 0 && offlineExistingAttachment && (
-                      <div className="rounded-md border border-amber-200 bg-amber-50/60 p-2 text-xs">
+                      <div className="rounded-md border border-transparent bg-status-orange-background/60 p-2 text-xs">
                         Existing attachment:{" "}
                         <a href={`${API_BASE_URL}${offlineExistingAttachment}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">view</a>{" "}
                         (uploading a new one replaces it)
@@ -1280,7 +1261,7 @@ export default function ClubMembershipDuesV2MembersPage() {
                         variant="outline"
                         onClick={handleRemovePayment}
                         disabled={removingPayment}
-                        className="w-full text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        className="w-full text-status-rose-text border-transparent hover:bg-status-rose-background hover:text-status-rose-text"
                       >
                         {removingPayment ? <span className="mr-1"><RotaryLoader size="sm" /></span> : null}
                         Remove Payment (SuperAdmin)
@@ -1324,7 +1305,7 @@ export default function ClubMembershipDuesV2MembersPage() {
               <div className="space-y-3">
                 <PendingDetailsPanel details={pendingDetails} currency={detail?.currency} />
                 <div>
-                  <Label>Rejection Reason <span className="text-red-600">*</span></Label>
+                  <Label>Rejection Reason <span className="text-status-rose-text">*</span></Label>
                   <Textarea
                     value={rejectReason}
                     onChange={(e) => setRejectReason(e.target.value)}
@@ -1346,7 +1327,7 @@ export default function ClubMembershipDuesV2MembersPage() {
                 <DialogTitle>Send Bulk Email Reminders</DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
-                <p className="text-sm text-slate-700">Do you want to send Mail to all unpaid members?</p>
+                <p className="text-sm text-text-primary">Do you want to send Mail to all unpaid members?</p>
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button variant="outline" onClick={() => setBulkEmailConfirmOpen(false)}>Cancel</Button>
                   <Button onClick={handleBulkEmailReminder}>Send</Button>

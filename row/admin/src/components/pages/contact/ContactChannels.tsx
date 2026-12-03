@@ -37,7 +37,7 @@ function OpenChip() {
   return open ? (
     <span className="chip-gold">Open now</span>
   ) : (
-    <span className="chip !text-muted">Closed now</span>
+    <span className="chip text-muted!">Closed now</span>
   );
 }
 
@@ -53,7 +53,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
           setTimeout(() => setCopied(false), 2000);
         });
       }}
-      className="flex h-10 w-10 items-center justify-center rounded-full text-ink/50 ring-1 ring-navy-950/15 transition-colors duration-200 hover:bg-porcelain hover:text-navy-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+      className="flex h-10 w-10 items-center justify-center rounded-full text-ink/50 ring-1 ring-navy-950/15 transition-colors duration-200 hover:bg-porcelain hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
     >
       {copied ? (
         <Check className="h-4 w-4 text-gold-deep" aria-hidden />
@@ -100,14 +100,14 @@ function ChannelRow({
         </p>
         {note && <p className="mt-1 text-[13px] leading-relaxed text-muted">{note}</p>}
       </div>
-      <div className="flex flex-shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         {chip}
         <CopyButton value={value} label={label} />
         {href && (
           <a
             href={href}
             aria-label={hrefLabel}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-gold text-midnight transition-colors duration-200 hover:bg-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-gold text-midnight transition-colors duration-200 hover:bg-gold-light focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2"
           >
             <ArrowUpRight className="h-4 w-4" aria-hidden />
           </a>
@@ -121,7 +121,7 @@ function ChannelRow({
  *  live open/closed chip on the helpline hours. LEDGER SWEEP reveal. */
 export function ContactChannels() {
   return (
-    <div data-animate-stagger="left" className="border-t border-navy-950/[0.10]">
+    <div data-animate-stagger="left" className="border-t divider-soft">
       <ChannelRow
         label="Email"
         value={EMAIL}

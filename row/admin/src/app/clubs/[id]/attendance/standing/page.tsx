@@ -1,28 +1,33 @@
 "use client";
 
 import { confirmDialog } from "@/lib/confirm";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear } from "@/lib/adminYears";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SuccessAlert from "@/components/SuccessAlert";
-import { ArrowLeft } from "@/components/icons";
-import { ErrorState, KpiTile, ListPageSkeleton, Panel, rowTable } from "@/components/row/AppKit";
-import {
-  getAttendanceYears, getAttendanceStanding, getAttendanceMakeups, addAttendanceMakeup, reviewAttendanceMakeup,
-  deleteAttendanceMakeup, getAttendanceLeaves, addAttendanceLeave, deleteAttendanceLeave, getAttendanceExemptions,
-  saveAttendanceExemption, deleteAttendanceExemption, getAttendanceSettings, saveAttendanceSettings,
-  getAttendanceMeetings, setAttendanceMeetingClosed, downloadAttendanceSignInSheet, getAttendanceRule85,
-  downloadAttendanceRule85, getAttendanceMemberTypeRules, saveAttendanceMemberTypeRule,
-  type AttendanceStanding, type AttendanceMakeup, type AttendanceLeave, type AttendanceExemption,
-  type AttendanceMeeting, type AttendanceMemberTypeRule, type AttendanceRule85Row, type AttendanceCountRule,
-} from "@/services/api";
+
+import { ErrorState, ListPageSkeleton } from "@/components/row/AppKit";
+import { AG, AgCard, AgSectionHead, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaSelect, SaToolbar, SaYearSelect } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
+
+// AG card + table look for the panels and tables below (same props as the old AppKit parts).
+function Panel({ title, subtitle, headerRight, children }: { title: string; subtitle?: string; headerRight?: ReactNode; children: ReactNode }) {
+  return <AgCard><AgSectionHead title={title} hint={subtitle} action={headerRight} />{children}</AgCard>;
+}
+const rowTable = {
+  wrap: "relative overflow-x-auto rounded-2lg border border-separator-border", // relative: keeps sr-only headers inside the scroller (375 overflow)
+  table: "w-full border-collapse text-body-medium",
+  head: "", body: "", tr: "",
+  th: agTh, td: agTd, tdMuted: cx(agTd, "text-text-secondary tabular-nums"),
+};
+import { getAttendanceYears, getAttendanceStanding, getAttendanceMakeups, addAttendanceMakeup, reviewAttendanceMakeup, deleteAttendanceMakeup, getAttendanceLeaves, addAttendanceLeave, deleteAttendanceLeave, getAttendanceExemptions, saveAttendanceExemption, deleteAttendanceExemption, getAttendanceSettings, saveAttendanceSettings, getAttendanceMeetings, setAttendanceMeetingClosed, downloadAttendanceSignInSheet, getAttendanceRule85, downloadAttendanceRule85, getAttendanceMemberTypeRules, saveAttendanceMemberTypeRule, type AttendanceStanding, type AttendanceMakeup, type AttendanceLeave, type AttendanceExemption, type AttendanceMeeting, type AttendanceMemberTypeRule, type AttendanceRule85Row, type AttendanceCountRule } from "@/services/api";
 
 const MAKEUP_TYPES: { value: string; label: string }[] = [
   { value: "other_club", label: "Another club's meeting" },
@@ -129,36 +134,28 @@ export default function AttendanceStandingPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/clubs/${clubId}/attendance`} aria-label="Back to attendance"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Attendance standing</h2>
-            <p className="text-muted-foreground text-base">Makeups, leave of absence and exemptions, and each member&apos;s attendance.</p>
-          </div>
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/attendance`} label="Back to attendance" />
+        <AgHero
+          chips={<>{years.find((y) => y.id === yearId) && <HeroChip dot={AG.gold}>RY {years.find((y) => y.id === yearId)?.yearLabel}</HeroChip>}<HeroChip>{month ? MONTHS[month - 1] : "Whole year"}</HeroChip></>}
+          title="Attendance standing"
+          lead="Makeups, leave of absence and exemptions, and each member's attendance."
+        >
+          <HeroTile label="Club attendance" value={standing ? pct(standing.clubPercent) : "-"} sub="Present plus approved makeups" />
+          <HeroTile label="Meetings held" value={standing ? standing.meetings : "-"} />
+          <HeroTile label="Makeups waiting" value={standing ? pending.length : "-"} sub="Logged by members in the app" />
+          <HeroTile label="Makeup window" value={standing ? `${standing.windowDays} days` : "-"} sub="Either side of a missed meeting" />
+        </AgHero>
 
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <div className="w-full sm:w-48">
-            <Select value={yearId ? String(yearId) : ""} onValueChange={(v) => setYearId(Number(v))}>
-              <SelectTrigger aria-label="Rotary year"><SelectValue placeholder="Rotary year" /></SelectTrigger>
-              <SelectContent>
-                {years.map((y) => <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="w-full sm:w-48">
-            <Select value={month ? String(month) : "all"} onValueChange={(v) => setMonth(v === "all" ? null : Number(v))}>
-              <SelectTrigger aria-label="Month"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Whole year</SelectItem>
-                {[7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6].map((m) => <SelectItem key={m} value={String(m)}>{MONTHS[m - 1]}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        <SaToolbar>
+          <SaYearSelect years={years} value={yearId || null} onChange={(id) => setYearId(id)} />
+          <SaSelect
+            label="Month"
+            value={month ? String(month) : "all"}
+            onChange={(v) => setMonth(v === "all" ? null : Number(v))}
+            options={[{ id: "all", label: "Whole year" }, ...[7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6].map((m) => ({ id: String(m), label: MONTHS[m - 1] }))]}
+          />
+        </SaToolbar>
 
         <SuccessAlert open={!!success} title="Saved" description={success ?? ""} onOk={() => setSuccess(null)} />
         {error && <ErrorState message={error} />}
@@ -166,17 +163,11 @@ export default function AttendanceStandingPage() {
         {loading ? <ListPageSkeleton /> : loadError ? (
           <ErrorState message={loadError} onRetry={load} retryLabel="Try again" />
         ) : !standing ? (
-          <p className="text-muted-foreground">No Rotary years are set up for this club yet.</p>
+          <SaEmpty title="No Rotary years yet" body="Attendance standing is counted per Rotary year. Set up the club's Rotary years first, then meetings and makeups appear here." />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <KpiTile tone="azure" label="Club attendance" value={pct(standing.clubPercent)} note="Present plus approved makeups" />
-              <KpiTile tone="sky" label="Meetings held" value={standing.meetings} />
-              <KpiTile tone="cream2" label="Makeups waiting" value={pending.length} note="Logged by members in the app" />
-              <KpiTile tone="lilac" label="Makeup window" value={`${standing.windowDays} days`} note="Either side of a missed meeting" />
-            </div>
-
-            <Tabs defaultValue={pending.length ? "makeups" : "standing"}>
+            <Tabs defaultValue={pending.length ? "makeups" : "standing"} className="min-w-0">
+              <div className="max-w-full overflow-x-auto">
               <TabsList>
                 <TabsTrigger value="standing">Standing</TabsTrigger>
                 <TabsTrigger value="makeups">Makeups{pending.length ? ` (${pending.length})` : ""}</TabsTrigger>
@@ -186,10 +177,11 @@ export default function AttendanceStandingPage() {
                 {isOfficer && <TabsTrigger value="rule85">Rule of 85{rule85.length ? ` (${rule85.length})` : ""}</TabsTrigger>}
                 {canManage && <TabsTrigger value="settings">Settings</TabsTrigger>}
               </TabsList>
+              </div>
 
               <TabsContent value="standing">
                 <Panel title="Member standing" subtitle={`${standing.from} to ${standing.to}. Meetings on leave or under an exemption are not counted.`}>
-                  {members.length === 0 ? <p className="text-muted-foreground py-6">No members on the roll for this period.</p> : (
+                  {members.length === 0 ? <p className="m-0 py-6 text-center text-body-regular text-text-tertiary">No members on the roll for this period.</p> : (
                     <div className={rowTable.wrap}>
                       <table className={rowTable.table}>
                         <thead className={rowTable.head}><tr>
@@ -203,7 +195,7 @@ export default function AttendanceStandingPage() {
                               <td className={rowTable.td}>
                                 {m.memberName}
                                 {(m.memberType !== "active" || !m.inClubTotal) && (
-                                  <span className="block text-[13px] text-muted-foreground">
+                                  <span className="block text-[13px] text-text-tertiary">
                                     {m.memberType}{m.inClubTotal ? "" : ", not in the club total"}
                                   </span>
                                 )}
@@ -252,7 +244,7 @@ export default function AttendanceStandingPage() {
                   </Panel>
                 )}
                 <Panel title="Makeups" subtitle="Waiting ones are listed first. Only approved makeups count.">
-                  {makeups.length === 0 ? <p className="text-muted-foreground py-6">No makeups this year.</p> : (
+                  {makeups.length === 0 ? <p className="m-0 py-6 text-center text-body-regular text-text-tertiary">No makeups this year.</p> : (
                     <div className={rowTable.wrap}>
                       <table className={rowTable.table}>
                         <thead className={rowTable.head}><tr>
@@ -312,7 +304,7 @@ export default function AttendanceStandingPage() {
                   </Panel>
                 )}
                 <Panel title="Leave of absence">
-                  {leaves.length === 0 ? <p className="text-muted-foreground py-6">No leave of absence this year.</p> : (
+                  {leaves.length === 0 ? <p className="m-0 py-6 text-center text-body-regular text-text-tertiary">No leave of absence this year.</p> : (
                     <div className={rowTable.wrap}>
                       <table className={rowTable.table}>
                         <thead className={rowTable.head}><tr>
@@ -353,7 +345,7 @@ export default function AttendanceStandingPage() {
                   </Panel>
                 )}
                 <Panel title="Exemptions">
-                  {exemptions.length === 0 ? <p className="text-muted-foreground py-6">No member is exempt.</p> : (
+                  {exemptions.length === 0 ? <p className="m-0 py-6 text-center text-body-regular text-text-tertiary">No member is exempt.</p> : (
                     <div className={rowTable.wrap}>
                       <table className={rowTable.table}>
                         <thead className={rowTable.head}><tr>
@@ -380,7 +372,7 @@ export default function AttendanceStandingPage() {
 
               <TabsContent value="meetings">
                 <Panel title="Meetings" subtitle="A closed meeting's attendance and makeups cannot change until an officer reopens it. Closing and reopening are recorded in the audit log.">
-                  {meetings.length === 0 ? <p className="text-muted-foreground py-6">No meetings recorded this year.</p> : (
+                  {meetings.length === 0 ? <p className="m-0 py-6 text-center text-body-regular text-text-tertiary">No meetings recorded this year.</p> : (
                     <div className={rowTable.wrap}>
                       <table className={rowTable.table}>
                         <thead className={rowTable.head}><tr>
@@ -429,7 +421,7 @@ export default function AttendanceStandingPage() {
                         <Button size="sm" variant="outline" disabled={busy} onClick={() => run(async () => saveBlob(await downloadAttendanceRule85(clubId, "pdf"), "rule-of-85.pdf"), "PDF downloaded.")}>Print (PDF)</Button>
                       </div>
                     }>
-                    {rule85.length === 0 ? <p className="text-muted-foreground py-6">No member qualifies at present. Members without a birth date or join date cannot be checked.</p> : (
+                    {rule85.length === 0 ? <p className="m-0 py-6 text-center text-body-regular text-text-tertiary">No member qualifies at present. Members without a birth date or join date cannot be checked.</p> : (
                       <div className={rowTable.wrap}>
                         <table className={rowTable.table}>
                           <thead className={rowTable.head}><tr>
@@ -483,7 +475,7 @@ export default function AttendanceStandingPage() {
                               <SelectContent>{COUNT_RULES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
                             </Select>
                           </div>
-                          {t.isDefault && <span className="text-[13px] text-muted-foreground">Default</span>}
+                          {t.isDefault && <span className="text-[13px] text-text-tertiary">Default</span>}
                         </div>
                       ))}
                     </div>

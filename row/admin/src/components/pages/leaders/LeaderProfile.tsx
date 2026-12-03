@@ -15,15 +15,15 @@ export function LeaderProfile({ leader, id }: { leader: LeaderProfileData; id: s
     <section
       id={id}
       aria-label={name}
-      className="scroll-mt-28 border-t border-navy-950/10 pt-12 first:border-t-0 first:pt-0 lg:pt-14 first:lg:pt-0"
+      className="scroll-mt-28 border-t divider-soft pt-12 first:border-t-0 first:pt-0 lg:pt-14 lg:first:pt-0"
     >
-      <div className="grid gap-8 lg:grid-cols-[260px,minmax(0,1fr)] lg:gap-12">
+      <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12">
         {/* Identity column */}
         <div>
           <div className="lg:sticky lg:top-24">
             <div
               data-animate="mask"
-              className="media-grade aspect-[4/5] w-full max-w-[260px] rounded-2xl bg-porcelain ring-1 ring-navy-950/10"
+              className="media-grade aspect-4/5 w-full max-w-[260px] rounded-2xl bg-porcelain ring-1 ring-navy-950/10"
             >
               <Image
                 src={photo}
@@ -63,13 +63,13 @@ export function LeaderProfile({ leader, id }: { leader: LeaderProfileData; id: s
               </p>
             )}
 
-            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 border-t border-navy-950/10 pt-5">
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 border-t divider-soft pt-5">
               {biodata && (
                 <a
                   href={biodata}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-gold-deep transition-colors duration-200 hover:text-navy-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+                  className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-gold-deep transition-colors duration-200 hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
                 >
                   <FileDown aria-hidden className="h-4 w-4" />
                   Biodata (PDF)
@@ -80,7 +80,7 @@ export function LeaderProfile({ leader, id }: { leader: LeaderProfileData; id: s
                   href={video}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+                  className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
                 >
                   <Play aria-hidden className="h-3.5 w-3.5 fill-current" />
                   Video introduction
@@ -94,7 +94,7 @@ export function LeaderProfile({ leader, id }: { leader: LeaderProfileData; id: s
         <div
           data-animate="up"
           data-animate-duration="0.7"
-          className="prose-measure space-y-4 text-ink/75 [&>p:first-of-type]:font-display [&>p:first-of-type]:text-[1.35rem] [&>p:first-of-type]:font-[450] [&>p:first-of-type]:leading-[1.5] [&>p:first-of-type]:tracking-[-0.01em] [&>p:first-of-type]:text-navy-950 [&_b]:font-semibold [&_b]:text-navy-900"
+          className="prose-measure space-y-4 text-ink/75 [&>p:first-of-type]:font-display [&>p:first-of-type]:text-[1.35rem] [&>p:first-of-type]:font-[450] [&>p:first-of-type]:leading-normal [&>p:first-of-type]:tracking-[-0.01em] [&>p:first-of-type]:text-navy-950 [&_b]:font-semibold [&_b]:text-navy-900"
         >
           {bio}
         </div>

@@ -5,9 +5,10 @@
  */
 
 import { useAuth } from "@/contexts/AuthContext";
-import ChatModerationQueue from "@/components/ChatModerationQueue";
+import ClubChatModeration from "./ClubChatModeration";
 
 export default function ClubChatModerationPage() {
   const { selectedClubId } = useAuth();
-  return <ChatModerationQueue scope="clubs" ownerId={selectedClubId ?? null} />;
+  if (!selectedClubId) return <p className="m-0 text-body-regular text-text-secondary">Choose a club first.</p>;
+  return <ClubChatModeration ownerId={selectedClubId} />;
 }

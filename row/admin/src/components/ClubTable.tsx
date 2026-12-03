@@ -3,11 +3,7 @@
 import { useState } from "react";
 import { ClubListItem } from "@/types/club";
 import { getPhotoUrl } from "@/services/api";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Button, Badge } from "@/components/sa/SaUi";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -50,15 +46,15 @@ export default function ClubTable({ clubs, onDelete, isSuperAdmin, districtId, v
     <div className="rounded-md border">
       <Table>
         <TableHeader>
-          <TableRow className="bg-primary hover:bg-primary">
+          <TableRow>
             <TableHead className="w-12"></TableHead>
-            <TableHead className="text-base font-semibold">Club Name</TableHead>
-            <TableHead className="hidden md:table-cell text-base font-semibold">Rotary ID</TableHead>
-            <TableHead className="hidden md:table-cell text-base font-semibold">District</TableHead>
-            <TableHead className="hidden lg:table-cell text-base font-semibold">Meeting Day</TableHead>
-            <TableHead className="hidden md:table-cell text-base font-semibold">City</TableHead>
-            <TableHead className="text-base font-semibold">Members</TableHead>
-            <TableHead className="text-base font-semibold">Status</TableHead>
+            <TableHead>Club Name</TableHead>
+            <TableHead className="hidden md:table-cell">Rotary ID</TableHead>
+            <TableHead className="hidden md:table-cell">District</TableHead>
+            <TableHead className="hidden lg:table-cell">Meeting Day</TableHead>
+            <TableHead className="hidden md:table-cell">City</TableHead>
+            <TableHead className="text-end!">Members</TableHead>
+            <TableHead>Status</TableHead>
             <TableHead className="w-12"></TableHead>
           </TableRow>
         </TableHeader>
@@ -98,7 +94,7 @@ export default function ClubTable({ clubs, onDelete, isSuperAdmin, districtId, v
                 <TableCell className="hidden md:table-cell">{club.districtNumber}</TableCell>
                 <TableCell className="hidden lg:table-cell">{club.meetingDay || "-"}</TableCell>
                 <TableCell className="hidden md:table-cell">{club.city || "-"}</TableCell>
-                <TableCell>{club.totalMembers}</TableCell>
+                <TableCell className="text-end tabular-nums">{club.totalMembers}</TableCell>
                 <TableCell>
                   <Badge variant={club.isActive && !parentInactive ? "default" : "destructive"}>{club.isActive && !parentInactive ? "Active" : "Inactive"}</Badge>
                 </TableCell>

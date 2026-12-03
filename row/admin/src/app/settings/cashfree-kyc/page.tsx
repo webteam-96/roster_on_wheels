@@ -14,13 +14,13 @@ import {
 } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Switch } from "@/app/settings/_ag/agUiCompat";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+} from "@/app/settings/_ag/agUiCompat";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
@@ -304,7 +304,7 @@ export default function CashfreeKycPage() {
               <Link href="/settings/payments-and-dues"><ArrowLeft className="h-4 w-4" /></Link>
             </Button>
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Cashfree KYC Management</h2>
+              <h1 className="m-0 text-title-1-medium text-text-primary">Cashfree KYC Management</h1>
               <p className="text-muted-foreground text-base">Manage vendor KYC records for Cashfree</p>
             </div>
           </div>

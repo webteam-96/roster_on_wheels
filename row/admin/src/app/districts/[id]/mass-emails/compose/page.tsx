@@ -2,26 +2,20 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import {
-  createDistrictMassEmail, updateDistrictMassEmail, sendDistrictMassEmail, getDistrictMassEmailDetail,
-  getDistrict, getDistrictClubs, getDistrictSubGroups, getDistrictSubGroupAvailableYears,
-  getDistrictMassEmailRecipientCount, getClubCreditBalance,
-} from "@/services/api";
-import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import { createDistrictMassEmail, updateDistrictMassEmail, sendDistrictMassEmail, getDistrictMassEmailDetail, getDistrict, getDistrictClubs, getDistrictSubGroups, getDistrictSubGroupAvailableYears, getDistrictMassEmailRecipientCount } from "@/services/api";
+import { Button } from "@/components/sa/SaUi";
+import { Input } from "@/components/sa/SaUi";
+import { Label } from "@/components/sa/SaUi";
+import { Textarea } from "@/components/sa/SaUi";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/sa/SaUi";
+import { Checkbox } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ArrowLeft, Save, Send, Loader2 } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
 import ComposeComms from "@/components/comms/ComposeComms";
+import { PageHead } from "@/app/districts/agAdminParts";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 interface ClubOption { id: number; clubName: string; }
@@ -188,19 +182,11 @@ function DistrictComposeContent() {
   if (loading) return <div className="flex justify-center py-20"><ListPageSkeleton /></div>;
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="flex w-full flex-col gap-6">
       <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-      <div className="flex items-center gap-3">
-        <Button variant="outline" size="icon" asChild>
-          <Link href={`/districts/${districtId}/mass-emails`}><ArrowLeft className="h-4 w-4" /></Link>
-        </Button>
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-primary">{editId ? "Edit Mass Email" : "Compose Mass Email"}</h2>
-          <p className="text-muted-foreground text-base">{districtName}</p>
-        </div>
-      </div>
+      <PageHead title={editId ? "Edit Mass Email" : "Compose Mass Email"} lead={districtName} back={`/districts/${districtId}/mass-emails`} />
 
       {/* Recipients */}
       <Card>
@@ -226,7 +212,7 @@ function DistrictComposeContent() {
           {recipientType === "2" && (
             <div className="max-h-60 overflow-y-auto border rounded-md divide-y">
               {clubs.length === 0 ? (
-                <div className="text-center py-4 text-muted-foreground text-sm">No clubs found</div>
+                <div className="text-center py-4 text-text-secondary text-sm">No clubs found</div>
               ) : clubs.map(c => (
                 <label key={c.id} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50 cursor-pointer">
                   <Checkbox checked={selectedClubIds.has(c.id)} onCheckedChange={() => toggleClub(c.id)} />
@@ -245,13 +231,13 @@ function DistrictComposeContent() {
               </select>
               <div className="max-h-60 overflow-y-auto border rounded-md divide-y">
                 {subgroups.length === 0 ? (
-                  <div className="text-center py-4 text-muted-foreground text-sm">No subgroups found for this year</div>
+                  <div className="text-center py-4 text-text-secondary text-sm">No subgroups found for this year</div>
                 ) : subgroups.map(sg => (
                   <label key={sg.id} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50 cursor-pointer">
                     <Checkbox checked={selectedSubgroupIds.has(sg.id)} onCheckedChange={() => toggleSubgroup(sg.id)} />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium">{sg.groupName}</p>
-                      <p className="text-xs text-muted-foreground">{sg.memberCount} members</p>
+                      <p className="text-xs text-text-secondary">{sg.memberCount} members</p>
                     </div>
                   </label>
                 ))}
@@ -259,7 +245,7 @@ function DistrictComposeContent() {
             </div>
           )}
 
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-text-secondary">
             {recipientCount.totalMembers} member{recipientCount.totalMembers !== 1 ? "s" : ""} selected ({recipientCount.membersWithEmail} have email)
           </p>
         </CardContent>
@@ -276,7 +262,7 @@ function DistrictComposeContent() {
             </div>
             <div className="space-y-2">
               <Label>Sender Email</Label>
-              <Input value="support@example.org" disabled className="bg-muted" />
+              <Input value="support@example.org" disabled className="bg-background-secondary-default" />
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

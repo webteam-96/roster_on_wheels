@@ -14,9 +14,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Check, Palette, AlertCircle, Loader2, CheckCircle2, Sparkles, Eye, Lock } from "@/components/icons";
+import {
+  Check, Palette, AlertCircle, CheckCircle2, Sparkles, Eye, Lock,
+} from "@/components/icons";
 import { Club } from "@/types/club";
 import { Theme } from "@/types/theme";
 import {
@@ -38,6 +39,7 @@ import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { SkeletonRows } from "@/components/row/AppKit";
 
+import { V2Header } from "@/app/clubs/[id]/v2/ClubV2Kit";
 // Visual swatches per theme — pure CSS, no API call needed.
 // Keys match the slug the public resolver will compute from theme_name.
 const THEME_PREVIEW: Record<string, { gradient: string; primary: string; accent: string; ink: string; bg: string; tagline: string; font: string }> = {
@@ -161,30 +163,11 @@ export default function ChangeThemeV2Page() {
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={backHref}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">
-                {club ? `${club.clubName}: Theme` : "Theme"}
-              </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Pick the look of your public club website. The switch is instant: the public site refreshes within ~5 minutes.
-              </p>
-            </div>
-          </div>
-          {!loading && hasWebsite && activeTheme && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <V2Header title="Theme" lead={<>Pick the look of your public club website. The switch is instant: the public site refreshes within ~5 minutes.</>} backHref={backHref} action={<>{!loading && hasWebsite && activeTheme && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-status-lime-background text-status-lime-text border border-transparent">
               <CheckCircle2 size={12} /> Active: {activeTheme.themeName}
             </span>
-          )}
-        </div>
+          )}</>} />
 
         {/* Loading */}
         {loading && (
@@ -193,9 +176,9 @@ export default function ChangeThemeV2Page() {
 
         {/* No website yet — banner */}
         {!loading && !hasWebsite && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
+          <div className="rounded-2lg border border-transparent bg-status-orange-background px-4 py-3 text-amber-900">
             <div className="flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
               <div>
                 <p className="text-sm font-semibold">Club website not created yet</p>
                 <p className="text-xs mt-1">
@@ -209,7 +192,7 @@ export default function ChangeThemeV2Page() {
 
         {/* Read-only banner for non-managers */}
         {!loading && hasWebsite && !canManage && (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-600">
+          <div className="rounded-2lg border border-separator-border bg-background-secondary-default px-4 py-2 text-xs text-text-secondary">
             <span className="inline-flex items-center gap-1">
               <Lock size={12} /> Read only. Only SuperAdmin or Admin can change the theme.
             </span>
@@ -218,14 +201,14 @@ export default function ChangeThemeV2Page() {
 
         {/* Theme gallery */}
         {!loading && hasWebsite && (
-          <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2 bg-blue-50">
-              <div className="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+          <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+            <div className="px-5 py-3 border-b border-separator-border flex items-center gap-2 bg-status-blue-background">
+              <div className="w-9 h-9 rounded-lg bg-status-blue-background text-status-blue-text flex items-center justify-center">
                 <Sparkles size={18} />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-800">Choose a theme</h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="text-headline-semibold text-text-primary">Choose a theme</h3>
+                <p className="text-xs text-text-secondary">
                   {themes.length} theme{themes.length === 1 ? "" : "s"} available · click a card to switch
                 </p>
               </div>
@@ -252,21 +235,21 @@ export default function ChangeThemeV2Page() {
                       }
                     }}
                     className={[
-                      "group rounded-xl overflow-hidden border-2 transition-all bg-card",
+                      "group rounded-2lg overflow-hidden border-2 transition-all bg-background-primary-default",
                       isActive
-                        ? "border-blue-500 ring-2 ring-blue-100 shadow-sm"
+                        ? "border-blue-500 ring-2 ring-blue-100 "
                         : clickable
-                        ? "border-slate-200 hover:border-blue-300 hover:shadow-md cursor-pointer"
-                        : "border-slate-200 opacity-80 cursor-default",
+                        ? "border-separator-border hover:border-blue-300 hover:shadow-md cursor-pointer"
+                        : "border-separator-border opacity-80 cursor-default",
                     ].join(" ")}
                   >
                     {/* Preview area */}
                     {imageUrl ? (
-                      <div className="relative w-full aspect-[16/10] bg-slate-100">
+                      <div className="relative w-full aspect-16/10 bg-background-tertiary-default">
                         <Image src={imageUrl} alt={theme.themeName} fill className="object-cover" unoptimized />
                       </div>
                     ) : preview ? (
-                      <div className={`relative w-full aspect-[16/10] bg-gradient-to-br ${preview.gradient}`}>
+                      <div className={`relative w-full aspect-16/10 bg-linear-to-br ${preview.gradient}`}>
                         <div className="absolute inset-0 p-4 flex flex-col justify-between text-white">
                           <div className="text-[10px] font-bold uppercase tracking-[0.25em] opacity-90">{theme.themeName}</div>
                           <div>
@@ -285,28 +268,28 @@ export default function ChangeThemeV2Page() {
                         </div>
                       </div>
                     ) : (
-                      <div className="w-full aspect-[16/10] bg-slate-100 flex items-center justify-center">
-                        <Palette className="h-10 w-10 text-slate-400" />
+                      <div className="w-full aspect-16/10 bg-background-tertiary-default flex items-center justify-center">
+                        <Palette className="h-10 w-10 text-text-tertiary" />
                       </div>
                     )}
 
                     {/* Meta */}
                     <div className="p-4">
                       <div className="flex items-center justify-between gap-3">
-                        <h3 className="text-sm font-semibold text-slate-800 truncate">{theme.themeName}</h3>
+                        <h3 className="text-headline-semibold text-text-primary truncate">{theme.themeName}</h3>
                         {isActive ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md whitespace-nowrap bg-status-blue-background text-status-blue-text border border-transparent">
                             <Check size={11} /> Active
                           </span>
                         ) : clickable ? (
-                          <span className="hidden group-hover:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                          <span className="hidden group-hover:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-secondary border border-separator-border">
                             <Eye size={11} /> Switch
                           </span>
                         ) : null}
                       </div>
                       {(theme.description || preview?.tagline) && (
                         <p
-                          className="text-xs text-slate-500 mt-1.5 leading-snug line-clamp-3"
+                          className="text-xs text-text-secondary mt-1.5 leading-snug line-clamp-3"
                           title={theme.description || preview?.tagline}
                         >
                           {theme.description || preview?.tagline}
@@ -343,11 +326,11 @@ export default function ChangeThemeV2Page() {
             </div>
 
             {/* Footer note */}
-            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-5 py-3 border-t border-separator-border bg-background-secondary-default text-xs text-text-secondary flex flex-wrap items-center justify-between gap-2">
               <span>
                 Theme changes apply to the public club website. Content (members, projects, events) stays the same.
               </span>
-              <span className="text-slate-400">Cache refresh ~5 min</span>
+              <span className="text-text-tertiary">Cache refresh ~5 min</span>
             </div>
           </div>
         )}

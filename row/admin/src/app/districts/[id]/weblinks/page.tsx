@@ -21,14 +21,17 @@ import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
 import SearchBox from "@/components/SearchBox";
-import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, FolderOpen, AlertTriangle, ChevronRight, FolderTree, Loader2, Image as ImageIcon } from "@/components/icons";
+import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle, ChevronRight, FolderTree, Loader2, Image as ImageIcon } from "@/components/icons";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 import "react-quill-new/dist/quill.snow.css";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink, Button as AgButton } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const quillModules = { toolbar: [["bold", "italic", "underline"], [{ list: "ordered" }, { list: "bullet" }], ["link"], ["clean"]] };
@@ -36,9 +39,10 @@ const quillModules = { toolbar: [["bold", "italic", "underline"], [{ list: "orde
 interface BreadcrumbItem { id: number | null; title: string; }
 
 function LinkTypeBadge({ type }: { type: string }) {
-  const colors: Record<string, string> = { None: "bg-gray-100 text-gray-700", Page: "bg-blue-100 text-blue-700", URL: "bg-green-100 text-green-700", PDF: "bg-red-100 text-red-700" };
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[type] || "bg-gray-100 text-gray-700"}`}>{type}</span>;
+  const colors: Record<string, string> = { None: "bg-background-secondary-default text-text-primary", Page: "bg-background-secondary-default text-accent-700", URL: "bg-status-lime-background text-status-lime-text", PDF: "bg-status-rose-background text-status-rose-text" };
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[type] || "bg-background-secondary-default text-text-primary"}`}>{type}</span>;
 }
+
 
 export default function DistrictWeblinksPage() {
   const params = useParams();
@@ -139,44 +143,48 @@ export default function DistrictWeblinksPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName ? `${districtName} - Weblinks` : "Weblinks"}</h2>
-              <p className="text-muted-foreground text-base">Manage weblinks and navigation</p>
-            </div>
-          </div>
-          {canManage && <Button onClick={openAddDialog}><Plus className="mr-2 h-4 w-4" />Add Weblink</Button>}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip><HeroChip>{breadcrumb[breadcrumb.length - 1]?.title === "Root" ? "Top level" : breadcrumb[breadcrumb.length - 1]?.title}</HeroChip></>}
+          title="Weblinks"
+          lead="Links, PDFs and videos the district shares, grouped in levels. Open an item with children to go a level down."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButton size="small" onClick={openAddDialog}>Add weblink</AgButton>}</div>}
+        >
+          <HeroTile label="Items here" value={loading ? "..." : String(weblinks.length)} sub={breadcrumb.length > 1 ? `level ${breadcrumb.length}` : "at the top level"} />
+          <HeroTile label="Web and PDF links" value={loading ? "..." : String(weblinks.filter((w) => w.linkType === "URL" || w.linkType === "PDF").length)} sub="open a page or file" />
+          <HeroTile label="With sub-items" value={loading ? "..." : String(weblinks.filter((w) => w.childCount > 0).length)} sub="open a level down" />
+        </AgHero>
 
-        {breadcrumb.length > 1 && (
-          <div className="flex items-center gap-1 text-sm flex-wrap">
-            {breadcrumb.map((item, index) => (
-              <span key={index} className="flex items-center gap-1">
-                {index > 0 && <ChevronRight className="h-3 w-3 text-muted-foreground" />}
-                <button onClick={() => navigateTo(index)} className={`hover:underline ${index === breadcrumb.length - 1 ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground"}`}>{item.title}</button>
-              </span>
-            ))}
+        {(breadcrumb.length > 1 || (!loading && weblinks.length > 0)) && (
+          <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
+            {breadcrumb.length > 1 && (
+            <div className="flex items-center gap-1 text-sm flex-wrap">
+              {breadcrumb.map((item, index) => (
+                <span key={index} className="flex items-center gap-1">
+                  {index > 0 && <ChevronRight className="h-3 w-3 text-muted-foreground" />}
+                  <button onClick={() => navigateTo(index)} className={`hover:underline ${index === breadcrumb.length - 1 ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground"}`}>{item.title}</button>
+                </span>
+              ))}
+            </div>
+            )}
+            {!loading && weblinks.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Quick filter by title, type..." className="w-full sm:w-80" />}
           </div>
         )}
 
-        {!loading && weblinks.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Quick filter by title, type..." className="max-w-md" />}
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
-        {!loading && weblinks.length === 0 && <div className="flex flex-col items-center justify-center py-20 text-center"><FolderOpen className="h-12 w-12 text-muted-foreground mb-4" /><h3 className="text-lg font-semibold">No weblinks found</h3><p className="text-muted-foreground mt-2">{canManage ? 'Click "Add Weblink" to create one.' : "No weblinks available."}</p></div>}
+        {loading && <ListSkeleton />}
+        {!loading && weblinks.length === 0 && <EmptyCard title="No weblinks here yet" text={breadcrumb.length > 1 ? "This level has no items. Add one, or go back up a level." : "Weblinks the district shares with clubs appear here once they are added."} action={canManage ? <AgButton size="small" onClick={openAddDialog}>Add weblink</AgButton> : undefined} />}
 
         {!loading && filteredWeblinks.length > 0 && (
-          <Card><CardContent className="p-0">
+          <Card className="overflow-hidden rounded-2lg border-border-button-default shadow-none"><CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow className="bg-primary hover:bg-primary">
-                  <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                  <TableHead className="text-base font-semibold">Logo</TableHead>
-                  <TableHead className="text-base font-semibold">Title</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Type</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Children</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Active</TableHead>
+                <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
+                  <TableHead className="w-12 text-body-medium font-normal text-text-tertiary">S.No.</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary">Logo</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary">Title</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary text-center">Type</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary text-center">Children</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary text-center">Active</TableHead>
                   {canManage && <TableHead className="w-12"></TableHead>}
                 </TableRow>
               </TableHeader>
@@ -245,7 +253,7 @@ export default function DistrictWeblinksPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

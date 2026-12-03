@@ -16,8 +16,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  Users, Crown, HandHeart, TrendingUp, Loader2, Search, Plus, Edit3, Trash2,
-  ArrowLeft, AlertTriangle, Download, GripVertical, User,
+  Search, Edit3, Trash2, AlertTriangle, Download, GripVertical, User,
 } from "@/components/icons";
 import {
   getClub,
@@ -33,7 +32,6 @@ import { useDragSort } from "@/hooks/useDragSort";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
@@ -44,18 +42,24 @@ import { fileTimestamp } from "@/lib/dateUtils";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { SkeletonRows } from "@/components/row/AppKit";
 
+import { V2Hero, V2Select, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
 function designationChipStyle(name: string): string {
   const n = (name || "").toLowerCase();
-  if (n.includes("president")) return "bg-blue-50 text-blue-700 border-blue-200";
-  if (n.includes("secretary")) return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  if (n.includes("treasurer")) return "bg-amber-50 text-amber-700 border-amber-200";
-  if (n.includes("sergeant")) return "bg-rose-50 text-rose-700 border-rose-200";
-  if (n.includes("foundation")) return "bg-slate-50 text-slate-700 border-slate-200";
+  if (n.includes("president")) return "bg-status-blue-background text-status-blue-text border-transparent";
+  if (n.includes("secretary")) return "bg-status-lime-background text-status-lime-text border-transparent";
+  if (n.includes("treasurer")) return "bg-status-orange-background text-status-orange-text border-transparent";
+  if (n.includes("sergeant")) return "bg-status-rose-background text-status-rose-text border-transparent";
+  if (n.includes("foundation")) return "bg-background-secondary-default text-text-primary border-separator-border";
   if (n.includes("community") || n.includes("club service")) return "bg-teal-50 text-teal-700 border-teal-200";
-  if (n.includes("public image")) return "bg-orange-50 text-orange-700 border-orange-200";
-  if (n.includes("membership")) return "bg-slate-50 text-slate-700 border-slate-200";
+  if (n.includes("public image")) return "bg-status-orange-background text-status-orange-text border-transparent";
+  if (n.includes("membership")) return "bg-background-secondary-default text-text-primary border-separator-border";
   if (n.includes("youth") || n.includes("new generation")) return "bg-pink-50 text-pink-700 border-pink-200";
-  return "bg-slate-50 text-slate-700 border-slate-200";
+  return "bg-background-secondary-default text-text-primary border-separator-border";
 }
 
 // KPI bucket helpers — mirror the dashboard's groupings.
@@ -243,46 +247,27 @@ export default function BoardOfDirectorsV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={`/clubs/${clubId}/dashboard`}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Board of Directors</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                RY {yearLabel} · {clubName || "–"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard title="Board Members"     value={fmtInt(boardMembers)}     subtitle={`RY ${yearLabel}`}      icon={Users}       color="blue" />
-          <KpiCard title="Executive Roles"   value={fmtInt(executiveRoles)}   subtitle="President to Sgt"       icon={Crown}       color="gold" />
-          <KpiCard title="Service Chairs"    value={fmtInt(serviceChairs)}    subtitle="Avenue chairs"          icon={HandHeart}   color="green" />
-          <KpiCard title="Growth & Outreach" value={fmtInt(growthOutreach)}   subtitle="Membership, PI, Youth"  icon={TrendingUp}  color="purple" />
-        </div>
+        <V2Hero title="Board of Directors" lead={<>RY {yearLabel} · {clubName || "–"}</>} backHref={`/clubs/${clubId}/dashboard`}>
+<HeroTile label="Board Members" value={fmtInt(boardMembers)} sub={`RY ${yearLabel}`} />
+<HeroTile label="Executive Roles" value={fmtInt(executiveRoles)} sub="President to Sgt" />
+<HeroTile label="Service Chairs" value={fmtInt(serviceChairs)} sub="Avenue chairs" />
+<HeroTile label="Growth & Outreach" value={fmtInt(growthOutreach)} sub="Membership, PI, Youth" />
+</V2Hero>
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Board of Directors</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="text-headline-semibold text-text-primary">Board of Directors</h3>
+              <p className="text-xs text-text-secondary mt-0.5">
                 {clubName || "–"} · executive board roster
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <V2Select
                 value={selectedYearId ?? ""}
                 onChange={(e) => setSelectedYearId(e.target.value ? Number(e.target.value) : null)}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 {filterYears.length === 0 && <option value="">No years</option>}
                 {filterYears.map((y) => (
@@ -290,31 +275,28 @@ export default function BoardOfDirectorsV2Page() {
                     {y.yearLabel}{y.isCurrent ? " · current" : ""}
                   </option>
                 ))}
-              </select>
+              </V2Select>
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-48 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => exportToCsv(filtered, yearLabel, clubName || "club")}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 <Download size={13} /> Export CSV
               </button>
               {canManage && (
-                <Link
+                <ButtonLink
                   href={addUrl}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Board Director
-                </Link>
+                 leadingIcon={RiAddLine}>Add Board Director</ButtonLink>
               )}
             </div>
           </div>
@@ -324,82 +306,82 @@ export default function BoardOfDirectorsV2Page() {
             {loading || loadingRecords ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left w-12">Photo</th>
-                    <th className="px-3 py-2.5 text-left">Name</th>
-                    <th className="px-3 py-2.5 text-left">Designation</th>
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
-                    {canManage && <th className="px-3 py-2.5 text-center w-16">Sort</th>}
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={cx(agTh, "w-12")}>Photo</th>
+                    <th className={agTh}>Name</th>
+                    <th className={agTh}>Designation</th>
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Edit</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Delete</th>}
+                    {canManage && <th className={cx(agTh, "text-center! w-16")}>Sort</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {filtered.map((r, i) => {
                     const photoUrl = getPhotoUrl(r.profilePhotoPath);
                     const recordsIdx = records.findIndex((rec) => rec.id === r.id);
                     const dragEnabled = canManage && !search;
                     return (
-                      <tr key={r.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{i + 1}</td>
-                        <td className="px-3 py-2">
-                          <div className="relative h-8 w-8 overflow-hidden rounded-full bg-slate-100">
+                      <tr key={r.id} className="hover:bg-background-secondary-default">
+                        <td className={cx(agTd, "text-text-secondary")}>{i + 1}</td>
+                        <td className={agTd}>
+                          <div className="relative h-8 w-8 overflow-hidden rounded-full bg-background-tertiary-default">
                             {photoUrl ? (
                               <Image src={photoUrl} alt={r.memberName} fill className="object-cover" unoptimized />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-blue-50 text-blue-600">
+                              <div className="flex h-full w-full items-center justify-center bg-status-blue-background text-blue-600">
                                 <User className="h-4 w-4" />
                               </div>
                             )}
                           </div>
                         </td>
-                        <td className="px-3 py-2 font-medium text-slate-800">
+                        <td className={cx(agTd, "text-text-primary")}>
                           <span className="inline-flex items-center gap-1.5">
                             {r.memberName}
                             {!r.isMember && (
-                              <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                              <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-secondary border border-separator-border">
                                 Non-Member
                               </span>
                             )}
                           </span>
                         </td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${designationChipStyle(r.designationName)}`}>
+                        <td className={agTd}>
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${designationChipStyle(r.designationName)}`}>
                             {r.designationName || "–"}
                           </span>
                         </td>
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <Link
                               href={`/clubs/${clubId}/board-of-directors/v2/${r.id}/edit?returnTo=${returnTo}`}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               aria-label="Edit board director"
                             >
-                              <Edit3 size={13} />
+                              <Edit3 size={16} />
                             </Link>
                           </td>
                         )}
                         {canManage && (
-                          <td className="px-3 py-2 text-right">
+                          <td className={cx(agTd, "text-end")}>
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(r)}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                               aria-label="Delete board director"
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={16} />
                             </button>
                           </td>
                         )}
                         {canManage && (
                           <td
-                            className="px-3 py-2 text-center"
+                            className={cx(agTd, "text-center")}
                             title={dragEnabled ? "Drag to reorder" : "Clear search to enable reorder"}
                             {...(dragEnabled ? dragProps(recordsIdx) : {})}
                           >
-                            <GripVertical className={`h-4 w-4 inline-block ${dragEnabled ? "text-slate-400 cursor-grab" : "text-slate-300 cursor-not-allowed"}`} />
+                            <GripVertical className={`h-4 w-4 inline-block ${dragEnabled ? "text-text-tertiary cursor-grab" : "text-text-tertiary cursor-not-allowed"}`} />
                           </td>
                         )}
                       </tr>
@@ -407,13 +389,13 @@ export default function BoardOfDirectorsV2Page() {
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={canManage ? 7 : 4} className="px-4 py-10 text-center text-slate-400">
-                        {search
+                      <td colSpan={canManage ? 7 : 4} className="border-t border-separator-border">
+<V2Empty title={<>{search
                           ? "No board directors match your search."
                           : filterYears.length === 0
                             ? "No board of directors recorded."
-                            : "No records for the selected year."}
-                      </td>
+                            : "No records for the selected year."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -421,7 +403,7 @@ export default function BoardOfDirectorsV2Page() {
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
             {filtered.length} board position{filtered.length === 1 ? "" : "s"} · {yearLabel}
           </div>
         </div>

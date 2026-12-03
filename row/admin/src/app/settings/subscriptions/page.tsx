@@ -4,20 +4,21 @@
 // made offline (exception 7). The server checks the Super Admin role on every call.
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import {
   activateSubscriptionOffline, getSubscriptionPrices, setSubscriptionPrice, type SubscriptionPrice,
 } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { SkeletonRows } from "@/components/row/AppKit";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
+import { Select as BSelect, SelectItem as BSelectItem } from "@/components/base/select/select";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { cx } from "@/utils/cx";
+import { RiArrowLeftLine } from "@remixicon/react";
 
 type Kind = "district" | "club";
 const KINDS: { kind: Kind; label: string }[] = [
@@ -91,82 +92,71 @@ export default function SubscriptionSettingsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings" aria-label="Back to settings"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Subscriptions</h2>
-            <p className="text-muted-foreground text-base">Yearly prices, and activating a payment made offline</p>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <header className="flex min-w-0 items-center gap-3">
+          <ButtonLink href="/settings" variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to settings" />
+          <div className="min-w-0">
+            <h1 className="m-0 text-title-1-medium text-text-primary">Subscriptions</h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Yearly prices, and activating a payment made offline.</p>
           </div>
-        </div>
+        </header>
 
         <SuccessAlert open={!!success} title="Done" description={success || ""} onOk={() => setSuccess(null)} />
         <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />
 
-        <Card>
-          <CardContent className="space-y-5 pt-6">
-            <h3 className="text-lg font-semibold">Yearly price</h3>
-            {loading ? <SkeletonRows rows={2} /> : KINDS.map(({ kind, label }) => (
-              <div key={kind} className="flex flex-wrap items-end gap-3">
-                <div className="w-56 text-[15px] font-medium">{label}</div>
-                <div>
-                  <Label htmlFor={`amount-${kind}`}>Amount</Label>
-                  <Input id={`amount-${kind}`} type="number" min="0" step="0.01" className="w-36" value={prices[kind].amount}
-                    onChange={(e) => setPrices((p) => ({ ...p, [kind]: { ...p[kind], amount: e.target.value } }))} />
-                </div>
-                <div>
-                  <Label htmlFor={`currency-${kind}`}>Currency</Label>
-                  <Input id={`currency-${kind}`} maxLength={3} className="w-24 uppercase" value={prices[kind].currency}
-                    onChange={(e) => setPrices((p) => ({ ...p, [kind]: { ...p[kind], currency: e.target.value } }))} />
-                </div>
-                <Button type="button" onClick={() => savePrice(kind)} disabled={saving !== null}>
-                  {saving === kind ? "Saving" : "Save"}
-                </Button>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-5">
+          <AgCard className="lg:col-span-2">
+            <AgSectionHead title="Yearly price" hint="What a district or a club pays for one year." />
+            {loading ? <SkeletonText lines={4} /> : (
+              <div className="flex flex-col">
+                {KINDS.map(({ kind, label }, i) => (
+                  <div key={kind} className={cx("grid grid-cols-[1fr_6rem_auto] items-end gap-3 py-4", i > 0 && "border-t border-separator-border")}>
+                    <div className="col-span-3 text-headline-medium text-text-primary">{label}</div>
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor={`amount-${kind}`}>Amount</Label>
+                      <Input id={`amount-${kind}`} type="number" min="0" step="0.01" className="tabular-nums" value={prices[kind].amount}
+                        onChange={(e) => setPrices((p) => ({ ...p, [kind]: { ...p[kind], amount: e.target.value } }))} />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <Label htmlFor={`currency-${kind}`}>Currency</Label>
+                      <Input id={`currency-${kind}`} maxLength={3} className="uppercase" value={prices[kind].currency}
+                        onChange={(e) => setPrices((p) => ({ ...p, [kind]: { ...p[kind], currency: e.target.value } }))} />
+                    </div>
+                    <BButton onClick={() => savePrice(kind)} disabled={saving !== null}>{saving === kind ? "Saving" : "Save"}</BButton>
+                  </div>
+                ))}
               </div>
-            ))}
-          </CardContent>
-        </Card>
+            )}
+          </AgCard>
 
-        <Card>
-          <CardContent className="space-y-5 pt-6">
-            <div>
-              <h3 className="text-lg font-semibold">Activate an offline payment</h3>
-              <p className="text-muted-foreground mt-1 text-sm">
-                Starts one year today, or adds one year to the current term if the subscription still works. This cannot be undone here.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-end gap-3">
-              <div>
-                <Label htmlFor="offline-kind">Subscription</Label>
-                <select id="offline-kind" className="h-10 w-56 rounded-md border border-input bg-background px-3 text-sm"
-                  value={offline.kind} onChange={(e) => setOffline((o) => ({ ...o, kind: e.target.value as Kind }))}>
-                  {KINDS.map(({ kind, label }) => <option key={kind} value={kind}>{label}</option>)}
-                </select>
-              </div>
-              <div>
+          <AgCard className="lg:col-span-3">
+            <AgSectionHead title="Activate an offline payment" hint="Starts one year today, or adds one year to the current term if the subscription still works. This cannot be undone here." />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <BSelect label="Subscription" selectedKey={offline.kind} onSelectionChange={(k) => k != null && setOffline((o) => ({ ...o, kind: String(k) as Kind }))}>
+                {KINDS.map(({ kind, label }) => <BSelectItem key={kind} id={kind}>{label}</BSelectItem>)}
+              </BSelect>
+              <div className="flex flex-col gap-1">
                 <Label htmlFor="offline-id">{offline.kind === "club" ? "Club id" : "District id"}</Label>
-                <Input id="offline-id" type="number" min="1" className="w-32" value={offline.id}
+                <Input id="offline-id" type="number" min="1" className="tabular-nums" value={offline.id}
                   onChange={(e) => setOffline((o) => ({ ...o, id: e.target.value }))} />
+                <p className="m-0 text-caption-1-regular text-text-secondary">The number in the club or district address, also shown in Global Search results.</p>
               </div>
-              <div>
+              <div className="flex flex-col gap-1">
                 <Label htmlFor="offline-amount">Amount received</Label>
-                <Input id="offline-amount" type="number" min="0" step="0.01" className="w-36" value={offline.amount}
+                <Input id="offline-amount" type="number" min="0" step="0.01" className="tabular-nums" value={offline.amount}
                   onChange={(e) => setOffline((o) => ({ ...o, amount: e.target.value }))} />
               </div>
-              <div>
+              <div className="flex flex-col gap-1">
                 <Label htmlFor="offline-currency">Currency</Label>
-                <Input id="offline-currency" maxLength={3} className="w-24 uppercase" value={offline.currency}
+                <Input id="offline-currency" maxLength={3} className="uppercase" value={offline.currency}
                   onChange={(e) => setOffline((o) => ({ ...o, currency: e.target.value }))} />
               </div>
-              <Button type="button" onClick={activate} disabled={saving !== null}>
-                {saving === "offline" ? "Activating" : "Activate"}
-              </Button>
             </div>
-            <p className="text-muted-foreground text-sm">The id is the number in the club or district address, also shown in Global Search results.</p>
-          </CardContent>
-        </Card>
+            <div className="mt-5 flex justify-end">
+              <BButton onClick={activate} disabled={saving !== null}>{saving === "offline" ? "Activating" : "Activate subscription"}</BButton>
+            </div>
+          </AgCard>
+        </div>
       </div>
     </ProtectedRoute>
   );

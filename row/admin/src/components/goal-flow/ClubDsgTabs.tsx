@@ -15,9 +15,13 @@ import { downloadClubSetGoalsReport, getClubSetGoalsMonthly } from "@/services/d
 import { fileTimestamp } from "@/lib/dateUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ErrorAlert from "@/components/ErrorAlert";
-import RotaryLoader from "@/components/RotaryLoader";
-import { PageHeader, ReportButton } from "./common";
+import { ReportButton } from "./common";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { AgPageSkeleton } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { fmtInt } from "@/components/dashboard/formatters";
 import DsgOverview from "./DsgOverview";
+import DsgPhoneList from "@/app/club-admin-dashboard/district-set-goals/DsgPhoneList";
 import ClubSetGoalsPanel from "./ClubSetGoalsPanel";
 import RccPeriodView from "./RccPeriodView";
 
@@ -62,23 +66,43 @@ export default function ClubDsgTabs({ clubId, yearId }: { clubId: number; yearId
   if (tab === "entry") return <ClubSetGoalsPanel clubId={clubId} yearId={yearId} tabs={tabs} />;
 
   if (!data || !overview) return (
-    <><div className="py-16 flex justify-center"><RotaryLoader /></div>
+    <><AgPageSkeleton />
       <ErrorAlert open={!!err} title="Something went wrong" description={err ?? ""} onOk={() => setErr(null)} /></>
   );
 
   return (
     <div className="space-y-4">
       <ErrorAlert open={!!err} title="Something went wrong" description={err ?? ""} onOk={() => setErr(null)} />
-      <PageHeader title="District Set Goals" subtitle={clubName}>
-        <Button variant="outline" type="button" onClick={() => setMonth(true)}>
-          <CalendarDays size={15} /> Month wise
-        </Button>
-        <ReportButton light load={() => downloadClubSetGoalsReport(clubId, yearId)} fileName={`District_Set_Goals_${clubName.replace(/\s+/g, "_")}`} />
-      </PageHeader>
+      {/* AG lead card (owner 3 Dec): figures computed from the same lines the table shows. */}
+      <AgHero
+        chips={<>
+          <HeroChip>{clubName}</HeroChip>
+          {data.risaoAsOn && <HeroChip dot="#4ADE80">RISAO as on {data.risaoAsOn}</HeroChip>}
+        </>}
+        title="District Set Goals"
+        lead="The goals the district set for every club this Rotary year, what the club has reached so far and the District Awards points it earns."
+        action={
+          <div className="flex flex-wrap gap-2">
+            <BButton variant="secondary" onClick={() => setMonth(true)}>
+              <span className="inline-flex items-center gap-1.5"><CalendarDays size={15} aria-hidden /> Month wise</span>
+            </BButton>
+            <ReportButton light load={() => downloadClubSetGoalsReport(clubId, yearId)} fileName={`District_Set_Goals_${clubName.replace(/\s+/g, "_")}`} />
+          </div>
+        }
+      >
+        <HeroTile label="Points Earned" value={fmtInt(data.lines.reduce((t, l) => t + Number(l.pointsEarned ?? 0), 0))} sub="District Awards" />
+        <HeroTile label="Questions" value={fmtInt(data.lines.length)} sub="Set by the district" />
+        <HeroTile label="Goals Set" value={fmtInt(data.lines.filter((l) => l.goalValue != null).length)} sub={`of ${fmtInt(data.lines.length)} questions`} />
+        <HeroTile label="Answered" value={fmtInt(data.lines.filter((l) => l.answerValue != null && l.answerValue !== "").length)} sub="Achieved figure on record" />
+      </AgHero>
 
       {tabs}
 
-      <DsgOverview single data={overview} locks={{ [clubId]: data.locks ?? [] }} canLock={false} lockBusy={null} onLock={() => {}} />
+      {/* Below sm the shared table would scroll sideways: club admin shows its own card list there (owner 3 Dec). */}
+      <div className={overview.lines.length > 0 ? "max-sm:hidden" : undefined}>
+        <DsgOverview single data={overview} locks={{ [clubId]: data.locks ?? [] }} canLock={false} lockBusy={null} onLock={() => {}} />
+      </div>
+      <DsgPhoneList data={overview} clubId={clubId} locked={data.locks ?? []} />
 
       <Dialog open={month} onOpenChange={setMonth}>
         <DialogContent className="max-w-[98vw] sm:max-w-[98vw] w-[98vw] h-[92vh] flex flex-col overflow-hidden">

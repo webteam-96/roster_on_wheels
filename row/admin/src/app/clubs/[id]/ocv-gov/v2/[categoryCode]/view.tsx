@@ -31,8 +31,7 @@ import DateField from "@/components/DateField";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft, Upload, Search, FileText, Banknote, ShieldCheck, Gift,
-  FilePlus2, IndianRupee, Eye, Download, Edit3, Trash2, Loader2, AlertTriangle, FolderUp,
+  ArrowLeft, Upload, Search, FileText, Banknote, ShieldCheck, Gift, FilePlus2, IndianRupee, Eye, Download, Edit3, Trash2, AlertTriangle,
 } from "@/components/icons";
 import type { LucideIcon } from "@/components/icons";
 import {
@@ -45,7 +44,6 @@ import {
   downloadOcvDocumentBlob,
 } from "@/services/api";
 import type { OcvCategory, OcvDocumentType, OcvDocumentListItem } from "@/types/ocvGov";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
@@ -64,18 +62,21 @@ import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { appLocale } from "@/lib/appFormat";
 import { formatMoney } from "@/lib/currency";
 import { SkeletonRows } from "@/components/row/AppKit";
+import { V2Stats, V2Stat, V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { agTh } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const CATEGORY_VISUAL: Record<
   string,
   { icon: LucideIcon; accent: string; bg: string; tint: string }
 > = {
-  static_documents:     { icon: FileText,    accent: "text-blue-600",    bg: "bg-blue-50",    tint: "bg-blue-50/60" },
-  financial_documents:  { icon: Banknote,    accent: "text-emerald-600", bg: "bg-emerald-50", tint: "bg-emerald-50/60" },
-  trust_documents:      { icon: ShieldCheck, accent: "text-slate-600",  bg: "bg-slate-50",  tint: "bg-slate-50/60" },
-  grants:               { icon: Gift,        accent: "text-amber-600",   bg: "bg-amber-50",   tint: "bg-amber-50/60" },
+  static_documents:     { icon: FileText,    accent: "text-blue-600",    bg: "bg-status-blue-background",    tint: "bg-status-blue-background/60" },
+  financial_documents:  { icon: Banknote,    accent: "text-status-lime-text", bg: "bg-status-lime-background", tint: "bg-status-lime-background/60" },
+  trust_documents:      { icon: ShieldCheck, accent: "text-text-secondary",  bg: "bg-background-secondary-default",  tint: "bg-background-secondary-default" },
+  grants:               { icon: Gift,        accent: "text-status-orange-text",   bg: "bg-status-orange-background",   tint: "bg-status-orange-background/60" },
   additional_documents: { icon: FilePlus2,   accent: "text-teal-600",    bg: "bg-teal-50",    tint: "bg-teal-50/60" },
-  dues:                 { icon: IndianRupee, accent: "text-rose-600",    bg: "bg-rose-50",    tint: "bg-rose-50/60" },
+  dues:                 { icon: IndianRupee, accent: "text-status-rose-text",    bg: "bg-status-rose-background",    tint: "bg-status-rose-background/60" },
 };
 
 function formatBytes(bytes: number): string {
@@ -375,7 +376,7 @@ export function OcvCategoryV2View({
             {!embedded && (
               <Link
                 href={backHref}
-                className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+                className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default"
                 aria-label="Back"
               >
                 <ArrowLeft size={15} />
@@ -383,14 +384,16 @@ export function OcvCategoryV2View({
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
+                {!embedded && (
                 <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${visual.bg} ${visual.accent}`}>
                   <Icon size={16} />
                 </span>
-                <h1 className="text-lg font-semibold text-slate-800 leading-tight">
+                )}
+                <h1 className="text-title-3-medium text-text-primary leading-tight">
                   {category?.categoryName || "Loading…"}
                 </h1>
               </div>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-text-secondary mt-1">
                 {canManage
                   ? "Upload and manage documents for this section."
                   : "Documents filed under this section. Open or download any of them."}
@@ -399,46 +402,22 @@ export function OcvCategoryV2View({
           </div>
         </div>
 
-        {/* KPI tiles */}
-        {!loading && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <KpiCard
-              title="Documents"
-              value={fmtInt(documents.length)}
-              subtitle="Uploaded so far"
-              icon={FolderUp}
-              color="blue"
-            />
-            <KpiCard
-              title="Coverage"
-              value={`${coveredTypes}/${activeTypes}`}
-              subtitle="Types with at least 1 file"
-              icon={FileText}
-              color="green"
-            />
-            <KpiCard
-              title="Storage"
-              value={formatBytes(totalSize)}
-              subtitle="Total size on disk"
-              icon={Upload}
-              color="purple"
-            />
-            <KpiCard
-              title="Document Types"
-              value={fmtInt(activeTypes)}
-              subtitle="Active in this category"
-              icon={FilePlus2}
-              color="gold"
-            />
-          </div>
+        {/* KPI tiles (embedded: dropped under the e-governance hero; the figures move into the Documents card head) */}
+        {!loading && !embedded && (
+          <V2Stats>
+<V2Stat label="Documents" value={fmtInt(documents.length)} sub="Uploaded so far" />
+<V2Stat label="Coverage" value={`${coveredTypes}/${activeTypes}`} sub="Types with at least 1 file" />
+<V2Stat label="Storage" value={formatBytes(totalSize)} sub="Total size on disk" />
+<V2Stat label="Document Types" value={fmtInt(activeTypes)} sub="Active in this category" />
+</V2Stats>
         )}
 
         {/* Upload card — only for a year this member may file into. */}
         {!loading && category && canManage && (
-          <div className={`bg-card rounded-2xl border border-slate-200 overflow-hidden`}>
-            <div className={`px-5 py-3 border-b border-slate-100 ${visual.tint}`}>
-              <h2 className="text-sm font-semibold text-slate-800">Upload a document</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+          <div className={`bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden`}>
+            <div className={`px-5 py-3 border-b border-separator-border ${visual.tint}`}>
+              <h2 className="text-headline-semibold text-text-primary">Upload a document</h2>
+              <p className="text-xs text-text-secondary mt-0.5">
                 Allowed file types: PDF, DOC, DOCX, XLS, XLSX, JPG, JPEG, PNG, GIF.
               </p>
             </div>
@@ -446,63 +425,63 @@ export function OcvCategoryV2View({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                 {/* Type */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600">Document Type</label>
-                  <select
+                  <label className="text-xs font-medium text-text-secondary">Document Type</label>
+                  <V2Select
                     value={typeId}
                     onChange={(e) => setTypeId(e.target.value)}
-                    className="w-full px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   >
                     <option value="">Select type…</option>
                     {docTypes.filter((t) => t.isActive).map((t) => (
                       <option key={t.id} value={t.id}>{t.typeName}</option>
                     ))}
-                  </select>
+                  </V2Select>
                 </div>
 
                 {/* Custom type (Others) */}
                 {typeId && isOthers(typeId) && (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-600">Document Name</label>
+                    <label className="text-xs font-medium text-text-secondary">Document Name</label>
                     <input
                       type="text"
                       placeholder="Enter document name"
                       value={customName}
                       onChange={(e) => setCustomName(e.target.value)}
-                      className="w-full px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                      className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     />
                   </div>
                 )}
 
                 {/* File */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600">Choose File</label>
+                  <label className="text-xs font-medium text-text-secondary">Choose File</label>
                   <input
                     ref={fileInputRef}
                     type="file"
                     accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif"
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
-                    className="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:text-xs file:font-medium hover:file:bg-slate-200"
+                    className="w-full text-xs text-text-secondary file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-background-tertiary-default file:text-text-primary file:text-xs file:font-medium hover:file:bg-background-tertiary-default"
                   />
                 </div>
 
                 {/* Dues only */}
                 {isDues && (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-600">Amount</label>
+                    <label className="text-xs font-medium text-text-secondary">Amount</label>
                     <input
                       type="number"
                       step="0.01"
                       placeholder="0.00"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      className="w-full px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                      className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     />
                   </div>
                 )}
                 {isDues && (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-600">Paid On</label>
-                    <DateField value={paidOn} onChange={setPaidOn} className="w-full px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                    <label className="text-xs font-medium text-text-secondary">Paid On</label>
+                    <DateField value={paidOn} onChange={setPaidOn} className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                 )}
 
@@ -515,7 +494,7 @@ export function OcvCategoryV2View({
                     loadingLabel="Uploading…"
                     spinnerSize={14}
                     disabled={!typeId || !file || duplicateBlock}
-                    className="inline-flex w-full items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-1.5 text-sm font-semibold px-3 py-2 rounded-lg bg-accent-700 text-white hover:bg-accent-800 disabled:opacity-50"
                   >
                     {!uploading && <Upload size={14} />}
                     Upload
@@ -524,7 +503,7 @@ export function OcvCategoryV2View({
               </div>
 
               {duplicateBlock && (
-                <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 flex items-center gap-2">
+                <div className="mt-3 rounded-lg border border-transparent bg-status-orange-background px-3 py-2 text-xs text-status-orange-text flex items-center gap-2">
                   <AlertTriangle size={13} />
                   This document type already has an upload. Edit or delete the existing one first.
                 </div>
@@ -535,22 +514,23 @@ export function OcvCategoryV2View({
 
         {/* Documents table */}
         {!loading && category && (
-          <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+            <div className="px-5 py-3 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-slate-800">Documents</h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h2 className="text-headline-semibold text-text-primary">Documents</h2>
+                <p className="text-xs text-text-secondary mt-0.5">
                   {documents.length} record{documents.length === 1 ? "" : "s"} · {coveredTypes}/{activeTypes} types covered
+                  {embedded && ` · ${formatBytes(totalSize)} on disk`}
                 </p>
               </div>
               <div className="relative w-full sm:w-64">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Filter documents…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
             </div>
@@ -559,76 +539,77 @@ export function OcvCategoryV2View({
               {loading ? (
                 <SkeletonRows />
               ) : documents.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center text-slate-500">
-                  <Upload size={28} className="text-slate-300 mb-2" />
-                  <p className="text-sm font-medium text-slate-600">No documents uploaded yet</p>
-                  <p className="text-xs text-slate-400 mt-1">Use the form above to upload your first file.</p>
+                <div className="flex flex-col items-center justify-center py-12 text-center text-text-secondary">
+                  <Upload size={28} className="text-text-tertiary mb-2" />
+                  <p className="text-sm font-medium text-text-secondary">No documents uploaded yet</p>
+                  <p className="text-xs text-text-tertiary mt-1">Use the form above to upload your first file.</p>
                 </div>
               ) : filtered.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center text-slate-500">
-                  <Search size={24} className="text-slate-300 mb-2" />
-                  <p className="text-sm font-medium text-slate-600">No documents match your filter</p>
+                <div className="flex flex-col items-center justify-center py-12 text-center text-text-secondary">
+                  <Search size={24} className="text-text-tertiary mb-2" />
+                  <p className="text-sm font-medium text-text-secondary">No documents match your filter</p>
                 </div>
               ) : (
-                <table className="min-w-full text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                <table className={`min-w-full text-sm ${embedded ? "max-sm:block" : ""}`}>
+                  {/* Embedded on a phone (below sm): each document stacks as a card instead of a sideways-scrolling table. */}
+                  <thead className={`${embedded ? "max-sm:hidden" : ""}`}>
                     <tr>
-                      <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                      <th className="px-3 py-2.5 text-left">Document Type</th>
-                      <th className="px-3 py-2.5 text-left">File Name</th>
-                      <th className="px-3 py-2.5 text-left w-24">Size</th>
-                      {isDues && <th className="px-3 py-2.5 text-left w-28">Amount</th>}
-                      {isDues && <th className="px-3 py-2.5 text-left w-32">Paid On</th>}
-                      <th className="px-3 py-2.5 text-left w-44 whitespace-nowrap">Uploaded</th>
-                      <th className="px-3 py-2.5 text-right w-40">Actions</th>
+                      <th className={cx(agTh, "w-10")}>Sr</th>
+                      <th className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-left ${embedded ? "min-w-40" : ""}`}>Document Type</th>
+                      <th className={agTh}>File Name</th>
+                      <th className={cx(agTh, "w-24")}>Size</th>
+                      {isDues && <th className={cx(agTh, "w-28")}>Amount</th>}
+                      {isDues && <th className={cx(agTh, "w-32")}>Paid On</th>}
+                      <th className={cx(agTh, "w-44 whitespace-nowrap")}>Uploaded</th>
+                      <th className={cx(agTh, "text-end! w-40")}>Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className={`${embedded ? "max-sm:block" : ""}`}>
                     {filtered.map((doc, i) => (
-                      <tr key={doc.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{i + 1}</td>
-                        <td className="px-3 py-2 font-medium text-slate-800">
+                      <tr key={doc.id} className={`hover:bg-background-secondary-default ${embedded ? "max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1 max-sm:px-4 max-sm:py-3" : ""}`}>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-text-secondary ${embedded ? "max-sm:hidden" : ""}`}>{i + 1}</td>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium font-medium text-text-primary ${embedded ? "max-sm:p-0 max-sm:flex-1" : ""}`}>
                           {doc.customTypeName?.trim() ? `${doc.typeName} (${doc.customTypeName.trim()})` : doc.typeName}
                         </td>
-                        <td className="px-3 py-2 text-slate-600 max-w-[240px] truncate" title={doc.originalFileName}>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-text-secondary max-w-[240px] truncate ${embedded ? "max-sm:order-1 max-sm:w-full max-sm:max-w-full max-sm:p-0" : ""}`} title={doc.originalFileName}>
                           {doc.originalFileName}
                         </td>
-                        <td className="px-3 py-2 text-slate-500 tabular-nums">{formatBytes(doc.fileSize)}</td>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-text-secondary tabular-nums ${embedded ? "whitespace-nowrap max-sm:order-2 max-sm:p-0 max-sm:text-xs" : ""}`}>{formatBytes(doc.fileSize)}</td>
                         {isDues && (
-                          <td className="px-3 py-2 text-slate-700 tabular-nums">
+                          <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-text-primary tabular-nums ${embedded ? `max-sm:order-2 max-sm:p-0 max-sm:text-xs ${doc.amount == null ? "max-sm:hidden" : ""}` : ""}`}>
                             {doc.amount != null ? formatMoney(doc.amount) : "–"}
                           </td>
                         )}
                         {isDues && (
-                          <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{formatDate(doc.paidOn)}</td>
+                          <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-text-secondary whitespace-nowrap ${embedded ? `max-sm:order-2 max-sm:p-0 max-sm:text-xs ${doc.paidOn ? "" : "max-sm:hidden"}` : ""}`}>{formatDate(doc.paidOn)}</td>
                         )}
-                        <td className="px-3 py-2 text-xs text-slate-500 whitespace-nowrap">{formatDateTime(doc.createdDate)}</td>
-                        <td className="px-3 py-2">
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-xs text-text-secondary whitespace-nowrap ${embedded ? "max-sm:order-2 max-sm:p-0" : ""}`}>{formatDateTime(doc.createdDate)}</td>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium ${embedded ? "max-sm:p-0" : ""}`}>
                           <div className="flex items-center justify-end gap-1">
                             <button aria-label="View"
                               type="button"
                               onClick={() => handleView(doc.filePath)}
                               title="View"
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                             >
-                              <Eye size={13} />
+                              <Eye size={16} />
                             </button>
                             <button aria-label="Download"
                               type="button"
                               onClick={() => handleDownload(doc)}
                               title="Download"
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-slate-700 hover:bg-slate-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-text-primary hover:bg-background-secondary-default"
                             >
-                              <Download size={13} />
+                              <Download size={16} />
                             </button>
                             {canManage && (
                               <button aria-label="Edit"
                                 type="button"
                                 onClick={() => openEdit(doc)}
                                 title="Edit"
-                                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                                className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               >
-                                <Edit3 size={13} />
+                                <Edit3 size={16} />
                               </button>
                             )}
                             {canManage && (
@@ -636,9 +617,9 @@ export function OcvCategoryV2View({
                                 type="button"
                                 onClick={() => setDeleteTarget(doc)}
                                 title="Delete"
-                                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                                className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                               >
-                                <Trash2 size={13} />
+                                <Trash2 size={16} />
                               </button>
                             )}
                           </div>
@@ -662,62 +643,62 @@ export function OcvCategoryV2View({
 
             <div className="space-y-3 py-2">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-600">Document Type</label>
-                <select
+                <label className="text-xs font-medium text-text-secondary">Document Type</label>
+                <V2Select
                   value={editTypeId}
                   onChange={(e) => setEditTypeId(e.target.value)}
-                  className="w-full px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 >
                   <option value="">Select type…</option>
                   {docTypes.filter((t) => t.isActive).map((t) => (
                     <option key={t.id} value={t.id}>{t.typeName}</option>
                   ))}
-                </select>
+                </V2Select>
               </div>
 
               {editTypeId && isOthers(editTypeId) && (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600">Document Name</label>
+                  <label className="text-xs font-medium text-text-secondary">Document Name</label>
                   <input
                     type="text"
                     placeholder="Enter document name"
                     value={editCustomName}
                     onChange={(e) => setEditCustomName(e.target.value)}
-                    className="w-full px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   />
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-600">Replace File (optional)</label>
+                <label className="text-xs font-medium text-text-secondary">Replace File (optional)</label>
                 <input
                   ref={editFileRef}
                   type="file"
                   accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif"
                   onChange={(e) => setEditFile(e.target.files?.[0] || null)}
-                  className="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:text-xs file:font-medium hover:file:bg-slate-200"
+                  className="w-full text-xs text-text-secondary file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-background-tertiary-default file:text-text-primary file:text-xs file:font-medium hover:file:bg-background-tertiary-default"
                 />
                 {editDoc && (
-                  <p className="text-xs text-slate-400">Current file: {editDoc.originalFileName}</p>
+                  <p className="text-xs text-text-tertiary">Current file: {editDoc.originalFileName}</p>
                 )}
               </div>
 
               {isDues && (
                 <>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-600">Amount</label>
+                    <label className="text-xs font-medium text-text-secondary">Amount</label>
                     <input
                       type="number"
                       step="0.01"
                       placeholder="0.00"
                       value={editAmount}
                       onChange={(e) => setEditAmount(e.target.value)}
-                      className="w-full px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                      className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-600">Paid On</label>
-                    <DateField value={editPaidOn} onChange={setEditPaidOn} className="w-full px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                    <label className="text-xs font-medium text-text-secondary">Paid On</label>
+                    <DateField value={editPaidOn} onChange={setEditPaidOn} className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                   </div>
                 </>
               )}
@@ -728,7 +709,7 @@ export function OcvCategoryV2View({
                 type="button"
                 onClick={() => setEditDoc(null)}
                 disabled={saving}
-                className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -738,7 +719,7 @@ export function OcvCategoryV2View({
                 forcePending={saving}
                 loadingLabel="Saving…"
                 spinnerSize={14}
-                className="inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-[#17458F] text-white hover:bg-[#17458F] disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-sm font-semibold px-4 py-1.5 rounded-full bg-accent-700 text-white hover:bg-accent-800 disabled:opacity-50"
               >
                 Save Changes
               </LoadingButton>

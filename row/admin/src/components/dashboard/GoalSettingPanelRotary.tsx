@@ -544,7 +544,7 @@ export default function GoalSettingPanelRotary({
           <span key={l.symbol} className="inline-flex items-center gap-1.5 rounded-full bg-go-sunken px-3 py-1.5"><span>{l.symbol}</span>{l.text}</span>
         ))}
       </div>}
-      <div className="px-6 py-4 grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(190px,1fr))] border-b border-go-border">
+      <div className="px-6 py-4 grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(190px,1fr))] border-b border-go-border">
         <button type="button" onClick={() => setTab("all")} className={tabCls(tab === "all")}>All Goals</button>
         {SECTION_TABS.map((s, i) => (
           <button key={s.key} type="button" onClick={() => setTab(s.key)} className={tabCls(tab === s.key)}>
@@ -606,7 +606,7 @@ export default function GoalSettingPanelRotary({
 
 // New design (user 2026-10-29): each group is a card; its boxes sit side by side in a grid. The
 // "(Rotary.org)" goals have only two boxes, so their cards share a row.
-const TILE_GRID = "grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]";
+const TILE_GRID = "grid gap-3 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]";
 // "Updated from Rotary.org on 28 Oct 2026, 07:20 pm" under a Rotary.org goal (user 2026-10-29).
 function RotaryOrgNote({ at }: { at?: string | null }) {
   if (!at) return null;
@@ -660,7 +660,7 @@ function ClubFoundationTable({
           const parts = raw.split(".");
           onChange(parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : raw);
         }}
-        className={`w-full ${prefix ? "pl-6" : "pl-2.5"} ${suffix ? "pr-7" : "pr-2.5"} py-1.5 text-go-body border border-go-border rounded-go-md focus:outline-none focus-visible:ring-2 focus-visible:ring-go-navy-700 focus-visible:ring-offset-1 disabled:bg-go-sunken disabled:text-go-text-secondary`}
+        className={`w-full ${prefix ? "pl-6" : "pl-2.5"} ${suffix ? "pr-7" : "pr-2.5"} py-1.5 text-go-body border border-go-border rounded-go-md focus:outline-hidden focus-visible:ring-2 focus-visible:ring-go-navy-700 focus-visible:ring-offset-1 disabled:bg-go-sunken disabled:text-go-text-secondary`}
         placeholder={disabled ? "–" : "0"}
       />
       {suffix && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-go-text-muted text-go-body">{suffix}</span>}
@@ -826,7 +826,7 @@ function SuggestionsList({
             value={valueAt(i)}
             onChange={(e) => onText(slots[i].fieldId, e.target.value)}
             placeholder="Enter a Public Image activity suggestion..."
-            className={`flex-1 px-2.5 py-1.5 text-go-body rounded-go-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-go-navy-700 focus-visible:ring-offset-1 resize-y ${
+            className={`flex-1 px-2.5 py-1.5 text-go-body rounded-go-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-go-navy-700 focus-visible:ring-offset-1 resize-y ${
               markEmpty && valueAt(i).trim() === "" ? "border-2 border-go-danger-600" : "border border-go-border-strong"}`}
           />
           <button
@@ -972,7 +972,7 @@ function GoalFieldInput({
           disabled={disabled}
           onChange={(e) => onText(e.target.value)}
           placeholder={disabled ? "" : "Enter text..."}
-          className={`w-full px-3 py-2 text-go-body rounded-go-md bg-go-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-go-navy-700 focus-visible:ring-offset-1 disabled:bg-go-sunken disabled:text-go-text-secondary resize-y ${
+          className={`w-full px-3 py-2 text-go-body rounded-go-md bg-go-surface focus:outline-hidden focus-visible:ring-2 focus-visible:ring-go-navy-700 focus-visible:ring-offset-1 disabled:bg-go-sunken disabled:text-go-text-secondary resize-y ${
             markEmpty && buf.text.trim() === "" ? "border-2 border-go-danger-600" : "border border-go-border-strong"}`}
         />
       </FieldRow>
@@ -990,7 +990,7 @@ function GoalFieldInput({
       : n.toLocaleString(appLocale(), { maximumFractionDigits: 2 });
     return (
       <FieldRow label={label} accent={rag?.color}>
-        <div className="text-go-kpi font-bold text-go-navy-900 min-h-8 break-words">
+        <div className="text-go-kpi font-bold text-go-navy-900 min-h-8 wrap-break-word">
           {shown !== "" && <>{isCurrency && "$"}{shown}{isPercentage && "%"}</>}
         </div>
         {isPercentage && <PctBar value={n} />}
@@ -1013,7 +1013,7 @@ function GoalFieldInput({
               const cleaned = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : raw;
               onText(cleaned);
             }}
-            className={`w-full min-w-0 h-11 text-right px-3 text-go-heading font-bold text-go-navy-900 rounded-go-md bg-go-surface focus:outline-none ${
+            className={`w-full min-w-0 h-11 text-right px-3 text-go-heading font-bold text-go-navy-900 rounded-go-md bg-go-surface focus:outline-hidden ${
               warn || isEmpty
                 ? `border-2 border-go-danger-600 focus:ring-2 focus:ring-go-danger-600${disabled ? " bg-go-sunken text-go-text-secondary" : ""}`
                 : disabled

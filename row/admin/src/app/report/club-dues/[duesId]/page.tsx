@@ -207,7 +207,7 @@ export default function ClubDuesReportPage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       {/* Logo on a light bar: the transparent mark, never a white plate on blue. */}
-      <div className="border-b border-[color:var(--row-line)] bg-card">
+      <div className="border-b border-(--row-line) bg-card">
         <div className="max-w-7xl mx-auto px-4 py-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={withBase("/brand/row-logo.png")} alt="Roster On Wheels" className="h-12 object-contain" />

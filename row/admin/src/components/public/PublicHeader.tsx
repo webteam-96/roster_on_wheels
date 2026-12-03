@@ -66,7 +66,7 @@ export default function PublicHeader() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-4">
           {/* Brand */}
-          <Link href="/" className="flex items-center gap-3 flex-shrink-0">
+          <Link href="/" className="flex items-center gap-3 shrink-0">
             <BrandLogo tone="dark" className="h-9 w-auto" textClassName="text-ink" />
             <span className="hidden lg:inline text-xs font-semibold tracking-wide" style={{ color: BRAND_NAVY }}>
               {brand.productName}

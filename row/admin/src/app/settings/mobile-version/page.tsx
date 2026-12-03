@@ -1,22 +1,24 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CardContent } from "@/app/settings/_ag/agUiCompat";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Switch } from "@/app/settings/_ag/agUiCompat";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, Plus, Smartphone, Loader2 } from "@/components/icons";
+import { ArrowLeft, Plus, Loader2 } from "@/components/icons";
 import { getMobileVersions, createMobileVersion } from "@/services/api";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
@@ -66,24 +68,24 @@ export default function MobileVersionPage() {
   if (!isSuperAdmin) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3></div>
+        <div className="flex flex-col items-center justify-center py-20"><h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3></div>
       </ProtectedRoute>
     );
   }
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
+            <Button variant="ghost" size="icon" asChild>
+              <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
             </Button>
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary flex items-center gap-2">
-                <Smartphone className="h-6 w-6" />Mobile App Version
-              </h2>
-              <p className="text-muted-foreground text-base">
+              <h1 className="m-0 text-title-1-medium text-text-primary flex items-center gap-2">
+              Mobile App Version
+              </h1>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">
                 Add a new version to make it the live version. The newest row is automatically active and all previous rows are deactivated.
                 To correct a mistake, simply add a new version. No edit or delete option is provided by design.
               </p>
@@ -95,10 +97,10 @@ export default function MobileVersionPage() {
         {loading && <div className="flex justify-center py-12"><ListPageSkeleton /></div>}
 
         {!loading && (
-          <Card>
+          <AgCard padded={false}>
             <CardContent className="p-0">
               <Table>
-                <TableHeader>
+                <TableHeader className="bg-background-secondary-default">
                   <TableRow>
                     <TableHead>Version</TableHead>
                     <TableHead>Force Update</TableHead>
@@ -109,7 +111,7 @@ export default function MobileVersionPage() {
                 </TableHeader>
                 <TableBody>
                   {rows.map((row: any) => (
-                    <TableRow key={row.id} className={row.isActive ? "bg-green-50" : ""}>
+                    <TableRow key={row.id} className={row.isActive ? "bg-status-lime-background" : ""}>
                       <TableCell className="font-mono font-bold">{row.version}</TableCell>
                       <TableCell>
                         {row.isForceUpdate ? (
@@ -129,11 +131,11 @@ export default function MobileVersionPage() {
                       <TableCell className="text-xs">{row.createdDate ? new Date(row.createdDate).toLocaleString() : "–"}</TableCell>
                     </TableRow>
                   ))}
-                  {rows.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">No versions yet. Click Add Version</TableCell></TableRow>}
+                  {rows.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-text-secondary py-8">No versions yet. Click Add Version</TableCell></TableRow>}
                 </TableBody>
               </Table>
             </CardContent>
-          </Card>
+          </AgCard>
         )}
 
         {/* Add dialog */}
@@ -165,12 +167,12 @@ export default function MobileVersionPage() {
               <div>
                 <Label>URL (legacy)</Label>
                 <Input value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
-                <p className="text-xs text-muted-foreground mt-1">Default iTunes update viewer. Leave as-is unless instructed.</p>
+                <p className="text-xs text-text-secondary mt-1">Default iTunes update viewer. Leave as-is unless instructed.</p>
               </div>
               <div className="flex items-center justify-between rounded border p-3">
                 <div>
                   <Label className="font-semibold">Force Update</Label>
-                  <p className="text-xs text-muted-foreground">If ON, app shows non-dismissable popup. If OFF, app shows optional update dialog.</p>
+                  <p className="text-xs text-text-secondary">If ON, app shows non-dismissable popup. If OFF, app shows optional update dialog.</p>
                 </div>
                 <Switch checked={form.isForceUpdate} onCheckedChange={(v) => setForm({ ...form, isForceUpdate: v })} />
               </div>

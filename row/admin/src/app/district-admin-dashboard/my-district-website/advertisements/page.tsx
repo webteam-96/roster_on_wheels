@@ -56,17 +56,16 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, ImageIcon,
-  AlertTriangle, Upload, X, Eye, EyeOff, FileText, ExternalLink, GripVertical,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Pencil, Trash2, MoreHorizontal, ImageIcon, AlertTriangle, Upload, X, Eye, EyeOff, FileText, ExternalLink, GripVertical } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import DocumentOrLinkField from "@/components/website-data/DocumentOrLinkField";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+import { Button as AgButton } from "@/components/base/buttons/button";
 
 // Ads are sponsor posters/flyers in many shapes, so the crop stays FREE-FORM
 // (no locked aspect). Matches the upload validator's own 2560 px compression
@@ -104,7 +103,7 @@ export default function DistrictAdminDashboardAdvertisementsPage() {
 
   const [districtNumber, setDistrictNumber] = useState("");
   const [advertisements, setAdvertisements] = useState<AdvertisementItem[]>([]);
-  const [allYears, setAllYears] = useState<RotaryYear[]>([]);
+  const [, setAllYears] = useState<RotaryYear[]>([]);
   const [allRotaryYears, setAllRotaryYears] = useState<RotaryYear[]>([]);
   const [selectedYearId, setSelectedYearId] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -275,87 +274,34 @@ export default function DistrictAdminDashboardAdvertisementsPage() {
         <ViewOnlyBadge editableYears={editableYears} className="mb-4" />
       )}
 
-      <div className="space-y-6">
-        {/* ── Header ────────────────────────────────────────────────── */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={goBack}
-              className="border-slate-200 bg-card hover:bg-slate-50 text-slate-700"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-ink">
-                {districtNumber ? `District ${districtNumber} - Advertisements` : "Advertisements"}
-              </h2>
-              <p className="text-slate-600 text-base">Manage district website advertisements by year</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button
-              onClick={openAddDialog}
-              disabled={!selectedYearId}
-              className="bg-azure hover:bg-mint-ink text-white"
-            >
-              <Plus className="mr-2 h-4 w-4" />Add Advertisement
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtNumber ? `District ${districtNumber}` : "District"}</HeroChip><HeroChip>District website</HeroChip><HeroChip dot={activeCount >= maxActive ? "#F7A81B" : "#4ADE80"}>{activeCount}/{maxActive} active</HeroChip></>}
+          title="Advertisements"
+          lead="Sponsor posters shown on the district website for the year chosen in the top bar. Up to 10 can be active, drag to set the order."
+          action={<div className="flex flex-wrap gap-2"><AgButton variant="secondary" size="small" onClick={goBack}>Back</AgButton>{canManage && <AgButton size="small" onClick={openAddDialog} disabled={!selectedYearId}>Add advertisement</AgButton>}</div>}
+        >
+          <HeroTile label="Advertisements" value={loading || loadingAds ? "..." : advertisements.length} sub="this Rotary year" />
+          <HeroTile label="Active" value={loading || loadingAds ? "..." : `${activeCount} of ${maxActive}`} sub={activeCount >= maxActive ? "limit reached" : `${maxActive - activeCount} ${maxActive - activeCount === 1 ? "slot" : "slots"} left`} />
+          <HeroTile label="With document or link" value={loading || loadingAds ? "..." : advertisements.filter((a) => a.documentPath || a.linkUrl).length} sub="open on click" />
+        </AgHero>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>
-        )}
+        {loading && <ListSkeleton />}
 
-        {!loading && (
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-slate-50 p-4 rounded-2xl border border-slate-200 flex-wrap">
-            {/* Year Select removed — top-bar ?yearId= drives filter now. */}
-            <div className="hidden">
-              <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-                <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
-                  <SelectValue placeholder="Select year" />
-                </SelectTrigger>
-                <SelectContent>
-                  {allYears.map((y) => (
-                    <SelectItem key={y.id} value={String(y.id)}>
-                      {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {selectedYearId && !loadingAds && (
-              <Badge
-                variant={activeCount >= maxActive ? "destructive" : "secondary"}
-                className={activeCount >= maxActive
-                  ? "bg-red-100 text-red-700 border border-red-200"
-                  : "bg-card text-ink border border-slate-200"}
-              >
-                {activeCount}/{maxActive} Active
-              </Badge>
-            )}
-          </div>
-        )}
+        {/* Year Select removed: top-bar ?yearId= drives the filter. */}
 
-        {loadingAds && (
-          <div className="flex items-center justify-center py-12"><ListPageSkeleton /></div>
-        )}
+        {loadingAds && <ListSkeleton />}
 
         {!loading && !loadingAds && selectedYearId && advertisements.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
-            <ImageIcon className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">No advertisements yet</h3>
-            <p className="text-slate-600 mt-2">
-              {canManage ? 'Click "Add Advertisement" to upload your first advertisement.' : "No advertisements have been added yet."}
-            </p>
-          </div>
+          <EmptyCard title="No advertisements for this year" text={canManage ? "Advertisements are sponsor posters shown on the public district website. Upload the first one for this Rotary year." : "No advertisements have been added for this Rotary year yet."} action={canManage ? <AgButton size="small" onClick={openAddDialog}>Add advertisement</AgButton> : undefined} />
         )}
 
         {!loading && !loadingAds && advertisements.length > 0 && (
           <>
-            <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search advertisements..." />
+            <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:items-center">
+              <span className="text-body-medium text-text-secondary">{filteredAdvertisements.length} of {advertisements.length} shown</span>
+              <SearchBox value={searchQuery} onChange={setSearchQuery} className="w-full sm:ml-auto sm:w-72" placeholder="Search advertisements..." />
+            </div>
             {filteredAdvertisements.length === 0 && searchQuery.trim() !== "" ? (
               <p className="text-slate-500 text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
             ) : (
@@ -439,19 +385,16 @@ export default function DistrictAdminDashboardAdvertisementsPage() {
             </div>
 
             {/* ── Desktop: table ───────────────────────────────── */}
-            <div className="hidden sm:block rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
+            <div className="hidden sm:block rounded-2lg border border-border-button-default overflow-hidden bg-background-primary-default">
               <Table>
                 <TableHeader>
-                  <TableRow
-                    className="hover:opacity-100 border-b-2 border-marigold"
-                    style={{ backgroundColor: "#17458f" }}
-                  >
-                    <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide">Thumbnail</TableHead>
-                    <TableHead className="text-xs font-semibold uppercase tracking-wide">Description</TableHead>
-                    <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide">Document</TableHead>
-                    <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide">Status</TableHead>
-                    {canManage && <TableHead className="w-12 text-xs font-semibold uppercase tracking-wide"></TableHead>}
-                    {canManage && <TableHead className="w-20 text-xs font-semibold uppercase tracking-wide text-center">Sort</TableHead>}
+                  <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
+                    <TableHead className="w-24 text-body-medium font-normal text-text-tertiary">Thumbnail</TableHead>
+                    <TableHead className="text-body-medium font-normal text-text-tertiary">Description</TableHead>
+                    <TableHead className="w-24 text-body-medium font-normal text-text-tertiary">Document</TableHead>
+                    <TableHead className="w-24 text-body-medium font-normal text-text-tertiary">Status</TableHead>
+                    {canManage && <TableHead className="w-12 text-body-medium font-normal text-text-tertiary"></TableHead>}
+                    {canManage && <TableHead className="w-20 text-body-medium font-normal text-text-tertiary text-center">Sort</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -556,7 +499,7 @@ export default function DistrictAdminDashboardAdvertisementsPage() {
             </DialogHeader>
             <div className="space-y-4 py-2">
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Advertisement Image *</Label>
+                <Label className="text-slate-500 text-body-medium font-normal text-text-tertiary">Advertisement Image *</Label>
                 {formImagePath ? (
                   <div className="relative aspect-video w-full overflow-hidden rounded-md border border-slate-200 bg-slate-100">
                     <Image src={getPhotoUrl(formImagePath)} alt="Advertisement preview" fill className="object-cover" unoptimized />
@@ -590,7 +533,7 @@ export default function DistrictAdminDashboardAdvertisementsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Document or Link (optional)</Label>
+                <Label className="text-slate-500 text-body-medium font-normal text-text-tertiary">Document or Link (optional)</Label>
                 <DocumentOrLinkField
                   value={{ documentPath: formDocumentPath, documentName: formDocumentName, linkUrl: formLinkUrl }}
                   onChange={(v) => { setFormDocumentPath(v.documentPath); setFormDocumentName(v.documentName); setFormLinkUrl(v.linkUrl); }}
@@ -600,7 +543,7 @@ export default function DistrictAdminDashboardAdvertisementsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">
+                <Label className="text-slate-500 text-body-medium font-normal text-text-tertiary">
                   Description <span className="text-slate-400 text-xs normal-case">(max 500 chars)</span>
                 </Label>
                 <Textarea
@@ -615,7 +558,7 @@ export default function DistrictAdminDashboardAdvertisementsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Status</Label>
+                <Label className="text-slate-500 text-body-medium font-normal text-text-tertiary">Status</Label>
                 <Select value={formIsActive} onValueChange={setFormIsActive}>
                   <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
                     <SelectValue />
@@ -629,7 +572,7 @@ export default function DistrictAdminDashboardAdvertisementsPage() {
 
               {!editingAd && (
                 <div className="space-y-2">
-                  <Label className="text-slate-500 text-xs font-semibold uppercase tracking-wide">Rotary Year</Label>
+                  <Label className="text-slate-500 text-body-medium font-normal text-text-tertiary">Rotary Year</Label>
                   <Select value={formYearId} onValueChange={setFormYearId}>
                     <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
                       <SelectValue placeholder="Select a year" />
@@ -702,7 +645,7 @@ export default function DistrictAdminDashboardAdvertisementsPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

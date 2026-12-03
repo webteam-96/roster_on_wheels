@@ -5,22 +5,28 @@
 // Tab District Goals = District Awards as it is, plus the 4 Rotary.org sections in its Category dropdown.
 // The existing District Goals / District Awards screens are not changed.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Building2, Download, MessagesSquare } from "@/components/icons";
+import { Building2, MessagesSquare } from "@/components/icons";
+import { RiDownloadLine, RiQuestionAnswerLine } from "@remixicon/react";
 import { useDownloadProgress } from "@/lib/downloadProgress";
 import { saveAs } from "file-saver";
 import { fileTimestamp } from "@/lib/dateUtils";
+import { appLocale } from "@/lib/appFormat";
 import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import RotaryOrgSync from "@/components/goal-rotary/RotaryOrgSync";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import GoalSettingPanel from "@/components/dashboard/GoalSettingPanelRotary";
-import GoalTargetSplitPanelRotary from "@/components/dashboard/GoalTargetSplitPanelRotary";
-import DistrictAwardsModule from "@/components/dashboard/DistrictAwardsModule";
+import { Tab as TabItem, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import { AgCard, AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import GoalSettingPanel from "../_goal-forms/DistrictGoalSettingPanelRotary";
+import GoalTargetSplitPanelRotary from "../_goal-forms/DistrictGoalTargetSplitPanelRotary";
+import DistrictAwardsModule, { type AwardsStats } from "../_goal-forms/DistrictAwardsModule";
 import GroupMessages from "@/components/goal-messages/GroupMessages";
 import { rccTransformForm, RCC_SECTIONS } from "@/lib/rccGoals";
 import { getDistrictGoalForm, saveDistrictGoalForm,
@@ -32,27 +38,8 @@ const SPLIT_CATEGORIES = [1, 210];
 type Tab = "rcc" | "district";
 
 export default function DistrictRccGoalsPage() {
-  const { selectedDistrictId } = useAuth();
   const [tab, setTab] = useState<Tab>("rcc");
-
-  const tabCls = (on: boolean) => `px-4 py-2 rounded-lg text-sm font-semibold transition ${
-    on ? "bg-marigold text-navy-950" : "text-white hover:bg-white/10"}`;
-  return (
-    <div className="space-y-4">
-      <div className="inline-flex flex-wrap gap-1 rounded-xl bg-navy-950 p-1.5">
-        <button type="button" onClick={() => setTab("rcc")} className={tabCls(tab === "rcc")}>RCC</button>
-        <button type="button" onClick={() => setTab("district")} className={tabCls(tab === "district")}>District Goals</button>
-      </div>
-      {tab === "rcc" ? <RccTab /> : selectedDistrictId
-        ? <DistrictAwardsModule districtId={selectedDistrictId} rotarySections={RCC_SECTIONS} />
-        : <p className="text-sm text-slate-500">Select a district.</p>}
-    </div>
-  );
-}
-
-// Copy of the New Goal Setting District Goals page (district-admin-dashboard/goal-setting-rotary) with
-// transformForm = the RCC changes.
-function RccTab() {
+  const [awards, setAwards] = useState<AwardsStats | null>(null);
   const { selectedDistrictId, user, isSuperAdmin } = useAuth();
   const searchParams = useSearchParams();
   const yearId = searchParams.get("yearId") ? Number(searchParams.get("yearId")) : null;
@@ -123,63 +110,119 @@ function RccTab() {
     } catch { /* the button comes back so it can be tried again */ }
   });
 
-  const headBtn = "inline-flex items-center gap-2 text-sm font-bold min-h-11 px-4 rounded-xl border border-navy-400 text-white hover:bg-white/10 disabled:opacity-60";
-  return (
-    <div>
-      <div className="rounded-[20px] bg-navy-950 text-white px-6 pt-5 pb-24 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-extrabold text-white flex flex-wrap items-center gap-2.5">Sync Club Goals Summary from Rotary.org <span className="rounded-full bg-marigold px-2.5 py-0.5 text-xs font-bold text-navy-950">Rotary.org</span></h2>
-          <p className="text-sm text-navy-200 mt-1">Goals come from Rotary.org; the boxes Rotary.org does not fill are typed here.</p>
-          <div className="mt-3"><RotaryOrgSync districtId={districtId} onSynced={() => setSyncTick((t) => t + 1)} /></div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button type="button" onClick={downloadReport} disabled={dl.busy || !districtId}
-            title="RCC & District Goals report - RCC, RCC by club, District Goals" className={headBtn}>
-            {dl.is("report") ? dl.bar("report") : <><Download size={15} /> Report</>}
-          </button>
-          <button type="button" onClick={() => setMsgOpen(true)} disabled={!districtId || !formYearId} className={`relative ${headBtn}`}>
-            <MessagesSquare size={16} /> Messages
-            {hasUnread && <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-red-500 ring-2 ring-navy-950" title="New message" />}
-          </button>
-          <Link href={clubGoalsHref}
-            className="inline-flex items-center gap-2 text-sm font-bold min-h-11 px-4 rounded-xl bg-marigold text-navy-950 hover:bg-gold-light">
-            <Building2 size={15} /> View Club Goals
-          </Link>
-        </div>
-      </div>
+  // Targets typed per section, as last saved (Target fields that hold a value).
+  const filled = forms.map((f) => {
+    const t = f.fields.filter((x) => x.fieldRole === "Target");
+    const n = t.filter((x) => x.numericValue != null || x.boolValue != null || (x.textValue ?? "") !== "").length;
+    return { id: f.categoryId, name: f.categoryName, total: t.length, n };
+  }).filter((r) => r.total > 0);
+  const totT = filled.reduce((t, r) => t + r.total, 0);
+  const totN = filled.reduce((t, r) => t + r.n, 0);
+  const pct = totT > 0 ? Math.round((totN / totT) * 100) : 0;
+  const synced = forms.find((f) => f.rotaryOrgUpdatedAt)?.rotaryOrgUpdatedAt;
+  const fmt = (n: number | undefined) => (n == null ? "-" : n.toLocaleString(appLocale()));
 
-      <div className="-mt-16 mx-2 sm:mx-5">
-        {!canEditThisYear && <div className="mb-3"><ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} /></div>}
-        <GoalSettingPanel
-          title="RCC"
-          highlightEmpty
-          readOnly={!canEditThisYear}
-          subtitle="District goals for the year, by Rotary.org section"
-          fetchForm={fetchForm}
-          saveForm={saveForm}
-          transformForm={rccTransformForm}
-          onFormsLoaded={setForms}
-          onTabChange={(_, ids) => setTabCats(ids)}
-          categoryExtras={(f) => monthly[f.categoryId]
-            ? <GoalTargetSplitPanelRotary form={monthly[f.categoryId]} onSave={(b) => saveSplit(f.categoryId, b)} onDownload={downloadReport} reloadKey={`${f.categoryId}-${yearId ?? "cur"}`} />
-            : null}
-          reloadKey={`${yearId ?? "current"}-${syncTick}`}
-        />
-      </div>
+  // Same order as District Set Goals: hero, Rotary.org sync, the tab bar, then the tab's content. Both panels stay
+  // mounted (shouldForceMount, inactive one hidden) so going back to a tab shows it as it was, with no reload.
+  return (
+    <AgPage>
+      <AgHero
+        chips={<>
+          <HeroChip dot="#F7A81B">Rotary.org</HeroChip>
+          {(viewingYearLabel || forms[0]?.yearLabel) && <HeroChip>RY {viewingYearLabel || forms[0]?.yearLabel}</HeroChip>}
+          {!canEditThisYear && <HeroChip>View only</HeroChip>}
+          {tab === "district" && awards && <HeroChip dot={awards.enabled ? "#4ADE80" : undefined}>{awards.enabled ? "District Awards active" : "District Awards disabled"}</HeroChip>}
+        </>}
+        title="RCC & District Goals"
+        lead={tab === "rcc"
+          ? "Goals come from Rotary.org; the boxes Rotary.org does not fill are typed here."
+          : "District Awards: categories, description, auto and manual questions, and the club leaderboard."}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="relative inline-flex">
+              <Button variant="secondary" leadingIcon={RiQuestionAnswerLine} onClick={() => setMsgOpen(true)} disabled={!districtId || !formYearId}>Messages</Button>
+              {hasUnread && <span className="absolute -top-1 -right-1 size-3 rounded-full bg-status-rose-background ring-2 ring-accent-950" title="New message" />}
+            </span>
+            <ButtonLink href={clubGoalsHref} variant="secondary"><Building2 size={15} className="me-1.5" aria-hidden /> View Club Goals</ButtonLink>
+            <Button onClick={downloadReport} disabled={dl.busy || !districtId} leadingIcon={dl.is("report") ? undefined : RiDownloadLine}
+              title="RCC & District Goals report: RCC, RCC by club, District Goals">
+              {dl.is("report") ? dl.bar("report") : "Report"}
+            </Button>
+          </div>
+        }
+      >
+        {tab === "rcc" ? <>
+          <HeroTile label="Sections" value={forms.length || "-"} sub="Rotary.org goal sections" />
+          <HeroTile label="Targets set" value={totT ? `${totN} of ${totT}` : "-"} sub="Boxes with a value, as last saved" />
+          <HeroTile label="Complete" value={`${pct}%`} sub={pct >= 100 ? "Every target is set" : "Targets still to type"} />
+          <HeroTile label="Rotary.org" value={synced ? "Synced" : "Not yet"} sub={<RotaryOrgAsOnText iso={synced} />} />
+        </> : <>
+          <HeroTile label="Categories" value={fmt(awards?.categories)} sub="Main award groups" />
+          <HeroTile label="Auto questions" value={fmt(awards?.auto)} sub="Scored by the system" />
+          <HeroTile label="Manual criteria" value={fmt(awards?.manual)} sub="Entered by the club" />
+          <HeroTile label="Clubs reported" value={fmt(awards?.clubs)} sub="With points this year" />
+        </>}
+      </AgHero>
+
+      <AgCard><RotaryOrgSync districtId={districtId} tone="light" alert onSynced={() => setSyncTick((t) => t + 1)} /></AgCard>
+
+      <Tabs selectedKey={tab} onSelectionChange={(k) => startTransition(() => setTab(String(k) as Tab))}>
+        <div className="max-w-full overflow-x-auto">
+          <TabList aria-label="RCC and District Goals" className="w-max">
+            <TabItem id="rcc">RCC</TabItem>
+            <TabItem id="district">District Goals</TabItem>
+          </TabList>
+        </div>
+        <TabPanel id="rcc" shouldForceMount className="pt-6 inert:hidden">
+          <AgTabSwap>
+            <div className="flex flex-col gap-4">
+              {!canEditThisYear && <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />}
+              <GoalSettingPanel
+                highlightEmpty
+                readOnly={!canEditThisYear}
+                fetchForm={fetchForm}
+                saveForm={saveForm}
+                transformForm={rccTransformForm}
+                onFormsLoaded={setForms}
+                onTabChange={(_, ids) => setTabCats(ids)}
+                categoryExtras={(f) => monthly[f.categoryId]
+                  ? <GoalTargetSplitPanelRotary form={monthly[f.categoryId]} onSave={(b) => saveSplit(f.categoryId, b)} onDownload={downloadReport} reloadKey={`${f.categoryId}-${yearId ?? "cur"}`} />
+                  : null}
+                reloadKey={`${yearId ?? "current"}-${syncTick}`}
+              />
+            </div>
+          </AgTabSwap>
+        </TabPanel>
+        <TabPanel id="district" shouldForceMount className="pt-6 inert:hidden">
+          <AgTabSwap>
+            {selectedDistrictId
+              ? <DistrictAwardsModule districtId={selectedDistrictId} rotarySections={RCC_SECTIONS} hideLead onStats={setAwards} />
+              : <AgCard><p className="m-0 text-body-regular text-text-secondary">Select a district in the top bar.</p></AgCard>}
+          </AgTabSwap>
+        </TabPanel>
+      </Tabs>
+
       <Dialog open={msgOpen} onOpenChange={setMsgOpen}>
         <DialogContent className="max-w-6xl w-[96vw] h-[88vh] flex flex-col overflow-hidden">
           <DialogHeader className="shrink-0">
-            <DialogTitle className="flex items-center gap-2"><MessagesSquare size={18} className="text-blue-600" /> Messages</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><MessagesSquare size={18} className="text-text-secondary" /> Messages</DialogTitle>
           </DialogHeader>
           <div className="mt-2 flex-1 min-h-0 flex flex-col">
             {districtId && formYearId ? (
               <GroupMessages mode="district" districtId={districtId} yearId={formYearId} initialCategoryId={tabCats[0] ?? null} />
             ) : (
-              <p className="text-sm text-slate-400 py-6 text-center">Loading…</p>
+              <p className="m-0 py-6 text-center text-body-regular text-text-secondary">Loading…</p>
             )}
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </AgPage>
   );
+}
+
+/** Plain text "as on" line for the hero tile, from the form's rotaryOrgUpdatedAt. */
+function RotaryOrgAsOnText({ iso }: { iso?: string | null }) {
+  if (!iso) return <>No sync yet</>;
+  const d = new Date(iso);
+  return <>{isNaN(d.getTime()) ? "Last sync" : `As on ${d.toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" })}`}</>;
 }

@@ -132,7 +132,7 @@ export default function RoleBasedHome() {
               <Card className="overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-primary/20 cursor-pointer group">
                 <CardContent className="p-0">
                   <div className="flex items-center gap-4 p-4 bg-primary text-primary-foreground rounded-t-lg group-hover:bg-primary/90 transition-colors">
-                    <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-white/20 border-2 border-white/40">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/20 border-2 border-white/40">
                       <FileText className="h-8 w-8 text-white" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -160,7 +160,7 @@ export default function RoleBasedHome() {
                 <Card className="overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-primary/20 cursor-pointer group h-full">
                   <CardContent className="p-0">
                     <div className="flex items-center gap-4 p-4 bg-primary text-primary-foreground rounded-t-lg group-hover:bg-primary/90 transition-colors">
-                      <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-white/20 border-2 border-white/40">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/20 border-2 border-white/40">
                         <MapPin className="h-8 w-8 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -170,11 +170,11 @@ export default function RoleBasedHome() {
                     </div>
                     <div className="border-t px-4 py-3 space-y-2 text-sm text-muted-foreground group-hover:bg-primary/5 transition-colors">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Building2 className="h-3.5 w-3.5 flex-shrink-0" />
+                        <Building2 className="h-3.5 w-3.5 shrink-0" />
                         <span>{d.totalClubs || 0} Club{(d.totalClubs || 0) !== 1 ? "s" : ""}</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Users className="h-3.5 w-3.5 flex-shrink-0" />
+                        <Users className="h-3.5 w-3.5 shrink-0" />
                         <span>{d.totalMembers || 0} Member{(d.totalMembers || 0) !== 1 ? "s" : ""}</span>
                       </div>
                     </div>
@@ -199,7 +199,7 @@ export default function RoleBasedHome() {
                 <Card className="overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-200 border-primary/20 cursor-pointer group h-full">
                   <CardContent className="p-0">
                     <div className="flex items-center gap-4 p-4 bg-primary text-primary-foreground rounded-t-lg group-hover:bg-primary/90 transition-colors">
-                      <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-white/20 border-2 border-white/40">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/20 border-2 border-white/40">
                         <Building2 className="h-8 w-8 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -209,7 +209,7 @@ export default function RoleBasedHome() {
                     </div>
                     <div className="border-t px-4 py-3 space-y-2 text-sm text-muted-foreground group-hover:bg-primary/5 transition-colors">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Users className="h-3.5 w-3.5 flex-shrink-0" />
+                        <Users className="h-3.5 w-3.5 shrink-0" />
                         <span>{c.totalMembers || 0} Member{(c.totalMembers || 0) !== 1 ? "s" : ""}</span>
                       </div>
                     </div>

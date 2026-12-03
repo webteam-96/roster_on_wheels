@@ -1,4 +1,6 @@
 "use client";
+import { AgCard, AgKpi, AgProgress, AgSectionHead, agTh, agTd } from "@/components/ag/AgUi";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 
 /**
  * TRF Contributions v2 — embeddable listing view.
@@ -16,8 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  DollarSign, TrendingUp, Heart, Award, Globe, Loader2, Search, Plus, Edit3, Trash2,
-  ArrowLeft, AlertTriangle,
+  Search, Edit3, Trash2, AlertTriangle,
 } from "@/components/icons";
 import {
   getClub,
@@ -29,12 +30,11 @@ import {
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
 import { TrfContribution, TrfFund } from "@/types/trfContribution";
 import { ReportYear } from "@/types/clubMonthlyReport";
-import KpiCard from "@/components/dashboard/KpiCard";
-import { fmtDate, ROTARY_BLUE } from "@/components/dashboard/formatters";
+import { fmtDate } from "@/components/dashboard/formatters";
 import AlertModal from "@/components/AlertModal";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import Pagination from "@/components/Pagination";
+import { V2Pager as Pagination, V2Hero, V2Select, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
@@ -42,13 +42,16 @@ import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { SkeletonRows } from "@/components/row/AppKit";
 import { stripBase } from "@/lib/basePath";
 
+import { cx } from "@/utils/cx";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
 function fundChipStyle(name: string): string {
   const n = (name || "").toLowerCase();
-  if (n.includes("annual"))    return "bg-blue-50 text-blue-700 border-blue-200";
-  if (n.includes("polio"))     return "bg-slate-50 text-slate-700 border-slate-200";
-  if (n.includes("endowment")) return "bg-amber-50 text-amber-700 border-amber-200";
-  if (n.includes("other"))     return "bg-slate-50 text-slate-700 border-slate-200";
-  return "bg-emerald-50 text-emerald-700 border-emerald-200";
+  if (n.includes("annual"))    return "bg-status-blue-background text-status-blue-text border-transparent";
+  if (n.includes("polio"))     return "bg-background-secondary-default text-text-primary border-separator-border";
+  if (n.includes("endowment")) return "bg-status-orange-background text-status-orange-text border-transparent";
+  if (n.includes("other"))     return "bg-background-secondary-default text-text-primary border-separator-border";
+  return "bg-status-lime-background text-status-lime-text border-transparent";
 }
 
 function fmtUsd(n: number): string {
@@ -219,67 +222,53 @@ export function TrfV2View({ clubId: propClubId, embedded = false, yearId: global
         <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} className="mb-4" />
       )}
 
-      {/* Header + summary band — standalone route only. When embedded on the Foundation
-          page, the page provides the header, so we show ONLY the 4 KPI cards + the listing. */}
+      {/* Standalone route: navy lead. Embedded on the Foundation page, that page draws the header. */}
       {!embedded && (
-        <>
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2">
-              <Link
-                href={backUrl}
-                className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-                aria-label="Back"
-              >
-                <ArrowLeft size={15} />
-              </Link>
-              <div>
-                <h1 className="text-lg font-semibold text-slate-800">TRF Contributions</h1>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  RY {yearLabel} · {clubName || "–"}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="rounded-xl p-5 text-white"
-            style={{ background: ROTARY_BLUE }}
-          >
-            <div className="flex items-center gap-3 mb-2">
-              <Heart className="h-5 w-5" />
-              <p className="text-sm font-extrabold">RY {yearLabel} TRF Summary</p>
-            </div>
-            <p className="text-3xl font-extrabold tracking-tight">{fmtUsd(totalContrib)}</p>
-            <p className="text-xs opacity-80 mt-1">Total contributions across all fund types</p>
-          </div>
-        </>
+        <V2Hero title="TRF Contributions" lead={<>RY {yearLabel} · {clubName || "–"}</>} backHref={backUrl}>
+          <HeroTile label="Total contributions" value={fmtUsd(totalContrib)} sub={`RY ${yearLabel}, all funds`} />
+          <HeroTile label="Records" value={contributions.length.toLocaleString()} sub="contributions this year" />
+          <HeroTile label="Annual Fund" value={fmtUsd(annualFundTotal)} sub="largest regular fund" />
+        </V2Hero>
       )}
 
-      {/* KPI row — 6 fund cards (USD). */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KpiCard title="Total Contributions" value={fmtUsd(totalContrib)}     subtitle="USD · all funds"  icon={DollarSign} color="gold" />
-        <KpiCard title="Annual"              value={fmtUsd(annualFundTotal)}  subtitle="Annual Fund"      icon={TrendingUp} color="blue" />
-        <KpiCard title="Polio"               value={fmtUsd(polioFundTotal)}   subtitle="PolioPlus"        icon={Heart}      color="purple" />
-        <KpiCard title="Endowment"           value={fmtUsd(endowmentTotal)}   subtitle="Endowment Fund"   icon={Award}      color="gold" />
-        <KpiCard title="Global Grant"        value={fmtUsd(globalGrantTotal)} subtitle="Global Grants"    icon={Globe}      color="green" />
-        <KpiCard title="Others"              value={fmtUsd(othersTotal)}      subtitle="Other funds"      icon={DollarSign} color="red" />
-      </div>
+      {/* Fund split: total beside one bar per fund (share of the year's USD total). */}
+      <AgCard ariaLabel="TRF fund split">
+        <AgSectionHead title="Fund split" hint={`Where RY ${yearLabel} contributions went, in USD`} />
+        {totalContrib > 0 ? (
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-4"><AgKpi big label="Total contributions" value={fmtUsd(totalContrib)} sub={`${contributions.length} records`} /></div>
+            <ul className="m-0 flex list-none flex-col gap-3 p-0 lg:col-span-8">
+              {([["Annual Fund", annualFundTotal], ["PolioPlus", polioFundTotal], ["Endowment", endowmentTotal], ["Global Grants", globalGrantTotal], ["Other funds", othersTotal]] as const).map(([label, v]) => (
+                <li key={label} className="grid grid-cols-[110px_1fr_auto] items-center gap-3 sm:grid-cols-[140px_1fr_90px]">
+                  <span className="text-body-medium text-text-secondary">{label}</span>
+                  <AgProgress value={(v / totalContrib) * 100} label={`${label} share`} tone={label === "Annual Fund" ? "navy" : "blue"} />
+                  <span className="text-end text-body-medium tabular-nums text-text-primary">{fmtUsd(v)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <V2Empty title={`No TRF contributions for RY ${yearLabel}`}>
+            Contributions recorded for this year show here, split by fund. Use Add Contribution below to record one.
+          </V2Empty>
+        )}
+      </AgCard>
 
       {/* Table card */}
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+        <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-800">Contribution Records</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Donor-wise contributions to The Rotary Foundation · {yearLabel}</p>
+            <h3 className="text-headline-semibold text-text-primary">Contribution Records</h3>
+            <p className="text-xs text-text-secondary mt-0.5">Donor-wise contributions to The Rotary Foundation · {yearLabel}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {/* Year filter — hidden when embedded (the global dashboard year drives it). */}
             {!embedded && (
-              <select
+              <V2Select
                 value={selectedYearId ?? ""}
                 onChange={(e) => setSelectedYearId(e.target.value ? Number(e.target.value) : null)}
                 disabled={isFrozenYear}
-                className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
+                className="px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:bg-background-secondary-default disabled:text-text-secondary disabled:cursor-not-allowed"
               >
                 {years.length === 0 && <option value="">No years</option>}
                 {years.map((y) => (
@@ -287,25 +276,22 @@ export function TrfV2View({ clubId: propClubId, embedded = false, yearId: global
                     {y.yearLabel}{y.isCurrent ? " · current" : ""}
                   </option>
                 ))}
-              </select>
+              </V2Select>
             )}
             <div className="relative w-full sm:w-auto">
-              <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
               <input
                 type="text"
                 placeholder="Search donor…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-48 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             {canManage && (
-              <Link
+              <ButtonLink
                 href={addUrl}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-              >
-                <Plus size={13} /> Add Contribution
-              </Link>
+               leadingIcon={RiAddLine}>Add Contribution</ButtonLink>
             )}
           </div>
         </div>
@@ -314,57 +300,57 @@ export function TrfV2View({ clubId: propClubId, embedded = false, yearId: global
           {loading ? (
             <SkeletonRows />
           ) : (
-            <table className="w-full min-w-[640px] md:min-w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+            <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+              <thead>
                 <tr>
-                  <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                  <th className="px-3 py-2.5 text-left">Member Name</th>
-                  <th className="px-3 py-2.5 text-left">Fund</th>
-                  <th className="px-3 py-2.5 text-right">Amount</th>
-                  <th className="px-3 py-2.5 text-left">Currency</th>
-                  <th className="px-3 py-2.5 text-left">Date</th>
+                  <th className={cx(agTh, "w-10")}>Sr</th>
+                  <th className={agTh}>Member Name</th>
+                  <th className={agTh}>Fund</th>
+                  <th className={cx(agTh, "text-end!")}>Amount</th>
+                  <th className={agTh}>Currency</th>
+                  <th className={agTh}>Date</th>
                   {/* One column, and it hides with the body cells below.
                       Two separate Edit/Delete headers left empty columns
                       behind on a read-only year. */}
-                  {canManage && <th className="px-3 py-2.5 text-right w-20 whitespace-nowrap">Actions</th>}
+                  {canManage && <th className={cx(agTh, "text-end! w-20 whitespace-nowrap")}>Actions</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {paginatedFiltered.map((c, i) => {
                   const fundLabel = c.fundType === "Others" ? (c.otherFundName || "Others") : (c.fundType || "–");
                   return (
-                    <tr key={c.id} className="hover:bg-blue-50/40">
-                      <td className="px-3 py-2 text-slate-500">{pageStart + i + 1}</td>
-                      <td className="px-3 py-2 font-medium text-slate-800">{c.donorName || "–"}</td>
-                      <td className="px-3 py-2">
-                        <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${fundChipStyle(fundLabel)}`}>
+                    <tr key={c.id} className="hover:bg-background-secondary-default">
+                      <td className={cx(agTd, "text-text-secondary")}>{pageStart + i + 1}</td>
+                      <td className={cx(agTd, "text-text-primary")}>{c.donorName || "–"}</td>
+                      <td className={agTd}>
+                        <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${fundChipStyle(fundLabel)}`}>
                           {fundLabel}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right font-semibold text-slate-700 tabular-nums">
+                      <td className={cx(agTd, "text-end font-semibold text-text-primary tabular-nums")}>
                         {(c.amountUSD || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}
                       </td>
-                      <td className="px-3 py-2 text-slate-500 text-xs">USD</td>
-                      <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{fmtDate(c.trfDate)}</td>
+                      <td className={cx(agTd, "text-text-secondary")}>USD</td>
+                      <td className={cx(agTd, "text-text-primary whitespace-nowrap")}>{fmtDate(c.trfDate)}</td>
                       {canManage && (
-                        <td className="px-3 py-2">
+                        <td className={agTd}>
                           <div className="flex items-center justify-end gap-0.5">
                             <Link
                               href={`/clubs/${clubId}/trf/v2/${c.id}/edit?returnTo=${returnTo}&yearId=${selectedYearId}${cmrQuery}`}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               title="Edit"
                               aria-label="Edit contribution"
                             >
-                              <Edit3 size={14} />
+                              <Edit3 size={16} />
                             </Link>
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(c)}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                              className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                               title="Delete"
                               aria-label="Delete contribution"
                             >
-                              <Trash2 size={14} />
+                              <Trash2 size={16} />
                             </button>
                           </div>
                         </td>
@@ -374,9 +360,9 @@ export function TrfV2View({ clubId: propClubId, embedded = false, yearId: global
                 })}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={canManage ? 7 : 6} className="px-4 py-10 text-center text-slate-400">
-                      {search ? "No contributions match your search." : "No TRF contributions for this year."}
-                    </td>
+                    <td colSpan={canManage ? 7 : 6} className="border-t border-separator-border">
+<V2Empty title={<>{search ? "No contributions match your search." : "No TRF contributions for this year."}</>} />
+</td>
                   </tr>
                 )}
               </tbody>
@@ -384,12 +370,12 @@ export function TrfV2View({ clubId: propClubId, embedded = false, yearId: global
           )}
         </div>
 
-        <div className="px-5 py-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <div className="px-5 py-2.5 border-t border-separator-border flex items-center justify-between text-xs text-text-secondary">
           <span>{filtered.length} contribution{filtered.length === 1 ? "" : "s"} · {yearLabel}</span>
-          <span className="font-semibold text-slate-700">Total: {fmtUsd(totalContrib)}</span>
+          <span className="font-semibold text-text-primary">Total: {fmtUsd(totalContrib)}</span>
         </div>
         {filtered.length > 0 && (
-          <div className="px-5 py-3 border-t border-slate-100">
+          <div className="px-5 py-3 border-t border-separator-border">
             <Pagination
               page={safePage}
               totalPages={totalPages}

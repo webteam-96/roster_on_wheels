@@ -1,44 +1,33 @@
 "use client";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { SaEmpty, SaHeader, SaMobileList } from "@/app/settings/_ag/SaParts";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Chip } from "@/components/base/badges/chip";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+import { RiAddLine, RiDeleteBinLine, RiDownload2Line, RiFocus3Line, RiPencilLine, RiSearchLine } from "@remixicon/react";
 
 import { useState, useCallback, useEffect } from "react";
 import { AreaOfFocus } from "@/types/project";
 import { Module } from "@/types/module";
-import {
-  getAreasOfFocus,
-  createAreaOfFocus,
-  updateAreaOfFocus,
-  deleteAreaOfFocus,
-  getModules,
-  reorderAreasOfFocus,
-} from "@/services/api";
+import { getAreasOfFocus, createAreaOfFocus, updateAreaOfFocus, deleteAreaOfFocus, getModules, reorderAreasOfFocus } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, Target, AlertTriangle, Download, GripVertical } from "@/components/icons";
+import { AlertTriangle, GripVertical } from "@/components/icons";
 import { exportToCSV } from "@/utils/csvExport";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 // Only these modules have Area of Focus (not club_service)
 const SERVICE_MODULE_KEYS = [
@@ -169,8 +158,8 @@ export default function AreaOfFocusPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can manage areas of focus.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can manage areas of focus.</p>
         </div>
       </ProtectedRoute>
     );
@@ -178,126 +167,97 @@ export default function AreaOfFocusPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings/project-categorization"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Area of Focus</h2>
-              <p className="text-muted-foreground text-base">Manage areas of focus by service module</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => exportToCSV(items, "area_of_focus", [
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <SaHeader title="Area of Focus" back="/settings/project-categorization" lead="Areas of focus for each service module, in the order clubs see them on a project."
+          actions={<>
+            <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(items, "area_of_focus", [
               { key: "name", label: "Name" }, { key: "moduleName", label: "Module" },
               { key: "isActive", label: "Active" },
-            ])} disabled={items.length === 0}><Download className="mr-2 h-4 w-4" />Export CSV</Button>
-            <Button onClick={openAddDialog} disabled={!selectedModuleId}>
-              <Plus className="mr-2 h-4 w-4" />Add Area of Focus
-            </Button>
-          </div>
-        </div>
+            ])} disabled={items.length === 0}>Export CSV</BButton>
+            <BButton leadingIcon={RiAddLine} onClick={openAddDialog} disabled={!selectedModuleId}>Add Area of Focus</BButton>
+          </>} />
 
-        {/* Module selector */}
-        <div className="w-full sm:w-72">
-          <Label className="text-sm font-medium mb-1.5 block">Service Module</Label>
-          <Select
-            value={selectedModuleId ? String(selectedModuleId) : ""}
-            onValueChange={(v) => setSelectedModuleId(Number(v))}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select module" />
-            </SelectTrigger>
-            <SelectContent>
-              {modules.map((m) => (
-                <SelectItem key={m.id} value={String(m.id)}>{m.moduleName}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {!loading && items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Target className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No areas of focus</h3>
-            <p className="text-muted-foreground mt-2">
-              {selectedModuleName ? `No areas of focus for ${selectedModuleName}. Click "Add Area of Focus" to create one.` : 'Select a module to get started.'}
-            </p>
-          </div>
-        )}
-
-        {!loading && items.length > 0 && (
-          <>
-            <SearchBox
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search areas of focus..."
-            />
-            {filteredItems.length === 0 && searchQuery.trim() !== "" ? (
-              <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
-            ) : (
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-primary hover:bg-primary">
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead className="text-base font-semibold">Name</TableHead>
-                  <TableHead className="w-20 text-base font-semibold text-center">Status</TableHead>
-                  <TableHead className="w-12"></TableHead>
-                  <TableHead className="w-20 text-base font-semibold text-center">Sorting</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredItems.map((item, i) => (
-                  <TableRow key={item.id}>
-                    <TableCell>{i + 1}</TableCell>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant={item.isActive ? "default" : "secondary"}>
-                        {item.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => openEditDialog(item)}>
-                            <Pencil className="mr-2 h-4 w-4" />Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(item)}>
-                            <Trash2 className="mr-2 h-4 w-4" />Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                    <TableCell className="w-20">
-                      {!isSearching ? (
-                        <div {...dragProps(i)} className="flex items-center justify-center text-muted-foreground" title="Drag to reorder">
-                          <GripVertical className="h-4 w-4 cursor-grab" />
-                        </div>
-                      ) : null}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <AgCard ariaLabel="Service modules">
+            <AgSectionHead title="Service modules" hint="Pick a module to see its areas of focus." />
+            {modules.length === 0 ? <SkeletonText lines={6} /> : (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Service modules">
+                {modules.map((m) => {
+                  const on = m.id === selectedModuleId;
+                  return (
+                    <li key={m.id}>
+                      <button type="button" aria-pressed={on} onClick={() => setSelectedModuleId(m.id)}
+                        className={cx("flex w-full cursor-pointer items-center justify-between gap-3 rounded-2lg px-3 py-2.5 text-start text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                          on ? "bg-background-secondary-default text-text-primary" : "text-text-secondary hover:bg-background-primary-hover hover:text-text-primary")}>
+                        <span className="min-w-0 truncate">{m.moduleName}</span>
+                        {on && <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent-600" />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-          </>
-        )}
+          </AgCard>
+
+          <AgCard className="lg:col-span-2" ariaLabel="Areas of focus">
+            <AgSectionHead title={selectedModuleName ? `Areas of focus: ${selectedModuleName}` : "Areas of focus"}
+              hint={loading ? "Loading" : `${fmtInt(items.length)} areas, ${fmtInt(items.filter((x) => x.isActive).length)} active. Drag the handle to reorder.`}
+              action={!loading && items.length > 0 ? <SearchField aria-label="Search areas of focus" placeholder="Search areas of focus" value={searchQuery} onChange={setSearchQuery} className="w-full sm:w-[260px]" /> : undefined} />
+            {loading ? <SkeletonText lines={8} /> : items.length === 0 ? (
+              <SaEmpty icon={RiFocus3Line} title="No areas of focus" text={selectedModuleName ? `${selectedModuleName} has no areas of focus yet.` : "Select a module to get started."}
+                action={selectedModuleId ? <BButton size="small" leadingIcon={RiAddLine} onClick={openAddDialog}>Add Area of Focus</BButton> : undefined} />
+            ) : filteredItems.length === 0 ? (
+              <SaEmpty icon={RiSearchLine} title="No results" text={<>Nothing matches &quot;{searchQuery}&quot;.</>} />
+            ) : (
+              <>
+              <SaMobileList label="Areas of focus" rows={filteredItems.map((item) => ({
+                key: item.id, title: item.name,
+                status: <Chip variant="caption" color={item.isActive ? "lime" : "gray"}>{item.isActive ? "Active" : "Inactive"}</Chip>,
+                actions: <>
+                  <BButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${item.name}`} title="Edit" onClick={() => openEditDialog(item)} />
+                  <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${item.name}`} title="Delete" onClick={() => setDeleteTarget(item)} />
+                </>,
+              }))} />
+              <div className="hidden sm:block">
+              <AgTable label="Areas of focus">
+                <thead>
+                  <tr>
+                    <th scope="col" className={cx(agTh, "hidden w-12 text-end! sm:table-cell")}>#</th>
+                    <th scope="col" className={agTh}>Name</th>
+                    <th scope="col" className={cx(agTh, "w-24")}>Status</th>
+                    <th scope="col" className={cx(agTh, "w-16 text-center!")}>Order</th>
+                    <th scope="col" className={cx(agTh, "w-24")}><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredItems.map((item, i) => (
+                    <tr key={item.id}>
+                      <td className={cx(agTd, "hidden text-end tabular-nums text-text-tertiary sm:table-cell")}>{i + 1}</td>
+                      <td className={agTd}>{item.name}</td>
+                      <td className={agTd}><Chip variant="caption" color={item.isActive ? "lime" : "gray"}>{item.isActive ? "Active" : "Inactive"}</Chip></td>
+                      <td className={cx(agTd, "text-center")}>
+                        {!isSearching ? (
+                          <span {...dragProps(i)} className="inline-flex items-center justify-center text-text-secondary" title="Drag to reorder">
+                            <GripVertical className="h-4 w-4 cursor-grab" />
+                          </span>
+                        ) : <span className="text-text-tertiary">–</span>}
+                      </td>
+                      <td className={cx(agTd, "whitespace-nowrap text-end")}>
+                        <BButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${item.name}`} title="Edit" onClick={() => openEditDialog(item)} />
+                        <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${item.name}`} title="Delete" onClick={() => setDeleteTarget(item)} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </AgTable>
+              </div>
+              </>
+            )}
+          </AgCard>
+        </div>
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-sm">
+          <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>{editingItem ? "Edit Area of Focus" : "Add Area of Focus"}</DialogTitle>
               <DialogDescription>

@@ -12,7 +12,7 @@ import { ListChecks } from "@/components/icons";
 
 export interface PipelineValue { stage: string; ownerMemberId: number | null; notes: string }
 
-const FIELD = "w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500";
+const FIELD = "w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500";
 
 export default function ProspectPipelineFields({ clubId, number, value, onChange }: {
   clubId: number; number: number; value: PipelineValue; onChange: (v: PipelineValue) => void;

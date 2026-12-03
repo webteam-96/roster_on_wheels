@@ -3,11 +3,11 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getClub } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, UserX, UserPlus } from "@/components/icons";
+import { UserX, UserPlus } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgCard } from "@/components/ag/AgUi";
+import { SaBack, SaFormHeader } from "@/components/sa/SaModuleKit";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const subModules = [
@@ -49,52 +49,38 @@ export default function RotaryNetworkPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button aria-label="Back"
-            variant="outline"
-            size="icon"
-            onClick={() => router.push(`/clubs/${clubId}/dashboard`)}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {clubName ? `${clubName} - Rotary Network` : "Rotary Network"}
-            </h2>
-            <p className="text-muted-foreground text-base">
-              Manage terminated and potential members
-            </p>
-          </div>
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaFormHeader
+          back={<SaBack href={`/clubs/${clubId}/dashboard`} />}
+          title="Rotary Network"
+          lead={<>{clubName ? `${clubName}: ` : ""}terminated and potential members, kept so the club can stay in touch.</>}
+        />
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+          <ListPageSkeleton />
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {subModules.map((mod) => (
-              <Card
+              <button
                 key={mod.key}
-                className={`cursor-pointer hover:shadow-md hover:border-primary/30 transition-all ${navigatingKey === mod.key ? "opacity-70 pointer-events-none" : ""}`}
+                type="button"
+                disabled={navigatingKey === mod.key}
                 onClick={() => {
                   setNavigatingKey(mod.key);
                   router.push(`/clubs/${clubId}/rotary-network/${mod.key}`);
                 }}
+                className="rounded-2lg text-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:opacity-70"
               >
-                <CardContent className="flex flex-col items-center justify-center p-6 text-center gap-3">
-                  {navigatingKey === mod.key ? (
-                    <RotaryLoader size="sm" />
-                  ) : (
-                    <mod.icon className="h-10 w-10 text-primary" />
-                  )}
-                  <div>
-                    <p className="font-semibold text-sm">{mod.name}</p>
-                    <p className="text-xs text-muted-foreground">{mod.description}</p>
+                <AgCard className="h-full hover:border-border-button-hover">
+                  <div className="flex items-start gap-4">
+                    {navigatingKey === mod.key ? <RotaryLoader size="sm" /> : <mod.icon className="mt-0.5 size-6 shrink-0 text-foreground-icon-secondary" aria-hidden />}
+                    <div className="min-w-0">
+                      <div className="text-headline-semibold text-text-primary">{mod.name}</div>
+                      <p className="m-0 mt-1 text-body-regular text-text-secondary">{mod.description}</p>
+                    </div>
                   </div>
-                </CardContent>
-              </Card>
+                </AgCard>
+              </button>
             ))}
           </div>
         )}

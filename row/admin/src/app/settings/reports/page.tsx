@@ -1,17 +1,21 @@
 ﻿"use client";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { SaHeader } from "@/app/settings/_ag/SaParts";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { fmtInt } from "@/components/dashboard/formatters";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
+
 import { useFeature } from "@/contexts/BrandContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import RotaryLoader from "@/components/RotaryLoader";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ArrowLeft, Download, Loader2, Map, Building, Users, Settings as SettingsIcon, UserCheck, BarChart3 } from "@/components/icons";
+import { Download, Map, Building, Users, Settings as SettingsIcon, UserCheck } from "@/components/icons";
 import { saveAs } from "file-saver";
 import { useAuth } from "@/contexts/AuthContext";
 import { RotaryYear } from "@/types/rotaryYear";
@@ -39,7 +43,7 @@ function stripYearFromBirthAnnivRows<T extends Record<string, unknown>>(rows: T[
 import { exportToCSV } from "@/utils/csvExport";
 
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+
 interface ReportColumn { key: string; label: string; width?: number; hyperlink?: boolean; linkText?: string }
 interface ReportItem {
   id: string;              // unique key
@@ -697,7 +701,7 @@ export default function ReportsPage() {
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
           <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can view reports.</p>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can view reports.</p>
         </div>
       </ProtectedRoute>
     );
@@ -705,22 +709,15 @@ export default function ReportsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="container mx-auto py-6 space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Reports</h2>
-              <p className="text-muted-foreground text-base">Export Excel reports for every module and settings master</p>
-            </div>
-          </div>
-          <div className="flex items-end gap-3 flex-wrap">
-            <div>
-              <Label className="text-xs text-muted-foreground">Rotary Year</Label>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <SaHeader title="Reports" lead="Excel exports for every module and settings master. Pick the year and district once; each report uses what applies to it." />
+
+        <AgCard ariaLabel="Report scope">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
+            <div className="space-y-1 lg:col-span-3">
+              <Label>Rotary Year</Label>
               <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-                <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Years</SelectItem>
                   {years.map((y) => (
@@ -731,10 +728,10 @@ export default function ReportsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label className="text-xs text-muted-foreground">District</Label>
+            <div className="space-y-1 lg:col-span-3">
+              <Label>District</Label>
               <Select value={selectedDistrictId} onValueChange={setSelectedDistrictId}>
-                <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Districts</SelectItem>
                   {districts.map((d) => (
@@ -743,43 +740,51 @@ export default function ReportsPage() {
                 </SelectContent>
               </Select>
             </div>
+            <p className="m-0 text-body-regular text-text-secondary sm:col-span-2 lg:col-span-6 lg:text-end">
+              {fmtInt(visibleSections(showBloodGroup, showFamily).reduce((n, sec) => n + sec.items.length, 0) + 1)} reports in {fmtInt(visibleSections(showBloodGroup, showFamily).length + 1)} groups
+            </p>
           </div>
-        </div>
+        </AgCard>
 
         {loading ? (
-          <div className="flex justify-center py-12"><ListPageSkeleton /></div>
+          <AgCard><SkeletonText lines={10} /></AgCard>
         ) : (
-          <div className="space-y-5">
+          <div className="grid items-start gap-6 lg:grid-cols-4">
+            <nav aria-label="Report groups" className="hidden lg:sticky lg:top-4 lg:block">
+              <AgCard>
+                <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+                  <li><a href="#rep-club-analytics" className="flex justify-between rounded-2lg px-3 py-2 text-body-medium text-text-secondary hover:bg-background-primary-hover hover:text-text-primary">Club Analytics<span className="tabular-nums text-text-tertiary">1</span></a></li>
+                  {visibleSections(showBloodGroup, showFamily).map((section) => (
+                    <li key={section.id}><a href={`#rep-${section.id}`} className="flex justify-between gap-2 rounded-2lg px-3 py-2 text-body-medium text-text-secondary hover:bg-background-primary-hover hover:text-text-primary"><span className="truncate">{section.title}</span><span className="tabular-nums text-text-tertiary">{section.items.length}</span></a></li>
+                  ))}
+                </ul>
+              </AgCard>
+            </nav>
+            <div className="flex flex-col gap-6 lg:col-span-3">
             {/* Club Analytics — per-club counts .xlsx (uses the District + Year pickers above). */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2"><BarChart3 className="h-5 w-5" />Club Analytics</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="border rounded-lg p-3 flex items-center justify-between gap-2 bg-muted/30">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">Club Analytics (per-club counts)</p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {selectedDistrictId === "all" ? "All clubs (all districts)" : `District ${selectedDistrictLabel}`}
-                      {selectedYearId !== "all" ? ` · ${selectedYearLabel}` : " · Current year"}
-                    </p>
+            <div id="rep-club-analytics" className="scroll-mt-4">
+            <AgCard ariaLabel="Club Analytics">
+              <AgSectionHead title="Club Analytics" hint="Per-club counts as one workbook." />
+              <div className="divide-y divide-separator-border">
+                <div className="flex min-w-0 items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="m-0 truncate text-body-medium text-text-primary">Club Analytics (per-club counts)</p>
+                      <p className="m-0 truncate text-caption-regular text-text-secondary">{selectedDistrictId === "all" ? "All clubs (all districts)" : `District ${selectedDistrictLabel}`}
+                        {selectedYearId !== "all" ? ` · ${selectedYearLabel}` : " · Current year"}</p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={downloadClubAnalytics} disabled={dl.busy} aria-label={"Download Club Analytics"}>
+                      {dl.is("club-analytics") ? dl.bar("club-analytics") : <Download className="h-3 w-3" />}
+                    </Button>
                   </div>
-                  <Button size="sm" variant="outline" onClick={downloadClubAnalytics} disabled={dl.busy} aria-label="Download Club Analytics">
-                    {dl.is("club-analytics") ? dl.bar("club-analytics") : <Download className="h-3 w-3" />}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+            </AgCard>
+            </div>
 
-            {visibleSections(showBloodGroup, showFamily).map((section) => {
-              const Icon = section.icon;
-              return (
-                <Card key={section.id}>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg flex items-center gap-2"><Icon className="h-5 w-5" />{section.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {visibleSections(showBloodGroup, showFamily).map((section) => (
+                <div key={section.id} id={`rep-${section.id}`} className="scroll-mt-4">
+                <AgCard ariaLabel={section.title}>
+                  <AgSectionHead title={section.title} hint={`${section.items.length} reports`} />
+                  <div className="grid gap-x-8 sm:grid-cols-2 [&>div]:border-t [&>div]:border-separator-border">
                       {section.items.map((item) => {
                         const dlKey = `report-${item.id}`;
                         const yearInfo = item.yearScoped
@@ -793,24 +798,24 @@ export default function ReportsPage() {
                         if (item.districtScoped) tags.push("District");
                         const scopeLabel = tags.length > 0 ? tags.join(" + ") + "-scoped" : "All records";
                         return (
-                          <div key={item.id} className="border rounded-lg p-3 flex items-center justify-between gap-2 bg-muted/30">
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium truncate">{item.title}</p>
-                              <p className="text-xs text-muted-foreground truncate">
-                                {scopeLabel}{yearInfo}{districtInfo}
-                              </p>
-                            </div>
-                            <Button size="sm" variant="outline" onClick={() => downloadReport(section, item)} disabled={dl.busy} aria-label={`Download ${item.title}`}>
-                              {dl.is(dlKey) ? dl.bar(dlKey) : <Download className="h-3 w-3" />}
-                            </Button>
+                          <div key={item.id}>
+                  <div className="flex min-w-0 items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="m-0 truncate text-body-medium text-text-primary">{item.title}</p>
+                      <p className="m-0 truncate text-caption-regular text-text-secondary">{scopeLabel}{yearInfo}{districtInfo}</p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => downloadReport(section, item)} disabled={dl.busy} aria-label={`Download ${item.title}`}>
+                      {dl.is(dlKey) ? dl.bar(dlKey) : <Download className="h-3 w-3" />}
+                    </Button>
+                  </div>
                           </div>
                         );
                       })}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  </div>
+                </AgCard>
+                </div>
+            ))}
+            </div>
           </div>
         )}
 

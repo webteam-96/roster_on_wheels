@@ -1,17 +1,12 @@
 "use client";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
 import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { SOCIAL_PLATFORMS } from "@/types/socialLink";
-import {
-  getDistrictSocialLinks,
-  createDistrictSocialLink,
-  updateDistrictSocialLink,
-  deleteDistrictSocialLink,
-  reorderDistrictSocialLinksAll,
-  getDistrict,
-} from "@/services/api";
+import { getDistrictSocialLinks, createDistrictSocialLink, updateDistrictSocialLink, deleteDistrictSocialLink, reorderDistrictSocialLinksAll, getDistrict } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -19,30 +14,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal,
-  AlertTriangle, Eye, EyeOff, ExternalLink, Share2, GripVertical,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Pencil, Trash2, MoreHorizontal, AlertTriangle, Eye, EyeOff, ExternalLink, GripVertical } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 function getPlatformLabel(value: string): string {
   return SOCIAL_PLATFORMS.find((p) => p.value === value)?.label || value;
@@ -50,13 +34,13 @@ function getPlatformLabel(value: string): string {
 
 function getPlatformIcon(platform: string) {
   const colors: Record<string, string> = {
-    facebook: "bg-blue-600", instagram: "bg-[#A9C6EA]",
-    twitter: "bg-black", linkedin: "bg-blue-700", youtube: "bg-red-600",
-    threads: "bg-black", googleplus: "bg-red-500", website: "bg-gray-600",
+    facebook: "bg-button-primary", instagram: "bg-[#A9C6EA]",
+    twitter: "bg-black", linkedin: "bg-blue-700", youtube: "bg-button-danger",
+    threads: "bg-black", googleplus: "bg-status-rose-background0", website: "bg-gray-600",
   };
   const bg = colors[platform] || "bg-primary";
   const initial = getPlatformLabel(platform).charAt(0).toUpperCase();
-  return (<div className={`h-8 w-8 rounded-full ${bg} flex items-center justify-center text-white text-xs font-bold flex-shrink-0`}>{initial}</div>);
+  return (<div className={`h-8 w-8 rounded-full ${bg} flex items-center justify-center text-white text-xs font-bold shrink-0`}>{initial}</div>);
 }
 
 interface SocialLinkItem {
@@ -165,39 +149,35 @@ export default function DistrictSocialLinksPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtNumber ? `District ${districtNumber} - Social Media Links` : "Social Media Links"}</h2>
-              <p className="text-muted-foreground text-base">Manage district social media links</p>
-            </div>
-          </div>
-          {canManage && (<Button onClick={openAddDialog}><Plus className="mr-2 h-4 w-4" />Add Link</Button>)}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtNumber ? `District ${districtNumber}` : "District"}</HeroChip><HeroChip>District website</HeroChip></>}
+          title="Social media links"
+          lead="The social network links shown in the website header and footer. Drag to set the order."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/website-data`} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButton size="small" onClick={openAddDialog}>Add link</AgButton>}</div>}
+        >
+          <HeroTile label="Links" value={loading || loadingLinks ? "..." : links.length} sub="on the website" />
+          <HeroTile label="Active" value={loading || loadingLinks ? "..." : links.filter((l) => l.isActive).length} sub="shown to visitors" />
+          <HeroTile label="Platforms" value={loading || loadingLinks ? "..." : new Set(links.map((l) => l.platform)).size} sub="different networks" />
+        </AgHero>
 
-        {loading && (<div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>)}
+        {loading && (<ListSkeleton />)}
 
         {!loading && !loadingLinks && links.length > 0 && (
-          <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
             <Badge variant="secondary">{links.length} Link{links.length !== 1 ? "s" : ""}</Badge>
+            {!loadingLinks && links.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} className="w-full sm:ml-auto sm:w-64" placeholder="Search social links..." />}
           </div>
         )}
 
-        {loadingLinks && (<div className="flex items-center justify-center py-12"><ListPageSkeleton /></div>)}
+        {loadingLinks && (<ListSkeleton />)}
 
         {!loading && !loadingLinks && links.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Share2 className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No social media links yet</h3>
-            <p className="text-muted-foreground mt-2">{canManage ? 'Click "Add Link" to add your first social media link.' : "No social media links have been added yet."}</p>
-          </div>
+          <EmptyCard title="No social media links yet" text={<>{canManage ? 'Click "Add Link" to add your first social media link.' : "No social media links have been added yet."}</>} />
         )}
 
         {!loading && !loadingLinks && links.length > 0 && (
           <>
-            <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search social links..." />
             {filteredLinks.length === 0 && searchQuery.trim() !== "" ? (
               <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
             ) : (
@@ -238,13 +218,13 @@ export default function DistrictSocialLinksPage() {
             <div className="hidden sm:block rounded-md border">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
+                  <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
                     <TableHead className="w-12"></TableHead>
-                    <TableHead className="text-base font-semibold">Platform</TableHead>
-                    <TableHead className="text-base font-semibold">Link URL</TableHead>
-                    <TableHead className="w-24 text-base font-semibold">Status</TableHead>
+                    <TableHead className="text-body-medium font-normal text-text-tertiary">Platform</TableHead>
+                    <TableHead className="text-body-medium font-normal text-text-tertiary">Link URL</TableHead>
+                    <TableHead className="w-24 text-body-medium font-normal text-text-tertiary">Status</TableHead>
                     {canManage && <TableHead className="w-12"></TableHead>}
-                    {canManage && <TableHead className="w-20 text-base font-semibold text-center">Sorting</TableHead>}
+                    {canManage && <TableHead className="w-20 text-body-medium font-normal text-text-tertiary text-center">Sorting</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -315,7 +295,7 @@ export default function DistrictSocialLinksPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

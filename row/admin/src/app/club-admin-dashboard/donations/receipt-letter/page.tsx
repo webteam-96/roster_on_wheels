@@ -6,6 +6,6 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export default function ClubReceiptLetterPage() {
   const { selectedClubId: scopeId } = useAuth();
-  if (!scopeId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  if (!scopeId) return <p className="p-6 text-body-regular text-text-secondary">Choose a club first.</p>;
   return <ReceiptLetterEditor scope="clubs" scopeId={scopeId} basePath="/club-admin-dashboard/donations" />;
 }

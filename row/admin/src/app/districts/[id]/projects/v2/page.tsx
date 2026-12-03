@@ -19,17 +19,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import {
-  ArrowLeft, Plus, Search, Edit3, Eye, Trash2, AlertTriangle, Loader2, FolderKanban,
-} from "@/components/icons";
-import {
-  getDistrict,
-  getDistrictProjects,
-  deleteDistrictProject,
-  getDistrictProjectAvailableYears,
-  getRotaryYears,
-} from "@/services/api";
+import { ArrowLeft, Plus, Search, Edit3, Eye, Trash2, AlertTriangle } from "@/components/icons";
+import { getDistrict, getDistrictProjects, deleteDistrictProject, getDistrictProjectAvailableYears, getRotaryYears } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import DistrictAdminShell from "@/components/v2/DistrictAdminShell";
@@ -37,11 +28,21 @@ import AlertModal from "@/components/AlertModal";
 import ProjectDetailModal from "@/components/ProjectDetailModal";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import Pagination from "@/components/Pagination";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { AgBento, AgCard, AgPage, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+
+const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 import { formatMoney } from "@/lib/currency";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
-import { SkeletonRows } from "@/components/row/AppKit";
 // Inline mirror of useSyncClubIdFromUrl for district scope. Kept here (not a
 // shared hook) until a second v2 district page needs it.
 function useSyncDistrictIdFromUrl(): void {
@@ -169,6 +170,14 @@ export default function DistrictProjectsV2Page() {
   };
 
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+  const currentYear = years.find((y) => String(y.id) === yearId);
+  const beneficiaries = items.reduce((t, i) => t + (i.directBeneficiaries && i.directBeneficiaries > 0 ? i.directBeneficiaries : 0), 0);
+  const costCurrencies = new Set(items.filter((i) => i.projectCost).map((i) => i.currency || ""));
+  const costSum = items.reduce((t, i) => t + (i.projectCost && i.projectCost > 0 ? i.projectCost : 0), 0);
+  const costLabel = costCurrencies.size > 1 ? `${costCurrencies.size} currencies` : formatMoney(costSum, [...costCurrencies][0] || null);
+  const focusCounts = new Map<string, number>();
+  for (const i of items) { const k = i.areaOfFocusName ? titleCase(i.areaOfFocusName) : "Not set"; focusCounts.set(k, (focusCounts.get(k) || 0) + 1); }
+  const focusItems = [...focusCounts.entries()].sort((x, y) => y[1] - x[1]).map(([name, value]) => ({ id: name, name, value, display: fmtInt(value) }));
 
   return (
     <ProtectedRoute>
@@ -177,175 +186,91 @@ export default function DistrictProjectsV2Page() {
         pageSubtitle={districtName || "–"}
         activeNavHref="/district-admin-dashboard/foundation"
       >
-        <div className="space-y-5">
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2">
-              <Link
-                href={`/districts/${districtId}/dashboard`}
-                className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-                aria-label="Back"
-              >
-                <ArrowLeft size={15} />
-              </Link>
-              <div>
-                <h1 className="text-lg font-semibold text-slate-800">District Projects</h1>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Post all the Projects executed by your District · {districtName || "–"}
-                </p>
+        <AgPage>
+          <AgHero
+            chips={<><HeroChip>{districtName || "District"}</HeroChip>{currentYear && <HeroChip>RY {currentYear.yearLabel}</HeroChip>}</>}
+            title="District projects"
+            lead="Every project the district ran this Rotary year: cost, people reached and area of focus."
+            action={
+              <div className="flex flex-wrap gap-2">
+                <ButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small" leadingIcon={ArrowLeft}>Back</ButtonLink>
+                <ButtonLink href={addUrl} size="small" leadingIcon={Plus}>Add project</ButtonLink>
               </div>
-            </div>
+            }
+          >
+            <HeroTile label="Projects" value={loading ? "..." : fmtInt(totalCount)} sub={totalPages > 1 ? `page ${page} of ${totalPages}` : "this Rotary year"} />
+            <HeroTile label="Beneficiaries" value={loading ? "..." : fmtInt(beneficiaries)} sub={totalPages > 1 ? "on this page" : "people reached"} />
+            <HeroTile label="Project cost" value={loading ? "..." : costLabel} sub={costCurrencies.size > 1 ? "mixed currencies, see table" : "recorded spend"} />
+            <HeroTile label="Areas of focus" value={loading ? "..." : String(focusItems.length)} sub="covered by projects" />
+          </AgHero>
+
+          <div className="flex flex-wrap items-end gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3">
+            <Select aria-label="Rotary year" className="w-full sm:w-52" selectedKey={yearId || null} onSelectionChange={(k) => { if (k != null) { setYearId(String(k)); setPage(1); } }}>
+              {years.map((y) => <SelectItem key={y.id} id={String(y.id)}>{`${y.yearLabel}${y.isCurrent ? " (Current)" : ""}`}</SelectItem>)}
+            </Select>
+            <SearchField aria-label="Search projects by title" placeholder="Search by title" value={search} onChange={setSearch} onSubmit={() => { setPage(1); fetchData(); }} className="min-w-[200px] flex-1 sm:max-w-[360px]" />
+            <Button variant="secondary" leadingIcon={Search} onClick={() => { setPage(1); fetchData(); }}>Search</Button>
           </div>
 
-          {/* Table card */}
-          <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div className="flex items-center gap-2 text-slate-500">
-                <FolderKanban size={16} />
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-800">Project Library</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">Filter by rotary year · search across titles</p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={yearId}
-                  onChange={(e) => { setYearId(e.target.value); setPage(1); }}
-                  className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-                >
-                  {years.map((y) => (
-                    <option key={y.id} value={String(y.id)}>
-                      {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                    </option>
-                  ))}
-                </select>
-                <div className="relative w-full sm:w-auto">
-                  <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search by title…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") { setPage(1); fetchData(); } }}
-                    className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-52 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => { setPage(1); fetchData(); }}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
-                >
-                  <Search size={13} /> Search
-                </button>
-                <Link
-                  href={addUrl}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Project
-                </Link>
-              </div>
-            </div>
-
-            {/* Table */}
-            <div className="overflow-x-auto">
-              {loading ? (
-                <SkeletonRows />
-              ) : (
-                <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+          {loading ? <ListSkeleton /> : items.length === 0 ? (
+            <EmptyCard
+              title={search ? "No projects match" : "No projects for this Rotary year"}
+              text={search ? "Nothing matches that title. Clear the search or pick another Rotary year." : "District projects show here with their cost, beneficiaries and area of focus once they are added."}
+              action={!search && <ButtonLink href={addUrl} size="small" leadingIcon={Plus}>Add project</ButtonLink>}
+            />
+          ) : (
+            <AgBento>
+              <AgCard className="lg:col-span-8">
+                <AgSectionHead title="Project library" hint={`Showing ${items.length} of ${fmtInt(totalCount)}`} />
+                <AgTable label="District projects">
+                  <thead>
                     <tr>
-                      <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                      <th className="px-3 py-2.5 text-left">Title</th>
-                      <th className="px-3 py-2.5 text-left">Date</th>
-                      <th className="px-3 py-2.5 text-right">Cost ({currencySymbol()})</th>
-                      <th className="px-3 py-2.5 text-center">Beneficiaries</th>
-                      <th className="px-3 py-2.5 text-left">Area of Focus</th>
-                      <th className="px-3 py-2.5 text-right w-16">View</th>
-                      <th className="px-3 py-2.5 text-right w-16">Edit</th>
-                      <th className="px-3 py-2.5 text-right w-16">Delete</th>
+                      <th scope="col" className={agTh}>Project</th>
+                      <th scope="col" className={cx(agTh, "text-end")}>Cost ({currencySymbol()})</th>
+                      <th scope="col" className={cx(agTh, "text-end")}>Beneficiaries</th>
+                      <th scope="col" className={cx(agTh, "text-end")}><span className="sr-only">Actions</span></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {items.map((item, i) => (
-                      <tr key={item.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                        <td className="px-3 py-2 font-medium text-slate-800">
-                          {item.title || "–"}
+                      <tr key={`${item.id}-${i}`}>
+                        <td className={agTd}>
+                          <div className="font-medium text-text-primary">{item.title || "–"}</div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-caption-1-medium text-text-secondary">
+                            <span className="tabular-nums">{item.projectDate ? new Date(item.projectDate).toLocaleDateString(appLocale()) : "No date"}</span>
+                            {item.areaOfFocusName && <Chip variant="caption" color="blue">{titleCase(item.areaOfFocusName)}</Chip>}
+                          </div>
                         </td>
-                        <td className="px-3 py-2 text-slate-600 whitespace-nowrap">
-                          {item.projectDate
-                            ? new Date(item.projectDate).toLocaleDateString(appLocale())
-                            : "–"}
-                        </td>
-                        <td className="px-3 py-2 text-right text-slate-600 whitespace-nowrap">
-                          {item.projectCost
-                            ? formatMoney(item.projectCost, item.currency)
-                            : "–"}
-                        </td>
-                        <td className="px-3 py-2 text-center text-slate-600">
-                          {item.directBeneficiaries ?? "–"}
-                        </td>
-                        <td className="px-3 py-2 text-slate-600">
-                          {item.areaOfFocusName || "–"}
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setViewId(item.id)}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
-                            aria-label="View project"
-                          >
-                            <Eye size={13} />
-                          </button>
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <Link
-                            href={`/districts/${districtId}/projects/v2/${item.id}/edit?yearId=${yearId}&returnTo=${childReturnTo}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
-                            aria-label="Edit project"
-                          >
-                            <Edit3 size={13} />
-                          </Link>
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(item)}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
-                            aria-label="Delete project"
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                        <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums")}>{item.projectCost ? formatMoney(item.projectCost, item.currency) : "–"}</td>
+                        <td className={cx(agTd, "text-end tabular-nums")}>{item.directBeneficiaries ?? "–"}</td>
+                        <td className={cx(agTd, "whitespace-nowrap text-end")}>
+                          <div className="inline-flex gap-1">
+                            <Button variant="ghost" size="small" iconOnly leadingIcon={Eye} aria-label="View project" title="View" onClick={() => setViewId(item.id)} />
+                            <ButtonLink variant="ghost" size="small" iconOnly leadingIcon={Edit3} aria-label="Edit project" title="Edit" href={`/districts/${districtId}/projects/v2/${item.id}/edit?yearId=${yearId}&returnTo=${childReturnTo}`} />
+                            <Button variant="ghost" size="small" iconOnly leadingIcon={Trash2} aria-label="Delete project" title="Delete" onClick={() => setDeleteTarget(item)} />
+                          </div>
                         </td>
                       </tr>
                     ))}
-                    {items.length === 0 && (
-                      <tr>
-                        <td colSpan={9} className="px-4 py-10 text-center text-slate-400">
-                          {search
-                            ? "No projects match your search."
-                            : "No projects found. Click \"Add Project\" to create one."}
-                        </td>
-                      </tr>
-                    )}
                   </tbody>
-                </table>
-              )}
-            </div>
-
-            <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
-              Showing {items.length} of {totalCount}
-            </div>
-          </div>
-
-          {!loading && totalPages > 1 && (
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              totalCount={totalCount}
-              pageSize={PAGE_SIZE}
-              onPageChange={setPage}
-            />
+                </AgTable>
+                {totalPages > 1 && <div className="mt-4"><Pagination page={page} totalPages={totalPages} onChange={setPage} /></div>}
+              </AgCard>
+              <AgCard className="lg:col-span-4">
+                <AgSectionHead title="By area of focus" hint="Projects per area on this page" />
+                <ul className="m-0 flex list-none flex-col gap-4 p-0">
+                  {focusItems.map((f) => (
+                    <li key={f.id} className="flex flex-col gap-1.5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 text-body-medium text-text-primary">{f.name}</span>
+                        <span className="text-body-semibold tabular-nums text-text-primary">{f.display}</span>
+                      </div>
+                      <AgProgress value={(f.value / Math.max(1, focusItems[0].value)) * 100} label={`${f.name}: ${f.display} projects`} />
+                    </li>
+                  ))}
+                </ul>
+              </AgCard>
+            </AgBento>
           )}
 
           {/* Delete confirm */}
@@ -368,7 +293,7 @@ export default function DistrictProjectsV2Page() {
           <ProjectDetailModal clubId={0} districtId={districtId} yearId={Number(yearId) || 0} projectId={viewId} onClose={() => setViewId(null)} />
           <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
           <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-        </div>
+        </AgPage>
       </DistrictAdminShell>
     </ProtectedRoute>
   );

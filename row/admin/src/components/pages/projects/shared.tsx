@@ -215,10 +215,10 @@ export function ProjectCard({ p }: { p: CardData }) {
       href={p.href}
       data-animate="up"
       data-animate-duration="0.35"
-      className="group flex h-full flex-col overflow-hidden rounded-2xl shadow-soft ring-1 ring-navy-950/[0.08] transition-all duration-300 ease-out-expo hover:-translate-y-1 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl shadow-soft ring-1 ring-navy-950/8 transition-all duration-300 ease-out-expo hover:-translate-y-1 hover:shadow-lift focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
       style={{ borderLeft: `3px solid ${color}`, background: tintBg(color) }}
     >
-      {p.photo && <CardMedia src={p.photo} className="media-grade aspect-[16/9]" />}
+      {p.photo && <CardMedia src={p.photo} className="media-grade aspect-video" />}
       <div className="flex flex-1 flex-col p-6">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           {p.area && <span className="microlabel">{titleCase(p.area)}</span>}
@@ -235,7 +235,7 @@ export function ProjectCard({ p }: { p: CardData }) {
           <Highlight text={titleCase(p.title)} words={p.highlight} />
         </h3>
         <p className="mt-2 truncate text-[13px] text-muted">{p.where}</p>
-        <div className="mt-auto flex items-center gap-5 border-t border-navy-950/10 pt-4">
+        <div className="mt-auto flex items-center gap-5 border-t divider-soft pt-4">
           {p.cost != null && p.cost > 0 && (
             <span className="figure text-[15px] text-navy-950">{moneyCompact(p.cost, p.currency)}</span>
           )}
@@ -291,7 +291,7 @@ export function StatStrip({
       data-animate="up"
       data-animate-duration="0.7"
       className={
-        `grid grid-cols-2 rounded-2xl bg-porcelain text-center ring-1 ring-navy-950/[0.06] sm:text-left ${cols} ` +
+        `grid grid-cols-2 rounded-2xl bg-porcelain text-center ring-1 ring-navy-950/6 sm:text-left ${cols} ` +
         (className ?? "")
       }
     >
@@ -317,7 +317,7 @@ export function StatStrip({
           <div
             key={s.label}
             className={
-              "border-navy-950/[0.08] px-3 py-5 sm:px-8 sm:py-7 lg:px-6 " +
+              "border-navy-950/8 px-3 py-5 sm:px-8 sm:py-7 lg:px-6 " +
               dividers +
               (s.wide ? "lg:col-span-2 lg:text-center" : "")
             }
@@ -334,7 +334,7 @@ export function StatStrip({
                 <span
                   aria-label="Loading totals"
                   role="status"
-                  className="my-[0.22em] block h-[1.5rem] w-20 animate-pulse rounded-md bg-navy-950/[0.09] sm:h-[2.2rem] sm:w-32 lg:h-[1.75rem]"
+                  className="my-[0.22em] block h-6 w-20 animate-pulse rounded-md bg-navy-950/9 sm:h-[2.2rem] sm:w-32 lg:h-7"
                 />
               ) : (
                 <>
@@ -420,7 +420,7 @@ export function AreaPill({
       aria-pressed={active}
       onClick={onClick}
       className={
-        "inline-flex min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-navy-950 transition-shadow duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark " +
+        "inline-flex min-h-9 items-center gap-2 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-navy-950 transition-shadow duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark " +
         (active ? "" : "ring-1 ring-navy-950/10 hover:ring-navy-950/30")
       }
       style={{
@@ -472,7 +472,7 @@ export function AreaTabs({
     <div
       role="tablist"
       aria-label="Filter by area of focus"
-      className="flex flex-wrap gap-2 border-b border-navy-950/10 pb-5"
+      className="flex flex-wrap gap-2 border-b divider-soft pb-5"
     >
       {all.map((t) => {
         const isActive = t.key === "" ? active === "" : normArea(active) === normArea(t.key);
@@ -486,7 +486,7 @@ export function AreaTabs({
             onClick={() => onSelect(t.key)}
             style={isActive ? { backgroundColor: t.color, borderColor: t.color } : undefined}
             className={
-              "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-1 " +
+              "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-1 " +
               (isActive
                 ? "border-transparent text-white shadow-sm"
                 : "border-navy-950/15 bg-card text-muted hover:border-navy-950/40 hover:text-navy-950")
@@ -542,8 +542,8 @@ export function ChoiceCard({
       data-animate="up"
       data-animate-duration="0.35"
       className={
-        "group flex items-center gap-4 rounded-2xl px-5 py-4 text-left shadow-soft ring-1 transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper " +
-        (active ? "ring-2 ring-navy-950" : "ring-navy-950/[0.08]")
+        "group flex items-center gap-4 rounded-2xl px-5 py-4 text-left shadow-soft ring-1 transition-all duration-300 ease-out-expo hover:-translate-y-0.5 hover:shadow-lift focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper " +
+        (active ? "ring-2 ring-navy-950" : "ring-navy-950/8")
       }
       style={{ borderLeft: `3px solid ${color}`, background: tintBg(color, active ? "26" : "0D") }}
     >
@@ -574,7 +574,7 @@ export function ChoiceCardGrid({
 }) {
   return (
     <div className="mt-12 first:mt-0">
-      <p className="eyebrow border-b border-navy-950/10 pb-4">{heading}</p>
+      <p className="eyebrow border-b divider-soft pb-4">{heading}</p>
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {children}
       </div>
@@ -618,7 +618,7 @@ export function EmptyState({
   onClear?: () => void;
 }) {
   return (
-    <div className="mt-5 rounded-2xl bg-porcelain px-6 py-16 text-center ring-1 ring-navy-950/[0.06]">
+    <div className="mt-5 rounded-2xl bg-porcelain px-6 py-16 text-center ring-1 ring-navy-950/6">
       <p className="font-display text-xl font-[450] tracking-tight text-navy-950">
         No projects found
       </p>

@@ -3,35 +3,32 @@
 import { useState, useEffect, useCallback } from "react";
 import { useFeature } from "@/contexts/BrandContext";
 import { useParams } from "next/navigation";
-import {
-  getClubInfoForDistrict, getClubMembers, getClubMemberDetail, getBoardOfDirectors, getBoardYearsByClub,
-  getUpcomingEvents, getNewsletters, getClubProjectsView, getClubProjectsAvailableYears,
-  getRotaryYears, getPhotoUrl, getCurrentRotaryYear,
-} from "@/services/api";
+import { getClubInfoForDistrict, getClubMembers, getClubMemberDetail, getBoardOfDirectors, getBoardYearsByClub, getUpcomingEvents, getNewsletters, getClubProjectsView, getClubProjectsAvailableYears, getPhotoUrl, getCurrentRotaryYear } from "@/services/api";
 import { ClubMemberItem } from "@/types/club";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import {
-  ArrowLeft, Users, Newspaper, CalendarDays, FolderKanban, Building2, MapPin, Clock,
-  Calendar, Globe, Phone, Mail, Briefcase, Award, ChevronDown, ChevronUp, FileText, ExternalLink,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Users, Newspaper, FolderKanban, ChevronDown, ChevronUp, FileText, ExternalLink } from "@/components/icons";
 import SendStatusBadges from "@/components/SendStatusBadges";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ProjectDetailModal from "@/components/ProjectDetailModal";
 import { formatMoney } from "@/lib/currency";
 
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage, AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import { Avatar } from "@/components/base/avatar/avatar";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import { Select as BSelect, SelectItem as BSelectItem } from "@/components/base/select/select";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 function formatTime(t: string | null) {
   if (!t) return "";
   return t.substring(0, 5);
 }
+const statusColor = (st: string): ChipColor => (st === "Published" ? "lime" : st === "Expired" ? "rose" : "neutral");
+const AVENUES: [string, string][] = [["all", "All avenues"], ["community_service", "Community Service"], ["vocational_service", "Vocational Service"], ["international_service", "International Service"], ["new_generation_service", "New Generation Service"], ["public_image_initiative", "Public Image Initiative"]];
 function formatDate(d: string | null) {
   if (!d) return "";
   try { return new Date(d).toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" }); } catch { return d; }
@@ -178,391 +175,248 @@ export default function ClubDetailViewPage() {
 
   if (loading) return (
     <ProtectedRoute>
-      <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>
+      <AgPage><ListSkeleton /></AgPage>
     </ProtectedRoute>
   );
 
   if (!club) return (
     <ProtectedRoute>
-      <div className="text-center py-20">
-        <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-        <p className="text-muted-foreground">Club not found</p>
-      </div>
+      <AgPage><EmptyCard title="Club not found" text="It may have been removed from this district." action={<AgButtonLink href={`/districts/${districtId}/clubs?view=module`} size="small">Back to clubs</AgButtonLink>} /></AgPage>
     </ProtectedRoute>
   );
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/districts/${districtId}/clubs?view=module`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">{club.clubName}</h2>
-            <p className="text-muted-foreground text-sm">District {club.districtNumber}{club.zoneName ? ` | ${club.zoneName}` : ""}</p>
-          </div>
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>District {club.districtNumber}</HeroChip>{club.zoneName && <HeroChip>{club.zoneName}</HeroChip>}<HeroChip dot={club.isActive ? "#4ADE80" : "#FECDD3"}>{club.isActive ? "Active" : "Inactive"}</HeroChip></>}
+          title={club.clubName}
+          lead={[club.meetingDay && `Meets ${club.meetingDay}${club.meetingFromTime ? `, ${formatTime(club.meetingFromTime)}${club.meetingToTime ? ` - ${formatTime(club.meetingToTime)}` : ""}` : ""}`, [club.city, club.state].filter(Boolean).join(", ")].filter(Boolean).join(". ") || "Club profile, members, communication and projects."}
+          action={<AgButtonLink href={`/districts/${districtId}/clubs?view=module`} variant="secondary" size="small">Back</AgButtonLink>}
+        >
+          <HeroTile label="Rotarians" value={String(club.totalMembers ?? 0)} sub="members on the roll" />
+          <HeroTile label="Rotary ID" value={club.clubRotaryId || "–"} sub="club number" />
+          <HeroTile label="Chartered" value={club.clubCharterDate ? formatDate(club.clubCharterDate) : "–"} sub="charter date" />
+        </AgHero>
 
-        {/* Club Info Card */}
-        <Card className="border-primary/20">
-          <CardContent className="p-5">
-            <div className="flex flex-col md:flex-row gap-5">
-              {/* Logo */}
-              <div className="flex-shrink-0">
-                {club.clubLogoPath ? (
-                  <img src={getPhotoUrl(club.clubLogoPath)} alt={club.clubName} className="w-24 h-24 rounded-xl object-cover border-2 border-primary/20" />
-                ) : (
-                  <div className="w-24 h-24 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <Building2 className="h-10 w-10 text-primary" />
-                  </div>
-                )}
-              </div>
-              {/* Details Grid */}
-              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Award className="h-4 w-4 text-primary flex-shrink-0" />
-                  <div><span className="text-muted-foreground">Rotary ID:</span> <strong>{club.clubRotaryId}</strong></div>
-                </div>
-                {club.meetingDay && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Calendar className="h-4 w-4 text-primary flex-shrink-0" />
-                    <div><span className="text-muted-foreground">Meeting:</span> <strong>{club.meetingDay}</strong></div>
-                  </div>
-                )}
-                {(club.meetingFromTime || club.meetingToTime) && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Clock className="h-4 w-4 text-primary flex-shrink-0" />
-                    <div><span className="text-muted-foreground">Time:</span> <strong>{formatTime(club.meetingFromTime)}{club.meetingToTime ? ` - ${formatTime(club.meetingToTime)}` : ""}</strong></div>
-                  </div>
-                )}
-                {club.meetingAddress && (
-                  <div className="flex items-center gap-2 sm:col-span-2">
-                    <MapPin className="h-4 w-4 text-primary flex-shrink-0" />
-                    <div><span className="text-muted-foreground">Venue:</span> {club.meetingAddress}</div>
-                  </div>
-                )}
-                {(club.city || club.state) && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <MapPin className="h-4 w-4 text-primary flex-shrink-0" />
-                    <div>{[club.city, club.state].filter(Boolean).join(", ")}{club.pincode ? ` - ${club.pincode}` : ""}</div>
-                  </div>
-                )}
-                {club.clubCharterDate && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <CalendarDays className="h-4 w-4 text-primary flex-shrink-0" />
-                    <div><span className="text-muted-foreground">Charter:</span> {formatDate(club.clubCharterDate)}</div>
-                  </div>
-                )}
-                {club.clubWebsite && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Globe className="h-4 w-4 text-primary flex-shrink-0" />
-                    <a href={club.clubWebsite.startsWith("http") ? club.clubWebsite : `https://${club.clubWebsite}`} target="_blank" rel="noopener noreferrer" className="text-primary underline truncate">{club.clubWebsite}</a>
-                  </div>
-                )}
-                <div className="flex flex-wrap items-center gap-2">
-                  <Users className="h-4 w-4 text-primary flex-shrink-0" />
-                  <div><strong>{club.totalMembers}</strong> <span className="text-muted-foreground">Rotarians</span></div>
-                </div>
-                <Badge variant={club.isActive ? "default" : "destructive"} className="w-fit">{club.isActive ? "Active" : "Inactive"}</Badge>
-              </div>
+        {(club.meetingAddress || club.clubWebsite || club.pincode || club.clubLogoPath) && (
+          <AgCard>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              {club.clubLogoPath && <img src={getPhotoUrl(club.clubLogoPath)} alt={club.clubName} className="h-16 w-16 shrink-0 rounded-xl border border-separator-border object-cover" />}
+              <dl className="m-0 grid flex-1 gap-x-6 gap-y-3 text-body-medium sm:grid-cols-3">
+                {club.meetingAddress && <div className="sm:col-span-2"><dt className="text-text-tertiary">Venue</dt><dd className="m-0 text-text-primary">{club.meetingAddress}</dd></div>}
+                {(club.city || club.state) && <div><dt className="text-text-tertiary">City</dt><dd className="m-0 text-text-primary">{[club.city, club.state].filter(Boolean).join(", ")}{club.pincode ? ` - ${club.pincode}` : ""}</dd></div>}
+                {club.clubWebsite && <div><dt className="text-text-tertiary">Website</dt><dd className="m-0 truncate"><a href={club.clubWebsite.startsWith("http") ? club.clubWebsite : `https://${club.clubWebsite}`} target="_blank" rel="noopener noreferrer" className="text-accent-700 underline">{club.clubWebsite}</a></dd></div>}
+              </dl>
             </div>
-          </CardContent>
-        </Card>
+          </AgCard>
+        )}
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full h-auto bg-muted/50 border p-1.5 rounded-lg gap-2 grid grid-cols-3">
-            <TabsTrigger value="members" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 py-2.5"><Users className="h-4 w-4 mr-2" />Rotarians & BOD</TabsTrigger>
-            <TabsTrigger value="communication" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 py-2.5"><Newspaper className="h-4 w-4 mr-2" />Communication</TabsTrigger>
-            <TabsTrigger value="projects" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 py-2.5"><FolderKanban className="h-4 w-4 mr-2" />Projects</TabsTrigger>
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-2lg border border-border-button-default bg-background-primary-default p-1">
+            <TabsTrigger value="members" className="px-3 py-2 data-[state=active]:bg-background-secondary-default data-[state=active]:text-text-primary"><Users className="h-4 w-4 mr-2" />Rotarians & BOD</TabsTrigger>
+            <TabsTrigger value="communication" className="px-3 py-2 data-[state=active]:bg-background-secondary-default data-[state=active]:text-text-primary"><Newspaper className="h-4 w-4 mr-2" />Communication</TabsTrigger>
+            <TabsTrigger value="projects" className="px-3 py-2 data-[state=active]:bg-background-secondary-default data-[state=active]:text-text-primary"><FolderKanban className="h-4 w-4 mr-2" />Projects</TabsTrigger>
           </TabsList>
 
           {/* ── Members Tab ── */}
-          <TabsContent value="members" className="space-y-4">
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex rounded-lg border">
-                <Button variant={memberFilter === "rotarians" ? "default" : "ghost"} size="sm" className="rounded-r-none" onClick={() => setMemberFilter("rotarians")}>
-                  All Rotarians
-                </Button>
-                <Button variant={memberFilter === "bod" ? "default" : "ghost"} size="sm" className="rounded-l-none" onClick={() => setMemberFilter("bod")}>
-                  Board of Directors
-                </Button>
+          <TabsContent value="members" className="mt-4">
+            <AgTabSwap>
+            <AgCard padded={false}>
+              <div className="flex flex-col gap-3 px-4 pt-5 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:px-6">
+                <div className="min-w-0">
+                  <h2 className="m-0 text-headline-semibold text-text-primary">{memberFilter === "rotarians" ? "Rotarians" : "Board of directors"}</h2>
+                  <p className="m-0 mt-1 text-body-regular text-text-secondary">{memberFilter === "rotarians" ? `${memberTotal || members.length} members. Open a row for contact and business details.` : "The board for the selected Rotary year."}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <SegmentedControl aria-label="Show" selectedKeys={[memberFilter]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === "rotarians" || k === "bod") setMemberFilter(k); }}>
+                    <SegmentedControlItem id="rotarians">All Rotarians</SegmentedControlItem>
+                    <SegmentedControlItem id="bod">Board of Directors</SegmentedControlItem>
+                  </SegmentedControl>
+                  {memberFilter === "bod" && bodYears.length > 0 && (
+                    <BSelect aria-label="Year" size="sm" className="w-40" selectedKey={bodYearId || null} onSelectionChange={(k) => k != null && setBodYearId(String(k))}>
+                      {bodYears.map((y: any) => <BSelectItem key={y.yearId || y.id} id={String(y.yearId || y.id)}>{`${y.yearLabel}${y.isCurrent ? " (current)" : ""}`}</BSelectItem>)}
+                    </BSelect>
+                  )}
+                </div>
               </div>
-              {memberFilter === "bod" && bodYears.length > 0 && (
-                <Select value={bodYearId} onValueChange={setBodYearId}>
-                  <SelectTrigger className="w-40"><SelectValue placeholder="Year" /></SelectTrigger>
-                  <SelectContent>
-                    {bodYears.map((y: any) => (
-                      <SelectItem key={y.yearId || y.id} value={String(y.yearId || y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
 
-            {loadingMembers && <div className="flex justify-center py-12"><ListPageSkeleton /></div>}
+              {loadingMembers && memberFilter === "rotarians" && <div className="p-4 sm:p-6"><ListSkeleton rows={4} /></div>}
 
-            {/* Rotarians List */}
-            {memberFilter === "rotarians" && !loadingMembers && (
-              <div className="space-y-2">
-                {members.length === 0 && (
-                  <div className="text-center py-12 text-muted-foreground">No rotarians found.</div>
-                )}
-                {members.map((m) => (
-                  <Card key={m.id} className={`cursor-pointer transition-all hover:shadow-md ${expandedMemberId === m.id ? "border-primary/40 shadow-md" : ""}`}
-                    onClick={() => toggleMemberDetail(m.id)}>
-                    <CardContent className="p-3">
-                      <div className="flex items-center gap-3">
-                        {m.profilePhotoPath ? (
-                          <img src={getPhotoUrl(m.profilePhotoPath)} alt={m.memberName} className="w-10 h-10 rounded-full object-cover" />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">{m.memberName?.charAt(0)}</div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-medium text-sm truncate">{m.memberName}</p>
-                            {m.roles && m.roles.length > 0 && m.roles.map(r => (
-                              <Badge key={r} variant="outline" className="text-xs">{r}</Badge>
-                            ))}
-                          </div>
-                          <p className="text-xs text-muted-foreground">{m.primaryMobileNumber || "No mobile"}</p>
-                        </div>
-                        {expandedMemberId === m.id ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-                      </div>
-
-                      {/* Expanded Detail */}
-                      {expandedMemberId === m.id && (
-                        <div className="mt-3 pt-3 border-t space-y-2 text-sm" onClick={(e) => e.stopPropagation()}>
-                          {loadingDetail === m.id ? (
-                            <div className="flex justify-center py-4"><RotaryLoader size="sm" /></div>
-                          ) : memberDetails[m.id] ? (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              {memberDetails[m.id].emailId && (
-                                <div className="flex flex-wrap items-center gap-2"><Mail className="h-3.5 w-3.5 text-muted-foreground" /><span>{memberDetails[m.id].emailId}</span></div>
-                              )}
-                              {memberDetails[m.id].businessName && (
-                                <div className="flex flex-wrap items-center gap-2"><Briefcase className="h-3.5 w-3.5 text-muted-foreground" /><span className="font-medium">{memberDetails[m.id].businessName}</span></div>
-                              )}
-                              {memberDetails[m.id].designation && (
-                                <div className="flex flex-wrap items-center gap-2"><Award className="h-3.5 w-3.5 text-muted-foreground" /><span>{memberDetails[m.id].designation}</span></div>
-                              )}
-                              {memberDetails[m.id].classificationProfession && (
-                                <div className="flex flex-wrap items-center gap-2"><FolderKanban className="h-3.5 w-3.5 text-muted-foreground" /><span>{memberDetails[m.id].classificationProfession}</span></div>
-                              )}
-                              {memberDetails[m.id].rotaryId && (
-                                <div className="flex flex-wrap items-center gap-2"><Award className="h-3.5 w-3.5 text-muted-foreground" /><span>Rotary ID: {memberDetails[m.id].rotaryId}</span></div>
-                              )}
-                              {showBloodGroup && memberDetails[m.id].bloodGroup && (
-                                <div className="flex flex-wrap items-center gap-2"><span className="text-muted-foreground">Blood:</span> {memberDetails[m.id].bloodGroup}</div>
-                              )}
-                              {memberDetails[m.id].businessPhone && (
-                                <div className="flex flex-wrap items-center gap-2"><Phone className="h-3.5 w-3.5 text-muted-foreground" /><span>{memberDetails[m.id].businessPhone}</span></div>
-                              )}
-                              {memberDetails[m.id].businessCity && (
-                                <div className="flex flex-wrap items-center gap-2"><MapPin className="h-3.5 w-3.5 text-muted-foreground" /><span>{[memberDetails[m.id].businessCity, memberDetails[m.id].businessState].filter(Boolean).join(", ")}</span></div>
-                              )}
+              {/* Rotarians list */}
+              {memberFilter === "rotarians" && !loadingMembers && (
+                members.length === 0 ? (
+                  <p className="m-0 mt-4 border-t border-separator-border px-4 py-10 text-center text-body-regular text-text-secondary sm:px-6">No Rotarians on this club&apos;s roll yet.</p>
+                ) : (
+                  <ul className="m-0 mt-4 list-none divide-y divide-separator-border border-t border-separator-border p-0">
+                    {members.map((m) => {
+                      const open = expandedMemberId === m.id, d = memberDetails[m.id];
+                      return (
+                        <li key={m.id}>
+                          <button type="button" aria-expanded={open} onClick={() => toggleMemberDetail(m.id)}
+                            className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-background-primary-hover sm:px-6">
+                            <Avatar size="lg" src={m.profilePhotoPath ? getPhotoUrl(m.profilePhotoPath) : undefined} alt={m.memberName} initials={m.memberName?.charAt(0)} color="blue" />
+                            <span className="min-w-0 flex-1">
+                              <span className="flex flex-wrap items-center gap-1.5">
+                                <span className="truncate text-body-semibold text-text-primary">{m.memberName}</span>
+                                {(m.roles || []).map((r) => <Chip key={r} color="blue">{r}</Chip>)}
+                              </span>
+                              <span className="block text-caption-1-medium text-text-secondary tabular-nums">{m.primaryMobileNumber || "No mobile"}</span>
+                            </span>
+                            {open ? <ChevronUp className="h-4 w-4 text-text-tertiary" /> : <ChevronDown className="h-4 w-4 text-text-tertiary" />}
+                          </button>
+                          {open && (
+                            <div className="bg-background-secondary-default px-4 py-4 sm:px-6 sm:ps-[72px]">
+                              {loadingDetail === m.id ? <ListSkeleton rows={2} /> : d ? (
+                                <dl className="m-0 grid gap-x-6 gap-y-3 text-body-medium sm:grid-cols-2 lg:grid-cols-3">
+                                  {[
+                                    ["Email", d.emailId], ["Business", d.businessName], ["Designation", d.designation],
+                                    ["Classification", d.classificationProfession], ["Rotary ID", d.rotaryId],
+                                    ["Blood group", showBloodGroup ? d.bloodGroup : null], ["Business phone", d.businessPhone],
+                                    ["Business city", d.businessCity ? [d.businessCity, d.businessState].filter(Boolean).join(", ") : null],
+                                  ].filter(([, v]) => v).map(([k, v]) => (
+                                    <div key={k} className="min-w-0"><dt className="text-caption-1-medium text-text-tertiary">{k}</dt><dd className="m-0 wrap-break-word text-text-primary">{v}</dd></div>
+                                  ))}
+                                </dl>
+                              ) : <p className="m-0 text-body-regular text-text-secondary">No additional details.</p>}
                             </div>
-                          ) : (
-                            <p className="text-muted-foreground text-center py-2">No additional details.</p>
                           )}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-                {memberTotal > 50 && members.length >= 50 && (
-                  <div className="text-center pt-2">
-                    <Button variant="outline" size="sm" onClick={() => { setMemberPage(p => p + 1); fetchMembers(memberPage + 1); }}>Load more...</Button>
-                  </div>
-                )}
-              </div>
-            )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )
+              )}
+              {memberFilter === "rotarians" && !loadingMembers && memberTotal > 50 && members.length >= 50 && (
+                <div className="flex justify-center border-t border-separator-border p-4">
+                  <BButton variant="secondary" size="small" onClick={() => { setMemberPage(p => p + 1); fetchMembers(memberPage + 1); }}>Load more</BButton>
+                </div>
+              )}
 
-            {/* BOD List */}
-            {memberFilter === "bod" && (
-              <div className="space-y-2">
-                {bodMembers.length === 0 && (
-                  <div className="text-center py-12 text-muted-foreground">No board of directors found for this year.</div>
-                )}
-                {bodMembers.map((b: any) => (
-                  <Card key={b.id} className="hover:shadow-md transition-all">
-                    <CardContent className="p-3 flex items-center gap-3">
-                      {b.profilePhotoPath ? (
-                        <img src={getPhotoUrl(b.profilePhotoPath)} alt={b.memberName} className="w-10 h-10 rounded-full object-cover" />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary">{b.memberName?.charAt(0)}</div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm">{b.memberName}</p>
-                        <Badge variant="secondary" className="text-xs mt-0.5">{b.designationName}</Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
+              {/* BOD list */}
+              {memberFilter === "bod" && (
+                bodMembers.length === 0 ? (
+                  <p className="m-0 mt-4 border-t border-separator-border px-4 py-10 text-center text-body-regular text-text-secondary sm:px-6">No board of directors saved for this year.</p>
+                ) : (
+                  <ul className="m-0 mt-4 grid list-none gap-px border-t border-separator-border bg-separator-border p-0 sm:grid-cols-2 lg:grid-cols-3">
+                    {bodMembers.map((b: any) => (
+                      <li key={b.id} className="flex items-center gap-3 bg-background-primary-default px-4 py-3 sm:px-6">
+                        <Avatar size="lg" src={b.profilePhotoPath ? getPhotoUrl(b.profilePhotoPath) : undefined} alt={b.memberName} initials={b.memberName?.charAt(0)} color="blue" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-body-semibold text-text-primary">{b.memberName}</span>
+                          <span className="block truncate text-caption-1-medium text-text-secondary">{b.designationName}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              )}
+              <div className="h-2" />
+            </AgCard>
+            </AgTabSwap>
           </TabsContent>
 
           {/* ── Communication Tab ── */}
-          <TabsContent value="communication" className="space-y-6">
-            {loadingComm && <div className="flex justify-center py-12"><ListPageSkeleton /></div>}
-
-            {!loadingComm && (
-              <>
-                {/* Events Section */}
-                <div>
-                  <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-                    <CalendarDays className="h-5 w-5 text-primary" />Upcoming Events
-                  </h3>
+          <TabsContent value="communication" className="mt-4">
+            <AgTabSwap>
+            {loadingComm ? <ListSkeleton rows={4} /> : (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <AgCard className="lg:col-span-7">
+                  <AgSectionHead title="Upcoming events" hint={events.length ? `${events.length} on the club calendar` : undefined} />
                   {events.length === 0 ? (
-                    <p className="text-muted-foreground text-sm py-4">No upcoming events.</p>
+                    <p className="m-0 py-6 text-body-regular text-text-secondary">No upcoming events. Events the club adds in its admin show here.</p>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {events.map((ev: any) => (
-                        <Card key={ev.id} className="hover:shadow-md transition-all">
-                          <CardContent className="p-0">
-                            <div className="flex gap-3">
-                              {ev.imagePath && (
-                                <img src={getPhotoUrl(ev.imagePath)} alt={ev.title} className="w-24 h-24 object-cover rounded-l-lg flex-shrink-0" />
-                              )}
-                              <div className="p-3 flex-1 min-w-0">
-                                <p className="font-medium text-sm truncate">{ev.title}</p>
-                                <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
-                                  <CalendarDays className="h-3 w-3" />{formatDate(ev.eventDate)}
-                                </div>
-                                {ev.eventVenue && (
-                                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5">
-                                    <MapPin className="h-3 w-3" /><span className="truncate">{ev.eventVenue}</span>
-                                  </div>
-                                )}
-                                <Badge variant={ev.status === "Published" ? "default" : ev.status === "Expired" ? "destructive" : "secondary"} className="text-xs mt-1.5">{ev.status}</Badge>
-                                <SendStatusBadges item={ev} />
-                              </div>
+                    <ul className="m-0 flex list-none flex-col divide-y divide-separator-border p-0">
+                      {events.map((ev: any) => {
+                        const dt = ev.eventDate ? new Date(ev.eventDate) : null;
+                        return (
+                          <li key={ev.id} className="flex items-start gap-4 py-3">
+                            <div className="flex w-14 shrink-0 flex-col items-center rounded-lg border border-separator-border py-1.5">
+                              <span className="text-caption-1-medium uppercase text-text-tertiary">{dt ? dt.toLocaleDateString(appLocale(), { month: "short" }) : "–"}</span>
+                              <span className="text-title-3-medium text-text-primary tabular-nums">{dt ? dt.getDate() : ""}</span>
                             </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="m-0 truncate text-body-semibold text-text-primary">{ev.title}</p>
+                              <p className="m-0 mt-0.5 truncate text-caption-1-medium text-text-secondary">{[formatDate(ev.eventDate), ev.eventVenue].filter(Boolean).join(". ")}</p>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5"><Chip color={statusColor(ev.status)}>{ev.status}</Chip><SendStatusBadges item={ev} /></div>
+                            </div>
+                            {ev.imagePath && <img src={getPhotoUrl(ev.imagePath)} alt="" className="hidden h-14 w-20 shrink-0 rounded-lg object-cover sm:block" />}
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
-                </div>
-
-                {/* Newsletters Section */}
-                <div>
-                  <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-                    <Newspaper className="h-5 w-5 text-primary" />Newsletters
-                  </h3>
+                </AgCard>
+                <AgCard className="lg:col-span-5">
+                  <AgSectionHead title="Newsletters" hint={newsletters.length ? `${newsletters.length} this Rotary year` : undefined} />
                   {newsletters.length === 0 ? (
-                    <p className="text-muted-foreground text-sm py-4">No newsletters.</p>
+                    <p className="m-0 py-6 text-body-regular text-text-secondary">No newsletters this Rotary year.</p>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <ul className="m-0 flex list-none flex-col divide-y divide-separator-border p-0">
                       {newsletters.map((nl: any) => (
-                        <Card key={nl.id} className="hover:shadow-md transition-all">
-                          <CardContent className="p-4">
-                            <div className="flex items-start gap-3">
-                              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                                {nl.attachmentType === "file" ? <FileText className="h-5 w-5 text-primary" /> : <ExternalLink className="h-5 w-5 text-primary" />}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-medium text-sm truncate">{nl.title}</p>
-                                <p className="text-xs text-muted-foreground mt-0.5">{formatDate(nl.publishDateTime)}</p>
-                                <Badge variant={nl.status === "Published" ? "default" : nl.status === "Expired" ? "destructive" : "secondary"} className="text-xs mt-1.5">{nl.status}</Badge>
-                              </div>
-                            </div>
-                            {nl.attachmentType === "file" && nl.filePath && (
-                              <a href={getPhotoUrl(nl.filePath)} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline mt-2 inline-block">View PDF</a>
-                            )}
-                            {nl.attachmentType === "link" && nl.linkUrl && (
-                              <a href={nl.linkUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline mt-2 inline-block">Open Link</a>
-                            )}
-                          </CardContent>
-                        </Card>
+                        <li key={nl.id} className="flex items-center gap-3 py-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="m-0 truncate text-body-semibold text-text-primary">{nl.title}</p>
+                            <p className="m-0 mt-0.5 flex flex-wrap items-center gap-2 text-caption-1-medium text-text-secondary"><span className="tabular-nums">{formatDate(nl.publishDateTime)}</span><Chip color={statusColor(nl.status)}>{nl.status}</Chip></p>
+                          </div>
+                          {nl.attachmentType === "file" && nl.filePath && <BButtonLink href={getPhotoUrl(nl.filePath)} target="_blank" rel="noopener noreferrer" variant="ghost" size="xs" leadingIcon={FileText}>PDF</BButtonLink>}
+                          {nl.attachmentType === "link" && nl.linkUrl && <BButtonLink href={nl.linkUrl} target="_blank" rel="noopener noreferrer" variant="ghost" size="xs" leadingIcon={ExternalLink}>Open</BButtonLink>}
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   )}
-                </div>
-              </>
+                </AgCard>
+              </div>
             )}
+            </AgTabSwap>
           </TabsContent>
 
           {/* ── Projects Tab ── */}
-          <TabsContent value="projects" className="space-y-4">
-            <div className="flex items-center gap-4 flex-wrap">
+          <TabsContent value="projects" className="mt-4 flex flex-col gap-4">
+            <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
               {projectYears.length > 0 && (
-                <Select value={projectYearId} onValueChange={setProjectYearId}>
-                  <SelectTrigger className="w-48"><SelectValue placeholder="Select year" /></SelectTrigger>
-                  <SelectContent>
-                    {projectYears.map((y: any) => (
-                      <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <BSelect aria-label="Rotary year" className="w-full sm:w-48" selectedKey={projectYearId || null} onSelectionChange={(k) => k != null && setProjectYearId(String(k))}>
+                  {projectYears.map((y: any) => <BSelectItem key={y.id} id={String(y.id)}>{`${y.yearLabel}${y.isCurrent ? " (current)" : ""}`}</BSelectItem>)}
+                </BSelect>
               )}
-              <Select value={projectModuleFilter} onValueChange={setProjectModuleFilter}>
-                <SelectTrigger className="w-56"><SelectValue placeholder="Avenue of Service" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
-                  <SelectItem value="community_service">Community Service</SelectItem>
-                  <SelectItem value="vocational_service">Vocational Service</SelectItem>
-                  <SelectItem value="international_service">International Service</SelectItem>
-                  <SelectItem value="new_generation_service">New Generation Service</SelectItem>
-                  <SelectItem value="public_image_initiative">Public Image Initiative</SelectItem>
-                </SelectContent>
-              </Select>
+              <BSelect aria-label="Avenue of service" className="w-full sm:w-60" selectedKey={projectModuleFilter} onSelectionChange={(k) => k != null && setProjectModuleFilter(String(k))}>
+                {AVENUES.map(([id, label]) => <BSelectItem key={id} id={id}>{label}</BSelectItem>)}
+              </BSelect>
+              {!loadingProjects && projects.length > 0 && <span className="text-body-regular text-text-secondary sm:ms-auto">{projects.length} {projects.length === 1 ? "project" : "projects"}</span>}
             </div>
 
-            {loadingProjects && <div className="flex justify-center py-12"><ListPageSkeleton /></div>}
-
-            {!loadingProjects && projects.length === 0 && (
-              <div className="text-center py-12 text-muted-foreground">
-                <FolderKanban className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                <p>No projects found for this year.</p>
-              </div>
-            )}
-
-            {!loadingProjects && projects.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <AgTabSwap id={`${projectYearId}-${projectModuleFilter}-${loadingProjects ? "l" : "d"}`}>
+            {loadingProjects ? <ListSkeleton rows={4} /> : projects.length === 0 ? (
+              <EmptyCard title="No projects for this year and avenue" text="Projects the club reports under this avenue of service show here. Try another year or All avenues." />
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {projects.map((p: any) => (
-                  <Card key={p.id} onClick={() => setDetailProjectId(p.id)} className="hover:shadow-md hover:border-slate-300 transition-all overflow-hidden cursor-pointer">
-                    <CardContent className="p-0">
-                      {p.primaryPhoto && (
-                        <img src={getPhotoUrl(p.primaryPhoto)} alt={p.title} className="w-full h-36 object-cover" />
-                      )}
-                      <div className="p-4 space-y-2">
-                        <p className="font-semibold text-sm">{p.title}</p>
-                        {p.moduleName && <Badge variant="outline" className="text-xs">{p.moduleName}</Badge>}
-                        {(p.areaOfFocusName || p.otherAreaOfFocus) && (
-                          <Badge variant="secondary" className="text-xs ml-1">{p.areaOfFocusName || p.otherAreaOfFocus}</Badge>
-                        )}
-                        {p.projectDate && (
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <CalendarDays className="h-3 w-3" />{formatDate(p.projectDate)}
-                          </div>
-                        )}
-                        {p.location && (
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <MapPin className="h-3 w-3" /><span className="truncate">{p.location}</span>
-                          </div>
-                        )}
-                        <div className="flex flex-wrap gap-3 text-xs text-muted-foreground pt-1">
-                          {p.directBeneficiaries > 0 && <span><strong>{p.directBeneficiaries}</strong> Beneficiaries</span>}
-                          {p.manHours > 0 && <span><strong>{p.manHours}</strong> Man Hours</span>}
-                          {p.rotariansInvolved > 0 && <span><strong>{p.rotariansInvolved}</strong> Rotarians</span>}
-                          {p.projectCost > 0 && <span><strong>{formatMoney(p.projectCost, p.currency)}</strong></span>}
-                        </div>
-                        {p.description && (
-                          <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>
-                        )}
+                  <button key={p.id} type="button" onClick={() => setDetailProjectId(p.id)}
+                    className="flex min-w-0 flex-col overflow-hidden rounded-2lg border border-border-button-default bg-background-primary-default text-start hover:border-border-focus-ring">
+                    {p.primaryPhoto && <img src={getPhotoUrl(p.primaryPhoto)} alt="" className="h-36 w-full object-cover" />}
+                    <div className="flex flex-1 flex-col gap-2 p-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {p.moduleName && <Chip color="blue">{p.moduleName}</Chip>}
+                        {(p.areaOfFocusName || p.otherAreaOfFocus) && <Chip color="neutral">{p.areaOfFocusName || p.otherAreaOfFocus}</Chip>}
                       </div>
-                    </CardContent>
-                  </Card>
+                      <p className="m-0 text-body-semibold text-text-primary">{p.title}</p>
+                      <p className="m-0 text-caption-1-medium text-text-secondary">{[formatDate(p.projectDate), p.location].filter(Boolean).join(". ")}</p>
+                      {p.description && <p className="m-0 line-clamp-2 text-caption-1-medium text-text-secondary">{p.description}</p>}
+                      <dl className="m-0 mt-auto grid grid-cols-2 gap-2 border-t border-separator-border pt-3 sm:grid-cols-4">
+                        {[["Beneficiaries", p.directBeneficiaries > 0 ? p.directBeneficiaries.toLocaleString() : "–"], ["Hours", p.manHours > 0 ? p.manHours.toLocaleString() : "–"], ["Rotarians", p.rotariansInvolved > 0 ? String(p.rotariansInvolved) : "–"], ["Cost", p.projectCost > 0 ? formatMoney(p.projectCost, p.currency) : "–"]].map(([k, v]) => (
+                          <div key={k} className="min-w-0"><dt className="text-caption-1-medium text-text-tertiary">{k}</dt><dd className="m-0 truncate text-body-semibold tabular-nums text-text-primary">{v}</dd></div>
+                        ))}
+                      </dl>
+                    </div>
+                  </button>
                 ))}
               </div>
             )}
+            </AgTabSwap>
           </TabsContent>
         </Tabs>
-      </div>
+      </AgPage>
       <ProjectDetailModal
         clubId={clubId}
         yearId={Number(projectYearId) || 0}

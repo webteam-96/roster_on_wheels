@@ -37,12 +37,16 @@
  */
 
 import { confirmDialog } from "@/lib/confirm";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { cx } from "@/utils/cx";
+import { RecordLoading } from "../../../../recordParts";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft, ArrowRight, Plus, Pencil, Trash2, Calendar, DollarSign,
-  FolderOpen, Users, FileText, Loader2, ChevronDown, UserCircle2, CheckCircle2,
+  FolderOpen, Users, FileText, Loader2, ChevronDown,
 } from "@/components/icons";
 import {
   initMonthlyReport,
@@ -62,7 +66,6 @@ import {
   ReportProject,
 } from "@/types/clubMonthlyReport";
 import { TrfContribution } from "@/types/trfContribution";
-import RotaryLoader from "@/components/RotaryLoader";
 import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import LoadingButton from "@/components/v2/LoadingButton";
@@ -88,11 +91,11 @@ const STEPS = [
 ] as const;
 
 const MEETING_TYPE_COLORS: Record<string, string> = {
-  regular:    "bg-blue-50    text-blue-700    border-blue-200",
-  fellowship: "bg-violet-50  text-violet-700  border-violet-200",
-  bod:        "bg-amber-50   text-amber-700   border-amber-200",
-  assembly:   "bg-emerald-50 text-emerald-700 border-emerald-200",
-  trust:      "bg-rose-50    text-rose-700    border-rose-200",
+  regular:    "bg-status-blue-background    text-status-blue-text    border-separator-border",
+  fellowship: "bg-status-purple-background  text-status-purple-text  border-separator-border",
+  bod:        "bg-status-yellow-background   text-status-yellow-text   border-separator-border",
+  assembly:   "bg-notification-success-background text-state-success-text border-separator-border",
+  trust:      "bg-background-tertiary-error    text-text-error-primary    border-border-error-default",
 };
 
 const PROJECT_LABELS: Record<string, string> = {
@@ -133,40 +136,28 @@ function formatDate(dateStr: string | null) {
 // Visual scaffold matching V2FormShell's idiom (rounded section card with
 // dot-accented header, slate-tone chrome): used for each step's content.
 function SectionCard({
-  icon: Icon, title, subtitle, action, children,
-}: { icon: React.ElementType; title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode }) {
+  title, subtitle, action, children,
+}: { icon?: React.ElementType; title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl bg-white ring-1 ring-slate-200 shadow-sm overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-navy-950/[0.07] text-navy-950"><Icon size={18} /></span>
-          <div>
-            <h3 className="text-base font-bold text-slate-900">{title}</h3>
-            {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
-          </div>
-        </div>
-        {action}
-      </div>
-      <div className="p-5">{children}</div>
-    </section>
+    <AgCard>
+      <AgSectionHead title={title} hint={subtitle} action={action} />
+      {children}
+    </AgCard>
   );
 }
 
 // Summary box = the tab (user 2026-11-12: one row instead of boxes + a separate tab bar). Click opens that
 // step; the open one is navy.
-function Tile({ icon: Icon, label, value, hint, active, onClick }: {
-  step?: number; icon: React.ElementType; label: string; value: React.ReactNode; hint?: React.ReactNode; active: boolean; onClick: () => void;
+function Tile({ label, value, hint, active, onClick }: {
+  step?: number; icon?: React.ElementType; label: string; value: React.ReactNode; hint?: React.ReactNode; active: boolean; onClick: () => void;
 }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active}
-      className={`group text-left rounded-2xl px-4 py-3.5 shadow-sm ring-1 transition-all hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-marigold ${
-        active ? "bg-navy-950 ring-navy-950 text-white" : "bg-white ring-slate-200 text-slate-900"}`}>
-      {/* Step number removed, icon + heading bigger (user 2026-11-13). `step` stays optional for the call sites. */}
-      <div className={`flex items-center gap-2 text-sm font-semibold uppercase tracking-wider ${active ? "text-navy-200" : "text-slate-500"}`}>
-        <Icon size={20} className={active ? "text-marigold" : "text-navy-950"} /> {label}
-      </div>
-      <div className="mt-1.5 text-2xl font-extrabold tabular-nums">{value}</div>
-      {hint && <div className={`mt-0.5 truncate text-xs ${active ? "text-navy-200" : "text-slate-500"}`}>{hint}</div>}
+      className={cx("min-w-0 rounded-2lg border px-4 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+        active ? "border-accent-950 bg-accent-950 text-white" : "border-border-button-default bg-background-primary-default text-text-primary hover:bg-background-primary-hover")}>
+      <div className={cx("text-body-medium", active ? "text-accent-200" : "text-text-secondary")}>{label}</div>
+      <div className="mt-1 text-title-2-medium tabular-nums">{value}</div>
+      {hint && <div className={cx("mt-0.5 truncate text-caption-1-regular", active ? "text-accent-200" : "text-text-tertiary")}>{hint}</div>}
     </button>
   );
 }
@@ -469,70 +460,49 @@ function ClubMonthlyReportV2WizardInner() {
   const foundation = foundationThisMonth(foundationForm, month, trfContributions);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <RotaryLoader />
-      </div>
-    );
+    return <RecordLoading />;
   }
 
   return (
-    <div className="space-y-5">
-      {/* Hero */}
-      <div className="rounded-[20px] bg-navy-950 px-5 py-5 text-white sm:px-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <LoadingLink
-              href={cmrLandingHref}
-              onClick={leave}
-              className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-navy-400 text-white hover:bg-white/10"
-              aria-label="Back to Monthly Reports"
-            >
-              <ArrowLeft size={16} />
-            </LoadingLink>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-extrabold tracking-tight">{MONTH_NAMES[month] || `Month ${month}`} {cmrCalendarYear(yearLabel, month)} Report</h1>
-                <span className="rounded-full bg-marigold px-2.5 py-0.5 text-[11px] font-bold text-navy-950">New · Preview</span>
-              </div>
-              <p className="mt-1 text-sm text-navy-200">
-                {clubName || "–"}{yearLabel ? ` · RY ${yearLabel}` : ""}
-              </p>
-              <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-navy-200">
-                <UserCircle2 size={14} /> Assistant Governor: <span className="font-semibold text-white">{reportDetail?.assistantGovernor || "N/A"}</span>
-              </p>
-              <div className="mt-2">
-                {reportDetail?.isUploadedToDistrict ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-100 ring-1 ring-emerald-300/40">
-                    <CheckCircle2 size={13} /> Uploaded to District{uploadedAt ? `: ${cmrUploadDate(uploadedAt)}` : ""}
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-navy-200">Not uploaded to District yet</span>
-                )}
-              </div>
-            </div>
-          </div>
-          {isCurrentYear && (
-            <div className="max-w-md"><RotaryOrgSync clubId={clubId} onSynced={onSynced} /></div>
-          )}
-        </div>
-      </div>
+    <div className="flex flex-col gap-5 pb-10">
+      <AgHero
+        chips={<>
+          <LoadingLink
+            href={cmrLandingHref}
+            onClick={leave}
+            className="inline-flex items-center gap-1 rounded-md bg-white/10 px-1.5 py-1 text-body-medium text-white outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
+            aria-label="Back to Monthly Reports"
+          >
+            <ArrowLeft size={16} /> Back
+          </LoadingLink>
+          <HeroChip>Monthly report</HeroChip>
+          {yearLabel && <HeroChip>RY {yearLabel}</HeroChip>}
+          <HeroChip>Preview</HeroChip>
+        </>}
+        title={`${MONTH_NAMES[month] || `Month ${month}`} ${cmrCalendarYear(yearLabel, month)} report`}
+        lead={clubName || "Club"}
+        action={isCurrentYear ? <div className="max-w-md"><RotaryOrgSync clubId={clubId} onSynced={onSynced} /></div> : undefined}
+      >
+        <HeroTile label="Assistant Governor" value={reportDetail?.assistantGovernor || "Not set"} />
+        <HeroTile label="District upload" value={reportDetail?.isUploadedToDistrict ? "Uploaded" : "Not yet"} sub={reportDetail?.isUploadedToDistrict && uploadedAt ? cmrUploadDate(uploadedAt) : undefined} />
+        <HeroTile label="Members now" value={memberCountLastMonth - membersDeleted + membersAdded} sub={`${membersAdded} added, ${membersDeleted} left`} />
+      </AgHero>
 
       {/* The 4 boxes are the tabs (sticky while scrolling). */}
-      <div className="sticky top-0 z-10 -mx-1 bg-white/90 px-1 py-2 backdrop-blur">
+      <div className="sticky top-0 z-10 -mx-1 bg-background-secondary-default px-1 py-2">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Tile step={1} icon={Calendar} label="Meetings" active={currentStep === 0} onClick={() => goTo(0)}
             value={meetings.length}
             hint={meetings.length > 0 && avgAttendance != null ? `Avg attendance ${avgAttendance}%` : "No meetings yet"} />
           <Tile step={2} icon={DollarSign} label="Foundation" active={currentStep === 1} onClick={() => goTo(1)}
             value={usd(foundation.total)}
-            hint={foundationForm === undefined ? "Loading…" : foundation.synced ? "From Rotary.org · this month" : "CMR entries · not synced yet"} />
+            hint={foundationForm === undefined ? "Loading…" : foundation.synced ? "From Rotary.org, this month" : "CMR entries, not synced yet"} />
           <Tile step={3} icon={FolderOpen} label="Projects" active={currentStep === 2} onClick={() => goTo(2)}
             value={projectCount}
             hint={projectCount > 0 ? `${projectTypes} service type${projectTypes === 1 ? "" : "s"}` : "No projects yet"} />
           <Tile step={4} icon={Users} label="Membership" active={currentStep === 3} onClick={() => goTo(3)}
             value={memberCountLastMonth - membersDeleted + membersAdded}
-            hint={`+${membersAdded} added · −${membersDeleted} left this month`} />
+            hint={`${membersAdded} added, ${membersDeleted} left this month`} />
         </div>
       </div>
 
@@ -552,7 +522,7 @@ function ClubMonthlyReportV2WizardInner() {
           action={
             <LoadingLink
               href={addMeetingHref}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold px-3.5 py-2 rounded-xl bg-navy-950 text-white hover:bg-navy-900"
+              className="inline-flex items-center gap-1.5 text-body-medium px-3.5 py-2 rounded-2lg bg-button-primary text-text-white"
             >
               <Plus size={14} /> Add Meeting
             </LoadingLink>
@@ -560,25 +530,25 @@ function ClubMonthlyReportV2WizardInner() {
         >
           {meetings.length === 0 ? (
             <div className="text-center py-12">
-              <Calendar size={32} className="mx-auto mb-3 text-slate-300" />
-              <p className="text-sm font-medium text-slate-700">No meetings for this month</p>
-              <p className="text-xs text-slate-500 mt-1">Click &quot;Add Meeting&quot; to create one</p>
+              <Calendar size={32} className="mx-auto mb-3 text-text-tertiary" />
+              <p className="text-sm font-medium text-text-secondary">No meetings for this month</p>
+              <p className="text-xs text-text-tertiary mt-1">Click &quot;Add Meeting&quot; to create one</p>
             </div>
           ) : (
             <div className="space-y-4">
               {/* One table per meeting type (user 2026-11-10). */}
               {groupCmrMeetings(meetings).map((g) => (
-                <div key={g.type} className="overflow-hidden rounded-xl ring-1 ring-slate-200">
-                  <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-4 py-2.5">
+                <div key={g.type} className="overflow-hidden rounded-2lg ring-1 ring-border-button-default">
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-background-secondary-default px-4 py-2.5">
                     <div className="flex items-center gap-2">
-                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${MEETING_TYPE_COLORS[g.type] || "bg-slate-50 text-slate-700 border-slate-200"}`}>{g.label}</span>
-                      <span className="text-xs text-slate-500">{g.items.length} meeting{g.items.length === 1 ? "" : "s"}</span>
+                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${MEETING_TYPE_COLORS[g.type] || "bg-background-secondary-default text-text-secondary border-border-button-default"}`}>{g.label}</span>
+                      <span className="text-xs text-text-tertiary">{g.items.length} meeting{g.items.length === 1 ? "" : "s"}</span>
                     </div>
-                    {g.avgAttendance != null && <span className="text-xs text-slate-500">Avg attendance <b className="text-slate-800">{g.avgAttendance}%</b></span>}
+                    {g.avgAttendance != null && <span className="text-xs text-text-tertiary">Avg attendance <b className="text-text-primary">{g.avgAttendance}%</b></span>}
                   </div>
                   <div className="overflow-x-auto">
                     <table className="min-w-full text-sm">
-                      <thead className="text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                      <thead className="text-caption-1-medium text-text-tertiary border-b border-border-button-default">
                         <tr>
                           <th className="px-4 py-2 text-left w-12">#</th>
                           <th className="px-4 py-2 text-left">Date</th>
@@ -588,19 +558,19 @@ function ClubMonthlyReportV2WizardInner() {
                           <th className="px-4 py-2 text-right w-24">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-border-button-default">
                         {g.items.map((meeting, idx) => (
-                          <tr key={meeting.projectId} className="hover:bg-slate-50/60">
-                            <td className="px-4 py-2.5 text-slate-500 tabular-nums">{idx + 1}</td>
-                            <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap">{formatDate(meeting.projectDate)}</td>
-                            <td className="px-4 py-2.5 font-medium text-slate-800">{meeting.title}</td>
+                          <tr key={meeting.projectId} className="hover:bg-background-secondary-default">
+                            <td className="px-4 py-2.5 text-text-tertiary tabular-nums">{idx + 1}</td>
+                            <td className="px-4 py-2.5 text-text-secondary whitespace-nowrap">{formatDate(meeting.projectDate)}</td>
+                            <td className="px-4 py-2.5 font-medium text-text-primary">{meeting.title}</td>
                             <td className="px-4 py-2.5 text-right tabular-nums">{meeting.attendance ?? "-"}</td>
                             <td className="px-4 py-2.5 text-right tabular-nums">{meeting.attendancePercentage != null ? `${meeting.attendancePercentage}%` : "-"}</td>
                             <td className="px-4 py-2.5">
                               <div className="flex items-center justify-end gap-1">
                                 <LoadingLink
                                   href={editMeetingHref(meeting.projectId)}
-                                  className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                                  className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-border-button-default text-text-secondary hover:bg-status-blue-background hover:text-status-blue-text"
                                   aria-label="Edit"
                                 >
                                   <Pencil size={12} />
@@ -609,7 +579,7 @@ function ClubMonthlyReportV2WizardInner() {
                                   type="button"
                                   onClick={() => handleDeleteMeeting(meeting.projectId)}
                                   disabled={deletingId === meeting.projectId}
-                                  className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                                  className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-border-button-default text-text-error-primary hover:bg-background-tertiary-error disabled:opacity-50"
                                   aria-label="Delete"
                                 >
                                   {deletingId === meeting.projectId ? <Loader2 className="animate-spin" size={12} /> : <Trash2 size={12} />}
@@ -644,7 +614,7 @@ function ClubMonthlyReportV2WizardInner() {
               <select
                 value={addProjectType}
                 onChange={(e) => setAddProjectType(e.target.value)}
-                className="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-marigold"
+                className="px-3 py-2 text-sm border border-border-button-default rounded-2lg bg-background-primary-default focus:outline-hidden focus:ring-2 focus:ring-border-focus-ring"
               >
                 <option value="">Select service type…</option>
                 {Object.entries(PROJECT_LABELS).map(([key, label]) => (
@@ -659,10 +629,10 @@ function ClubMonthlyReportV2WizardInner() {
                     setError("Please select a service type first");
                   }
                 }}
-                className={`inline-flex items-center gap-1.5 text-sm font-semibold px-3.5 py-2 rounded-xl ${
+                className={`inline-flex items-center gap-1.5 text-body-medium px-3.5 py-2 rounded-2lg ${
                   addProjectType
-                    ? "bg-navy-950 text-white hover:bg-navy-900"
-                    : "bg-slate-200 text-slate-500 cursor-not-allowed"
+                    ? "bg-button-primary text-text-white"
+                    : "bg-background-tertiary-default text-text-tertiary cursor-not-allowed"
                 }`}
               >
                 <Plus size={14} /> Add Project
@@ -672,9 +642,9 @@ function ClubMonthlyReportV2WizardInner() {
         >
           {Object.keys(PROJECT_LABELS).every((key) => !projects[key] || projects[key].length === 0) ? (
             <div className="text-center py-12">
-              <FolderOpen size={32} className="mx-auto mb-3 text-slate-300" />
-              <p className="text-sm font-medium text-slate-700">No projects for this month</p>
-              <p className="text-xs text-slate-500 mt-1">Select a service type and click &quot;Add Project&quot; to create one</p>
+              <FolderOpen size={32} className="mx-auto mb-3 text-text-tertiary" />
+              <p className="text-sm font-medium text-text-secondary">No projects for this month</p>
+              <p className="text-xs text-text-tertiary mt-1">Select a service type and click &quot;Add Project&quot; to create one</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -684,27 +654,27 @@ function ClubMonthlyReportV2WizardInner() {
                 const isCollapsed = collapsedSections[serviceType];
                 const isCommunity = serviceType === "community_service";
                 return (
-                  <div key={serviceType} className="border border-slate-200 rounded-xl overflow-hidden">
+                  <div key={serviceType} className="border border-border-button-default rounded-2lg overflow-hidden">
                     <button
                       type="button"
-                      className="w-full flex items-center justify-between px-4 py-2.5 bg-slate-50 hover:bg-slate-100 transition-colors"
+                      className="w-full flex items-center justify-between px-4 py-2.5 bg-background-secondary-default hover:bg-background-secondary-default transition-colors"
                       onClick={() => toggleSection(serviceType)}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-slate-800">{label}</span>
-                        <span className="inline-flex items-center text-xs font-medium px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                        <span className="text-sm font-semibold text-text-primary">{label}</span>
+                        <span className="inline-flex items-center text-xs font-medium px-1.5 py-0.5 rounded-full bg-status-blue-background text-status-blue-text">
                           {items.length}
                         </span>
                       </div>
                       <ChevronDown
                         size={14}
-                        className={`text-slate-400 transition-transform ${isCollapsed ? "" : "rotate-180"}`}
+                        className={`text-text-tertiary transition-transform ${isCollapsed ? "" : "rotate-180"}`}
                       />
                     </button>
                     {!isCollapsed && (
                       <div className="overflow-x-auto">
                         <table className="min-w-full text-sm">
-                          <thead className="bg-white text-xs uppercase text-slate-500 border-b border-slate-100">
+                          <thead className="bg-background-secondary-default text-caption-1-medium text-text-tertiary border-b border-border-button-default">
                             <tr>
                               <th className="px-3 py-2.5 text-left w-12">#</th>
                               <th className="px-3 py-2.5 text-left">Date</th>
@@ -720,12 +690,12 @@ function ClubMonthlyReportV2WizardInner() {
                               <th className="px-3 py-2.5 text-right w-24">Actions</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-border-button-default">
                             {items.map((project, idx) => (
-                              <tr key={project.projectId} className="hover:bg-blue-50/40">
-                                <td className="px-3 py-2 text-slate-500 tabular-nums">{idx + 1}</td>
-                                <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{formatDate(project.projectDate)}</td>
-                                <td className="px-3 py-2 font-medium text-slate-800">
+                              <tr key={project.projectId} className="hover:bg-status-blue-background">
+                                <td className="px-3 py-2 text-text-tertiary tabular-nums">{idx + 1}</td>
+                                <td className="px-3 py-2 text-text-secondary whitespace-nowrap">{formatDate(project.projectDate)}</td>
+                                <td className="px-3 py-2 font-medium text-text-primary">
                                   <span className="inline-flex items-center gap-1.5 flex-wrap">
                                     {project.title}
                                     {(serviceType === "community_service" || serviceType === "public_image_initiative") && (
@@ -734,15 +704,15 @@ function ClubMonthlyReportV2WizardInner() {
                                           <span
                                             className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${
                                               project.projectType === "one_time"
-                                                ? "bg-blue-50 text-blue-700 border-blue-200"
-                                                : "bg-violet-50 text-violet-700 border-violet-200"
+                                                ? "bg-status-blue-background text-status-blue-text border-separator-border"
+                                                : "bg-status-purple-background text-status-purple-text border-separator-border"
                                             }`}
                                           >
                                             {project.projectType === "one_time" ? "One Time" : "Ongoing"}
                                           </span>
                                         )}
                                         {project.parentProjectId && (
-                                          <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-amber-200 bg-amber-50 text-amber-700">
+                                          <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-separator-border bg-status-yellow-background text-status-yellow-text">
                                             Child Project
                                           </span>
                                         )}
@@ -752,18 +722,18 @@ function ClubMonthlyReportV2WizardInner() {
                                 </td>
                                 {isCommunity ? (
                                   <>
-                                    <td className="px-3 py-2 text-slate-700">{project.areaOfFocusName || "-"}</td>
+                                    <td className="px-3 py-2 text-text-secondary">{project.areaOfFocusName || "-"}</td>
                                   </>
                                 ) : (
                                   <>
-                                    <td className="px-3 py-2 text-slate-700">{project.areaOfFocusName || "-"}</td>
+                                    <td className="px-3 py-2 text-text-secondary">{project.areaOfFocusName || "-"}</td>
                                   </>
                                 )}
                                 <td className="px-3 py-2">
                                   <div className="flex items-center justify-end gap-1">
                                     <LoadingLink
                                       href={getEditProjectUrl(serviceType, project.projectId)}
-                                      className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                                      className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-border-button-default text-text-secondary hover:bg-status-blue-background hover:text-status-blue-text"
                                       aria-label="Edit"
                                     >
                                       <Pencil size={12} />
@@ -772,7 +742,7 @@ function ClubMonthlyReportV2WizardInner() {
                                       type="button"
                                       onClick={() => handleDeleteProject(project.projectId, serviceType)}
                                       disabled={deletingId === project.projectId}
-                                      className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-slate-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                                      className="inline-flex items-center justify-center h-7 w-7 rounded-lg border border-border-button-default text-text-error-primary hover:bg-background-tertiary-error disabled:opacity-50"
                                       aria-label="Delete"
                                     >
                                       {deletingId === project.projectId
@@ -805,7 +775,7 @@ function ClubMonthlyReportV2WizardInner() {
             clubId={clubId} yearId={yearId} tick={syncTick}
           />
           <div className="mt-6 max-w-3xl">
-            <label className="mb-1.5 block text-sm font-semibold text-slate-800" htmlFor="cmr-remarks">
+            <label className="mb-1.5 block text-sm font-semibold text-text-primary" htmlFor="cmr-remarks">
               Additional achievement / participation / hosting of events / projects above club level
             </label>
             <textarea
@@ -815,21 +785,21 @@ function ClubMonthlyReportV2WizardInner() {
               value={additionalRemarks}
               onChange={(e) => setAdditionalRemarks(e.target.value)}
               placeholder="Participation / hosting of events or projects above club level, with date, a short description and the Rotarians who took part."
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-marigold"
+              className="w-full rounded-2lg border border-border-button-default bg-background-primary-default px-3.5 py-2.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-border-focus-ring"
             />
-            <p className="mt-1 text-right text-[11px] tabular-nums text-slate-500">{additionalRemarks.length}/1000</p>
+            <p className="mt-1 text-right text-[11px] tabular-nums text-text-tertiary">{additionalRemarks.length}/1000</p>
           </div>
         </SectionCard>
       )}
 
       {/* Sticky bottom action bar */}
-      <div className="sticky bottom-0 z-10 -mx-2 sm:-mx-0 rounded-t-2xl bg-white/95 backdrop-blur ring-1 ring-slate-200  px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="sticky bottom-0 z-10 -mx-2 sm:mx-0 rounded-t-2xl bg-white/95 backdrop-blur-sm ring-1 ring-border-button-default  px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         {currentStep > 0 ? (
           <LoadingButton
             type="button"
             onAction={handlePrevious}
             spinnerSize={14}
-            className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-lg border border-border-button-default text-text-secondary hover:bg-background-secondary-default disabled:opacity-50"
           >
             <ArrowLeft size={14} /> Previous
           </LoadingButton>
@@ -840,14 +810,14 @@ function ClubMonthlyReportV2WizardInner() {
               the link to the CMR list. */}
           {currentStep > 0 ? (
             <button type="button" onClick={stepBack}
-              className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">
+              className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-lg border border-border-button-default text-text-secondary hover:bg-background-secondary-default">
               <ArrowLeft size={14} /> Back
             </button>
           ) : (
             <Link
               href={cmrLandingHref}
               prefetch={false}
-              className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 text-sm font-medium px-3 py-1.5 rounded-lg border border-border-button-default text-text-secondary hover:bg-background-secondary-default"
             >
               <ArrowLeft size={14} /> Back
             </Link>
@@ -857,7 +827,7 @@ function ClubMonthlyReportV2WizardInner() {
               type="button"
               onAction={handleNext}
               spinnerSize={14}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-xl bg-navy-950 text-white hover:bg-navy-900 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-body-medium px-4 py-2 rounded-2lg bg-button-primary text-text-white disabled:opacity-50"
             >
               Next: {STEPS[currentStep + 1]?.label} <ArrowRight size={14} />
             </LoadingButton>
@@ -866,7 +836,7 @@ function ClubMonthlyReportV2WizardInner() {
               type="button"
               onAction={handlePreview}
               spinnerSize={14}
-              className="inline-flex items-center gap-1.5 text-sm font-bold px-4 py-2 rounded-xl bg-marigold text-navy-950 hover:bg-gold-light disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-body-medium px-4 py-2 rounded-2lg bg-marigold text-accent-950 disabled:opacity-50"
             >
               <FileText size={14} /> Save &amp; Preview
             </LoadingButton>
@@ -882,7 +852,7 @@ function ClubMonthlyReportV2WizardInner() {
 const NEW_CMR_FOR_ALL = true;
 function SuperAdminOnly({ children }: { children: React.ReactNode }) {
   const { isSuperAdmin } = useAuth();
-  if (!NEW_CMR_FOR_ALL && !isSuperAdmin) return <p className="text-sm text-slate-500 py-10 text-center">This new Club Monthly Report is not available yet.</p>;
+  if (!NEW_CMR_FOR_ALL && !isSuperAdmin) return <p className="text-sm text-text-tertiary py-10 text-center">This new Club Monthly Report is not available yet.</p>;
   return <>{children}</>;
 }
 

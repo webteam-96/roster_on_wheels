@@ -72,7 +72,7 @@ export default function ProspectiveMemberPage() {
               data-animate="up"
               data-animate-duration="0.7"
               href="/contact-us"
-              className="group mt-7 inline-flex items-center gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+              className="group mt-7 inline-flex items-center gap-3 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
             >
               <span className="text-[15px] font-semibold text-navy-950 transition-colors duration-300 group-hover:text-gold-deep">
                 Prefer a conversation? Talk to us first
@@ -84,7 +84,7 @@ export default function ProspectiveMemberPage() {
           {/* How it travels — three quiet cells on one hairline */}
           <div
             data-animate-stagger="up"
-            className="mt-14 grid grid-cols-1 gap-x-10 gap-y-8 border-t border-navy-950/10 pt-10 sm:grid-cols-3 lg:mt-20"
+            className="mt-14 grid grid-cols-1 gap-x-10 gap-y-8 border-t divider-soft pt-10 sm:grid-cols-3 lg:mt-20"
           >
             {STEPS.map((s) => (
               <div key={s.title} data-animate="up" data-animate-duration="0.35">

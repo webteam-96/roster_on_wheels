@@ -1,39 +1,20 @@
 "use client";
 
+import { SaBack, SaEmpty, SaField, SaFormHeader, SaToolbar, SaYearSelect } from "@/components/sa/SaModuleKit";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { ClubContactDetail } from "@/types/contactDetail";
 import { RotaryYear } from "@/types/rotaryYear";
-import {
-  getClubContactDetails,
-  createClubContactDetail,
-  updateClubContactDetail,
-  deleteClubContactDetail,
-  getRotaryYears,
-  getClubContactAvailableYears,
-  getClub,
-} from "@/services/api";
+import { getClubContactDetails, createClubContactDetail, updateClubContactDetail, deleteClubContactDetail, getRotaryYears, getClubContactAvailableYears, getClub } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import { Button, Input, Label, Badge, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2,
-  AlertTriangle, Eye, EyeOff, Phone, Mail,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Plus, Pencil, Trash2, AlertTriangle, Eye, EyeOff, Phone } from "@/components/icons";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
@@ -215,135 +196,68 @@ export default function ContactDetailsPage() {
     }
   };
 
+  const yearLabel = dataYears.find((y) => String(y.id) === selectedYearId)?.yearLabel;
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Contact Details` : "Contact Details"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage club contact details by year</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={openAddDialog} disabled={allYears.length === 0}>
-              <Plus className="mr-2 h-4 w-4" />Add Contact
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaFormHeader
+          back={<SaBack href={`/clubs/${clubId}/website-data`} label="Back to website data" />}
+          title="Contact details"
+          lead={<>The email and phone {clubName || "the club"} shows on its website, per Rotary year.</>}
+          actions={canManage ? <Button onClick={openAddDialog} disabled={allYears.length === 0}><Plus className="h-4 w-4" />Add contact</Button> : undefined}
+        />
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListPageSkeleton />}
 
-        {/* Year filter — data-only (only years that have contact details) */}
         {!loading && dataYears.length > 0 && (
-          <div className="flex items-center gap-4 flex-wrap">
-            <div className="w-48">
-              <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select year" />
-                </SelectTrigger>
-                <SelectContent>
-                  {dataYears.map((y) => (
-                    <SelectItem key={y.id} value={String(y.id)}>
-                      {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          <SaToolbar>
+            <SaYearSelect years={dataYears} value={selectedYearId ? Number(selectedYearId) : null} onChange={(id) => setSelectedYearId(String(id))} />
+          </SaToolbar>
         )}
 
-        {loadingContact && (
-          <div className="flex items-center justify-center py-12">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loadingContact && <ListPageSkeleton />}
 
-        {/* Empty state — no contact details for any year yet */}
         {!loading && !loadingContact && dataYears.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Phone className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No contact details yet</h3>
-            <p className="text-muted-foreground mt-2">
-              {canManage ? 'Click "Add Contact" to add the first contact detail.' : "No contact details have been added yet."}
-            </p>
-          </div>
+          <SaEmpty icon={Phone} title="No contact details yet"
+            body={canManage ? "Visitors to the club website see this email and phone number. Add them once per Rotary year." : "No contact details have been added yet."}
+            action={canManage ? <Button onClick={openAddDialog} disabled={allYears.length === 0}><Plus className="h-4 w-4" />Add contact</Button> : undefined} />
         )}
 
-        {/* Single contact card */}
         {!loading && !loadingContact && contact && (
-          <Card className="border-primary/20 max-w-lg">
-            <CardContent className="p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <Badge variant={contact.isActive ? "default" : "secondary"}>
-                  {contact.isActive ? "Active" : "Inactive"}
-                </Badge>
-                {canManage && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={handleToggleActive}>
-                      {contact.isActive ? (
-                        <><EyeOff className="mr-1 h-4 w-4" />Deactivate</>
-                      ) : (
-                        <><Eye className="mr-1 h-4 w-4" />Activate</>
-                      )}
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={openEditDialog}>
-                      <Pencil className="mr-1 h-4 w-4" />Edit
-                    </Button>
-                    <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={() => setShowDeleteConfirm(true)}>
-                      <Trash2 className="mr-1 h-4 w-4" />Delete
-                    </Button>
-                  </div>
-                )}
+          <AgCard>
+            <AgSectionHead
+              title={yearLabel ? `Contact for ${yearLabel}` : "Contact"}
+              hint={contact.isActive ? "Shown on the website" : "Hidden from the website"}
+              action={<Badge variant={contact.isActive ? "default" : "secondary"}>{contact.isActive ? "Active" : "Inactive"}</Badge>}
+            />
+            <dl className="m-0 grid gap-4 sm:grid-cols-2">
+              <SaField label="Email">{contact.email}</SaField>
+              <SaField label="Phone"><span className="tabular-nums">{contact.phone}</span></SaField>
+            </dl>
+            {canManage && (
+              <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-separator-border pt-4">
+                <Button variant="outline" size="sm" className="text-text-error-primary" onClick={() => setShowDeleteConfirm(true)}><Trash2 className="h-4 w-4" />Delete</Button>
+                <Button variant="outline" size="sm" onClick={handleToggleActive}>
+                  {contact.isActive ? <><EyeOff className="h-4 w-4" />Deactivate</> : <><Eye className="h-4 w-4" />Activate</>}
+                </Button>
+                <Button size="sm" onClick={openEditDialog}><Pencil className="h-4 w-4" />Edit</Button>
               </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Mail className="h-4 w-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Email</p>
-                    <p className="font-medium">{contact.email}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Phone className="h-4 w-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Phone</p>
-                    <p className="font-medium">{contact.phone}</p>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+            )}
+          </AgCard>
         )}
 
         {/* Add/Edit Contact Detail Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editing ? "Edit Contact Detail" : "Add Contact Detail"}</DialogTitle>
               <DialogDescription>
                 {editing ? "Update the contact detail." : "Enter the email and phone number."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-2">
               {/* Email */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Email *</Label>
                 <Input
                   type="email"
@@ -354,7 +268,7 @@ export default function ContactDetailsPage() {
               </div>
 
               {/* Phone */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Phone *</Label>
                 <Input
                   placeholder="+1 555 123 4567"
@@ -364,7 +278,7 @@ export default function ContactDetailsPage() {
               </div>
 
               {/* Status */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Status</Label>
                 <Select value={formIsActive} onValueChange={setFormIsActive}>
                   <SelectTrigger>
@@ -379,7 +293,7 @@ export default function ContactDetailsPage() {
 
               {/* Rotary Year — only in Add mode (all years) */}
               {!editing && (
-                <div className="space-y-2">
+                <div className="flex flex-col gap-1.5">
                   <Label>Rotary Year</Label>
                   <Select value={formYearId} onValueChange={setFormYearId}>
                     <SelectTrigger>
@@ -396,7 +310,7 @@ export default function ContactDetailsPage() {
                 </div>
               )}
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
                 Cancel
               </Button>
@@ -412,11 +326,11 @@ export default function ContactDetailsPage() {
           open={showDeleteConfirm}
           onOpenChange={(o) => !o && setShowDeleteConfirm(false)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Contact Detail"
           description={
             <>
-              Are you sure you want to delete the contact detail for <span className="font-semibold text-foreground">{contact?.email}</span>? This action cannot be undone.
+              Are you sure you want to delete the contact detail for <span className="font-semibold text-text-primary">{contact?.email}</span>? This action cannot be undone.
             </>
           }
           confirmLabel="Delete"

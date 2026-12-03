@@ -1,48 +1,27 @@
 "use client";
+import { SaBack, SaEmpty, SaRowActions, SaSearch, SaTableCard, SaToolbar } from "@/components/sa/SaModuleKit";
+import { AgCard, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { RiExternalLinkLine, RiEyeLine, RiEyeOffLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
 import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { ClubSocialLink } from "@/types/socialLink";
 import { SOCIAL_PLATFORMS } from "@/types/socialLink";
-import {
-  getClubSocialLinks,
-  createClubSocialLink,
-  updateClubSocialLink,
-  deleteClubSocialLink,
-  reorderClubSocialLinksAll,
-  getClub,
-} from "@/services/api";
+import { getClubSocialLinks, createClubSocialLink, updateClubSocialLink, deleteClubSocialLink, reorderClubSocialLinksAll, getClub } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button, Input, Label, Badge, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal,
-  AlertTriangle, Eye, EyeOff, ExternalLink, Share2, GripVertical,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Plus, AlertTriangle, Share2, GripVertical } from "@/components/icons";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 function getPlatformLabel(value: string): string {
@@ -50,25 +29,12 @@ function getPlatformLabel(value: string): string {
 }
 
 function getPlatformIcon(platform: string) {
-  // Return a colored circle/badge with initial for visual distinction
-  const colors: Record<string, string> = {
-    facebook: "bg-blue-600",
-    instagram: "bg-[#A9C6EA]",
-    twitter: "bg-black",
-    linkedin: "bg-blue-700",
-    youtube: "bg-red-600",
-    telegram: "bg-sky-500",
-    pinterest: "bg-red-700",
-    threads: "bg-black",
-    googleplus: "bg-red-500",
-    website: "bg-gray-600",
-  };
-  const bg = colors[platform] || "bg-primary";
+  // Neutral initial mark; brand colours are not used (one brand colour plus neutrals).
   const initial = getPlatformLabel(platform).charAt(0).toUpperCase();
   return (
-    <div className={`h-8 w-8 rounded-full ${bg} flex items-center justify-center text-white text-xs font-bold flex-shrink-0`}>
+    <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-background-tertiary-default text-caption-1-semibold text-text-secondary">
       {initial}
-    </div>
+    </span>
   );
 }
 
@@ -231,215 +197,109 @@ export default function SocialLinksPage() {
     window.open(finalUrl, "_blank");
   };
 
+  const activeCount = links.filter((l) => l.isActive).length;
+  const rowActions = (link: ClubSocialLink) => (
+    <SaRowActions name={getPlatformLabel(link.platform)} onEdit={canManage ? () => openEditDialog(link) : undefined} onDelete={canManage ? () => setDeleteTarget(link) : undefined}>
+      <IconButton size="small" icon={RiExternalLinkLine} aria-label={`Open ${getPlatformLabel(link.platform)} link`} onClick={() => handleOpenLink(link.linkUrl)} />
+      {canManage && <IconButton size="small" icon={link.isActive ? RiEyeOffLine : RiEyeLine} aria-label={link.isActive ? "Deactivate link" : "Activate link"} onClick={() => handleToggleActive(link)} />}
+    </SaRowActions>
+  );
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Social Media Links` : "Social Media Links"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage club social media links</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={openAddDialog}>
-              <Plus className="mr-2 h-4 w-4" />Add Link
-            </Button>
-          )}
-        </div>
-
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/website-data`} label="Back to website data" />
+        {loading ? <ListPageSkeleton /> : (
+          <AgHero
+            chips={clubName ? <HeroChip>{clubName}</HeroChip> : null}
+            title="Social media links"
+            lead="The club's social profiles, linked from the website footer. Drag rows to set the order."
+            action={canManage ? <Button variant="onDark" onClick={openAddDialog}><Plus className="h-4 w-4" />Add link</Button> : undefined}
+          >
+            <HeroTile label="Links" value={links.length} />
+            <HeroTile label="Active" value={activeCount} sub="Shown on the website" />
+            <HeroTile label="Inactive" value={links.length - activeCount} sub="Kept, not shown" />
+          </AgHero>
         )}
 
         {!loading && !loadingLinks && links.length > 0 && (
-          <div className="flex items-center gap-4 flex-wrap">
-            <Badge variant="secondary">
-              {links.length} Link{links.length !== 1 ? "s" : ""}
-            </Badge>
-          </div>
+          <SaToolbar>
+            <SaSearch value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Search social links" />
+          </SaToolbar>
         )}
 
-        {loadingLinks && (
-          <div className="flex items-center justify-center py-12">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loadingLinks && <ListPageSkeleton />}
 
-        {/* Empty state */}
         {!loading && !loadingLinks && links.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Share2 className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No social media links yet</h3>
-            <p className="text-muted-foreground mt-2">
-              {canManage ? 'Click "Add Link" to add your first social media link.' : "No social media links have been added yet."}
-            </p>
-          </div>
+          <SaEmpty icon={Share2} title="No social media links yet"
+            body={canManage ? "Links to the club's Facebook, Instagram, LinkedIn and other profiles show in the website footer. Add the first one." : "No social media links have been added yet."}
+            action={canManage ? <Button onClick={openAddDialog}><Plus className="h-4 w-4" />Add link</Button> : undefined} />
         )}
 
-        {/* Links list */}
         {!loading && !loadingLinks && links.length > 0 && (
-          <>
-            <SearchBox
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search social links..."
-            />
-            {filteredLinks.length === 0 && searchQuery.trim() !== "" ? (
-              <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
-            ) : (
+          filteredLinks.length === 0 && isSearching ? (
+            <SaEmpty title="No matching links" body={<>Nothing matches &quot;{searchQuery}&quot;. Clear the search to see every link.</>} />
+          ) : (
             <>
-            {/* Mobile card view */}
-            <div className="block sm:hidden space-y-3">
-              {filteredLinks.map((link, idx) => (
-                <Card key={link.id} className="border-primary/20">
-                  <CardContent className="p-4">
+              <div className="flex flex-col gap-3 sm:hidden">
+                {filteredLinks.map((link, idx) => (
+                  <AgCard key={link.id} className="p-4!">
                     <div className="flex items-center gap-3">
                       {canManage && !isSearching && (
-                        <div {...dragProps(idx)} className="text-muted-foreground shrink-0" title="Drag to reorder">
-                          <GripVertical className="h-4 w-4 cursor-grab" />
-                        </div>
+                        <span {...dragProps(idx)} className="text-foreground-icon-tertiary" title="Drag to reorder"><GripVertical className="h-4 w-4 cursor-grab" /></span>
                       )}
                       {getPlatformIcon(link.platform)}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm">{getPlatformLabel(link.platform)}</p>
-                        <p className="text-xs text-muted-foreground truncate">{link.linkUrl}</p>
-                        <Badge variant={link.isActive ? "default" : "secondary"} className="mt-1">
-                          {link.isActive ? "Active" : "Inactive"}
-                        </Badge>
+                      <div className="min-w-0 flex-1">
+                        <p className="m-0 text-body-medium text-text-primary">{getPlatformLabel(link.platform)}</p>
+                        <p className="m-0 truncate text-caption-1-regular text-text-tertiary">{link.linkUrl}</p>
                       </div>
-                      {canManage && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => openEditDialog(link)}>
-                              <Pencil className="mr-2 h-4 w-4" />Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleOpenLink(link.linkUrl)}>
-                              <ExternalLink className="mr-2 h-4 w-4" />Open Link
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleToggleActive(link)}>
-                              {link.isActive ? (
-                                <><EyeOff className="mr-2 h-4 w-4" />Deactivate</>
-                              ) : (
-                                <><Eye className="mr-2 h-4 w-4" />Activate</>
-                              )}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(link)}>
-                              <Trash2 className="mr-2 h-4 w-4" />Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
+                      <Badge variant={link.isActive ? "default" : "secondary"}>{link.isActive ? "Active" : "Inactive"}</Badge>
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    <div className="mt-3 border-t border-separator-border pt-3">{rowActions(link)}</div>
+                  </AgCard>
+                ))}
+              </div>
 
-            {/* Desktop table view */}
-            <div className="hidden sm:block rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12"></TableHead>
-                    <TableHead className="text-base font-semibold">Platform</TableHead>
-                    <TableHead className="text-base font-semibold">Link URL</TableHead>
-                    <TableHead className="w-24 text-base font-semibold">Status</TableHead>
-                    {canManage && <TableHead className="w-12"></TableHead>}
-                    {canManage && <TableHead className="w-20 text-base font-semibold text-center">Sorting</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredLinks.map((link, idx) => (
-                    <TableRow key={link.id} className="hover:bg-primary/5 transition-colors">
-                      <TableCell>{getPlatformIcon(link.platform)}</TableCell>
-                      <TableCell className="font-medium">{getPlatformLabel(link.platform)}</TableCell>
-                      <TableCell>
-                        <button
-                          onClick={() => handleOpenLink(link.linkUrl)}
-                          className="text-primary hover:underline text-sm truncate block max-w-xs text-left"
-                        >
-                          {link.linkUrl}
-                        </button>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={link.isActive ? "default" : "secondary"}>
-                          {link.isActive ? "Active" : "Inactive"}
-                        </Badge>
-                      </TableCell>
-                      {canManage && (
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => openEditDialog(link)}>
-                                <Pencil className="mr-2 h-4 w-4" />Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleOpenLink(link.linkUrl)}>
-                                <ExternalLink className="mr-2 h-4 w-4" />Open Link
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleToggleActive(link)}>
-                                {link.isActive ? (
-                                  <><EyeOff className="mr-2 h-4 w-4" />Deactivate</>
-                                ) : (
-                                  <><Eye className="mr-2 h-4 w-4" />Activate</>
-                                )}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(link)}>
-                                <Trash2 className="mr-2 h-4 w-4" />Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                      {canManage && (
-                        <TableCell className="w-20">
-                          {!isSearching ? (
-                            <div {...dragProps(idx)} className="flex items-center justify-center text-muted-foreground" title="Drag to reorder">
-                              <GripVertical className="h-4 w-4 cursor-grab" />
-                            </div>
-                          ) : null}
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+              <div className="hidden sm:block">
+                <SaTableCard title="Profiles" hint="In footer order" label="Social media links">
+                  <thead><tr>
+                    {canManage && !isSearching && <th className={cx(agTh, "w-10")}><span className="sr-only">Order</span></th>}
+                    <th className={agTh}>Platform</th>
+                    <th className={agTh}>Link</th>
+                    <th className={cx(agTh, "w-28")}>Status</th>
+                    <th className={cx(agTh, "w-44 text-end")}>Actions</th>
+                  </tr></thead>
+                  <tbody>
+                    {filteredLinks.map((link, idx) => (
+                      <tr key={link.id} className="hover:bg-background-secondary-default">
+                        {canManage && !isSearching && (
+                          <td className={agTd}><span {...dragProps(idx)} className="flex text-foreground-icon-tertiary" title="Drag to reorder"><GripVertical className="h-4 w-4 cursor-grab" /></span></td>
+                        )}
+                        <td className={agTd}><span className="flex items-center gap-3">{getPlatformIcon(link.platform)}{getPlatformLabel(link.platform)}</span></td>
+                        <td className={cx(agTd, "max-w-[420px]")}><span className="block truncate text-text-secondary">{link.linkUrl}</span></td>
+                        <td className={agTd}><Badge variant={link.isActive ? "default" : "secondary"}>{link.isActive ? "Active" : "Inactive"}</Badge></td>
+                        <td className={agTd}>{rowActions(link)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </SaTableCard>
+              </div>
             </>
-            )}
-          </>
+          )
         )}
 
         {/* Add/Edit Social Link Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editingLink ? "Edit Social Link" : "Add Social Link"}</DialogTitle>
               <DialogDescription>
                 {editingLink ? "Update the social media link details." : "Select a platform and enter the link URL."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-2">
               {/* Platform */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Social Media Platform *</Label>
                 <Select value={formPlatform} onValueChange={setFormPlatform}>
                   <SelectTrigger>
@@ -456,7 +316,7 @@ export default function SocialLinksPage() {
               </div>
 
               {/* Link URL */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label>Link URL *</Label>
                 <Input
                   placeholder="https://..."
@@ -466,7 +326,7 @@ export default function SocialLinksPage() {
               </div>
 
               {/* Status */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Status</Label>
                 <Select value={formIsActive} onValueChange={setFormIsActive}>
                   <SelectTrigger>
@@ -481,7 +341,7 @@ export default function SocialLinksPage() {
 
             </div>
             <RequiredNote missing={[!formPlatform && "Social Media Platform", !formLinkUrl.trim() && "Link URL"]} />
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
                 Cancel
               </Button>
@@ -497,11 +357,11 @@ export default function SocialLinksPage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Social Link"
           description={
             <>
-              Are you sure you want to delete the <span className="font-semibold text-foreground">{deleteTarget ? getPlatformLabel(deleteTarget.platform) : ""}</span> link? This action cannot be undone.
+              Are you sure you want to delete the <span className="font-semibold text-text-primary">{deleteTarget ? getPlatformLabel(deleteTarget.platform) : ""}</span> link? This action cannot be undone.
             </>
           }
           confirmLabel="Delete"

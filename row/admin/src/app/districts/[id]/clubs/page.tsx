@@ -7,19 +7,20 @@ import { PagedResult } from "@/types/member";
 import { getDistrict, getClubs, deleteClub } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import ClubCard from "@/components/ClubCard";
+import ClubCard from "@/app/districts/DistrictClubCard";
 import ClubTable from "@/components/ClubTable";
 import DeleteDialog from "@/components/DeleteDialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Building2, AlertCircle, ArrowLeft, LayoutGrid, List, Search, Plus } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { AlertCircle, LayoutGrid, List, Search, Plus } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BUIButton, ButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { ListSkeleton } from "@/app/districts/agAdminParts";
 import Pagination from "@/components/Pagination";
-import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 export default function DistrictClubsPage() {
   const params = useParams();
@@ -78,13 +79,6 @@ export default function DistrictClubsPage() {
     fetchClubs(1);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleSearch();
-    }
-  };
-
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
     setLoading(true);
@@ -118,63 +112,41 @@ export default function DistrictClubsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={backHref}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {districtNumber ? `District ${districtNumber} - Clubs` : "Clubs"}
-              </h2>
-              <p className="text-muted-foreground text-base">Clubs in this district</p>
+      <AgPage>
+        <AgHero
+          chips={<>
+            <HeroChip dot={districtInactive ? "#FECDD3" : "#4ADE80"}>{districtInactive ? "Inactive district" : "Active district"}</HeroChip>
+            {isModuleView && <HeroChip>View only</HeroChip>}
+          </>}
+          title={districtNumber ? `District ${districtNumber} clubs` : "Clubs"}
+          lead={districtInactive ? "This district (or its zone) is inactive and hidden everywhere. Only SuperAdmin can see this." : "Every club in this district. Open one for its dashboard."}
+          action={
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href={backHref} variant="secondary" size="small">Back</ButtonLink>
+              {!isModuleView && isSuperAdmin && <ButtonLink href={`/clubs/new?districtId=${districtId}`} size="small" leadingIcon={Plus}>Add club</ButtonLink>}
             </div>
-          </div>
-          {!isModuleView && isSuperAdmin && (
-            <Button asChild>
-              <Link href={`/clubs/new?districtId=${districtId}`}><Plus className="mr-2 h-4 w-4" />Add Club</Link>
-            </Button>
+          }
+        >
+          <HeroTile label="Clubs" value={data ? data.totalCount.toLocaleString() : "..."} sub={data && data.totalPages > 1 ? `page ${data.page} of ${data.totalPages}` : "in this district"} />
+          <HeroTile label="Members" value={data ? data.items.reduce((t, c) => t + c.totalMembers, 0).toLocaleString() : "..."} sub={data && data.totalPages > 1 ? "on this page" : "across the clubs"} />
+          <HeroTile label="Active clubs" value={data ? data.items.filter((c) => c.isActive).length.toLocaleString() : "..."} sub={data ? `${data.items.filter((c) => !c.isActive).length} inactive` : undefined} />
+        </AgHero>
+
+        <div className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3">
+          <SearchField aria-label="Search by club name or Rotary ID" placeholder="Search by club name or Rotary ID" value={search} onChange={setSearch} onSubmit={() => handleSearch()} className="min-w-[200px] flex-1 sm:max-w-[360px]" />
+          <BUIButton leadingIcon={Search} onClick={() => handleSearch()}>Search</BUIButton>
+          {!loading && !error && data && data.items.length > 0 && (
+            <SearchField aria-label="Filter clubs" placeholder="Filter results" value={searchQuery} onChange={setSearchQuery} className="min-w-[180px] flex-1 sm:max-w-[260px]" />
           )}
+          <SegmentedControl aria-label="View" className="ms-auto" selectedKeys={[viewMode]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === "grid" || k === "table") setViewMode(k); }}>
+            <SegmentedControlItem id="grid" aria-label="Grid view"><LayoutGrid className="size-4" /></SegmentedControlItem>
+            <SegmentedControlItem id="table" aria-label="Table view"><List className="size-4" /></SegmentedControlItem>
+          </SegmentedControl>
         </div>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-primary/5 p-4 rounded-lg border border-primary/20">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
-            <Input placeholder="Search by club name or Rotary ID..." value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={handleKeyDown} className="pl-9 border-primary/30 focus:border-primary text-base" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={handleSearch} size="sm">
-              <Search className="mr-2 h-4 w-4" />Search
-            </Button>
-            <div className="flex items-center rounded-md border ml-auto">
-              <Button aria-label="Grid view" aria-pressed={viewMode === "grid"} variant={viewMode === "grid" ? "default" : "ghost"} size="icon" className="h-9 w-9 rounded-r-none" onClick={() => setViewMode("grid")}>
-                <LayoutGrid className="h-4 w-4" />
-              </Button>
-              <Button aria-label="Table view" aria-pressed={viewMode === "table"} variant={viewMode === "table" ? "default" : "ghost"} size="icon" className="h-9 w-9 rounded-l-none" onClick={() => setViewMode("table")}>
-                <List className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {!loading && !error && data && data.items.length > 0 && (
-          <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Filter clubs..." />
-        )}
-
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {districtInactive && (
-          <p className="text-sm font-semibold text-red-700">
-            This district (or its zone) is inactive and hidden everywhere. Only SuperAdmin can see this.
-          </p>
-        )}
+        {loading && <ListSkeleton />}
         {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="flex flex-col items-center justify-center rounded-2lg border border-border-button-default bg-background-primary-default py-12 text-center">
             <AlertCircle className="h-12 w-12 text-destructive mb-4" />
             <h3 className="text-lg font-semibold">Error</h3>
             <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
@@ -183,8 +155,8 @@ export default function DistrictClubsPage() {
         )}
 
         {!loading && !error && data && data.items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
+          <div className="flex flex-col items-center justify-center rounded-2lg border border-border-button-default bg-background-primary-default py-12 text-center">
+            
             <h3 className="text-lg font-semibold">No clubs found</h3>
             <p className="text-muted-foreground mt-2">No clubs in this district yet.</p>
           </div>
@@ -201,15 +173,15 @@ export default function DistrictClubsPage() {
           return (
             <>
               {filteredItems.length === 0 && searchQuery ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                  <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
+                <div className="flex flex-col items-center justify-center rounded-2lg border border-border-button-default bg-background-primary-default py-12 text-center">
+                  
                   <h3 className="text-lg font-semibold">No results found</h3>
                   <p className="text-muted-foreground mt-2">No clubs match your filter. Try a different term.</p>
                 </div>
               ) : (
                 <>
                   {viewMode === "grid" ? (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {filteredItems.map((club) => (
                         <ClubCard key={club.id} club={club} parentInactive={districtInactive} onDelete={setDeleteTarget} isSuperAdmin={!isModuleView && isSuperAdmin} districtId={districtId} viewOnly={isModuleView} />
                       ))}
@@ -231,7 +203,7 @@ export default function DistrictClubsPage() {
             <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
           </>
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

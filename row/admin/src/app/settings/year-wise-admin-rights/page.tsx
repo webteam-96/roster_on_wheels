@@ -1,5 +1,8 @@
 "use client";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaPanel as Panel } from "@/app/settings/_ag/SaParts";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/app/settings/_ag/agUiCompat";
 
 /**
  * Settings → Year-wise Admin Rights.
@@ -20,16 +23,16 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/app/settings/_ag/agUiCompat";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Checkbox } from "@/app/settings/_ag/agUiCompat";
 import SearchableCombo from "@/components/SearchableCombo";
-import { Label } from "@/components/ui/label";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { PageHeader, Panel, SkeletonRows, rowTable } from "@/components/row/AppKit";
+import { SkeletonRows, rowTable } from "@/components/row/AppKit";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Plus, Trash2, Loader2, AlertTriangle, ShieldCheck, ShieldOff, Eye, RotateCcw } from "@/components/icons";
 import {
@@ -42,7 +45,7 @@ import {
   YearRuleSettings, YearRuleScopeOverride, YearRulePreflight,
   YearRuleMessagesSettings,
 } from "@/services/api";
-import { Textarea } from "@/components/ui/textarea";
+import { Textarea } from "@/app/settings/_ag/agUiCompat";
 import { DEFAULT_YEAR_RULE_MESSAGES, renderYearRuleMessage } from "@/lib/yearRuleMessages";
 
 // What each message is for, in the SuperAdmin's terms rather than the key's.
@@ -253,7 +256,7 @@ export default function YearWiseAdminRightsSettingsPage() {
         <ShieldCheck className="h-3 w-3" /> Year rule ON
       </Badge>
     ) : (
-      <Badge className="bg-amber-100 text-amber-800 gap-1">
+      <Badge className="bg-amber-100 text-status-orange-text gap-1">
         <ShieldOff className="h-3 w-3" /> Year rule OFF
       </Badge>
     );
@@ -267,12 +270,12 @@ export default function YearWiseAdminRightsSettingsPage() {
 
   const overrideTable = (rows: YearRuleScopeOverride[], kind: "district" | "club") => (
     rows.length === 0 ? (
-      <p className="rounded-md bg-muted px-4 py-3 text-[14px] text-muted-foreground">
+      <p className="rounded-md bg-muted px-4 py-3 text-[14px] text-text-secondary">
         No {kind === "club" ? "club" : "district"} has its own setting. Each one follows{" "}
         {kind === "club" ? "its district" : "the platform default"}.
       </p>
     ) : (
-    <div className={`${rowTable.wrap} relative rounded-md border border-[color:var(--row-line)]`}>
+    <div className={`${rowTable.wrap} relative rounded-md border border-(--row-line)`}>
       <Table className={`${rowTable.table} w-full min-w-[640px]`}>
         <TableHeader className={rowTable.head}>
           <TableRow>
@@ -308,7 +311,7 @@ export default function YearWiseAdminRightsSettingsPage() {
                 </TableCell>
                 <TableCell className={`${rowTable.td} text-right`}>
                   <Button variant="ghost" size="sm" disabled={saving} onClick={() => setClearing(r)} aria-label={`Remove the setting for ${label}`}>
-                    <Trash2 className="h-4 w-4 text-muted-foreground" aria-hidden />
+                    <Trash2 className="h-4 w-4 text-text-secondary" aria-hidden />
                   </Button>
                 </TableCell>
               </TableRow>
@@ -322,16 +325,22 @@ export default function YearWiseAdminRightsSettingsPage() {
 
   return (
     <ProtectedRoute requireSuperAdmin>
-      <div className="space-y-6">
-        <PageHeader
-          back="/settings"
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <SaBack />
+        <AgHero
+          chips={<><HeroChip>Super admin</HeroChip><HeroChip dot={globalOn ? "#4ADE80" : undefined}>Year rule {globalOn ? "on" : "off"} for the platform</HeroChip></>}
           title="Year-wise Admin Rights"
-          description="With the year rule on, an admin edits only the Rotary years they hold. With it off, they edit any year. Viewing is never restricted, and nobody becomes an admin."
-        />
+          lead="With the year rule on, an admin edits only the Rotary years they hold. With it off, they edit any year. Viewing is never restricted, and nobody becomes an admin."
+        >
+          <HeroTile label="Whole platform" value={loading ? "–" : globalOn ? "On" : "Off"} sub={settings?.globalModifiedDate ? `Changed ${settings.globalModifiedDate}` : "Default"} />
+          <HeroTile label="District settings" value={loading ? "–" : fmtInt(settings?.districts?.length ?? 0)} sub="Districts with their own rule" />
+          <HeroTile label="Club settings" value={loading ? "–" : fmtInt(settings?.clubs?.length ?? 0)} sub="A club's own rule beats its district's" />
+          <HeroTile label="Wording edited" value={loading || !messageSettings ? "–" : `${fmtInt(messageSettings.messages.filter((m) => m.isCustom).length)} of ${fmtInt(messageSettings.messages.length)}`} sub="View only messages" />
+        </AgHero>
 
         <SuccessAlert open={!!success} title="Saved" description={success ?? ""} onOk={() => setSuccess(null)} />
         <ErrorAlert open={!!error} title="Something went wrong" description={error ?? ""} onOk={() => setError(null)} />
-        <AlertModal open={!!clearing} onOpenChange={(o) => { if (!o) setClearing(null); }} icon={AlertTriangle} iconClassName="text-amber-600"
+        <AlertModal open={!!clearing} onOpenChange={(o) => { if (!o) setClearing(null); }} icon={AlertTriangle} iconClassName="text-status-orange-text"
           title="Remove setting" description={clearing ? describe(clearing) : ""} confirmLabel="Remove" cancelLabel="Cancel"
           onConfirm={() => { const r = clearing; setClearing(null); if (r) clearOverride(r); }} />
 
@@ -339,6 +348,7 @@ export default function YearWiseAdminRightsSettingsPage() {
           <SkeletonRows rows={6} />
         ) : (
         <>
+        <div className="grid items-start gap-6 lg:grid-cols-3">
         {/* ── Platform default ───────────────────────────────────────────── */}
         <Panel
           title="Whole platform"
@@ -354,13 +364,13 @@ export default function YearWiseAdminRightsSettingsPage() {
             </div>
           }
         >
-          <p className="max-w-[64ch] text-[15px] text-foreground">
+          <p className="m-0 text-body-regular text-text-primary">
             {globalOn
               ? "Every district and club follows the year rule, except the ones switched off below."
               : "No district or club follows the year rule, except the ones switched on below."}
           </p>
           {settings?.globalModifiedDate && (
-            <p className="mt-2 text-[13px] text-muted-foreground">
+            <p className="m-0 mt-2 text-caption-regular text-text-secondary">
               Changed {settings.globalModifiedDate}
               {settings.globalModifiedByName ? ` by ${settings.globalModifiedByName}` : ""}
             </p>
@@ -368,7 +378,7 @@ export default function YearWiseAdminRightsSettingsPage() {
         </Panel>
 
         {/* ── Districts ──────────────────────────────────────────────────── */}
-        <Panel title="Districts" subtitle="Covers every club in the district, except clubs with their own setting.">
+        <Panel className="lg:col-span-2" title="Districts" subtitle="Covers every club in the district, except clubs with their own setting.">
           <div className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="min-w-0 flex-1 space-y-1.5 sm:max-w-[360px]">
@@ -395,6 +405,8 @@ export default function YearWiseAdminRightsSettingsPage() {
             {overrideTable(settings?.districts ?? [], "district")}
           </div>
         </Panel>
+
+        </div>
 
         {/* ── Clubs ──────────────────────────────────────────────────────── */}
         <Panel title="Clubs" subtitle="A club's own setting beats its district's.">
@@ -447,18 +459,18 @@ export default function YearWiseAdminRightsSettingsPage() {
 
               {/* The tokens, before the boxes: nobody should have to discover them by
                   having a save refused. */}
-              <div className="rounded-md bg-muted p-4">
+              <div className="rounded-2lg bg-background-secondary-default p-4">
                 <p className="mb-2 text-[13px] font-semibold text-foreground">
                   Placeholders: type them exactly, they are filled in for each reader
                 </p>
                 <div className="grid gap-1.5 sm:grid-cols-2">
                   {messageSettings.tokens.map((t) => (
-                    <div key={t.token} className="text-[13px] text-muted-foreground">
-                      <code className="rounded bg-card px-1 py-0.5 font-mono text-[11px] text-amber-700 border border-[color:var(--row-line)]">
+                    <div key={t.token} className="text-[13px] text-text-secondary">
+                      <code className="rounded border border-separator-border bg-background-primary-default px-1 py-0.5 font-mono text-caption-regular text-status-orange-text">
                         {t.token}
                       </code>{" "}
                       {t.describes}
-                      <span className="text-muted-foreground">, otherwise &ldquo;{t.fallback}&rdquo;</span>
+                      <span className="text-text-secondary">, otherwise &ldquo;{t.fallback}&rdquo;</span>
                     </div>
                   ))}
                 </div>
@@ -495,22 +507,22 @@ export default function YearWiseAdminRightsSettingsPage() {
                       );
 
                 return (
-                  <div key={m.key} className="space-y-3 border-t border-[color:var(--row-line)] pt-5">
+                  <div key={m.key} className="space-y-3 border-t border-separator-border pt-5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[15px] font-semibold text-foreground">{label.title}</span>
                       {m.isCustom ? (
                         <Badge variant="secondary">Edited</Badge>
                       ) : (
-                        <Badge variant="outline" className="text-muted-foreground">Default</Badge>
+                        <Badge variant="outline" className="text-text-secondary">Default</Badge>
                       )}
                       {m.isCustom && m.modifiedDate && (
-                        <span className="text-[13px] text-muted-foreground">
+                        <span className="text-[13px] text-text-secondary">
                           {m.modifiedDate}
                           {m.modifiedByName ? ` by ${m.modifiedByName}` : ""}
                         </span>
                       )}
                     </div>
-                    {label.help && <p className="text-[13px] text-muted-foreground">{label.help}</p>}
+                    {label.help && <p className="text-[13px] text-text-secondary">{label.help}</p>}
 
                     <Textarea
                       value={draft}
@@ -521,12 +533,12 @@ export default function YearWiseAdminRightsSettingsPage() {
                     />
 
                     {/* A real render, not a mock-up — the same function the badge uses. */}
-                    <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    <div className="flex items-start gap-2 rounded-2lg bg-status-orange-background px-3 py-2 text-body-regular text-status-orange-text">
                       <Eye className="mt-0.5 h-4 w-4 shrink-0" />
-                      <span>{preview || <span className="text-amber-700/60">Nothing to show, this will fall back to the default.</span>}</span>
+                      <span>{preview || <span className="opacity-60">Nothing to show, this will fall back to the default.</span>}</span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
                       <Button size="sm" disabled={!dirty || busy} onClick={() => saveMessage(m.key, draft)}>
                         {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                         Save
@@ -572,7 +584,7 @@ export default function YearWiseAdminRightsSettingsPage() {
 
             {/* Turning OFF only widens access, so there is nothing to warn about. */}
             {pending && !pending.enable && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-text-secondary">
                 Admins of {pending.kind === "global" ? "every district and club without its own setting" : pending.label}{" "}
                 will be able to add, edit and delete in <strong>any Rotary year</strong>. Nobody loses access, and
                 nobody becomes an admin who was not one already.
@@ -580,7 +592,7 @@ export default function YearWiseAdminRightsSettingsPage() {
             )}
 
             {pending?.enable && pending.kind === "global" && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-text-secondary">
                 Every district and club without its own setting will start enforcing the year rule. Admins
                 who hold no Rotary years will lose their edit buttons there. Because this covers the whole
                 platform it is not checked district by district, switch districts on one at a time if you
@@ -591,7 +603,7 @@ export default function YearWiseAdminRightsSettingsPage() {
             {pending?.enable && pending.kind !== "global" && (
               <div className="space-y-3">
                 {preflightLoading && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2 text-sm text-text-secondary">
                     <Loader2 className="h-4 w-4 animate-spin" /> Checking who is affected…
                   </div>
                 )}
@@ -599,24 +611,24 @@ export default function YearWiseAdminRightsSettingsPage() {
                 {preflight && (
                   <>
                     <div className="grid grid-cols-3 gap-2">
-                      <div className="rounded-lg border border-[color:var(--row-line)] p-3">
+                      <div className="rounded-lg border border-(--row-line) p-3">
                         <div className="text-lg font-semibold text-foreground">{preflight.allYearsCount}</div>
-                        <div className="text-[13px] text-muted-foreground">hold all years, unaffected</div>
+                        <div className="text-[13px] text-text-secondary">hold all years, unaffected</div>
                       </div>
-                      <div className="rounded-lg border border-[color:var(--row-line)] p-3">
+                      <div className="rounded-lg border border-(--row-line) p-3">
                         <div className="text-lg font-semibold text-foreground">{preflight.someYearsCount}</div>
-                        <div className="text-[13px] text-muted-foreground">will be limited to their own years</div>
+                        <div className="text-[13px] text-text-secondary">will be limited to their own years</div>
                       </div>
-                      <div className={`rounded-lg border p-3 ${preflight.noYearsCount > 0 ? "border-red-300 bg-red-50" : "border-[color:var(--row-line)]"}`}>
-                        <div className={`text-lg font-semibold ${preflight.noYearsCount > 0 ? "text-red-700" : "text-foreground"}`}>
+                      <div className={`rounded-lg border p-3 ${preflight.noYearsCount > 0 ? "border-red-300 bg-status-rose-background" : "border-(--row-line)"}`}>
+                        <div className={`text-lg font-semibold ${preflight.noYearsCount > 0 ? "text-status-rose-text" : "text-foreground"}`}>
                           {preflight.noYearsCount}
                         </div>
-                        <div className="text-[13px] text-muted-foreground">hold no years, lose every edit button</div>
+                        <div className="text-[13px] text-text-secondary">hold no years, lose every edit button</div>
                       </div>
                     </div>
 
                     {preflight.noYearsCount > 0 && (
-                      <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+                      <div className="rounded-lg border border-red-200 bg-status-rose-background p-3">
                         <div className="flex items-center gap-2 text-sm font-medium text-red-800">
                           <AlertTriangle className="h-4 w-4" /> These admins will not be able to edit anything here
                         </div>
@@ -632,9 +644,9 @@ export default function YearWiseAdminRightsSettingsPage() {
                     )}
 
                     {preflight.admins.some((a) => !a.wouldLoseAccess && !a.allYears) && (
-                      <div className="rounded-lg border border-[color:var(--row-line)] p-3">
+                      <div className="rounded-lg border border-(--row-line) p-3">
                         <div className="text-sm font-medium text-foreground">Will be limited to:</div>
-                        <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                        <ul className="mt-2 space-y-1 text-sm text-text-secondary">
                           {preflight.admins.filter((a) => !a.wouldLoseAccess && !a.allYears).map((a) => (
                             <li key={a.memberId}>• {a.memberName}: {a.years.join(", ")}</li>
                           ))}
@@ -643,7 +655,7 @@ export default function YearWiseAdminRightsSettingsPage() {
                     )}
 
                     {pending.kind === "district" && preflight.cascadeClubCount > 0 && (
-                      <p className="text-[13px] text-muted-foreground">
+                      <p className="text-[13px] text-text-secondary">
                         This also switches the rule on for <strong>{preflight.cascadeClubCount}</strong> club
                         {preflight.cascadeClubCount === 1 ? "" : "s"} in the district that have no setting of their
                         own, where <strong>{preflight.cascadeAdminsWithNoYears}</strong> club admin

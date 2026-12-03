@@ -1,16 +1,18 @@
 "use client";
 
+
+import { AgCard, AgProgress } from "@/components/ag/AgUi";
 import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
 import DateField from "@/components/DateField";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
 import RotaryLoader from "@/components/RotaryLoader";
@@ -273,18 +275,18 @@ export default function ClubLeadershipPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
+            <Button variant="ghost" size="icon" asChild>
+              <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
             </Button>
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Club Leadership</h2>
-              <p className="text-muted-foreground text-base">Bulk setup of club Presidents &amp; Secretaries across districts</p>
+              <h1 className="m-0 text-title-1-medium text-text-primary">Club Leadership</h1>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Bulk setup of club Presidents &amp; Secretaries across districts</p>
             </div>
           </div>
           <Button variant="outline" onClick={openAllSchedules}>
@@ -293,8 +295,8 @@ export default function ClubLeadershipPage() {
         </div>
 
         {/* Filter row */}
-        <Card>
-          <CardContent className="p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <AgCard padded={false}>
+          <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_auto]">
             <Select value={districtId} onValueChange={setDistrictId}>
               <SelectTrigger><SelectValue placeholder="Select District" /></SelectTrigger>
               <SelectContent>
@@ -312,38 +314,49 @@ export default function ClubLeadershipPage() {
               </SelectContent>
             </Select>
             <Input placeholder="Search club / name..." value={search} onChange={(e) => setSearch(e.target.value)} />
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={exportExcel} disabled={rows.length === 0} className="flex-1">
+            <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1">
+              <Button variant="outline" size="sm" onClick={exportExcel} disabled={rows.length === 0}>
                 <Download className="mr-2 h-4 w-4" />Export Excel
               </Button>
-              <Button onClick={() => setScheduleOpen(true)} disabled={rows.length === 0} className="flex-1">
+              <Button size="sm" onClick={() => setScheduleOpen(true)} disabled={rows.length === 0}>
                 <Send className="mr-2 h-4 w-4" />Schedule Email
               </Button>
             </div>
           </CardContent>
-        </Card>
+        </AgCard>
 
         {/* Summary */}
         {districtId && yearId && !loading && (
-          <div className="grid grid-cols-3 gap-3">
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Clubs</p><p className="text-xl font-bold">{total}</p></CardContent></Card>
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">With President</p><p className="text-xl font-bold">{withPresident} / {total}</p></CardContent></Card>
-            <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">With Secretary</p><p className="text-xl font-bold">{withSecretary} / {total}</p></CardContent></Card>
-          </div>
+          <AgCard>
+            <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr_1fr]">
+              <div>
+                <p className="m-0 text-body-regular text-text-secondary">Clubs</p>
+                <p className="m-0 text-display-4-medium tabular-nums text-text-primary">{total}</p>
+              </div>
+              <div>
+                <div className="mb-1.5 flex justify-between text-body-regular"><span className="text-text-secondary">President set</span><span className="tabular-nums text-text-primary">{withPresident} / {total}</span></div>
+                <AgProgress value={total ? (withPresident / total) * 100 : 0} label="Clubs with a President" />
+              </div>
+              <div>
+                <div className="mb-1.5 flex justify-between text-body-regular"><span className="text-text-secondary">Secretary set</span><span className="tabular-nums text-text-primary">{withSecretary} / {total}</span></div>
+                <AgProgress value={total ? (withSecretary / total) * 100 : 0} label="Clubs with a Secretary" />
+              </div>
+            </div>
+          </AgCard>
         )}
 
         {/* Clubs table */}
-        <Card>
+        <AgCard padded={false}>
           <CardContent className="p-0 overflow-x-auto">
             {loading ? (
               <div className="flex justify-center py-20"><ListPageSkeleton /></div>
             ) : !districtId || !yearId ? (
-              <div className="text-center py-20 text-muted-foreground">Select District and Year to load clubs.</div>
+              <div className="text-center py-20 text-text-secondary">Select District and Year to load clubs.</div>
             ) : filteredRows.length === 0 ? (
-              <div className="text-center py-20 text-muted-foreground">No clubs found.</div>
+              <div className="text-center py-20 text-text-secondary">No clubs found.</div>
             ) : (
               <Table>
-                <TableHeader><TableRow>
+                <TableHeader className="bg-background-secondary-default"><TableRow>
                   <TableHead>Club</TableHead>
                   <TableHead>President</TableHead>
                   <TableHead>Secretary</TableHead>
@@ -360,16 +373,16 @@ export default function ClubLeadershipPage() {
                           <div className="font-medium">{r.clubName}</div>
                           {chainInactive && <Badge variant="destructive">Inactive</Badge>}
                         </div>
-                        <div className="text-xs text-muted-foreground">{r.clubRotaryId}</div>
+                        <div className="text-xs text-text-secondary">{r.clubRotaryId}</div>
                       </TableCell>
                       <TableCell className="align-top">
                         {r.presidentMemberId ? (
                           <div>
                             <div className="font-medium flex items-center gap-1">
                               {r.presidentName}
-                              {!!r.presidentIsAdmin && <CheckCircle2 className="h-4 w-4 text-green-600" />}
+                              {!!r.presidentIsAdmin && <CheckCircle2 className="h-4 w-4 text-status-lime-text" />}
                             </div>
-                            <div className="text-xs text-muted-foreground">{r.presidentMobile || "–"} · {r.presidentEmail || "–"}</div>
+                            <div className="text-xs text-text-secondary">{r.presidentMobile || "–"} · {r.presidentEmail || "–"}</div>
                             <div className="flex gap-1 mt-1">
                               <Button size="sm" variant="outline" className="h-7" onClick={() => openEdit(r.clubId, r.clubName, "President", r.presidentMemberId)}><Pencil className="mr-1 h-3 w-3" />Change</Button>
                               <Button size="sm" variant={r.presidentIsAdmin ? "secondary" : "default"} className={`h-7 ${r.presidentIsAdmin ? "bg-green-100 text-green-800 hover:bg-green-200 border border-green-300" : ""}`} disabled={makingAdmin === `${r.clubId}-President` || !r.presidentEmail || chainInactive} title={chainInactive ? inactiveTitle : undefined} onClick={() => makeAdmin(r.clubId, r.presidentMemberId!, "President")}>
@@ -388,9 +401,9 @@ export default function ClubLeadershipPage() {
                           <div>
                             <div className="font-medium flex items-center gap-1">
                               {r.secretaryName}
-                              {!!r.secretaryIsAdmin && <CheckCircle2 className="h-4 w-4 text-green-600" />}
+                              {!!r.secretaryIsAdmin && <CheckCircle2 className="h-4 w-4 text-status-lime-text" />}
                             </div>
-                            <div className="text-xs text-muted-foreground">{r.secretaryMobile || "–"} · {r.secretaryEmail || "–"}</div>
+                            <div className="text-xs text-text-secondary">{r.secretaryMobile || "–"} · {r.secretaryEmail || "–"}</div>
                             <div className="flex gap-1 mt-1">
                               <Button size="sm" variant="outline" className="h-7" onClick={() => openEdit(r.clubId, r.clubName, "Secretary", r.secretaryMemberId)}><Pencil className="mr-1 h-3 w-3" />Change</Button>
                               <Button size="sm" variant={r.secretaryIsAdmin ? "secondary" : "default"} className={`h-7 ${r.secretaryIsAdmin ? "bg-green-100 text-green-800 hover:bg-green-200 border border-green-300" : ""}`} disabled={makingAdmin === `${r.clubId}-Secretary` || !r.secretaryEmail || chainInactive} title={chainInactive ? inactiveTitle : undefined} onClick={() => makeAdmin(r.clubId, r.secretaryMemberId!, "Secretary")}>
@@ -411,15 +424,15 @@ export default function ClubLeadershipPage() {
               </Table>
             )}
           </CardContent>
-        </Card>
+        </AgCard>
 
         {/* Email schedules — click row to expand per-recipient log */}
         {districtId && yearId && emailStatus.schedules?.length > 0 && (
-          <Card>
+          <AgCard padded={false}>
             <CardHeader><CardTitle className="text-base">Email Schedules</CardTitle></CardHeader>
             <CardContent className="p-0 overflow-x-auto">
               <Table>
-                <TableHeader><TableRow>
+                <TableHeader className="bg-background-secondary-default"><TableRow>
                   <TableHead className="w-8"></TableHead>
                   <TableHead>Scheduled For</TableHead><TableHead>Status</TableHead>
                   <TableHead>Recipients</TableHead><TableHead>Sent</TableHead><TableHead>Failed</TableHead><TableHead>Processed</TableHead>
@@ -437,12 +450,12 @@ export default function ClubLeadershipPage() {
                         <TableCell>{new Date(s.scheduleDateTime).toLocaleString(appLocale())}</TableCell>
                         <TableCell><Badge variant={s.status === "Completed" ? "default" : s.status === "Failed" ? "destructive" : "secondary"}>{s.status}</Badge></TableCell>
                         <TableCell>{s.totalRecipients}</TableCell>
-                        <TableCell className="text-green-600">{s.sentCount}</TableCell>
-                        <TableCell className="text-red-600">{s.failedCount}</TableCell>
+                        <TableCell className="text-status-lime-text">{s.sentCount}</TableCell>
+                        <TableCell className="text-status-rose-text">{s.failedCount}</TableCell>
                         <TableCell>{s.processedDate ? new Date(s.processedDate).toLocaleString(appLocale()) : "–"}</TableCell>
                         <TableCell>
                           {s.status === "Pending" && (
-                            <Button size="sm" variant="ghost" className="h-7 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => deleteSchedule(s.id)}>
+                            <Button size="sm" variant="ghost" className="h-7 text-status-rose-text hover:text-status-rose-text hover:bg-red-50" onClick={() => deleteSchedule(s.id)}>
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           )}
@@ -454,11 +467,11 @@ export default function ClubLeadershipPage() {
                             {logLoading ? (
                               <div className="flex justify-center py-4"><RotaryLoader size="sm" /></div>
                             ) : expandedLogs.length === 0 ? (
-                              <div className="text-center py-4 text-sm text-muted-foreground">No recipients logged.</div>
+                              <div className="text-center py-4 text-sm text-text-secondary">No recipients logged.</div>
                             ) : (
                               <div className="overflow-x-auto">
                                 <Table>
-                                  <TableHeader><TableRow>
+                                  <TableHeader className="bg-background-secondary-default"><TableRow>
                                     <TableHead>Club</TableHead><TableHead>Member</TableHead>
                                     <TableHead>Designation</TableHead><TableHead>Email</TableHead>
                                     <TableHead>Status</TableHead><TableHead>Sent</TableHead>
@@ -480,7 +493,7 @@ export default function ClubLeadershipPage() {
                                              <Badge variant="secondary"><Clock className="mr-1 h-3 w-3" />{l.status}</Badge>}
                                           </TableCell>
                                           <TableCell className="text-xs">{l.sentDate ? new Date(l.sentDate).toLocaleString(appLocale()) : "–"}</TableCell>
-                                          <TableCell className={`text-xs ${l.status === "Failed" ? "text-red-600" : "text-muted-foreground"}`}>{l.errorMessage || "–"}</TableCell>
+                                          <TableCell className={`text-xs ${l.status === "Failed" ? "text-status-rose-text" : "text-text-secondary"}`}>{l.errorMessage || "–"}</TableCell>
                                         </TableRow>
                                       );
                                     })}
@@ -496,7 +509,7 @@ export default function ClubLeadershipPage() {
                 </TableBody>
               </Table>
             </CardContent>
-          </Card>
+          </AgCard>
         )}
 
         {/* Edit Dialog */}
@@ -508,13 +521,13 @@ export default function ClubLeadershipPage() {
             <Input placeholder="Search member..." value={memberSearch} onChange={(e) => setMemberSearch(e.target.value)} />
             <div className="max-h-80 overflow-y-auto border rounded">
               {filteredMembers.length === 0 ? (
-                <div className="py-8 text-center text-sm text-muted-foreground">No members found.</div>
+                <div className="py-8 text-center text-sm text-text-secondary">No members found.</div>
               ) : filteredMembers.map(m => (
                 <label key={m.memberId} className={`flex items-start gap-2 p-3 border-b cursor-pointer hover:bg-accent ${selectedMemberId === String(m.memberId) ? "bg-primary/10" : ""}`}>
                   <input type="radio" name="member" value={m.memberId} checked={selectedMemberId === String(m.memberId)} onChange={() => setSelectedMemberId(String(m.memberId))} className="mt-1" />
                   <div className="flex-1">
                     <div className="font-medium text-sm">{m.memberName}</div>
-                    <div className="text-xs text-muted-foreground">{m.mobile || "–"} · {m.email || "–"}</div>
+                    <div className="text-xs text-text-secondary">{m.mobile || "–"} · {m.email || "–"}</div>
                   </div>
                 </label>
               ))}
@@ -535,11 +548,11 @@ export default function ClubLeadershipPage() {
             {allLoading ? (
               <div className="flex justify-center py-12"><ListPageSkeleton /></div>
             ) : allSchedules.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">No schedules yet.</div>
+              <div className="text-center py-12 text-text-secondary">No schedules yet.</div>
             ) : (
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader><TableRow>
+                  <TableHeader className="bg-background-secondary-default"><TableRow>
                     <TableHead className="w-8"></TableHead>
                     <TableHead>District</TableHead><TableHead>Year</TableHead>
                     <TableHead>Scheduled For</TableHead><TableHead>Status</TableHead>
@@ -563,12 +576,12 @@ export default function ClubLeadershipPage() {
                           <TableCell>{new Date(s.scheduleDateTime).toLocaleString(appLocale())}</TableCell>
                           <TableCell><Badge variant={s.status === "Completed" ? "default" : s.status === "Failed" ? "destructive" : "secondary"}>{s.status}</Badge></TableCell>
                           <TableCell className="text-right">{s.totalRecipients}</TableCell>
-                          <TableCell className="text-right text-green-600">{s.sentCount}</TableCell>
-                          <TableCell className="text-right text-red-600">{s.failedCount}</TableCell>
+                          <TableCell className="text-right text-status-lime-text">{s.sentCount}</TableCell>
+                          <TableCell className="text-right text-status-rose-text">{s.failedCount}</TableCell>
                           <TableCell className="text-xs">{s.processedDate ? new Date(s.processedDate).toLocaleString(appLocale()) : "–"}</TableCell>
                           <TableCell>
                             {s.status === "Pending" && (
-                              <Button size="sm" variant="ghost" className="h-7 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => deleteSchedule(s.id)}>
+                              <Button size="sm" variant="ghost" className="h-7 text-status-rose-text hover:text-status-rose-text hover:bg-red-50" onClick={() => deleteSchedule(s.id)}>
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
                             )}
@@ -580,11 +593,11 @@ export default function ClubLeadershipPage() {
                               {logLoading ? (
                                 <div className="flex justify-center py-4"><RotaryLoader size="sm" /></div>
                               ) : expandedLogs.length === 0 ? (
-                                <div className="text-center py-4 text-sm text-muted-foreground">No recipients logged for this schedule.</div>
+                                <div className="text-center py-4 text-sm text-text-secondary">No recipients logged for this schedule.</div>
                               ) : (
                                 <div className="overflow-x-auto">
                                   <Table>
-                                    <TableHeader><TableRow>
+                                    <TableHeader className="bg-background-secondary-default"><TableRow>
                                       <TableHead>Club</TableHead><TableHead>Member</TableHead>
                                       <TableHead>Designation</TableHead><TableHead>Email</TableHead>
                                       <TableHead>Status</TableHead><TableHead>Sent</TableHead>
@@ -606,7 +619,7 @@ export default function ClubLeadershipPage() {
                                              <Badge variant="secondary"><Clock className="mr-1 h-3 w-3" />{l.status}</Badge>}
                                           </TableCell>
                                           <TableCell className="text-xs">{l.sentDate ? new Date(l.sentDate).toLocaleString(appLocale()) : "–"}</TableCell>
-                                          <TableCell className={`text-xs ${l.status === "Failed" ? "text-red-600" : "text-muted-foreground"}`}>{l.errorMessage || "–"}</TableCell>
+                                          <TableCell className={`text-xs ${l.status === "Failed" ? "text-status-rose-text" : "text-text-secondary"}`}>{l.errorMessage || "–"}</TableCell>
                                         </TableRow>);
                                       })}
                                     </TableBody>
@@ -634,7 +647,7 @@ export default function ClubLeadershipPage() {
             <DialogHeader>
               <DialogTitle>Schedule Credentials Email</DialogTitle>
             </DialogHeader>
-            <p className="text-sm text-muted-foreground">Email will be sent to all Presidents &amp; Secretaries of the selected district and year at the scheduled time.</p>
+            <p className="text-sm text-text-secondary">Email will be sent to all Presidents &amp; Secretaries of the selected district and year at the scheduled time.</p>
             <div className="space-y-2">
               <label className="text-sm font-medium">Date</label>
               <DateField value={scheduleDate} onChange={setScheduleDate} />

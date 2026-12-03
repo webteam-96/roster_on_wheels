@@ -28,14 +28,14 @@ export function QrImage({ svg }: { svg: string }) {
       alt="QR code for your authenticator app"
       width={184}
       height={184}
-      className="rounded-[8px] border border-[color:var(--row-line)] bg-[#FCFDFE] p-2"
+      className="rounded-[8px] border border-(--row-line) bg-[#FCFDFE] p-2"
     />
   );
 }
 
 export function RecoveryCodeList({ codes }: { codes: string[] }) {
   return (
-    <ol className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-[8px] border border-[color:var(--row-line)] bg-[#EDF4FB] px-4 py-3 font-mono text-sm text-[#1B2C42]">
+    <ol className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-[8px] border border-(--row-line) bg-[#EDF4FB] px-4 py-3 font-mono text-sm text-[#1B2C42]">
       {codes.map((c) => <li key={c}>{c}</li>)}
     </ol>
   );

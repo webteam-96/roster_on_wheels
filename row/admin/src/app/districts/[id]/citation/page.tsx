@@ -2,7 +2,7 @@
 
 import DOMPurify from "dompurify";
 
-import { useState, useEffect, useCallback, memo } from "react";
+import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import "react-quill-new/dist/quill.snow.css";
@@ -27,21 +27,12 @@ function citationPlainTextLength(html: string): number {
   tmp.innerHTML = html;
   return (tmp.textContent || tmp.innerText || "").length;
 }
-import {
-  getDistrict, getRotaryYears, getCitationAvailableYears,
-  getCitationCategoriesByDistrict, createCitationCategory, updateCitationCategory, deleteCitationCategory,
-  getCitationDescription, saveCitationDescription,
-  getCitationAutoQuestions, createCitationAutoQuestion, updateCitationAutoQuestion, deleteCitationAutoQuestion,
-  getCitationActivities, getCitationMeetingTypes, getCitationAreaOfFocus,
-  getCitationManualCriteria, createCitationManualCriteria, updateCitationManualCriteria, deleteCitationManualCriteria,
-  getCitationClubPoints, downloadCitationClubReport, downloadCitationSingleClubReport,
-} from "@/services/api";
+import { getDistrict, getRotaryYears, getCitationAvailableYears, getCitationCategoriesByDistrict, createCitationCategory, updateCitationCategory, deleteCitationCategory, getCitationDescription, saveCitationDescription, getCitationAutoQuestions, createCitationAutoQuestion, updateCitationAutoQuestion, deleteCitationAutoQuestion, getCitationActivities, getCitationMeetingTypes, getCitationAreaOfFocus, getCitationManualCriteria, createCitationManualCriteria, updateCitationManualCriteria, deleteCitationManualCriteria, getCitationClubPoints, downloadCitationClubReport, downloadCitationSingleClubReport } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -51,15 +42,20 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, Save, AlertTriangle, FolderOpen, Download, Trophy, Eye } from "@/components/icons";
+import { ArrowLeft, Plus, Pencil, Trash2, Save, AlertTriangle, Download, Trophy, Eye } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgCard, AgPage, AgPageSkeleton, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { Select as AgSelect, SelectItem as AgSelectItem } from "@/components/base/select/select";
+import { cx } from "@/utils/cx";
 
 function BonusFieldsInner({ form, setField }: { form: any; setField: (f: string, v: any) => void }) {
   return (
-    <div className="space-y-2 pl-4 border-l-2 border-amber-200">
+    <div className="space-y-2 pl-4 border-l-2 border-status-yellow-background">
       <div className="flex flex-wrap items-center gap-2">
         <Switch checked={form.isBonus} onCheckedChange={v => setField("isBonus", v)} /><Label className="text-sm">Bonus</Label>
       </div>
@@ -377,29 +373,32 @@ export default function DistrictCitationPage() {
 
   const BonusFields = BonusFieldsInner;
 
-  if (loading) return <ProtectedRoute><div className="flex justify-center py-20"><ListPageSkeleton /></div></ProtectedRoute>;
+  if (loading) return <ProtectedRoute><AgPageSkeleton /></ProtectedRoute>;
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <AgPage>
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName ? `${districtName} - District Awards` : "District Awards"}</h2>
-              <p className="text-muted-foreground text-base">Manage award criteria and view club points</p>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip><HeroChip dot={isCurrentYear ? "#4ADE80" : undefined}>{isCurrentYear ? "Current year, editable" : "Past year, read only"}</HeroChip></>}
+          title="District awards"
+          lead="The citation criteria clubs are scored on: categories, automatic and manual questions, and each club's points."
+          action={
+            <div className="flex flex-wrap items-end gap-2">
+              <AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink>
+              <AgSelect aria-label="Rotary year" size="sm" className="w-48" selectedKey={selectedYearId != null ? String(selectedYearId) : null} onSelectionChange={(k) => { if (k != null) setSelectedYearId(Number(k)); }}>
+                {allYears.map((y: any) => <AgSelectItem key={y.id} id={String(y.id)}>{`${y.yearLabel || y.YearLabel}${y.isCurrent || y.IsCurrent ? " (Current)" : ""}`}</AgSelectItem>)}
+              </AgSelect>
             </div>
-          </div>
-          <Select value={String(selectedYearId || "")} onValueChange={v => setSelectedYearId(Number(v))}>
-            <SelectTrigger className="w-[200px]"><SelectValue placeholder="Select Year" /></SelectTrigger>
-            <SelectContent>
-              {allYears.map((y: any) => <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel || y.YearLabel}{y.isCurrent || y.IsCurrent ? " (Current)" : ""}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
+          }
+        >
+          <HeroTile label="Categories" value={String(categories.length)} sub="award groups" />
+          <HeroTile label="Auto questions" value={String(autoQuestions.length)} sub="scored from club activity" />
+          <HeroTile label="Manual questions" value={String(manualCriteria.length)} sub="answered by clubs" />
+          <HeroTile label="Clubs scored" value={clubPoints.length ? String(clubPoints.length) : "–"} sub={clubPoints.length ? "in Club Points" : "open Club Points to load"} />
+        </AgHero>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="flex-wrap h-auto">
@@ -412,24 +411,28 @@ export default function DistrictCitationPage() {
 
           {/* ── Categories Tab ── */}
           <TabsContent value="categories">
-            <div className="space-y-4">
-              {canManage && isCurrentYear && <div className="flex justify-end"><Button onClick={openAddCat}><Plus className="mr-2 h-4 w-4" />Add Category</Button></div>}
+            <AgCard className="mt-4">
+              <AgSectionHead title="Categories" hint="Questions are grouped under these categories, in sort order." action={canManage && isCurrentYear ? <AgButton size="small" onClick={openAddCat}>Add category</AgButton> : undefined} />
               {categories.length === 0 ? (
-                <div className="flex flex-col items-center py-12"><FolderOpen className="h-12 w-12 text-muted-foreground mb-4" /><p className="text-muted-foreground">No categories. Add one to get started.</p></div>
+                <p className="m-0 py-8 text-center text-body-regular text-text-secondary">No categories for this Rotary year yet.{canManage && isCurrentYear ? " Add one to start building the awards." : ""}</p>
               ) : (
-                <div className="space-y-2">
-                  {categories.map((c: any) => (
-                    <Card key={c.id}><CardContent className="p-4 flex items-center justify-between">
-                      <div><p className="font-semibold">{c.categoryName}</p><p className="text-xs text-muted-foreground">Sort: {c.sortOrder}</p></div>
-                      {canManage && isCurrentYear && <div className="flex gap-1">
-                        <Button aria-label="Edit" variant="ghost" size="icon" onClick={() => openEditCat(c)}><Pencil className="h-4 w-4" /></Button>
-                        <Button aria-label="Delete" variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleteCat(c)}><Trash2 className="h-4 w-4" /></Button>
-                      </div>}
-                    </CardContent></Card>
-                  ))}
-                </div>
+                <AgTable label="Award categories">
+                  <thead><tr><th scope="col" className={agTh}>Category</th><th scope="col" className={cx(agTh, "text-end")}>Sort order</th>{canManage && isCurrentYear && <th scope="col" className={cx(agTh, "text-end")}><span className="sr-only">Actions</span></th>}</tr></thead>
+                  <tbody>
+                    {categories.map((c: any) => (
+                      <tr key={c.id}>
+                        <td className={cx(agTd, "font-medium")}>{c.categoryName}</td>
+                        <td className={cx(agTd, "text-end tabular-nums text-text-secondary")}>{c.sortOrder}</td>
+                        {canManage && isCurrentYear && <td className={cx(agTd, "whitespace-nowrap text-end")}><div className="inline-flex gap-1">
+                          <AgButton variant="ghost" size="small" iconOnly leadingIcon={Pencil} aria-label="Edit" title="Edit" onClick={() => openEditCat(c)} />
+                          <AgButton variant="ghost" size="small" iconOnly leadingIcon={Trash2} aria-label="Delete" title="Delete" onClick={() => setDeleteCat(c)} />
+                        </div></td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </AgTable>
               )}
-            </div>
+            </AgCard>
           </TabsContent>
 
           {/* ── Description Tab ── */}
@@ -466,7 +469,7 @@ export default function DistrictCitationPage() {
                 </div>
               ) : (
                 <div
-                  className="prose prose-sm max-w-none break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_a]:break-all border rounded-md p-4 min-h-[200px]"
+                  className="prose prose-sm max-w-none wrap-break-word wrap-anywhere **:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:wrap-break-word [&_a]:break-all border rounded-md p-4 min-h-[200px]"
                   dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(descHtml || "<p class='text-muted-foreground'>No description.</p>") }}
                 />
               )}
@@ -478,7 +481,7 @@ export default function DistrictCitationPage() {
             <div className="space-y-4">
               {canManage && isCurrentYear && <div className="flex justify-end"><Button onClick={openAddAuto}><Plus className="mr-2 h-4 w-4" />Add Auto Question</Button></div>}
               {autoQuestions.length === 0 ? (
-                <div className="flex flex-col items-center py-12"><FolderOpen className="h-12 w-12 text-muted-foreground mb-4" /><p className="text-muted-foreground">No auto questions.</p></div>
+                <div className="flex flex-col items-center py-12"><p className="text-muted-foreground">No auto questions.</p></div>
               ) : (
                 <div className="space-y-3">
                   {autoQuestions.map((q: any) => (
@@ -528,7 +531,7 @@ export default function DistrictCitationPage() {
             <div className="space-y-4">
               {canManage && isCurrentYear && <div className="flex justify-end"><Button onClick={openAddManual}><Plus className="mr-2 h-4 w-4" />Add Manual Criteria</Button></div>}
               {manualCriteria.length === 0 ? (
-                <div className="flex flex-col items-center py-12"><FolderOpen className="h-12 w-12 text-muted-foreground mb-4" /><p className="text-muted-foreground">No manual criteria.</p></div>
+                <div className="flex flex-col items-center py-12"><p className="text-muted-foreground">No manual criteria.</p></div>
               ) : (
                 <div className="space-y-3">
                   {manualCriteria.map((mc: any) => (
@@ -586,7 +589,7 @@ export default function DistrictCitationPage() {
               {clubPointsLoading ? <div className="flex justify-center py-10"><ListPageSkeleton /></div> : (
                 <Card><CardContent className="p-0 overflow-x-auto">
                   <Table>
-                    <TableHeader><TableRow className="bg-primary hover:bg-primary">
+                    <TableHeader><TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
                       <TableHead className="w-12">#</TableHead>
                       <TableHead>Club</TableHead>
                       <TableHead className="text-center">Total Points</TableHead>
@@ -813,7 +816,7 @@ export default function DistrictCitationPage() {
                   </div>
                   {sc.answerType === "number" && <BonusFields form={sc} setField={(f, v) => updateManualSub(i, f, v)} />}
                   {sc.answerType === "choose_one" && (
-                    <div className="space-y-2 pl-3 border-l-2 border-blue-200">
+                    <div className="space-y-2 pl-3 border-l-2 border-accent-200">
                       <div className="flex flex-wrap items-center justify-between gap-3"><Label className="text-xs font-medium">Options</Label><Button size="sm" variant="outline" className="h-6 text-xs" onClick={() => addManualOption(i)}><Plus className="h-2 w-2 mr-1" />Add Option</Button></div>
                       {sc.options.map((o: any, j: number) => (
                         <div key={j} className="flex gap-2 items-center">
@@ -839,7 +842,7 @@ export default function DistrictCitationPage() {
         <AlertModal open={!!deleteCat} onOpenChange={o => !o && setDeleteCat(null)} icon={AlertTriangle} iconClassName="text-destructive" title="Delete Category" description={<>Delete <strong>{deleteCat?.categoryName}</strong>?</>} confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDeleteCat} cancelLabel="Cancel" onCancel={() => setDeleteCat(null)} />
         <AlertModal open={!!deleteAuto} onOpenChange={o => !o && setDeleteAuto(null)} icon={AlertTriangle} iconClassName="text-destructive" title="Delete Auto Question" description={<>Delete this auto question?</>} confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDeleteAuto} cancelLabel="Cancel" onCancel={() => setDeleteAuto(null)} />
         <AlertModal open={!!deleteManual} onOpenChange={o => !o && setDeleteManual(null)} icon={AlertTriangle} iconClassName="text-destructive" title="Delete Manual Criteria" description={<>Delete <strong>{deleteManual?.criteriaName}</strong> and all sub criteria?</>} confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDeleteManual} cancelLabel="Cancel" onCancel={() => setDeleteManual(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

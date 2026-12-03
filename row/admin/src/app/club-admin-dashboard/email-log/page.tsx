@@ -1,10 +1,10 @@
 "use client";
 
 import { useAuth } from "@/contexts/AuthContext";
-import EmailLogPanel from "@/components/logs/EmailLogPanel";
+import ClubEmailLog from "./ClubEmailLog";
 
 export default function ClubEmailLogPage() {
   const { selectedClubId } = useAuth();
   if (!selectedClubId) return null;
-  return <EmailLogPanel base={`club/${selectedClubId}`} backHref="/club-admin-dashboard/e-governance?tab=reports" />;
+  return <ClubEmailLog base={`club/${selectedClubId}`} backHref="/club-admin-dashboard/e-governance?tab=reports" />;
 }

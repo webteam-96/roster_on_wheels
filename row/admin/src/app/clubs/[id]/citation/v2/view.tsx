@@ -1,4 +1,5 @@
 "use client";
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 
 import DOMPurify from "dompurify";
 
@@ -20,10 +21,8 @@ import DOMPurify from "dompurify";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import {
-  Award, Calculator, RefreshCw, Save, ArrowLeft, Loader2, Trophy,
-  CheckCircle2, FileText,
+  Award, Calculator, RefreshCw, Save, CheckCircle2, FileText,
 } from "@/components/icons";
 import {
   getClub,
@@ -33,9 +32,8 @@ import {
   refreshClubAutoPoints,
 } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import LoadingButton from "@/components/v2/LoadingButton";
-import { fmtInt, ROTARY_BLUE } from "@/components/dashboard/formatters";
+import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -49,6 +47,9 @@ import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 
 import { appLocale } from "@/lib/appFormat";
 import { SkeletonRows } from "@/components/row/AppKit";
+import { V2Hero } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { AgCard, AgKpi, AgProgress, agTd, agTh } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 // ── Types ───────────────────────────────────────────────────────────────────
 // Citation responses are loosely typed in the v1 API, so we mirror that shape
 // with permissive `any`-shaped helpers rather than introducing a new type file.
@@ -341,7 +342,7 @@ export function ClubCitationV2View({ clubId: propClubId, embedded = false, readO
 
         {/* District Awards disabled for this year → read-only notice (entry is also API-blocked). */}
         {awardsDisabled && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+          <div className="rounded-2lg border border-transparent bg-status-orange-background px-4 py-2.5 text-sm text-status-orange-text">
             District Awards is not activated{yearLabel ? ` for RY ${yearLabel}` : ""}.
           </div>
         )}
@@ -350,109 +351,64 @@ export function ClubCitationV2View({ clubId: propClubId, embedded = false, readO
             it never shifts). */}
         {districtTopBar}
 
-        {/* ── Header ──────────────────────────────────────────────────── */}
-        {!embedded && (
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={backUrl}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">
-                {clubName ? `${clubName} · District Awards` : "District Awards"}
-              </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                RY {yearLabel}{readOnly ? " · District view (read-only)" : ""}
-              </p>
+        {/* Standalone: navy lead with the score. Embedded (E-Governance tab): one score card with the auto/manual split. */}
+        {!embedded ? (
+          <V2Hero title="District Awards" lead={<>RY {yearLabel}{readOnly ? " · District view (read-only)" : ""}</>} backHref={backUrl}>
+            <HeroTile label="Grand total" value={fmtPts(grandTotal)} sub="auto + manual points" />
+            <HeroTile label="Auto points" value={fmtPts(totalAuto)} sub="system-calculated" />
+            <HeroTile label="Manual points" value={fmtPts(totalManual)} sub="self-declared" />
+          </V2Hero>
+        ) : (
+          <AgCard ariaLabel="District awards score">
+            <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+              <div className="lg:col-span-4"><AgKpi big label={`RY ${yearLabel} awards score`} value={fmtPts(grandTotal)} sub="auto + manual points" /></div>
+              <div className="flex flex-col gap-3 lg:col-span-8">
+                {([["Auto points", totalAuto], ["Manual points", totalManual]] as const).map(([label, v]) => (
+                  <div key={label} className="grid grid-cols-[120px_1fr_80px] items-center gap-3">
+                    <span className="text-body-medium text-text-secondary">{label}</span>
+                    <AgProgress value={grandTotal > 0 ? (v / grandTotal) * 100 : 0} label={`${label} share`} tone={label === "Auto points" ? "navy" : "gold"} />
+                    <span className="text-end text-body-medium tabular-nums text-text-primary">{fmtPts(v)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        </div>
+          </AgCard>
         )}
-
-        {/* ── Summary gradient band ───────────────────────────────────── */}
-        <div
-          className="rounded-xl p-5 text-white"
-          style={{ background: ROTARY_BLUE }}
-        >
-          <div className="flex items-center gap-3 mb-2">
-            <Trophy className="h-5 w-5" />
-            <p className="text-sm font-extrabold">RY {yearLabel} · District Awards Score</p>
-          </div>
-          <p className="text-3xl font-extrabold tracking-tight tabular-nums">
-            {fmtPts(grandTotal)}
-          </p>
-          <p className="text-xs opacity-80 mt-1">
-            Auto {fmtPts(totalAuto)} + Manual {fmtPts(totalManual)}
-          </p>
-        </div>
-
-        {/* ── KPI tiles ───────────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <KpiCard
-            title="Auto Points"
-            value={fmtPts(totalAuto)}
-            subtitle="System-calculated"
-            icon={Calculator}
-            color="blue"
-          />
-          <KpiCard
-            title="Manual Points"
-            value={fmtPts(totalManual)}
-            subtitle="Self-declared"
-            icon={Award}
-            color="green"
-          />
-          <KpiCard
-            title="Grand Total"
-            value={fmtPts(grandTotal)}
-            subtitle="Auto + Manual"
-            icon={Trophy}
-            color="gold"
-          />
-        </div>
 
         {/* ── Description (optional, HTML from API) ───────────────────── */}
         {citationData?.descriptionHtml && (
-          <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100 flex items-center gap-2">
-              <FileText size={14} className="text-slate-500" />
-              <h3 className="text-sm font-semibold text-slate-800">About these awards</h3>
+          <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+            <div className="px-6 py-4 border-b border-separator-border flex items-center gap-2">
+              <FileText size={14} className="text-text-secondary" />
+              <h3 className="text-headline-semibold text-text-primary">About these awards</h3>
             </div>
             <div
-              className="px-5 py-4 text-sm text-slate-700 leading-relaxed prose prose-sm max-w-none"
+              className="px-5 py-4 text-sm text-text-primary leading-relaxed prose prose-sm max-w-none"
               dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(citationData.descriptionHtml) }}
             />
           </div>
         )}
 
         {/* ── Tab strip ───────────────────────────────────────────────── */}
-        <div className="bg-card rounded-2xl border border-slate-200 p-1.5 inline-flex w-full sm:w-auto">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border p-1.5 inline-flex w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveTab("auto")}
             className={`px-4 py-1.5 text-xs font-medium rounded-lg transition flex-1 sm:flex-initial ${
               activeTab === "auto"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                ? "bg-accent-700 text-white "
+                : "text-text-secondary hover:bg-background-secondary-default hover:text-status-blue-text"
             }`}
-          >
-            Auto Points
-          </button>
+          >Auto Points</button>
           <button
             type="button"
             onClick={() => setActiveTab("manual")}
             className={`px-4 py-1.5 text-xs font-medium rounded-lg transition flex-1 sm:flex-initial ${
               activeTab === "manual"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                ? "bg-accent-700 text-white "
+                : "text-text-secondary hover:bg-background-secondary-default hover:text-status-blue-text"
             }`}
-          >
-            Manual Points
-          </button>
+          >Manual Points</button>
         </div>
 
         {/* ── Auto Points tab ─────────────────────────────────────────── */}
@@ -514,11 +470,11 @@ function AutoPointsPanel({
 
   return (
     <div className="space-y-4">
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+        <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-800">Auto-calculated Points</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h3 className="text-headline-semibold text-text-primary">Auto-calculated Points</h3>
+            <p className="text-xs text-text-secondary mt-0.5">
               Derived from system data (projects, meetings, members, etc.)
             </p>
           </div>
@@ -528,7 +484,7 @@ function AutoPointsPanel({
               forcePending={refreshing}
               loadingLabel="Refreshing…"
               spinnerSize={13}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-blue-200 text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-transparent text-status-blue-text hover:bg-background-secondary-default disabled:opacity-50"
             >
               {!refreshing && <RefreshCw size={13} />}
               Refresh Auto Points
@@ -537,7 +493,7 @@ function AutoPointsPanel({
         </div>
 
         {entries.length === 0 ? (
-          <div className="flex flex-col items-center py-14 text-slate-400">
+          <div className="flex flex-col items-center py-14 text-text-tertiary">
             <Calculator size={32} className="mb-3 opacity-60" />
             <p className="text-xs">
               No auto points calculated yet.{canRefresh ? " Click “Refresh Auto Points” to compute." : ""}
@@ -545,20 +501,20 @@ function AutoPointsPanel({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] md:min-w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+            <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+              <thead>
                 <tr>
-                  <th className="px-3 py-2.5 text-left w-10">#</th>
-                  <th className="px-3 py-2.5 text-left">Category</th>
-                  <th className="px-3 py-2.5 text-left">Activity</th>
-                  <th className="px-3 py-2.5 text-left">Sub Item</th>
-                  <th className="px-3 py-2.5 text-right">Base Points</th>
-                  <th className="px-3 py-2.5 text-center">Count</th>
-                  <th className="px-3 py-2.5 text-right">Bonus</th>
-                  <th className="px-3 py-2.5 text-right">Total</th>
+                  <th className={cx(agTh, "w-10")}>#</th>
+                  <th className={agTh}>Category</th>
+                  <th className={agTh}>Activity</th>
+                  <th className={agTh}>Sub Item</th>
+                  <th className={cx(agTh, "text-end!")}>Base Points</th>
+                  <th className={cx(agTh, "text-center!")}>Count</th>
+                  <th className={cx(agTh, "text-end!")}>Bonus</th>
+                  <th className={cx(agTh, "text-end!")}>Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {entries.map((e, i) => {
                   const pts = Number(e.pointsEarned || 0);
                   const bns = Number(e.bonusEarned || 0);
@@ -575,24 +531,24 @@ function AutoPointsPanel({
                       : (e.basePoints ?? 0)
                   );
                   return (
-                    <tr key={e.id ?? i} className="hover:bg-blue-50/40">
-                      <td className="px-3 py-2 text-slate-500">{i + 1}</td>
-                      <td className="px-3 py-2 font-medium text-slate-800">{e.categoryName || "–"}</td>
-                      <td className="px-3 py-2 text-slate-700">{e.activityName || "–"}</td>
-                      <td className="px-3 py-2 text-slate-600 whitespace-normal break-words">{subItemText}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-slate-700">{fmtPts(basePts)}</td>
-                      <td className="px-3 py-2 text-center text-slate-700 tabular-nums">{e.answerValue || "–"}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-amber-700">{bns > 0 ? fmtPts(bns) : "–"}</td>
-                      <td className="px-3 py-2 text-right font-semibold tabular-nums text-blue-700">{fmtPts(pts + bns)}</td>
+                    <tr key={e.id ?? i} className="hover:bg-background-secondary-default">
+                      <td className={cx(agTd, "text-text-secondary")}>{i + 1}</td>
+                      <td className={cx(agTd, "text-text-primary")}>{e.categoryName || "–"}</td>
+                      <td className={cx(agTd, "text-text-primary")}>{e.activityName || "–"}</td>
+                      <td className={cx(agTd, "text-text-secondary whitespace-normal wrap-break-word")}>{subItemText}</td>
+                      <td className={cx(agTd, "text-end tabular-nums text-text-primary")}>{fmtPts(basePts)}</td>
+                      <td className={cx(agTd, "text-center text-text-primary tabular-nums")}>{e.answerValue || "–"}</td>
+                      <td className={cx(agTd, "text-end tabular-nums text-status-orange-text")}>{bns > 0 ? fmtPts(bns) : "–"}</td>
+                      <td className={cx(agTd, "text-end font-semibold tabular-nums text-status-blue-text")}>{fmtPts(pts + bns)}</td>
                     </tr>
                   );
                 })}
               </tbody>
-              <tfoot className="bg-slate-800 text-white">
+              <tfoot className="bg-background-secondary-default">
                 <tr>
-                  <td className="px-3 py-2.5 font-bold" colSpan={6}>Total Auto Points</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{fmtPts(sumBonus)}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums" style={{ color: "#F7A81B" }}>
+                  <td className={cx(agTd, "font-bold")} colSpan={6}>Total Auto Points</td>
+                  <td className={cx(agTd, "text-end tabular-nums")}>{fmtPts(sumBonus)}</td>
+                  <td className={cx(agTd, "text-end tabular-nums")} >
                     {fmtPts(totalAuto)}
                   </td>
                 </tr>
@@ -619,8 +575,8 @@ function ManualPointsPanel({
 
   if (categories.length === 0) {
     return (
-      <div className="bg-card rounded-2xl border border-slate-200">
-        <div className="flex flex-col items-center py-14 text-slate-400">
+      <div className="bg-background-primary-default rounded-2lg border border-separator-border">
+        <div className="flex flex-col items-center py-14 text-text-tertiary">
           <Calculator size={32} className="mb-3 opacity-60" />
           <p className="text-xs">No manual questions configured for this year.</p>
         </div>
@@ -631,12 +587,12 @@ function ManualPointsPanel({
   return (
     <div className="space-y-4">
       {categories.map((mc) => (
-        <div key={mc.criteriaId} className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 bg-blue-50 flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+        <div key={mc.criteriaId} className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border bg-status-blue-background flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-status-blue-background text-status-blue-text flex items-center justify-center">
               <Award size={14} />
             </div>
-            <h3 className="text-sm font-semibold text-slate-800">{mc.categoryName}</h3>
+            <h3 className="text-headline-semibold text-text-primary">{mc.categoryName}</h3>
           </div>
           <div className="p-4 space-y-3">
             {(mc.subCriteria || []).map((sc: any) => {
@@ -662,7 +618,7 @@ function ManualPointsPanel({
             forcePending={saving}
             loadingLabel="Saving…"
             spinnerSize={13}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full bg-amber-500 text-white hover:bg-amber-600 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full bg-status-orange-background0 text-white hover:bg-amber-600 disabled:opacity-50"
           >
             {!saving && <Save size={13} />}
             Save Manual Points
@@ -683,19 +639,19 @@ function ManualRow({
 }) {
   const earned = answer.points + answer.bonus;
   const earnedChipClass = earned > 0
-    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-    : "bg-slate-50 text-slate-500 border-slate-200";
+    ? "bg-status-lime-background text-status-lime-text border-transparent"
+    : "bg-background-secondary-default text-text-secondary border-separator-border";
   const normalizedType = normalizeAnswerType(sc);
   const negative = normalizedType === "number" && isNegativeAnswer(answer.value);
 
   return (
-    <div className={`rounded-xl border p-3 transition ${negative ? "border-red-400 bg-red-50/40" : "border-slate-200 hover:border-blue-200"}`}>
+    <div className={`rounded-2lg border p-3 transition ${negative ? "border-red-400 bg-status-rose-background/40" : "border-separator-border hover:border-blue-200"}`}>
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-800">{sc.title}</p>
-          {sc.remark && <p className="text-xs text-slate-500 mt-0.5">{sc.remark}</p>}
+          <p className="text-sm font-medium text-text-primary">{sc.title}</p>
+          {sc.remark && <p className="text-xs text-text-secondary mt-0.5">{sc.remark}</p>}
         </div>
-        <span className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full border tabular-nums ${earnedChipClass}`}>
+        <span className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap tabular-nums ${earnedChipClass}`}>
           {earned > 0 && <CheckCircle2 size={11} />}
           {fmtPts(earned)}
         </span>
@@ -714,27 +670,27 @@ function ManualRow({
             onChange={(e) => onChange(sc.id, e.target.value.replace(/[^0-9-]/g, ""), sc)}
             disabled={!canManage}
             placeholder="0"
-            className={`w-32 px-3 py-1.5 text-sm border rounded-lg focus:outline-none focus:ring-2 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed ${
-              negative ? "border-red-500 text-red-700 focus:ring-red-400" : "border-slate-200 focus:ring-blue-500"}`}
+            className={`w-32 px-3 py-1.5 text-sm border rounded-lg focus:outline-hidden focus:ring-2 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed ${
+              negative ? "border-red-500 text-status-rose-text focus:ring-red-400" : "border-separator-border focus:ring-blue-500"}`}
           />
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-text-secondary">
             × {fmtInt(Number(sc.points))}{sc.isBonus ? ` · bonus ${fmtInt(Number(sc.bonusPoints))}` : ""}
           </span>
-          {negative && <span className="w-full text-xs font-medium text-red-600">Points cannot be negative - enter 0 or more.</span>}
+          {negative && <span className="w-full text-xs font-medium text-status-rose-text">Points cannot be negative - enter 0 or more.</span>}
         </div>
       )}
 
       {normalizedType === "yesno" && (
         <div className="flex items-center gap-4 flex-wrap">
-          <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+          <div className="inline-flex rounded-lg border border-separator-border p-0.5 bg-background-secondary-default">
             <button
               type="button"
               disabled={!canManage}
               onClick={() => onChange(sc.id, "yes", sc)}
               className={`px-3 py-1 text-xs font-medium rounded-md transition ${
                 answer.value === "yes"
-                  ? "bg-emerald-600 text-white shadow-sm"
-                  : "text-slate-600 hover:bg-card"
+                  ? "bg-emerald-600 text-white "
+                  : "text-text-secondary hover:bg-card"
               } disabled:opacity-60 disabled:cursor-not-allowed`}
             >
               Yes
@@ -746,15 +702,15 @@ function ManualRow({
               className={`px-3 py-1 text-xs font-medium rounded-md transition ${
                 answer.value === "no" || answer.value === ""
                   ? answer.value === "no"
-                    ? "bg-rose-500 text-white shadow-sm"
-                    : "text-slate-600 hover:bg-card"
-                  : "text-slate-600 hover:bg-card"
+                    ? "bg-status-rose-background0 text-white "
+                    : "text-text-secondary hover:bg-card"
+                  : "text-text-secondary hover:bg-card"
               } disabled:opacity-60 disabled:cursor-not-allowed`}
             >
               No
             </button>
           </div>
-          <span className="text-xs text-slate-500">{fmtInt(Number(sc.points))} if Yes</span>
+          <span className="text-xs text-text-secondary">{fmtInt(Number(sc.points))} if Yes</span>
         </div>
       )}
 
@@ -767,7 +723,7 @@ function ManualRow({
           onChange={(e) => onChange(sc.id, e.target.value, sc)}
           disabled={!canManage}
           placeholder="Type your answer..."
-          className="w-full px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed resize-y"
+          className="w-full px-3 py-1.5 text-sm border border-separator-border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:bg-background-secondary-default disabled:text-text-secondary disabled:cursor-not-allowed resize-y"
         />
       )}
 
@@ -780,8 +736,8 @@ function ManualRow({
                 key={opt.id}
                 className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition text-sm ${
                   checked
-                    ? "border-blue-500 bg-blue-50 text-blue-800"
-                    : "border-slate-200 hover:border-blue-300 hover:bg-blue-50/40 text-slate-700"
+                    ? "border-blue-500 bg-status-blue-background text-status-blue-text"
+                    : "border-separator-border hover:border-blue-300 hover:bg-background-secondary-default text-text-primary"
                 } ${!canManage ? "cursor-not-allowed opacity-70" : ""}`}
               >
                 <input
@@ -794,7 +750,7 @@ function ManualRow({
                   className="h-4 w-4 text-blue-600"
                 />
                 <span className="flex-1">{opt.optionText}</span>
-                <span className="text-xs font-semibold tabular-nums text-slate-500">
+                <span className="text-xs font-semibold tabular-nums text-text-secondary">
                   {fmtInt(Number(opt.optionPoints))}
                 </span>
               </label>

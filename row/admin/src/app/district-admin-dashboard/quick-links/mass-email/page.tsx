@@ -14,7 +14,7 @@
  *   - ?yearId= (top-bar year) is forwarded through every navigation even
  *     though mass emails are NOT year-scoped.
  *   - Design palette: navy #17458f, gold #F7A81B, slate borders/text,
- *     rounded-2xl white cards, navy table header w/ gold underline.
+ *     rounded-2lg white cards, navy table header w/ gold underline.
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
@@ -26,23 +26,20 @@ import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYearless, isCurrentYearSelected, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import {
-  ArrowLeft, Plus, MoreHorizontal, Eye, Pencil, Trash2, Send, Mail, AlertTriangle,
-} from "@/components/icons";
-
+import { AlertTriangle, Send } from "@/components/icons";
+import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine, RiEyeLine, RiPencilLine, RiSendPlaneLine } from "@remixicon/react";
+import { AgCard, AgPage, AgPill, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { cx } from "@/utils/cx";
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 import Pagination from "@/components/Pagination";
 const BASE = "/district-admin-dashboard/quick-links/mass-email";
 
@@ -142,15 +139,9 @@ export default function DistrictAdminMassEmailListPage() {
     setProcessing(false);
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "Draft": return <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-600">Draft</Badge>;
-      case "Sending": return <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">Sending</Badge>;
-      case "Sent": return <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">Sent</Badge>;
-      case "Failed": return <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">Failed</Badge>;
-      default: return <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-600">{status}</Badge>;
-    }
-  };
+  const getStatusBadge = (status: string) => (
+    <AgPill tone={status === "Sent" ? "good" : status === "Failed" ? "bad" : status === "Sending" ? "info" : "neutral"}>{status}</AgPill>
+  );
 
   const getRecipientTypeLabel = (type: number) => {
     switch (type) { case 1: return "All Members"; case 2: return "Clubs"; case 3: return "Subgroups"; default: return "–"; }
@@ -160,151 +151,119 @@ export default function DistrictAdminMassEmailListPage() {
 
   if (!districtId) return null;
 
+  const sentOnPage = items.filter((x) => x.status !== "Draft");
+  const delivered = sentOnPage.reduce((n, x) => n + x.sentCount, 0);
+  const failed = sentOnPage.reduce((n, x) => n + x.failedCount, 0);
+  const drafts = items.filter((x) => x.status === "Draft").length;
+  const compose = () => router.push(withSearch(`${BASE}/compose`, { returnTo: selfReturn, yearId }));
+  const view = (id: number) => router.push(withSearch(`${BASE}/${id}`, { returnTo: selfReturn, yearId }));
+
   return (
     <ProtectedRoute>
-      {!canManage && (
-        <ViewOnlyBadge currentYearOnly={currentYearLabel} className="mb-4" />
-      )}
+      <AgPage>
+        {!canManage && <ViewOnlyBadge currentYearOnly={currentYearLabel} />}
 
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={goBack}
-              className="border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-azure/10 text-ink">
-                <Mail size={20} />
-              </div>
-              <div>
-                <h2 className="text-2xl font-bold tracking-tight text-ink">
-                  {districtNumber ? `District ${districtNumber} · Mass Email` : "Mass Email"}
-                </h2>
-                <p className="text-slate-500 text-sm mt-0.5">Send bulk emails to district members</p>
-              </div>
+        <AgHero
+          chips={<>
+            <HeroChip dot="#4ADE80">Quick Links</HeroChip>
+            {districtNumber && <HeroChip>District {districtNumber}</HeroChip>}
+            {statusFilter && <HeroChip>{statusFilter}</HeroChip>}
+          </>}
+          title="Mass Email"
+          lead="Bulk emails to all district members, chosen clubs or sub groups. Drafts can be edited and sent later."
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" leadingIcon={RiArrowLeftLine} onClick={goBack}>Back</Button>
+              {canManage && <Button leadingIcon={RiAddLine} onClick={compose}>New email</Button>}
             </div>
+          }
+        >
+          <HeroTile label="Emails" value={loading ? "..." : totalCount.toLocaleString(appLocale())} sub={statusFilter ? `${statusFilter} only` : "All statuses"} />
+          <HeroTile label="Delivered" value={loading ? "..." : delivered.toLocaleString(appLocale())} sub="Emails on this page" />
+          <HeroTile label="Failed" value={loading ? "..." : failed.toLocaleString(appLocale())} sub="Emails on this page" />
+          <HeroTile label="Drafts" value={loading ? "..." : drafts} sub="Not sent yet, on this page" />
+        </AgHero>
+
+        <AgCard>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <SegmentedControl aria-label="Status" selectedKeys={[statusFilter || "all"]}
+              onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) { setStatusFilter(k === "all" ? "" : String(k)); setPage(1); } }}>
+              {["all", "Draft", "Sending", "Sent", "Failed"].map((k) => <SegmentedControlItem key={k} id={k}>{k === "all" ? "All" : k}</SegmentedControlItem>)}
+            </SegmentedControl>
+            <SearchField aria-label="Search by subject" placeholder="Search by subject" className="w-full sm:w-[280px]"
+              value={searchQuery} onChange={(v) => { setSearchQuery(v); setPage(1); }} />
           </div>
-          {canManage && (
-            <Button
-              onClick={() => router.push(withSearch(`${BASE}/compose`, { returnTo: selfReturn, yearId }))}
-              className="bg-azure hover:bg-mint-ink text-white"
-            >
-              <Plus className="mr-2 h-4 w-4" />New Email
-            </Button>
+
+          {loading ? (
+            <div className="flex flex-col gap-2" aria-busy="true">{Array.from({ length: 6 }, (_, n) => <Skeleton key={n} className="h-11 rounded-lg" />)}</div>
+          ) : items.length === 0 ? (
+            <div className="rounded-2lg border border-dashed border-border-primary p-8">
+              <p className="m-0 text-headline-semibold text-text-primary">{statusFilter || searchQuery ? "No emails match" : "No mass emails yet"}</p>
+              <p className="m-0 mt-1 max-w-[520px] text-body-regular text-text-secondary">
+                {statusFilter || searchQuery ? "Try another status or search." : "Write one to all district members, to chosen clubs or to a sub group."}
+              </p>
+              {canManage && !statusFilter && !searchQuery && <div className="mt-4"><Button leadingIcon={RiAddLine} onClick={compose}>New email</Button></div>}
+            </div>
+          ) : (
+            <AgTable label="Mass emails">
+              <thead><tr>
+                <th className={agTh}>Subject</th>
+                <th className={agTh}>Status</th>
+                <th className={agTh}>Recipients</th>
+                <th className={cx(agTh, "text-end")}>Sent</th>
+                <th className={cx(agTh, "text-end")}>Failed</th>
+                <th className={agTh}>Created</th>
+                <th className={agTh}><span className="sr-only">Actions</span></th>
+              </tr></thead>
+              <tbody>
+                {items.map((item) => {
+                  const draft = item.status === "Draft";
+                  return (
+                    <tr key={item.id}>
+                      <td className={cx(agTd, "max-w-[280px]")}>
+                        <button type="button" onClick={() => view(item.id)} title={item.subject}
+                          className="block max-w-full truncate text-start text-body-semibold text-text-primary hover:underline">{item.subject}</button>
+                      </td>
+                      <td className={agTd}>{getStatusBadge(item.status)}</td>
+                      <td className={cx(agTd, "whitespace-nowrap")}><span className="tabular-nums">{item.totalRecipients}</span> <span className="text-text-tertiary">{getRecipientTypeLabel(item.recipientType)}</span></td>
+                      <td className={cx(agTd, "text-end tabular-nums")}>{draft ? <span className="text-text-tertiary">-</span> : item.sentCount}</td>
+                      <td className={cx(agTd, "text-end tabular-nums", !draft && item.failedCount > 0 && "text-text-error-primary")}>{draft ? <span className="text-text-tertiary">-</span> : item.failedCount}</td>
+                      <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{new Date(item.createdDate).toLocaleDateString(appLocale())}</td>
+                      <td className={cx(agTd, "whitespace-nowrap text-end")}>
+                        <span className="inline-flex gap-1">
+                          <Button size="small" variant="secondary" iconOnly leadingIcon={RiEyeLine} aria-label={`View ${item.subject}`} onClick={() => view(item.id)} />
+                          {canManage && draft && (
+                            <>
+                              <Button size="small" variant="secondary" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${item.subject}`}
+                                onClick={() => router.push(withSearch(`${BASE}/compose`, { editId: String(item.id), returnTo: selfReturn, yearId }))} />
+                              <Button size="small" variant="secondary" iconOnly leadingIcon={RiSendPlaneLine} aria-label={`Send ${item.subject}`} onClick={() => setSendId(item.id)} />
+                              <Button size="small" variant="secondary" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${item.subject}`} onClick={() => setDeleteId(item.id)} />
+                            </>
+                          )}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </AgTable>
           )}
-        </div>
 
-        {/* Filters */}
-        <div className="rounded-2xl border border-slate-200 shadow-sm bg-card p-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Select
-              value={statusFilter || "all"}
-              onValueChange={(v) => { setStatusFilter(v === "all" ? "" : v); setPage(1); }}
-            >
-              <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
-                <SelectValue placeholder="All Statuses" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="Draft">Draft</SelectItem>
-                <SelectItem value="Sending">Sending</SelectItem>
-                <SelectItem value="Sent">Sent</SelectItem>
-                <SelectItem value="Failed">Failed</SelectItem>
-              </SelectContent>
-            </Select>
-            <SearchBox value={searchQuery} onChange={(v) => { setSearchQuery(v); setPage(1); }} placeholder="Search by subject..." />
-          </div>
-        </div>
-
-        {/* Table */}
-        {loading ? (
-          <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>
-        ) : (
-          <div className="rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:opacity-100 border-b-2 border-marigold" style={{ backgroundColor: "#17458f" }}>
-                    <TableHead className="text-xs font-semibold uppercase tracking-wide">Subject</TableHead>
-                    <TableHead className="text-xs font-semibold uppercase tracking-wide">Status</TableHead>
-                    <TableHead className="text-xs font-semibold uppercase tracking-wide">Recipients</TableHead>
-                    <TableHead className="text-xs font-semibold uppercase tracking-wide text-center">Sent</TableHead>
-                    <TableHead className="text-xs font-semibold uppercase tracking-wide text-center">Failed</TableHead>
-                    <TableHead className="text-xs font-semibold uppercase tracking-wide">Created</TableHead>
-                    {canManage && <TableHead className="text-xs font-semibold uppercase tracking-wide text-right">Actions</TableHead>}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={canManage ? 7 : 6} className="text-center text-slate-500 py-10">No mass emails found.</TableCell>
-                    </TableRow>
-                  ) : items.map((item) => (
-                    <TableRow key={item.id} className="hover:bg-slate-50/70 transition-colors border-slate-100">
-                      <TableCell className="font-semibold text-slate-800 max-w-[250px] truncate">{item.subject}</TableCell>
-                      <TableCell>{getStatusBadge(item.status)}</TableCell>
-                      <TableCell className="text-sm text-slate-700">{item.totalRecipients} <span className="text-slate-400">({getRecipientTypeLabel(item.recipientType)})</span></TableCell>
-                      <TableCell className="text-center text-sm">{item.status !== "Draft" ? <span className="text-emerald-600 font-medium">{item.sentCount}</span> : <span className="text-slate-400">–</span>}</TableCell>
-                      <TableCell className="text-center text-sm">{item.status !== "Draft" ? (item.failedCount > 0 ? <span className="text-red-600 font-medium">{item.failedCount}</span> : <span className="text-slate-500">0</span>) : <span className="text-slate-400">–</span>}</TableCell>
-                      <TableCell className="text-sm text-slate-600">{new Date(item.createdDate).toLocaleDateString(appLocale())}</TableCell>
-                      {canManage && (
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-800 hover:bg-slate-100">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => router.push(withSearch(`${BASE}/${item.id}`, { returnTo: selfReturn, yearId }))}>
-                                <Eye className="mr-2 h-4 w-4" /> View
-                              </DropdownMenuItem>
-                              {item.status === "Draft" && (
-                                <>
-                                  <DropdownMenuItem onClick={() => router.push(withSearch(`${BASE}/compose`, { editId: String(item.id), returnTo: selfReturn, yearId }))}>
-                                    <Pencil className="mr-2 h-4 w-4" /> Edit
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => setSendId(item.id)}>
-                                    <Send className="mr-2 h-4 w-4" /> Send
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem className="text-red-600 focus:text-red-700" onClick={() => setDeleteId(item.id)}>
-                                    <Trash2 className="mr-2 h-4 w-4" /> Delete
-                                  </DropdownMenuItem>
-                                </>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {totalPages > 1 && (
-              <div className="px-4 py-3 border-t border-slate-100"><Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={pageSize} onPageChange={setPage} /></div>
-            )}
-          </div>
-        )}
-      </div>
+          {totalPages > 1 && (
+            <div className="mt-4 border-t border-separator-border pt-3"><Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={pageSize} onPageChange={setPage} /></div>
+          )}
+        </AgCard>
+      </AgPage>
 
       <AlertModal
         open={!!deleteId}
         onOpenChange={(o) => !o && setDeleteId(null)}
         icon={AlertTriangle}
-        iconClassName="text-red-500"
+        iconClassName="text-text-error-primary"
         title="Delete Email"
         description="Are you sure you want to delete this draft email? This action cannot be undone."
         confirmLabel={processing ? "Deleting..." : "Delete"}
-        confirmClassName="bg-red-600 text-white hover:bg-red-700"
+        confirmClassName="bg-button-danger text-text-white"
         cancelLabel="Cancel"
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
@@ -313,7 +272,7 @@ export default function DistrictAdminMassEmailListPage() {
         open={!!sendId}
         onOpenChange={(o) => !o && setSendId(null)}
         icon={Send}
-        iconClassName="text-ink"
+        iconClassName="text-text-primary"
         title="Send Email"
         description="Send this email to all recipients now?"
         confirmLabel={processing ? "Sending..." : "Send"}

@@ -1,28 +1,22 @@
 "use client";
 
+import { SaBack, SaEmpty, SaFormHeader } from "@/components/sa/SaModuleKit";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import DOMPurify from "dompurify";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { ClubAbout } from "@/types/about";
-import {
-  getClubAboutByClub, createClubAbout, updateClubAbout, deleteClubAbout,
-  uploadAboutImage, getClub,
-} from "@/services/api";
+import { getClubAboutByClub, createClubAbout, updateClubAbout, deleteClubAbout, uploadAboutImage, getClub } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import { Button, Badge, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Eye, EyeOff, Info } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Plus, Pencil, Trash2, AlertTriangle, Eye, EyeOff, Info } from "@/components/icons";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import "react-quill-new/dist/quill.snow.css";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -177,51 +171,43 @@ export default function AboutPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link aria-label="Back" href={`/clubs/${clubId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{clubName ? `${clubName} - About Us` : "About Us"}</h2>
-              <p className="text-muted-foreground text-base">Manage club about content</p>
-            </div>
-          </div>
-          {canManage && !about && !loading && (
-            <Button onClick={openAddDialog}><Plus className="mr-2 h-4 w-4" />Add About</Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaFormHeader
+          back={<SaBack href={`/clubs/${clubId}/website-data`} label="Back to website data" />}
+          title="About the club"
+          lead={<>The About section of {clubName || "the club"}&apos;s website.</>}
+          actions={canManage && !about && !loading ? <Button onClick={openAddDialog}><Plus className="h-4 w-4" />Add about</Button> : undefined}
+        />
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListPageSkeleton />}
 
         {!loading && !about && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Info className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No about content yet</h3>
-            <p className="text-muted-foreground mt-2">{canManage ? 'Click "Add About" to add content.' : "No about content has been added yet."}</p>
-          </div>
+          <SaEmpty icon={Info} title="No about content yet"
+            body={canManage ? "Tell visitors who the club is, when it meets and what it does. The text appears on the About page of the club website." : "No about content has been added yet."}
+            action={canManage ? <Button onClick={openAddDialog}><Plus className="h-4 w-4" />Add about</Button> : undefined} />
         )}
 
         {!loading && about && (
-          <Card className="border-primary/20 overflow-hidden">
-            <CardContent className="p-6 space-y-4 overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <Badge variant={about.isActive ? "default" : "secondary"}>{about.isActive ? "Active" : "Inactive"}</Badge>
-                {canManage && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={handleToggleActive}>
-                      {about.isActive ? <><EyeOff className="mr-1 h-4 w-4" />Deactivate</> : <><Eye className="mr-1 h-4 w-4" />Activate</>}
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={openEditDialog}><Pencil className="mr-1 h-4 w-4" />Edit</Button>
-                    <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={() => setShowDeleteConfirm(true)}><Trash2 className="mr-1 h-4 w-4" />Delete</Button>
-                  </div>
-                )}
+          <AgCard className="overflow-hidden">
+            <AgSectionHead
+              title="About page text"
+              hint={about.isActive ? "Shown on the website" : "Hidden from the website"}
+              action={<Badge variant={about.isActive ? "default" : "secondary"}>{about.isActive ? "Active" : "Inactive"}</Badge>}
+            />
+            <div
+              className="prose prose-sm max-w-none dark:prose-invert wrap-break-word wrap-anywhere **:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:wrap-break-word [&_a]:break-all"
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(about.content) }}
+            />
+            {canManage && (
+              <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-separator-border pt-4">
+                <Button variant="outline" size="sm" className="text-text-error-primary" onClick={() => setShowDeleteConfirm(true)}><Trash2 className="h-4 w-4" />Delete</Button>
+                <Button variant="outline" size="sm" onClick={handleToggleActive}>
+                  {about.isActive ? <><EyeOff className="h-4 w-4" />Deactivate</> : <><Eye className="h-4 w-4" />Activate</>}
+                </Button>
+                <Button size="sm" onClick={openEditDialog}><Pencil className="h-4 w-4" />Edit</Button>
               </div>
-              <div
-                className="prose prose-sm max-w-none dark:prose-invert break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_a]:break-all"
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(about.content) }}
-              />
-            </CardContent>
-          </Card>
+            )}
+          </AgCard>
         )}
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -231,8 +217,8 @@ export default function AboutPage() {
               <DialogDescription>{editing ? "Update the about content." : "Enter the about content."}</DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
-              <div className="space-y-2">
-                <Label>Content * <span className="text-xs text-muted-foreground font-normal">(max {ABOUT_MAX_CHARS} characters)</span></Label>
+              <div className="flex flex-col gap-1.5">
+                <Label>Content * <span className="text-xs text-text-tertiary font-normal">(max {ABOUT_MAX_CHARS} characters)</span></Label>
                 <div className="min-h-[300px]" ref={editorContainerRef}>
                   <ReactQuill theme="snow" value={formContent} onChange={setFormContent} modules={quillModules} placeholder="Write your about content here..." style={{ height: "250px", marginBottom: "42px" }} />
                 </div>
@@ -241,28 +227,28 @@ export default function AboutPage() {
                   const remaining = ABOUT_MAX_CHARS - used;
                   const over = remaining < 0;
                   return (
-                    <p className={`text-xs text-right ${over ? "text-destructive font-medium" : "text-muted-foreground"}`}>
+                    <p className={`text-xs text-right ${over ? "text-text-error-primary font-medium" : "text-text-tertiary"}`}>
                       {used}/{ABOUT_MAX_CHARS} characters{over ? ` (${Math.abs(remaining)} over limit)` : ""}
                     </p>
                   );
                 })()}
               </div>
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Status</Label>
                 <Select value={formIsActive} onValueChange={setFormIsActive}>
-                  <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="sm:w-60"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="1">Active</SelectItem><SelectItem value="0">Inactive</SelectItem></SelectContent>
                 </Select>
               </div>
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button>
               <Button onClick={handleSave} disabled={saving || plainTextLength(formContent) > ABOUT_MAX_CHARS}>{saving ? "Saving..." : editing ? "Update" : "Add"}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
 
-        <AlertModal open={showDeleteConfirm} onOpenChange={(o) => !o && setShowDeleteConfirm(false)} icon={AlertTriangle} iconClassName="text-destructive" title="Delete About Content" description="Are you sure? This action cannot be undone." confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setShowDeleteConfirm(false)} />
+        <AlertModal open={showDeleteConfirm} onOpenChange={(o) => !o && setShowDeleteConfirm(false)} icon={AlertTriangle} iconClassName="text-text-error-primary" title="Delete About Content" description="Are you sure? This action cannot be undone." confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setShowDeleteConfirm(false)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
       </div>

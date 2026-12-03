@@ -3,19 +3,13 @@
 // Club invoices and statements (gap #7): dues and item invoices, recorded payments, balances, statements, products
 // and the QuickBooks export. All rules (numbering, splits, validation) live in the API; this page only collects input.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button, Input, Label, Badge, Checkbox, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/sa/SaUi";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Download, Mail, Plus, Receipt } from "@/components/icons";
-import { ErrorState, PageHeader, SkeletonRows } from "@/components/row/AppKit";
+import { Download, Mail, Plus } from "@/components/icons";
+import { ErrorState, SkeletonRows } from "@/components/row/AppKit";
 import { useFormat, useToday } from "@/hooks/useFormat";
 import { getClubMembersForAttendance, getMembershipDuesList } from "@/services/api";
 import {
@@ -26,9 +20,13 @@ import {
 } from "@/services/api";
 import type { ClubMemberSimple } from "@/types/attendance";
 import MealsTab from "./MealsTab";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { RiFileList3Line } from "@remixicon/react";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaToolbar } from "@/components/sa/SaModuleKit";
 
 const STATUS_LABEL: Record<InvoiceStatus, string> = { open: "Open", part_paid: "Part paid", paid: "Paid", void: "Void" };
-const SELECT = "w-full border border-input bg-background rounded-md h-9 px-2 text-sm";
+const SELECT = "w-full border border-border-button-default bg-background-primary-default rounded-md h-9 px-2 text-sm";
 
 function errText(e: unknown, fallback: string): string {
   const m = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -51,7 +49,7 @@ function StatusBadge({ status }: { status: InvoiceStatus }) {
 function Async<T>({ state, empty, children }: { state: Load<T>; empty: string; children: (data: T) => React.ReactNode }) {
   if (state.loading) return <SkeletonRows rows={5} />;
   if (state.error) return <ErrorState message={state.error} onRetry={state.reload} retryLabel="Try again" />;
-  if (!state.data || (Array.isArray(state.data) && state.data.length === 0)) return <p className="py-8 text-center text-muted-foreground">{empty}</p>;
+  if (!state.data || (Array.isArray(state.data) && state.data.length === 0)) return <p className="py-8 text-center text-text-tertiary">{empty}</p>;
   return <>{children(state.data)}</>;
 }
 
@@ -104,26 +102,35 @@ export default function ClubInvoicesPage() {
 
   const toggle = (id: number) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
+  const invRows = invoices.data ?? [];
+  const outstanding = invRows.filter((i) => i.status !== "void").reduce((s, i) => s + i.balance, 0);
+  const openCount = invRows.filter((i) => i.status !== "void" && i.balance > 0).length;
+  const notEmailed = invRows.filter((i) => i.status !== "void" && !i.emailCount).length;
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-start gap-3">
-          <Button variant="outline" size="icon" asChild aria-label="Back to club dashboard">
-            <Link aria-label="Back" href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <PageHeader title="Invoices and statements" description="Bill members for dues, meals and items, record payments, and send statements."
-              actions={<>
-                <Button variant="outline" onClick={() => setDialog("dues")}>Invoice dues</Button>
-                <Button variant="outline" onClick={() => setDialog("new")}><Plus className="mr-2 h-4 w-4" />New invoice</Button>
-                <Button onClick={() => setDialog("pay")}><Receipt className="mr-2 h-4 w-4" />Record payment</Button>
-              </>} />
-          </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<><HeroChip>Club accounts</HeroChip><HeroChip>Invoices</HeroChip></>}
+          title="Invoices and statements"
+          lead="Bill members for dues, meals and items, record payments, and send statements."
+          action={<BButton variant="secondary" leadingIcon={RiFileList3Line} onClick={() => setDialog("pay")}>Record payment</BButton>}
+        >
+          <HeroTile label={status ? `${STATUS_LABEL[status]} invoices` : "Invoices"} value={invoices.loading ? "-" : invRows.length} />
+          <HeroTile label="Outstanding" value={invoices.loading ? "-" : money(outstanding)} sub="Balance still due" />
+          <HeroTile label="Open invoices" value={invoices.loading ? "-" : openCount} sub="With a balance" />
+          <HeroTile label="Not emailed yet" value={invoices.loading ? "-" : notEmailed} />
+        </AgHero>
+
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setDialog("dues")}>Invoice dues</Button>
+          <Button variant="outline" onClick={() => setDialog("new")}><Plus className="h-4 w-4" />New invoice</Button>
         </div>
 
         {notice && (
-          <div role="status" className={`rounded-md border px-4 py-3 text-sm ${notice.ok ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>
-            {notice.text} <button type="button" className="ml-2 underline" onClick={() => setNotice(null)}>Dismiss</button>
+          <div role="status" className={`flex flex-wrap items-center justify-between gap-2 rounded-2lg px-4 py-3 text-body-medium ${notice.ok ? "bg-status-lime-background text-status-lime-text" : "bg-status-rose-background text-status-rose-text"}`}>
+            {notice.text} <button type="button" className="underline" onClick={() => setNotice(null)}>Dismiss</button>
           </div>
         )}
 
@@ -138,18 +145,18 @@ export default function ClubInvoicesPage() {
           </TabsList>
 
           <TabsContent value="invoices" className="space-y-4">
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="w-48">
-                <Label htmlFor="inv-status">Status</Label>
-                <select id="inv-status" className={SELECT} value={status} onChange={(e) => setStatus(e.target.value as InvoiceStatus | "")}>
-                  <option value="">All</option>
-                  {(Object.keys(STATUS_LABEL) as InvoiceStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-                </select>
-              </div>
+            <SaToolbar>
+              <Select label="Status" value={status || "all"} onValueChange={(v) => setStatus(v === "all" ? "" : (v as InvoiceStatus))}>
+                <SelectTrigger id="inv-status" aria-label="Status" className="w-full sm:w-[200px]"><SelectValue placeholder="All" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All statuses</SelectItem>
+                  {(Object.keys(STATUS_LABEL) as InvoiceStatus[]).map((s) => <SelectItem key={s} value={s}>{STATUS_LABEL[s]}</SelectItem>)}
+                </SelectContent>
+              </Select>
               <Button variant="outline" disabled={selected.size === 0 || busy} onClick={() => email([...selected])}>
-                <Mail className="mr-2 h-4 w-4" />Email selected ({selected.size})
+                <Mail className="h-4 w-4" />Email selected ({selected.size})
               </Button>
-            </div>
+            </SaToolbar>
             <Async state={invoices} empty="No invoices yet. Use Invoice dues or New invoice to raise one.">
               {(rows) => (
                 <div className="overflow-x-auto">
@@ -171,11 +178,11 @@ export default function ClubInvoicesPage() {
                           <TableCell className="text-right">{money(i.amount)}</TableCell>
                           <TableCell className="text-right">{money(i.balance)}</TableCell>
                           <TableCell><StatusBadge status={i.status} /></TableCell>
-                          <TableCell className="text-sm text-muted-foreground">{i.emailCount ? `${i.emailCount}x` : "Not yet"}</TableCell>
+                          <TableCell className="text-sm text-text-tertiary">{i.emailCount ? `${i.emailCount}x` : "Not yet"}</TableCell>
                           <TableCell className="space-x-2 whitespace-nowrap text-sm">
                             <button type="button" className="underline" onClick={() => download(`${i.id}/pdf`, `${i.invoiceNo}.pdf`)}>PDF</button>
                             {i.status !== "void" && <button type="button" className="underline" disabled={busy} onClick={() => email([i.id])}>{i.emailCount ? "Resend" : "Email"}</button>}
-                            {i.status !== "void" && i.paidAmount === 0 && <button type="button" className="underline text-red-700" onClick={() => setVoidId(i.id)}>Void</button>}
+                            {i.status !== "void" && i.paidAmount === 0 && <button type="button" className="underline text-text-error-primary" onClick={() => setVoidId(i.id)}>Void</button>}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -286,11 +293,11 @@ function BalancesTab({ clubId, state, money, today, download }: { clubId: number
       </Async>
 
       {member && (
-        <section className="space-y-3 rounded-[20px] border border-[color:var(--row-line)] p-5">
+        <section className="space-y-3 rounded-2xl border border-(--row-line) p-5">
           <div className="flex flex-wrap items-end gap-3">
             <h3 className="mr-auto text-lg font-semibold">Statement for {member.memberName}</h3>
-            <div><Label htmlFor="st-from">From</Label><Input id="st-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-            <div><Label htmlFor="st-to">To</Label><Input id="st-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="st-from">From</Label><Input id="st-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="st-to">To</Label><Input id="st-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
             <Button variant="outline" onClick={() => download(`members/${member.memberId}/statement/pdf`, `statement-${member.memberId}.pdf`, { from, to })}>
               <Download className="mr-2 h-4 w-4" />PDF
             </Button>
@@ -355,15 +362,15 @@ function ProductsTab({ clubId, state, money, onError }: { clubId: number; state:
       </Async>
       {edit && (
         <Dialog open onOpenChange={(o) => !o && setEdit(null)}>
-          <DialogContent>
+          <DialogContent className="sm:max-w-2xl">
             <DialogHeader><DialogTitle>{edit.id ? "Edit product" : "Add product"}</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <div><Label htmlFor="p-name">Name</Label><Input id="p-name" maxLength={150} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
-              <div><Label htmlFor="p-desc">Description</Label><Input id="p-desc" maxLength={300} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
-              <div><Label htmlFor="p-price">Price</Label><Input id="p-price" type="number" min="0" step="0.01" value={edit.unitAmount} onChange={(e) => setEdit({ ...edit, unitAmount: e.target.value })} /></div>
-              <label className="flex items-center gap-2 text-sm"><Checkbox checked={edit.isActive} onCheckedChange={(c) => setEdit({ ...edit, isActive: c === true })} />Active (offered on new invoices)</label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5"><Label htmlFor="p-name">Name</Label><Input id="p-name" maxLength={150} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
+              <div className="flex flex-col gap-1.5 sm:col-span-2"><Label htmlFor="p-desc">Description</Label><Input id="p-desc" maxLength={300} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
+              <div className="flex flex-col gap-1.5"><Label htmlFor="p-price">Price</Label><Input id="p-price" type="number" min="0" step="0.01" value={edit.unitAmount} onChange={(e) => setEdit({ ...edit, unitAmount: e.target.value })} /></div>
+              <label className="flex items-center gap-2 self-end pb-2 text-body-regular text-text-primary"><Checkbox checked={edit.isActive} onCheckedChange={(c) => setEdit({ ...edit, isActive: c === true })} />Active (offered on new invoices)</label>
             </div>
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button>
               <Button disabled={saving || !edit.name.trim() || edit.unitAmount === ""} onClick={submit}>Save</Button>
             </DialogFooter>
@@ -385,20 +392,20 @@ function ExportTab({ today, download }: { today: string; download: Download }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3">
-        <div><Label htmlFor="x-from">From</Label><Input id="x-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-        <div><Label htmlFor="x-to">To</Label><Input id="x-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+        <div className="flex flex-col gap-1.5"><Label htmlFor="x-from">From</Label><Input id="x-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+        <div className="flex flex-col gap-1.5"><Label htmlFor="x-to">To</Label><Input id="x-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
       </div>
       <ul className="space-y-3">
         {files.map((f) => (
-          <li key={f.format} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[color:var(--row-line)] p-4">
-            <div><p className="font-medium">{f.label}</p><p className="text-sm text-muted-foreground">{f.note}</p></div>
+          <li key={f.format} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-(--row-line) p-4">
+            <div><p className="font-medium">{f.label}</p><p className="text-sm text-text-tertiary">{f.note}</p></div>
             <Button variant="outline" onClick={() => download("export/quickbooks", `quickbooks-${f.format}-${from}-${to}.${f.ext}`, { format: f.format, from, to })}>
               <Download className="mr-2 h-4 w-4" />Download
             </Button>
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted-foreground">Void invoices are left out. Account names in the IIF file: Accounts Receivable, Club Dues and Fees Income, Undeposited Funds.</p>
+      <p className="text-sm text-text-tertiary">Void invoices are left out. Account names in the IIF file: Accounts Receivable, Club Dues and Fees Income, Undeposited Funds.</p>
     </div>
   );
 }
@@ -409,14 +416,14 @@ function DialogShell({ title, description, onClose, children, footer }: { title:
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{title}</DialogTitle>{description && <DialogDescription>{description}</DialogDescription>}</DialogHeader>
         {children}
-        <DialogFooter>{footer}</DialogFooter>
+        <DialogFooter className="flex-row justify-end">{footer}</DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
 
 function FormError({ text }: { text: string | null }) {
-  return text ? <p role="alert" className="text-sm text-red-700">{text}</p> : null;
+  return text ? <p role="alert" className="text-sm text-text-error-primary">{text}</p> : null;
 }
 
 function DuesDialog({ clubId, today, onClose, onDone }: { clubId: number; today: string; onClose: () => void; onDone: (r: { created: number; skipped: number }) => void }) {
@@ -438,18 +445,18 @@ function DuesDialog({ clubId, today, onClose, onDone }: { clubId: number; today:
       <Async state={dues} empty="This club has no membership dues yet. Set them up under Membership Dues first.">
         {(rows) => (
           <div className="space-y-3">
-            <div><Label htmlFor="d-dues">Dues</Label>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="d-dues">Dues</Label>
               <select id="d-dues" className={SELECT} value={duesId} onChange={(e) => setDuesId(e.target.value)}>
                 <option value="">Choose dues</option>
                 {rows.map((d) => <option key={d.id} value={d.id}>{[d.purpose || "Club dues", d.rotaryYear].filter(Boolean).join(", ")}</option>)}
               </select></div>
-            <div><Label htmlFor="d-fee">Fee</Label>
+            <div className="flex flex-col gap-1.5"><Label htmlFor="d-fee">Fee</Label>
               <select id="d-fee" className={SELECT} value={feeType} onChange={(e) => setFeeType(e.target.value)}>
                 <option value="1">Annual</option><option value="2">Semi Annual 1</option><option value="3">Semi Annual 2</option>
               </select></div>
             <div className="grid grid-cols-2 gap-3">
-              <div><Label htmlFor="d-issue">Issue date</Label><Input id="d-issue" type="date" value={issue} onChange={(e) => setIssue(e.target.value)} /></div>
-              <div><Label htmlFor="d-due">Due date</Label><Input id="d-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
+              <div className="flex flex-col gap-1.5"><Label htmlFor="d-issue">Issue date</Label><Input id="d-issue" type="date" value={issue} onChange={(e) => setIssue(e.target.value)} /></div>
+              <div className="flex flex-col gap-1.5"><Label htmlFor="d-due">Due date</Label><Input id="d-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
             </div>
           </div>
         )}
@@ -494,11 +501,11 @@ function NewInvoiceDialog({ clubId, today, members, products, money, onClose, on
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button>
         <Button disabled={saving || picked.size === 0 || total <= 0} onClick={submit}>Create {picked.size > 1 ? `${picked.size} invoices` : "invoice"}</Button></>}>
       <div className="space-y-4">
-        <div>
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="n-search">Members ({picked.size} chosen)</Label>
           <Input id="n-search" placeholder="Search members" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-md border border-[color:var(--row-line)] p-2">
-            {members.length === 0 ? <p className="text-sm text-muted-foreground">No members loaded.</p> : shown.map((m) => (
+          <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-md border border-(--row-line) p-2">
+            {members.length === 0 ? <p className="text-sm text-text-tertiary">No members loaded.</p> : shown.map((m) => (
               <label key={m.id} className="flex items-center gap-2 text-sm">
                 <Checkbox checked={picked.has(m.id)} onCheckedChange={() => setPicked((s) => { const n = new Set(s); if (n.has(m.id)) n.delete(m.id); else n.add(m.id); return n; })} />
                 {m.memberName}
@@ -506,7 +513,7 @@ function NewInvoiceDialog({ clubId, today, members, products, money, onClose, on
             ))}
           </div>
         </div>
-        <div className="space-y-2">
+        <div className="flex flex-col gap-1.5">
           <Label>Items</Label>
           {lines.map((l, i) => (
             <div key={i} className="grid grid-cols-12 gap-2">
@@ -526,10 +533,10 @@ function NewInvoiceDialog({ clubId, today, members, products, money, onClose, on
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <div><Label htmlFor="n-issue">Issue date</Label><Input id="n-issue" type="date" value={issue} onChange={(e) => setIssue(e.target.value)} /></div>
-          <div><Label htmlFor="n-due">Due date</Label><Input id="n-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="n-issue">Issue date</Label><Input id="n-issue" type="date" value={issue} onChange={(e) => setIssue(e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="n-due">Due date</Label><Input id="n-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
         </div>
-        <div><Label htmlFor="n-notes">Notes on the invoice</Label><Input id="n-notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+        <div className="flex flex-col gap-1.5"><Label htmlFor="n-notes">Notes on the invoice</Label><Input id="n-notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
         <FormError text={err} />
       </div>
     </DialogShell>
@@ -571,25 +578,25 @@ function PaymentDialog({ clubId, today, members, money, onClose, onDone }: {
     <DialogShell title="Record payment" description="Cash, cheque or bank transfer. Split it across the member's open invoices; anything left stays as credit. Card payments are not taken here." onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={saving || !memberId || !(Number(amount) > 0)} onClick={submit}>Record payment</Button></>}>
       <div className="space-y-4">
-        <div><Label htmlFor="pay-member">Member</Label>
+        <div className="flex flex-col gap-1.5"><Label htmlFor="pay-member">Member</Label>
           <select id="pay-member" className={SELECT} value={memberId} onChange={(e) => setMemberId(e.target.value)}>
             <option value="">Choose a member</option>
             {members.map((m) => <option key={m.id} value={m.id}>{m.memberName}</option>)}
           </select></div>
         <div className="grid grid-cols-2 gap-3">
-          <div><Label htmlFor="pay-amount">Amount</Label><Input id="pay-amount" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-          <div><Label htmlFor="pay-date">Date received</Label><Input id="pay-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} /></div>
-          <div><Label htmlFor="pay-method">Method</Label>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="pay-amount">Amount</Label><Input id="pay-amount" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="pay-date">Date received</Label><Input id="pay-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="pay-method">Method</Label>
             <select id="pay-method" className={SELECT} value={method} onChange={(e) => setMethod(e.target.value as "cash" | "cheque" | "bank")}>
               <option value="cash">Cash</option><option value="cheque">Cheque</option><option value="bank">Bank transfer</option>
             </select></div>
-          <div><Label htmlFor="pay-ref">{method === "cheque" ? "Cheque number" : "Reference"}</Label><Input id="pay-ref" maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="pay-ref">{method === "cheque" ? "Cheque number" : "Reference"}</Label><Input id="pay-ref" maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} /></div>
         </div>
         {memberId && (open.loading ? <SkeletonRows rows={2} /> : open.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">This member has no open invoices. The payment will be kept as credit.</p>
+          <p className="text-sm text-text-tertiary">This member has no open invoices. The payment will be kept as credit.</p>
         ) : (
           <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">Leave the split empty to pay the oldest invoices first. A dues invoice is paid in full only.</p>
+            <p className="text-sm text-text-tertiary">Leave the split empty to pay the oldest invoices first. A dues invoice is paid in full only.</p>
             {open.data.map((i) => (
               <div key={i.id} className="grid grid-cols-12 items-center gap-2 text-sm">
                 <span className="col-span-3 font-medium">{i.invoiceNo}</span>
@@ -602,7 +609,7 @@ function PaymentDialog({ clubId, today, members, money, onClose, onDone }: {
             <p className="text-right text-sm">Applied {money(applied)}, credit {money(Math.max(0, (Number(amount) || 0) - applied))}</p>
           </div>
         ))}
-        <div><Label htmlFor="pay-notes">Notes</Label><Input id="pay-notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+        <div className="flex flex-col gap-1.5"><Label htmlFor="pay-notes">Notes</Label><Input id="pay-notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
         <FormError text={err} />
       </div>
     </DialogShell>
@@ -628,7 +635,7 @@ function DetailDialog({ clubId, id, money, onClose }: { clubId: number; id: numb
             {invoice.voidReason && <p>Void reason: {invoice.voidReason}</p>}
             <div>
               <h4 className="mb-1 font-semibold">Payments applied</h4>
-              {payments.length === 0 ? <p className="text-muted-foreground">None yet.</p> : (
+              {payments.length === 0 ? <p className="text-text-tertiary">None yet.</p> : (
                 <ul className="space-y-1">{payments.map((p, i) => <li key={i}>{p.date.slice(0, 10)}, {p.method}, {p.reference}: {money(p.amount)}</li>)}</ul>
               )}
             </div>
@@ -650,7 +657,7 @@ function VoidDialog({ clubId, id, onClose, onDone }: { clubId: number; id: numbe
   return (
     <DialogShell title="Void invoice" description="The invoice stays on record, marked void, and drops out of balances and exports." onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="destructive" disabled={saving || !reason.trim()} onClick={submit}>Void invoice</Button></>}>
-      <div><Label htmlFor="v-reason">Reason</Label><Input id="v-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+      <div className="flex flex-col gap-1.5"><Label htmlFor="v-reason">Reason</Label><Input id="v-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></div>
       <FormError text={err} />
     </DialogShell>
   );

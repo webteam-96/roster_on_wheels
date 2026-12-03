@@ -7,7 +7,9 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { Calendar, Video } from "@/components/icons";
+import { Video } from "@/components/icons";
+import { Button } from "@/components/base/buttons/button";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { getClubTrainingAppointments } from "@/services/api";
 import TrainingBookingDialog from "./TrainingBookingDialog";
 
@@ -29,40 +31,25 @@ export default function ClubTrainingSection({ clubId, active }: { clubId: number
   const upcoming = appts[0]; // service returns upcoming sessions ascending
 
   return (
-    <div className="bg-card rounded-2xl border border-slate-200 p-5">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-azure/10 text-azure"><Calendar size={20} /></div>
-          <div>
-            <h2 className="text-base font-semibold text-slate-800">Website Training</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Book a free 30-minute session with our team to learn to manage your website.</p>
-          </div>
-        </div>
-        <button
-          onClick={() => { setRescheduleId(null); setOpen(true); }}
-          className="inline-flex items-center gap-2 rounded-full bg-azure px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-azure"
-        >
-          <Calendar size={16} /> Request a Training Date
-        </button>
-      </div>
+    <AgCard>
+      <AgSectionHead
+        title="Website Training"
+        hint="Book a free 30-minute session with our team to learn to manage your website."
+        action={<Button size="small" variant="secondary" onClick={() => { setRescheduleId(null); setOpen(true); }}>Request a Training Date</Button>}
+      />
 
       {upcoming && (
-        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 flex items-start justify-between gap-4 flex-wrap">
-          <div className="text-sm">
-            <div className="font-semibold text-slate-800">Upcoming session</div>
-            <div className="text-slate-600 mt-0.5">{new Date(upcoming.slotStart).toLocaleString(appLocale(), { dateStyle: "full", timeStyle: "short", timeZone: appTimeZone() })} ({appTimeZone()})</div>
+        <div className="flex flex-wrap items-start justify-between gap-4 rounded-2lg bg-background-secondary-default p-4">
+          <div className="min-w-0">
+            <p className="m-0 text-body-semibold text-text-primary">Upcoming session</p>
+            <p className="m-0 mt-0.5 text-body-medium text-text-secondary">{new Date(upcoming.slotStart).toLocaleString(appLocale(), { dateStyle: "full", timeStyle: "short", timeZone: appTimeZone() })} ({appTimeZone()})</p>
             {upcoming.zoomJoinUrl && (
-              <a href={upcoming.zoomJoinUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-azure font-medium hover:underline">
+              <a href={upcoming.zoomJoinUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-body-medium text-text-primary underline underline-offset-2">
                 <Video size={14} /> Join Zoom
               </a>
             )}
           </div>
-          <button
-            onClick={() => { setRescheduleId(upcoming.id); setOpen(true); }}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 text-sm text-slate-700 hover:bg-card"
-          >
-            Reschedule
-          </button>
+          <Button size="small" variant="secondary" onClick={() => { setRescheduleId(upcoming.id); setOpen(true); }}>Reschedule</Button>
         </div>
       )}
 
@@ -74,6 +61,6 @@ export default function ClubTrainingSection({ clubId, active }: { clubId: number
         appointmentId={rescheduleId ?? undefined}
         onDone={load}
       />
-    </div>
+    </AgCard>
   );
 }

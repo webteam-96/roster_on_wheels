@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback, Fragment, useMemo } from "react";
+import { useEffect, useRef, useState, useCallback, Fragment, useMemo, startTransition } from "react";
 import dynamic from "next/dynamic";
 import "react-quill-new/dist/quill.snow.css";
 import { getClubDuesMyDistrict, getClubDuesContent, updateClubDuesContent, getClubDuesClubs, approveClubDuesPayment, getClubDuesOfflineDetails, sendClubDuesTestEmail, sendClubDuesReminder, bulkClubDuesReminder, clubDuesAssetUrl, recordClubDuesOffline, getClubDuesOfflineAccounts, ClubDuesOfflineAccountOption } from "@/services/api";
@@ -24,6 +24,10 @@ import EmailTokenChips, { CLUB_DUES_RECEIPT_TOKENS, CLUB_DUES_REMINDER_TOKENS } 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import { withBase } from "@/lib/basePath";
+import { AgCard, AgPill, AgProgress, AgSectionHead, AgTable, agTd, agTh, type AgTone } from "@/components/ag/AgUi";
+import { AgDonut } from "@/components/ag/AgCharts";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import { AgHero, FilterInput, FilterSelect, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 // forwardedRef-capable dynamic import so we can reach the Quill editor to insert tokens at the cursor.
 const ReactQuill = dynamic(async () => {
   const { default: RQ } = await import("react-quill-new");
@@ -45,6 +49,11 @@ function insertQuillToken(ref: React.MutableRefObject<any>, setter: (fn: (v: str
 }
 
 const MODES: Record<string, string> = { "1": "Cash", "2": "Cheque", "3": "NEFT", "4": "UPI", "5": "Other" };
+
+// Figures the clubs table works out, lifted to the page so the lead card can show them.
+interface DuesSummary { totalClubs: number; fullyPaid: number; pending: number; totalMembers: number; paidMembers: number; offlineAmount: number; onlineAmount: number; collectedAmount: number; pendingAmount: number; cur: string }
+const STATUS_TONE: Record<string, AgTone> = { "Fully Paid": "good", Partial: "warn", Unpaid: "bad" };
+const money = (cur: string, n: number) => `${cur}${Number(n).toLocaleString(appLocale())}`;
 
 interface Campaign { id: number; districtNumber?: string; rotaryYear?: string; purpose?: string; isActive: boolean }
 interface AccountBreakdown {
@@ -99,6 +108,9 @@ export default function DistrictAdminClubDuesPage() {
     duesYearRights, yearIdForLabel(selectedCampaign?.rotaryYear, years), isSuperAdmin);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"clubs" | "content">("clubs");
+  const [summary, setSummary] = useState<DuesSummary | null>(null);
+  // Content is read once per campaign, so going back to the tab keeps unsaved edits and shows no skeleton.
+  const contentFor = useRef<number | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A failed campaign load is shown in the page (with Try again), not as "no campaign" behind a dialog (OMS ROW2-2).
@@ -196,7 +208,8 @@ export default function DistrictAdminClubDuesPage() {
   }, []);
 
   useEffect(() => {
-    if (selectedId == null || tab !== "content") return;
+    if (selectedId == null || tab !== "content" || contentFor.current === selectedId) return;
+    contentFor.current = selectedId;
     loadContent(selectedId);
   }, [selectedId, tab, loadContent]);
 
@@ -222,21 +235,21 @@ export default function DistrictAdminClubDuesPage() {
   };
 
   const imageField = (label: string, file: File | null, setFile: (f: File | null) => void, existing: string) => (
-    <div className="space-y-2">
+    <div className="space-y-3 rounded-2lg bg-background-secondary-default p-4">
       <Label>{label}</Label>
       {file ? (
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={URL.createObjectURL(file)} alt="" className="h-12 w-12 rounded border object-contain" />
+          <img src={URL.createObjectURL(file)} alt="" className="h-16 w-16 rounded-lg border border-separator-border object-contain" />
           <Button type="button" variant="ghost" size="icon" onClick={() => setFile(null)}><X className="h-4 w-4" /></Button>
         </div>
       ) : (
         <div className="flex items-center gap-3">
           {existing && (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={clubDuesAssetUrl(existing)} alt="" className="h-12 w-12 rounded border object-contain bg-card" />
+            <img src={clubDuesAssetUrl(existing)} alt="" className="h-16 w-16 rounded-lg border border-separator-border bg-background-primary-default object-contain" />
           )}
-          <Label className="inline-flex items-center gap-2 cursor-pointer rounded-full border px-3 py-2 text-sm hover:bg-accent">
+          <Label className="inline-flex items-center gap-2 cursor-pointer rounded-lg border border-separator-border bg-background-primary-default px-3 py-2 text-body-medium">
             <Upload className="h-4 w-4" />{existing ? "Replace" : "Upload"}
             <input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.svg" className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} />
           </Label>
@@ -257,22 +270,31 @@ export default function DistrictAdminClubDuesPage() {
         />
       )}
 
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-primary">District Dues</h2>
-        <p className="text-muted-foreground text-base">Track which clubs have paid, approve offline payments, and edit the branding &amp; email content for your district&apos;s dues.</p>
-      </div>
+      <AgHero
+        chips={<>
+          {selectedCampaign && <HeroChip dot={selectedCampaign.isActive ? "#4ADE80" : undefined}>{selectedCampaign.isActive ? "Active" : "Inactive"}</HeroChip>}
+          {selectedCampaign?.rotaryYear && <HeroChip>RY {selectedCampaign.rotaryYear}</HeroChip>}
+          {selectedCampaign?.purpose && <HeroChip>{selectedCampaign.purpose}</HeroChip>}
+        </>}
+        title="District Dues"
+        lead="Track which clubs have paid, approve offline payments, and edit the branding and email content for your district's dues."
+      >
+        <HeroTile label="Collected" value={summary ? money(summary.cur, summary.collectedAmount) : "\u2013"} sub={summary ? `${summary.paidMembers} of ${summary.totalMembers} members marked paid` : "No clubs loaded"} />
+        <HeroTile label="Pending (Offline)" value={summary ? money(summary.cur, summary.pendingAmount) : "\u2013"} sub={summary?.pending ? `${summary.pending} offline awaiting approval` : "Nothing awaiting approval"} />
+        <HeroTile label="Clubs fully paid" value={summary ? `${summary.fullyPaid} of ${summary.totalClubs}` : "\u2013"} sub="in this campaign" />
+      </AgHero>
 
       {loadError ? (
         <Card role="alert"><CardContent className="space-y-3 p-8 text-center">
-          <p className="text-destructive">{loadError}</p>
+          <p className="text-status-rose-text">{loadError}</p>
           <Button type="button" variant="outline" onClick={() => setReloadKey((k) => k + 1)}>
             <RefreshCw className="h-4 w-4" /> Try again
           </Button>
         </CardContent></Card>
       ) : campaigns.length === 0 ? (
-        <Card><CardContent className="p-8 text-center text-muted-foreground">
-          No district dues campaign exists for your district yet.
-        </CardContent></Card>
+        <AgCard>
+          <AgSectionHead title="No dues campaign yet" hint="No district dues campaign exists for your district yet. Once one is set up, each club's billing, payments and approvals show here." />
+        </AgCard>
       ) : (
         <>
           {campaigns.length > 1 && (
@@ -291,40 +313,45 @@ export default function DistrictAdminClubDuesPage() {
             </div>
           )}
 
-          <div className="flex gap-1 border-b">
+          <div role="tablist" aria-label="District dues" className="flex gap-1 border-b border-separator-border">
             {(["clubs", "content"] as const).map((t) => (
-              <button key={t} onClick={() => setTab(t)}
-                className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === t ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+              <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => startTransition(() => setTab(t))}
+                className={`-mb-px border-b-2 px-4 py-2.5 text-body-medium ${tab === t ? "border-accent-500 text-text-primary" : "border-transparent text-text-secondary hover:text-text-primary"}`}>
                 {t === "clubs" ? "Clubs & Approvals" : "Content"}
               </button>
             ))}
           </div>
 
-          {tab === "clubs" ? (
-            selectedId != null && <ClubsSection duesId={selectedId} canManage={canManage} onSuccess={setSuccess} onError={setError} />
-          ) : loadingContent ? (
+          {/* Both tabs stay mounted so switching back shows the last data without a skeleton. */}
+          <div hidden={tab !== "clubs"}>
+            <AgTabSwap>
+              {selectedId != null && <ClubsSection duesId={selectedId} canManage={canManage} onSuccess={setSuccess} onError={setError} onSummary={setSummary} />}
+            </AgTabSwap>
+          </div>
+          {tab === "content" && (loadingContent ? (
             <div className="flex justify-center py-16"><ListPageSkeleton /></div>
           ) : (
-            <>
-              <Card>
-                <CardHeader><CardTitle>Images</CardTitle></CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <AgTabSwap id={tab}><div className="flex flex-col gap-4">
+              <AgCard>
+                <AgSectionHead title="Images" hint="The logo and background on the public pay page, and the logo at the top of every email." />
+                <div>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     {imageField("Purpose logo", logoFile, setLogoFile, existingLogo)}
                     {imageField("Background image", bgFile, setBgFile, existingBg)}
                     {imageField("Email header logo", emailLogoFile, setEmailLogoFile, existingEmailLogo)}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </AgCard>
 
-              <Card>
-                <CardHeader><CardTitle>Email content</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-xs text-muted-foreground">Click a chip to insert a value (e.g. club name, amount) into your text. It&apos;s filled in when the email is sent. If you don&apos;t add an amount/members value, a summary is appended for you.</p>
-                  <div className="space-y-2 max-w-md"><Label>Email CC</Label><Input value={emailCC} onChange={(e) => setEmailCC(e.target.value)} placeholder="cc@example.com, another@example.com" /></div>
+              <AgCard>
+                <AgSectionHead title="Email content" hint="The receipt goes out after a payment; the reminder goes to unpaid clubs." />
+                <div className="space-y-4">
+                  <p className="m-0 text-caption-1-medium text-text-secondary">Click a chip to insert a value (e.g. club name, amount) into your text. It&apos;s filled in when the email is sent. If you don&apos;t add an amount/members value, a summary is appended for you.</p>
+                  <div className="max-w-md space-y-2"><Label>Email CC</Label><Input value={emailCC} onChange={(e) => setEmailCC(e.target.value)} placeholder="cc@example.com, another@example.com" /></div>
 
-                  <div className="rounded-md border p-3 space-y-3">
-                    <p className="text-sm font-medium">Receipt (thank-you) email</p>
+                  <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  <div className="min-w-0 space-y-3 rounded-2lg border border-separator-border p-4">
+                    <p className="m-0 text-body-medium text-text-primary">Receipt (thank-you) email</p>
                     <div className="space-y-1">
                       <Label>Subject</Label>
                       <Input value={emailSubject} onChange={(e) => setEmailSubject(e.target.value)} placeholder="Your District Dues receipt" />
@@ -337,8 +364,8 @@ export default function DistrictAdminClubDuesPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-md border p-3 space-y-3">
-                    <p className="text-sm font-medium">Reminder email</p>
+                  <div className="min-w-0 space-y-3 rounded-2lg border border-separator-border p-4">
+                    <p className="m-0 text-body-medium text-text-primary">Reminder email</p>
                     <div className="space-y-1">
                       <Label>Subject</Label>
                       <Input value={emailReminderSubject} onChange={(e) => setEmailReminderSubject(e.target.value)} placeholder="District Dues reminder" />
@@ -352,13 +379,14 @@ export default function DistrictAdminClubDuesPage() {
                     <div className="space-y-1">
                       <Label>Pay button text</Label>
                       <Input value={reminderButtonText} onChange={(e) => setReminderButtonText(e.target.value)} placeholder="Pay Now/Record Offline Payment Here" />
-                      <p className="text-xs text-muted-foreground">Text shown on the button in the reminder email. Leave blank to use the default.</p>
+                      <p className="m-0 text-caption-1-medium text-text-secondary">Text shown on the button in the reminder email. Leave blank to use the default.</p>
                     </div>
                   </div>
+                  </div>
 
-                  <div className="rounded-md border border-dashed p-3 space-y-2">
-                    <p className="text-sm font-medium">Send a test email</p>
-                    <p className="text-xs text-muted-foreground">Uses the text above with sample values.</p>
+                  <div className="space-y-2 rounded-2lg bg-background-secondary-default p-4">
+                    <p className="m-0 text-body-medium text-text-primary">Send a test email</p>
+                    <p className="m-0 text-caption-1-medium text-text-secondary">Uses the text above with sample values.</p>
                     <div className="flex flex-wrap items-center gap-2">
                       <Input type="email" className="max-w-xs" placeholder="you@example.com" value={testEmail} onChange={(e) => setTestEmail(e.target.value)} />
                       <Button type="button" variant="outline" size="sm" disabled={testBusy !== null || !canManage} onClick={() => sendTest("reminder")}>
@@ -368,18 +396,18 @@ export default function DistrictAdminClubDuesPage() {
                         {testBusy === "receipt" && <RotaryLoader size="sm" />}Test thank-you
                       </Button>
                     </div>
-                    {testMsg && <p className={`text-xs ${testMsg.ok ? "text-green-600" : "text-red-600"}`}>{testMsg.text}</p>}
+                    {testMsg && <p className={`m-0 text-caption-1-medium ${testMsg.ok ? "text-text-primary" : "text-status-rose-text"}`}>{testMsg.text}</p>}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </AgCard>
 
               <div className="flex justify-end">
                 {canManage && (
                   <Button onClick={save} disabled={saving}>{saving && <RotaryLoader size="sm" />}Save changes</Button>
                 )}
               </div>
-            </>
-          )}
+            </div></AgTabSwap>
+          ))}
         </>
       )}
 
@@ -389,7 +417,7 @@ export default function DistrictAdminClubDuesPage() {
   );
 }
 
-function ClubsSection({ duesId, canManage, onSuccess, onError }: { duesId: number; canManage: boolean; onSuccess: (m: string) => void; onError: (m: string) => void }) {
+function ClubsSection({ duesId, canManage, onSuccess, onError, onSummary }: { duesId: number; canManage: boolean; onSuccess: (m: string) => void; onError: (m: string) => void; onSummary?: (s: DuesSummary | null) => void }) {
   const [rows, setRows] = useState<ClubRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -444,6 +472,14 @@ function ClubsSection({ duesId, canManage, onSuccess, onError }: { duesId: numbe
     collectedAmount: rows.reduce((s, r) => s + r.offlinePaid + r.onlinePaid, 0),
     pendingAmount: rows.reduce((s, r) => s + Math.max(0, r.offlineAmount - r.offlinePaid), 0),
   };
+  useEffect(() => { onSummary?.(rows.length ? { ...summary, cur } : null); }, [rows, cur]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nonSync = rows.filter((r) => !r.isSyncedFromRotaryOrg).length;
+  const statusItems = [
+    { id: "full", name: "Fully paid", value: rows.filter((r) => r.isSyncedFromRotaryOrg && r.status === "Fully Paid").length },
+    { id: "partial", name: "Partial", value: rows.filter((r) => r.isSyncedFromRotaryOrg && r.status === "Partial").length },
+    { id: "unpaid", name: "Unpaid", value: rows.filter((r) => r.isSyncedFromRotaryOrg && r.status === "Unpaid").length },
+    { id: "nonsync", name: "Not synced", value: nonSync }, // each club counts once: non-synced clubs only here
+  ].filter((i) => i.value > 0).map((i) => ({ ...i, display: String(i.value) }));
   const byStatus = statusFilter === "all"
     ? rows
     : statusFilter === "pending"
@@ -464,48 +500,54 @@ function ClubsSection({ duesId, canManage, onSuccess, onError }: { duesId: numbe
   return (
     <div className="space-y-4">
       {rows.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <Card><CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Total via Offline</p>
-            <p className="text-2xl font-bold text-primary">{cur}{summary.offlineAmount.toLocaleString(appLocale())}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{summary.totalMembers} member{summary.totalMembers === 1 ? "" : "s"} to bill</p>
-          </CardContent></Card>
-          <Card><CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Total via Online</p>
-            <p className="text-2xl font-bold text-primary">{cur}{summary.onlineAmount.toLocaleString(appLocale())}</p>
-          </CardContent></Card>
-          <Card><CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Collected</p>
-            <p className="text-2xl font-bold text-green-600">{cur}{summary.collectedAmount.toLocaleString(appLocale())}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{summary.paidMembers} member{summary.paidMembers === 1 ? "" : "s"} marked paid · {summary.fullyPaid} of {summary.totalClubs} clubs fully paid</p>
-          </CardContent></Card>
-          <Card><CardContent className="p-4">
-            <p className="text-xs text-muted-foreground">Pending (Offline)</p>
-            <p className="text-2xl font-bold text-red-600">{cur}{summary.pendingAmount.toLocaleString(appLocale())}</p>
-            {summary.pending > 0 && <p className="text-xs text-amber-600 mt-0.5">{summary.pending} offline awaiting approval</p>}
-          </CardContent></Card>
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          <AgCard className="lg:col-span-7">
+            <AgSectionHead title="Billing by track" hint="Online and offline are separate tracks with their own rates. A club pays on one of them." />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2lg bg-background-secondary-default p-4">
+                <p className="m-0 text-body-medium text-text-secondary">Total via Offline</p>
+                <p className="m-0 mt-1 text-title-1-medium tabular-nums text-text-primary">{money(cur, summary.offlineAmount)}</p>
+                <p className="m-0 mt-1 text-caption-1-medium text-text-secondary">{summary.totalMembers} member{summary.totalMembers === 1 ? "" : "s"} to bill</p>
+              </div>
+              <div className="rounded-2lg bg-background-secondary-default p-4">
+                <p className="m-0 text-body-medium text-text-secondary">Total via Online</p>
+                <p className="m-0 mt-1 text-title-1-medium tabular-nums text-text-primary">{money(cur, summary.onlineAmount)}</p>
+                <p className="m-0 mt-1 text-caption-1-medium text-text-secondary">same members at the online rate</p>
+              </div>
+            </div>
+            <div className="mt-5 space-y-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-body-medium text-text-primary">Members marked paid</span>
+                <span className="text-body-medium tabular-nums text-text-secondary">{summary.paidMembers} of {summary.totalMembers}</span>
+              </div>
+              <AgProgress value={summary.totalMembers ? (summary.paidMembers / summary.totalMembers) * 100 : 0} label="Members marked paid" />
+            </div>
+          </AgCard>
+          <AgCard className="lg:col-span-5">
+            <AgSectionHead title="Clubs by status" hint={`${summary.fullyPaid} of ${summary.totalClubs} clubs fully paid`} />
+            <AgDonut items={statusItems} metric="Clubs" total={summary.totalClubs} />
+          </AgCard>
         </div>
       )}
 
-      <div className="flex gap-3 items-center flex-wrap">
-        <Input className="w-56" placeholder="Search club" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="pending">Pending approval</SelectItem>
-            <SelectItem value="Fully Paid">Fully Paid</SelectItem>
-            <SelectItem value="Partial">Partial</SelectItem>
-            <SelectItem value="Unpaid">Unpaid</SelectItem>
-          </SelectContent>
-        </Select>
+      <AgCard>
+      <AgSectionHead title="Clubs" hint="Review offline payments, record a payment, or send a reminder." />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <FilterInput label="Search club" value={search} onChange={setSearch} />
+        <FilterSelect label="Status" value={statusFilter} onChange={setStatusFilter} options={[
+          { value: "all", label: "All statuses" },
+          { value: "pending", label: "Pending approval" },
+          { value: "Fully Paid", label: "Fully Paid" },
+          { value: "Partial", label: "Partial" },
+          { value: "Unpaid", label: "Unpaid" },
+        ]} />
         <Button variant="outline" size="sm" onClick={load}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button>
         <Button variant="outline" size="sm" onClick={() => window.open(withBase(`/report/club-dues/${duesId}`), "_blank")} title="Open the public report for this campaign">
           <FileText className="mr-2 h-4 w-4" />Report
         </Button>
         <div className="flex-1" />
         {notifyEmail && (
-          <Button variant="outline" size="sm" onClick={() => setBulkConfirmChannel("email")} disabled={bulkBusy !== null || !canManage}>
+          <Button size="sm" onClick={() => setBulkConfirmChannel("email")} disabled={bulkBusy !== null || !canManage}>
             {bulkBusy === "email" ? <RotaryLoader size="sm" /> : <Bell className="mr-2 h-4 w-4" />}Email all
           </Button>
         )}
@@ -524,97 +566,91 @@ function ClubsSection({ duesId, canManage, onSuccess, onError }: { duesId: numbe
       />
 
 
-      <Card>
-        <CardContent className="p-0 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B] text-left">
+          <AgTable label="Clubs and their dues">
+            <thead>
               <tr>
-                <th className="p-3">Club</th>
-                <th className="p-3 text-center">Total Members</th>
-                <th className="p-3 text-right">Offline Amount</th>
+                <th scope="col" className={agTh}>Club</th>
+                <th scope="col" className={`${agTh} text-center!`}>Total Members</th>
+                <th scope="col" className={`${agTh} text-end!`}>Offline Amount</th>
                 {Array.from({ length: maxOfflineAccountCols }, (_, i) => (
                   <Fragment key={`off-${i}`}>
-                    <th className="p-3 text-right whitespace-nowrap">Off. A/C {i + 1} Amount</th>
-                    <th className="p-3 text-center whitespace-nowrap">Off. A/C {i + 1} Status</th>
+                    <th scope="col" className={`${agTh} text-end!`}>Off. A/C {i + 1} Amount</th>
+                    <th scope="col" className={`${agTh} text-center!`}>Off. A/C {i + 1} Status</th>
                   </Fragment>
                 ))}
-                <th className="p-3 text-right">Offline Paid</th>
-                <th className="p-3 text-right">Online Amount</th>
+                <th scope="col" className={`${agTh} text-end!`}>Offline Paid</th>
+                <th scope="col" className={`${agTh} text-end!`}>Online Amount</th>
                 {Array.from({ length: maxOnlineAccountCols }, (_, i) => (
                   <Fragment key={`on-${i}`}>
-                    <th className="p-3 text-right whitespace-nowrap">On. A/C {i + 1} Amount</th>
-                    <th className="p-3 text-center whitespace-nowrap">On. A/C {i + 1} Status</th>
+                    <th scope="col" className={`${agTh} text-end!`}>On. A/C {i + 1} Amount</th>
+                    <th scope="col" className={`${agTh} text-center!`}>On. A/C {i + 1} Status</th>
                   </Fragment>
                 ))}
-                <th className="p-3 text-right">Online Paid</th>
-                <th className="p-3 text-right">Total Paid</th>
-                <th className="p-3 text-center">Payment Type</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Action</th>
+                <th scope="col" className={`${agTh} text-end!`}>Online Paid</th>
+                <th scope="col" className={`${agTh} text-end!`}>Total Paid</th>
+                <th scope="col" className={`${agTh} text-center!`}>Payment Type</th>
+                <th scope="col" className={agTh}>Status</th>
+                <th scope="col" className={agTh}>Action</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((r) => !r.isSyncedFromRotaryOrg ? (
                 // Non-sync club (no members synced from Rotary.org) — nothing to bill. Show one message
                 // spanning Total Members → Action instead of the empty numeric/action columns.
-                <tr key={r.clubDuesClubId} className="border-t bg-amber-50/70 text-amber-900">
-                  <td className="p-3 align-top">
+                <tr key={r.clubDuesClubId} className="bg-background-secondary-default">
+                  <td className={`${agTd} whitespace-nowrap`}>
                     {r.clubName}
-                    <span className="ml-2 text-xs rounded bg-amber-100 text-amber-700 px-1.5 py-0.5" title="This club is not synced from Rotary.org">Non-sync</span>
+                    <span className="ml-2" title="This club is not synced from Rotary.org"><AgPill tone="warn">Non-sync</AgPill></span>
                   </td>
-                  <td colSpan={10 + maxOfflineAccountCols * 2 + maxOnlineAccountCols * 2} className="p-3 text-sm italic text-amber-700">
+                  <td colSpan={10 + maxOfflineAccountCols * 2 + maxOnlineAccountCols * 2} className={`${agTd} text-text-secondary`}>
                     This club is not synced from Rotary.org, so it has no members to bill: sync this club first to track its dues.
                   </td>
                 </tr>
               ) : (
-                <tr key={r.clubDuesClubId} className="border-t">
-                  <td className="p-3">
+                <tr key={r.clubDuesClubId}>
+                  <td className={`${agTd} min-w-[220px]`}>
                     {r.clubName}
-                    {r.hasPendingApproval && <span className="ml-2 text-xs rounded bg-blue-100 text-blue-700 px-1.5 py-0.5">offline pending</span>}
+                    {r.hasPendingApproval && <span className="ml-2"><AgPill tone="info">offline pending</AgPill></span>}
                   </td>
-                  <td className="p-3 text-center" title={`${r.paidCount} paid + ${r.unpaidCount} pending`}>{r.paidCount}+{r.unpaidCount}</td>
-                  <td className="p-3 text-right font-medium">{r.paidOnline === true ? "-" : `${cur}${Number(r.offlineAmount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
+                  <td className={`${agTd} text-center tabular-nums`} title={`${r.paidCount} paid + ${r.unpaidCount} pending`}>{r.paidCount}+{r.unpaidCount}</td>
+                  <td className={`${agTd} whitespace-nowrap text-end tabular-nums`}>{r.paidOnline === true ? "-" : `${cur}${Number(r.offlineAmount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
                   {Array.from({ length: maxOfflineAccountCols }, (_, i) => {
                     const acc = r.paidOnline === true ? undefined : r.offlineAccountBreakdown?.[i];
                     return (
                       <Fragment key={`off-${i}`}>
-                        <td className="p-3 text-right whitespace-nowrap">
+                        <td className={`${agTd} whitespace-nowrap text-end tabular-nums`}>
                           {acc ? `${cur}${Number(acc.amount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}
                         </td>
-                        <td className="p-3 text-center whitespace-nowrap" title={acc?.accountLabel || ""}>
+                        <td className={`${agTd} whitespace-nowrap text-center`} title={acc?.accountLabel || ""}>
                           {acc ? (
-                            <span className={`text-xs font-medium px-2 py-0.5 rounded ${acc.isPaid ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                              {acc.isPaid ? "Paid" : "Unpaid"}
-                            </span>
+                            <AgPill tone={acc.isPaid ? "good" : "bad"}>{acc.isPaid ? "Paid" : "Unpaid"}</AgPill>
                           ) : "-"}
                         </td>
                       </Fragment>
                     );
                   })}
-                  <td className="p-3 text-right">{r.paidOnline === true ? "-" : `${cur}${Number(r.offlinePaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
-                  <td className="p-3 text-right font-medium">{r.paidOnline === false ? "-" : `${cur}${Number(r.onlineAmount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
+                  <td className={`${agTd} whitespace-nowrap text-end tabular-nums`}>{r.paidOnline === true ? "-" : `${cur}${Number(r.offlinePaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
+                  <td className={`${agTd} whitespace-nowrap text-end tabular-nums`}>{r.paidOnline === false ? "-" : `${cur}${Number(r.onlineAmount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
                   {Array.from({ length: maxOnlineAccountCols }, (_, i) => {
                     const acc = r.paidOnline === false ? undefined : r.onlineAccountBreakdown?.[i];
                     return (
                       <Fragment key={`on-${i}`}>
-                        <td className="p-3 text-right whitespace-nowrap">
+                        <td className={`${agTd} whitespace-nowrap text-end tabular-nums`}>
                           {acc ? `${cur}${Number(acc.amount).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "-"}
                         </td>
-                        <td className="p-3 text-center whitespace-nowrap" title={acc?.accountLabel || ""}>
+                        <td className={`${agTd} whitespace-nowrap text-center`} title={acc?.accountLabel || ""}>
                           {acc ? (
-                            <span className={`text-xs font-medium px-2 py-0.5 rounded ${acc.isPaid ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                              {acc.isPaid ? "Paid" : "Unpaid"}
-                            </span>
+                            <AgPill tone={acc.isPaid ? "good" : "bad"}>{acc.isPaid ? "Paid" : "Unpaid"}</AgPill>
                           ) : "-"}
                         </td>
                       </Fragment>
                     );
                   })}
-                  <td className="p-3 text-right">{r.paidOnline === false ? "-" : `${cur}${Number(r.onlinePaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
-                  <td className="p-3 text-right">{cur}{Number(r.totalPaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                  <td className="p-3 text-center">{r.paidOnline == null ? "-" : r.paidOnline ? "Online" : "Offline"}</td>
-                  <td className="p-3">{r.status}</td>
-                  <td className="p-3">
+                  <td className={`${agTd} whitespace-nowrap text-end tabular-nums`}>{r.paidOnline === false ? "-" : `${cur}${Number(r.onlinePaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
+                  <td className={`${agTd} whitespace-nowrap text-end tabular-nums`}>{cur}{Number(r.totalPaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                  <td className={`${agTd} text-center tabular-nums`}>{r.paidOnline == null ? "-" : r.paidOnline ? "Online" : "Offline"}</td>
+                  <td className={`${agTd} whitespace-nowrap`}><AgPill tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</AgPill></td>
+                  <td className={agTd}>
                     <div className="flex items-center gap-1">
                       {r.hasPendingApproval && canManage && <Button size="sm" onClick={() => setApproveFor(r)}>Review</Button>}
                       {canManage && <Button size="sm" variant="outline" disabled={r.status === "Fully Paid"} onClick={() => setOfflineFor(r)}>Offline</Button>}
@@ -627,11 +663,10 @@ function ClubsSection({ duesId, canManage, onSuccess, onError }: { duesId: numbe
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && <tr><td colSpan={11 + maxOfflineAccountCols * 2 + maxOnlineAccountCols * 2} className="p-8 text-center text-muted-foreground">No clubs.</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={11 + maxOfflineAccountCols * 2 + maxOnlineAccountCols * 2} className={`${agTd} p-8 text-center text-text-secondary`}>No clubs match.</td></tr>}
             </tbody>
-          </table>
-        </CardContent>
-      </Card>
+          </AgTable>
+      </AgCard>
 
       {approveFor && approveFor.pendingPaymentId && (
         <ApproveDialog cur={cur} club={approveFor} onClose={() => setApproveFor(null)}

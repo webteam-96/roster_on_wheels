@@ -37,36 +37,36 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 function FieldLabel({
-  children, hint, dot, required = false,
+  children, hint, required = false,
 }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children, allowOverflow = false,
+  number, icon: Icon, title, children, allowOverflow = false,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode; allowOverflow?: boolean }) {
   // NOTE: When `allowOverflow` is true, we drop `overflow-hidden` on the outer
   // wrapper so an absolutely-positioned popover (e.g. member-search dropdown)
   // can escape the card. We compensate by rounding the header's top corners
   // explicitly so the gradient still hugs the rounded card.
   return (
-    <div className={`rounded-xl border border-slate-200 mb-4 ${allowOverflow ? "" : "overflow-hidden"}`}>
-      <div className={`flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100 ${allowOverflow ? "rounded-t-xl" : ""}`}>
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className={`rounded-2lg border border-border-button-default bg-background-primary-default mb-4 ${allowOverflow ? "" : "overflow-hidden"}`}>
+      <div className={`flex items-center gap-3 px-6 py-4 border-b border-separator-border ${allowOverflow ? "rounded-t-xl" : ""}`}>
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -259,14 +259,14 @@ export default function BoardOfDirectorsV2EditPage() {
         {/* 1. Member / Non-Member */}
         {/* allowOverflow: lets the absolute search-results popover escape
             the card's rounded clip so the dropdown is visible. */}
-        <SectionCard number={1} icon={UserCircle} title="Board Member" dot="bg-[#17458F]" allowOverflow>
+        <SectionCard number={1} icon={UserCircle} title="Board Member" dot="bg-accent-700" allowOverflow>
           {/* Person-type toggle — "Non-member" is only selectable for PAST rotary years. */}
-          <div role="group" aria-label="Person type" className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50 mb-3">
+          <div role="group" aria-label="Person type" className="inline-flex rounded-lg border border-separator-border p-0.5 bg-background-secondary-default mb-3">
             <button
               type="button"
               aria-pressed={personType === "member"}
               onClick={() => setPersonType("member")}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${personType === "member" ? "bg-card text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${personType === "member" ? "bg-background-primary-default text-status-blue-text " : "text-text-secondary hover:text-text-primary"}`}
             >
               Existing member
             </button>
@@ -278,91 +278,91 @@ export default function BoardOfDirectorsV2EditPage() {
               title={!pastYearSelected ? "Select a past Rotary year below to add a non-member" : undefined}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
                 personType === "nonmember"
-                  ? "bg-card text-blue-700 shadow-sm"
+                  ? "bg-background-primary-default text-status-blue-text "
                   : pastYearSelected
-                    ? "text-slate-500 hover:text-slate-700"
-                    : "text-slate-300 cursor-not-allowed"
+                    ? "text-text-secondary hover:text-text-primary"
+                    : "text-text-tertiary cursor-not-allowed"
               }`}
             >
               Non-member
             </button>
           </div>
           {!pastYearSelected && (
-            <div className="flex items-start gap-2 mb-3 text-[11px] text-slate-500">
-              <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-slate-400" />
+            <div className="flex items-start gap-2 mb-3 text-[11px] text-text-secondary">
+              <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-text-tertiary" />
               <span>Non-member entries are for past years only. Choose a past Rotary year below to enable them.</span>
             </div>
           )}
 
           {personType === "nonmember" ? (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600">
-                <UserPlus className="h-3.5 w-3.5 text-slate-400" />
+              <div className="flex items-center gap-2 text-[11px] font-medium text-text-secondary">
+                <UserPlus className="h-3.5 w-3.5 text-text-tertiary" />
                 Enter the details of a person who is not in the system. All three fields are required.
               </div>
               <div>
-                <FieldLabel dot="bg-[#17458F]" required>Name</FieldLabel>
+                <FieldLabel dot="bg-accent-700" required>Name</FieldLabel>
                 <input
                   type="text"
                   placeholder="Full name"
                   value={nonMemberName}
                   onChange={(e) => setNonMemberName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <div>
-                <FieldLabel dot="bg-[#17458F]" required>Mobile Number</FieldLabel>
+                <FieldLabel dot="bg-accent-700" required>Mobile Number</FieldLabel>
                 <input
                   type="tel"
                   placeholder="Mobile number"
                   value={nonMemberMobile}
                   onChange={(e) => setNonMemberMobile(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <div>
-                <FieldLabel dot="bg-[#17458F]" required>Email</FieldLabel>
+                <FieldLabel dot="bg-accent-700" required>Email</FieldLabel>
                 <input
                   type="email"
                   placeholder="Email address"
                   value={nonMemberEmail}
                   onChange={(e) => setNonMemberEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
             </div>
           ) : (
           <>
-          <FieldLabel dot="bg-[#17458F]" required>Club Member</FieldLabel>
+          <FieldLabel dot="bg-accent-700" required>Club Member</FieldLabel>
           {selectedMemberId ? (
-            <div className="flex items-center gap-3 p-3 border border-slate-200 rounded-lg bg-blue-50/50">
-              <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-slate-100">
+            <div className="flex items-center gap-3 p-3 border border-separator-border rounded-lg bg-status-blue-background/50">
+              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                 {selectedMemberPhoto ? (
                   <Image src={getPhotoUrl(selectedMemberPhoto)} alt={selectedMemberName} fill className="object-cover" unoptimized />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-blue-100 text-blue-700">
+                  <div className="flex h-full w-full items-center justify-center bg-status-blue-background text-status-blue-text">
                     <User className="h-5 w-5" />
                   </div>
                 )}
               </div>
-              <span className="font-medium text-sm flex-1 text-slate-800">{selectedMemberName}</span>
+              <span className="font-medium text-sm flex-1 text-text-primary">{selectedMemberName}</span>
               <button
                 type="button"
                 onClick={() => { setSelectedMemberId(null); setSelectedMemberName(""); setSelectedMemberPhoto(null); }}
-                className="text-xs font-medium px-2.5 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="text-xs font-medium px-2.5 py-1 rounded border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 Change
               </button>
             </div>
           ) : (
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-tertiary" />
               <input
                 type="text"
                 placeholder="Search club members…"
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full pl-9 pr-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 autoFocus
               />
               {searchLoading && (
@@ -371,33 +371,33 @@ export default function BoardOfDirectorsV2EditPage() {
                 </div>
               )}
               {showResults && memberResults.length > 0 && (
-                <div className="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-md border border-slate-200 bg-card shadow-md">
+                <div className="absolute z-50 mt-1 w-full max-h-48 overflow-y-auto rounded-md border border-separator-border bg-background-primary-default ">
                   {memberResults.map((m) => {
                     const photoUrl = getPhotoUrl(m.profilePhotoPath);
                     return (
                       <button
                         key={m.id}
                         type="button"
-                        className="flex items-center gap-3 w-full px-3 py-2 hover:bg-blue-50 text-left transition-colors"
+                        className="flex items-center gap-3 w-full px-3 py-2 hover:bg-background-secondary-default text-left transition-colors"
                         onClick={() => handleSelectMember(m)}
                       >
-                        <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-slate-100">
+                        <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default">
                           {photoUrl ? (
                             <Image src={photoUrl} alt={m.memberName} fill className="object-cover" unoptimized />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center bg-blue-50 text-blue-700">
+                            <div className="flex h-full w-full items-center justify-center bg-status-blue-background text-status-blue-text">
                               <User className="h-4 w-4" />
                             </div>
                           )}
                         </div>
-                        <span className="text-sm font-medium text-slate-800">{m.memberName}</span>
+                        <span className="text-sm font-medium text-text-primary">{m.memberName}</span>
                       </button>
                     );
                   })}
                 </div>
               )}
               {showResults && memberResults.length === 0 && memberSearch.trim() && !searchLoading && (
-                <div className="absolute z-50 mt-1 w-full rounded-md border border-slate-200 bg-card p-3 text-sm text-slate-500 shadow-md">
+                <div className="absolute z-50 mt-1 w-full rounded-md border border-separator-border bg-background-primary-default p-3 text-sm text-text-secondary ">
                   No members found
                 </div>
               )}
@@ -408,40 +408,40 @@ export default function BoardOfDirectorsV2EditPage() {
         </SectionCard>
 
         {/* 2. Designation */}
-        <SectionCard number={2} icon={Award} title="Designation" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" required>Designation</FieldLabel>
-          <select
+        <SectionCard number={2} icon={Award} title="Designation" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" required>Designation</FieldLabel>
+          <V2Select
             value={selectedDesignationId}
             onChange={(e) => setSelectedDesignationId(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] bg-card"
+            className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring bg-background-primary-default"
           >
             <option value="">Select a designation</option>
             {designations.map((d) => (
               <option key={d.id} value={String(d.id)}>{d.designationName}</option>
             ))}
-          </select>
+          </V2Select>
           {isOtherDesignation && (
             <div className="mt-3">
-              <FieldLabel dot="bg-[#17458F]" required>Designation name</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required>Designation name</FieldLabel>
               <input
                 type="text"
                 placeholder="Enter the designation name"
                 value={customDesignation}
                 maxLength={150}
                 onChange={(e) => setCustomDesignation(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
           )}
         </SectionCard>
 
         {/* 3. Rotary Year */}
-        <SectionCard number={3} icon={Calendar} title="Rotary Year" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" required>Rotary Year</FieldLabel>
-          <select
+        <SectionCard number={3} icon={Calendar} title="Rotary Year" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" required>Rotary Year</FieldLabel>
+          <V2Select
             value={selectedYearId}
             onChange={(e) => setSelectedYearId(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] bg-card"
+            className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring bg-background-primary-default"
           >
             <option value="">Select a year</option>
             {allYears.map((y) => (
@@ -449,7 +449,7 @@ export default function BoardOfDirectorsV2EditPage() {
                 {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
               </option>
             ))}
-          </select>
+          </V2Select>
         </SectionCard>
 
         <SuccessAlert

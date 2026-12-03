@@ -187,7 +187,7 @@ export default function FoundationGoalsCard() {
             <select
               value={selectedYearId ?? ""}
               onChange={(e) => setSelectedYearId(e.target.value ? Number(e.target.value) : null)}
-              className="px-2 py-1.5 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+              className="px-2 py-1.5 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
             >
               {data.years.length === 0 && <option value="">No years</option>}
               {data.years.map((y) => (
@@ -258,7 +258,7 @@ export default function FoundationGoalsCard() {
             value={form.remarks}
             disabled={!isEditable || saving}
             onChange={(e) => onChange("remarks", e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50 disabled:cursor-not-allowed"
+            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50 disabled:cursor-not-allowed"
             placeholder={isEditable ? "Add context for this goal…" : "No remarks recorded."}
           />
         </div>
@@ -360,7 +360,7 @@ function GoalField({
             const cleaned = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : v;
             onChange(cleaned);
           }}
-          className={`w-full pl-7 pr-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 ${ring} disabled:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-500`}
+          className={`w-full pl-7 pr-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 ${ring} disabled:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-500`}
           placeholder="0"
         />
       </div>

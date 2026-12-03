@@ -7,6 +7,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
 import RotaryOrgSync from "@/components/goal-rotary/RotaryOrgSync";
+import { AgCard, AgError, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, FilterSelect, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { appLocale } from "@/lib/appFormat";
 import {
   downloadGoalRotaryClubsReport,
   downloadGoalRotaryDistrictReport,
@@ -16,7 +19,6 @@ import {
   type GoalRotaryYear,
 } from "@/services/api";
 
-const panel = "rounded-xl border border-slate-200 bg-card p-5";
 
 type Row = { item: string; byKind: Record<string, number | null> };
 
@@ -87,90 +89,83 @@ export default function GoalSettingRotaryPage() {
     }
   };
 
-  if (!selectedDistrictId) return <p className={`${panel} text-sm text-slate-600`}>Select a district first.</p>;
+  if (!selectedDistrictId) return <AgCard><p className="m-0 text-body-regular text-text-secondary">Select a district first.</p></AgCard>;
 
+  const btn = "inline-flex h-9 items-center rounded-2lg border border-white/20 px-3 text-body-medium text-white hover:bg-white/10 disabled:opacity-60";
+  const yearLabel = years?.find((y) => y.id === yearId)?.yearLabel;
   return (
-    <div className="space-y-4">
-      <section className={panel}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-slate-800">Rotary.org goals</h2>
-            <p className="text-xs text-slate-500">
-              Figures read from Rotary.org for this district.{" "}
-              {updatedAt ? `Last updated ${new Date(updatedAt).toLocaleString()}.` : "Not synced yet."}
-            </p>
-          </div>
+    <div className="flex w-full flex-col gap-6">
+      <AgHero
+        chips={<>
+          <HeroChip dot="#F7A81B">Rotary.org</HeroChip>
+          {yearLabel && <HeroChip>RY {yearLabel}</HeroChip>}
+        </>}
+        title="Rotary.org goals"
+        lead={<>Figures read from Rotary.org for this district. {updatedAt ? `Last updated ${new Date(updatedAt).toLocaleString(appLocale())}.` : "Not synced yet."}</>}
+        action={
           <div className="flex flex-wrap items-center gap-2">
             {years ? (
-              <select
-                aria-label="Rotary year"
-                value={yearId ?? ""}
-                onChange={(e) => setYearId(Number(e.target.value) || null)}
-                className="h-9 rounded-md border border-slate-300 bg-card px-3 text-sm"
-              >
-                {years.map((y) => <option key={y.id} value={y.id}>{y.yearLabel}</option>)}
-              </select>
+              <FilterSelect label="Rotary year" value={yearId != null ? String(yearId) : ""} onChange={(v) => setYearId(Number(v) || null)}
+                options={years.map((y) => ({ value: String(y.id), label: y.yearLabel }))} />
             ) : (
               <Skeleton className="h-9 w-28" />
             )}
-            <button
-              type="button"
-              onClick={() => download("district")}
-              disabled={busy !== null || !yearId}
-              className="h-9 rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-            >
+            <button type="button" onClick={() => download("district")} disabled={busy !== null || !yearId} className={btn}>
               {busy === "district" ? "Preparing..." : "District report (Excel)"}
             </button>
-            <button
-              type="button"
-              onClick={() => download("clubs")}
-              disabled={busy !== null || !yearId}
-              className="h-9 rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-            >
+            <button type="button" onClick={() => download("clubs")} disabled={busy !== null || !yearId} className={btn}>
               {busy === "clubs" ? "Preparing..." : "All clubs report (Excel)"}
             </button>
           </div>
-        </div>
-      </section>
+        }
+      >
+        <HeroTile label="Goals" value={table ? table.rows.length : "..."} sub="Rows read from Rotary.org" />
+        <HeroTile label="Measures" value={table ? table.kinds.length : "..."} sub={table?.kinds.slice(0, 3).join(", ") || "Per goal"} />
+        <HeroTile label="Last sync" value={updatedAt ? new Date(updatedAt).toLocaleDateString(appLocale(), { day: "2-digit", month: "short" }) : "Never"} sub={updatedAt ? "Rotary.org figures as of then" : "Run a sync to load figures"} />
+      </AgHero>
 
-      <section className={panel}>
-        <h3 className="mb-3 text-sm font-semibold text-slate-800">Sync from Rotary.org</h3>
-        <RotaryOrgSync districtId={selectedDistrictId} tone="light" onSynced={loadValues} />
-      </section>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <AgCard className="lg:col-span-4">
+          <AgSectionHead title="Sync from Rotary.org" hint="Pull the district's latest goals and achievements" />
+          <RotaryOrgSync districtId={selectedDistrictId} tone="light" onSynced={loadValues} />
+        </AgCard>
 
-      <section className={panel}>
-        {error && <p className="mb-3 text-sm text-red-700">{error}</p>}
-        {!table && !error && (
-          <div className="space-y-2">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
-        )}
-        {table && table.rows.length === 0 && (
-          <p className="text-sm text-slate-600">No Rotary.org figures for this district and year yet. Run a sync to load them.</p>
-        )}
-        {table && table.rows.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+        <AgCard className="lg:col-span-8">
+          <AgSectionHead title="Figures by goal" hint={yearLabel ? `RY ${yearLabel}` : "Selected year"} />
+          {error && <div className="mb-3"><AgError message={error} /></div>}
+          {!table && !error && (
+            <div className="flex flex-col gap-2">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
+          )}
+          {table && table.rows.length === 0 && (
+            <div className="rounded-2lg border border-dashed border-border-button-default px-5 py-10 text-center">
+              <p className="m-0 text-body-semibold text-text-primary">No Rotary.org figures yet</p>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">No figures for this district and year yet. Run a sync to load them.</p>
+            </div>
+          )}
+          {table && table.rows.length > 0 && (
+            <AgTable label="Rotary.org figures by goal">
               <thead>
-                <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <th className="py-2 pr-4 font-semibold">Goal</th>
-                  {table.kinds.map((k) => <th key={k} className="py-2 pr-4 text-right font-semibold">{k}</th>)}
+                <tr>
+                  <th className={agTh}>Goal</th>
+                  {table.kinds.map((k) => <th key={k} className={`${agTh} text-end`}>{k}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {table.rows.map((r) => (
-                  <tr key={r.item} className="border-b border-slate-100 last:border-0">
-                    <td className="py-2 pr-4 text-slate-800">{r.item}</td>
+                  <tr key={r.item}>
+                    <td className={agTd}>{r.item}</td>
                     {table.kinds.map((k) => (
-                      <td key={k} className="py-2 pr-4 text-right tabular-nums text-slate-700">
-                        {r.byKind[k] == null ? "-" : Number(r.byKind[k]).toLocaleString()}
+                      <td key={k} className={`${agTd} text-end tabular-nums`}>
+                        {r.byKind[k] == null ? <span className="text-text-tertiary">-</span> : Number(r.byKind[k]).toLocaleString(appLocale())}
                       </td>
                     ))}
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+            </AgTable>
+          )}
+        </AgCard>
+      </div>
     </div>
   );
 }

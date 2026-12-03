@@ -6,14 +6,14 @@ import { useState, useEffect } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { getDistrict, getDistrictEventDetail, updateDistrictEventItem, moveDistrictEvent, uploadDistrictEventPhoto } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/sa/SaUi";
+import { Input } from "@/components/sa/SaUi";
+import { Label } from "@/components/sa/SaUi";
+import { Textarea } from "@/components/sa/SaUi";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Upload, X, Send, Info } from "@/components/icons";
+import { Upload, X, Send, Info } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -21,6 +21,7 @@ import { toLocalDateParts } from "@/lib/dateUtils";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
+import { PageHead } from "@/app/districts/agAdminParts";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 // Event photos render as landscape tiles here and in the district website
@@ -119,7 +120,7 @@ export default function DistrictEventEditPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="flex w-full flex-col gap-6">
         <ImageCropDialog
           open={photoCrop.open}
           imageSrc={photoCrop.imageSrc}
@@ -134,24 +135,21 @@ export default function DistrictEventEditPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => router.push(`/districts/${districtId}/district-events`)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/district-events`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-          <div><h2 className="text-2xl font-bold tracking-tight text-primary">Edit District Event</h2><p className="text-muted-foreground">{districtName}</p></div>
-        </div>
+        <PageHead title={"Edit District Event"} lead={districtName} back={`/districts/${districtId}/district-events`} />
 
-        <div className="flex gap-3 rounded-lg border border-blue-200 bg-blue-50/80 p-3 text-sm text-blue-800"><Info className="h-4 w-4 shrink-0 mt-0.5" /><p>Please post all the Events executed by your District. The content posted here will be displayed on the District website.</p></div>
+        <div className="flex gap-3 rounded-lg border border-accent-200 bg-background-secondary-default p-3 text-sm text-accent-700"><Info className="h-4 w-4 shrink-0 mt-0.5" /><p>Please post all the Events executed by your District. The content posted here will be displayed on the District website.</p></div>
 
         <Card><CardHeader><CardTitle>Event Details</CardTitle></CardHeader><CardContent className="space-y-4">
-          <div className="space-y-2"><Label>Title <span className="text-destructive">*</span> <span className="text-muted-foreground text-xs">(max 50 chars)</span></Label><Input value={title} onChange={e => setTitle(e.target.value)} maxLength={50} /><p className="text-xs text-muted-foreground text-right">{title.length}/50</p></div>
-          <div className="space-y-2"><Label>Description <span className="text-muted-foreground text-xs">(max 1000 chars)</span></Label><Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} rows={4} /><p className="text-xs text-muted-foreground text-right">{description.length}/1000</p></div>
-          <div className="space-y-2 max-w-xs"><Label>Date <span className="text-destructive">*</span></Label><DateField value={eventDate} onChange={setEventDate} /></div>
+          <div className="space-y-2"><Label>Title <span className="text-text-error-primary">*</span> <span className="text-text-secondary text-xs">(max 50 chars)</span></Label><Input value={title} onChange={e => setTitle(e.target.value)} maxLength={50} /><p className="text-xs text-text-secondary text-right">{title.length}/50</p></div>
+          <div className="space-y-2"><Label>Description <span className="text-text-secondary text-xs">(max 1000 chars)</span></Label><Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} rows={4} /><p className="text-xs text-text-secondary text-right">{description.length}/1000</p></div>
+          <div className="space-y-2 max-w-xs"><Label>Date <span className="text-text-error-primary">*</span></Label><DateField value={eventDate} onChange={setEventDate} /></div>
         </CardContent></Card>
 
-        <Card><CardHeader><CardTitle>Photos <span className="text-destructive">*</span> <span className="text-muted-foreground text-sm font-normal">(Max 5, min 1)</span></CardTitle></CardHeader><CardContent className="space-y-4">
+        <Card><CardHeader><CardTitle>Photos <span className="text-text-error-primary">*</span> <span className="text-text-secondary text-sm font-normal">(Max 5, min 1)</span></CardTitle></CardHeader><CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {photos.map((photo, idx) => (
               <div key={idx} className="border rounded-lg overflow-hidden">
-                <div className="relative w-full h-40 group bg-muted">
+                <div className="relative w-full h-40 group bg-background-secondary-default">
                   <img src={photo.preview} alt="" className="w-full h-full object-contain" />
                   <button aria-label="Remove photo" onClick={() => removePhoto(idx)} className="absolute top-1 right-1 bg-destructive text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"><X className="h-3 w-3" /></button>
                 </div>
@@ -164,13 +162,13 @@ export default function DistrictEventEditPage() {
                     maxLength={500}
                     className="text-sm resize-none"
                   />
-                  <p className="text-xs text-muted-foreground text-right">{photo.description.length}/500</p>
+                  <p className="text-xs text-text-secondary text-right">{photo.description.length}/500</p>
                 </div>
               </div>
             ))}
             {photos.length < 5 && (
-              <label className="border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors h-40">
-                {uploading ? <RotaryLoader size="sm" /> : <><Upload className="h-6 w-6 text-muted-foreground" /><span className="text-xs text-muted-foreground mt-1">Upload</span></>}
+              <label className="border border-dashed border-border-button-default rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-background-secondary-default h-40">
+                {uploading ? <RotaryLoader size="sm" /> : <><Upload className="h-6 w-6 text-text-secondary" /><span className="text-xs text-text-secondary mt-1">Upload</span></>}
                 <input
                   type="file"
                   accept=".jpg,.jpeg,.png,.gif,.webp"
@@ -181,12 +179,13 @@ export default function DistrictEventEditPage() {
               </label>
             )}
           </div>
-          <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
-          {photoCrop.error && <p className="text-xs text-destructive mt-1">{photoCrop.error}</p>}
+          <p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
+          {photoCrop.error && <p className="text-xs text-text-error-primary mt-1">{photoCrop.error}</p>}
         </CardContent></Card>
 
-        <div className="flex justify-end pb-8">
-          <Button onClick={handleSave} disabled={saving} size="lg">{saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Update Event</>}</Button>
+        <div className="flex flex-wrap justify-end gap-2 pb-8">
+          <Button variant="outline" asChild><Link href={`/districts/${districtId}/district-events`}>Cancel</Link></Button>
+          <Button onClick={handleSave} disabled={saving}>{saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Update Event</>}</Button>
         </div>
       </div>
     </ProtectedRoute>

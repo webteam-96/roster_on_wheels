@@ -1,9 +1,10 @@
 "use client";
 
-/** District Admin Dashboard: email settings and the Governor's note (N5 Communication). Off until "communication" is on. */
+/** District Admin Dashboard: email settings and the Governor's note (N5 Communication). Off until "communication" is on.
+ *  District view is a fork in this folder (DistrictCommsSettings.tsx) of the shared components/comms/CommsSettings. */
 
 import ProtectedRoute from "@/components/ProtectedRoute";
-import CommsSettings from "@/components/comms/CommsSettings";
+import DistrictCommsSettings from "./DistrictCommsSettings";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function DistrictCommsSettingsPage() {
@@ -11,7 +12,7 @@ export default function DistrictCommsSettingsPage() {
   if (!selectedDistrictId) return null;
   return (
     <ProtectedRoute>
-      <CommsSettings scope="districts" id={selectedDistrictId} />
+      <DistrictCommsSettings id={selectedDistrictId} />
     </ProtectedRoute>
   );
 }

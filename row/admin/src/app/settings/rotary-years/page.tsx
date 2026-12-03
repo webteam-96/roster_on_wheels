@@ -1,14 +1,15 @@
 "use client";
+import { AgCard } from "@/components/ag/AgUi";
 
 import { useState, useCallback, useEffect } from "react";
 import { RotaryYear } from "@/types/rotaryYear";
 import { getRotaryYears, addNextRotaryYear } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+} from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
 import AlertModal from "@/components/AlertModal";
@@ -73,8 +74,8 @@ export default function RotaryYearsPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can access this page.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can access this page.</p>
         </div>
       </ProtectedRoute>
     );
@@ -82,16 +83,16 @@ export default function RotaryYearsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
+            <Button variant="ghost" size="icon" asChild>
+              <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
             </Button>
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Rotary Years</h2>
-              <p className="text-muted-foreground text-base">Auto-generated from 1980 to current year</p>
+              <h1 className="m-0 text-title-1-medium text-text-primary">Rotary Years</h1>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Auto-generated from 1980 to current year</p>
             </div>
           </div>
           <Button onClick={() => setConfirmOpen(true)} disabled={adding}>
@@ -107,21 +108,21 @@ export default function RotaryYearsPage() {
         )}
 
         {!loading && years.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No rotary years found</h3>
+          <div className="flex flex-col items-center justify-center rounded-2lg border border-border-button-default bg-background-primary-default px-6 py-14 text-center">
+            <Calendar className="mb-3 size-8 text-foreground-icon-tertiary" />
+            <h3 className="m-0 text-headline-medium text-text-primary">No rotary years found</h3>
           </div>
         )}
 
         {!loading && years.length > 0 && (
-          <>
+          <AgCard className="flex flex-col gap-4">
             <SearchBox
               value={searchQuery}
               onChange={setSearchQuery}
               placeholder="Search rotary years..."
             />
             {filteredYears.length === 0 && searchQuery.trim() !== "" ? (
-              <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
+              <p className="text-text-secondary text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
             ) : (
             <>
             {/* Mobile card view */}
@@ -130,7 +131,7 @@ export default function RotaryYearsPage() {
                 <div key={yr.id} className="flex items-center justify-between border rounded-md p-3">
                   <div>
                     <p className="font-medium">{yr.yearLabel}</p>
-                    <p className="text-xs text-muted-foreground">{yr.startDate.slice(0, 10)} to {yr.endDate.slice(0, 10)}</p>
+                    <p className="text-xs text-text-secondary">{yr.startDate.slice(0, 10)} to {yr.endDate.slice(0, 10)}</p>
                   </div>
                   {yr.isCurrent && <Badge variant="default">Current</Badge>}
                 </div>
@@ -140,7 +141,7 @@ export default function RotaryYearsPage() {
             {/* Desktop table view */}
             <div className="hidden sm:block rounded-md border">
               <Table>
-                <TableHeader>
+                <TableHeader className="bg-background-secondary-default">
                   <TableRow className="bg-primary hover:bg-primary">
                     <TableHead className="w-12">#</TableHead>
                     <TableHead className="text-base font-semibold">Year Label</TableHead>
@@ -160,7 +161,7 @@ export default function RotaryYearsPage() {
                         {yr.isCurrent ? (
                           <Badge variant="default">Current</Badge>
                         ) : (
-                          <span className="text-sm text-muted-foreground">-</span>
+                          <span className="text-sm text-text-secondary">-</span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -170,7 +171,7 @@ export default function RotaryYearsPage() {
             </div>
             </>
             )}
-          </>
+          </AgCard>
         )}
 
         <AlertModal

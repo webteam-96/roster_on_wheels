@@ -1,25 +1,26 @@
 "use client";
 
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
 import DateField from "@/components/DateField";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Textarea } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Checkbox } from "@/app/settings/_ag/agUiCompat";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Pagination from "@/components/Pagination";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/app/settings/_ag/agUiCompat";
 import WebsiteTrainingAppointmentsTab from "./WebsiteTrainingAppointmentsTab";
 import TrainingAvailabilityTab from "./TrainingAvailabilityTab";
 import {
@@ -43,7 +44,7 @@ import {
 import { exportToCSV } from "@/utils/csvExport";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
-import { ListPageSkeleton, PageHeader, SearchField, SkeletonRows } from "@/components/row/AppKit";
+import { ListPageSkeleton, SearchField, SkeletonRows } from "@/components/row/AppKit";
 type Row = {
   id: number; clubId: number; clubName: string; clubRotaryId: string;
   districtNumber: string; subdomain: string; clientDomain: string | null;
@@ -762,7 +763,7 @@ export default function ClubWebsitesPage() {
                    busyId.endsWith("-force") ? "Activating (manual mode)..." :
                    "Activating website..."}
                 </p>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="text-sm text-text-secondary mt-1">
                   {busyId.endsWith("-del")
                     ? "Removing subdomain from Plesk + IIS and deleting the portal record. Please wait. Do not close this tab."
                     : busyId.endsWith("-force")
@@ -774,19 +775,15 @@ export default function ClubWebsitesPage() {
           </div>
         )}
 
-        <PageHeader
-          eyebrow={
-            <Link href="/settings" className="inline-flex items-center gap-1.5 hover:text-[#1B2C42]">
-              <ArrowLeft className="h-3.5 w-3.5" />Settings
-            </Link>
-          }
+        <AgHero
+          chips={<><HeroChip>All districts</HeroChip><HeroChip>{loading ? "Loading" : `${rows.length} websites`}</HeroChip></>}
           title="Club Websites"
-          description="Subscriptions, templates and renewals."
-          actions={
-            <>
+          lead="Subscriptions, templates and renewals."
+          action={
+            <div className="flex flex-wrap items-center gap-2">
               {hasPlesk && <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" title="Advanced Plesk and IIS tools">
+                  <Button variant="outline" className="bg-background-primary-default" title="Advanced Plesk and IIS tools">
                     {recyclingPools ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wrench className="mr-2 h-4 w-4" />}
                     Tools<ChevronDown className="ml-2 h-3 w-3" />
                   </Button>
@@ -809,39 +806,30 @@ export default function ClubWebsitesPage() {
                     <RotateCw className="mr-2 h-4 w-4" />{recyclingPools ? "Recycling all pools…" : "Recycle All Pools"}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={doForceCleanPlesk} className="text-red-600 focus:text-red-700">
+                  <DropdownMenuItem onClick={doForceCleanPlesk} className="text-status-rose-text focus:text-red-700">
                     <Trash2 className="mr-2 h-4 w-4" />Force Clean Subdomain
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>}
-              <Button variant="outline" onClick={openSettings}>
+              <Link href="/settings" className="inline-flex items-center gap-1.5 self-center px-2 text-body-medium text-accent-200"><ArrowLeft className="h-3.5 w-3.5" />Back to Settings</Link>
+              <Button variant="outline" className="bg-background-primary-default" onClick={openSettings}>
                 <SettingsIcon className="mr-2 h-4 w-4" />Settings
               </Button>
               <Button onClick={openAdd}>
                 <Plus className="mr-2 h-4 w-4" />Add Website
               </Button>
-            </>
-          }
-        />
-
-        {/* Colour only when a count needs attention: a zero stays quiet. */}
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border border-[color:var(--row-line)] bg-[color:var(--row-line)] lg:grid-cols-4">
-          {[
-            { label: "Total", value: rows.length, alert: "" },
-            { label: "Active", value: active, alert: "" },
-            { label: "Expiring in 30 days", value: expiringSoon, alert: "text-amber-800" },
-            { label: "Expired", value: expired, alert: "text-red-800" },
-          ].map((s) => (
-            <div key={s.label} className="bg-[#FCFDFE] px-6 py-4">
-              <dt className="text-[13px] text-[#64748B]">{s.label}</dt>
-              <dd className={`mt-1 font-display text-[26px] font-semibold leading-none tabular-nums ${s.value > 0 && s.alert ? s.alert : "text-[#1B2C42]"}`}>
-                {loading ? "–" : s.value}
-              </dd>
             </div>
-          ))}
-        </dl>
+          }
+        >
+          {/* Colour only when a count needs attention: a zero stays quiet. */}
+          <HeroTile label="Total" value={loading ? "–" : rows.length} sub="Club websites on record" />
+          <HeroTile label="Active" value={loading ? "–" : active} sub="Subscription running" />
+          <HeroTile label="Expiring in 30 days" value={loading ? "–" : expiringSoon} sub={expiringSoon > 0 ? "Renewal due soon" : "Nothing due"} />
+          <HeroTile label="Expired" value={loading ? "–" : expired} sub={expired > 0 ? "Needs renewal" : "None"} />
+        </AgHero>
 
-        <section className="overflow-hidden rounded-[20px] border border-[color:var(--row-line)] bg-[#FCFDFE]">
+
+        <section className="overflow-hidden rounded-2lg border border-border-button-default bg-background-primary-default">
           <div className="flex flex-wrap items-center gap-3 px-6 py-4">
             <div className="w-full sm:w-72" onKeyDown={(e) => e.key === "Enter" && loadRows()}>
               <SearchField
@@ -890,7 +878,7 @@ export default function ClubWebsitesPage() {
 
           {/* Bulk Start-Trial toolbar — visible only when at least 1 row is selected. */}
           {selectedIds.size > 0 && (
-            <div className="flex flex-wrap items-center gap-3 border-t border-[color:var(--row-line)] bg-[#EDF4FB] px-6 py-3">
+            <div className="flex flex-wrap items-center gap-3 border-t border-(--row-line) bg-[#EDF4FB] px-6 py-3">
               <div className="text-sm text-[#1B2C42]">
                 <span className="font-semibold">{selectedIds.size}</span> selected. Start a trial period and notify President + Secretary.
               </div>
@@ -916,9 +904,9 @@ export default function ClubWebsitesPage() {
           )}
 
           {loading ? (
-            <div className="border-t border-[color:var(--row-line)] px-6 py-4"><SkeletonRows rows={6} /></div>
+            <div className="border-t border-(--row-line) px-6 py-4"><SkeletonRows rows={6} /></div>
           ) : filteredRows.length === 0 ? (
-            <div className="border-t border-[color:var(--row-line)] py-20 text-center text-[15px] text-[#64748B]">No websites found.</div>
+            <div className="border-t border-(--row-line) py-20 text-center text-[15px] text-[#64748B]">No websites found.</div>
           ) : (
             <Table className="text-[14px]">
               <TableHeader className="bg-[#EDF4FB]"><TableRow className="hover:bg-transparent">
@@ -1056,10 +1044,10 @@ export default function ClubWebsitesPage() {
                               <FileText className="mr-2 h-4 w-4" />View activity log
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => doDeleteDbOnly(r.id)} disabled={rowBusy || chainInactive} className="text-red-600 focus:text-red-700" title="Delete portal record only (keep Plesk subdomain intact)">
+                            <DropdownMenuItem onClick={() => doDeleteDbOnly(r.id)} disabled={rowBusy || chainInactive} className="text-status-rose-text focus:text-red-700" title="Delete portal record only (keep Plesk subdomain intact)">
                               <XCircle className="mr-2 h-4 w-4" />Delete portal record only
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => doDelete(r.id)} disabled={rowBusy || chainInactive} className="text-red-600 focus:text-red-700" title="Delete website: removes from Plesk + portal">
+                            <DropdownMenuItem onClick={() => doDelete(r.id)} disabled={rowBusy || chainInactive} className="text-status-rose-text focus:text-red-700" title="Delete website: removes from Plesk + portal">
                               <Trash2 className="mr-2 h-4 w-4" />Delete website
                             </DropdownMenuItem>
                           </DropdownMenuContent>
@@ -1073,7 +1061,7 @@ export default function ClubWebsitesPage() {
             </Table>
           )}
           {!loading && filteredRows.length > 0 && (
-            <div className="border-t border-[color:var(--row-line)] px-6 py-4">
+            <div className="border-t border-(--row-line) px-6 py-4">
               <Pagination page={currentPage} totalPages={totalPages} totalCount={filteredRows.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
             </div>
           )}
@@ -1087,7 +1075,7 @@ export default function ClubWebsitesPage() {
             </DialogHeader>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <Label>District * {editingId !== null && <span className="text-xs text-muted-foreground">(frozen)</span>}</Label>
+                <Label>District * {editingId !== null && <span className="text-xs text-text-secondary">(frozen)</span>}</Label>
                 {editingId === null ? (
                   <>
                     <Select value={formDistrictId} onValueChange={(v) => { setFormDistrictId(v); setFormClubId(""); }}>
@@ -1098,14 +1086,14 @@ export default function ClubWebsitesPage() {
                         ))}
                       </SelectContent>
                     </Select>
-                    {!formDistrictId && <p className="text-xs text-red-600 mt-1">Required.</p>}
+                    {!formDistrictId && <p className="text-xs text-status-rose-text mt-1">Required.</p>}
                   </>
                 ) : (
                   <Input disabled value={rows.find(r => r.id === editingId)?.districtNumber ? `District ${rows.find(r => r.id === editingId)?.districtNumber}` : ""} />
                 )}
               </div>
               <div>
-                <Label>Club * {editingId !== null && <span className="text-xs text-muted-foreground">(frozen)</span>}</Label>
+                <Label>Club * {editingId !== null && <span className="text-xs text-text-secondary">(frozen)</span>}</Label>
                 {editingId === null ? (
                   <>
                     <Select value={formClubId} onValueChange={setFormClubId} disabled={!formDistrictId}>
@@ -1123,11 +1111,11 @@ export default function ClubWebsitesPage() {
                       </SelectContent>
                     </Select>
                     {formDistrictId && clubs.length === 0 && (
-                      <p className="text-xs text-amber-600 mt-1">
+                      <p className="text-xs text-status-orange-text mt-1">
                         All clubs in this district already have an active website. Delete one first to free up a club.
                       </p>
                     )}
-                    {formDistrictId && clubs.length > 0 && !formClubId && <p className="text-xs text-red-600 mt-1">Required.</p>}
+                    {formDistrictId && clubs.length > 0 && !formClubId && <p className="text-xs text-status-rose-text mt-1">Required.</p>}
                   </>
                 ) : (
                   <Input disabled value={rows.find(r => r.id === editingId)?.clubName || ""} />
@@ -1139,7 +1127,7 @@ export default function ClubWebsitesPage() {
                   const isFrozen = editingId !== null && currentStatus && currentStatus !== "Inactive";
                   return (
                     <>
-                      <Label>Subdomain * {isFrozen && <span className="text-xs text-muted-foreground">(frozen: cannot change after activation)</span>}</Label>
+                      <Label>Subdomain * {isFrozen && <span className="text-xs text-text-secondary">(frozen: cannot change after activation)</span>}</Label>
                       <div className="flex items-stretch">
                         <Input
                           placeholder="rcmumbai"
@@ -1148,18 +1136,18 @@ export default function ClubWebsitesPage() {
                           disabled={!!isFrozen}
                           className={`rounded-r-none ${formSubdomain && !isFrozen && validateLabel(formSubdomain, true) ? "border-red-500" : ""}`}
                         />
-                        <span className="inline-flex items-center px-3 text-sm bg-muted border border-l-0 border-input rounded-r-md text-muted-foreground select-none">
+                        <span className="inline-flex items-center px-3 text-sm bg-muted border border-l-0 border-input rounded-r-md text-text-secondary select-none">
                           .{parentDomain}
                         </span>
                       </div>
                       {isFrozen ? (
-                        <p className="text-xs text-amber-600 mt-1">
+                        <p className="text-xs text-status-orange-text mt-1">
                           To rename: Deactivate this website → Delete → Add a new record with a different subdomain.
                         </p>
                       ) : formSubdomain && validateLabel(formSubdomain, true) ? (
-                        <p className="text-xs text-red-600 mt-1">{validateLabel(formSubdomain, true)}</p>
+                        <p className="text-xs text-status-rose-text mt-1">{validateLabel(formSubdomain, true)}</p>
                       ) : (
-                        <p className="text-xs text-muted-foreground mt-1">Stored exactly as entered (&apos;:&apos; and &apos;/&apos; allowed). Auto-lowercased. Main domain auto-appended.</p>
+                        <p className="text-xs text-text-secondary mt-1">Stored exactly as entered (&apos;:&apos; and &apos;/&apos; allowed). Auto-lowercased. Main domain auto-appended.</p>
                       )}
                     </>
                   );
@@ -1174,18 +1162,18 @@ export default function ClubWebsitesPage() {
                   className={formClientDomain && validateDomain(formClientDomain, false) ? "border-red-500" : ""}
                 />
                 {formClientDomain && validateDomain(formClientDomain, false) && (
-                  <p className="text-xs text-red-600 mt-1">{validateDomain(formClientDomain, false)}</p>
+                  <p className="text-xs text-status-rose-text mt-1">{validateDomain(formClientDomain, false)}</p>
                 )}
                 {/* DNS pointing + Plesk-application status for the third-party domain */}
                 {formClientDomain && !validateDomain(formClientDomain, false) && (() => {
                   const domainChanged = sanitizeDomainInput(formClientDomain) !== sanitizeDomainInput(originalClientDomain);
                   const alreadyAdded = editingId !== null && !domainChanged && domainInPlesk === true;
                   if (domainCheckingPlesk && domainInPlesk === null) {
-                    return <p className="text-xs text-muted-foreground mt-2">Checking server for this domain…</p>;
+                    return <p className="text-xs text-text-secondary mt-2">Checking server for this domain…</p>;
                   }
                   if (alreadyAdded) {
                     return (
-                      <div className="mt-2 rounded-md border border-green-200 bg-green-50 p-2 text-xs text-green-700">
+                      <div className="mt-2 rounded-md border border-green-200 bg-status-lime-background p-2 text-xs text-status-lime-text">
                         ✓ This domain is already added as an application on the server. No DNS check needed.
                       </div>
                     );
@@ -1193,7 +1181,7 @@ export default function ClubWebsitesPage() {
                   return (
                     <div className="mt-2 rounded-md border border-input bg-muted/40 p-3 text-xs space-y-2">
                       <p className="font-medium text-foreground">Point this domain to our server first</p>
-                      <p className="text-muted-foreground">At your domain provider&apos;s DNS settings, add this record:</p>
+                      <p className="text-text-secondary">At your domain provider&apos;s DNS settings, add this record:</p>
                       <div className="font-mono text-[11px] bg-background border rounded p-2 leading-5">
                         <div>Type: <strong>A</strong></div>
                         <div>Host / Name: <strong>@</strong> (and <strong>www</strong> if you use it)</div>
@@ -1204,16 +1192,16 @@ export default function ClubWebsitesPage() {
                           {domainCheck.status === "checking" ? "Checking…" : "Check pointing"}
                         </Button>
                         {domainCheck.status === "pass" && (
-                          <span className="text-green-700">✓ Points to our server ({serverIp}). You can save now.</span>
+                          <span className="text-status-lime-text">✓ Points to our server ({serverIp}). You can save now.</span>
                         )}
                         {domainCheck.status === "fail" && (
-                          <span className="text-red-600">
+                          <span className="text-status-rose-text">
                             ✗ Not pointing yet{domainCheck.ips.length ? `: found: ${domainCheck.ips.join(", ")}` : ". No A record found"}
                           </span>
                         )}
                       </div>
                       {domainCheck.status !== "pass" && (
-                        <p className="text-amber-600">DNS changes can take a while to propagate. Verify pointing before saving this domain.</p>
+                        <p className="text-status-orange-text">DNS changes can take a while to propagate. Verify pointing before saving this domain.</p>
                       )}
                     </div>
                   );
@@ -1229,7 +1217,7 @@ export default function ClubWebsitesPage() {
                     ))}
                   </SelectContent>
                 </Select>
-                {!formThemeId && <p className="text-xs text-red-600 mt-1">Required.</p>}
+                {!formThemeId && <p className="text-xs text-status-rose-text mt-1">Required.</p>}
               </div>
               <div>
                 <Label>Reminder Days (override): default {defaultReminderDays}</Label>
@@ -1293,14 +1281,14 @@ export default function ClubWebsitesPage() {
                     </div>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1.5">
+                <p className="text-xs text-text-secondary mt-1.5">
                   {formMode === "purchased"
                     ? "Capture the payment details below. Trial period is not applicable."
                     : "Payment fields are disabled. Trial Period auto-fills End Date from Start Date."}
                 </p>
               </div>
               <div>
-                <Label className={formMode === "trial" ? "text-muted-foreground" : ""}>Amount Paid</Label>
+                <Label className={formMode === "trial" ? "text-text-secondary" : ""}>Amount Paid</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -1311,7 +1299,7 @@ export default function ClubWebsitesPage() {
                 />
               </div>
               <div>
-                <Label className={formMode === "trial" ? "text-muted-foreground" : ""}>Transaction ID</Label>
+                <Label className={formMode === "trial" ? "text-text-secondary" : ""}>Transaction ID</Label>
                 <Input
                   value={formMode === "trial" ? "" : formTransactionId}
                   onChange={(e) => setFormTransactionId(e.target.value)}
@@ -1320,11 +1308,11 @@ export default function ClubWebsitesPage() {
                 />
               </div>
               <div>
-                <Label className={formMode === "trial" ? "text-muted-foreground" : ""}>Payment Date</Label>
+                <Label className={formMode === "trial" ? "text-text-secondary" : ""}>Payment Date</Label>
                 <DateField value={formMode === "trial" ? "" : formPaymentDate} onChange={setFormPaymentDate} disabled={formMode === "trial"} />
               </div>
               <div>
-                <Label className={formMode === "trial" ? "text-muted-foreground" : ""}>Payment Mode</Label>
+                <Label className={formMode === "trial" ? "text-text-secondary" : ""}>Payment Mode</Label>
                 <Input
                   placeholder={formMode === "trial" ? "–" : "UPI / Cheque / Bank Transfer"}
                   value={formMode === "trial" ? "" : formPaymentMode}
@@ -1346,7 +1334,7 @@ export default function ClubWebsitesPage() {
                 </Label>
                 <div className="overflow-x-auto">
                   <Table>
-                    <TableHeader><TableRow>
+                    <TableHeader className="bg-background-secondary-default"><TableRow>
                       <TableHead>Subdomain</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead>
                       <TableHead>Status</TableHead><TableHead>Amount</TableHead>
                     </TableRow></TableHeader>
@@ -1380,10 +1368,10 @@ export default function ClubWebsitesPage() {
             {logsLoading ? (
               <div className="flex justify-center py-12"><ListPageSkeleton /></div>
             ) : logs.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">No log entries.</div>
+              <div className="text-center py-12 text-text-secondary">No log entries.</div>
             ) : (
               <Table>
-                <TableHeader><TableRow>
+                <TableHeader className="bg-background-secondary-default"><TableRow>
                   <TableHead>Date</TableHead><TableHead>Action</TableHead>
                   <TableHead>By</TableHead><TableHead>Details</TableHead>
                 </TableRow></TableHeader>
@@ -1439,7 +1427,7 @@ export default function ClubWebsitesPage() {
               <div className="flex justify-center py-12"><ListPageSkeleton /></div>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground mb-2">Copy this full output and paste it back in chat. It shows exactly how Plesk represents this subdomain and which endpoint exposes cert properties.</p>
+                <p className="text-xs text-text-secondary mb-2">Copy this full output and paste it back in chat. It shows exactly how Plesk represents this subdomain and which endpoint exposes cert properties.</p>
                 <Textarea readOnly value={sslDiagText} className="font-mono text-xs h-[60vh]" onFocus={(e) => e.currentTarget.select()} />
               </>
             )}
@@ -1457,10 +1445,10 @@ export default function ClubWebsitesPage() {
             {pleskListLoading ? (
               <div className="flex justify-center py-12"><ListPageSkeleton /></div>
             ) : pleskList.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">No subdomains found in Plesk.</div>
+              <div className="text-center py-12 text-text-secondary">No subdomains found in Plesk.</div>
             ) : (
               <Table>
-                <TableHeader><TableRow>
+                <TableHeader className="bg-background-secondary-default"><TableRow>
                   <TableHead>Plesk ID</TableHead><TableHead>Subdomain</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
@@ -1487,12 +1475,12 @@ export default function ClubWebsitesPage() {
               <div>
                 <Label>Parent Domain</Label>
                 <Input value={settingsParent} onChange={(e) => setSettingsParent(sanitizeDomainInput(e.target.value))} placeholder="e.g., portal.example.org" />
-                <p className="text-xs text-muted-foreground mt-1">All club subdomains are created under this domain. Changing this does not rewrite existing records.</p>
+                <p className="text-xs text-text-secondary mt-1">All club subdomains are created under this domain. Changing this does not rewrite existing records.</p>
               </div>
               <div>
                 <Label>Default Reminder Days</Label>
                 <Input type="number" min="1" max="180" value={settingsDays} onChange={(e) => setSettingsDays(e.target.value)} />
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs text-text-secondary mt-1">
                   Reminders start this many days before expiry. Can be overridden per-record.
                 </p>
               </div>

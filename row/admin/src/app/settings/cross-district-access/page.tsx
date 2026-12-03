@@ -8,11 +8,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Checkbox } from "@/app/settings/_ag/agUiCompat";
+import { Textarea } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import ErrorAlert from "@/components/ErrorAlert";
 import SearchableCombo from "@/components/SearchableCombo";
@@ -98,19 +98,19 @@ export default function CrossDistrictAccessPage() {
   const expiring = list?.counts.expiring ?? 0;
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" asChild aria-label="Back to settings"><Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link></Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Cross-district access</h2>
-            <p className="text-base text-muted-foreground">
+            <h1 className="m-0 text-title-1-medium text-text-primary">Cross-district access</h1>
+            <p className="text-base text-text-secondary">
               Let a member see another district for a set time, for PETS, RLI or zone work. Access ends by itself at the expiry. Every grant, use and revoke is in the audit log.
             </p>
           </div>
         </div>
 
         {expiring > 0 && (
-          <p role="status" className="rounded-md border border-amber-600/40 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          <p role="status" className="rounded-md border border-amber-600/40 bg-status-orange-background p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
             {expiring === 1 ? "1 grant expires" : `${expiring} grants expire`} within {list?.expiringSoonDays} days. Create a new grant if the work is not finished.
           </p>
         )}
@@ -199,19 +199,19 @@ export default function CrossDistrictAccessPage() {
             </div>
           </div>
           {list === null ? <TableSkeleton rows={4} /> : list.items.length === 0 ? (
-            <p className="text-muted-foreground">No grants here.</p>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">No grants here.</p>
           ) : (
             <ul className="divide-y rounded-lg border">
               {list.items.map((g) => (
                 <li key={g.id} className="space-y-2 p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span><strong>{g.memberName ?? `Member ${g.memberId}`}</strong>: District {g.districtNumber ?? g.districtId}, {g.canWrite ? "read and change" : "read only"}</span>
-                    <span className={`text-sm ${g.status === "expiring" ? "font-semibold text-amber-800 dark:text-amber-300" : "text-muted-foreground"}`}>{STATUS_LABEL[g.status]}</span>
+                    <span className={`text-sm ${g.status === "expiring" ? "font-semibold text-status-orange-text dark:text-amber-300" : "text-text-secondary"}`}>{STATUS_LABEL[g.status]}</span>
                   </div>
                   <p className="text-sm">
                     {PURPOSES[g.purpose] ?? g.purpose}{g.note && `: ${g.note}`}. {fmt.dateTime(g.startsAtUtc)} to {fmt.dateTime(g.expiresAtUtc)}.
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-text-secondary">
                     Granted by {g.grantedByName ?? "unknown"} on {fmt.date(g.grantedAtUtc)}
                     {g.revokedAtUtc && `. Revoked by ${g.revokedByName ?? "unknown"} on ${fmt.date(g.revokedAtUtc)}${g.revokeReason ? `: ${g.revokeReason}` : ""}`}
                   </p>

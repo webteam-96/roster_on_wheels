@@ -11,7 +11,7 @@ import { useSearchParams } from "next/navigation";
 import { saveAs } from "file-saver";
 import { ArrowLeft, Download } from "@/components/icons";
 import { SkeletonRows } from "@/components/row/AppKit";
-import RccGoalsTable from "@/components/RccGoalsTable";
+import RccGoalsTable from "../../DistrictRccGoalsTable";
 import GoalTargetSplitPanelRotary from "@/components/dashboard/GoalTargetSplitPanelRotary";
 import { useDownloadProgress } from "@/lib/downloadProgress";
 import { fileTimestamp } from "@/lib/dateUtils";

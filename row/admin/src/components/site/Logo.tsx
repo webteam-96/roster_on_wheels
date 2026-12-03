@@ -20,7 +20,7 @@ export function Logo({
     <Link
       href="/"
       className={cn(
-        "group inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2",
+        "group inline-flex items-center rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2",
         className
       )}
       aria-label="ROW: Home"

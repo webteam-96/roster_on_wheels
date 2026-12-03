@@ -137,7 +137,7 @@ export function Websites() {
         eyebrow="Directories"
         subtitle="Every district and club keeps its own front door on the web. Search the directory by district number, state or city."
         rightSlot={
-          <div className="flex flex-col gap-6 border-l border-navy-950/10 pl-10">
+          <div className="flex flex-col gap-6 border-l divider-soft pl-10">
             <div>
               <p
                 data-counter={districts.length}
@@ -247,7 +247,7 @@ export function Websites() {
             </div>
 
             {/* Result count */}
-            <div className="mt-5 flex items-center gap-4 border-t border-navy-950/10 pt-4">
+            <div className="mt-5 flex items-center gap-4 border-t divider-soft pt-4">
               <p aria-live="polite" className="text-[13px] text-muted">
                 Showing <span className="figure text-ink">{filtered.length}</span> of{" "}
                 <span className="figure text-ink">{districts.length}</span> districts
@@ -273,7 +273,7 @@ export function Websites() {
               ))}
             </div>
           ) : (
-            <div className="mx-auto flex max-w-xl flex-col items-center rounded-2xl bg-porcelain px-6 py-16 text-center ring-1 ring-navy-950/[0.08]">
+            <div className="mx-auto flex max-w-xl flex-col items-center rounded-2xl bg-porcelain px-6 py-16 text-center ring-1 ring-navy-950/8">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-card ring-1 ring-navy-950/10">
                 <SearchX className="h-6 w-6 text-gold-deep" />
               </span>

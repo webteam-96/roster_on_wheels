@@ -34,31 +34,29 @@ import { ListPageSkeleton } from "@/components/row/AppKit";
 const TOP_MESSAGE = "Update prospective member information. Provide as much contact information as possible so the club can follow up.";
 
 function FieldLabel({
-  children, hint, required, dot,
-}: { children: React.ReactNode; hint?: string; required?: boolean; dot: string }) {
+  children, hint, required, }: { children: React.ReactNode; hint?: string; required?: boolean; dot: string }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -167,51 +165,51 @@ export default function PotentialMembersV2EditPage() {
         saveLabel="Update Potential Member"
         onSave={handleSave}
         banner={
-          <div className="flex items-start gap-2 text-blue-800">
+          <div className="flex items-start gap-2 text-status-blue-text">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{TOP_MESSAGE}</span>
           </div>
         }
       >
         {/* 1. Identity */}
-        <SectionCard number={1} icon={User} title="Identity" dot="bg-[#17458F]">
+        <SectionCard number={1} icon={User} title="Identity" dot="bg-accent-700">
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <FieldLabel required dot="bg-[#17458F]">Name</FieldLabel>
+              <FieldLabel required dot="bg-accent-700">Name</FieldLabel>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Full name"
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
           </div>
         </SectionCard>
 
         {/* 2. Contact */}
-        <SectionCard number={2} icon={Mail} title="Contact Information" dot="bg-[#17458F]">
+        <SectionCard number={2} icon={Mail} title="Contact Information" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <FieldLabel dot="bg-[#17458F]">Email</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Email</FieldLabel>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="email@example.com"
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" hint="(e.g. +1 555 123 4567)">Mobile Number</FieldLabel>
+              <FieldLabel dot="bg-accent-700" hint="(e.g. +1 555 123 4567)">Mobile Number</FieldLabel>
               <div className="relative">
-                <Phone className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <Phone className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-tertiary" />
                 <input
                   type="text"
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
                   placeholder="+1 555 123 4567"
-                  className="w-full pl-7 pr-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full pl-7 pr-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
             </div>
@@ -219,14 +217,14 @@ export default function PotentialMembersV2EditPage() {
         </SectionCard>
 
         {/* 3. Reference */}
-        <SectionCard number={3} icon={FileText} title="Reference Details" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" hint="(who referred this person, notes, etc.)">Reference</FieldLabel>
+        <SectionCard number={3} icon={FileText} title="Reference Details" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" hint="(who referred this person, notes, etc.)">Reference</FieldLabel>
           <textarea
             value={reference}
             onChange={(e) => setReference(e.target.value)}
             placeholder="Who referred this person, any notes…"
             rows={4}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+            className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           />
         </SectionCard>
 

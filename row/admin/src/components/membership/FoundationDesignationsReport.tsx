@@ -64,7 +64,7 @@ export default function FoundationDesignationsReport({ scope, scopeId }: { scope
       </label>
 
       {scope === "clubs" && (
-        <div className="rounded-[20px] border border-slate-200 bg-card p-4 space-y-3">
+        <div className="rounded-2xl border border-slate-200 bg-card p-4 space-y-3">
           <label className="block max-w-sm space-y-1 text-xs font-semibold text-slate-700">
             <span>Assign or remove a designation for</span>
             <select className={selectCls} value={managed} onChange={(e) => setManaged(Number(e.target.value))}>
@@ -83,7 +83,7 @@ export default function FoundationDesignationsReport({ scope, scopeId }: { scope
       ) : rows === null ? (
         <TableSkeleton rows={5} />
       ) : (
-        <div className="rounded-[20px] border border-slate-200 bg-card overflow-hidden">
+        <div className="rounded-2xl border border-slate-200 bg-card overflow-hidden">
           <p className="px-4 py-3 text-xs text-slate-500 border-b border-slate-100">
             {rows.length} {rows.length === 1 ? "member" : "members"}
           </p>

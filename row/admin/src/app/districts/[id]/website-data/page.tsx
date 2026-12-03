@@ -3,24 +3,23 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getDistrict } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, AlertCircle, Globe, ImageIcon, Megaphone, Share2, Phone, List, Info, Languages } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { AgCard, AgPage } from "@/components/ag/AgUi";
+import { Button as AgButton } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
+import { Globe, ImageIcon, Megaphone, Share2, Phone, List, Info, Languages } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useIsPathOff } from "@/components/FeatureGate";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const DISTRICT_WEBSITE_MODULES = [
-  { key: "banners", name: "Banner Photos", icon: "ImageIcon", route: "banners" },
-  { key: "advertisements", name: "Advertisement Area", icon: "Megaphone", route: "advertisements" },
-  { key: "social_media_links", name: "Social Media Links", icon: "Share2", route: "social_media_links" },
-  { key: "contact_details", name: "Contact Details", icon: "Phone", route: "contact_details" },
-  { key: "menu_list", name: "Menu List", icon: "List", route: "menu_list" },
-  { key: "about", name: "About", icon: "Info", route: "about" },
-  { key: "languages", name: "Languages", icon: "Languages", route: "languages" },
-  { key: "extras", name: "Website extras", icon: "Share2", route: "extras" },
-  { key: "wordpress", name: "WordPress connector", icon: "Globe", route: "wordpress" },
+  { key: "banners", name: "Banner Photos", icon: "ImageIcon", route: "banners", desc: "Photos rotating at the top of the website." },
+  { key: "advertisements", name: "Advertisement Area", icon: "Megaphone", route: "advertisements", desc: "Sponsor and partner adverts shown on the site." },
+  { key: "social_media_links", name: "Social Media Links", icon: "Share2", route: "social_media_links", desc: "The district's social media pages." },
+  { key: "contact_details", name: "Contact Details", icon: "Phone", route: "contact_details", desc: "Address, phone and email shown in the footer." },
+  { key: "menu_list", name: "Menu List", icon: "List", route: "menu_list", desc: "The website's top navigation and its sub-menus." },
+  { key: "about", name: "About", icon: "Info", route: "about", desc: "The About us page text and pictures." },
+  { key: "languages", name: "Languages", icon: "Languages", route: "languages", desc: "Languages the website is offered in." },
+  { key: "extras", name: "Website extras", icon: "Share2", route: "extras", desc: "Extra website settings and sections." },
+  { key: "wordpress", name: "WordPress connector", icon: "Globe", route: "wordpress", desc: "Connect an existing WordPress site." },
 ];
 
 function getModuleIcon(iconName: string) {
@@ -62,66 +61,36 @@ export default function DistrictWebsiteDataPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => router.push(`/districts/${districtId}/dashboard`)}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {districtNumber ? `District ${districtNumber} - Website Data` : "Website Data"}
-            </h2>
-            <p className="text-muted-foreground text-base">
-              Manage district website content
-            </p>
-          </div>
-        </div>
+      <AgPage>
+        <PageHead
+          back={`/districts/${districtId}/dashboard`}
+          title={districtNumber ? `District ${districtNumber} website` : "District website"}
+          lead="Everything that shows on the district's public website. Pick a part to edit it."
+        />
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListSkeleton rows={4} />}
 
-        {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-            <h3 className="text-lg font-semibold">Error</h3>
-            <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
-          </div>
-        )}
+        {error && <EmptyCard title="The website settings could not load" text={error} />}
 
         {!loading && !error && (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {DISTRICT_WEBSITE_MODULES.filter((mod) => !isPathOff(`/districts/${districtId}/website-data/${mod.route}`)).map((mod) => (
-              <Card
-                key={mod.key}
-                className={`cursor-pointer hover:shadow-md hover:border-primary/30 transition-all ${navigatingKey === mod.key ? "opacity-70 pointer-events-none" : ""}`}
-                onClick={() => {
-                  setNavigatingKey(mod.key);
-                  router.push(`/districts/${districtId}/website-data/${mod.route}`);
-                }}
-              >
-                <CardContent className="flex flex-col items-center justify-center p-6 text-center gap-3">
-                  {navigatingKey === mod.key ? (
-                    <RotaryLoader size="sm" />
-                  ) : (
-                    getModuleIcon(mod.icon)
-                  )}
-                  <div>
-                    <p className="font-semibold text-sm">{mod.name}</p>
-                    <p className="text-xs text-muted-foreground">{mod.key}</p>
-                  </div>
-                </CardContent>
-              </Card>
+              <AgCard key={mod.key} className="flex flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-accent-700 [&_svg]:size-5">{getModuleIcon(mod.icon)}</span>
+                  <h2 className="m-0 text-headline-semibold text-text-primary">{mod.name}</h2>
+                </div>
+                <p className="m-0 flex-1 text-body-regular text-text-secondary">{mod.desc}</p>
+                <div className="flex justify-end">
+                  <AgButton variant="secondary" size="small" disabled={navigatingKey === mod.key} onClick={() => { setNavigatingKey(mod.key); router.push(`/districts/${districtId}/website-data/${mod.route}`); }}>
+                    {navigatingKey === mod.key ? "Opening" : "Edit"}
+                  </AgButton>
+                </div>
+              </AgCard>
             ))}
           </div>
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

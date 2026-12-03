@@ -3,40 +3,30 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { UpcomingEventListItem } from "@/types/upcomingEvent";
-import {
-  getDistrict,
-  getDistrictUpcomingEvents,
-  deleteDistrictUpcomingEvent,
-} from "@/services/api";
+import { getDistrict, getDistrictUpcomingEvents, deleteDistrictUpcomingEvent } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Pagination from "@/components/Pagination";
 import SendStatusBadges from "@/components/SendStatusBadges";
 import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Search, X, Plus, Pencil, Trash2, Eye,
-  MoreHorizontal, FolderOpen, AlertTriangle,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { ArrowLeft, Search, X, Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink, Button as AgButton } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton, liveCounts } from "@/app/districts/agAdminParts";
 const STATUS_OPTIONS = [
   { value: "all", label: "All" },
   { value: "Published", label: "Published" },
@@ -46,16 +36,17 @@ const STATUS_OPTIONS = [
 
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
-    Published: "bg-green-100 text-green-700",
-    Expired: "bg-red-100 text-red-700",
-    Unpublished: "bg-yellow-100 text-yellow-700",
+    Published: "bg-status-lime-background text-status-lime-text",
+    Expired: "bg-status-rose-background text-status-rose-text",
+    Unpublished: "bg-status-yellow-background text-status-yellow-text",
   };
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-background-secondary-default text-text-primary"}`}>
       {status}
     </span>
   );
 }
+
 
 export default function DistrictUpcomingEventsPage() {
   const params = useParams();
@@ -149,27 +140,19 @@ export default function DistrictUpcomingEventsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {districtName ? `${districtName} - Upcoming Events` : "Upcoming Events"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage district upcoming events</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={() => router.push(`/districts/${districtId}/upcoming-events/add`)}>
-              <Plus className="mr-2 h-4 w-4" />Add Event
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip><HeroChip>{statusFilter === "all" ? "All statuses" : statusFilter}</HeroChip></>}
+          title="Upcoming events"
+          lead="Events the district announces to its clubs, with their dates and publish window."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButtonLink href={`/districts/${districtId}/upcoming-events/add`} size="small">Add event</AgButtonLink>}</div>}
+        >
+          <HeroTile label="Upcoming events" value={loading ? "..." : totalCount.toLocaleString()} sub={statusFilter === "all" ? "in this district" : `with status ${statusFilter}`} />
+          <HeroTile label="Live now" value={loading ? "..." : String(liveCounts(events, (r) => r.publishDate, (r) => r.expiryDate).live)} sub="published, not expired" />
+          <HeroTile label="Expiring soon" value={loading ? "..." : String(liveCounts(events, (r) => r.publishDate, (r) => r.expiryDate).expiring)} sub="within the next 30 days" />
+        </AgHero>
 
-        <div className="flex flex-col sm:flex-row gap-4">
+        <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="w-full sm:w-44">
             <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
               <SelectTrigger><SelectValue placeholder="Filter by status" /></SelectTrigger>
@@ -192,18 +175,14 @@ export default function DistrictUpcomingEventsPage() {
             </div>
             <Button onClick={handleSearch} size="sm">Search</Button>
           </div>
+          {!loading && events.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Quick filter by title, date, status..." className="w-full sm:ml-auto sm:w-64" />}
         </div>
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListSkeleton />}
 
-        {!loading && events.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search by title, date, status..." />}
 
         {!loading && events.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No events found</h3>
-            <p className="text-muted-foreground mt-2">{search ? "No events match your search." : "No events available."}</p>
-          </div>
+          <EmptyCard title="No events yet" text={search || statusFilter !== "all" ? "Nothing matches the search or status. Clear them to see every event." : "Upcoming district events appear here once they are added."} action={canManage && !search && statusFilter === "all" ? <AgButtonLink href={`/districts/${districtId}/upcoming-events/add`} size="small">Add event</AgButtonLink> : undefined} />
         )}
 
         {!loading && filteredEvents.length > 0 && (
@@ -211,13 +190,13 @@ export default function DistrictUpcomingEventsPage() {
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                    <TableHead className="text-base font-semibold">Title</TableHead>
-                    <TableHead className="text-base font-semibold">Event Date</TableHead>
-                    <TableHead className="text-base font-semibold">Publish Date</TableHead>
-                    <TableHead className="text-base font-semibold">Expiry Date</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Status</TableHead>
+                  <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
+                    <TableHead className="w-12 text-body-medium font-normal text-text-tertiary">S.No.</TableHead>
+                    <TableHead className="text-body-medium font-normal text-text-tertiary">Title</TableHead>
+                    <TableHead className="text-body-medium font-normal text-text-tertiary">Event Date</TableHead>
+                    <TableHead className="text-body-medium font-normal text-text-tertiary">Publish Date</TableHead>
+                    <TableHead className="text-body-medium font-normal text-text-tertiary">Expiry Date</TableHead>
+                    <TableHead className="text-body-medium font-normal text-text-tertiary text-center">Status</TableHead>
                     {canManage && <TableHead className="w-12"></TableHead>}
                   </TableRow>
                 </TableHeader>
@@ -284,7 +263,7 @@ export default function DistrictUpcomingEventsPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

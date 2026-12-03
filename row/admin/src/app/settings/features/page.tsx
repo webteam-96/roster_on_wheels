@@ -1,12 +1,14 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getFeatures, setFeature, type PlatformFeature } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/app/settings/_ag/agUiCompat";
+import { CardContent } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ArrowLeft } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -41,8 +43,8 @@ export default function FeaturesPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can access settings.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can access settings.</p>
         </div>
       </ProtectedRoute>
     );
@@ -52,14 +54,14 @@ export default function FeaturesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" asChild>
             <Link href="/settings" aria-label="Back to settings"><ArrowLeft className="h-4 w-4" /></Link>
           </Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Features</h2>
-            <p className="text-muted-foreground text-base">Turn a module on for everyone. Club and district module settings still apply.</p>
+            <h1 className="m-0 text-title-1-medium text-text-primary">Features</h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Turn a module on for everyone. Club and district module settings still apply.</p>
           </div>
         </div>
 
@@ -70,18 +72,18 @@ export default function FeaturesPage() {
         ) : (
           <>
             <section className="space-y-2">
-              <h3 className="text-lg font-semibold">Off until switched on</h3>
-              <Card>
+              <h3 className="m-0 text-headline-medium text-text-primary">Off until switched on</h3>
+              <AgCard padded={false}>
                 <CardContent className="divide-y p-0">
                   {flagged.map((f) => (
                     <label key={f.key} className="flex items-center gap-3 p-4 text-sm">
                       <Checkbox checked={f.enabled} disabled={busyKey === f.key} onCheckedChange={(v) => toggle(f, v === true)} />
                       <span className="font-medium">{f.label}</span>
-                      <span className="ml-auto text-muted-foreground">{f.enabled ? "On" : "Off"}</span>
+                      <span className="ml-auto text-text-secondary">{f.enabled ? "On" : "Off"}</span>
                     </label>
                   ))}
                 </CardContent>
-              </Card>
+              </AgCard>
             </section>
           </>
         )}

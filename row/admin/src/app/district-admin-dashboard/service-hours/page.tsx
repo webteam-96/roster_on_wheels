@@ -6,19 +6,19 @@
  */
 
 import { useEffect, useState } from "react";
-import { Download, Loader2 } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import { RiDownload2Line } from "@remixicon/react";
 import ErrorAlert from "@/components/ErrorAlert";
-import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
 import { moneyLine, reportFileName, saveBlob } from "@/lib/serviceHours";
 import { exportServiceReport, getDistrictServiceReport } from "@/services/api";
 import type { ServiceReport } from "@/types/serviceHours";
+import { AgBento, AgCard, AgError, AgPage, AgPageSkeleton, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgDonut } from "@/components/ag/AgCharts";
+import { AgHero, ClubAvatar, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button } from "@/components/base/buttons/button";
+import { Select, SelectItem } from "@/components/base/select/select";
 
-const TH = "p-3 font-medium";
 const message = (err: unknown, fallback: string): string =>
   (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
 
@@ -40,7 +40,7 @@ export default function DistrictServiceHoursPage() {
       .catch((err) => { setFailed(true); setError(message(err, "Could not load the service report.")); });
   }, [districtId, yearId]);
 
-  if (!districtId) return <p className="p-6 text-sm text-muted-foreground">Choose a district first.</p>;
+  if (!districtId) return <p className="m-0 text-body-regular text-text-secondary">Choose a district first.</p>;
   const money = (list: ServiceReport["totals"]["cash"]) => moneyLine(list, (a, c) => fmt.money(a, c));
 
   const download = async () => {
@@ -55,80 +55,117 @@ export default function DistrictServiceHoursPage() {
     }
   };
 
+  if (!report) return failed
+    ? <AgError message="The service report could not be loaded. Reload the page to try again." />
+    : <div aria-busy="true"><AgPageSkeleton /></div>;
+
+  const t = report.totals;
+  const maxHours = Math.max(1, ...report.byClub.map((c) => c.hours + c.volunteerHours));
+  const split = [
+    { id: "logged", name: "Logged and approved", value: t.hours, display: fmt.number(t.hours) },
+    { id: "sheet", name: "Volunteer sheets", value: t.volunteerHours, display: fmt.number(t.volunteerHours) },
+  ];
+
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-primary">Service Hours</h2>
-          <p className="text-base text-muted-foreground">
-            Hours members logged and their clubs approved, hours recorded on volunteer sheets, and cash and in-kind
-            contributions, per club.
-          </p>
-        </div>
-        {report && (
-          <div className="flex items-center gap-2">
-            <Label htmlFor="dsh-year" className="text-sm">Rotary year</Label>
-            <select id="dsh-year" className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={report.yearId}
-              onChange={(e) => setYearId(Number(e.target.value))}>
-              {report.years.map((y) => <option key={y.id} value={y.id}>{y.label}</option>)}
-            </select>
-            <Button variant="outline" className="gap-1.5" onClick={download} disabled={downloading}>
-              {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Excel
+    <AgPage>
+      <AgHero
+        chips={<>
+          <HeroChip>RY {report.yearLabel}</HeroChip>
+          <HeroChip>{report.scopeName}</HeroChip>
+          <HeroChip>{fmt.number(report.byClub.length)} clubs reporting</HeroChip>
+        </>}
+        title="Service hours"
+        lead="Hours members logged and their clubs approved, hours recorded on volunteer sheets, and cash and in-kind contributions, per club."
+        action={
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-36">
+              <Select aria-label="Rotary year" selectedKey={String(report.yearId)}
+                onSelectionChange={(k) => { if (k != null) setYearId(Number(k)); }}>
+                {report.years.map((y) => <SelectItem key={y.id} id={String(y.id)}>{y.label}</SelectItem>)}
+              </Select>
+            </div>
+            <Button variant="secondary" onClick={download} disabled={downloading} leadingIcon={RiDownload2Line}>
+              {downloading ? "Preparing..." : "Excel"}
             </Button>
           </div>
-        )}
-      </div>
+        }
+      >
+        <HeroTile label="Approved hours" value={fmt.number(t.hours)} sub="Logged by members, approved by clubs" />
+        <HeroTile label="Volunteer sheet hours" value={fmt.number(t.volunteerHours)} sub="Recorded on sheets" />
+        <HeroTile label="Members who served" value={fmt.number(t.members)} sub={`${fmt.number(t.pendingEntries)} entries waiting for club review`} />
+        <HeroTile label="Contributions" value={money(t.cash) || "None"} sub={`In kind: ${money(t.inKind) || "none"}`} />
+      </AgHero>
 
-      {!report ? (
-        failed
-          ? <Card><CardContent className="p-5 text-sm text-muted-foreground">The report could not be loaded. Reload the page to try again.</CardContent></Card>
-          : <div aria-busy="true"><TableSkeleton rows={6} /></div>
+      {report.byClub.length === 0 ? (
+        <AgBento>
+          <AgCard className="lg:col-span-8">
+            <AgSectionHead title="Nothing reported yet" hint={`RY ${report.yearLabel}`} />
+            <p className="m-0 max-w-xl text-body-regular text-text-secondary">
+              No club has approved service hours or contributions in {report.yearLabel} yet. Members log hours in the app
+              and their club admin approves them under Service Hours; volunteer sheets add hours from projects. Approved
+              figures appear here per club, with an Excel export.
+            </p>
+          </AgCard>
+          <AgCard className="lg:col-span-4">
+            <AgSectionHead title="Waiting for club review" />
+            <p className="m-0 text-display-3-medium tabular-nums text-text-primary">{fmt.number(t.pendingEntries)}</p>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">entries logged by members that their clubs have not approved yet</p>
+          </AgCard>
+        </AgBento>
       ) : (
         <>
-          <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
-            <div><dt className="text-muted-foreground">Approved hours</dt><dd className="text-xl font-semibold tabular-nums">{fmt.number(report.totals.hours)}</dd></div>
-            <div><dt className="text-muted-foreground">Volunteer sheet hours</dt><dd className="text-xl font-semibold tabular-nums">{fmt.number(report.totals.volunteerHours)}</dd></div>
-            <div><dt className="text-muted-foreground">Members who served</dt><dd className="text-xl font-semibold tabular-nums">{fmt.number(report.totals.members)}</dd></div>
-            <div><dt className="text-muted-foreground">Waiting for club review</dt><dd className="text-xl font-semibold tabular-nums">{fmt.number(report.totals.pendingEntries)}</dd></div>
-            <div><dt className="text-muted-foreground">Cash</dt><dd className="text-xl font-semibold">{money(report.totals.cash) || "None"}</dd></div>
-            <div><dt className="text-muted-foreground">In kind</dt><dd className="text-xl font-semibold">{money(report.totals.inKind) || "None"}</dd></div>
-          </dl>
-          {report.byClub.length === 0 ? (
-            <Card><CardContent className="p-5 text-sm text-muted-foreground">No club has approved service hours or contributions in {report.yearLabel} yet.</CardContent></Card>
-          ) : (
-            <Card>
-              <CardContent className="overflow-x-auto p-0">
-                <table className="w-full min-w-[760px] text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                    <tr className="border-b text-left">
-                      <th className={TH}>Club</th>
-                      <th className={`${TH} text-right`}>Logged hours</th>
-                      <th className={`${TH} text-right`}>Volunteer sheet hours</th>
-                      <th className={`${TH} text-right`}>Members</th>
-                      <th className={TH}>Cash</th>
-                      <th className={TH}>In kind</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.byClub.map((c) => (
-                      <tr key={c.clubId} className="border-b last:border-0">
-                        <td className="p-3 font-medium">{c.clubName}</td>
-                        <td className="p-3 text-right tabular-nums">{fmt.number(c.hours)}</td>
-                        <td className="p-3 text-right tabular-nums">{fmt.number(c.volunteerHours)}</td>
-                        <td className="p-3 text-right tabular-nums">{fmt.number(c.members)}</td>
-                        <td className="p-3">{money(c.cash)}</td>
-                        <td className="p-3">{money(c.inKind)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </CardContent>
-            </Card>
-          )}
+          <AgBento>
+            <AgCard className="lg:col-span-8">
+              <AgSectionHead title="Hours by club" hint="Approved hours plus volunteer sheet hours" />
+              <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                {[...report.byClub].sort((a, b) => (b.hours + b.volunteerHours) - (a.hours + a.volunteerHours)).map((c, i) => (
+                  <li key={c.clubId} className="flex items-center gap-3">
+                    <ClubAvatar name={c.clubName} index={i} size={28} />
+                    <span className="w-44 shrink-0 truncate text-body-medium text-text-primary max-sm:w-28">{c.clubName}</span>
+                    <span className="flex h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-background-secondary-default">
+                      <span className="h-full bg-accent-500" style={{ width: `${(c.hours / maxHours) * 100}%` }} />
+                      <span className="h-full bg-accent-200" style={{ width: `${(c.volunteerHours / maxHours) * 100}%` }} />
+                    </span>
+                    <span className="w-16 shrink-0 text-end text-body-medium tabular-nums text-text-primary">{fmt.number(c.hours + c.volunteerHours)}</span>
+                  </li>
+                ))}
+              </ul>
+            </AgCard>
+            <AgCard className="lg:col-span-4">
+              <AgSectionHead title="Where hours come from" />
+              {t.hours + t.volunteerHours > 0
+                ? <AgDonut items={split} metric="hours" total={fmt.number(t.hours + t.volunteerHours)} />
+                : <p className="m-0 text-body-regular text-text-secondary">No hours yet, only contributions.</p>}
+            </AgCard>
+          </AgBento>
+          <AgTable label="Service hours per club">
+            <thead>
+              <tr>
+                <th scope="col" className={agTh}>Club</th>
+                <th scope="col" className={`${agTh} text-end`}>Logged hours</th>
+                <th scope="col" className={`${agTh} text-end`}>Volunteer sheet hours</th>
+                <th scope="col" className={`${agTh} text-end`}>Members</th>
+                <th scope="col" className={agTh}>Cash</th>
+                <th scope="col" className={agTh}>In kind</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.byClub.map((c, i) => (
+                <tr key={c.clubId}>
+                  <td className={agTd}><span className="flex items-center gap-2.5 whitespace-nowrap"><ClubAvatar name={c.clubName} index={i} size={28} />{c.clubName}</span></td>
+                  <td className={`${agTd} text-end tabular-nums`}>{fmt.number(c.hours)}</td>
+                  <td className={`${agTd} text-end tabular-nums`}>{fmt.number(c.volunteerHours)}</td>
+                  <td className={`${agTd} text-end tabular-nums`}>{fmt.number(c.members)}</td>
+                  <td className={agTd}>{money(c.cash) || "–"}</td>
+                  <td className={agTd}>{money(c.inKind) || "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </AgTable>
         </>
       )}
 
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
-    </div>
+    </AgPage>
   );
 }

@@ -8,19 +8,22 @@ import { PagedResult } from "@/types/member";
 import { getClubs, deleteClub, getDistricts, getZone } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import ClubCard from "@/components/ClubCard";
+import ClubCard from "@/app/districts/DistrictClubCard";
 import ClubTable from "@/components/ClubTable";
 import ClubFilters from "@/components/ClubFilters";
 import Pagination from "@/components/Pagination";
 import DeleteDialog from "@/components/DeleteDialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Plus, Building2, AlertCircle, ArrowLeft } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Plus, AlertCircle, ArrowLeft } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { ListSkeleton } from "@/app/districts/agAdminParts";
 
 export default function ZoneClubsPage() {
   const params = useParams();
@@ -129,25 +132,17 @@ export default function ZoneClubsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/admin"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {zoneName ? `${zoneName} - Clubs` : "Clubs"}
-              </h2>
-              <p className="text-muted-foreground text-base">Clubs in this zone</p>
-            </div>
-          </div>
-          {isSuperAdmin && (
-            <Button asChild>
-              <Link href="/clubs/new"><Plus className="mr-2 h-4 w-4" />Add Club</Link>
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip dot={zoneInactive ? "#FECDD3" : "#4ADE80"}>{zoneInactive ? "Inactive zone" : "Active zone"}</HeroChip><HeroChip>Super Admin</HeroChip></>}
+          title={zoneName ? `${zoneName} clubs` : "Zone clubs"}
+          lead={zoneInactive ? "This zone is inactive and hidden everywhere. Only SuperAdmin can see this." : "Every club in this zone. Filter by district, city or meeting day."}
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href="/admin" variant="secondary" size="small">Back</AgButtonLink>{isSuperAdmin && <AgButtonLink href="/clubs/new" size="small">Add club</AgButtonLink>}</div>}
+        >
+          <HeroTile label="Clubs" value={data ? data.totalCount.toLocaleString() : "..."} sub={data && data.totalPages > 1 ? `page ${data.page} of ${data.totalPages}` : "in this zone"} />
+          <HeroTile label="Members" value={data ? data.items.reduce((t, c) => t + c.totalMembers, 0).toLocaleString() : "..."} sub={data && data.totalPages > 1 ? "on this page" : "across the clubs"} />
+          <HeroTile label="Active clubs" value={data ? data.items.filter((c) => c.isActive).length.toLocaleString() : "..."} sub={data ? `${data.items.filter((c) => !c.isActive).length} inactive` : undefined} />
+        </AgHero>
 
         <ClubFilters search={search} onSearchChange={setSearch} districtId={districtId} onDistrictChange={setDistrictId} city={city} onCityChange={setCity} meetingDay={meetingDay} onMeetingDayChange={setMeetingDay} viewMode={viewMode} onViewModeChange={setViewMode} districts={districts} onSearch={handleSearch} />
 
@@ -155,19 +150,10 @@ export default function ZoneClubsPage() {
           <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Filter clubs..." />
         )}
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListSkeleton />}
 
-        {zoneInactive && (
-          <p className="text-sm font-semibold text-red-700">
-            This zone is inactive and hidden everywhere. Only SuperAdmin can see this.
-          </p>
-        )}
         {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="flex flex-col items-center justify-center rounded-2lg border border-border-button-default bg-background-primary-default py-12 text-center">
             <AlertCircle className="h-12 w-12 text-destructive mb-4" />
             <h3 className="text-lg font-semibold">Error</h3>
             <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
@@ -176,8 +162,8 @@ export default function ZoneClubsPage() {
         )}
 
         {!loading && !error && data && data.items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
+          <div className="flex flex-col items-center justify-center rounded-2lg border border-border-button-default bg-background-primary-default py-12 text-center">
+            
             <h3 className="text-lg font-semibold">No clubs found</h3>
             <p className="text-muted-foreground mt-2">No clubs in this zone yet.</p>
           </div>
@@ -194,15 +180,15 @@ export default function ZoneClubsPage() {
           return (
             <>
               {filteredItems.length === 0 && searchQuery ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                  <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
+                <div className="flex flex-col items-center justify-center rounded-2lg border border-border-button-default bg-background-primary-default py-12 text-center">
+                  
                   <h3 className="text-lg font-semibold">No results found</h3>
                   <p className="text-muted-foreground mt-2">No clubs match your filter. Try a different term.</p>
                 </div>
               ) : (
                 <>
                   {viewMode === "grid" ? (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {filteredItems.map((club) => <ClubCard key={club.id} club={club} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} parentInactive={zoneInactive} />)}
                     </div>
                   ) : (
@@ -218,7 +204,7 @@ export default function ZoneClubsPage() {
         <DeleteDialog open={!!deleteTarget} memberName={deleteTarget?.clubName || ""} onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!deleteSuccess} title="Club Deleted" description={`${deleteSuccess} has been deleted successfully.`} onOk={() => setDeleteSuccess(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

@@ -6,21 +6,22 @@ import { useState, useEffect } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { getDistrict, getDistrictProjectDetail, updateDistrictProject, moveDistrictProject, uploadDistrictProjectPhoto, getModules, getAreasOfFocus, getFunding } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/sa/SaUi";
+import { Input } from "@/components/sa/SaUi";
+import { Label } from "@/components/sa/SaUi";
+import { Textarea } from "@/components/sa/SaUi";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/sa/SaUi";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Upload, X, Send, Info } from "@/components/icons";
+import { Upload, X, Send, Info } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { currencySymbol } from "@/lib/appFormat";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
+import { PageHead } from "@/app/districts/agAdminParts";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -217,76 +218,73 @@ export default function DistrictProjectEditPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="flex w-full flex-col gap-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => router.push(`/districts/${districtId}/projects`)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/projects`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-          <div><h2 className="text-2xl font-bold tracking-tight text-primary">Edit District Project</h2><p className="text-muted-foreground">{districtName}</p></div>
-        </div>
+        <PageHead title={"Edit District Project"} lead={districtName} back={`/districts/${districtId}/projects`} />
 
-        <div className="flex gap-3 rounded-lg border border-blue-200 bg-blue-50/80 p-3 text-sm text-blue-800"><Info className="h-4 w-4 shrink-0 mt-0.5" /><p>Please post all the Projects executed by your District. The content posted here will be displayed on the District website.</p></div>
+        <div className="flex gap-3 rounded-lg border border-accent-200 bg-background-secondary-default p-3 text-sm text-accent-700"><Info className="h-4 w-4 shrink-0 mt-0.5" /><p>Please post all the Projects executed by your District. The content posted here will be displayed on the District website.</p></div>
 
         <Card><CardHeader><CardTitle>Project Details</CardTitle></CardHeader><CardContent className="space-y-4">
-          <div className="space-y-2"><Label>Title <span className="text-destructive">*</span> <span className="text-muted-foreground text-xs">(max 50 chars)</span></Label><Input value={title} onChange={e => setTitle(e.target.value)} maxLength={50} /><p className="text-xs text-muted-foreground text-right">{title.length}/50</p></div>
-          <div className="space-y-2"><Label>Description <span className="text-muted-foreground text-xs">(max 1000 chars)</span></Label><Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} rows={4} /><p className="text-xs text-muted-foreground text-right">{description.length}/1000</p></div>
-          <div className="space-y-2"><Label>Location</Label><Input value={location} onChange={e => setLocation(e.target.value)} /></div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2"><Label>Area of Focus <span className="text-destructive">*</span></Label><Select value={areaOfFocusId} onValueChange={setAreaOfFocusId}><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent>{areasOfFocus.map(a => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}</SelectContent></Select>{isOthersAof && <Input value={otherAreaOfFocus} onChange={e => setOtherAreaOfFocus(e.target.value)} placeholder="Specify Area of Focus" className="mt-2" />}</div>
+          <div className="space-y-2"><Label>Title <span className="text-text-error-primary">*</span> <span className="text-text-secondary text-xs">(max 50 chars)</span></Label><Input value={title} onChange={e => setTitle(e.target.value)} maxLength={50} /><p className="text-xs text-text-secondary text-right">{title.length}/50</p></div>
+          <div className="space-y-2"><Label>Description <span className="text-text-secondary text-xs">(max 1000 chars)</span></Label><Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={1000} rows={4} /><p className="text-xs text-text-secondary text-right">{description.length}/1000</p></div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2"><Label>Location</Label><Input value={location} onChange={e => setLocation(e.target.value)} /></div>
+            <div className="space-y-2"><Label>Area of Focus <span className="text-text-error-primary">*</span></Label><Select value={areaOfFocusId} onValueChange={setAreaOfFocusId}><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent>{areasOfFocus.map(a => <SelectItem key={a.id} value={String(a.id)}>{a.name}</SelectItem>)}</SelectContent></Select>{isOthersAof && <Input value={otherAreaOfFocus} onChange={e => setOtherAreaOfFocus(e.target.value)} placeholder="Specify Area of Focus" className="mt-2" />}</div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2"><Label>Date <span className="text-destructive">*</span></Label><DateField value={projectDate} onChange={setProjectDate} /></div>
+            <div className="space-y-2"><Label>Date <span className="text-text-error-primary">*</span></Label><DateField value={projectDate} onChange={setProjectDate} /></div>
             <div className="space-y-2"><Label>Project Cost ({currencySymbol()})</Label><Input type="number" value={projectCost} onChange={e => setProjectCost(e.target.value)} /></div>
             <div className="space-y-2"><Label>Funding</Label><Select value={fundingId} onValueChange={handleFundingChange}><SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger><SelectContent>{fundings.filter(f => f.isActive || String(f.id) === fundingId).map(f => <SelectItem key={f.id} value={String(f.id)}>{f.name}</SelectItem>)}</SelectContent></Select></div>
           </div>
 
           {/* Funding-conditional: Global Grant fields */}
           {showGlobalGrantBlock && (
-            <div className="space-y-3 border border-primary/30 bg-primary/5 rounded-md p-4">
-              <h4 className="text-sm font-semibold text-primary">Global Grant Details</h4>
+            <div className="space-y-3 rounded-2lg border border-separator-border bg-background-secondary-default p-4">
+              <h4 className="m-0 text-body-semibold text-text-primary">Global Grant Details</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Global Grant Number <span className="text-destructive">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={globalGrantNumber} onChange={e => setGlobalGrantNumber(onlyDigits(e.target.value))} placeholder="e.g., 2434521" /></div>
-                <div className="space-y-2"><Label>Amount Sanctioned ({currencySymbol()}) <span className="text-destructive">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned} onChange={e => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0" /></div>
-                <div className="space-y-2"><Label>Amount Received ({currencySymbol()}) <span className="text-destructive">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={amountReceived} onChange={e => setAmountReceived(onlyDigits(e.target.value))} placeholder="0" /></div>
-                <div className="space-y-2"><Label>Amount spent till date ({currencySymbol()}) <span className="text-destructive">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={amountSpent} onChange={e => setAmountSpent(onlyDigits(e.target.value))} placeholder="0" /></div>
-                <div className="space-y-2 md:col-span-2"><Label>Host Clubs/Districts <span className="text-destructive">*</span></Label><Input value={hostClubsDistricts} onChange={e => setHostClubsDistricts(e.target.value)} placeholder="e.g., RC Chicago, RC Paris" /></div>
-                <div className="space-y-2 md:col-span-2"><Label>Global Partner Clubs/Districts <span className="text-destructive">*</span></Label><Input value={globalPartnerClubsDistricts} onChange={e => setGlobalPartnerClubsDistricts(e.target.value)} placeholder="e.g., RC Tokyo" /></div>
+                <div className="space-y-2"><Label>Global Grant Number <span className="text-text-error-primary">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={globalGrantNumber} onChange={e => setGlobalGrantNumber(onlyDigits(e.target.value))} placeholder="e.g., 2434521" /></div>
+                <div className="space-y-2"><Label>Amount Sanctioned ({currencySymbol()}) <span className="text-text-error-primary">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned} onChange={e => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0" /></div>
+                <div className="space-y-2"><Label>Amount Received ({currencySymbol()}) <span className="text-text-error-primary">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={amountReceived} onChange={e => setAmountReceived(onlyDigits(e.target.value))} placeholder="0" /></div>
+                <div className="space-y-2"><Label>Amount spent till date ({currencySymbol()}) <span className="text-text-error-primary">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={amountSpent} onChange={e => setAmountSpent(onlyDigits(e.target.value))} placeholder="0" /></div>
+                <div className="space-y-2 md:col-span-2"><Label>Host Clubs/Districts <span className="text-text-error-primary">*</span></Label><Input value={hostClubsDistricts} onChange={e => setHostClubsDistricts(e.target.value)} placeholder="e.g., RC Chicago, RC Paris" /></div>
+                <div className="space-y-2 md:col-span-2"><Label>Global Partner Clubs/Districts <span className="text-text-error-primary">*</span></Label><Input value={globalPartnerClubsDistricts} onChange={e => setGlobalPartnerClubsDistricts(e.target.value)} placeholder="e.g., RC Tokyo" /></div>
               </div>
             </div>
           )}
 
           {/* Funding-conditional: CSR fields */}
           {showCsrBlock && (
-            <div className="space-y-3 border border-primary/30 bg-primary/5 rounded-md p-4">
-              <h4 className="text-sm font-semibold text-primary">CSR Details</h4>
+            <div className="space-y-3 rounded-2lg border border-separator-border bg-background-secondary-default p-4">
+              <h4 className="m-0 text-body-semibold text-text-primary">CSR Details</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2 md:col-span-2"><Label>Name of the CSR Company <span className="text-destructive">*</span></Label><Input value={csrCompanyName} onChange={e => setCsrCompanyName(e.target.value)} placeholder="e.g., ABC Industries Ltd" /></div>
-                <div className="space-y-2"><Label>Amount Sanctioned ({currencySymbol()}) <span className="text-destructive">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned} onChange={e => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0" /></div>
-                <div className="space-y-2"><Label>Amount Received ({currencySymbol()}) <span className="text-destructive">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={amountReceived} onChange={e => setAmountReceived(onlyDigits(e.target.value))} placeholder="0" /></div>
+                <div className="space-y-2 md:col-span-2"><Label>Name of the CSR Company <span className="text-text-error-primary">*</span></Label><Input value={csrCompanyName} onChange={e => setCsrCompanyName(e.target.value)} placeholder="e.g., ABC Industries Ltd" /></div>
+                <div className="space-y-2"><Label>Amount Sanctioned ({currencySymbol()}) <span className="text-text-error-primary">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={amountSanctioned} onChange={e => setAmountSanctioned(onlyDigits(e.target.value))} placeholder="0" /></div>
+                <div className="space-y-2"><Label>Amount Received ({currencySymbol()}) <span className="text-text-error-primary">*</span></Label><Input inputMode="numeric" pattern="[0-9]*" value={amountReceived} onChange={e => setAmountReceived(onlyDigits(e.target.value))} placeholder="0" /></div>
               </div>
             </div>
           )}
+        </CardContent>
+      </Card>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="space-y-2"><Label>Direct Beneficiaries</Label><Input type="number" value={directBeneficiaries} onChange={e => setDirectBeneficiaries(e.target.value)} /></div>
+      <Card>
+        <CardHeader><CardTitle>Impact</CardTitle><CardDescription>People reached and effort put in.</CardDescription></CardHeader>
+        <CardContent className="grid grid-cols-2 gap-4 md:grid-cols-5">
+          <div className="space-y-2"><Label>Direct Beneficiaries</Label><Input type="number" value={directBeneficiaries} onChange={e => setDirectBeneficiaries(e.target.value)} /></div>
             <div className="space-y-2"><Label>Man Hours</Label><Input type="number" value={manHours} onChange={e => setManHours(e.target.value)} /></div>
             <div className="space-y-2"><Label>Rotarians Involved</Label><Input type="number" value={rotariansInvolved} onChange={e => setRotariansInvolved(e.target.value)} /></div>
             <div className="space-y-2"><Label>Rotaractors Involved</Label><Input type="number" value={rotaractorsInvolved} onChange={e => setRotaractorsInvolved(e.target.value)} /></div>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="space-y-2"><Label>Direct Beneficiaries</Label><Input type="number" value={directBeneficiaries} onChange={e => setDirectBeneficiaries(e.target.value)} /></div>
-            <div className="space-y-2"><Label>Man Hours</Label><Input type="number" value={manHours} onChange={e => setManHours(e.target.value)} /></div>
-            <div className="space-y-2"><Label>Rotarians Involved</Label><Input type="number" value={rotariansInvolved} onChange={e => setRotariansInvolved(e.target.value)} /></div>
-            <div className="space-y-2"><Label>RCC Involved</Label><Input type="number" value={rccInvolved} onChange={e => setRccInvolved(e.target.value)} /></div>
-          </div>
-        </CardContent></Card>
 
-        <Card><CardHeader><CardTitle>Photos <span className="text-destructive">*</span> <span className="text-muted-foreground text-sm font-normal">(Max 5, min 1)</span></CardTitle></CardHeader><CardContent>
+          <div className="space-y-2"><Label>RCC Involved</Label><Input type="number" value={rccInvolved} onChange={e => setRccInvolved(e.target.value)} /></div>
+        </CardContent>
+      </Card>
+
+        <Card><CardHeader><CardTitle>Photos <span className="text-text-error-primary">*</span> <span className="text-text-secondary text-sm font-normal">(Max 5, min 1)</span></CardTitle></CardHeader><CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {photos.map((photo, idx) => (
               <div key={idx} className="border rounded-lg overflow-hidden">
-                <div className="relative w-full h-40 group bg-muted">
+                <div className="relative w-full h-40 group bg-background-secondary-default">
                   <img src={photo.preview} alt="" className="w-full h-full object-contain" />
                   <button aria-label="Remove photo" onClick={() => removePhoto(idx)} className="absolute top-1 right-1 bg-destructive text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"><X className="h-3 w-3" /></button>
                 </div>
@@ -299,22 +297,23 @@ export default function DistrictProjectEditPage() {
                     maxLength={500}
                     className="text-sm resize-none"
                   />
-                  <p className="text-xs text-muted-foreground text-right">{photo.description.length}/500</p>
+                  <p className="text-xs text-text-secondary text-right">{photo.description.length}/500</p>
                 </div>
               </div>
             ))}
             {photos.length < 5 && (
-              <label className="border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 h-40">
-                {uploading ? <RotaryLoader size="sm" /> : <><Upload className="h-6 w-6 text-muted-foreground" /><span className="text-xs text-muted-foreground mt-1">Upload</span></>}
+              <label className="border border-dashed border-border-button-default rounded-lg flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 h-40">
+                {uploading ? <RotaryLoader size="sm" /> : <><Upload className="h-6 w-6 text-text-secondary" /><span className="text-xs text-text-secondary mt-1">Upload</span></>}
                 <input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" className="hidden" onChange={handlePhotoUpload} disabled={uploading} />
               </label>
             )}
           </div>
-          <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
+          <p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
         </CardContent></Card>
 
-        <div className="flex justify-end pb-8">
-          <Button onClick={handleSave} disabled={saving} size="lg">{saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Update Project</>}</Button>
+        <div className="flex flex-wrap justify-end gap-2 pb-8">
+          <Button variant="outline" asChild><Link href={`/districts/${districtId}/projects`}>Cancel</Link></Button>
+          <Button onClick={handleSave} disabled={saving}>{saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Update Project</>}</Button>
         </div>
       </div>
     </ProtectedRoute>

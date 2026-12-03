@@ -66,11 +66,11 @@ export default function RouteLoadingIndicator() {
   return (
     <>
       {/* Top loading bar */}
-      <div className="fixed top-0 left-0 right-0 z-[100] h-1 bg-primary/20">
+      <div className="fixed top-0 left-0 right-0 z-100 h-1 bg-primary/20">
         <div className="h-full bg-primary animate-loading-bar" />
       </div>
       {/* Full screen overlay with Rotary logo spinner */}
-      <div className="fixed inset-0 z-[99] flex items-center justify-center bg-background">
+      <div className="fixed inset-0 z-99 flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
           <Image
             src={withBase("/brand/row-mark.png")}

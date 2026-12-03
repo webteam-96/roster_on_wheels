@@ -53,7 +53,7 @@ export default function MemberDetailDialog({ memberId, open, onClose }: MemberDe
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-3">
-                <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-full bg-muted border-2 border-primary/20">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-muted border-2 border-primary/20">
                   {photoUrl ? (
                     <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
                   ) : (
@@ -132,7 +132,7 @@ export default function MemberDetailDialog({ memberId, open, onClose }: MemberDe
               <Section icon={<Users className="h-4 w-4" />} title="Family Members">
                 {member.familyMembers.map((fm) => (
                   <div key={fm.id} className="col-span-2 flex items-center gap-3 rounded-lg border p-3">
-                    <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-muted">
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-muted">
                       {fm.photoPath ? (
                         <Image src={getPhotoUrl(fm.photoPath) || ""} alt={fm.name} fill className="object-cover" unoptimized />
                       ) : (

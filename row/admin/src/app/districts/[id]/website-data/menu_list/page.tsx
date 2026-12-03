@@ -1,24 +1,10 @@
 "use client";
 import RequiredNote from "@/components/form/RequiredNote";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, Fragment } from "react";
 import { useParams } from "next/navigation";
 import { ClubMenu, ClubSubMenu, LINK_TYPES, isHomeMenu } from "@/types/menu";
-import {
-  getDistrictMenus,
-  createDistrictMenu,
-  updateDistrictMenu,
-  setDistrictMenuActive,
-  deleteDistrictMenu,
-  reorderDistrictMenusBulk,
-  uploadDistrictMenuDocument,
-  getDistrictSubMenus,
-  createDistrictSubMenu,
-  updateDistrictSubMenu,
-  deleteDistrictSubMenu,
-  reorderDistrictSubMenusBulk,
-  getDistrict,
-} from "@/services/api";
+import { getDistrictMenus, createDistrictMenu, updateDistrictMenu, setDistrictMenuActive, deleteDistrictMenu, reorderDistrictMenusBulk, uploadDistrictMenuDocument, getDistrictSubMenus, createDistrictSubMenu, updateDistrictSubMenu, deleteDistrictSubMenu, reorderDistrictSubMenusBulk, getDistrict } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -26,31 +12,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal,
-  AlertTriangle, ExternalLink, Eye, EyeOff, ChevronDown, ChevronRight,
-  GripVertical, List, Upload, X, FileText, PlusCircle,
-} from "@/components/icons";
+import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle, ExternalLink, Eye, EyeOff, ChevronDown, ChevronRight, GripVertical, List, Upload, X, FileText, PlusCircle } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 function getLinkTypeLabel(value: string): string {
   return LINK_TYPES.find((t) => t.value === value)?.label || value;
@@ -101,7 +79,7 @@ function LinkTypeBadgeWithView({ linkType, linkValue, className }: {
           target="_blank"
           rel="noopener noreferrer"
           title="Open uploaded file / link in a new tab"
-          className="inline-flex items-center justify-center w-6 h-6 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+          className="inline-flex items-center justify-center w-6 h-6 rounded text-text-secondary hover:text-accent-700 hover:bg-background-primary-hover"
         >
           <ExternalLink size={13} />
         </a>
@@ -464,7 +442,7 @@ export default function DistrictMenuListPage() {
           <Label>Document *</Label>
           {formLinkValue ? (
             <div className="flex items-center gap-2 p-2 border rounded-md bg-muted/50">
-              <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+              <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
               <span className="text-sm truncate flex-1">{formLinkValue.split("/").pop()}</span>
               <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setFormLinkValue("")}>
                 <X className="h-3 w-3" />
@@ -577,7 +555,7 @@ export default function DistrictMenuListPage() {
             </div>
           </div>
           {canManage && (
-            <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab flex-shrink-0" />
+            <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab shrink-0" />
           )}
           {canManage && (
             <DropdownMenu>
@@ -610,51 +588,24 @@ export default function DistrictMenuListPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/districts/${districtId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {districtNumber ? `District ${districtNumber} - Menu List` : "Menu List"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage website navigation menus</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={openAddMenuDialog} disabled={menus.length >= 9}>
-              <Plus className="mr-2 h-4 w-4" />Add Menu
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtNumber ? `District ${districtNumber}` : "District"}</HeroChip><HeroChip>District website</HeroChip></>}
+          title="Menu list"
+          lead="The navigation menus on the district website. Drag to reorder, open a menu for its sub-menus. Up to 9 menus."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/website-data`} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButton size="small" onClick={openAddMenuDialog} disabled={menus.length >= 9}>Add menu</AgButton>}</div>}
+        >
+          <HeroTile label="Menus" value={loading ? "..." : `${menus.length} of 9`} sub={menus.length >= 9 ? "limit reached" : `${9 - menus.length} slots left`} />
+          <HeroTile label="Active" value={loading ? "..." : String(menus.filter((m) => m.isActive).length)} sub="shown on the website" />
+          <HeroTile label="Hidden" value={loading ? "..." : String(menus.filter((m) => !m.isActive).length)} sub="switched off" />
+        </AgHero>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListSkeleton />}
 
-        {/* Menu count badge */}
-        {!loading && (
-          <div className="flex items-center gap-4 flex-wrap">
-            <Badge variant="secondary">
-              {menus.length}/9 Menus
-            </Badge>
-          </div>
-        )}
 
         {/* Empty state */}
         {!loading && menus.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <List className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No menus yet</h3>
-            <p className="text-muted-foreground mt-2">
-              {canManage ? 'Click "Add Menu" to create your first navigation menu.' : "No menus have been added yet."}
-            </p>
-          </div>
+          <EmptyCard title="No menus yet" text={canManage ? "Menus are the website's top navigation. Add the first one, then add sub-menus under it." : "No menus have been added to the district website yet."} action={canManage ? <AgButton size="small" onClick={openAddMenuDialog}>Add menu</AgButton> : undefined} />
         )}
 
         {/* Menus list */}
@@ -682,7 +633,7 @@ export default function DistrictMenuListPage() {
                     <Card className="border-primary/20" {...dragHandlers}>
                       <CardContent className="p-4">
                         <div className="flex items-center gap-3">
-                          <button aria-label={isExpanded ? "Collapse" : "Expand"} onClick={() => toggleExpand(menu.id)} className="flex-shrink-0">
+                          <button aria-label={isExpanded ? "Collapse" : "Expand"} onClick={() => toggleExpand(menu.id)} className="shrink-0">
                             {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                           </button>
                           <div className="flex-1 min-w-0">
@@ -700,7 +651,7 @@ export default function DistrictMenuListPage() {
                             </div>
                           </div>
                           {canManage && !isSearching && (
-                            <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab flex-shrink-0" />
+                            <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab shrink-0" />
                           )}
                           {canManage && (
                             <DropdownMenu>
@@ -761,12 +712,12 @@ export default function DistrictMenuListPage() {
             <div className="hidden sm:block rounded-md border">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="text-base font-semibold">Menu Name</TableHead>
-                    <TableHead className="w-32 text-base font-semibold">Link Type</TableHead>
-                    <TableHead className="w-24 text-base font-semibold">Status</TableHead>
-                    <TableHead className="w-24 text-base font-semibold">Sub-Menus</TableHead>
-                    {canManage && <TableHead className="w-16 text-center text-base font-semibold">Sort</TableHead>}
+                  <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
+                    <TableHead className="text-body-medium font-normal text-text-tertiary">Menu Name</TableHead>
+                    <TableHead className="w-32 text-body-medium font-normal text-text-tertiary">Link Type</TableHead>
+                    <TableHead className="w-24 text-body-medium font-normal text-text-tertiary">Status</TableHead>
+                    <TableHead className="w-28 whitespace-nowrap text-body-medium font-normal text-text-tertiary">Sub-menus</TableHead>
+                    {canManage && <TableHead className="w-16 text-center text-body-medium font-normal text-text-tertiary">Sort</TableHead>}
                     {canManage && <TableHead className="w-12"></TableHead>}
                   </TableRow>
                 </TableHeader>
@@ -778,8 +729,8 @@ export default function DistrictMenuListPage() {
                     const realIndex = menus.findIndex((m) => m.id === menu.id);
                     const dragHandlers = canManage && !isSearching ? menuDragProps(realIndex) : {};
                     return (
-                      <>
-                        <TableRow key={menu.id} className="hover:bg-primary/5 transition-colors" {...dragHandlers}>
+                      <Fragment key={menu.id}>
+                        <TableRow className="hover:bg-primary/5 transition-colors" {...dragHandlers}>
                           <TableCell>
                             <button onClick={() => toggleExpand(menu.id)} className="flex items-center gap-2 font-medium">
                               {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -860,7 +811,7 @@ export default function DistrictMenuListPage() {
                           </TableRow>
                         )}
                         {isExpanded && !isLoadingSubs && subs.map((sub, si) => renderSubMenuRow(sub, si, subs.length))}
-                      </>
+                      </Fragment>
                     );
                   })}
                 </TableBody>
@@ -985,7 +936,7 @@ export default function DistrictMenuListPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

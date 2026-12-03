@@ -5,10 +5,17 @@
 // The club earns them from its Rotary.org Achieved, worked out live by the API after every sync. SEPARATE from District
 // Awards: these points count in District Set Goals only (never in District Awards' Club Points).
 
-import { Table } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+// AG design (3 Dec): AgTable, BoardUI Input / Checkbox, Chip status; same load / save calls.
+
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { Loader2, Save } from "@/components/icons";
+import { RiSaveLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { Input } from "@/components/base/input/input";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 import { apiClient as api } from "@/services/goalFlowApi";
 
 interface RccPointItem {
@@ -74,77 +81,89 @@ export default function RccSetPointsTab({ districtId, yearId }: { districtId: nu
     } finally { setBusy(false); }
   };
 
-  if (!items) return msg ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{msg.text}</p>
-    : <div className="flex items-center gap-2 p-6 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Loading RCC questions…</div>;
+  if (!items) return msg
+    ? <p role="alert" className="m-0 rounded-2lg bg-status-rose-background px-4 py-3 text-body-regular text-status-rose-text">{msg.text}</p>
+    : (
+      <div className="space-y-3" aria-busy="true" aria-label="Loading RCC questions">
+        <Skeleton className="h-12 w-full rounded-2lg" />
+        {[0, 1, 2, 3, 4].map((k) => <Skeleton key={k} className="h-14 w-full rounded-2lg" />)}
+      </div>
+    );
 
-  const inp = "h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-right text-sm tabular-nums disabled:bg-slate-50 disabled:text-slate-400";
-  // Two clean lines at most - never overlapping (user 2026-11-23).
-  const th = "px-2 py-2 text-center align-bottom leading-tight whitespace-normal";
+  const thC = cx(agTh, "whitespace-normal text-center leading-tight");
+  const box = (label: string, value: number, disabled: boolean, onChange: (v: string) => void) => (
+    <Input size="small" type="number" aria-label={label} inputMode="decimal" isDisabled={disabled} inputClassName="text-end tabular-nums"
+      value={String(value ?? 0)} onChange={onChange} />
+  );
   return (
     <div className="space-y-4">
-      {/* How the points work (RIZones 2026-11-23: Bonus / Min / Max were not clear). */}
-      <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
-        <b>Points</b> = achieved ÷ <b>For every</b> × Points. <b>Bonus points</b> are added once when achieved reaches
-        <b> Bonus when achieved ≥</b>. <b>Count up to</b> caps how many achieved are counted (0 = no limit).
-      </p>
-      <div className="w-fit max-w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        {/* Fixed widths, not stretched to the screen: the inputs sit right after the question. */}
-        <Table bare className="w-[1010px] table-fixed text-sm">
-          <colgroup>
-            <col className="w-[400px]" />
-            <col className="w-[90px]" /><col className="w-[100px]" /><col className="w-[80px]" />
-            <col className="w-[100px]" /><col className="w-[120px]" /><col className="w-[120px]" />
-          </colgroup>
-          <thead>
-            <tr className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              <th className="px-4 py-2 text-left align-bottom">Question</th>
-              <th className={th}>Points</th>
-              <th className={th}>For every (achieved)</th>
-              <th className={th}>Give bonus?</th>
-              <th className={th}>Bonus points</th>
-              <th className={th}>Bonus when achieved ≥</th>
-              <th className={th}>Count up to (max)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((g) => (
-              <Fragment key={g.category}>
-                <tr><td colSpan={7} className="bg-[#0B2A5E] px-4 py-2 text-sm font-bold text-white">{g.category}</td></tr>
-                {g.rows.map((it) => (
-                  <tr key={it.itemNo} className="border-t border-slate-100 align-top">
-                    <td className="px-4 py-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-slate-800">{it.title}</span>
-                        <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">Auto Fetch · Rotary.org</span>
-                      </div>
-                      <div className="mt-1 text-xs text-slate-500">{exampleOf(it)}</div>
-                    </td>
-                    <td className="px-2 py-2"><input className={inp} type="number" min={0} step="any" disabled={!canEdit} value={it.points}
-                      onChange={(e) => set(it.itemNo, { points: n(e.target.value) })} aria-label={`Points for ${it.title}`} /></td>
-                    <td className="px-2 py-2"><input className={inp} type="number" min={1} step={1} disabled={!canEdit} value={it.perUnit}
-                      onChange={(e) => set(it.itemNo, { perUnit: Math.max(1, Math.trunc(n(e.target.value)) || 1) })} aria-label={`For every for ${it.title}`} /></td>
-                    <td className="px-2 py-2 text-center"><input type="checkbox" className="mt-2.5 h-4 w-4" disabled={!canEdit} checked={it.isBonus}
-                      onChange={(e) => set(it.itemNo, { isBonus: e.target.checked })} aria-label={`Give bonus for ${it.title}`} /></td>
-                    <td className="px-2 py-2"><input className={inp} type="number" min={0} step="any" disabled={!canEdit || !it.isBonus} value={it.bonusPoints}
-                      onChange={(e) => set(it.itemNo, { bonusPoints: n(e.target.value) })} aria-label={`Bonus points for ${it.title}`} /></td>
-                    <td className="px-2 py-2"><input className={inp} type="number" min={0} step={1} disabled={!canEdit || !it.isBonus} value={it.minBonus}
-                      onChange={(e) => set(it.itemNo, { minBonus: Math.trunc(n(e.target.value)) })} aria-label={`Bonus when achieved at least for ${it.title}`} /></td>
-                    <td className="px-2 py-2"><input className={inp} type="number" min={0} step={1} disabled={!canEdit || !it.isBonus} value={it.maxBonus}
-                      onChange={(e) => set(it.itemNo, { maxBonus: Math.trunc(n(e.target.value)) })} aria-label={`Count up to for ${it.title}`} /></td>
-                  </tr>
-                ))}
-              </Fragment>
-            ))}
-          </tbody>
-        </Table>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="m-0 text-headline-semibold text-text-primary">Points for RCC</h2>
+          {/* How the points work (RIZones 2026-11-23: Bonus / Min / Max were not clear). */}
+          <p className="m-0 mt-1 max-w-3xl text-body-regular text-text-secondary">
+            Points = achieved ÷ For every × Points. Bonus points are added once when achieved reaches &quot;Bonus when achieved ≥&quot;.
+            &quot;Count up to&quot; caps how many achieved are counted (0 = no limit).
+          </p>
+        </div>
+        {!canEdit && <Chip variant="caption" color="neutral">View only</Chip>}
       </div>
-      {msg && <p className={`rounded-lg px-4 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
+      <AgTable label="Points for RCC">
+        {/* Fixed widths: the inputs sit right after the question; scrolls sideways on phones. */}
+        <colgroup>
+          <col className="w-[400px]" />
+          <col className="w-[96px]" /><col className="w-[104px]" /><col className="w-[84px]" />
+          <col className="w-[104px]" /><col className="w-[120px]" /><col className="w-[120px]" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th className={cx(agTh, "min-w-[18rem]")}>Question</th>
+            <th className={thC}>Points</th>
+            <th className={thC}>For every (achieved)</th>
+            <th className={thC}>Give bonus?</th>
+            <th className={thC}>Bonus points</th>
+            <th className={thC}>Bonus when achieved ≥</th>
+            <th className={thC}>Count up to (max)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {groups.map((g) => (
+            <Fragment key={g.category}>
+              <tr>
+                <td colSpan={7} className="border-t border-separator-border bg-background-tertiary-default px-4 py-2 text-headline-medium text-text-primary">
+                  {g.category} <span className="ms-1 text-caption-1-medium tabular-nums text-text-tertiary">{g.rows.length}</span>
+                </td>
+              </tr>
+              {g.rows.map((it) => (
+                <tr key={it.itemNo}>
+                  <td className={agTd}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-body-medium text-text-primary">{it.title}</span>
+                      <Chip variant="caption" color="blue">Auto Fetch · Rotary.org</Chip>
+                    </div>
+                    <div className="mt-1 text-caption-1-medium tabular-nums text-text-tertiary">{exampleOf(it)}</div>
+                  </td>
+                  <td className={cx(agTd, "px-2")}>{box(`Points for ${it.title}`, it.points, !canEdit, (v) => set(it.itemNo, { points: n(v) }))}</td>
+                  <td className={cx(agTd, "px-2")}>{box(`For every for ${it.title}`, it.perUnit, !canEdit, (v) => set(it.itemNo, { perUnit: Math.max(1, Math.trunc(n(v)) || 1) }))}</td>
+                  <td className={cx(agTd, "px-2")}>
+                    <div className="flex justify-center">
+                      <Checkbox aria-label={`Give bonus for ${it.title}`} isDisabled={!canEdit} isSelected={it.isBonus} onChange={(v) => set(it.itemNo, { isBonus: v })} />
+                    </div>
+                  </td>
+                  <td className={cx(agTd, "px-2")}>{box(`Bonus points for ${it.title}`, it.bonusPoints, !canEdit || !it.isBonus, (v) => set(it.itemNo, { bonusPoints: n(v) }))}</td>
+                  <td className={cx(agTd, "px-2")}>{box(`Bonus when achieved at least for ${it.title}`, it.minBonus, !canEdit || !it.isBonus, (v) => set(it.itemNo, { minBonus: Math.trunc(n(v)) }))}</td>
+                  <td className={cx(agTd, "px-2")}>{box(`Count up to for ${it.title}`, it.maxBonus, !canEdit || !it.isBonus, (v) => set(it.itemNo, { maxBonus: Math.trunc(n(v)) }))}</td>
+                </tr>
+              ))}
+            </Fragment>
+          ))}
+        </tbody>
+      </AgTable>
+      {msg && <p role="status" className={cx("m-0 rounded-2lg px-4 py-2 text-body-regular", msg.ok ? "bg-status-lime-background text-status-lime-text" : "bg-status-rose-background text-status-rose-text")}>{msg.text}</p>}
       {canEdit && (
         <div className="sticky bottom-3 flex items-center justify-end gap-3">
-          {dirty && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 shadow">Unsaved changes</span>}
-          <Button type="button" onClick={save} disabled={busy || !dirty}>
-            {busy ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Save Points for RCC
-          </Button>
+          {dirty && <Chip color="orange">Unsaved changes</Chip>}
+          <Button leadingIcon={RiSaveLine} onClick={save} disabled={busy || !dirty}>{busy ? "Saving..." : "Save Points for RCC"}</Button>
         </div>
       )}
     </div>

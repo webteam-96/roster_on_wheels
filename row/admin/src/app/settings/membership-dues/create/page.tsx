@@ -3,7 +3,11 @@ import { toast } from "@/hooks/use-toast";
 
 import DOMPurify from "dompurify";
 
-import React, { useState, useEffect, Suspense, useRef } from "react";
+import React, { Fragment, useState, useEffect, Suspense, useRef } from "react";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { Chip } from "@/components/base/badges/chip";
+import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import { RiArrowLeftLine, RiArrowRightLine, RiSave3Line } from "@remixicon/react";
 import DateField from "@/components/DateField";
 import dynamic from "next/dynamic";
 import "react-quill-new/dist/quill.snow.css";
@@ -17,28 +21,26 @@ import { createMembershipDues, updateMembershipDues, getMembershipDuesDetail, ge
 import { useAuth } from "@/contexts/AuthContext";
 import { getCurrencySymbol, duesDefaultsForDistrict, currencyOptions } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Textarea } from "@/app/settings/_ag/agUiCompat";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+} from "@/app/settings/_ag/agUiCompat";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import { Checkbox } from "@/components/ui/checkbox";
+} from "@/app/settings/_ag/agUiCompat";
+import { Checkbox } from "@/app/settings/_ag/agUiCompat";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, ArrowRight, Plus, Trash2, Save, Loader2, Check, ChevronsUpDown, Eye, Lock, Mail, FileText, CheckCircle, XCircle, Search as SearchIcon, Upload, RefreshCw } from "@/components/icons";
-import { Badge } from "@/components/ui/badge";
+import { Plus, Trash2, Loader2, Check, ChevronsUpDown, Eye, Lock, Mail, FileText, CheckCircle, XCircle, Search as SearchIcon, Upload, RefreshCw } from "@/components/icons";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
 
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { getDuesDraft, saveDuesDraft, deleteDuesDraft, newDuesDraftId, formatDraftTime } from "@/lib/duesDraft";
 
@@ -997,7 +999,7 @@ function CreateEditMembershipDuesPage() {
 
   // Admin can only edit, not create new
   if (isAdmin && !isSuperAdmin && !isEdit) {
-    return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3><p className="text-muted-foreground">Only SuperAdmin can create new Club Dues.</p></div></ProtectedRoute>);
+    return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3><p className="text-text-secondary">Only SuperAdmin can create new Club Dues.</p></div></ProtectedRoute>);
   }
 
   if (loading) {
@@ -1078,15 +1080,16 @@ function CreateEditMembershipDuesPage() {
   // ---- RENDER STEPS ----
 
   const renderStep1BasicInfoPayment = () => (
+    <>
     <Card>
-      <CardHeader><CardTitle>{isAdminEdit ? "Basic Information" : "Basic Information & Payment Settings"}</CardTitle></CardHeader>
-      <CardContent className="space-y-6">
+      <CardHeader><CardTitle>Basic information</CardTitle><CardDescription>Which club is billed, for which Rotary year, and why.</CardDescription></CardHeader>
+      <CardContent className="space-y-5">
         {/* Basic Info */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label>District *</Label>
             <Select value={selectedDistrictId} onValueChange={v => { setSelectedDistrictId(v); setSelectedClubId(""); }} disabled={isEdit || isAdminEdit}>
-              <SelectTrigger className={(isEdit || isAdminEdit) ? "bg-gray-100 opacity-60" : ""}><SelectValue placeholder="Choose district" /></SelectTrigger>
+              <SelectTrigger className={(isEdit || isAdminEdit) ? "bg-background-secondary-default opacity-60" : ""}><SelectValue placeholder="Choose district" /></SelectTrigger>
               <SelectContent>
                 {allDistricts.map(d => <SelectItem key={d.id} value={String(d.id)}>{d.districtNumber}</SelectItem>)}
               </SelectContent>
@@ -1095,7 +1098,7 @@ function CreateEditMembershipDuesPage() {
           <div>
             <Label>Club *</Label>
             <Select value={selectedClubId} onValueChange={setSelectedClubId} disabled={!selectedDistrictId || isEdit || isAdminEdit}>
-              <SelectTrigger className={(isEdit || isAdminEdit) ? "bg-gray-100 opacity-60" : ""}><SelectValue placeholder="Choose club" /></SelectTrigger>
+              <SelectTrigger className={(isEdit || isAdminEdit) ? "bg-background-secondary-default opacity-60" : ""}><SelectValue placeholder="Choose club" /></SelectTrigger>
               <SelectContent>
                 {districtClubs.map(c => <SelectItem key={c.id} value={String(c.id)}>{c.clubName}</SelectItem>)}
               </SelectContent>
@@ -1106,7 +1109,7 @@ function CreateEditMembershipDuesPage() {
           <div>
             <Label>Rotary Year *</Label>
             <Select value={rotaryYear} onValueChange={setRotaryYear} disabled={isEdit || isAdminEdit}>
-              <SelectTrigger className={(isEdit || isAdminEdit) ? "bg-gray-100 opacity-60" : ""}><SelectValue placeholder="Choose year" /></SelectTrigger>
+              <SelectTrigger className={(isEdit || isAdminEdit) ? "bg-background-secondary-default opacity-60" : ""}><SelectValue placeholder="Choose year" /></SelectTrigger>
               <SelectContent>
                 {rotaryYears.map(y => <SelectItem key={y} value={y}>{y}</SelectItem>)}
               </SelectContent>
@@ -1128,11 +1131,14 @@ function CreateEditMembershipDuesPage() {
           />
         </div>
 
+      </CardContent>
+    </Card>
+
         {/* Payment Settings - hidden for Admin edit */}
         {!isAdminEdit && (
-          <>
-            <hr className="my-2" />
-            <h3 className="font-semibold text-base">Payment Settings</h3>
+          <Card>
+            <CardHeader><CardTitle>Payment settings</CardTitle><CardDescription>How members pay, and whether bank details go on the receipt.</CardDescription></CardHeader>
+            <CardContent className="space-y-5">
             <div>
               <Label>Mode of Payment</Label>
               <div className="flex items-center gap-6 mt-2">
@@ -1157,7 +1163,7 @@ function CreateEditMembershipDuesPage() {
                   <Label htmlFor="sendBankDetails">Do you want to send Bank details in Receipt?</Label>
                 </div>
                 {sendBankDetails && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-lg bg-muted/30">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-2lg border border-separator-border bg-background-secondary-default p-4">
                     <div>
                       <Label>Bank Name <span className="text-destructive">*</span></Label>
                       <Input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="Bank name" />
@@ -1174,13 +1180,15 @@ function CreateEditMembershipDuesPage() {
                 )}
               </>
             )}
-          </>
+            </CardContent>
+          </Card>
         )}
 
         {/* Send via + Currency — Super Admin only (server ignores these for others) */}
         {isSuperAdmin && (
-          <>
-            <hr className="my-2" />
+          <Card>
+            <CardHeader><CardTitle>Notices and currency</CardTitle><CardDescription>Super Admin only.</CardDescription></CardHeader>
+            <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label>Email to members</Label>
@@ -1199,36 +1207,34 @@ function CreateEditMembershipDuesPage() {
                 </Select>
               </div>
             </div>
-          </>
+            </CardContent>
+          </Card>
         )}
-      </CardContent>
-    </Card>
+    </>
   );
 
   const renderStep2FeeTypesAmounts = () => (
+    <>
     <Card>
-      <CardHeader><CardTitle>Fee Types & Default Amounts</CardTitle></CardHeader>
-      <CardContent className="space-y-6">
-        {/* Fee Types */}
+      <CardHeader><CardTitle>Fee types</CardTitle><CardDescription>Select which fee types to enable and name them. Valid combinations: Annual only, Semi1 only, Semi2 only, Semi1+Semi2, or Annual+Semi1+Semi2.</CardDescription></CardHeader>
+      <CardContent className="space-y-5">
         <div>
-          <h3 className="font-semibold text-base mb-2">Fee Types</h3>
-          <p className="text-sm text-muted-foreground mb-3">Select which fee types to enable and customize their labels. Valid combinations: Annual only, Semi1 only, Semi2 only, Semi1+Semi2, or Annual+Semi1+Semi2.</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className={`flex items-center gap-3 p-3 border rounded-lg ${isEdit && originalFees.isFees1 ? "bg-gray-50" : ""}`}>
+            <div className={`flex items-center gap-3 rounded-2lg border border-separator-border p-3 ${isEdit && originalFees.isFees1 ? "bg-background-secondary-default" : ""}`}>
               <Checkbox checked={feeType1Enabled} onCheckedChange={(c) => setFeeType1Enabled(!!c)} id="feeType1" disabled={isEdit && originalFees.isFees1} />
               <div className="flex-1">
                 <Label htmlFor="feeType1" className="text-sm font-medium">Fee Type 1</Label>
                 <Input value={feeType1Label} onChange={e => setFeeType1Label(e.target.value)} placeholder="Label" className="mt-1" />
               </div>
             </div>
-            <div className={`flex items-center gap-3 p-3 border rounded-lg ${isEdit && originalFees.isFees2 ? "bg-gray-50" : ""}`}>
+            <div className={`flex items-center gap-3 rounded-2lg border border-separator-border p-3 ${isEdit && originalFees.isFees2 ? "bg-background-secondary-default" : ""}`}>
               <Checkbox checked={feeType2Enabled} onCheckedChange={(c) => setFeeType2Enabled(!!c)} id="feeType2" disabled={isEdit && originalFees.isFees2} />
               <div className="flex-1">
                 <Label htmlFor="feeType2" className="text-sm font-medium">Fee Type 2</Label>
                 <Input value={feeType2Label} onChange={e => setFeeType2Label(e.target.value)} placeholder="Label" className="mt-1" />
               </div>
             </div>
-            <div className={`flex items-center gap-3 p-3 border rounded-lg ${isEdit && originalFees.isFees3 ? "bg-gray-50" : ""}`}>
+            <div className={`flex items-center gap-3 rounded-2lg border border-separator-border p-3 ${isEdit && originalFees.isFees3 ? "bg-background-secondary-default" : ""}`}>
               <Checkbox checked={feeType3Enabled} onCheckedChange={(c) => setFeeType3Enabled(!!c)} id="feeType3" disabled={isEdit && originalFees.isFees3} />
               <div className="flex-1">
                 <Label htmlFor="feeType3" className="text-sm font-medium">Fee Type 3</Label>
@@ -1237,24 +1243,28 @@ function CreateEditMembershipDuesPage() {
             </div>
           </div>
           {validateFeeTypeCombination() && (
-            <p className="text-sm text-red-600 font-medium mt-2">{validateFeeTypeCombination()}</p>
+            <p className="text-sm text-status-rose-text font-medium mt-2">{validateFeeTypeCombination()}</p>
           )}
         </div>
 
-        {/* Default Amounts */}
-        <hr className="my-2" />
-        <h3 className="font-semibold text-base mb-2">Default Amounts</h3>
-        <div className="w-full md:w-1/2">
+      </CardContent>
+    </Card>
+    <Card>
+      <CardHeader><CardTitle>Default amounts</CardTitle><CardDescription>What each member owes per fee type, unless changed per member in the member list.</CardDescription></CardHeader>
+      <CardContent className="space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
           <Label>Default Category Type</Label>
-          <Input value={defaultCategoryType} onChange={e => setDefaultCategoryType(e.target.value)} placeholder="e.g. Standard" disabled={isEdit} className={isEdit ? "bg-gray-100 opacity-60" : ""} />
+          <Input value={defaultCategoryType} onChange={e => setDefaultCategoryType(e.target.value)} placeholder="e.g. Standard" disabled={isEdit} className={isEdit ? "bg-background-secondary-default opacity-60" : ""} />
         </div>
         {(modeOfPayment === "1" || modeOfPayment === "3") && (
-          <div className="space-y-2 max-w-xs">
+          <div className="space-y-2">
             <Label>Online Surcharge (%)</Label>
             <Input type="number" step="0.01" min="0" value={onlineSurchargePercent} onChange={e => setOnlineSurchargePercent(e.target.value)} placeholder="e.g. 2.95" />
-            <p className="text-xs text-muted-foreground">Added on top of the amount for <b>online</b> payments only (e.g. to cover the gateway fee). Offline pays the base amount. Editable anytime.</p>
+            <p className="text-xs text-text-secondary">Added on top of the amount for <b>online</b> payments only (e.g. to cover the gateway fee). Offline pays the base amount. Editable anytime.</p>
           </div>
         )}
+        </div>
         {enabledFeeTypes.length > 0 && (
           <div className="space-y-3">
             {enabledFeeTypes.map(ft => {
@@ -1269,19 +1279,19 @@ function CreateEditMembershipDuesPage() {
               // members individually.
               const diverged = isOriginalFeeType(ft.type) && !allMembersSameAmount(ft.type);
               return (
-                <div key={ft.type} className="grid grid-cols-1 md:grid-cols-2 gap-4 p-3 border rounded-lg bg-muted/30">
+                <div key={ft.type} className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-2lg border border-separator-border bg-background-secondary-default p-4">
                   <div>
                     <Label>Default {ft.label} Amount ({cur}) *</Label>
                     <Input type="number" step="0.01" value={amountVal} onChange={e => setAmount(e.target.value)} placeholder="Enter amount" />
                   </div>
                   {diverged && (
-                    <p className="md:col-span-2 text-xs text-muted-foreground -mt-2">
-                      Members currently have different {ft.label} amounts, so changing this won't retroactively update them: edit individual members in Step 4 (Member List) for that. This will only set the default for members added later.
+                    <p className="md:col-span-2 text-xs text-text-secondary -mt-2">
+                      Members currently have different {ft.label} amounts, so changing this won&apos;t retroactively update them: edit individual members in Step 4 (Member List) for that. This will only set the default for members added later.
                     </p>
                   )}
                   {isOriginalFeeType(ft.type) && !diverged && (
-                    <p className="md:col-span-2 text-xs text-muted-foreground -mt-2">
-                      All members currently share this amount: changing it here will update it for everyone who hasn't paid yet.
+                    <p className="md:col-span-2 text-xs text-text-secondary -mt-2">
+                      All members currently share this amount: changing it here will update it for everyone who hasn&apos;t paid yet.
                     </p>
                   )}
                 </div>
@@ -1291,6 +1301,7 @@ function CreateEditMembershipDuesPage() {
         )}
       </CardContent>
     </Card>
+    </>
   );
 
   const renderStep3VendorSplits = () => (
@@ -1317,7 +1328,7 @@ function CreateEditMembershipDuesPage() {
         {amountType && (<>
         {/* Summary table with A/C columns */}
         {enabledFeeTypes.length > 0 && addedVendorIds.length > 0 && (
-          <div className="border rounded-lg p-3 bg-muted/30">
+          <div className="border rounded-lg p-3 bg-background-secondary-default">
             <h4 className="font-medium mb-2">Split Summary</h4>
             <div className="overflow-x-auto">
               <Table>
@@ -1360,7 +1371,7 @@ function CreateEditMembershipDuesPage() {
                         <TableCell className="font-medium">{ft.label}</TableCell>
                         <TableCell>
                           {cur}{onlineTotal.toFixed(2)}
-                          <span className="block text-[10px] text-muted-foreground">Base: {cur}{feeAmount.toFixed(2)}</span>
+                          <span className="block text-[10px] text-text-secondary">Base: {cur}{feeAmount.toFixed(2)}</span>
                         </TableCell>
                         {addedVendorIds.map(kycId => {
                           const split = vendorSplits.find(s => s.fkFeeType === ft.type && s.fkKycId === kycId);
@@ -1370,10 +1381,10 @@ function CreateEditMembershipDuesPage() {
                             </TableCell>
                           );
                         })}
-                        <TableCell className="text-green-600 font-medium">
+                        <TableCell className="text-status-lime-text font-medium">
                           {amountType === "1" ? `${cur}${assigned.toFixed(2)}` : `${assigned.toFixed(2)}%`}
                         </TableCell>
-                        <TableCell className={`font-medium ${balance > 0 ? "text-red-600" : "text-green-600"}`}>
+                        <TableCell className={`font-medium ${balance > 0 ? "text-status-rose-text" : "text-status-lime-text"}`}>
                           {amountType === "1" ? `${cur}${balance.toFixed(2)}` : `${balance.toFixed(2)}%`}
                         </TableCell>
                       </TableRow>
@@ -1408,11 +1419,11 @@ function CreateEditMembershipDuesPage() {
                           <Check className={`mr-2 h-4 w-4 ${splitVendorId === k.id ? "opacity-100" : "opacity-0"}`} />
                           <div className="min-w-0 flex-1">
                             <div className="font-medium">{k.name}</div>
-                            <div className="text-xs text-muted-foreground">{k.vendorId}</div>
+                            <div className="text-xs text-text-secondary">{k.vendorId}</div>
                             {/* Bank account info — helps admin pick the right account when one
                                 vendor name has multiple KYC entries. */}
                             {(k.accountHolder || k.accountNumber || k.ifsc) && (
-                              <div className="text-[11px] text-muted-foreground mt-0.5 leading-tight">
+                              <div className="text-[11px] text-text-secondary mt-0.5 leading-tight">
                                 {k.accountHolder && <span>{k.accountHolder}</span>}
                                 {k.accountHolder && (k.accountNumber || k.ifsc) && <span> · </span>}
                                 {k.accountNumber && <span>A/C {k.accountNumber}</span>}
@@ -1432,7 +1443,7 @@ function CreateEditMembershipDuesPage() {
 
           {splitVendorId > 0 && enabledFeeTypes.length > 0 && (
             <>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-text-secondary">
                 Enter 0 for a fee type to exclude this vendor from that fee type&apos;s order. It will still be included for any fee type where the amount is above 0.
               </p>
               <Table>
@@ -1482,21 +1493,21 @@ function CreateEditMembershipDuesPage() {
               const isSelf = vendorSplitsForKyc[0]?.isSelf || false;
               const acLabel = getAccountLabel(kycId);
               return (
-                <div key={kycId} className={`border rounded-lg p-3 ${isDefaultVendor ? "bg-muted/50 border-muted-foreground/30" : ""}`}>
+                <div key={kycId} className={`border rounded-lg p-3 ${isDefaultVendor ? "bg-background-secondary-default border-muted-foreground/30" : ""}`}>
                   <div className="flex items-center justify-between mb-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        {isDefaultVendor && <Lock className="h-4 w-4 text-muted-foreground" />}
+                        {isDefaultVendor && <Lock className="h-4 w-4 text-text-secondary" />}
                         <Badge variant="outline" className="font-mono text-xs">{acLabel}</Badge>
                         <span className="font-medium">{vendor?.name || vendorSplitsForKyc[0]?.vendorName}</span>
-                        <span className="text-sm text-muted-foreground">({vendor?.vendorId || vendorSplitsForKyc[0]?.vendorId})</span>
+                        <span className="text-sm text-text-secondary">({vendor?.vendorId || vendorSplitsForKyc[0]?.vendorId})</span>
                         {isDefaultVendor && <Badge variant="secondary">Default</Badge>}
-                        {isSelf && <Badge variant="outline" className="border-blue-500 text-blue-600">Self</Badge>}
+                        {isSelf && <Badge variant="outline" className=" text-text-link">Self</Badge>}
                       </div>
                       {/* Bank account info — same small line as in the selector
                           so admin can confirm the right account at a glance. */}
                       {vendor && (vendor.accountHolder || vendor.accountNumber || vendor.ifsc) && (
-                        <div className="text-[11px] text-muted-foreground mt-1 leading-tight">
+                        <div className="text-[11px] text-text-secondary mt-1 leading-tight">
                           {vendor.accountHolder && <span>{vendor.accountHolder}</span>}
                           {vendor.accountHolder && (vendor.accountNumber || vendor.ifsc) && <span> · </span>}
                           {vendor.accountNumber && <span>A/C {vendor.accountNumber}</span>}
@@ -1512,7 +1523,7 @@ function CreateEditMembershipDuesPage() {
                           title="Recalculate from the current Default Amount + Online Surcharge % (its split can go stale if you added it before those were filled in)"
                           onClick={handleRefreshDefaultVendor}
                         >
-                          <RefreshCw className="h-4 w-4 text-muted-foreground" />
+                          <RefreshCw className="h-4 w-4 text-text-secondary" />
                         </Button>
                       )}
                       <Button variant="ghost" size="icon" onClick={() => handleDeleteVendorGroup(kycId)}>
@@ -1524,8 +1535,8 @@ function CreateEditMembershipDuesPage() {
                     {vendorSplitsForKyc.map((split, idx) => {
                       const ft = enabledFeeTypes.find(f => f.type === split.fkFeeType);
                       return (
-                        <div key={idx} className={`text-sm px-3 py-1.5 rounded flex items-center gap-2 ${isDefaultVendor ? "bg-muted/70" : "bg-muted"}`}>
-                          <span className="text-muted-foreground whitespace-nowrap">{ft?.label || `Fee Type ${split.fkFeeType}`}:</span>
+                        <div key={idx} className={`text-sm px-3 py-1.5 rounded flex items-center gap-2 ${isDefaultVendor ? "bg-background-tertiary-default" : "bg-background-secondary-default"}`}>
+                          <span className="text-text-secondary whitespace-nowrap">{ft?.label || `Fee Type ${split.fkFeeType}`}:</span>
                           {isDefaultVendor ? (
                             <span className="font-medium">{amountType === "1" ? `${cur}${split.splitAmount.toFixed(2)}` : `${split.splitAmount}%`}</span>
                           ) : (
@@ -1943,13 +1954,13 @@ function CreateEditMembershipDuesPage() {
     <Card>
       <CardHeader>
         <CardTitle>Member List Preview</CardTitle>
-        <p className="text-sm text-muted-foreground">Preview of fees allocated to all club members. You can edit individual fees and vendor costs before saving.</p>
+        <p className="text-sm text-text-secondary">Preview of fees allocated to all club members. You can edit individual fees and vendor costs before saving.</p>
       </CardHeader>
       <CardContent>
         {clubMembersLoading ? (
           <div className="flex justify-center py-10"><ListPageSkeleton /></div>
         ) : clubMembers.length === 0 ? (
-          <div className="text-center py-10 text-muted-foreground">No members found for this club.</div>
+          <div className="text-center py-10 text-text-secondary">No members found for this club.</div>
         ) : (
           <div className="overflow-x-auto border rounded-lg">
             <Table>
@@ -1957,7 +1968,7 @@ function CreateEditMembershipDuesPage() {
                 <TableRow className="bg-primary hover:bg-primary">
                   <TableHead className="sticky left-0 z-30 bg-primary w-16 min-w-[64px]">Sr.No</TableHead>
                   <TableHead className="sticky left-[64px] z-30 bg-primary w-48 min-w-[192px]">Name</TableHead>
-                  <TableHead className="sticky left-[256px] z-30 bg-primary w-32 min-w-[128px] border-r border-slate-300">Category</TableHead>
+                  <TableHead className="sticky left-[256px] z-30 bg-primary w-32 min-w-[128px] border-r border-separator-border">Category</TableHead>
                   {enabledFeeTypes.map(ft => (
                     <React.Fragment key={ft.type}>
                       <TableHead>{ft.label}</TableHead>
@@ -1978,9 +1989,9 @@ function CreateEditMembershipDuesPage() {
                   const globalIdx = (newMemberPage - 1) * PAGE_SIZE + idx + 1;
                   return (
                     <TableRow key={mId} className="bg-card">
-                      <TableCell className="sticky left-0 z-10 bg-slate-100 w-16 min-w-[64px]">{globalIdx}</TableCell>
-                      <TableCell className="font-medium whitespace-nowrap sticky left-[64px] z-10 bg-slate-100 w-48 min-w-[192px]">{member.memberName || member.name || member.MemberName}</TableCell>
-                      <TableCell className="sticky left-[256px] z-10 bg-slate-100 w-32 min-w-[128px] border-r border-slate-300">
+                      <TableCell className="sticky left-0 z-10 bg-background-secondary-default w-16 min-w-[64px]">{globalIdx}</TableCell>
+                      <TableCell className="font-medium whitespace-nowrap sticky left-[64px] z-10 bg-background-secondary-default w-48 min-w-[192px]">{member.memberName || member.name || member.MemberName}</TableCell>
+                      <TableCell className="sticky left-[256px] z-10 bg-background-secondary-default w-32 min-w-[128px] border-r border-separator-border">
                         <Input className="w-24 h-8 text-xs"
                           value={memberCategoryOverrides[`${mId}_category`] ?? defaultCategoryType}
                           onChange={e => setMemberCategoryOverrides(prev => ({ ...prev, [`${mId}_category`]: e.target.value }))}
@@ -2011,18 +2022,18 @@ function CreateEditMembershipDuesPage() {
                                   <div className="flex items-center gap-1">
                                     <Input
                                       type="number" step="0.01"
-                                      className={`w-20 h-8 text-xs ${isDefault ? "bg-gray-100" : ""}`}
+                                      className={`w-20 h-8 text-xs ${isDefault ? "bg-background-secondary-default" : ""}`}
                                       value={vAmt || ""}
                                       disabled={isDefault}
                                       onChange={e => setMemberVendor(mId, ft.type, kycId, Number(e.target.value))}
                                     />
-                                    {isDefault && <Lock className="h-3 w-3 text-muted-foreground" />}
+                                    {isDefault && <Lock className="h-3 w-3 text-text-secondary" />}
                                   </div>
                                 </TableCell>
                               );
                             })}
                             {/* Balance (no split for offline only) */}
-                            {!isOfflineOnly && <TableCell className={Math.abs(balance) > 0.01 ? "text-red-600 font-medium" : "text-green-600 font-medium"}>
+                            {!isOfflineOnly && <TableCell className={Math.abs(balance) > 0.01 ? "text-status-rose-text font-medium" : "text-status-lime-text font-medium"}>
                               {amountType === "1" ? `${cur}${balance.toFixed(2)}` : `${balance.toFixed(2)}%`}
                             </TableCell>}
                             {/* Status */}
@@ -2030,12 +2041,12 @@ function CreateEditMembershipDuesPage() {
                               <Badge variant="destructive" className="text-xs">Unpaid</Badge>
                             </TableCell>
                             {/* Payment Info */}
-                            <TableCell className="text-xs text-muted-foreground">{"\u2014"}</TableCell>
+                            <TableCell className="text-xs text-text-secondary">{"\u2014"}</TableCell>
                           </React.Fragment>
                         );
                       })}
                       {/* Approve/Reject */}
-                      <TableCell className="text-xs text-muted-foreground">{"\u2014"}</TableCell>
+                      <TableCell className="text-xs text-text-secondary">{"\u2014"}</TableCell>
                     </TableRow>
                   );
                 })}
@@ -2068,7 +2079,7 @@ function CreateEditMembershipDuesPage() {
             <CardTitle>Member List</CardTitle>
             <div className="flex items-center gap-2 flex-wrap">
               <div className="relative">
-                <SearchIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <SearchIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-text-secondary" />
                 <Input placeholder="Search member..." value={editMemberSearch} onChange={e => { setEditMemberSearch(e.target.value); setEditMemberPage(1); }} className="pl-9 w-48 h-9" />
               </div>
               {savedNotify.email && <Button size="sm" variant="outline" onClick={() => setBulkRemarkDialogOpen(true)}><Mail className="h-4 w-4 mr-1" />Bulk Email</Button>}
@@ -2079,7 +2090,7 @@ function CreateEditMembershipDuesPage() {
           {editMembersLoading ? (
             <div className="flex justify-center py-10"><ListPageSkeleton /></div>
           ) : paged.length === 0 ? (
-            <div className="text-center py-10 text-muted-foreground">No members found.</div>
+            <div className="text-center py-10 text-text-secondary">No members found.</div>
           ) : (
             <>
               <div className="overflow-x-auto border rounded-lg">
@@ -2088,7 +2099,7 @@ function CreateEditMembershipDuesPage() {
                     <TableRow className="bg-primary hover:bg-primary">
                       <TableHead className="sticky left-0 z-30 bg-primary w-16 min-w-[64px]">Sr.No</TableHead>
                       <TableHead className="sticky left-[64px] z-30 bg-primary w-48 min-w-[192px]">Name</TableHead>
-                      <TableHead className="sticky left-[256px] z-30 bg-primary w-32 min-w-[128px] border-r border-slate-300">Category</TableHead>
+                      <TableHead className="sticky left-[256px] z-30 bg-primary w-32 min-w-[128px] border-r border-separator-border">Category</TableHead>
                       {enabledFeeTypes.map(ft => (
                         <React.Fragment key={ft.type}>
                           <TableHead>{ft.label}</TableHead>
@@ -2111,13 +2122,13 @@ function CreateEditMembershipDuesPage() {
                       const isNew = m.isNewMember;
                       const isPending = m.hasPendingApproval;
                       // Default to bg-card so sticky cells (bg-inherit) cover scrolling content underneath
-                      const rowClass = isPending ? "bg-yellow-100" : isNew ? "bg-green-200" : "bg-card";
+                      const rowClass = isPending ? "bg-status-yellow-background" : isNew ? "bg-status-lime-background" : "bg-background-primary-default";
                       const globalIdx = (editMemberPage - 1) * PAGE_SIZE + idx + 1;
                       return (
                         <TableRow key={m.memberFeeId || idx} className={rowClass}>
-                          <TableCell className="sticky left-0 z-10 w-16 min-w-[64px] bg-slate-100">{globalIdx}</TableCell>
-                          <TableCell className="font-medium whitespace-nowrap sticky left-[64px] z-10 w-48 min-w-[192px] bg-slate-100">{m.memberName}</TableCell>
-                          <TableCell className="sticky left-[256px] z-10 w-32 min-w-[128px] border-r border-slate-300 bg-slate-100">
+                          <TableCell className="sticky left-0 z-10 w-16 min-w-[64px] bg-background-secondary-default">{globalIdx}</TableCell>
+                          <TableCell className="font-medium whitespace-nowrap sticky left-[64px] z-10 w-48 min-w-[192px] bg-background-secondary-default">{m.memberName}</TableCell>
+                          <TableCell className="sticky left-[256px] z-10 w-32 min-w-[128px] border-r border-separator-border bg-background-secondary-default">
                             <Input className="w-24 h-8 text-xs"
                               value={editMemberChanges[`${m.memberFeeId}_cat`] ?? m.categoryType ?? ""}
                               onChange={e => setEditMemberChanges(prev => ({ ...prev, [`${m.memberFeeId}_cat`]: e.target.value }))}
@@ -2143,9 +2154,9 @@ function CreateEditMembershipDuesPage() {
                             const balance = feeAmt - vendorTotal;
                             return (
                               <React.Fragment key={ft.type}>
-                                <TableCell className={frozen ? "bg-gray-100" : ""}>
+                                <TableCell className={frozen ? "bg-background-secondary-default" : ""}>
                                   {frozen ? (
-                                    <span className="text-sm font-medium text-green-600">{cur}{feeAmt.toFixed(2)}</span>
+                                    <span className="text-sm font-medium text-status-lime-text">{cur}{feeAmt.toFixed(2)}</span>
                                   ) : (
                                     <Input type="number" step="0.01" className="w-24 h-8 text-xs"
                                       value={editMemberChanges[`${m.memberFeeId}_fee_${ft.type}`] ?? (feeAmt || "")}
@@ -2158,11 +2169,11 @@ function CreateEditMembershipDuesPage() {
                                   const vKey = `${m.memberFeeId}_v_${ft.type}_${i}`;
                                   const vAmt = editMemberChanges[vKey] !== undefined ? Number(editMemberChanges[vKey]) : (v.amount ?? v.Amount ?? 0);
                                   return (
-                                    <TableCell key={i} className={`text-xs ${frozen ? "bg-gray-100" : ""}`}>
+                                    <TableCell key={i} className={`text-xs ${frozen ? "bg-background-secondary-default" : ""}`}>
                                       {frozen || isDefVendor ? (
                                         <div className="flex items-center gap-0.5">
                                           <span>{cur}{vAmt.toFixed(2)}</span>
-                                          {isDefVendor && <Lock className="h-3 w-3 text-muted-foreground" />}
+                                          {isDefVendor && <Lock className="h-3 w-3 text-text-secondary" />}
                                         </div>
                                       ) : (
                                         <Input type="number" step="0.01" className="w-20 h-8 text-xs"
@@ -2176,23 +2187,22 @@ function CreateEditMembershipDuesPage() {
                                 {/* Frozen rows (Paid / Pending / N/A) are shown neutrally: their
                                     mismatch is deliberately not validated, so the alarming red
                                     would be misleading. Unpaid rows keep red/green as before. */}
-                                {!isOfflineOnly && <TableCell className={`font-medium ${frozen ? "text-muted-foreground bg-gray-100" : Math.abs(balance) > 0.01 ? "text-red-600" : "text-green-600"}`}>
+                                {!isOfflineOnly && <TableCell className={`font-medium ${frozen ? "text-text-secondary bg-background-secondary-default" : Math.abs(balance) > 0.01 ? "text-status-rose-text" : "text-status-lime-text"}`}>
                                   {cur}{balance.toFixed(2)}
                                 </TableCell>}
                                 <TableCell>
-                                  <Badge variant={status === "Paid" ? "default" : status === "Pending" ? "secondary" : status === "N/A" ? "outline" : "destructive"}
-                                    className={`text-xs ${status === "Paid" ? "bg-green-600" : status === "Pending" ? "bg-yellow-500" : status === "N/A" ? "bg-gray-400 text-white" : "bg-red-600"}`}>
+                                  <Chip variant="caption" color={status === "Paid" ? "lime" : status === "Pending" ? "orange" : status === "N/A" ? "neutral" : "rose"}>
                                     {status}
-                                  </Badge>
+                                  </Chip>
                                 </TableCell>
-                                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{payInfo}</TableCell>
+                                <TableCell className="text-xs text-text-secondary whitespace-nowrap">{payInfo}</TableCell>
                               </React.Fragment>
                             );
                           })}
                           {/* Offline */}
                           <TableCell>
                             {!isNew && getUnpaidFeeTypes(m).length > 0 && (
-                              <button className="text-xs text-blue-600 hover:underline whitespace-nowrap" onClick={() => {
+                              <button className="text-xs text-text-link hover:underline whitespace-nowrap" onClick={() => {
                                 setOfflineMember(m);
                                 // Pre-fill with pending payment details if exists
                                 if (m.hasPendingApproval || m.HasPendingApproval) {
@@ -2213,7 +2223,7 @@ function CreateEditMembershipDuesPage() {
                             {!isNew && getUnpaidFeeTypes(m).length > 0 && (
                               <div className="flex flex-wrap gap-2">
                                 {savedNotify.email && (
-                                <button className="text-orange-600 hover:text-orange-800" title="Send Email Reminder" onClick={() => { setEmailRemarkMemberFeeId(m.memberFeeId); setEmailRemark(""); setEmailRemarkDialogOpen(true); }}>
+                                <button className="text-status-orange-text hover:text-status-orange-text" title="Send Email Reminder" onClick={() => { setEmailRemarkMemberFeeId(m.memberFeeId); setEmailRemark(""); setEmailRemarkDialogOpen(true); }}>
                                   <Mail className="h-4 w-4" />
                                 </button>
                                 )}
@@ -2223,15 +2233,15 @@ function CreateEditMembershipDuesPage() {
                           {/* Receipt — email only */}
                           <TableCell>
                             {!isNew && hasAnyPaidFee(m) && savedNotify.email && (
-                              <button className="text-xs text-slate-600 hover:underline whitespace-nowrap" onClick={() => handleReceipt(m.memberFeeId)}>Send</button>
+                              <button className="text-xs text-text-secondary hover:underline whitespace-nowrap" onClick={() => handleReceipt(m.memberFeeId)}>Send</button>
                             )}
                           </TableCell>
                           {/* Approve/Reject */}
                           <TableCell>
                             {!isNew && isPending && (
                               <div className="flex gap-1">
-                                <button className="text-xs text-green-700 hover:underline" onClick={() => handleApprove(m.pendingPaymentId ?? m.PendingPaymentId ?? m.memberFeeId)}>Approve</button>
-                                <button className="text-xs text-red-600 hover:underline" onClick={() => { setRejectPaymentId(m.pendingPaymentId ?? m.PendingPaymentId ?? m.memberFeeId); setRejectDialogOpen(true); }}>Reject</button>
+                                <button className="text-xs text-status-lime-text hover:underline" onClick={() => handleApprove(m.pendingPaymentId ?? m.PendingPaymentId ?? m.memberFeeId)}>Approve</button>
+                                <button className="text-xs text-status-rose-text hover:underline" onClick={() => { setRejectPaymentId(m.pendingPaymentId ?? m.PendingPaymentId ?? m.memberFeeId); setRejectDialogOpen(true); }}>Reject</button>
                               </div>
                             )}
                           </TableCell>
@@ -2251,14 +2261,14 @@ function CreateEditMembershipDuesPage() {
             <DialogContent className="max-w-2xl">
               <DialogHeader><DialogTitle>{(offlineMember?.hasPendingApproval || offlineMember?.HasPendingApproval) ? "View Offline Payment" : "Record Offline Payment"}</DialogTitle></DialogHeader>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2 bg-muted/30 p-4 rounded-lg">
+                <div className="space-y-2 bg-background-secondary-default p-4 rounded-lg">
                   <h4 className="font-semibold">Member Info</h4>
                   <p className="text-sm"><strong>Name:</strong> {offlineMember?.memberName}</p>
                   <p className="text-sm"><strong>Category:</strong> {offlineMember?.categoryType}</p>
                   {(offlineMember?.hasPendingApproval || offlineMember?.HasPendingApproval) && (
                     <>
                       <hr className="my-2" />
-                      <h4 className="font-semibold text-yellow-700">Pending Submission Details</h4>
+                      <h4 className="font-semibold text-status-orange-text">Pending Submission Details</h4>
                       {(offlineMember?.pendingFeeType || offlineMember?.PendingFeeType) && (
                         <p className="text-sm"><strong>Fee Type:</strong> {
                           (offlineMember.pendingFeeType ?? offlineMember.PendingFeeType) === 1 ? (enabledFeeTypes.find(f => f.type === 1)?.label || "Annual") :
@@ -2286,7 +2296,7 @@ function CreateEditMembershipDuesPage() {
                       )}
                       {(offlineMember?.pendingAttachment || offlineMember?.PendingAttachment) && (
                         <a href={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${offlineMember.pendingAttachment || offlineMember.PendingAttachment}`}
-                          target="_blank" className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1">
+                          target="_blank" className="text-sm text-text-link hover:underline inline-flex items-center gap-1">
                           <FileText className="h-3 w-3" /> View Attachment
                         </a>
                       )}
@@ -2337,10 +2347,10 @@ function CreateEditMembershipDuesPage() {
                         }
                         setOfflineAttachment(f);
                       }} />
-                    <p className="text-xs text-muted-foreground mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX</p>
+                    <p className="text-xs text-text-secondary mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX</p>
                     {offlineMember && (offlineMember.pendingAttachment || offlineMember.PendingAttachment) && (
                       <a href={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${offlineMember.pendingAttachment || offlineMember.PendingAttachment}`}
-                        target="_blank" className="text-xs text-blue-600 hover:underline mt-1 inline-block">View existing attachment</a>
+                        target="_blank" className="text-xs text-text-link hover:underline mt-1 inline-block">View existing attachment</a>
                     )}
                   </div>
                   {savedNotify.email && (
@@ -2399,65 +2409,67 @@ function CreateEditMembershipDuesPage() {
   };
 
   const renderStep5ImagesEmail = () => (
+    <>
     <Card>
-      <CardHeader><CardTitle>Images & Email Templates</CardTitle></CardHeader>
-      <CardContent className="space-y-6">
-        {/* Images */}
-        <h3 className="font-semibold text-base">Images</h3>
+      <CardHeader><CardTitle>Images</CardTitle><CardDescription>Shown on the public pay page.</CardDescription></CardHeader>
+      <CardContent className="space-y-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label>Banner / Logo (PurposeLogo)</Label>
             <Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setLogoFile(e.target.files?.[0] || null)} />
-            <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+            <p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
             {existingLogoUrl && !logoFile && (
               <div className="mt-2">
-                <p className="text-xs text-muted-foreground mb-1">Current:</p>
-                <img src={existingLogoUrl} alt="Current logo" className="max-h-32 max-w-full rounded border bg-muted/30 object-contain" />
+                <p className="text-xs text-text-secondary mb-1">Current:</p>
+                <img src={existingLogoUrl} alt="Current logo" className="max-h-32 max-w-full rounded-lg border border-separator-border bg-background-secondary-default object-contain" />
               </div>
             )}
             {logoFile && (
               <div className="mt-2">
-                <p className="text-xs text-muted-foreground mb-1">New (preview):</p>
-                <img src={URL.createObjectURL(logoFile)} alt="New logo" className="max-h-32 max-w-full rounded border bg-muted/30 object-contain" />
+                <p className="text-xs text-text-secondary mb-1">New (preview):</p>
+                <img src={URL.createObjectURL(logoFile)} alt="New logo" className="max-h-32 max-w-full rounded-lg border border-separator-border bg-background-secondary-default object-contain" />
               </div>
             )}
           </div>
           <div>
             <Label>Background Image</Label>
             <Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setBgImageFile(e.target.files?.[0] || null)} />
-            <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+            <p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
             {existingBgUrl && !bgImageFile && (
               <div className="mt-2">
-                <p className="text-xs text-muted-foreground mb-1">Current:</p>
-                <img src={existingBgUrl} alt="Current background" className="max-h-32 max-w-full rounded border bg-muted/30 object-contain" />
+                <p className="text-xs text-text-secondary mb-1">Current:</p>
+                <img src={existingBgUrl} alt="Current background" className="max-h-32 max-w-full rounded-lg border border-separator-border bg-background-secondary-default object-contain" />
               </div>
             )}
             {bgImageFile && (
               <div className="mt-2">
-                <p className="text-xs text-muted-foreground mb-1">New (preview):</p>
-                <img src={URL.createObjectURL(bgImageFile)} alt="New background" className="max-h-32 max-w-full rounded border bg-muted/30 object-contain" />
+                <p className="text-xs text-text-secondary mb-1">New (preview):</p>
+                <img src={URL.createObjectURL(bgImageFile)} alt="New background" className="max-h-32 max-w-full rounded-lg border border-separator-border bg-background-secondary-default object-contain" />
               </div>
             )}
           </div>
         </div>
 
-        {/* Email Templates */}
-        <hr className="my-2" />
-        <h3 className="font-semibold text-base">Email Templates</h3>
+      </CardContent>
+    </Card>
+    <Card>
+      <CardHeader><CardTitle>Email templates</CardTitle><CardDescription>Receipt and reminder emails sent to members.</CardDescription></CardHeader>
+      <CardContent className="space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <Label>Email Header Logo</Label>
           <Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={e => setEmailLogoFile(e.target.files?.[0] || null)} />
-          <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+          <p className="text-xs text-text-secondary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
           {existingEmailLogoUrl && !emailLogoFile && (
             <div className="mt-2">
-              <p className="text-xs text-muted-foreground mb-1">Current:</p>
-              <img src={existingEmailLogoUrl} alt="Current email logo" className="max-h-20 max-w-full rounded border bg-muted/30 object-contain" />
+              <p className="text-xs text-text-secondary mb-1">Current:</p>
+              <img src={existingEmailLogoUrl} alt="Current email logo" className="max-h-20 max-w-full rounded-lg border border-separator-border bg-background-secondary-default object-contain" />
             </div>
           )}
           {emailLogoFile && (
             <div className="mt-2">
-              <p className="text-xs text-muted-foreground mb-1">New (preview):</p>
-              <img src={URL.createObjectURL(emailLogoFile)} alt="New email logo" className="max-h-20 max-w-full rounded border bg-muted/30 object-contain" />
+              <p className="text-xs text-text-secondary mb-1">New (preview):</p>
+              <img src={URL.createObjectURL(emailLogoFile)} alt="New email logo" className="max-h-20 max-w-full rounded-lg border border-separator-border bg-background-secondary-default object-contain" />
             </div>
           )}
         </div>
@@ -2465,16 +2477,17 @@ function CreateEditMembershipDuesPage() {
           <Label>Email CC</Label>
           <Input value={emailCc} onChange={e => setEmailCc(e.target.value)} placeholder="cc@example.com" />
         </div>
+        </div>
 
         {/* Receipt Email */}
-        <div className="border rounded-lg p-4 space-y-3">
-          <h3 className="font-semibold">Payment Receipt Email</h3>
+        <div className="rounded-2lg border border-separator-border p-4 space-y-3">
+          <h3 className="m-0 text-body-medium text-text-primary">Payment Receipt Email</h3>
           <div>
             <Label>Subject</Label>
             <Input value={emailSubject} onChange={e => setEmailSubject(e.target.value)} />
           </div>
-          <div className="bg-muted/50 rounded p-3 text-sm">
-            <p className="text-muted-foreground mb-1">Default template (auto-included):</p>
+          <div className="rounded-lg bg-background-secondary-default p-3 text-body-regular">
+            <p className="text-text-secondary mb-1">Default template (auto-included):</p>
             <p>Dear *****,</p>
             <p>District Number : ****</p>
             <p>Club Name : **** **** **** ****</p>
@@ -2502,14 +2515,14 @@ function CreateEditMembershipDuesPage() {
         </div>
 
         {/* Reminder Email */}
-        <div className="border rounded-lg p-4 space-y-3">
-          <h3 className="font-semibold">Payment Reminder Email</h3>
+        <div className="rounded-2lg border border-separator-border p-4 space-y-3">
+          <h3 className="m-0 text-body-medium text-text-primary">Payment Reminder Email</h3>
           <div>
             <Label>Subject</Label>
             <Input value={emailReminderSubject} onChange={e => setEmailReminderSubject(e.target.value)} />
           </div>
-          <div className="bg-muted/50 rounded p-3 text-sm">
-            <p className="text-muted-foreground mb-1">Default template (auto-included):</p>
+          <div className="rounded-lg bg-background-secondary-default p-3 text-body-regular">
+            <p className="text-text-secondary mb-1">Default template (auto-included):</p>
             <p>Dear *****,</p>
             <p>District Number : ****</p>
             <p>Club Name : **** **** **** ****</p>
@@ -2540,7 +2553,7 @@ function CreateEditMembershipDuesPage() {
           <DialogContent className="max-w-lg">
             <DialogHeader><DialogTitle>Receipt Email Preview</DialogTitle></DialogHeader>
             <div className="border rounded p-4 space-y-2">
-              <p className="text-sm text-muted-foreground"><strong>Subject:</strong> {emailSubject}</p>
+              <p className="text-sm text-text-secondary"><strong>Subject:</strong> {emailSubject}</p>
               <hr />
               <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(getReceiptPreviewHtml()) }} />
             </div>
@@ -2551,23 +2564,26 @@ function CreateEditMembershipDuesPage() {
           <DialogContent className="max-w-lg">
             <DialogHeader><DialogTitle>Reminder Email Preview</DialogTitle></DialogHeader>
             <div className="border rounded p-4 space-y-2">
-              <p className="text-sm text-muted-foreground"><strong>Subject:</strong> {emailReminderSubject}</p>
+              <p className="text-sm text-text-secondary"><strong>Subject:</strong> {emailReminderSubject}</p>
               <hr />
               <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(getReminderPreviewHtml()) }} />
             </div>
           </DialogContent>
         </Dialog>
 
-        {/* Google Sheet Email */}
-        <hr className="my-2" />
-        <h3 className="font-semibold text-base">Google Sheet Integration</h3>
+      </CardContent>
+    </Card>
+    <Card>
+      <CardHeader><CardTitle>Google Sheet</CardTitle><CardDescription>A sheet is created for this campaign automatically.</CardDescription></CardHeader>
+      <CardContent>
         <div>
           <Label>Google Sheet Email</Label>
           <Input value={googleSheetEmail} onChange={e => setGoogleSheetEmail(e.target.value)} placeholder="Enter email to share Google Sheet access" />
-          <p className="text-xs text-muted-foreground mt-1">A Google Sheet will be auto-created for this Club Dues. Enter an email to share editor access.</p>
+          <p className="text-xs text-text-secondary mt-1">A Google Sheet will be auto-created for this Club Dues. Enter an email to share editor access.</p>
         </div>
       </CardContent>
     </Card>
+    </>
   );
 
   const renderCurrentStep = () => {
@@ -2591,67 +2607,82 @@ function CreateEditMembershipDuesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
         {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={isAdminEdit && selectedClubId ? `/clubs/${selectedClubId}/membership-dues` : "/settings/membership-dues"}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="m-0 text-body-medium text-text-secondary">Club dues · Step {currentStep + 1} of {totalSteps}</p>
+            <h1 className="m-0 mt-1 text-title-1-medium text-text-primary">
               {isEdit ? "Edit Club Dues" : "Create Club Dues"}
-            </h2>
-            <p className="text-muted-foreground text-base">Step {currentStep + 1} of {totalSteps}</p>
+            </h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Bill every member of one club, online, offline or both, and track who has paid.</p>
             {!isEdit && draftSavedAt && (
-              <p className="text-xs text-amber-700 mt-0.5">
+              <p className="m-0 mt-1 text-caption-1-regular text-status-orange-text">
                 Draft kept in this browser · {formatDraftTime(draftSavedAt)} · images must be picked again if you continue later
               </p>
             )}
           </div>
+          <BButtonLink href={isAdminEdit && selectedClubId ? `/clubs/${selectedClubId}/membership-dues` : "/settings/membership-dues"} variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>All club dues</BButtonLink>
         </div>
 
-        {/* Step Indicator */}
-        <div className="flex items-center gap-2 mb-6 flex-wrap">
-          {activeStepLabels.map((s, i) => (skipsVendorStep && i === SPLIT_STEP) ? null : (
-            <div key={i} className="flex flex-wrap items-center gap-2">
-              <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
-                i < currentStep ? "bg-green-600 text-white" :
-                i === currentStep ? "bg-primary text-primary-foreground" :
-                "bg-muted text-muted-foreground"
-              }`}>
-                {i < currentStep ? <Check className="h-4 w-4" /> : (skipsVendorStep && i > SPLIT_STEP ? i : i + 1)}
-              </div>
-              <span className={`text-sm hidden md:inline ${i === currentStep ? "font-medium" : "text-muted-foreground"}`}>{s}</span>
-              {i < activeStepLabels.length - 1 && <div className="w-8 h-[2px] bg-muted" />}
-            </div>
-          ))}
-        </div>
-
-        {/* Step Content */}
-        {renderCurrentStep()}
-
-        {/* Navigation Buttons */}
-        <div className="flex justify-between pb-8">
-          <Button variant="outline" onClick={handleBack} disabled={currentStep === 0}>
-            <ArrowLeft className="h-4 w-4 mr-2" />Back
-          </Button>
-          <div className="flex flex-wrap gap-2">
-            {isLastStep ? (
-              <Button onClick={handleSubmit} disabled={saving} className="bg-green-600 hover:bg-green-700">
-                {saving ? <RotaryLoader size="sm" className="mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-                {saving ? (isEdit ? "Updating..." : "Creating...") : (isEdit ? "Update Club Dues" : "Create Club Dues")}
-              </Button>
-            ) : (
-              <Button onClick={handleNext} disabled={saving}>
-                {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                {saving ? "Saving..." : "Next"}
-                {!saving && <ArrowRight className="h-4 w-4 ml-2" />}
-              </Button>
-            )}
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+          {/* Step Content */}
+          <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+            {renderCurrentStep()}
           </div>
+
+          {/* Steps, summary and actions */}
+          <aside className="contents lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-6">
+            <AgCard className="order-first lg:order-none">
+              <AgSectionHead title="Steps" />
+              <ol className="m-0 flex list-none flex-col gap-1 p-0">
+                {activeStepLabels.map((s, i) => (skipsVendorStep && i === SPLIT_STEP) ? null : (
+                  <li key={i} aria-current={i === currentStep ? "step" : undefined} className={`flex items-center gap-3 rounded-lg px-2 py-1.5 ${i === currentStep ? "bg-background-secondary-default" : ""}`}>
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-caption-1-semibold ${
+                      i < currentStep ? "bg-accent-700 text-white" :
+                      i === currentStep ? "bg-accent-950 text-white" :
+                      "border border-border-button-default text-text-secondary"
+                    }`}>
+                      {i < currentStep ? <Check className="h-3.5 w-3.5" /> : (skipsVendorStep && i > SPLIT_STEP ? i : i + 1)}
+                    </span>
+                    <span className={`text-body-medium ${i === currentStep ? "text-text-primary" : "text-text-secondary"}`}>{s}</span>
+                  </li>
+                ))}
+              </ol>
+            </AgCard>
+
+            <AgCard>
+              <AgSectionHead title="Summary" hint="Fills in as you go" />
+              <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-body-regular">
+                <dt className="text-text-secondary">District</dt><dd className="m-0 text-end text-text-primary">{allDistricts.find(d => String(d.id) === selectedDistrictId)?.districtNumber || "–"}</dd>
+                <dt className="text-text-secondary">Club</dt><dd className="m-0 text-end text-text-primary">{districtClubs.find(c => String(c.id) === selectedClubId)?.clubName || "–"}</dd>
+                <dt className="text-text-secondary">Rotary year</dt><dd className="m-0 text-end tabular-nums text-text-primary">{rotaryYear || "–"}</dd>
+                <dt className="text-text-secondary">Purpose</dt><dd className="m-0 truncate text-end text-text-primary" title={purpose}>{purpose || "–"}</dd>
+                <dt className="text-text-secondary">Payment</dt><dd className="m-0 text-end text-text-primary">{modeOfPayment === "1" ? "Online" : modeOfPayment === "2" ? "Offline" : modeOfPayment === "3" ? "Online and offline" : "–"}</dd>
+                {enabledFeeTypes.map(ft => {
+                  const v = ft.type === 1 ? feeType1Amount : ft.type === 2 ? feeType2Amount : feeType3Amount;
+                  return <Fragment key={ft.type}><dt className="text-text-secondary">{ft.label || `Fee ${ft.type}`}</dt><dd className="m-0 text-end tabular-nums text-text-primary">{v ? `${cur}${v}` : "–"}</dd></Fragment>;
+                })}
+              </dl>
+            </AgCard>
+
+            {/* Navigation Buttons */}
+            <AgCard className="flex flex-wrap items-center justify-between gap-2">
+              <BButton variant="secondary" size="medium" leadingIcon={RiArrowLeftLine} onClick={handleBack} disabled={currentStep === 0}>Back</BButton>
+              {isLastStep ? (
+                <BButton size="medium" leadingIcon={saving ? undefined : RiSave3Line} onClick={handleSubmit} disabled={saving}>
+                  {saving ? (isEdit ? "Updating..." : "Creating...") : (isEdit ? "Update Club Dues" : "Create Club Dues")}
+                </BButton>
+              ) : (
+                <BButton size="medium" trailingIcon={saving ? undefined : RiArrowRightLine} onClick={handleNext} disabled={saving}>
+                  {saving ? "Saving..." : "Next"}
+                </BButton>
+              )}
+            </AgCard>
+          </aside>
         </div>
       </div>
     </ProtectedRoute>

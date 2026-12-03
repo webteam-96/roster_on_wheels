@@ -8,14 +8,17 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Loader2, Copy, Check } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { RiCheckLine, RiFileCopyLine, RiRefreshLine, RiWallet3Line } from "@remixicon/react";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgShareBar, type AgShareItem } from "@/components/ag/AgCharts";
+import { SaEmpty } from "@/app/settings/_ag/SaParts";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
 import ErrorAlert from "@/components/ErrorAlert";
 import { getWalletDistricts, type WalletDistrictRow } from "@/services/api";
 
-import { appLocale } from "@/lib/appFormat";
 import { SkeletonRows } from "@/components/row/AppKit";
 export default function DistrictWalletTab() {
   const [search, setSearch] = useState("");
@@ -50,71 +53,77 @@ export default function DistrictWalletTab() {
 
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const withBalance = rows.filter((r) => r.emailBalance > 0).sort((a, b) => b.emailBalance - a.emailBalance);
+  const totalBalance = rows.reduce((t, r) => t + r.emailBalance, 0);
+  const top = withBalance.slice(0, 5);
+  const rest = withBalance.slice(5).reduce((t, r) => t + r.emailBalance, 0);
+  const share: AgShareItem[] = [
+    ...top.map((r) => ({ id: r.districtId, name: `District ${r.districtNumber ?? r.districtId}`, value: r.emailBalance, display: fmtInt(r.emailBalance) })),
+    ...(rest > 0 ? [{ id: "rest", name: `${withBalance.length - 5} other districts`, value: rest, display: fmtInt(rest) }] : []),
+  ];
+
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-      <div>
-        <h2 className="text-lg font-semibold text-slate-800">District Wallet</h2>
-        <p className="text-sm text-slate-500">Shareable email credit top-up links per district.</p>
+      <div className="flex flex-wrap items-end gap-3 rounded-2lg border border-separator-border bg-background-secondary-default p-3">
+        <SearchField aria-label="Search district" placeholder="District number" value={search} onChange={setSearch}
+          onSubmit={() => load()} className="w-full sm:w-64" />
+        <BButton variant="secondary" leadingIcon={RiRefreshLine} onClick={load} disabled={loading}>Refresh</BButton>
+        {rows.length > 0 && <span className="ms-auto text-body-regular text-text-secondary">{fmtInt(rows.length)} districts</span>}
       </div>
 
-      {/* Common (pick-a-district) shareable links */}
-      {commonLinks && (
-        <div className="rounded-[20px] border border-slate-200 bg-card p-4">
-          <div className="text-sm font-medium text-slate-700">Shareable links: any district</div>
-          <p className="text-[11px] text-slate-400 mt-0.5 mb-3">Each opens a search: the district admin picks their district, sees its balance, and pays. Copy &amp; share.</p>
-          <div className="flex flex-wrap gap-2">
-            {([["Email Credits", "email"]] as const).map(([label, kind]) => {
-              const key = `common:${kind}`;
-              return (
-                <Button key={kind} variant="outline" size="sm" onClick={() => copyText(key, commonLinks[kind])}>
-                  {copiedKey === key ? <Check className="h-4 w-4 mr-1.5 text-emerald-600" /> : <Copy className="h-4 w-4 mr-1.5" />}
-                  {label}
-                </Button>
-              );
-            })}
-          </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          {loading ? (
+            <SkeletonRows />
+          ) : rows.length === 0 ? (
+            <div className="rounded-2lg border border-separator-border">
+              <SaEmpty icon={RiWallet3Line} title="No districts found" text="No district matches this search. Clear the search to see every district and its email credit balance." />
+            </div>
+          ) : (
+            <AgTable label="District email credit balances">
+              <thead><tr>
+                <th className={agTh}>District</th>
+                <th className={cx(agTh, "text-end")}>Email balance</th>
+                <th className={cx(agTh, "text-end")}>Pay link</th>
+              </tr></thead>
+              <tbody>
+                {rows.map((r) => {
+                  const key = `d:${r.districtId}`;
+                  return (
+                    <tr key={r.districtId}>
+                      <td className={cx(agTd, "font-medium")}>District {r.districtNumber}</td>
+                      <td className={cx(agTd, "text-end tabular-nums")}>{r.emailBalance > 0 ? fmtInt(r.emailBalance) : <span className="text-text-tertiary">0</span>}</td>
+                      <td className={cx(agTd, "text-end")}>
+                        <BButton variant="ghost" size="small" iconOnly leadingIcon={copiedKey === key ? RiCheckLine : RiFileCopyLine}
+                          aria-label={`Copy pay link for district ${r.districtNumber}`} title="Copy pay link" onClick={() => copyText(key, r.emailPayLink)} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </AgTable>
+          )}
         </div>
-      )}
 
-      {/* Filter */}
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1">
-          <Label className="text-xs text-slate-500">Search district</Label>
-          <div className="flex flex-wrap gap-2">
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === "Enter" && load()} placeholder="District number" className="w-48" />
-            <Button variant="outline" onClick={load} disabled={loading}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            </Button>
-          </div>
+        <div className="flex flex-col gap-4">
+          <AgCard>
+            <AgSectionHead title="Where the credits sit" hint="Unused email credits by district." />
+            {loading ? <SkeletonRows /> : share.length > 0 ? (
+              <AgShareBar items={share} metric="email credits" total={fmtInt(totalBalance)} />
+            ) : (
+              <p className="m-0 text-body-regular text-text-secondary">No district holds email credits yet. Share a pay link to let a district top up.</p>
+            )}
+          </AgCard>
+          {commonLinks && (
+            <AgCard>
+              <AgSectionHead title="Link for any district" hint="Opens a search: the district admin picks their district, sees its balance and pays." />
+              <BButton variant="secondary" leadingIcon={copiedKey === "common:email" ? RiCheckLine : RiFileCopyLine}
+                onClick={() => copyText("common:email", commonLinks.email)}>{copiedKey === "common:email" ? "Copied" : "Copy email credits link"}</BButton>
+            </AgCard>
+          )}
         </div>
-        {rows.length > 0 && <span className="text-xs text-slate-500 pb-2">{rows.length} district(s)</span>}
-      </div>
-
-      {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-card">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-slate-600">
-            <tr>
-              <th className="text-left px-3 py-2.5 font-medium">District</th>
-              <th className="text-right px-3 py-2.5 font-medium">Email balance</th>
-              <th className="text-right px-3 py-2.5 font-medium">Copy links</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan={4} className="px-4 py-3"><SkeletonRows /></td></tr>
-            ) : rows.length === 0 ? (
-              <tr><td colSpan={4} className="px-3 py-10 text-center text-slate-400">No districts found.</td></tr>
-            ) : rows.map((r) => (
-              <tr key={r.districtId} className="border-t border-slate-100 hover:bg-slate-50/60">
-                <td className="px-3 py-2 font-medium text-slate-800">District {r.districtNumber}</td>
-                <td className="px-3 py-2 text-right whitespace-nowrap">{r.emailBalance.toLocaleString(appLocale())}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
     </div>
   );

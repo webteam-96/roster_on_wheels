@@ -22,7 +22,7 @@
  */
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PillTab, PillTabList } from "@/components/base/tabs/pill-tab";
 
 type TabKey = "events" | "announcements" | "documents" | "newsletters" | "greetings";
 
@@ -85,24 +85,14 @@ export default function DistrictCommunicationTabBar() {
   };
 
   return (
-    <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-3">
-      <Tabs value={active} onValueChange={(v) => go(v as TabKey)}>
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <TabsList
-            className="h-auto flex-wrap gap-1 p-1.5 rounded-full bg-muted"
-          >
-            {(Object.keys(TAB_LABELS) as TabKey[]).map((k) => (
-              <TabsTrigger
-                key={k}
-                value={k}
-                className="text-sm font-semibold px-3.5 py-1.5 rounded-full"
-              >
-                {TAB_LABELS[k]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-      </Tabs>
+    <div className="overflow-x-auto">
+      <PillTabList aria-label="Communication sections" className="rounded-2lg bg-background-secondary-default p-1">
+        {(Object.keys(TAB_LABELS) as TabKey[]).map((k) => (
+          <PillTab key={k} variant="gray" isSelected={active === k} onSelect={() => go(k)}>
+            {TAB_LABELS[k]}
+          </PillTab>
+        ))}
+      </PillTabList>
     </div>
   );
 }

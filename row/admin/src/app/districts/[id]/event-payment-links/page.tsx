@@ -5,22 +5,19 @@ import { useParams, useRouter } from "next/navigation";
 import { getEventPaymentLinks, getDistrict } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Pencil, Users, MoreHorizontal, Copy } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Pencil, Users, MoreHorizontal } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 import { withBase, BASE_PATH } from "@/lib/basePath";
+import { AgPage, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+import { appLocale } from "@/lib/appFormat";
 
 interface PaymentLink {
   id: number;
@@ -75,93 +72,72 @@ export default function DistrictEventPaymentLinksPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <AgPage>
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {districtName ? `${districtName} - Event Payment Links` : "Event Payment Links"}
-            </h2>
-            <p className="text-muted-foreground text-base">View and manage event payment links for this district</p>
-          </div>
-        </div>
+        <AgHero
+          chips={<HeroChip>{districtName || "District"}</HeroChip>}
+          title="Event payment links"
+          lead="Public links members use to register and pay for district events, with who has paid and who has not."
+          action={<AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink>}
+        >
+          <HeroTile label="Payment links" value={loading ? "..." : items.length.toLocaleString()} sub={`${items.filter((i) => i.isActive).length} active`} />
+          <HeroTile label="Paid" value={loading ? "..." : items.reduce((t, i) => t + (i.paidCount || 0), 0).toLocaleString()} sub="registrations across links" />
+          <HeroTile label="Unpaid" value={loading ? "..." : items.reduce((t, i) => t + (i.unpaidCount || 0), 0).toLocaleString()} sub="still to pay" />
+        </AgHero>
 
-        <SearchBox value={search} onChange={setSearch} placeholder="Search by title..." />
-
-        {loading ? (
-          <div className="flex justify-center py-10"><ListPageSkeleton /></div>
-        ) : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead className="text-center">Paid</TableHead>
-                  <TableHead className="text-center">Unpaid</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead className="text-center">Report</TableHead>
-                  <TableHead className="text-center">GoogleSheet</TableHead>
-                  <TableHead className="w-[60px]">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.length === 0 ? (
-                  <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">No payment links found</TableCell></TableRow>
-                ) : filtered.map(item => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium max-w-[200px] truncate">{item.title || "Untitled"}</TableCell>
-                    <TableCell><Badge variant="outline">{item.formType === 1 ? "Standard" : "Dynamic"}</Badge></TableCell>
-                    <TableCell className="text-center"><Badge variant="default">{item.paidCount}</Badge></TableCell>
-                    <TableCell className="text-center"><Badge variant="secondary">{item.unpaidCount}</Badge></TableCell>
-                    <TableCell><Badge variant={item.isActive ? "default" : "secondary"}>{item.isActive ? "Active" : "Inactive"}</Badge></TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{new Date(item.createdDate).toLocaleDateString()}</TableCell>
-
-                    <TableCell className="text-center">
-                      <div className="flex items-center justify-center gap-1">
-                        <button onClick={() => window.open(withBase(`/report/${item.id}`), "_blank")}
-                          className="text-sm text-blue-600 hover:text-blue-800 hover:underline">View</button>
-                        <span className="text-muted-foreground">|</span>
-                        <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}${BASE_PATH}/report/${item.id}`); setSuccessMessage("Report link copied."); }}
-                          className="text-sm text-blue-600 hover:text-blue-800 hover:underline">Copy</button>
-                      </div>
-                    </TableCell>
-
-                    <TableCell className="text-center">
-                      {item.googleSheetId ? (
-                        <div className="flex flex-col items-center gap-0.5 text-sm">
-                          <button onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`, "_blank")}
-                            className="text-blue-600 hover:text-blue-800 hover:underline">Open</button>
-                          <button onClick={() => { navigator.clipboard.writeText(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`); setSuccessMessage("Google Sheet URL copied."); }}
-                            className="text-blue-600 hover:text-blue-800 hover:underline">Copy URL</button>
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground">&mdash;</span>
-                      )}
-                    </TableCell>
-
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/event-payment-links/${item.id}/members`)}><Users className="h-4 w-4 mr-2" />View Members</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/event-payment-links/edit?editId=${item.id}`)}><Pencil className="h-4 w-4 mr-2" />Edit Details</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+        {!loading && items.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:items-center">
+            <SearchBox value={search} onChange={setSearch} placeholder="Search by title..." className="w-full sm:max-w-sm" />
           </div>
         )}
-      </div>
+
+        {loading ? <ListSkeleton /> : items.length === 0 ? (
+          <EmptyCard title="No payment links yet" text="Payment links are created with district events. Each one shows here with its paid and unpaid registrations, a report and its Google Sheet." />
+        ) : filtered.length === 0 ? (
+          <EmptyCard title="No link matches the search" text="Clear the search to see every payment link." />
+        ) : (
+          <AgTable label="Event payment links">
+            <thead><tr>
+              <th className={agTh}>Title</th><th className={agTh}>Type</th><th className={`${agTh} text-end`}>Paid</th><th className={`${agTh} text-end`}>Unpaid</th><th className={agTh}>Status</th><th className={agTh}>Created</th><th className={agTh}>Report</th><th className={agTh}>Google Sheet</th><th className={`${agTh} w-12`}><span className="sr-only">Actions</span></th>
+            </tr></thead>
+            <tbody>
+              {filtered.map(item => (
+                <tr key={item.id}>
+                  <td className={`${agTd} min-w-[200px] max-w-[280px] truncate font-medium`}>{item.title || "Untitled"}</td>
+                  <td className={agTd}><Chip variant="caption" color="gray">{item.formType === 1 ? "Standard" : "Dynamic"}</Chip></td>
+                  <td className={`${agTd} text-end tabular-nums`}>{item.paidCount}</td>
+                  <td className={`${agTd} text-end tabular-nums`}>{item.unpaidCount}</td>
+                  <td className={agTd}><Chip variant="caption" color={item.isActive ? "lime" : "gray"}>{item.isActive ? "Active" : "Inactive"}</Chip></td>
+                  <td className={`${agTd} whitespace-nowrap tabular-nums text-text-secondary`}>{new Date(item.createdDate).toLocaleDateString(appLocale())}</td>
+                  <td className={`${agTd} whitespace-nowrap`}>
+                    <button onClick={() => window.open(withBase(`/report/${item.id}`), "_blank")} className="text-accent-700 hover:underline">View</button>
+                    <span className="mx-1.5 text-text-tertiary">|</span>
+                    <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}${BASE_PATH}/report/${item.id}`); setSuccessMessage("Report link copied."); }} className="text-accent-700 hover:underline">Copy</button>
+                  </td>
+                  <td className={`${agTd} whitespace-nowrap`}>
+                    {item.googleSheetId ? (<>
+                      <button onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`, "_blank")} className="text-accent-700 hover:underline">Open</button>
+                      <span className="mx-1.5 text-text-tertiary">|</span>
+                      <button onClick={() => { navigator.clipboard.writeText(`https://docs.google.com/spreadsheets/d/${item.googleSheetId}`); setSuccessMessage("Google Sheet URL copied."); }} className="text-accent-700 hover:underline">Copy URL</button>
+                    </>) : <span className="text-text-tertiary">-</span>}
+                  </td>
+                  <td className={agTd}>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/event-payment-links/${item.id}/members`)}><Users className="h-4 w-4 mr-2" />View Members</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/event-payment-links/edit?editId=${item.id}`)}><Pencil className="h-4 w-4 mr-2" />Edit Details</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </AgTable>
+        )}
+      </AgPage>
     </ProtectedRoute>
   );
 }

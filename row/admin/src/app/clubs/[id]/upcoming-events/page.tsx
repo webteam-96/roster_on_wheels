@@ -13,29 +13,18 @@ import { clubYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { useCurrentRotaryYear } from "@/hooks/useCurrentRotaryYear";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import Pagination from "@/components/Pagination";
+import { Button } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
+import { AgPill, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaPager, SaRowActions, SaSearch, SaSelect, SaTableCard, SaThumb, SaToolbar, saApi } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 import SendStatusBadges from "@/components/SendStatusBadges";
 import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Search, X, Plus, Pencil, Trash2, Eye,
-  MoreHorizontal, FolderOpen, AlertTriangle,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { AlertTriangle } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
@@ -47,19 +36,6 @@ const STATUS_OPTIONS = [
   { value: "Expired", label: "Expired" },
   { value: "Unpublished", label: "Unpublished" },
 ];
-
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    Published: "bg-green-100 text-green-700",
-    Expired: "bg-red-100 text-red-700",
-    Unpublished: "bg-yellow-100 text-yellow-700",
-  };
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>
-      {status}
-    </span>
-  );
-}
 
 export default function UpcomingEventsPage() {
   const params = useParams();
@@ -134,7 +110,6 @@ export default function UpcomingEventsPage() {
 
   const handleSearch = () => { setPage(1); setSearch(searchInput); };
   const clearSearch = () => { setSearchInput(""); setSearch(""); setPage(1); };
-  const totalPages = Math.ceil(totalCount / pageSize);
 
   const handleAddClick = () => {
     router.push(`/clubs/${clubId}/upcoming-events/add`);
@@ -168,185 +143,101 @@ export default function UpcomingEventsPage() {
     );
   });
 
+  const [openedAt] = useState(() => Date.now());
+  const countBy = (st: string) => events.filter((e) => e.status === st).length;
+  const nextEvent = events
+    .filter((e) => e.eventDate && new Date(e.eventDate).getTime() >= openedAt)
+    .sort((a, b) => new Date(a.eventDate!).getTime() - new Date(b.eventDate!).getTime())[0];
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Upcoming Events` : "Upcoming Events"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage upcoming events</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={handleAddClick}>
-              <Plus className="mr-2 h-4 w-4" />Add Event
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<><HeroChip>{clubName || "Club"}</HeroChip>{isClubAdmin && !canManage ? <HeroChip>View only</HeroChip> : null}</>}
+          title="Upcoming Events"
+          lead="Events the club announces to members and on its website, with publish and expiry dates."
+          action={canManage ? <Button variant="secondary" leadingIcon={RiAddLine} onClick={handleAddClick}>Add event</Button> : undefined}
+        >
+          <HeroTile label="Events" value={loading ? "-" : totalCount} sub={statusFilter === "all" ? "All statuses" : statusFilter} />
+          <HeroTile label="Published" value={loading ? "-" : countBy("Published")} sub="On this page" />
+          <HeroTile label="Next event" value={loading ? "-" : nextEvent ? new Date(nextEvent.eventDate!).toLocaleDateString(appLocale(), { day: "2-digit", month: "short" }) : "None"} sub={nextEvent?.title ?? "No future event on this page"} />
+        </AgHero>
 
         {isClubAdmin && !canManage && (
           <ViewOnlyBadge currentYearOnly={ywarCurrentYearLabel} className="mb-4" />
         )}
 
-        {/* Status filter + Search */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="w-full sm:w-44">
-            <Select
-              value={statusFilter}
-              onValueChange={(v) => { setStatusFilter(v); setPage(1); }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((s) => (
-                  <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2 flex-1">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by title..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-9"
-              />
-              {searchInput && (
-                <button aria-label="Clear search" onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                </button>
-              )}
-            </div>
-            <Button onClick={handleSearch} size="sm">Search</Button>
-          </div>
-        </div>
+        <SaToolbar end={search ? <Button variant="ghost" size="small" onClick={clearSearch}>Clear search</Button> : undefined}>
+          <SaSelect label="Status" value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); }} options={STATUS_OPTIONS.map((o) => ({ id: o.value, label: o.label }))} />
+          <SaSearch value={searchInput} onChange={setSearchInput} onSubmit={handleSearch} onClear={clearSearch} placeholder="Title, then Enter" />
+        </SaToolbar>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+        {loading && <ListPageSkeleton />}
+
+        {!loading && events.length === 0 && (
+          <SaEmpty
+            title={search ? "No events match your search" : "No upcoming events yet"}
+            body={search ? `Nothing matches "${search}". Try another word or clear the search.` : "Events the club announces will be listed here with their event, publish and expiry dates."}
+            action={search ? <Button variant="secondary" onClick={clearSearch}>Clear search</Button> : canManage ? <Button leadingIcon={RiAddLine} onClick={handleAddClick}>Add the first event</Button> : undefined}
+          />
         )}
 
         {!loading && events.length > 0 && (
-          <SearchBox
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search by title, date, status..."
-          />
-        )}
-
-        {!loading && events.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No events found</h3>
-            <p className="text-muted-foreground mt-2">
-              {search ? "No events match your search." : canManage ? `Click "Add Event" to create one.` : "No events for this year."}
-            </p>
-          </div>
-        )}
-
-        {!loading && filteredEvents.length === 0 && events.length > 0 && searchQuery && (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No results found</h3>
-            <p className="text-muted-foreground mt-2">No events match your search &quot;{searchQuery}&quot;.</p>
-          </div>
-        )}
-
-        {!loading && filteredEvents.length > 0 && (
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                    <TableHead className="text-base font-semibold">Title</TableHead>
-                    <TableHead className="text-base font-semibold">Event Date</TableHead>
-                    <TableHead className="text-base font-semibold">Publish Date</TableHead>
-                    <TableHead className="text-base font-semibold">Expiry Date</TableHead>
-                    <TableHead className="text-base font-semibold text-center">Status</TableHead>
-                    {canView && (
-                      <TableHead className="w-12"></TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredEvents.map((event, index) => (
-                    <TableRow key={event.id}>
-                      <TableCell className="font-medium">{(page - 1) * pageSize + index + 1}</TableCell>
-                      <TableCell>
-                        <div
-                          className="flex items-center gap-2 cursor-pointer hover:text-primary"
-                          onClick={() => router.push(`/clubs/${clubId}/upcoming-events/${event.id}`)}
-                        >
-                          {event.imagePath && (
-                            <img
-                              src={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${event.imagePath}`}
-                              alt=""
-                              className="h-10 w-10 rounded object-cover"
-                            />
-                          )}
-                          <p className="font-medium">{event.title}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>{formatDate(event.eventDate)}</TableCell>
-                      <TableCell>{formatDate(event.publishDate)}</TableCell>
-                      <TableCell>{formatDate(event.expiryDate)}</TableCell>
-                      <TableCell className="text-center">
-                        <StatusBadge status={event.status} />
-                        <SendStatusBadges item={event} />
-                      </TableCell>
-                      {canView && (
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/upcoming-events/${event.id}`)}>
-                                <Eye className="mr-2 h-4 w-4" />View
-                              </DropdownMenuItem>
-                              {event.status !== "Expired" && canManage && (
-                                <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/upcoming-events/${event.id}/edit`)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                              )}
-                              {canManage && (
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(event)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {!loading && totalPages > 1 && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          <SaTableCard
+            title="Events"
+            hint={`${totalCount} event${totalCount === 1 ? "" : "s"}`}
+            label="Upcoming events"
+            action={<div className="w-full sm:w-[260px]"><SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Filter this page" /></div>}
+            footer={<SaPager page={page} pageSize={pageSize} totalCount={totalCount} onChange={setPage} />}
+          >
+            <thead>
+              <tr>
+                <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                <th scope="col" className={agTh}>Event</th>
+                <th scope="col" className={agTh}>Event date</th>
+                <th scope="col" className={agTh}>Publish</th>
+                <th scope="col" className={agTh}>Expiry</th>
+                <th scope="col" className={agTh}>Status</th>
+                {canView && <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredEvents.length === 0 && (
+                <tr><td colSpan={7} className={cx(agTd, "py-8 text-center text-text-secondary")}>No events on this page match &quot;{searchQuery}&quot;.</td></tr>
+              )}
+              {filteredEvents.map((event, index) => (
+                <tr key={event.id}>
+                  <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{(page - 1) * pageSize + index + 1}</td>
+                  <td className={agTd}>
+                    <div className="flex min-w-[220px] items-center gap-3">
+                      <SaThumb src={saApi(event.imagePath)} name={event.title} />
+                      <Link href={`/clubs/${clubId}/upcoming-events/${event.id}`} className="text-body-semibold text-text-primary hover:underline">{event.title}</Link>
+                    </div>
+                  </td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>{formatDate(event.eventDate)}</td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{formatDate(event.publishDate)}</td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{formatDate(event.expiryDate)}</td>
+                  <td className={agTd}>
+                    <div className="flex flex-col items-start gap-1">
+                      <AgPill tone={event.status === "Published" ? "good" : event.status === "Expired" ? "bad" : event.status === "Unpublished" ? "warn" : "neutral"}>{event.status}</AgPill>
+                      <SendStatusBadges item={event} />
+                    </div>
+                  </td>
+                  {canView && (
+                    <td className={agTd}>
+                      <SaRowActions
+                        name={event.title}
+                        onView={() => router.push(`/clubs/${clubId}/upcoming-events/${event.id}`)}
+                        onEdit={event.status !== "Expired" && canManage ? () => router.push(`/clubs/${clubId}/upcoming-events/${event.id}/edit`) : undefined}
+                        onDelete={canManage ? () => setDeleteTarget(event) : undefined}
+                      />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* Delete confirmation */}
@@ -354,10 +245,10 @@ export default function UpcomingEventsPage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Event"
           description={
-            <>Are you sure you want to delete <span className="font-semibold text-foreground">{deleteTarget?.title}</span>? This action cannot be undone.</>
+            <>Are you sure you want to delete <span className="font-semibold text-text-primary">{deleteTarget?.title}</span>? This action cannot be undone.</>
           }
           confirmLabel="Delete"
           confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"

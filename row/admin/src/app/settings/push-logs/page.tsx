@@ -1,23 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { startTransition, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, RefreshCw, Eye, Send, Loader2, Bell, AlertTriangle } from "@/components/icons";
 import { getRecentPushLogs, getPushRecipients, getStuckPushes, sendPushNow } from "@/services/api";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Chip } from "@/components/base/badges/chip";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
+import { RiArrowLeftLine, RiEyeLine, RiRefreshLine, RiSendPlaneLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
+
+const scopeOf = (row: any) => (row.districtId ? `District ${row.districtId}` : `Club ${row.clubId}`);
+const when = (d: string | null | undefined) => (d ? new Date(d).toLocaleString() : "–");
 
 export default function PushLogsPage() {
   const { isSuperAdmin } = useAuth();
@@ -31,6 +35,7 @@ export default function PushLogsPage() {
   const [recipientRows, setRecipientRows] = useState<any[]>([]);
   const [loadingRecipients, setLoadingRecipients] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [tab, setTab] = useState("recent");
 
   const reload = async () => {
     setLoading(true);
@@ -76,193 +81,172 @@ export default function PushLogsPage() {
   if (!isSuperAdmin) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-        </div>
+        <AgCard className="flex flex-col items-center py-14 text-center">
+          <h2 className="m-0 text-headline-semibold text-text-primary">Access denied</h2>
+        </AgCard>
       </ProtectedRoute>
     );
   }
 
+  const sentAll = recent.reduce((n, r) => n + (r.totalSent || 0), 0);
+  const failedAll = recent.reduce((n, r) => n + (r.totalFailed || 0), 0);
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary flex items-center gap-2">
-                <Bell className="h-6 w-6" />Push Notification Logs
-              </h2>
-              <p className="text-muted-foreground text-base">Last 5 days of push activity (older logs auto-deleted at 04:00)</p>
+      <div className="flex flex-col gap-6">
+        <AgHero
+          chips={<><HeroChip>Last 5 days</HeroChip><HeroChip>Older logs deleted daily at 04:00</HeroChip></>}
+          title="Push Notification Logs"
+          lead="Announcements, events and documents pushed to the app, and who received them."
+          action={<ButtonLink href="/settings" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Back to Settings</ButtonLink>}
+        >
+          <HeroTile label="Pushes" value={loading ? "–" : fmtInt(recent.length)} sub="In the last 5 days" />
+          <HeroTile label="Delivered" value={loading ? "–" : fmtInt(sentAll)} sub="Recipient devices" />
+          <HeroTile label="Failed" value={loading ? "–" : fmtInt(failedAll)} sub={sentAll + failedAll > 0 ? `${((failedAll / (sentAll + failedAll)) * 100).toFixed(1)}% of attempts` : "None yet"} />
+          <HeroTile label="Stuck" value={loading ? "–" : fmtInt(stuck.length)} sub="Publish date passed, not pushed" />
+        </AgHero>
+
+        <AgCard>
+          <Tabs selectedKey={tab} onSelectionChange={(k) => startTransition(() => setTab(String(k)))}>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <TabList aria-label="Push log sections">
+                <Tab id="recent">Recent ({recent.length})</Tab>
+                <Tab id="stuck">Stuck ({stuck.length})</Tab>
+              </TabList>
+              <div className="flex flex-wrap items-end gap-2">
+                <Select aria-label="Type" className="w-44" selectedKey={filterType} onSelectionChange={(k) => { if (k != null) setFilterType(String(k)); }}>
+                  <SelectItem id="all">All types</SelectItem>
+                  <SelectItem id="announcement">Announcement</SelectItem>
+                  <SelectItem id="event">Event</SelectItem>
+                  <SelectItem id="document">Document</SelectItem>
+                </Select>
+                <Button variant="secondary" leadingIcon={RiRefreshLine} onClick={reload} disabled={loading}>Refresh</Button>
+              </div>
             </div>
-          </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <div>
-              <Label className="text-xs text-muted-foreground">Type</Label>
-              <Select value={filterType} onValueChange={setFilterType}>
-                <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
-                  <SelectItem value="announcement">Announcement</SelectItem>
-                  <SelectItem value="event">Event</SelectItem>
-                  <SelectItem value="document">Document</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button variant="outline" onClick={reload} disabled={loading}>
-              <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />Refresh
-            </Button>
-          </div>
-        </div>
 
-        {loading && <div className="flex justify-center py-12"><ListPageSkeleton /></div>}
-
-        {!loading && (
-          <Tabs defaultValue="recent">
-            <TabsList>
-              <TabsTrigger value="recent">Recent ({recent.length})</TabsTrigger>
-              <TabsTrigger value="stuck">
-                <AlertTriangle className="h-4 w-4 mr-1 text-amber-500" />
-                Stuck ({stuck.length})
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="recent" className="space-y-4">
-              <Card>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Title</TableHead>
-                        <TableHead>Scope</TableHead>
-                        <TableHead>Pushed At</TableHead>
-                        <TableHead className="text-center">Sent</TableHead>
-                        <TableHead className="text-center">Failed</TableHead>
-                        <TableHead className="text-center">Total</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
+            <TabPanel id="recent">
+              <AgTabSwap id="recent">
+                {loading ? <SkeletonText lines={8} /> : (
+                  <AgTable label="Recent pushes">
+                    <thead>
+                      <tr>
+                        <th scope="col" className={agTh}>Type</th>
+                        <th scope="col" className={agTh}>Title</th>
+                        <th scope="col" className={agTh}>Scope</th>
+                        <th scope="col" className={agTh}>Pushed at</th>
+                        <th scope="col" className={cx(agTh, "text-end")}>Sent</th>
+                        <th scope="col" className={cx(agTh, "text-end")}>Failed</th>
+                        <th scope="col" className={cx(agTh, "text-end")}>Total</th>
+                        <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
                       {recent.map((row: any, idx: number) => {
                         const key = `${row.type}-${row.entityId}`;
                         return (
-                          <TableRow key={`${key}-${row.isReminder}-${row.reminderId || 0}-${idx}`}>
-                            <TableCell>
-                              <Badge variant="outline">{row.type}</Badge>
-                              {row.isReminder ? <Badge className="ml-1 bg-amber-100 text-amber-800 border-amber-300">Reminder</Badge> : null}
-                            </TableCell>
-                            <TableCell className="font-medium max-w-[300px] truncate" title={row.title}>{row.title}</TableCell>
-                            <TableCell className="text-xs">{row.districtId ? `District ${row.districtId}` : `Club ${row.clubId}`}</TableCell>
-                            <TableCell className="text-xs">{row.pushedAt ? new Date(row.pushedAt).toLocaleString() : "–"}</TableCell>
-                            <TableCell className="text-center text-green-600 font-medium">{row.totalSent || 0}</TableCell>
-                            <TableCell className="text-center text-destructive font-medium">{row.totalFailed || 0}</TableCell>
-                            <TableCell className="text-center">{row.totalRecipients || 0}</TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex items-center justify-end gap-1">
-                                <Button size="sm" variant="outline" onClick={() => openRecipients(row)} title="View recipients">
-                                  <Eye className="h-3 w-3" />
-                                </Button>
-                                {!row.isReminder && (
-                                  <Button size="sm" variant="outline" onClick={() => onSendNow(row)} disabled={sendingId === key} title="Resend push to all eligible members">
-                                    {sendingId === key ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-                                  </Button>
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
+                          <tr key={`${key}-${row.isReminder}-${row.reminderId || 0}-${idx}`}>
+                            <td className={cx(agTd, "whitespace-nowrap")}>
+                              <span className="inline-flex gap-1">
+                                <Chip variant="caption" color="neutral">{row.type}</Chip>
+                                {row.isReminder ? <Chip variant="caption" color="yellow">Reminder</Chip> : null}
+                              </span>
+                            </td>
+                            <td className={cx(agTd, "max-w-[320px] truncate")} title={row.title}>{row.title}</td>
+                            <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{scopeOf(row)}</td>
+                            <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{when(row.pushedAt)}</td>
+                            <td className={cx(agTd, "text-end tabular-nums")}>{fmtInt(row.totalSent || 0)}</td>
+                            <td className={cx(agTd, "text-end tabular-nums", (row.totalFailed || 0) > 0 && "text-status-rose-text")}>{fmtInt(row.totalFailed || 0)}</td>
+                            <td className={cx(agTd, "text-end tabular-nums")}>{fmtInt(row.totalRecipients || 0)}</td>
+                            <td className={cx(agTd, "w-px whitespace-nowrap text-end")}>
+                              <span className="inline-flex gap-1">
+                                <Button size="small" variant="ghost" iconOnly leadingIcon={RiEyeLine} onClick={() => openRecipients(row)} title="View recipients" aria-label={`View recipients of ${row.title}`} />
+                                {!row.isReminder && (sendingId === key
+                                  ? <Spinner size="sm" aria-label="Queuing" />
+                                  : <Button size="small" variant="ghost" iconOnly leadingIcon={RiSendPlaneLine} onClick={() => onSendNow(row)} title="Resend push to all eligible members" aria-label={`Resend ${row.title}`} />)}
+                              </span>
+                            </td>
+                          </tr>
                         );
                       })}
-                      {recent.length === 0 && <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">No push activity in last 5 days</TableCell></TableRow>}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </TabsContent>
+                      {recent.length === 0 && <tr><td colSpan={8} className={cx(agTd, "py-10 text-center text-text-secondary")}>No push activity in the last 5 days.</td></tr>}
+                    </tbody>
+                  </AgTable>
+                )}
+              </AgTabSwap>
+            </TabPanel>
 
-            <TabsContent value="stuck" className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Items where Publish date has passed but push has not fired yet. Click "Send Now" to queue them: fires within 60 sec in background.
-              </p>
-              <Card>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Title</TableHead>
-                        <TableHead>Scope</TableHead>
-                        <TableHead>Publish Date</TableHead>
-                        <TableHead className="text-right">Action</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
+            <TabPanel id="stuck">
+              <AgTabSwap id="stuck">
+                <AgSectionHead title="Stuck pushes" hint="Publish date has passed but the push has not fired. Send Now queues it: it fires within 60 seconds." />
+                {loading ? <SkeletonText lines={5} /> : (
+                  <AgTable label="Stuck pushes">
+                    <thead>
+                      <tr>
+                        <th scope="col" className={agTh}>Type</th>
+                        <th scope="col" className={agTh}>Title</th>
+                        <th scope="col" className={agTh}>Scope</th>
+                        <th scope="col" className={agTh}>Publish date</th>
+                        <th scope="col" className={agTh}><span className="sr-only">Action</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
                       {stuck.map((row: any) => {
                         const key = `${row.type}-${row.entityId}`;
                         return (
-                          <TableRow key={key} className="bg-amber-50">
-                            <TableCell><Badge variant="outline">{row.type}</Badge></TableCell>
-                            <TableCell className="font-medium max-w-[300px] truncate" title={row.title}>{row.title}</TableCell>
-                            <TableCell className="text-xs">{row.districtId ? `District ${row.districtId}` : `Club ${row.clubId}`}</TableCell>
-                            <TableCell className="text-xs">{row.publishDate ? new Date(row.publishDate).toLocaleString() : "–"}</TableCell>
-                            <TableCell className="text-right">
-                              <Button size="sm" onClick={() => onSendNow(row)} disabled={sendingId === key}>
-                                {sendingId === key ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Send className="h-3 w-3 mr-1" />}
-                                {sendingId === key ? "Queuing..." : "Send Now"}
+                          <tr key={key}>
+                            <td className={agTd}><Chip variant="caption" color="orange">{row.type}</Chip></td>
+                            <td className={cx(agTd, "max-w-[320px] truncate")} title={row.title}>{row.title}</td>
+                            <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{scopeOf(row)}</td>
+                            <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{when(row.publishDate)}</td>
+                            <td className={cx(agTd, "w-px whitespace-nowrap text-end")}>
+                              <Button size="small" leadingIcon={RiSendPlaneLine} onClick={() => onSendNow(row)} disabled={sendingId === key}>
+                                {sendingId === key ? "Queuing" : "Send Now"}
                               </Button>
-                            </TableCell>
-                          </TableRow>
+                            </td>
+                          </tr>
                         );
                       })}
-                      {stuck.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">All clear. No stuck pushes</TableCell></TableRow>}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </TabsContent>
+                      {stuck.length === 0 && <tr><td colSpan={5} className={cx(agTd, "py-10 text-center text-text-secondary")}>All clear. No stuck pushes.</td></tr>}
+                    </tbody>
+                  </AgTable>
+                )}
+              </AgTabSwap>
+            </TabPanel>
           </Tabs>
-        )}
+        </AgCard>
 
         {/* Recipients dialog */}
         <Dialog open={!!recipientsTarget} onOpenChange={(o) => !o && setRecipientsTarget(null)}>
           <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Recipients: {recipientsTarget?.title}</DialogTitle>
+              <DialogTitle className="text-headline-semibold">Recipients: {recipientsTarget?.title}</DialogTitle>
             </DialogHeader>
-            {loadingRecipients ? (
-              <div className="flex justify-center py-8"><ListPageSkeleton /></div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Member</TableHead>
-                    <TableHead>Mobile</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Sent At</TableHead>
-                    <TableHead>Error</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+            {loadingRecipients ? <SkeletonText lines={6} /> : (
+              <AgTable label="Recipients">
+                <thead>
+                  <tr>
+                    <th scope="col" className={agTh}>Member</th>
+                    <th scope="col" className={agTh}>Mobile</th>
+                    <th scope="col" className={agTh}>Email</th>
+                    <th scope="col" className={agTh}>Status</th>
+                    <th scope="col" className={agTh}>Sent at</th>
+                    <th scope="col" className={agTh}>Error</th>
+                  </tr>
+                </thead>
+                <tbody>
                   {recipientRows.map((r: any, i: number) => (
-                    <TableRow key={i} className={r.status === "Failed" ? "bg-red-50" : ""}>
-                      <TableCell className="font-medium">{r.memberName}</TableCell>
-                      <TableCell className="text-xs">{r.mobile || "–"}</TableCell>
-                      <TableCell className="text-xs">{r.email || "–"}</TableCell>
-                      <TableCell>
-                        <Badge className={r.status === "Sent" ? "bg-green-100 text-green-800 border-green-300" : "bg-red-100 text-red-800 border-red-300"}>
-                          {r.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs">{r.sentAt ? new Date(r.sentAt).toLocaleString() : "–"}</TableCell>
-                      <TableCell className="text-xs text-destructive max-w-[300px] truncate" title={r.errorMessage}>{r.errorMessage || ""}</TableCell>
-                    </TableRow>
+                    <tr key={i}>
+                      <td className={cx(agTd, "whitespace-nowrap")}>{r.memberName}</td>
+                      <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{r.mobile || "–"}</td>
+                      <td className={cx(agTd, "text-text-secondary")}>{r.email || "–"}</td>
+                      <td className={agTd}><Chip variant="caption" color={r.status === "Sent" ? "lime" : "rose"}>{r.status}</Chip></td>
+                      <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{when(r.sentAt)}</td>
+                      <td className={cx(agTd, "max-w-[300px] truncate text-status-rose-text")} title={r.errorMessage}>{r.errorMessage || ""}</td>
+                    </tr>
                   ))}
-                  {recipientRows.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No recipients</TableCell></TableRow>}
-                </TableBody>
-              </Table>
+                  {recipientRows.length === 0 && <tr><td colSpan={6} className={cx(agTd, "py-8 text-center text-text-secondary")}>No recipients</td></tr>}
+                </tbody>
+              </AgTable>
             )}
           </DialogContent>
         </Dialog>

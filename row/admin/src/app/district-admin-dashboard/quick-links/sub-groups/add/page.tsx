@@ -17,29 +17,22 @@ import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Image from "next/image";
 import { SubGroupMember } from "@/types/subGroup";
 import {
   createDistrictSubGroup,
   getDistrictSubGroupMembers,
-  getPhotoUrl,
-  getRotaryYears,
+    getRotaryYears,
 } from "@/services/api";
 import { RotaryYear } from "@/types/rotaryYear";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
-import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
-import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ArrowLeft, Search, X, User } from "@/components/icons";
+import { AgPage } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { SubGroupFormBody, SubGroupPageHeader } from "../SubGroupFormBody";
+import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
+import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 
 function withSearch(base: string, extra: Record<string, string | null | undefined>) {
   const p = new URLSearchParams();
@@ -184,194 +177,28 @@ export default function DistrictAdminAddSubGroupPage() {
 
   return (
     <ProtectedRoute>
-      {/* Named years, so someone who picked the wrong one can see which to pick. */}
       {!canManage && (
         <ViewOnlyBadge editableYears={editableYears} className="mb-4" />
       )}
 
-      <div className="space-y-6">
-        {/* ── Header ─────────────────────────────────────────────────── */}
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={goBack}
-            className="border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-            aria-label="Back"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-ink">Add Sub Group</h2>
-            <div className="h-0.5 w-16 bg-marigold rounded mt-1.5" />
-            <p className="text-sm text-slate-500 mt-1.5">Create a new sub group and add members</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 shadow-sm bg-card p-5 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="text-slate-700 text-sm font-medium">Group Name *</Label>
-              <Input
-                className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
-                placeholder="Enter group name"
-                value={groupName}
-                onChange={(e) => setGroupName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-slate-700 text-sm font-medium">Rotary Year *</Label>
-              <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-                <SelectTrigger className="border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
-                  <SelectValue placeholder="Select year" />
-                </SelectTrigger>
-                <SelectContent>
-                  {years.map((y) => (
-                    <SelectItem key={y.id} value={String(y.id)}>
-                      {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label className="text-slate-700 text-sm font-medium">Members *</Label>
-            {loadingMembers ? (
-              <div className="flex items-center justify-center py-8"><RotaryLoader size="md" /></div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Available */}
-                <div className="border border-slate-200 rounded-md flex flex-col overflow-hidden">
-                  <div className="px-3 py-2 border-b border-slate-200 bg-slate-50">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-semibold text-slate-700">Available Members</span>
-                      <span className="text-xs text-slate-500">{availableMembers.length} available</span>
-                    </div>
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                      <Input
-                        placeholder="Search..."
-                        value={memberSearchQuery}
-                        onChange={(e) => setMemberSearchQuery(e.target.value)}
-                        className="pl-8 h-8 text-sm border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
-                      />
-                      {memberSearchQuery && (
-                        <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-5 w-5" onClick={() => setMemberSearchQuery("")}>
-                          <X className="h-3 w-3" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                  {availableMembers.length > 0 && (
-                    <div className="px-3 py-1.5 border-b border-slate-200 flex items-center gap-2">
-                      <Checkbox
-                        id="selectAll"
-                        checked={availableMembers.length > 0 && availableMembers.every((m) => selectedMemberIds.has(m.memberId))}
-                        onCheckedChange={(checked) => selectAllAvailable(!!checked)}
-                      />
-                      <label htmlFor="selectAll" className="text-xs font-medium cursor-pointer text-slate-600">
-                        Select All ({availableMembers.length})
-                      </label>
-                    </div>
-                  )}
-                  <div className="flex-1 overflow-y-auto max-h-[320px]">
-                    {availableMembers.length === 0 ? (
-                      <div className="flex items-center justify-center py-8 text-sm text-slate-500">
-                        {memberSearchQuery ? "No members match search" : "No available members"}
-                      </div>
-                    ) : (
-                      availableMembers.map((member, idx) => {
-                        const photoUrl = getPhotoUrl(member.profilePhotoPath);
-                        return (
-                          <div
-                            key={`${member.memberId}-${member.clubName ?? "_"}-${idx}`}
-                            className="flex items-center gap-2 px-3 py-2 hover:bg-slate-50 transition-colors cursor-pointer border-b border-slate-100 last:border-b-0"
-                            onClick={() => toggleMember(member.memberId)}
-                          >
-                            <Checkbox aria-label={`Select ${member.memberName}`}
-                              checked={selectedMemberIds.has(member.memberId)}
-                              onCheckedChange={() => toggleMember(member.memberId)}
-                              onClick={(e) => e.stopPropagation()}
-                            />
-                            <div className="relative h-7 w-7 flex-shrink-0 overflow-hidden rounded-full bg-slate-100">
-                              {photoUrl ? (
-                                <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
-                              ) : (
-                                <div className="flex h-full w-full items-center justify-center bg-azure/10 text-ink">
-                                  <User className="h-3.5 w-3.5" />
-                                </div>
-                              )}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-slate-800 truncate">{member.memberName}</p>
-                              <p className="text-xs text-slate-500 truncate">
-                                {[member.clubName, member.mobileNumber, member.email].filter(Boolean).join(" | ") || "–"}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-
-                {/* Selected */}
-                <div className="border border-slate-200 rounded-md flex flex-col overflow-hidden">
-                  <div className="px-3 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-                    <span className="text-sm font-semibold text-slate-700">Selected Members</span>
-                    <Badge variant="outline" className="text-xs border-slate-200 bg-card text-slate-700">{selectedMemberIds.size} selected</Badge>
-                  </div>
-                  <div className="flex-1 overflow-y-auto max-h-[366px]">
-                    {selectedMembers.length === 0 ? (
-                      <div className="flex items-center justify-center py-8 text-sm text-slate-500">No members selected</div>
-                    ) : (
-                      selectedMembers.map((member) => {
-                        const photoUrl = getPhotoUrl(member.profilePhotoPath);
-                        return (
-                          <div key={member.memberId} className="flex items-center gap-2 px-3 py-2 border-b border-slate-100 last:border-b-0">
-                            <div className="relative h-7 w-7 flex-shrink-0 overflow-hidden rounded-full bg-slate-100">
-                              {photoUrl ? (
-                                <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
-                              ) : (
-                                <div className="flex h-full w-full items-center justify-center bg-azure/10 text-ink">
-                                  <User className="h-3.5 w-3.5" />
-                                </div>
-                              )}
-                            </div>
-                            <span className="text-sm font-medium flex-1 truncate text-slate-800">{member.memberName}</span>
-                            <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-red-600" onClick={() => removeMember(member.memberId)}>
-                              <X className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <RequiredNote missing={[!groupName.trim() && "Group Name", !selectedYearId && "Rotary Year", selectedMemberIds.size === 0 && "Members"]} />
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={goBack} disabled={saving} className="border-slate-200 text-slate-700 hover:bg-slate-50">
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSave}
-              disabled={!canManage || saving || !groupName.trim() || !selectedYearId || selectedMemberIds.size === 0}
-              className="bg-azure hover:bg-mint-ink text-white disabled:bg-slate-300 disabled:text-slate-500"
-            >
-              {saving ? "Saving..." : "Create"}
-            </Button>
-          </div>
-        </div>
+      <AgPage>
+        <SubGroupPageHeader title="Add sub group" lead="Name the group, pick its Rotary year and tick the members who belong in it." onBack={goBack} />
+        <SubGroupFormBody
+            groupName={groupName} setGroupName={setGroupName} years={years}
+            selectedYearId={selectedYearId} setSelectedYearId={setSelectedYearId}
+            loadingMembers={loadingMembers} availableMembers={availableMembers} selectedMembers={selectedMembers}
+            selectedMemberIds={selectedMemberIds} memberSearchQuery={memberSearchQuery} setMemberSearchQuery={setMemberSearchQuery}
+            toggleMember={toggleMember} removeMember={removeMember} selectAllAvailable={selectAllAvailable}
+            requiredNote={<RequiredNote missing={[!groupName.trim() && "Group Name", !selectedYearId && "Rotary Year", selectedMemberIds.size === 0 && "Members"]} />}
+            actions={<>
+              <Button variant="secondary" onClick={goBack} disabled={saving}>Cancel</Button>
+              <Button onClick={handleSave} disabled={!canManage || saving || !groupName.trim() || !selectedYearId || selectedMemberIds.size === 0}>{saving ? "Saving..." : "Create sub group"}</Button>
+            </>}
+          />
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={goBack} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

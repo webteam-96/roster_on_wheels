@@ -4,19 +4,20 @@
 // tabs, Sync from Rotary.org, Report) showing ONLY the 26 Rotary.org goals, read only for everyone (they come from
 // Rotary.org). Super Admin only until tested (menu item superAdminOnly).
 
-import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Download, Building2, Loader2 } from "@/components/icons";
-import Link from "next/link";
+import { RiDownloadLine } from "@remixicon/react";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { AgCard, AgError, AgPage, AgPageSkeleton, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { saveAs } from "file-saver";
 import { useAuth } from "@/contexts/AuthContext";
 import { fileTimestamp } from "@/lib/dateUtils";
 import { useDownloadProgress } from "@/lib/downloadProgress";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import RotaryOrgSync from "@/components/goal-rotary/RotaryOrgSync";
-import RccGoalsTable from "@/components/RccGoalsTable";
-import GoalTargetSplitPanelRotary from "@/components/dashboard/GoalTargetSplitPanelRotary";
+import DistrictRccGoalsTable, { rccRows } from "./DistrictRccGoalsTable";
+import GoalTargetSplitPanelRotary from "../_goal-forms/DistrictGoalTargetSplitPanelRotary";
 import type { GoalMonthlyForm } from "@/services/api";
 import { rccCardTitle, rccOnlyTransform, rccOnlyMonthly, isRccRotaryCard } from "@/lib/rccGoals";
 import { dayLabel, withRag, withRotaryFields, buildSections, type SectionView, SECTION_CATEGORY_ID } from "@/lib/goalRotaryLayout";
@@ -88,24 +89,11 @@ function DistrictRcc() {
     return () => { cancelled = true; };
   }, [fetchForm, selectedDistrictId, syncTick]);
 
-  // Same height and corners as the Sync button next to it.
-  const actions = (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <Link href={`/district-admin-dashboard/rcc/clubs${yearId ? `?yearId=${yearId}` : ""}`}
-        className="inline-flex items-center gap-2 text-sm font-bold min-h-11 px-4 rounded-xl border border-go-border text-go-navy-900 hover:bg-go-sunken">
-        <Building2 size={15} /> View all clubs
-      </Link>
-      <Button type="button" onClick={downloadReport} disabled={dl.busy || !districtId}>
-        {dl.is("report") ? dl.bar("report") : <><Download size={15} /> Report</>}
-      </Button>
-    </div>
-  );
-  const title = (
-    <div className="min-w-0">
-      <h2 className="text-go-kpi font-bold text-go-navy-900">RCC Goals</h2>
-      <div className="text-go-body text-go-text-secondary">{forms[0] ? `${forms[0].entityName} · RY ${forms[0].yearLabel}` : "Synced from Rotary.org, read only."}</div>
-    </div>
-  );
+  const rows = sections ? rccRows(sections) : [];
+  const withPct = rows.filter((r) => r.pct != null);
+  const avg = withPct.length ? Math.round(withPct.reduce((t, r) => t + Math.min(100, r.pct!), 0) / withPct.length) : null;
+  const yearLabel = forms[0]?.yearLabel;
+
   // Membership / Foundation Quarterly + Month-wise on their section's heading bar (user 2026-11-20).
   const splitOf = (s: SectionView) => {
     const m = monthly[SECTION_CATEGORY_ID[s.key]];
@@ -115,22 +103,47 @@ function DistrictRcc() {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Header: title + district / year left, Sync from Rotary.org + View clubs + Report right, one line;
-          the info text under them in one yellow alert. */}
+    <AgPage>
+      <AgHero
+        chips={<>
+          {yearLabel && <HeroChip dot="#4ADE80">RY {yearLabel}</HeroChip>}
+          <HeroChip>Rotary.org</HeroChip>
+          <HeroChip>Read only</HeroChip>
+        </>}
+        title="RCC Goals"
+        lead={forms[0] ? `${forms[0].entityName}: the Rotary.org goals and what the district achieved, synced from Rotary.org.` : "Synced from Rotary.org, read only."}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink variant="secondary" href={`/district-admin-dashboard/rcc/clubs${yearId ? `?yearId=${yearId}` : ""}`}>View all clubs</ButtonLink>
+            <Button variant="secondary" leadingIcon={RiDownloadLine} onClick={downloadReport} disabled={dl.busy || !districtId}>
+              {dl.is("report") ? dl.bar("report") : "Report"}
+            </Button>
+          </div>
+        }
+      >
+        <HeroTile label="Goals" value={sections ? rows.length : "-"} sub={sections ? `${sections.length} sections` : "Loading"} />
+        <HeroTile label="With a goal" value={sections ? rows.filter((r) => r.hasGoal).length : "-"} sub="Goal set on Rotary.org" />
+        <HeroTile label="Average progress" value={avg != null ? `${avg}%` : "-"} sub={`${withPct.length} goals with a figure`} />
+        <HeroTile label="Updated" value={updatedOn ?? "Not yet"} sub="Last sync from Rotary.org" />
+      </AgHero>
+
       {districtId ? (   // every year: the server shows Sync only to whoever may sync THAT year (user 2026-11-23)
-        <RotaryOrgSync yearId={yearId} districtId={districtId} tone="light" onSynced={onSynced} alert lead={title} actions={actions} />
-      ) : (
-        <div className="flex flex-col items-stretch gap-2">
-          <div className="flex flex-wrap items-center gap-2.5">{title}<span className="flex-1" />{actions}</div>
-          {updatedOn && <p className="rounded-go-md border border-amber-300 bg-amber-50 px-4 py-3 text-go-body font-semibold text-amber-900">Updated from Rotary.org as on {updatedOn}</p>}
-        </div>
+        <AgCard><RotaryOrgSync yearId={yearId} districtId={districtId} tone="light" onSynced={onSynced} alert /></AgCard>
+      ) : null}
+      {!selectedDistrictId && <AgCard><p className="m-0 text-body-regular text-text-secondary">Select a district.</p></AgCard>}
+      {error && <AgError message={error} />}
+      {selectedDistrictId && !sections && !error && <AgPageSkeleton />}
+      {sections && sections.length === 0 && (
+        <AgCard>
+          <AgSectionHead title="No RCC goals for this year" hint="RCC goals come from Rotary.org. Sync from Rotary.org above to bring them in." />
+        </AgCard>
       )}
-      {!selectedDistrictId && <p className="p-6 text-go-body text-go-text-muted">Select a district.</p>}
-      {error && <div className="rounded-go-md border border-go-danger-600 bg-go-danger-50 p-4 text-go-body text-go-danger-600">{error}</div>}
-      {selectedDistrictId && !sections && !error && <div className="p-6 flex items-center gap-2 text-go-body text-go-text-muted"><Loader2 size={14} className="animate-spin" /> Loading goals…</div>}
-      {sections && sections.length === 0 && <p className="p-6 text-go-body text-go-text-muted">No RCC goals for this year.</p>}
-      {sections && sections.length > 0 && <RccGoalsTable sections={sections} headingExtras={splitOf} />}
-    </div>
+      {sections && sections.length > 0 && (
+        <AgCard>
+          <AgSectionHead title="Goal against achieved" hint="Every Rotary.org goal of the district, by section. Quarterly and month-wise splits sit on their section." />
+          <DistrictRccGoalsTable sections={sections} headingExtras={splitOf} />
+        </AgCard>
+      )}
+    </AgPage>
   );
 }

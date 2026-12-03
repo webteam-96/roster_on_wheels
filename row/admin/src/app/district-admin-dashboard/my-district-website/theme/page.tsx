@@ -12,9 +12,11 @@
  * needs current-year rights (canEditYearless), like About and Menu List.
  */
 
+import { AgPage } from "@/components/ag/AgUi";
+import { PageHead } from "@/app/districts/agAdminParts";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Lock, Palette, AlertTriangle } from "@/components/icons";
+import { useSearchParams } from "next/navigation";
+import { Lock, Palette, AlertTriangle } from "@/components/icons";
 import { getDistrict, getDistrictWebsiteTheme, updateDistrictWebsiteTheme } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYearless } from "@/lib/adminYears";
@@ -45,16 +47,12 @@ export default function DistrictAdminWebsiteThemePage() {
   const districtId = selectedDistrictId ?? 0;
 
   const searchParams = useSearchParams();
-  const router = useRouter();
   const returnTo = searchParams.get("returnTo");
   const currentYearId = searchParams.get("yearId");
 
-  const goBack = () => {
-    const dest = returnTo || "/district-admin-dashboard/my-district-website";
-    if (!currentYearId) { router.push(dest); return; }
-    const sep = dest.includes("?") ? "&" : "?";
-    router.push(`${dest}${sep}yearId=${encodeURIComponent(currentYearId)}`);
-  };
+  // Back target: ?returnTo= (same-site paths only) or the landing, keeping ?yearId=.
+  const backDest = returnTo && /^\/(?!\/)/.test(returnTo) ? returnTo : "/district-admin-dashboard/my-district-website";
+  const backHref = currentYearId ? `${backDest}${backDest.includes("?") ? "&" : "?"}yearId=${encodeURIComponent(currentYearId)}` : backDest;
 
   const { years: rotaryYears, currentYearId: siteCurrentYearId } = useRotaryYears();
   const siteRights = useMemo(() => districtYearRights(user?.scopedRoles, districtId), [user?.scopedRoles, districtId]);
@@ -114,34 +112,21 @@ export default function DistrictAdminWebsiteThemePage() {
     <ProtectedRoute>
       {!canManage && <ViewOnlyBadge currentYearOnly={currentYearLabel} className="mb-4" />}
 
-      <div className="space-y-5">
+      <AgPage>
         <SuccessAlert open={!!successMessage} title="Saved" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-start gap-3">
-          <button
-            type="button"
-            onClick={goBack}
-            className="mt-0.5 inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-card text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-            aria-label="Back"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-ink">
-              {districtName ? `${districtName} · Website Theme` : "Website Theme"}
-            </h2>
-            <p className="text-slate-500 text-sm mt-0.5">
-              The look of your public district website. Content stays the same in every theme.
-            </p>
-          </div>
-        </div>
+        <PageHead
+          back={backHref}
+          title="Website theme"
+          lead={`${districtName ? districtName + ": the" : "The"} look of the public district website. Content stays the same in every theme.`}
+                  />
 
         {loading && <SkeletonRows rows={7} />}
 
         {!loading && loadError && (
           <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-5 flex items-start gap-3" role="alert">
-            <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-3">
               <p className="text-sm text-slate-700">{loadError}</p>
               <Button variant="outline" size="sm" onClick={load}>Try again</Button>
@@ -217,7 +202,7 @@ export default function DistrictAdminWebsiteThemePage() {
             )}
           </>
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

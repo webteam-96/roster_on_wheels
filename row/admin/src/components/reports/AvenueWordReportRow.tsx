@@ -55,7 +55,7 @@ function CheckDropdown({ label, summary, options, selected, onChange, searchable
           {searchable && (
             <div className="mb-1.5 flex items-center gap-1.5 rounded-md border border-slate-200 px-2">
               <Search size={12} className="text-slate-400" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="h-7 flex-1 bg-transparent text-xs outline-none" autoFocus />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="h-7 flex-1 bg-transparent text-xs outline-hidden" autoFocus />
             </div>
           )}
           <div className="max-h-60 overflow-y-auto">

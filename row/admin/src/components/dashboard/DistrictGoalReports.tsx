@@ -86,7 +86,7 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
   }
   const clubPicker = (value: number | null, set: (v: number | null) => void) => (
     <select
-      className="h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      className="h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
       value={value ?? ""} onChange={(e) => set(e.target.value ? Number(e.target.value) : null)}>
       <option value="">All clubs</option>
       {clubs.map((c) => <option key={c.clubId} value={c.clubId}>{c.clubName}</option>)}
@@ -201,7 +201,7 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
             </div>
             <div className="flex items-center gap-2">
               <select
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
                 value={clubId ?? ""} onChange={(e) => setClubId(e.target.value ? Number(e.target.value) : null)}>
                 <option value="">All</option>
                 {clubs.map((c) => <option key={c.clubId} value={c.clubId}>{c.clubName}</option>)}

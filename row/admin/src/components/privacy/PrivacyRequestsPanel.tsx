@@ -173,7 +173,7 @@ function NewRequestDialog({
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">{t("kindLabel")}</legend>
             {(["export", "erase"] as const).map((k) => (
-              <label key={k} className="flex cursor-pointer gap-3 rounded-md border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <label key={k} className="flex cursor-pointer gap-3 rounded-md border p-3 has-checked:border-primary has-checked:bg-primary/5">
                 <input type="radio" name="pr-kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="mt-1" />
                 <span>
                   <span className="block text-sm font-medium">{tKind(k)}</span>
@@ -272,7 +272,7 @@ export default function PrivacyRequestsPanel({ districtId }: { districtId: numbe
           <Loader2 className="h-4 w-4 animate-spin" /> {t("loading")}
         </div>
       ) : rows.length === 0 ? (
-        !error && <div className="rounded-[20px] border border-dashed bg-card p-8 text-center text-sm text-slate-600">{t("empty")}</div>
+        !error && <div className="rounded-2xl border border-dashed bg-card p-8 text-center text-sm text-slate-600">{t("empty")}</div>
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card">
           <Table className="min-w-[720px]">

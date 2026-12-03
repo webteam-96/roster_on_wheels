@@ -14,8 +14,8 @@ import { useCallback, useEffect, useState, useMemo } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  CalendarDays, Users, Activity, Loader2, Search, Plus, Edit3, Trash2,
-  Download, ArrowLeft, AlertTriangle, Layers, } from "@/components/icons";
+  Search, Edit3, Trash2, Download, AlertTriangle,
+} from "@/components/icons";
 import {
   getClub,
   getAttendanceList,
@@ -24,7 +24,6 @@ import {
 } from "@/services/api";
 import { AttendanceListItem } from "@/types/attendance";
 import { useAuth } from "@/contexts/AuthContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt, fmtDate } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
@@ -41,21 +40,25 @@ import { Eye } from "@/components/icons";
 
 import { appLocale } from "@/lib/appFormat";
 import { SkeletonRows } from "@/components/row/AppKit";
-import Pagination from "@/components/Pagination";
+import { V2Pager as Pagination, V2Header, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { agTh } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
 function attendancePercentChip(pct: number): string {
-  if (pct >= 75) return "bg-emerald-100 text-emerald-700";
-  if (pct >= 50) return "bg-amber-100 text-amber-700";
-  return "bg-rose-100 text-rose-700";
+  if (pct >= 75) return "bg-status-lime-background text-status-lime-text";
+  if (pct >= 50) return "bg-status-orange-background text-status-orange-text";
+  return "bg-status-rose-background text-status-rose-text";
 }
 
 /** Derive a meeting-type label from the record's mix of attendee counts. */
 function deriveEventType(item: AttendanceListItem): { label: string; cls: string } {
   const { membersCount, visitorsCount, rotariansCount, delegatesCount } = item;
-  if (delegatesCount > 0) return { label: "District",     cls: "bg-rose-50 text-rose-700 border-rose-200" };
-  if (rotariansCount > 0) return { label: "Inter-Club",   cls: "bg-slate-50 text-slate-700 border-slate-200" };
-  if (visitorsCount  > 0) return { label: "Open Event",   cls: "bg-amber-50 text-amber-700 border-amber-200" };
-  if (membersCount   > 0) return { label: "Members",      cls: "bg-blue-50 text-blue-700 border-blue-200" };
-  return                        { label: "Event",         cls: "bg-slate-50 text-slate-700 border-slate-200" };
+  if (delegatesCount > 0) return { label: "District",     cls: "bg-status-rose-background text-status-rose-text border-transparent" };
+  if (rotariansCount > 0) return { label: "Inter-Club",   cls: "bg-background-secondary-default text-text-primary border-separator-border" };
+  if (visitorsCount  > 0) return { label: "Open Event",   cls: "bg-status-orange-background text-status-orange-text border-transparent" };
+  if (membersCount   > 0) return { label: "Members",      cls: "bg-status-blue-background text-status-blue-text border-transparent" };
+  return                        { label: "Event",         cls: "bg-background-secondary-default text-text-primary border-separator-border" };
 }
 
 function totalAttendees(item: AttendanceListItem): number {
@@ -325,23 +328,7 @@ export function AttendanceV2View({ clubId: propClubId, embedded = false }: { clu
 
         {/* Header */}
         {!embedded && (
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={parentReturnTo ? decodeURIComponent(parentReturnTo) : eGovTabUrl}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Attendance</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                RY {yearLabel} · {clubName || "–"}
-              </p>
-            </div>
-          </div>
-        </div>
+        <V2Header title="Attendance" lead={<>RY {yearLabel} · {clubName || "–"}</>} backHref={parentReturnTo ? decodeURIComponent(parentReturnTo) : eGovTabUrl} />
         )}
 
         {/* KPI row removed per user request 2026-06-12 (item #14). The cards
@@ -350,30 +337,30 @@ export function AttendanceV2View({ clubId: propClubId, embedded = false }: { clu
             E-Gov dashboard, and were noisy on a page that's primarily a list. */}
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Attendance Records</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Meetings, fellowship, inter-club &amp; district events · {yearLabel}</p>
+              <h3 className="text-headline-semibold text-text-primary">Attendance Records</h3>
+              <p className="text-xs text-text-secondary mt-0.5">Meetings, fellowship, inter-club &amp; district events · {yearLabel}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {/* Local year picker removed — global topbar year selector
                   drives ?yearId= which this page reads on load + on change. */}
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search…"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleSearchSubmit(); }}
-                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-48 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleSearchSubmit}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 Search
               </button>
@@ -381,7 +368,7 @@ export function AttendanceV2View({ clubId: propClubId, embedded = false }: { clu
                 <button
                   type="button"
                   onClick={handleSearchClear}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
                 >
                   Clear
                 </button>
@@ -401,17 +388,14 @@ export function AttendanceV2View({ clubId: propClubId, embedded = false }: { clu
                     exportToCsv(records, yearLabel, clubName || "club", memberCount);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 <Download size={13} /> Export CSV
               </button>
               {canManage && (
-                <Link
+                <ButtonLink
                   href={addUrl}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Attendance
-                </Link>
+                 leadingIcon={RiAddLine}>Add Attendance</ButtonLink>
               )}
             </div>
           </div>
@@ -421,27 +405,28 @@ export function AttendanceV2View({ clubId: propClubId, embedded = false }: { clu
             {loading ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className={`w-full text-sm ${embedded ? "max-sm:block sm:min-w-[640px] md:min-w-full" : "min-w-[640px] md:min-w-full"}`}>
+                {/* Embedded on a phone (below sm): each record stacks as a card instead of a sideways-scrolling table. */}
+                <thead className={`${embedded ? "max-sm:hidden" : ""}`}>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left">Title</th>
-                    <th className="px-3 py-2.5 text-left">Date</th>
-                    <th className="px-3 py-2.5 text-left">Type</th>
-                    <th className="px-3 py-2.5 text-left">Attendance</th>
-                    <th className="px-3 py-2.5 text-left">Att %</th>
-                    {canView && <th className="px-3 py-2.5 text-right w-24 whitespace-nowrap">Actions</th>}
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={agTh}>Title</th>
+                    <th className={agTh}>Date</th>
+                    <th className={agTh}>Type</th>
+                    <th className={agTh}>Attendance</th>
+                    <th className={agTh}>Att %</th>
+                    {canView && <th className={cx(agTh, "text-end! w-24 whitespace-nowrap")}>Actions</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className={`${embedded ? "max-sm:block" : ""}`}>
                   {filtered.map((r, i) => {
                     const evt = deriveEventType(r);
                     const total = totalAttendees(r);
                     const pct = memberCount > 0 ? Math.round((r.membersCount / memberCount) * 100) : 0;
                     return (
-                      <tr key={r.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                        <td className="px-3 py-2 font-medium text-slate-800">
+                      <tr key={r.id} className={`hover:bg-background-secondary-default ${embedded ? "max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:px-4 max-sm:py-3" : ""}`}>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-text-secondary ${embedded ? "max-sm:hidden" : ""}`}>{(page - 1) * PAGE_SIZE + i + 1}</td>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium font-medium text-text-primary ${embedded ? "max-sm:w-full max-sm:p-0" : ""}`}>
                           {r.eventName || "–"}
                           {r.meetingMode && r.meetingMode !== "in_person" && (
                             <span className="ml-2 rounded-full bg-cream-2 px-2 py-0.5 text-xs font-medium text-azure">
@@ -449,22 +434,22 @@ export function AttendanceV2View({ clubId: propClubId, embedded = false }: { clu
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-slate-700 whitespace-nowrap">{fmtDate(r.eventDateTime)}</td>
-                        <td className="px-3 py-2">
-                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${evt.cls}`}>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-text-primary whitespace-nowrap ${embedded ? "max-sm:p-0 max-sm:text-xs" : ""}`}>{fmtDate(r.eventDateTime)}</td>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium ${embedded ? "max-sm:p-0" : ""}`}>
+                          <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${evt.cls}`}>
                             {evt.label}
                           </span>
                         </td>
-                        <td className="px-3 py-2 text-slate-600">
-                          {r.membersCount}/{memberCount || "–"} <span className="text-slate-400 text-xs">· {total} total</span>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-text-secondary ${embedded ? "max-sm:p-0 max-sm:text-xs" : ""}`}>
+                          {r.membersCount}/{memberCount || "–"} <span className="text-text-tertiary text-xs">· {total} total</span>
                         </td>
-                        <td className="px-3 py-2">
-                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${attendancePercentChip(pct)}`}>
+                        <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium ${embedded ? "max-sm:p-0" : ""}`}>
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${attendancePercentChip(pct)}`}>
                             {pct}%
                           </span>
                         </td>
                         {canView && (
-                          <td className="px-3 py-2">
+                          <td className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium ${embedded ? "max-sm:ml-auto max-sm:p-0" : ""}`}>
                             <div className="flex items-center justify-end gap-0.5">
                               {/* V2 has an /edit route but no detail page, so this
                                   dialog is the ONLY way into a record once Edit is
@@ -472,30 +457,30 @@ export function AttendanceV2View({ clubId: propClubId, embedded = false }: { clu
                               <button
                                 type="button"
                                 onClick={() => setViewTarget({ id: r.id, title: r.eventName })}
-                                className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-teal-700 hover:bg-teal-50"
+                                className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-teal-700 hover:bg-teal-50"
                                 title="View"
                               >
-                                <Eye size={14} />
+                                <Eye size={16} />
                               </button>
                               {canManage && (
                                 <Link
                                   href={`/clubs/${clubId}/attendance/v2/${r.id}/edit?returnTo=${childReturnTo}`}
-                                  className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                                  className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                                   title="Edit"
                                   aria-label="Edit attendance"
                                 >
-                                  <Edit3 size={14} />
+                                  <Edit3 size={16} />
                                 </Link>
                               )}
                               {canManage && (
                                 <button
                                   type="button"
                                   onClick={() => setDeleteTarget(r)}
-                                  className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                                  className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                                   title="Delete"
                                   aria-label="Delete attendance"
                                 >
-                                  <Trash2 size={14} />
+                                  <Trash2 size={16} />
                                 </button>
                               )}
                             </div>
@@ -506,9 +491,9 @@ export function AttendanceV2View({ clubId: propClubId, embedded = false }: { clu
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={canView ? 7 : 6} className="px-4 py-10 text-center text-slate-400">
-                        {search ? "No records match your search." : "No attendance records for this year."}
-                      </td>
+                      <td colSpan={canView ? 7 : 6} className="border-t border-separator-border">
+<V2Empty title={<>{search ? "No records match your search." : "No attendance records for this year."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -516,14 +501,14 @@ export function AttendanceV2View({ clubId: propClubId, embedded = false }: { clu
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-text-secondary">
             <span>
               {totalCount > 0
                 ? `Showing ${(page - 1) * PAGE_SIZE + 1}-${Math.min(page * PAGE_SIZE, totalCount)} of ${totalCount} record${totalCount === 1 ? "" : "s"} · ${yearLabel}`
                 : `0 records · ${yearLabel}`}
             </span>
           </div>
-          {totalPages > 1 && <div className="px-5 py-3 border-t border-slate-100"><Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>}
+          {totalPages > 1 && <div className="px-5 py-3 border-t border-separator-border"><Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>}
         </div>
 
         <CalendarFeedCard clubId={clubId} canManage={canManage} />

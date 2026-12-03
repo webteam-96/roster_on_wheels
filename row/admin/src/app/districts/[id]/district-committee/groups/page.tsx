@@ -2,32 +2,31 @@
 import RequiredNote from "@/components/form/RequiredNote";
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { RotaryYear } from "@/types/rotaryYear";
-import {
-  getCommitteeGroups, getCommitteeGroupAvailableYears, createCommitteeGroup,
-  updateCommitteeGroup, deleteCommitteeGroup, getRotaryYears, getDistrict, reorderCommitteeGroups,
-} from "@/services/api";
+import { getCommitteeGroups, getCommitteeGroupAvailableYears, createCommitteeGroup, updateCommitteeGroup, deleteCommitteeGroup, getRotaryYears, getDistrict, reorderCommitteeGroups } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { GripVertical } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, UsersRound, Users, MoreHorizontal, Layers, Lock, Search, X } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { Plus, Pencil, Trash2, AlertTriangle, Lock, Search, ChevronRight } from "@/components/icons";
 import Link from "next/link";
 import Pagination from "@/components/Pagination";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage, AgCard, AgSectionHead, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
+import { Button as BUIButton, ButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Select as BSelect, SelectItem as BSelectItem } from "@/components/base/select/select";
+import { Chip } from "@/components/base/badges/chip";
+import { agThEnd } from "./committeeParts";
 
 const PAGE_SIZE = 20;
 
@@ -41,7 +40,6 @@ const isAutoManagedGroup = (groupName?: string): boolean => {
 export default function GroupCommitteePage() {
   const params = useParams();
   const districtId = Number(params.id);
-  const router = useRouter();
   const { isSuperAdmin, isAdmin } = useAuth();
   const canManage = isSuperAdmin || isAdmin;
 
@@ -70,7 +68,6 @@ export default function GroupCommitteePage() {
   const [deleteTarget, setDeleteTarget] = useState<any>(null);
   const [formGroupName, setFormGroupName] = useState("");
   const [formYearId, setFormYearId] = useState("");
-  const [navigatingId, setNavigatingId] = useState<number | null>(null);
 
   useEffect(() => {
     async function fetchInitial() {
@@ -118,7 +115,6 @@ export default function GroupCommitteePage() {
 
   const handlePageChange = (newPage: number) => setPage(newPage);
   const handleSearch = () => { setPage(1); setSearchTerm(searchDraft.trim()); };
-  const handleSearchKey = (e: React.KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); handleSearch(); } };
   const clearSearch = () => { setSearchDraft(""); setSearchTerm(""); setPage(1); };
 
   const refreshYears = async () => {
@@ -179,127 +175,86 @@ export default function GroupCommitteePage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/districts/${districtId}/district-committee`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {districtName ? `${districtName} - Group Committee` : "Group Committee"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage groups with members and sub-groups</p>
-            </div>
-          </div>
-          {canManage && !loading && selectedYearId && (
-            <Button onClick={openAddDialog}><Plus className="mr-2 h-4 w-4" />Add Group</Button>
-          )}
-        </div>
+      <AgPage>
+        <PageHead
+          back={`/districts/${districtId}/district-committee`}
+          title="Group Committee"
+          lead={districtName ? `${districtName}, groups with their members and sub groups` : "Groups with their members and sub groups"}
+          action={canManage && !loading && selectedYearId ? <BUIButton leadingIcon={Plus} onClick={openAddDialog}>Add Group</BUIButton> : undefined}
+        />
 
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListSkeleton />}
 
         {!loading && allYears.length > 0 && (
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="w-48">
-              <Select value={selectedYearId} onValueChange={setSelectedYearId}>
-                <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
-                <SelectContent>
-                  {allYears.map((y) => (
-                    <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          <AgCard>
+            <div className="flex flex-wrap items-end gap-2">
+              <BSelect aria-label="Rotary year" className="w-full sm:w-48" selectedKey={selectedYearId || null} onSelectionChange={(k) => { if (k != null) setSelectedYearId(String(k)); }}>
+                {allYears.map((y) => <BSelectItem key={y.id} id={String(y.id)}>{`${y.yearLabel}${y.isCurrent ? " (Current)" : ""}`}</BSelectItem>)}
+              </BSelect>
+              <SearchField aria-label="Search groups" placeholder="Search by group name" value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} className="min-w-[200px] flex-1 sm:max-w-[420px]" />
+              <BUIButton variant="secondary" leadingIcon={Search} onClick={handleSearch}>Search</BUIButton>
             </div>
-            <div className="relative w-full sm:w-72">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                className="pl-9 pr-8"
-                placeholder="Search by group name..."
-                value={searchDraft}
-                onChange={(e) => setSearchDraft(e.target.value)}
-                onKeyDown={handleSearchKey}
-              />
-              {searchTerm && (
-                <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6" onClick={clearSearch} type="button">
-                  <X className="h-4 w-4" />
-                </Button>
-              )}
-            </div>
-            <Button variant="outline" size="sm" onClick={handleSearch} type="button">Search</Button>
-          </div>
+          </AgCard>
         )}
 
-        {loadingGroups && <div className="flex items-center justify-center py-12"><ListPageSkeleton /></div>}
+        {loadingGroups && <ListSkeleton />}
 
         {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <UsersRound className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">{searchTerm ? "No matches found" : "No groups yet"}</h3>
-            <p className="text-muted-foreground mt-2">
-              {searchTerm ? `No groups match "${searchTerm}".` : (canManage ? 'Click "Add Group" to create a group.' : "No groups created yet.")}
-            </p>
-          </div>
+          <EmptyCard
+            title={searchTerm ? "No matches found" : "No groups yet"}
+            text={searchTerm ? `No groups match "${searchTerm}".` : (canManage ? "Groups hold district committee members for a Rotary year, with optional sub groups. Add the first group to start." : "No groups created yet.")}
+            action={searchTerm ? <BUIButton variant="secondary" onClick={clearSearch}>Clear search</BUIButton> : canManage ? <BUIButton leadingIcon={Plus} onClick={openAddDialog}>Add Group</BUIButton> : undefined}
+          />
         )}
 
         {!loading && !loadingGroups && groups.length > 0 && (
           <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {groups.map((g: any, idx: number) => (
-              <Card
-                key={g.id}
-                className={`cursor-pointer hover:shadow-md hover:border-primary/30 transition-all ${navigatingId === g.id ? "opacity-70 pointer-events-none" : ""}`}
-                onClick={() => {
-                  setNavigatingId(g.id);
-                  router.push(`/districts/${districtId}/district-committee/groups/${g.id}`);
-                }}
-              >
-                <CardContent className="p-5">
-                  <div className="flex items-start justify-between">
-                    {canManage && <div {...dragProps(idx)} onClick={(e) => e.stopPropagation()} className="flex-shrink-0 mr-2 mt-1"><GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" /></div>}
-                    <div className="flex items-center gap-3">
-                      {navigatingId === g.id ? <RotaryLoader size="sm" /> : <UsersRound className="h-8 w-8 text-primary flex-shrink-0" />}
-                      <div>
-                        <p className="font-semibold">{g.groupName}</p>
-                        <p className="text-xs text-muted-foreground">{g.yearLabel}</p>
-                      </div>
-                    </div>
-                    {canManage && !isAutoManagedGroup(g.groupName) && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                          <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); openEditDialog(g); }}>
-                            <Pencil className="mr-2 h-4 w-4" />Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive" onClick={(e) => { e.stopPropagation(); setDeleteTarget(g); }}>
-                            <Trash2 className="mr-2 h-4 w-4" />Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                    {isAutoManagedGroup(g.groupName) && (
-                      <Badge variant="secondary" className="flex items-center gap-1" title="Auto-managed by BOD: edit via Board of Directors">
-                        <Lock className="h-3 w-3" />Auto
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-4 mt-3">
-                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <Users className="h-4 w-4" />
-                      <span>{g.memberCount || 0} Members</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <Layers className="h-4 w-4" />
-                      <span>{g.subGroupCount || 0} Sub-Groups</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-          <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={handlePageChange} />
+            <AgCard>
+              <AgSectionHead title="Groups" hint={`${totalCount} ${totalCount === 1 ? "group" : "groups"} in this Rotary year`} />
+              <AgTable label="Groups">
+                <thead>
+                  <tr>
+                    {canManage && <th className={`${agTh} w-10`}><span className="sr-only">Sort</span></th>}
+                    <th className={agTh}>Group</th>
+                    <th className={agThEnd}>Members</th>
+                    <th className={agThEnd}>Sub groups</th>
+                    <th className={agThEnd}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {groups.map((g: any, idx: number) => {
+                    const href = `/districts/${districtId}/district-committee/groups/${g.id}`;
+                    const auto = isAutoManagedGroup(g.groupName);
+                    return (
+                      <tr key={g.id}>
+                        {canManage && (
+                          <td className={`${agTd} text-center`} {...dragProps(idx)} title="Drag to reorder">
+                            <GripVertical className="inline-block size-4 cursor-grab text-foreground-icon-tertiary" />
+                          </td>
+                        )}
+                        <td className={`${agTd} min-w-[200px]`}>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link href={href} className="text-body-semibold text-text-primary hover:underline">{g.groupName}</Link>
+                            {auto && <Chip color="yellow" title="Auto-managed by BOD: edit via Board of Directors"><Lock className="me-1 inline size-3" />Auto</Chip>}
+                          </div>
+                          <div className="text-text-tertiary">{g.yearLabel}</div>
+                        </td>
+                        <td className={`${agTd} text-right tabular-nums`}>{g.memberCount || 0}</td>
+                        <td className={`${agTd} text-right tabular-nums`}>{g.subGroupCount || 0}</td>
+                        <td className={`${agTd} text-right`}>
+                          <div className="flex items-center justify-end gap-1">
+                            <ButtonLink href={href} variant="ghost" size="small" iconOnly leadingIcon={ChevronRight} aria-label={`Open ${g.groupName}`} title="Open" />
+                            {canManage && !auto && <BUIButton variant="ghost" size="small" iconOnly leadingIcon={Pencil} aria-label={`Edit ${g.groupName}`} title="Edit" onClick={() => openEditDialog(g)} />}
+                            {canManage && !auto && <BUIButton variant="ghost" size="small" iconOnly leadingIcon={Trash2} aria-label={`Delete ${g.groupName}`} title="Delete" className="text-status-rose-text" onClick={() => setDeleteTarget(g)} />}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </AgTable>
+            </AgCard>
+            <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={handlePageChange} />
           </>
         )}
 
@@ -340,7 +295,7 @@ export default function GroupCommitteePage() {
         <AlertModal open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)} icon={AlertTriangle} iconClassName="text-destructive" title="Delete Group" description="Are you sure? This will delete the group, all its members, sub-groups, and sub-group members." confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

@@ -47,7 +47,7 @@ export function PageFooter() {
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-28 left-1/2 h-64 w-[42rem] -translate-x-1/2 rounded-full bg-royal/20 blur-3xl"
+        className="pointer-events-none absolute -top-28 left-1/2 h-64 w-2xl -translate-x-1/2 rounded-full bg-royal/20 blur-3xl"
       />
 
       <div className="container-rotary relative grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.8fr_1fr_1.4fr]">
@@ -64,7 +64,7 @@ export function PageFooter() {
                 aria-label={label}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-cream/60 ring-1 ring-cream/15 transition-all duration-300 hover:bg-gold hover:text-midnight hover:ring-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-cream/60 ring-1 ring-cream/15 transition-all duration-300 hover:bg-gold hover:text-midnight hover:ring-gold focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold"
               >
                 <Icon className="h-4 w-4" />
               </Link>
@@ -96,7 +96,7 @@ function FooterColumn({
           <li key={l.label}>
             <Link
               href={l.href}
-              className="group inline-flex items-center gap-2 rounded-sm text-[14px] text-cream/60 transition-colors duration-200 hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              className="group inline-flex items-center gap-2 rounded-sm text-[14px] text-cream/60 transition-colors duration-200 hover:text-cream focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold"
             >
               <span className="h-px w-3 bg-gold/50 transition-all duration-300 group-hover:w-5 group-hover:bg-gold" />
               {l.label}

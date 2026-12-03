@@ -6,15 +6,7 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { getClub, updateClub, uploadClubLogo, getDistricts, getDistrict, getPhotoUrl } from "@/services/api";
 import { DistrictListItem } from "@/types/district";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button, Input, Label, Textarea, Card, CardContent, CardHeader, CardTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { MEETING_DAYS } from "@/lib/constants";
@@ -149,7 +141,7 @@ export default function EditClubPage() {
   };
 
   if (!isSuperAdmin) {
-    return <ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3><p className="text-muted-foreground mt-2">Only SuperAdmin can edit clubs.</p></div></ProtectedRoute>;
+    return <ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="m-0 text-headline-semibold text-text-primary">Access Denied</h3><p className="text-muted-foreground mt-2">Only SuperAdmin can edit clubs.</p></div></ProtectedRoute>;
   }
 
   if (fetching) {
@@ -162,19 +154,14 @@ export default function EditClubPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" asChild><Link aria-label="Back" href={backUrl}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div><h2 className="text-2xl font-bold tracking-tight text-primary">Edit Club</h2><p className="text-muted-foreground text-base">Update club details</p></div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => router.push(backUrl)}>Cancel</Button>
-            <Button type="submit" disabled={loading}>{loading && <RotaryLoader size="sm" />}Update Club</Button>
+            <div><h2 className="m-0 wrap-break-word text-title-1-medium text-text-primary">Edit Club</h2><p className="m-0 mt-1 text-body-regular text-text-secondary">Update club details</p></div>
           </div>
         </div>
 
-        <Tabs defaultValue="basic" className="space-y-4">
-          <TabsList><TabsTrigger value="basic">Basic Info</TabsTrigger><TabsTrigger value="meeting">Meeting</TabsTrigger><TabsTrigger value="location">Location</TabsTrigger><TabsTrigger value="settings">Settings</TabsTrigger></TabsList>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 
-          <TabsContent value="basic">
-            <Card><CardHeader><CardTitle>Basic Information</CardTitle></CardHeader><CardContent className="space-y-4">
+          <div className="min-w-0">
+            <Card className="h-full rounded-2lg border-border-button-default"><CardHeader><CardTitle className="text-headline-semibold text-text-primary">Basic Information</CardTitle></CardHeader><CardContent className="space-y-4">
               <div className="flex flex-col items-center gap-3">
                 <div className="relative h-24 w-24 overflow-hidden rounded-full bg-primary/5 border-2 border-dashed border-primary/30">
                   {form.clubLogoPath ? <Image src={getPhotoUrl(form.clubLogoPath)} alt="Logo" fill className="object-cover" unoptimized /> : <div className="flex h-full w-full items-center justify-center text-muted-foreground"><Camera className="h-10 w-10" /></div>}
@@ -199,10 +186,10 @@ export default function EditClubPage() {
                 <div className="space-y-2"><Label>Website</Label><Input value={form.clubWebsite} onChange={(e) => updateForm("clubWebsite", e.target.value)} /></div>
               </div>
             </CardContent></Card>
-          </TabsContent>
+          </div>
 
-          <TabsContent value="meeting">
-            <Card><CardHeader><CardTitle>Meeting Details</CardTitle></CardHeader><CardContent className="space-y-4">
+          <div className="min-w-0">
+            <Card className="h-full rounded-2lg border-border-button-default"><CardHeader><CardTitle className="text-headline-semibold text-text-primary">Meeting Details</CardTitle></CardHeader><CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label>Meeting Day<span className="text-destructive ml-1">*</span></Label><Select value={form.meetingDay} onValueChange={(v) => updateForm("meetingDay", v)}><SelectTrigger><SelectValue placeholder="Select day" /></SelectTrigger><SelectContent>{MEETING_DAYS.map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">Meeting Day is required</p></div>
                 <div className="space-y-2"><Label>From Time<span className="text-destructive ml-1">*</span></Label><Input type="time" value={form.meetingFromTime} onChange={(e) => updateForm("meetingFromTime", e.target.value)} required /><p className="text-xs text-muted-foreground">From Time is required</p></div>
@@ -210,10 +197,10 @@ export default function EditClubPage() {
                 <div className="space-y-2 sm:col-span-2"><Label>Meeting Address<span className="text-destructive ml-1">*</span></Label><Textarea value={form.meetingAddress} onChange={(e) => updateForm("meetingAddress", e.target.value)} rows={3} required /><p className="text-xs text-muted-foreground">Meeting Address is required</p></div>
               </div>
             </CardContent></Card>
-          </TabsContent>
+          </div>
 
-          <TabsContent value="location">
-            <Card><CardHeader><CardTitle>Location</CardTitle></CardHeader><CardContent className="space-y-4">
+          <div className="min-w-0">
+            <Card className="h-full rounded-2lg border-border-button-default"><CardHeader><CardTitle className="text-headline-semibold text-text-primary">Location</CardTitle></CardHeader><CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label>Country<span className="text-destructive ml-1">*</span></Label><Input value={form.country} onChange={(e) => updateForm("country", e.target.value)} required /><p className="text-xs text-muted-foreground">Country is required</p></div>
                 <div className="space-y-2"><Label>State<span className="text-destructive ml-1">*</span></Label><Input value={form.state} onChange={(e) => updateForm("state", e.target.value)} required placeholder="Enter state" /><p className="text-xs text-muted-foreground">State is required</p></div>
@@ -234,10 +221,10 @@ export default function EditClubPage() {
                 </div>
               </div>
             </CardContent></Card>
-          </TabsContent>
+          </div>
 
-          <TabsContent value="settings">
-            <Card><CardHeader><CardTitle>Settings</CardTitle></CardHeader><CardContent className="space-y-4">
+          <div className="min-w-0">
+            <Card className="h-full rounded-2lg border-border-button-default"><CardHeader><CardTitle className="text-headline-semibold text-text-primary">Settings</CardTitle></CardHeader><CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label>Active From Date<span className="text-destructive ml-1">*</span></Label><DateField value={form.activeFromDate} onChange={(v: string) => updateForm("activeFromDate", v)} required /><p className="text-xs text-muted-foreground">Active From Date is required</p></div>
                 <div className="space-y-2"><Label>Active To Date<span className="text-destructive ml-1">*</span></Label><DateField value={form.activeToDate} onChange={(v: string) => updateForm("activeToDate", v)} required /><p className="text-xs text-muted-foreground">Active To Date is required</p></div>
@@ -248,8 +235,12 @@ export default function EditClubPage() {
                 <div className="flex flex-wrap items-center gap-2"><input type="checkbox" id="isActive" checked={form.isActive} onChange={(e) => updateForm("isActive", e.target.checked)} className="h-4 w-4" /><Label htmlFor="isActive">Active</Label></div>
               </div>
             </CardContent></Card>
-          </TabsContent>
-        </Tabs>
+          </div>
+        </div>
+        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-separator-border bg-background-primary-default px-4 py-3 md:-mx-8 md:px-8">
+          <Button type="button" variant="outline" onClick={() => router.push(backUrl)}>Cancel</Button>
+          <Button type="submit" disabled={loading}>{loading && <RotaryLoader size="sm" />}Update Club</Button>
+        </div>
       </form>
       <MapPicker
         open={mapOpen}

@@ -4,9 +4,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { RiAddLine } from "@remixicon/react";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { AgCard, AgError, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { stackOnMobile } from "@/app/club-admin-dashboard/stackTable";
 import ErrorAlert from "@/components/ErrorAlert";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useFormat } from "@/hooks/useFormat";
@@ -39,63 +42,73 @@ export default function SurveysList({ scope, scopeId, basePath }: Props) {
       });
   }, [scope, scopeId]);
 
-  if (!scopeId) return <p className="p-6 text-sm text-muted-foreground">Choose a {scope === "clubs" ? "club" : "district"} first.</p>;
+  if (!scopeId) return <p className="m-0 text-body-regular text-text-secondary">Choose a {scope === "clubs" ? "club" : "district"} first.</p>;
 
   const audience = scope === "clubs" ? "the club's members (or one sub group)" : "the district's officers (this year's committee and Assistant Governors)";
 
+  const open = surveys?.filter((s) => s.state === "open").length ?? 0;
+  const responses = surveys?.reduce((t, s) => t + (s.responseCount ?? 0), 0) ?? 0;
+
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-primary">Surveys and polls</h2>
-          <p className="text-base text-muted-foreground">
-            Ask {audience} a question. They get a notification and answer in the app. Results come in as they answer,
-            with charts and a CSV download.
-          </p>
-        </div>
-        <Button asChild className="gap-1.5">
-          <Link href={`${basePath}/new`}><Plus className="h-4 w-4" /> New survey</Link>
-        </Button>
-      </div>
+    <div className="flex flex-col gap-5">
+      <AgHero
+        chips={<HeroChip>{scope === "clubs" ? "Club" : "District"} surveys</HeroChip>}
+        title="Surveys and polls"
+        lead={<>Ask {audience} a question. They get a notification and answer in the app; results come in as they answer, with charts and a CSV download.</>}
+        action={<ButtonLink href={`${basePath}/new`} variant="secondary" leadingIcon={RiAddLine}>New survey</ButtonLink>}
+      >
+        <HeroTile label="Surveys" value={surveys ? fmt.number(surveys.length) : "–"} sub="All time" />
+        <HeroTile label="Open now" value={surveys ? fmt.number(open) : "–"} sub="Taking answers" />
+        <HeroTile label="Responses" value={surveys ? fmt.number(responses) : "–"} sub="Across all surveys" />
+      </AgHero>
 
       {failed ? (
-        <Card><CardContent className="p-5 text-sm text-destructive">The surveys could not be loaded. Refresh the page to try again.</CardContent></Card>
+        <AgError message="The surveys could not be loaded. Refresh the page to try again." />
       ) : !surveys ? (
         <div aria-busy="true"><TableSkeleton rows={4} /></div>
       ) : surveys.length === 0 ? (
-        <Card><CardContent className="p-5 text-sm text-muted-foreground">No surveys yet. Start one with New survey.</CardContent></Card>
+        <AgCard className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
+          <div className="min-w-0">
+            <h2 className="m-0 text-headline-semibold text-text-primary">No surveys yet</h2>
+            <p className="m-0 mt-1 max-w-[640px] text-body-regular text-text-secondary">
+              Once you start a survey, this page lists each one with its status, when it opens and closes, and how many have answered.
+            </p>
+          </div>
+          <ButtonLink href={`${basePath}/new`} leadingIcon={RiAddLine}>New survey</ButtonLink>
+        </AgCard>
       ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead className="bg-muted text-[13px]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Survey</th>
-                  <th className="p-3 font-medium">Status</th>
-                  <th className="p-3 font-medium">Opens</th>
-                  <th className="p-3 font-medium">Closes</th>
-                  <th className="p-3 text-right font-medium">Responses</th>
+        <AgCard>
+          <AgSectionHead title="All surveys" hint="Open one for its results and the CSV download" />
+          <div className={stackOnMobile}>
+            <AgTable label="Surveys">
+              <thead>
+                <tr>
+                  <th className={agTh}>Survey</th>
+                  <th className={agTh}>Status</th>
+                  <th className={agTh}>Opens</th>
+                  <th className={agTh}>Closes</th>
+                  <th className={`${agTh} text-end!`}>Responses</th>
                 </tr>
               </thead>
               <tbody>
                 {surveys.map((s) => (
-                  <tr key={s.id} className="border-b last:border-0">
-                    <td className="p-3">
-                      <Link href={`${basePath}/${s.id}`} className="font-medium text-primary hover:underline">{s.title}</Link>
-                      <div className="text-xs text-muted-foreground">
+                  <tr key={s.id}>
+                    <td className={agTd}>
+                      <Link href={`${basePath}/${s.id}`} className="text-body-semibold text-text-primary underline-offset-2 hover:underline">{s.title}</Link>
+                      <p className="m-0 text-caption-1-medium text-text-secondary">
                         {[s.isAnonymous ? "Anonymous" : null, s.subGroupName].filter(Boolean).join(", ")}
-                      </div>
+                      </p>
                     </td>
-                    <td className="p-3">{STATE_LABEL[s.state]}</td>
-                    <td className="p-3">{fmt.dateTime(s.opensAt)}</td>
-                    <td className="p-3">{fmt.dateTime(s.closesAt)}</td>
-                    <td className="p-3 text-right tabular-nums">{fmt.number(s.responseCount)}</td>
+                    <td className={agTd}><Chip variant="subtle" color="gray">{STATE_LABEL[s.state]}</Chip></td>
+                    <td className={`${agTd} whitespace-nowrap text-text-secondary`}>{fmt.dateTime(s.opensAt)}</td>
+                    <td className={`${agTd} whitespace-nowrap text-text-secondary`}>{fmt.dateTime(s.closesAt)}</td>
+                    <td className={`${agTd} text-end tabular-nums`}>{fmt.number(s.responseCount)}</td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </CardContent>
-        </Card>
+            </AgTable>
+          </div>
+        </AgCard>
       )}
 
       <ErrorAlert open={!!error && !failed} title="Could not do that" description={error || ""} onOk={() => setError(null)} />

@@ -15,6 +15,7 @@ import {
   type CommsScope, type MassEmailTemplateLibrary, type MassEmailAttachment,
 } from "@/services/api";
 import { Button } from "@/components/ui/button";
+import { Select, SelectItem } from "@/components/base/select/select";
 import { Input } from "@/components/ui/input";
 import RichTextEditor from "@/components/RichTextEditor";
 import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
@@ -176,16 +177,13 @@ export default function ComposeTools({ scope, ownerId, emailId, subject, body, o
         {library === null && <p className="text-sm text-red-700">Templates could not be loaded. <button type="button" className="underline" onClick={loadLibrary}>Try again</button></p>}
         {library && (
           <div className="flex flex-wrap items-center gap-2">
-            <select aria-label="Template" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm md:w-96" value={picked} onChange={(e) => setPicked(e.target.value)}>
-              <option value="">Pick a template</option>
-              <optgroup label="ROW starters">
-                {library.starters.map((t) => <option key={t.key} value={`s:${t.key}`}>{t.name}</option>)}
-              </optgroup>
-              <optgroup label={scope === "clubs" ? "Saved by your club" : "Saved by your district"}>
-                {library.saved.length === 0 ? <option disabled value="none">None saved yet</option>
-                  : library.saved.map((t) => <option key={t.id} value={`t:${t.id}`}>{t.name}</option>)}
-              </optgroup>
-            </select>
+            <Select aria-label="Template" className="w-full md:w-96" placeholder="Pick a template"
+              selectedKey={picked || null} onSelectionChange={(k) => setPicked(k == null ? "" : String(k))}>
+              {[
+                ...library.starters.map((t) => <SelectItem key={`s:${t.key}`} id={`s:${t.key}`}>{t.name}</SelectItem>),
+                ...library.saved.map((t) => <SelectItem key={`t:${t.id}`} id={`t:${t.id}`}>{`${t.name} (saved)`}</SelectItem>),
+              ]}
+            </Select>
             <Button type="button" variant="outline" disabled={!current || busy} onClick={useTemplate}><FileText className="mr-2 h-4 w-4" />Use template</Button>
             {current && !current.isStarter && (
               <>
@@ -197,8 +195,8 @@ export default function ComposeTools({ scope, ownerId, emailId, subject, body, o
         )}
         {library && (
           <div className="flex flex-wrap items-center gap-2">
-            <Input aria-label="New template name" className="md:w-72" value={newName} maxLength={120} onChange={(e) => setNewName(e.target.value)} placeholder="Name for a new template" />
-            <Button type="button" variant="outline" disabled={busy || !newName.trim()} onClick={saveAsNew}>
+            <Input aria-label="New template name" className="w-full md:w-72" value={newName} maxLength={120} onChange={(e) => setNewName(e.target.value)} placeholder="Name for a new template" />
+            <Button type="button" variant="outline" className="h-auto min-h-10 whitespace-normal text-start max-sm:w-full" disabled={busy || !newName.trim()} onClick={saveAsNew}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Save subject and body as template
             </Button>
           </div>
@@ -231,7 +229,7 @@ export default function ComposeTools({ scope, ownerId, emailId, subject, body, o
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" disabled={!signature} onClick={addSignature}>Add my signature to the body</Button>
+            <Button type="button" variant="outline" className="h-auto min-h-10 whitespace-normal text-start max-sm:w-full" disabled={!signature} onClick={addSignature}>Add my signature to the body</Button>
             <Button type="button" variant="ghost" onClick={() => { setSigDraft(signature); setEditingSig(true); }}>{signature ? "Edit my signature" : "Create my signature"}</Button>
             {!signature && <span className="text-xs text-slate-500">You have no signature yet.</span>}
           </div>

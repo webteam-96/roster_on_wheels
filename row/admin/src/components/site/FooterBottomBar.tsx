@@ -10,7 +10,7 @@ export function FooterBottomBar() {
   const { legalName, email, phones } = brand.support;
   const phone = phones[0] ?? "";
   return (
-    <div className="relative border-t border-cream/[0.08] bg-midnight">
+    <div className="relative border-t border-cream/8 bg-midnight">
       <div className="container-rotary flex flex-col items-center justify-between gap-5 py-6 text-center lg:flex-row lg:text-left">
         <div>
           <p className="text-xs leading-relaxed text-cream/45">

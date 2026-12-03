@@ -79,7 +79,7 @@ export default function AddMemberToClubDialog({ open, onClose, onAdd, loading }:
                     const photoUrl = getPhotoUrl(m.profilePhotoPath);
                     return (
                       <button key={m.id} className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-primary/5 text-left transition-colors" onClick={() => setSelectedMember(m)}>
-                        <div className="relative h-8 w-8 overflow-hidden rounded-full bg-muted flex-shrink-0">
+                        <div className="relative h-8 w-8 overflow-hidden rounded-full bg-muted shrink-0">
                           {photoUrl ? (
                             <Image src={photoUrl} alt={m.memberName} fill className="object-cover" unoptimized />
                           ) : (
@@ -104,7 +104,7 @@ export default function AddMemberToClubDialog({ open, onClose, onAdd, loading }:
           ) : (
             <>
               <div className="flex items-center gap-3 p-3 bg-primary/5 rounded-md">
-                <div className="relative h-10 w-10 overflow-hidden rounded-full bg-muted flex-shrink-0">
+                <div className="relative h-10 w-10 overflow-hidden rounded-full bg-muted shrink-0">
                   {getPhotoUrl(selectedMember.profilePhotoPath) ? (
                     <Image src={getPhotoUrl(selectedMember.profilePhotoPath)} alt={selectedMember.memberName} fill className="object-cover" unoptimized />
                   ) : (

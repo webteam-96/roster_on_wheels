@@ -112,11 +112,11 @@ export default function PublicFooter() {
             </h3>
             <ul className="space-y-3 text-sm text-slate-300">
               <li className="flex items-start gap-2">
-                <Mail size={15} className="mt-0.5 flex-shrink-0" style={{ color: BRAND_GOLD }} />
+                <Mail size={15} className="mt-0.5 shrink-0" style={{ color: BRAND_GOLD }} />
                 <a href={`mailto:${MERCHANT.email}`} className="hover:text-white break-all">{MERCHANT.email}</a>
               </li>
               <li className="flex items-start gap-2">
-                <Phone size={15} className="mt-0.5 flex-shrink-0" style={{ color: BRAND_GOLD }} />
+                <Phone size={15} className="mt-0.5 shrink-0" style={{ color: BRAND_GOLD }} />
                 <span>
                   {MERCHANT.phones.map((phone) => (
                     <a key={phone} href={telHref(phone)} className="hover:text-white block">{phone}</a>
@@ -125,7 +125,7 @@ export default function PublicFooter() {
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <MapPin size={15} className="mt-0.5 flex-shrink-0" style={{ color: BRAND_GOLD }} />
+                <MapPin size={15} className="mt-0.5 shrink-0" style={{ color: BRAND_GOLD }} />
                 <span>
                   {MERCHANT.addressLines.map((line, i) => (
                     <span key={line}>

@@ -28,12 +28,12 @@ export default function ProspectFollowUpsPage() {
         <div className="space-y-5">
           <div className="flex items-start gap-2">
             <Link href={`/clubs/${clubId}/rotary-network/potential-members/v2`} aria-label="Back"
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50">
+              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default">
               <ArrowLeft size={15} />
             </Link>
             <div>
-              <h1 className="text-lg font-semibold text-slate-800">Prospect follow-ups</h1>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <h1 className="text-title-3-medium text-text-primary">Prospect follow-ups</h1>
+              <p className="mt-0.5 text-xs text-text-secondary">
                 Members see their tasks in the app, get a reminder before the due date and mark them done there.
               </p>
             </div>
@@ -44,7 +44,7 @@ export default function ProspectFollowUpsPage() {
               <ProspectNotifySettingsCard clubId={clubId} canManage={canManage} />
             </>
           ) : (
-            <p className="rounded-xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-500">
+            <p className="rounded-2lg border border-separator-border bg-background-primary-default px-4 py-6 text-sm text-text-secondary">
               Follow-ups are part of the prospect pipeline, which is switched off.
             </p>
           )}

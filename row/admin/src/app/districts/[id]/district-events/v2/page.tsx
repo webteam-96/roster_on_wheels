@@ -21,20 +21,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import {
-  Calendar, CalendarDays, Loader2, Search, Plus, Edit3, Trash2,
-  ArrowLeft, AlertTriangle,
-} from "@/components/icons";
-import {
-  getDistrict,
-  getDistrictEventsList,
-  deleteDistrictEventItem,
-  getDistrictEventAvailableYears,
-  getRotaryYears,
-} from "@/services/api";
+import { Search, Edit3, Trash2, AlertTriangle } from "@/components/icons";
+import { getDistrict, getDistrictEventsList, deleteDistrictEventItem, getDistrictEventAvailableYears, getRotaryYears } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import Pagination from "@/components/Pagination";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -44,7 +33,13 @@ import ErrorAlert from "@/components/ErrorAlert";
 import DistrictAdminShell from "@/components/v2/DistrictAdminShell";
 
 import { appLocale } from "@/lib/appFormat";
-import { SkeletonRows } from "@/components/row/AppKit";
+import { AgPage, AgCard, AgSectionHead, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 interface EventListItem {
   id: number;
   title: string | null;
@@ -206,147 +201,69 @@ export default function DistrictEventsV2Page() {
         pageSubtitle={districtName ? `${districtName} · district-executed events for the website` : undefined}
         activeNavHref="/district-admin-dashboard/foundation"
       >
-        <div className="space-y-5">
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2">
-              <Link
-                href={`/districts/${districtId}/dashboard`}
-                className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-                aria-label="Back"
-              >
-                <ArrowLeft size={15} />
-              </Link>
-              <div>
-                <h1 className="text-lg font-semibold text-slate-800">District Events</h1>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Post all the events executed by your district · {districtName || "–"}
-                </p>
-              </div>
+        <AgPage>
+          <AgHero
+            chips={<><HeroChip>{districtName || "District"}</HeroChip>{yearId && <HeroChip>RY {currentYearLabel}</HeroChip>}</>}
+            title="District events"
+            lead="Events the district itself runs, posted for the district website and the year's record."
+            action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink><AgButtonLink href={addUrl} size="small">Add event</AgButtonLink></div>}
+          >
+            <HeroTile label="Events" value={loading ? "..." : fmtInt(totalCount)} sub={search ? "match the search" : "in this Rotary year"} />
+            <HeroTile label="Upcoming" value={loading ? "..." : String(items.filter((i) => i.eventDate && Date.parse(i.eventDate) >= new Date().setHours(0, 0, 0, 0)).length)} sub={totalPages > 1 ? "on this page" : "from today on"} />
+            <HeroTile label="Years with events" value={fmtInt(years.length)} sub="pick one below" />
+          </AgHero>
+
+          <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="w-full sm:w-48">
+              <Select value={yearId} onValueChange={(v) => { setYearId(v); setPage(1); }}>
+                <SelectTrigger aria-label="Rotary year"><SelectValue placeholder="Select year" /></SelectTrigger>
+                <SelectContent>{years.map((y) => <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-1 gap-2">
+              <Input aria-label="Search events" placeholder="Search by title..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && applySearch()} className="sm:max-w-sm" />
+              <Button size="sm" onClick={applySearch}><Search className="mr-1 h-4 w-4" />Search</Button>
             </div>
           </div>
 
-          {/* KPI row */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-            <KpiCard title="Total Events"    value={fmtInt(totalCount)}            subtitle="In selected year"           icon={Calendar}     color="blue" />
-            <KpiCard title="Selected Year"   value={currentYearLabel}              subtitle="Rotary year in view"        icon={CalendarDays} color="gold" />
-            <KpiCard title="Available Years" value={fmtInt(years.length)}          subtitle="Years with data"            icon={CalendarDays} color="purple" />
-          </div>
-
-          {/* Table card */}
-          <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-slate-800">Event List</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Filter by rotary year · search by event title</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={yearId}
-                  onChange={(e) => { setYearId(e.target.value); setPage(1); }}
-                  className="px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-                >
-                  {years.map((y) => (
-                    <option key={y.id} value={String(y.id)}>
-                      {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                    </option>
-                  ))}
-                </select>
-                <div className="relative w-full sm:w-auto">
-                  <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search by title…"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && applySearch()}
-                    className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-56 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={applySearch}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
-                >
-                  <Search size={13} /> Search
-                </button>
-                <Link
-                  href={addUrl}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Event
-                </Link>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              {loading ? (
-                <SkeletonRows />
-              ) : (
-                <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                    <tr>
-                      <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                      <th className="px-3 py-2.5 text-left">Title</th>
-                      <th className="px-3 py-2.5 text-left">Date</th>
-                      <th className="px-3 py-2.5 text-right w-16">Edit</th>
-                      <th className="px-3 py-2.5 text-right w-16">Delete</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {items.map((item, i) => (
-                      <tr key={item.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{(page - 1) * pageSize + i + 1}</td>
-                        <td className="px-3 py-2 font-medium text-slate-800">{item.title || "–"}</td>
-                        <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{fmtDate(item.eventDate)}</td>
-                        <td className="px-3 py-2 text-right">
-                          <Link
-                            href={`/districts/${districtId}/district-events/v2/${item.id}/edit?yearId=${yearId}&returnTo=${childReturnTo}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
-                            aria-label="Edit event"
-                          >
-                            <Edit3 size={13} />
-                          </Link>
+          {loading ? <ListSkeleton /> : items.length === 0 ? (
+            <EmptyCard title={search ? "No event matches the search" : "No district events this year"} text={search ? "Clear the search to see every event in this year." : "Post each event the district runs, with its date. They appear on the district website and in the year's record."} action={search ? undefined : <AgButtonLink href={addUrl} size="small">Add event</AgButtonLink>} />
+          ) : (
+            <AgCard>
+              <AgSectionHead title="Event list" hint={`Showing ${items.length} of ${totalCount}`} />
+              <AgTable label="District events">
+                <thead><tr><th className={agTh}>Date</th><th className={agTh}>Title</th><th className={`${agTh} text-end`}><span className="sr-only">Actions</span></th></tr></thead>
+                <tbody>
+                  {items.map((item) => {
+                    const d = item.eventDate ? new Date(item.eventDate) : null;
+                    return (
+                      <tr key={item.id}>
+                        <td className={`${agTd} w-24`}>
+                          {d ? (
+                            <div className="flex w-14 flex-col items-center rounded-lg border border-separator-border py-1 leading-tight">
+                              <span className="text-caption-1-medium uppercase text-text-tertiary">{d.toLocaleDateString(appLocale(), { month: "short" })}</span>
+                              <span className="text-headline-semibold tabular-nums text-text-primary">{d.getDate()}</span>
+                              <span className="text-caption-1-medium tabular-nums text-text-tertiary">{d.getFullYear()}</span>
+                            </div>
+                          ) : <span className="text-text-tertiary">{fmtDate(item.eventDate)}</span>}
                         </td>
-                        <td className="px-3 py-2 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(item)}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
-                            aria-label="Delete event"
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                        <td className={`${agTd} min-w-[200px] font-medium`}>{item.title || "–"}</td>
+                        <td className={`${agTd} whitespace-nowrap text-end`}>
+                          <div className="inline-flex gap-1">
+                            <AgButtonLink href={`/districts/${districtId}/district-events/v2/${item.id}/edit?yearId=${yearId}&returnTo=${childReturnTo}`} variant="ghost" size="small" iconOnly leadingIcon={Edit3} aria-label="Edit event" title="Edit" />
+                            <AgButton variant="ghost" size="small" iconOnly leadingIcon={Trash2} aria-label="Delete event" title="Delete" onClick={() => setDeleteTarget(item)} />
+                          </div>
                         </td>
                       </tr>
-                    ))}
-                    {items.length === 0 && (
-                      <tr>
-                        <td colSpan={5} className="px-4 py-10 text-center text-slate-400">
-                          {search
-                            ? "No events match your search."
-                            : "No events found. Click \"Add Event\" to create one."}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              )}
-            </div>
-
-            <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
-              Showing {items.length} of {totalCount}
-            </div>
-          </div>
+                    );
+                  })}
+                </tbody>
+              </AgTable>
+            </AgCard>
+          )}
 
           {!loading && totalPages > 1 && (
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              totalCount={totalCount}
-              pageSize={pageSize}
-              onPageChange={setPage}
-            />
+            <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={pageSize} onPageChange={setPage} />
           )}
 
           <AlertModal
@@ -367,7 +284,7 @@ export default function DistrictEventsV2Page() {
 
           <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
           <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-        </div>
+        </AgPage>
       </DistrictAdminShell>
     </ProtectedRoute>
   );

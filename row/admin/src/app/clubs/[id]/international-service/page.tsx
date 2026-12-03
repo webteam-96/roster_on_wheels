@@ -13,29 +13,18 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import Pagination from "@/components/Pagination";
+import { Button } from "@/components/base/buttons/button";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Search, X, Plus, Pencil, Trash2, Eye,
-  MoreHorizontal, FolderOpen, AlertTriangle, Info,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { AlertTriangle, Info } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { Chip } from "@/components/base/badges/chip";
+import { RiAddLine } from "@remixicon/react";
+import { AG, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaPager, SaRowActions, SaSearch, SaTableCard, SaThumb, SaToolbar, SaYearSelect, saApi } from "@/components/sa/SaModuleKit";
+import { cx } from "@/utils/cx";
 import { formatMoney } from "@/lib/currency";
 
 import { appLocale } from "@/lib/appFormat";
@@ -122,7 +111,6 @@ export default function InternationalServicePage() {
 
   const handleSearch = () => { setPage(1); setSearch(searchInput); };
   const clearSearch = () => { setSearchInput(""); setSearch(""); setPage(1); };
-  const totalPages = Math.ceil(totalCount / pageSize);
 
   const handleAddClick = () => {
     setShowAgreeDialog(true);
@@ -151,165 +139,90 @@ export default function InternationalServicePage() {
     return new Date(dateStr).toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" });
   };
 
+  const withCost = projects.filter((p) => p.projectCost != null && p.projectCost > 0).length;
+  const areas = new Set(projects.map((p) => p.areaOfFocusName || p.otherAreaOfFocus).filter(Boolean)).size;
+  const routeBase = `/clubs/${clubId}/international-service`;
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - International Service` : "International Service"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage international service projects</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={handleAddClick}>
-              <Plus className="mr-2 h-4 w-4" />Add Project
-            </Button>
-          )}
-        </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/dashboard`} />
+        <AgHero
+          chips={<>{viewingYearLabel && <HeroChip dot={AG.gold}>RY {viewingYearLabel}</HeroChip>}<HeroChip>{clubName || "Club"}</HeroChip>{isClubAdmin && !canManage && selectedYearId ? <HeroChip>View only</HeroChip> : null}</>}
+          title="International Service"
+          lead="International service projects this club has posted, such as youth and friendship exchanges."
+          action={canManage ? <Button variant="secondary" leadingIcon={RiAddLine} onClick={handleAddClick}>Add project</Button> : undefined}
+        >
+          <HeroTile label="Projects this year" value={loading ? "-" : totalCount} sub={viewingYearLabel ? `Rotary year ${viewingYearLabel}` : undefined} />
+          <HeroTile label="With a cost recorded" value={loading ? "-" : withCost} sub={`Of ${projects.length} on this page`} />
+          <HeroTile label="Areas of focus" value={loading ? "-" : areas} sub="Distinct areas on this page" />
+        </AgHero>
 
         {isClubAdmin && !canManage && selectedYearId && (
-          <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} className="mb-4" />
+          <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
         )}
 
-        {/* Year selector + Search */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="w-full sm:w-48">
-            <Select
-              value={selectedYearId ? String(selectedYearId) : ""}
-              onValueChange={(v) => { setSelectedYearId(Number(v)); setPage(1); }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select year" />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map((y) => (
-                  <SelectItem key={y.id} value={String(y.id)}>
-                    {y.yearLabel}{y.isCurrent ? " (Current)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-center gap-2 flex-1">
-            <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by title or location..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-9"
-              />
-              {searchInput && (
-                <button aria-label="Clear search" onClick={clearSearch} className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                </button>
-              )}
-            </div>
-            <Button onClick={handleSearch} size="sm">Search</Button>
-          </div>
-        </div>
+        <SaToolbar end={search ? <Button variant="ghost" size="small" onClick={clearSearch}>Clear search</Button> : undefined}>
+          <SaYearSelect years={years} value={selectedYearId} onChange={(id) => { setSelectedYearId(id); setPage(1); }} />
+          <SaSearch value={searchInput} onChange={setSearchInput} onSubmit={handleSearch} onClear={clearSearch} placeholder="Title or location, then Enter" />
+        </SaToolbar>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListPageSkeleton />}
 
         {!loading && projects.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FolderOpen className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No projects found</h3>
-            <p className="text-muted-foreground mt-2">
-              {search ? "No projects match your search." : canManage ? `Click "Add Project" to create one.` : "No projects for this year."}
-            </p>
-          </div>
+          <SaEmpty
+            title={search ? "Nothing matches your search" : "No international service entries yet"}
+            body={search ? `Nothing matches "${search}" in ${viewingYearLabel ?? "this year"}. Try another word or clear the search.` : `What the club posts under International Service for ${viewingYearLabel ?? "this year"} will be listed here.`}
+            action={search ? <Button variant="secondary" onClick={clearSearch}>Clear search</Button> : canManage ? <Button leadingIcon={RiAddLine} onClick={handleAddClick}>Add the first project</Button> : undefined}
+          />
         )}
 
         {!loading && projects.length > 0 && (
-          <Card>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                    <TableHead className="text-base font-semibold">Title</TableHead>
-                    <TableHead className="text-base font-semibold">Category</TableHead>
-                    <TableHead className="text-base font-semibold">Date</TableHead>
-                    <TableHead className="text-base font-semibold">Location</TableHead>
-                    <TableHead className="text-base font-semibold text-right">Cost</TableHead>
-                    {canView && (
-                      <TableHead className="w-12"></TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {projects.map((project, index) => (
-                    <TableRow key={project.id}>
-                      <TableCell className="font-medium">{(page - 1) * pageSize + index + 1}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {project.primaryPhotoPath && (
-                            <img
-                              src={`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}${project.primaryPhotoPath}`}
-                              alt=""
-                              className="h-10 w-10 rounded object-cover"
-                            />
-                          )}
-                          <p className="font-medium">{project.title}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>{project.areaOfFocusName || project.otherAreaOfFocus || "-"}</TableCell>
-                      <TableCell>{formatDate(project.projectDate)}</TableCell>
-                      <TableCell>{project.location || "-"}</TableCell>
-                      <TableCell className="text-right">{project.projectCost != null ? formatMoney(project.projectCost, project.currency) : "-"}</TableCell>
-                      {canView && (
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/international-service/${project.id}?yearId=${selectedYearId}`)}>
-                                <Eye className="mr-2 h-4 w-4" />View
-                              </DropdownMenuItem>
-                              {canManage && (
-                                <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/international-service/${project.id}/edit?yearId=${selectedYearId}`)}>
-                                  <Pencil className="mr-2 h-4 w-4" />Edit
-                                </DropdownMenuItem>
-                              )}
-                              {canManage && (
-                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget(project)}>
-                                  <Trash2 className="mr-2 h-4 w-4" />Delete
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {!loading && totalPages > 1 && (
-          <Pagination
-            page={page}
-            totalPages={totalPages}
-            totalCount={totalCount}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          <SaTableCard
+            title="International Service"
+            hint={`${totalCount} in ${viewingYearLabel ?? "the selected year"}${search ? `, matching "${search}"` : ""}`}
+            label="International Service"
+            footer={<SaPager page={page} pageSize={pageSize} totalCount={totalCount} onChange={setPage} />}
+          >
+            <thead>
+              <tr>
+                <th scope="col" className={cx(agTh, "w-12 text-end")}>#</th>
+                <th scope="col" className={agTh}>Title</th>
+                <th scope="col" className={agTh}>Area of focus</th>
+                <th scope="col" className={agTh}>Date</th>
+                <th scope="col" className={agTh}>Location</th>
+                <th scope="col" className={cx(agTh, "text-end")}>Cost</th>
+                {canView && <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {projects.map((project, index) => (
+                <tr key={project.id}>
+                  <td className={cx(agTd, "text-end tabular-nums text-text-tertiary")}>{(page - 1) * pageSize + index + 1}</td>
+                  <td className={agTd}>
+                    <div className="flex min-w-[220px] items-center gap-3">
+                      <SaThumb src={saApi(project.primaryPhotoPath)} name={project.title} />
+                      <span className="text-body-semibold text-text-primary">{project.title}</span>
+                    </div>
+                  </td>
+                  <td className={agTd}>{project.areaOfFocusName || project.otherAreaOfFocus ? <Chip variant="subtle" color="neutral">{project.areaOfFocusName || project.otherAreaOfFocus}</Chip> : "-"}</td>
+                  <td className={cx(agTd, "whitespace-nowrap tabular-nums")}>{formatDate(project.projectDate)}</td>
+                  <td className={agTd}>{project.location || "-"}</td>
+                  <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums")}>{project.projectCost != null ? formatMoney(project.projectCost, project.currency) : "-"}</td>
+                  {canView && (
+                    <td className={agTd}>
+                      <SaRowActions
+                        name={project.title}
+                        onView={() => router.push(`${routeBase}/${project.id}?yearId=${selectedYearId}`)}
+                        onEdit={canManage ? () => router.push(`${routeBase}/${project.id}/edit?yearId=${selectedYearId}`) : undefined}
+                        onDelete={canManage ? () => setDeleteTarget(project) : undefined}
+                      />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </SaTableCard>
         )}
 
         {/* I Agree Dialog */}
@@ -317,10 +230,10 @@ export default function InternationalServicePage() {
           open={showAgreeDialog}
           onOpenChange={(o) => !o && setShowAgreeDialog(false)}
           icon={Info}
-          iconClassName="text-blue-500"
+          iconClassName="text-status-blue-text"
           title="I Agree"
           description={
-            <div className="whitespace-pre-line text-sm text-muted-foreground">
+            <div className="whitespace-pre-line text-sm text-text-tertiary">
               <AgreeText text={AGREE_MESSAGE} />
             </div>
           }
@@ -335,10 +248,10 @@ export default function InternationalServicePage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title="Delete Project"
           description={
-            <>Are you sure you want to delete <span className="font-semibold text-foreground">{deleteTarget?.title}</span>? This action cannot be undone.</>
+            <>Are you sure you want to delete <span className="font-semibold text-text-primary">{deleteTarget?.title}</span>? This action cannot be undone.</>
           }
           confirmLabel="Delete"
           confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"

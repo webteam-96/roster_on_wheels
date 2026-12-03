@@ -409,7 +409,7 @@ export default function GoalSettingPanel({
             />
           ) : (
             groups.map(([groupName, fields]) => (
-              <div key={groupName} className="bg-card rounded-[20px] border border-slate-200 shadow-sm px-4 sm:px-5 py-4">
+              <div key={groupName} className="bg-card rounded-2xl border border-slate-200 shadow-sm px-4 sm:px-5 py-4">
                 <h4 className="text-base font-bold text-blue-700 pb-2 mb-1 border-b-2 border-amber-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   {groupName}
                   {groupName === "Summary" && <SummaryInfo fields={fields} />}
@@ -511,7 +511,7 @@ function ClubFoundationTable({
           const parts = raw.split(".");
           onChange(parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : raw);
         }}
-        className={`w-full ${prefix ? "pl-6" : "pl-2.5"} ${suffix ? "pr-7" : "pr-2.5"} py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-500`}
+        className={`w-full ${prefix ? "pl-6" : "pl-2.5"} ${suffix ? "pr-7" : "pr-2.5"} py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-500`}
         placeholder={disabled ? "–" : "0"}
       />
       {suffix && <span className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-sm">{suffix}</span>}
@@ -677,7 +677,7 @@ function SuggestionsList({
             value={valueAt(i)}
             onChange={(e) => onText(slots[i].fieldId, e.target.value)}
             placeholder="Enter a Public Image activity suggestion..."
-            className="flex-1 px-2.5 py-1.5 text-sm border border-slate-300 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] resize-y"
+            className="flex-1 px-2.5 py-1.5 text-sm border border-slate-300 rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] resize-y"
           />
           <button
             type="button"
@@ -815,7 +815,7 @@ function GoalFieldInput({
           disabled={disabled}
           onChange={(e) => onText(e.target.value)}
           placeholder={disabled ? "" : "Enter text..."}
-          className="w-64 sm:w-72 max-w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-100 disabled:text-slate-500 resize-y"
+          className="w-64 sm:w-72 max-w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-100 disabled:text-slate-500 resize-y"
         />
       </FieldRow>
     );
@@ -840,7 +840,7 @@ function GoalFieldInput({
               const cleaned = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : raw;
               onText(cleaned);
             }}
-            className={`w-36 sm:w-44 text-right px-2.5 py-1.5 text-sm rounded-md focus:outline-none ${
+            className={`w-36 sm:w-44 text-right px-2.5 py-1.5 text-sm rounded-md focus:outline-hidden ${
               warn
                 ? "border-2 border-rose-400 focus:ring-2 focus:ring-rose-400"
                 : disabled
@@ -852,7 +852,7 @@ function GoalFieldInput({
           {isCurrency && <span className="text-slate-400 text-sm">$</span>}
           {isPercentage && <span className="text-slate-400 text-sm">%</span>}
         </div>
-        {warn && <span className="text-[11px] text-rose-600 text-right max-w-[11rem] leading-tight">{warn}</span>}
+        {warn && <span className="text-[11px] text-rose-600 text-right max-w-44 leading-tight">{warn}</span>}
       </div>
     </FieldRow>
   );

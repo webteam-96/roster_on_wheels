@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import ErrorAlert from "@/components/ErrorAlert";
 import { Skeleton, TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { getMemberMap, type MapScope, type MemberMap } from "@/services/api";
@@ -102,63 +102,67 @@ export default function MemberMapView({ scope, id }: { scope: MapScope; id: numb
 
   if (!data && !error) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-[420px] w-full" />
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-[420px] w-full rounded-2lg" />
         <TableSkeleton rows={4} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       {data && !hasPoints && (
-        <Card>
-          <CardContent className="p-6 text-sm text-muted-foreground">
-            Nothing to show yet. Members appear here once they choose to show their area on the map in the app, and
-            clubs appear once their meeting place has a location (club settings).
-          </CardContent>
-        </Card>
-      )}
-      {data && hasPoints && (
-        <>
-          <div ref={box} className="h-[420px] w-full overflow-hidden rounded-md border" aria-label="Map of members and meeting places" />
-          <p className="text-sm text-muted-foreground">
-            {data.members.length} members on the map, {data.meetingPlaces.length} meeting places. Each circle is about
-            1 km wide: members choose to show only their area, never their address.
+        <AgCard className="grid gap-2">
+          <h2 className="m-0 text-headline-semibold text-text-primary">Nothing on the map yet</h2>
+          <p className="m-0 max-w-[640px] text-body-regular text-text-secondary">
+            This page shows members who chose to share their area, as a circle about 1 km wide, and each club&apos;s meeting
+            place as a pin. Members appear once they turn on &quot;show my area on the map&quot; in the app; clubs appear once
+            their meeting place has a location in club settings.
           </p>
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-              <CardContent className="space-y-4 p-6">
-                <h3 className="text-lg font-semibold">Members by city</h3>
-                {byCity.length === 0 && <p className="text-sm text-muted-foreground">No member has opted in yet.</p>}
-                {byCity.map(([city, list]) => (
-                  <div key={city}>
-                    <p className="font-medium">{city} <span className="text-muted-foreground">({list.length})</span></p>
-                    <ul className="text-sm text-muted-foreground">
-                      {list.map((m, i) => (
-                        <li key={i}>{m.name}{m.area ? `, ${m.area}` : ""}{scope === "district" ? ` (${m.clubName})` : ""}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="space-y-3 p-6">
-                <h3 className="text-lg font-semibold">Meeting places</h3>
-                {data.meetingPlaces.length === 0 && <p className="text-sm text-muted-foreground">No club has a meeting place on the map yet.</p>}
-                {data.meetingPlaces.map((p) => (
-                  <div key={p.clubId} className="text-sm">
-                    <p className="font-medium">{p.clubName}</p>
-                    {p.meetingAddress && <p className="text-muted-foreground">{p.meetingAddress}</p>}
-                    {meetingLine(p) && <p className="text-muted-foreground">{meetingLine(p)}</p>}
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          </div>
-        </>
+        </AgCard>
       )}
+
+      {data && hasPoints && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <AgCard className="min-w-0 lg:col-span-8">
+            <AgSectionHead title="Map"
+              hint={`${data.members.length} members on the map, ${data.meetingPlaces.length} meeting places. Each circle is about 1 km wide: members show only their area, never their address.`} />
+            <div ref={box} className="h-[420px] w-full overflow-hidden rounded-2lg border border-separator-border" aria-label="Map of members and meeting places" />
+          </AgCard>
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+            <AgCard>
+              <AgSectionHead title="Members by city" hint={`${byCity.length} ${byCity.length === 1 ? "city" : "cities"}`} />
+              {byCity.length === 0 && <p className="m-0 text-body-regular text-text-secondary">No member has opted in yet.</p>}
+              <ul className="m-0 flex list-none flex-col p-0">
+                {byCity.map(([city, list]) => (
+                  <li key={city} className="border-t border-separator-border py-3 first:border-t-0 first:pt-0">
+                    <p className="m-0 flex items-baseline justify-between gap-3 text-body-semibold text-text-primary">
+                      <span className="truncate">{city}</span><span className="tabular-nums text-text-secondary">{list.length}</span>
+                    </p>
+                    <p className="m-0 mt-0.5 text-body-2-medium text-text-secondary">
+                      {list.map((m) => `${m.name}${m.area ? `, ${m.area}` : ""}${scope === "district" ? ` (${m.clubName})` : ""}`).join("; ")}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </AgCard>
+            <AgCard>
+              <AgSectionHead title="Meeting places" hint="Pins on the map" />
+              {data.meetingPlaces.length === 0 && <p className="m-0 text-body-regular text-text-secondary">No club has a meeting place on the map yet.</p>}
+              <ul className="m-0 flex list-none flex-col p-0">
+                {data.meetingPlaces.map((p) => (
+                  <li key={p.clubId} className="border-t border-separator-border py-3 first:border-t-0 first:pt-0">
+                    <p className="m-0 text-body-semibold text-text-primary">{p.clubName}</p>
+                    {p.meetingAddress && <p className="m-0 text-body-2-medium text-text-secondary">{p.meetingAddress}</p>}
+                    {meetingLine(p) && <p className="m-0 text-body-2-medium text-text-secondary">{meetingLine(p)}</p>}
+                  </li>
+                ))}
+              </ul>
+            </AgCard>
+          </div>
+        </div>
+      )}
+
       <ErrorAlert open={!!error} title="Could not load the map" description={error || ""} onOk={() => setError(null)} />
     </div>
   );

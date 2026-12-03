@@ -1,17 +1,23 @@
 "use client";
 
+
+import { AgCard, AgSectionHead, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+import { RiArrowLeftLine, RiDownloadLine } from "@remixicon/react";
 import { toast } from "@/hooks/use-toast";
 import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, Loader2, Smartphone, Mail, Search, X, Download, StickyNote, Pencil } from "@/components/icons";
+import { Loader2, Smartphone, Mail, StickyNote, Pencil } from "@/components/icons";
 import { getDuplicateList, getAllDuplicates, saveDuplicateRemark, getMergeHistory, revertMerge, type DupPair, type MergeHistoryRow } from "@/services/api";
 import { exportToCSV } from "@/utils/csvExport";
 import MergeDialog from "./MergeDialog";
@@ -28,14 +34,10 @@ function TypeBadge({ matchTypes }: { matchTypes: string }) {
   return (
     <div className="flex flex-wrap gap-1">
       {hasMobile && (
-        <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700 gap-1">
-          <Smartphone className="h-3 w-3" /> Mobile
-        </Badge>
+        <Chip variant="caption" color="blue">Mobile</Chip>
       )}
       {hasEmail && (
-        <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-700 gap-1">
-          <Mail className="h-3 w-3" /> Email
-        </Badge>
+        <Chip variant="caption" color="neutral">Email</Chip>
       )}
     </div>
   );
@@ -44,8 +46,8 @@ function TypeBadge({ matchTypes }: { matchTypes: string }) {
 function MemberCell({ rid, name, club }: { rid: string | null; name: string | null; club: string | null }) {
   return (
     <div className="min-w-0">
-      <div className="font-medium text-slate-800 truncate">{name || "–"}</div>
-      <div className="text-xs text-muted-foreground">RID {rid || "–"}{club ? ` · ${club}` : ""}</div>
+      <div className="font-medium text-text-primary truncate">{name || "–"}</div>
+      <div className="text-xs text-text-secondary">RID {rid || "–"}{club ? ` · ${club}` : ""}</div>
     </div>
   );
 }
@@ -152,8 +154,8 @@ export default function DuplicatesPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can access this page.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can access this page.</p>
         </div>
       </ProtectedRoute>
     );
@@ -169,111 +171,84 @@ export default function DuplicatesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings/rotary-org"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Duplicate Mobile / Email</h2>
-            <p className="text-muted-foreground text-base">
-              Members sharing a mobile or email: one holds it as primary, the other as secondary. Review each pair, then merge or keep both.
-            </p>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <AgHero
+          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Rotary.org sync</HeroChip><HeroChip>{merged ? "Merged (Undo)" : `Filter: ${filters.find((f) => f.key === filter)?.label}`}</HeroChip></>}
+          title="Duplicate Mobile / Email"
+          lead="Members sharing a mobile or email: one holds it as primary, the other as secondary. Review each pair, then merge or keep both."
+          action={<div className="flex flex-wrap gap-2">
+            <BButtonLink href="/settings/rotary-org" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Rotary.org</BButtonLink>
+            {!merged && <BButton variant="secondary" size="small" leadingIcon={RiDownloadLine} onClick={handleExport} disabled={exporting || loading || total === 0} title="Export the full listing to Excel">{exporting ? "Exporting..." : "Export Excel"}</BButton>}
+          </div>}
+        >
+          <HeroTile label={merged ? "Merges recorded" : "Pairs to review"} value={loading ? "–" : fmtInt(merged ? history.length : total)} sub={!merged && search ? `matching "${search}"` : undefined} />
+          {!merged && <HeroTile label="Mobile matches" value={loading ? "–" : fmtInt(items.filter((p) => p.matchTypes.includes("Mobile")).length)} sub="on this page" />}
+          {!merged && <HeroTile label="Email matches" value={loading ? "–" : fmtInt(items.filter((p) => p.matchTypes.includes("Email")).length)} sub="on this page" />}
+          {!merged && <HeroTile label="With a remark" value={loading ? "–" : fmtInt(items.filter((p) => p.remark).length)} sub={`page ${page} of ${totalPages}`} />}
+          {merged && <HeroTile label="Can be reverted" value={loading ? "–" : fmtInt(history.filter((h) => h.deletedStillGone).length)} />}
+        </AgHero>
+
+        {/* Search + filters: one toolbar row */}
+        <AgCard className="flex flex-wrap items-center gap-3">
+          <div className="w-full min-w-0 sm:w-96">
+            <SearchField aria-label="Search duplicates" value={searchInput} onChange={setSearchInput} placeholder="Search name, mobile, email, club, district or Rotary ID" />
           </div>
-        </div>
-
-        {/* Search */}
-        <div className="relative max-w-xl">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search name, mobile, email, club, district or Rotary ID…"
-            className="pl-9 pr-9"
-          />
-          {searchInput && (
-            <button
-              type="button"
-              onClick={() => setSearchInput("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-slate-700"
-              title="Clear"
-            >
-              <X className="h-4 w-4" />
-            </button>
+          {!merged && (
+            <SegmentedControl aria-label="Match type" selectedKeys={[filter]}
+              onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) { setFilter(k as FilterType); setPage(1); } }}>
+              {filters.map((f) => <SegmentedControlItem key={f.key} id={f.key}>{f.label}</SegmentedControlItem>)}
+            </SegmentedControl>
           )}
-        </div>
-
-        {/* Filter chips */}
-        <div className="flex flex-wrap items-center gap-2">
-          {filters.map((f) => (
-            <Button
-              key={f.key}
-              variant={filter === f.key ? "default" : "outline"}
-              size="sm"
-              onClick={() => { setFilter(f.key); setPage(1); }}
-            >
-              {f.label}
-            </Button>
-          ))}
           {/* Toggle: active list · Merged (Undo). */}
-          <div className="mx-1 h-5 w-px bg-slate-200" />
-          <Button
-            variant={merged ? "default" : "outline"}
-            size="sm"
+          <BButton
+            variant={merged ? "primary" : "secondary"}
+            size="medium"
             onClick={() => { setMerged((m) => !m); setPage(1); }}
             title="Recent merges: undo an accidental merge"
           >
             {merged ? "Back to duplicates" : "Merged (Undo)"}
-          </Button>
-          <div className="ml-auto flex items-center gap-3">
-            {!merged && (
-              <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting || loading || total === 0} title="Export the full listing to Excel">
-                {exporting ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Download className="h-4 w-4 mr-1" />}
-                Export Excel
-              </Button>
-            )}
-            <span className="text-sm text-muted-foreground">
-              {loading ? "Loading…" : merged ? `${history.length} merge${history.length === 1 ? "" : "s"}` : `${total.toLocaleString(appLocale())} pair${total === 1 ? "" : "s"}`}
-            </span>
-          </div>
-        </div>
+          </BButton>
+          <span className="text-body-regular text-text-secondary sm:ms-auto">
+            {loading ? "Loading" : merged ? `${history.length} merge${history.length === 1 ? "" : "s"}` : `${total.toLocaleString(appLocale())} pair${total === 1 ? "" : "s"}`}
+          </span>
+        </AgCard>
 
         {/* ── Merged (Undo) view — recent merges with a Revert button ── */}
         {merged && (
-          <Card>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                    <tr className="border-b bg-slate-50 text-left text-muted-foreground">
-                      <th className="py-3 px-4 font-medium">Merged on</th>
-                      <th className="py-3 px-4 font-medium">Kept</th>
-                      <th className="py-3 px-4 font-medium">Deleted (restore this)</th>
-                      <th className="py-3 px-4 font-medium w-28">Status</th>
-                      <th className="py-3 px-4 font-medium text-right w-28">Action</th>
+          <AgCard>
+            <AgSectionHead title="Recent merges" hint="Revert restores the deleted member with its profile, clubs and family from the backup." />
+              <div className="overflow-x-auto rounded-2lg border border-separator-border">
+                <table className="w-full text-body-medium">
+                  <thead>
+                    <tr className="text-start">
+                      <th scope="col" className={cx(agTh, "")}>Merged on</th>
+                      <th scope="col" className={cx(agTh, "")}>Kept</th>
+                      <th scope="col" className={cx(agTh, "")}>Deleted (restore this)</th>
+                      <th scope="col" className={cx(agTh, "w-28")}>Status</th>
+                      <th scope="col" className={cx(agTh, "text-end w-28")}>Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loading ? (
-                      <tr><td colSpan={5} className="px-4 py-3"><SkeletonRows /></td></tr>
+                      <tr><td colSpan={5} className={agTd}><SkeletonRows /></td></tr>
                     ) : history.length === 0 ? (
-                      <tr><td colSpan={5} className="py-16 text-center text-muted-foreground">No merges recorded.</td></tr>
+                      <tr><td colSpan={5} className={cx(agTd, "py-14 text-center text-text-secondary")}>No merges recorded yet. Merges made from Review show up here, ready to undo.</td></tr>
                     ) : (
                       history.map((h) => (
-                        <tr key={h.id} className="border-b hover:bg-slate-50/60">
-                          <td className="py-3 px-4 align-top text-slate-600">{h.mergedOn ? new Date(h.mergedOn).toLocaleString(appLocale()) : "–"}</td>
-                          <td className="py-3 px-4 align-top"><MemberCell rid={h.keptRid} name={h.keptName} club={null} /></td>
-                          <td className="py-3 px-4 align-top">
+                        <tr key={h.id}>
+                          <td className={cx(agTd, "align-top text-text-secondary")}>{h.mergedOn ? new Date(h.mergedOn).toLocaleString(appLocale()) : "–"}</td>
+                          <td className={cx(agTd, "align-top")}><MemberCell rid={h.keptRid} name={h.keptName} club={null} /></td>
+                          <td className={cx(agTd, "align-top")}>
                             <MemberCell rid={h.deletedRid} name={h.deletedName} club={h.deletedMobile ? h.deletedMobile : null} />
                           </td>
-                          <td className="py-3 px-4 align-top">
+                          <td className={cx(agTd, "align-top")}>
                             {h.deletedStillGone ? (
-                              <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-700">Deleted</Badge>
+                              <Chip variant="caption" color="rose">Deleted</Chip>
                             ) : (
-                              <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">Restored</Badge>
+                              <Chip variant="caption" color="lime">Restored</Chip>
                             )}
                           </td>
-                          <td className="py-3 px-4 align-top text-right">
+                          <td className={cx(agTd, "align-top text-end")}>
                             <Button
                               size="sm"
                               disabled={reverting === h.id || !h.deletedStillGone}
@@ -289,51 +264,50 @@ export default function DuplicatesPage() {
                   </tbody>
                 </table>
               </div>
-            </CardContent>
-          </Card>
+          </AgCard>
         )}
 
         {!merged && (
         <>
-        <Card>
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                  <tr className="border-b bg-slate-50 text-left text-muted-foreground">
-                    <th className="py-3 px-4 font-medium w-28">Type</th>
-                    <th className="py-3 px-4 font-medium">Member A</th>
-                    <th className="py-3 px-4 font-medium">Member B</th>
-                    <th className="py-3 px-4 font-medium">Shared value</th>
-                    <th className="py-3 px-4 font-medium w-64">Remark</th>
-                    <th className="py-3 px-4 font-medium text-right w-28">Action</th>
+        <AgCard>
+          <AgSectionHead title="Duplicate pairs" hint="Review opens both members side by side to merge them or keep both." />
+            <div className="overflow-x-auto rounded-2lg border border-separator-border">
+              <table className="w-full text-body-medium">
+                <thead>
+                  <tr className="text-start">
+                    <th scope="col" className={cx(agTh, "w-28")}>Type</th>
+                    <th scope="col" className={cx(agTh, "")}>Member A</th>
+                    <th scope="col" className={cx(agTh, "")}>Member B</th>
+                    <th scope="col" className={cx(agTh, "")}>Shared value</th>
+                    <th scope="col" className={cx(agTh, "w-64")}>Remark</th>
+                    <th scope="col" className={cx(agTh, "text-end w-28")}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {loading ? (
-                    <tr><td colSpan={6} className="px-4 py-3"><SkeletonRows /></td></tr>
+                    <tr><td colSpan={6} className={agTd}><SkeletonRows /></td></tr>
                   ) : items.length === 0 ? (
-                    <tr><td colSpan={6} className="py-16 text-center text-muted-foreground">No duplicate pairs found.</td></tr>
+                    <tr><td colSpan={6} className={cx(agTd, "py-14 text-center text-text-secondary")}>{search ? "No duplicate pairs match this search." : "No duplicate pairs found. Every mobile and email belongs to one member."}</td></tr>
                   ) : (
                     items.map((p) => (
-                      <tr key={`${p.memberAId}-${p.memberBId}`} className="border-b hover:bg-slate-50/60">
-                        <td className="py-3 px-4 align-top"><TypeBadge matchTypes={p.matchTypes} /></td>
-                        <td className="py-3 px-4 align-top"><MemberCell rid={p.ridA} name={p.nameA} club={p.clubA} /></td>
-                        <td className="py-3 px-4 align-top"><MemberCell rid={p.ridB} name={p.nameB} club={p.clubB} /></td>
-                        <td className="py-3 px-4 align-top">
-                          {p.sharedMobile && <div className="flex items-center gap-1.5 text-slate-700"><Smartphone className="h-3.5 w-3.5 text-blue-500" />{p.sharedMobile}</div>}
-                          {p.sharedEmail && <div className="flex items-center gap-1.5 text-slate-700 break-all"><Mail className="h-3.5 w-3.5 text-slate-500" />{p.sharedEmail}</div>}
+                      <tr key={`${p.memberAId}-${p.memberBId}`}>
+                        <td className={cx(agTd, "align-top")}><TypeBadge matchTypes={p.matchTypes} /></td>
+                        <td className={cx(agTd, "align-top")}><MemberCell rid={p.ridA} name={p.nameA} club={p.clubA} /></td>
+                        <td className={cx(agTd, "align-top")}><MemberCell rid={p.ridB} name={p.nameB} club={p.clubB} /></td>
+                        <td className={cx(agTd, "align-top")}>
+                          {p.sharedMobile && <div className="flex items-center gap-1.5 whitespace-nowrap text-text-primary"><Smartphone className="h-3.5 w-3.5 text-text-secondary" />{p.sharedMobile}</div>}
+                          {p.sharedEmail && <div className="flex items-center gap-1.5 text-text-primary break-all"><Mail className="h-3.5 w-3.5 text-text-secondary" />{p.sharedEmail}</div>}
                         </td>
-                        <td className="py-3 px-4 align-top">
+                        <td className={cx(agTd, "align-top")}>
                           {p.remark ? (
-                            <div className="flex items-start gap-1.5 max-w-[15rem]">
-                              <span className="line-clamp-2 whitespace-pre-wrap text-slate-700">{p.remark}</span>
+                            <div className="flex items-start gap-1.5 max-w-60">
+                              <span className="line-clamp-2 whitespace-pre-wrap text-text-primary">{p.remark}</span>
                               <button
                                 type="button"
                                 onClick={() => openRemark(p)}
                                 title="Edit remark"
                                 aria-label="Edit remark"
-                                className="mt-0.5 shrink-0 text-slate-400 hover:text-primary"
+                                className="mt-0.5 shrink-0 cursor-pointer text-text-tertiary hover:text-text-primary"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </button>
@@ -344,7 +318,7 @@ export default function DuplicatesPage() {
                             </Button>
                           )}
                         </td>
-                        <td className="py-3 px-4 align-top text-right">
+                        <td className={cx(agTd, "align-top text-end")}>
                           <Button size="sm" onClick={() => setActive(p)}>Review</Button>
                         </td>
                       </tr>
@@ -353,13 +327,12 @@ export default function DuplicatesPage() {
                 </tbody>
               </table>
             </div>
-          </CardContent>
-        </Card>
+        {total > PAGE_SIZE && (
+          <div className="pt-4"><Pagination page={page} totalPages={totalPages} totalCount={total} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>
+        )}
+        </AgCard>
 
         {/* Pagination */}
-        {total > PAGE_SIZE && (
-          <Pagination page={page} totalPages={totalPages} totalCount={total} pageSize={PAGE_SIZE} onPageChange={setPage} />
-        )}
         </>
         )}
       </div>
@@ -380,7 +353,7 @@ export default function DuplicatesPage() {
           </DialogHeader>
           {remarkTarget && (
             <div className="space-y-2 text-sm">
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-text-secondary">
                 {remarkTarget.nameA || "–"} (RID {remarkTarget.ridA || "–"}) &amp; {remarkTarget.nameB || "–"} (RID {remarkTarget.ridB || "–"})
               </p>
               <textarea
@@ -390,9 +363,9 @@ export default function DuplicatesPage() {
                 maxLength={1000}
                 autoFocus
                 placeholder="Add a remark for this duplicate pair…"
-                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full rounded-2lg border-0 px-3 py-2 text-body-regular text-text-primary ring-1 ring-inset ring-border-button-default outline-none focus:ring-2 focus:ring-border-button-active"
               />
-              <p className="text-[11px] text-muted-foreground">Leave blank and save to clear the remark. Max 1000 characters.</p>
+              <p className="text-[11px] text-text-secondary">Leave blank and save to clear the remark. Max 1000 characters.</p>
             </div>
           )}
           <DialogFooter>

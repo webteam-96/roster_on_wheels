@@ -18,24 +18,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { useFeature } from "@/contexts/BrandContext";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
-import {
-  getClubInfoForDistrict, getClubMembers, getClubMemberDetail,
-  getBoardOfDirectors, getBoardYearsByClub,
-  getUpcomingEvents, getNewsletters, getClubProjectsView,
-  getClubProjectsAvailableYears, getPhotoUrl, getCurrentRotaryYear,
-} from "@/services/api";
+import { getClubInfoForDistrict, getClubMembers, getClubMemberDetail, getBoardOfDirectors, getBoardYearsByClub, getUpcomingEvents, getNewsletters, getClubProjectsView, getClubProjectsAvailableYears, getPhotoUrl, getCurrentRotaryYear } from "@/services/api";
 import { ClubMemberItem } from "@/types/club";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  ArrowLeft, Users, Newspaper, CalendarDays, FolderKanban, Building2,
-  MapPin, Clock, Calendar, Globe, Phone, Mail, Briefcase, Award,
-  ChevronDown, ChevronUp, FileText, ExternalLink,
-} from "@/components/icons";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowLeft, Users, Newspaper, CalendarDays, FolderKanban, Building2, MapPin, Clock, Calendar, Globe, Phone, Mail, Briefcase, Award, ChevronDown, ChevronUp, FileText, ExternalLink } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import SendStatusBadges from "@/components/SendStatusBadges";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -43,7 +32,12 @@ import ProjectDetailModal from "@/components/ProjectDetailModal";
 import { formatMoney } from "@/lib/currency";
 
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgCard, AgPage, AgPageSkeleton } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BUIButton } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+import { Chip } from "@/components/base/badges/chip";
+import { fmtInt } from "@/components/dashboard/formatters";
 function formatTime(t: string | null) {
   if (!t) return "";
   return t.substring(0, 5);
@@ -203,158 +197,47 @@ export default function ClubDetailViewV2Page() {
 
   if (loading) return (
     <ProtectedRoute>
-      <div className="flex items-center justify-center py-20">
-        <ListPageSkeleton />
-      </div>
+      <AgPageSkeleton />
     </ProtectedRoute>
   );
 
   if (!club) return (
     <ProtectedRoute>
-      <div className="text-center py-20 bg-card rounded-2xl border border-slate-200 shadow-sm">
-        <Building2 className="h-12 w-12 text-slate-400 mx-auto mb-4" />
-        <p className="text-slate-500">Club not found</p>
-      </div>
+      <EmptyCard title="Club not found" text="This club does not exist or is no longer in this district." action={<BUIButton variant="secondary" size="small" leadingIcon={ArrowLeft} onClick={goBack}>Back to clubs</BUIButton>} />
     </ProtectedRoute>
   );
 
   return (
     <ProtectedRoute>
-      <div className="space-y-4">
-        {/* ── Header ─────────────────────────────────────────────────── */}
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-4">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={goBack}
-              className="border-slate-200 text-slate-700 hover:bg-slate-100"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div className="flex-1 min-w-0">
-              <h2 className="text-xl font-bold tracking-tight text-slate-800 truncate">
-                {club.clubName}
-              </h2>
-              <p className="text-slate-500 text-sm">
-                District {club.districtNumber}
-                {club.zoneName ? ` | ${club.zoneName}` : ""}
-              </p>
-            </div>
-          </div>
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<>
+            <HeroChip dot={club.isActive ? "#4ADE80" : "#FECDD3"}>{club.isActive ? "Active" : "Inactive"}</HeroChip>
+            <HeroChip>District {club.districtNumber}</HeroChip>
+            {club.zoneName && <HeroChip>{club.zoneName}</HeroChip>}
+          </>}
+          title={club.clubName}
+          lead={[[club.city, club.state].filter(Boolean).join(", "), club.meetingAddress].filter(Boolean).join(". ") || "Club profile, Rotarians, communication and projects."}
+          action={<BUIButton variant="secondary" size="small" leadingIcon={ArrowLeft} onClick={goBack}>Back</BUIButton>}
+        >
+          <HeroTile label="Rotarians" value={fmtInt(club.totalMembers ?? 0)} sub="on the club roll" />
+          <HeroTile label="Rotary ID" value={club.clubRotaryId || "–"} sub={club.clubCharterDate ? `chartered ${formatDate(club.clubCharterDate)}` : "charter date not set"} />
+          <HeroTile label="Meets" value={club.meetingDay || "–"} sub={club.meetingFromTime ? `${formatTime(club.meetingFromTime)}${club.meetingToTime ? ` to ${formatTime(club.meetingToTime)}` : ""}` : "time not set"} />
+        </AgHero>
 
-        {/* ── Club Info Card ─────────────────────────────────────────── */}
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-5">
-          <div className="flex flex-col md:flex-row gap-5">
-            <div className="flex-shrink-0">
-              {club.clubLogoPath ? (
-                <img
-                  src={getPhotoUrl(club.clubLogoPath)}
-                  alt={club.clubName}
-                  className="w-24 h-24 rounded-2xl object-cover ring-1 ring-slate-200"
-                />
-              ) : (
-                <div
-                  className="w-24 h-24 rounded-2xl flex items-center justify-center border-b-2 border-marigold"
-                  style={{ backgroundColor: "#17458f" }}
-                >
-                  <Building2 className="h-10 w-10 text-white" />
-                </div>
-              )}
-            </div>
-            <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <Award className="h-4 w-4 text-ink flex-shrink-0" />
-                <div>
-                  <span className="text-slate-500">Rotary ID:</span>{" "}
-                  <strong className="text-slate-800">{club.clubRotaryId}</strong>
-                </div>
-              </div>
-              {club.meetingDay && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Calendar className="h-4 w-4 text-ink flex-shrink-0" />
-                  <div>
-                    <span className="text-slate-500">Meeting:</span>{" "}
-                    <strong className="text-slate-800">{club.meetingDay}</strong>
-                  </div>
-                </div>
-              )}
-              {(club.meetingFromTime || club.meetingToTime) && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Clock className="h-4 w-4 text-ink flex-shrink-0" />
-                  <div>
-                    <span className="text-slate-500">Time:</span>{" "}
-                    <strong className="text-slate-800">
-                      {formatTime(club.meetingFromTime)}
-                      {club.meetingToTime ? ` - ${formatTime(club.meetingToTime)}` : ""}
-                    </strong>
-                  </div>
-                </div>
-              )}
-              {club.meetingAddress && (
-                <div className="flex items-center gap-2 sm:col-span-2">
-                  <MapPin className="h-4 w-4 text-ink flex-shrink-0" />
-                  <div>
-                    <span className="text-slate-500">Venue:</span>{" "}
-                    <span className="text-slate-700">{club.meetingAddress}</span>
-                  </div>
-                </div>
-              )}
-              {(club.city || club.state) && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <MapPin className="h-4 w-4 text-ink flex-shrink-0" />
-                  <div className="text-slate-700">
-                    {[club.city, club.state].filter(Boolean).join(", ")}
-                    {club.pincode ? ` - ${club.pincode}` : ""}
-                  </div>
-                </div>
-              )}
-              {club.clubCharterDate && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-ink flex-shrink-0" />
-                  <div>
-                    <span className="text-slate-500">Charter:</span>{" "}
-                    <span className="text-slate-700">{formatDate(club.clubCharterDate)}</span>
-                  </div>
-                </div>
-              )}
-              {club.clubWebsite && (
-                <div className="flex items-center gap-2 min-w-0">
-                  <Globe className="h-4 w-4 text-ink flex-shrink-0" />
-                  <a
-                    href={club.clubWebsite.startsWith("http") ? club.clubWebsite : `https://${club.clubWebsite}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-ink underline truncate"
-                  >
-                    {club.clubWebsite}
-                  </a>
-                </div>
-              )}
-              <div className="flex flex-wrap items-center gap-2">
-                <Users className="h-4 w-4 text-ink flex-shrink-0" />
-                <div>
-                  <strong className="text-slate-800">{club.totalMembers}</strong>{" "}
-                  <span className="text-slate-500">Rotarians</span>
-                </div>
-              </div>
-              <Badge
-                variant="outline"
-                className={`w-fit text-[10px] font-medium ${
-                  club.isActive
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-red-200 bg-red-50 text-red-700"
-                }`}
-              >
-                {club.isActive ? "Active" : "Inactive"}
-              </Badge>
-            </div>
-          </div>
-        </div>
+        {(club.clubWebsite || club.pincode || club.clubLogoPath) && (
+          <AgCard className="flex flex-wrap items-center gap-5">
+            {club.clubLogoPath && <img src={getPhotoUrl(club.clubLogoPath)} alt={club.clubName} className="size-14 rounded-xl border border-border-button-default object-cover" />}
+            <dl className="m-0 grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
+              <div><dt className="text-body-medium text-text-secondary">Location</dt><dd className="m-0 mt-0.5 text-body-medium text-text-primary">{[club.city, club.state].filter(Boolean).join(", ") || "–"}{club.pincode ? ` ${club.pincode}` : ""}</dd></div>
+              <div className="min-w-0"><dt className="text-body-medium text-text-secondary">Website</dt><dd className="m-0 mt-0.5 truncate text-body-medium">{club.clubWebsite ? <a href={club.clubWebsite.startsWith("http") ? club.clubWebsite : `https://${club.clubWebsite}`} target="_blank" rel="noopener noreferrer" className="text-accent-700 underline">{club.clubWebsite}</a> : "–"}</dd></div>
+              <div><dt className="text-body-medium text-text-secondary">Charter</dt><dd className="m-0 mt-0.5 text-body-medium text-text-primary">{club.clubCharterDate ? formatDate(club.clubCharterDate) : "–"}</dd></div>
+            </dl>
+          </AgCard>
+        )}
 
         {/* ── Tabs ───────────────────────────────────────────────────── */}
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-3">
+        <AgCard className="p-3 sm:p-4">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList
               className="h-auto flex-wrap gap-1 p-1.5 rounded-full bg-muted"
@@ -381,15 +264,15 @@ export default function ClubDetailViewV2Page() {
 
             {/* ── Members Tab ─────────────────────────────────────────── */}
             <TabsContent value="members" className="mt-4 space-y-4">
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className="flex rounded-md border border-slate-200 bg-card overflow-hidden">
+              <div className="flex flex-wrap items-center gap-3 rounded-2lg border border-border-button-default bg-background-primary-default p-3">
+                <div className="flex overflow-hidden rounded-md border border-border-button-default bg-background-primary-default">
                   <Button
                     variant="ghost"
                     size="sm"
                     className={`rounded-none ${
                       memberFilter === "rotarians"
-                        ? "bg-azure text-white hover:bg-mint-ink hover:text-white"
-                        : "text-slate-600 hover:bg-slate-100"
+                        ? "bg-background-secondary-default text-text-primary"
+                        : "text-text-secondary hover:bg-background-primary-hover"
                     }`}
                     onClick={() => setMemberFilter("rotarians")}
                   >
@@ -400,8 +283,8 @@ export default function ClubDetailViewV2Page() {
                     size="sm"
                     className={`rounded-none ${
                       memberFilter === "bod"
-                        ? "bg-azure text-white hover:bg-mint-ink hover:text-white"
-                        : "text-slate-600 hover:bg-slate-100"
+                        ? "bg-background-secondary-default text-text-primary"
+                        : "text-text-secondary hover:bg-background-primary-hover"
                     }`}
                     onClick={() => setMemberFilter("bod")}
                   >
@@ -410,7 +293,7 @@ export default function ClubDetailViewV2Page() {
                 </div>
                 {memberFilter === "bod" && bodYears.length > 0 && (
                   <Select value={bodYearId} onValueChange={setBodYearId}>
-                    <SelectTrigger className="w-40 border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
+                    <SelectTrigger aria-label="Rotary year" className="w-44">
                       <SelectValue placeholder="Year" />
                     </SelectTrigger>
                     <SelectContent>
@@ -425,23 +308,20 @@ export default function ClubDetailViewV2Page() {
               </div>
 
               {loadingMembers && (
-                <div className="flex justify-center py-12"><ListPageSkeleton /></div>
+                <ListSkeleton rows={5} />
               )}
 
               {/* Rotarians List */}
               {memberFilter === "rotarians" && !loadingMembers && (
-                <div className="space-y-2">
+                <>
                   {members.length === 0 && (
-                    <div className="text-center py-12 text-slate-500">
-                      No rotarians found.
-                    </div>
+                    <EmptyCard title="No Rotarians on the roll" text="Members appear here once the club adds them or they are imported from Rotary.org." />
                   )}
+                  {members.length > 0 && <div className="divide-y divide-separator-border overflow-hidden rounded-2lg border border-border-button-default bg-background-primary-default">
                   {members.map((m) => (
                     <div
                       key={m.id}
-                      className={`rounded-2xl border shadow-sm bg-card cursor-pointer transition-all hover:shadow-md ${
-                        expandedMemberId === m.id ? "border-azure/40 shadow-md" : "border-slate-200"
-                      }`}
+                      className={`cursor-pointer ${expandedMemberId === m.id ? "bg-background-secondary-default" : ""}`}
                       onClick={() => toggleMemberDetail(m.id)}
                     >
                       <div className="p-3">
@@ -450,37 +330,31 @@ export default function ClubDetailViewV2Page() {
                             <img
                               src={getPhotoUrl(m.profilePhotoPath)}
                               alt={m.memberName}
-                              className="w-10 h-10 rounded-full object-cover ring-1 ring-slate-200"
+                              className="w-10 h-10 rounded-full object-cover ring-1 ring-border-button-default"
                             />
                           ) : (
-                            <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-600">
+                            <div className="w-10 h-10 rounded-full bg-background-secondary-default flex items-center justify-center text-sm font-bold text-text-secondary">
                               {m.memberName?.charAt(0)}
                             </div>
                           )}
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-semibold text-sm truncate text-slate-800">{m.memberName}</p>
+                              <p className="m-0 truncate text-body-medium text-text-primary">{m.memberName}</p>
                               {m.roles && m.roles.length > 0 && m.roles.map((r) => (
-                                <Badge
-                                  key={r}
-                                  variant="outline"
-                                  className="text-[10px] border-slate-200 bg-slate-50 text-slate-700"
-                                >
-                                  {r}
-                                </Badge>
+                                <Chip key={r} variant="caption" color="blue">{r}</Chip>
                               ))}
                             </div>
-                            <p className="text-xs text-slate-500">{m.primaryMobileNumber || "No mobile"}</p>
+                            <p className="text-xs text-text-secondary">{m.primaryMobileNumber || "No mobile"}</p>
                           </div>
                           {expandedMemberId === m.id
-                            ? <ChevronUp className="h-4 w-4 text-slate-400" />
-                            : <ChevronDown className="h-4 w-4 text-slate-400" />}
+                            ? <ChevronUp className="h-4 w-4 text-text-tertiary" />
+                            : <ChevronDown className="h-4 w-4 text-text-tertiary" />}
                         </div>
 
                         {/* Expanded Detail */}
                         {expandedMemberId === m.id && (
                           <div
-                            className="mt-3 pt-3 border-t border-slate-100 space-y-2 text-sm"
+                            className="mt-3 pt-3 border-t border-separator-border space-y-2 text-sm"
                             onClick={(e) => e.stopPropagation()}
                           >
                             {loadingDetail === m.id ? (
@@ -488,49 +362,49 @@ export default function ClubDetailViewV2Page() {
                             ) : memberDetails[m.id] ? (
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 {memberDetails[m.id].emailId && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <Mail className="h-3.5 w-3.5 text-slate-400" />
+                                  <div className="flex items-center gap-2 text-text-primary">
+                                    <Mail className="h-3.5 w-3.5 text-text-tertiary" />
                                     <span>{memberDetails[m.id].emailId}</span>
                                   </div>
                                 )}
                                 {memberDetails[m.id].businessName && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <Briefcase className="h-3.5 w-3.5 text-slate-400" />
+                                  <div className="flex items-center gap-2 text-text-primary">
+                                    <Briefcase className="h-3.5 w-3.5 text-text-tertiary" />
                                     <span className="font-medium">{memberDetails[m.id].businessName}</span>
                                   </div>
                                 )}
                                 {memberDetails[m.id].designation && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <Award className="h-3.5 w-3.5 text-slate-400" />
+                                  <div className="flex items-center gap-2 text-text-primary">
+                                    <Award className="h-3.5 w-3.5 text-text-tertiary" />
                                     <span>{memberDetails[m.id].designation}</span>
                                   </div>
                                 )}
                                 {memberDetails[m.id].classificationProfession && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <FolderKanban className="h-3.5 w-3.5 text-slate-400" />
+                                  <div className="flex items-center gap-2 text-text-primary">
+                                    <FolderKanban className="h-3.5 w-3.5 text-text-tertiary" />
                                     <span>{memberDetails[m.id].classificationProfession}</span>
                                   </div>
                                 )}
                                 {memberDetails[m.id].rotaryId && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <Award className="h-3.5 w-3.5 text-slate-400" />
+                                  <div className="flex items-center gap-2 text-text-primary">
+                                    <Award className="h-3.5 w-3.5 text-text-tertiary" />
                                     <span>Rotary ID: {memberDetails[m.id].rotaryId}</span>
                                   </div>
                                 )}
                                 {showBloodGroup && memberDetails[m.id].bloodGroup && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <span className="text-slate-500">Blood:</span> {memberDetails[m.id].bloodGroup}
+                                  <div className="flex items-center gap-2 text-text-primary">
+                                    <span className="text-text-secondary">Blood:</span> {memberDetails[m.id].bloodGroup}
                                   </div>
                                 )}
                                 {memberDetails[m.id].businessPhone && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <Phone className="h-3.5 w-3.5 text-slate-400" />
+                                  <div className="flex items-center gap-2 text-text-primary">
+                                    <Phone className="h-3.5 w-3.5 text-text-tertiary" />
                                     <span>{memberDetails[m.id].businessPhone}</span>
                                   </div>
                                 )}
                                 {memberDetails[m.id].businessCity && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                                  <div className="flex items-center gap-2 text-text-primary">
+                                    <MapPin className="h-3.5 w-3.5 text-text-tertiary" />
                                     <span>
                                       {[memberDetails[m.id].businessCity, memberDetails[m.id].businessState]
                                         .filter(Boolean).join(", ")}
@@ -539,7 +413,7 @@ export default function ClubDetailViewV2Page() {
                                 )}
                               </div>
                             ) : (
-                              <p className="text-slate-500 text-center py-2">No additional details.</p>
+                              <p className="text-text-secondary text-center py-2">No additional details.</p>
                             )}
                           </div>
                         )}
@@ -551,7 +425,7 @@ export default function ClubDetailViewV2Page() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="border-slate-200 text-slate-700 hover:bg-slate-100"
+                        className="border-border-button-default text-text-primary hover:bg-background-primary-hover"
                         onClick={() => {
                           setMemberPage((p) => p + 1);
                           fetchMembers(memberPage + 1);
@@ -561,21 +435,22 @@ export default function ClubDetailViewV2Page() {
                       </Button>
                     </div>
                   )}
-                </div>
+                  </div>}
+                </>
               )}
 
               {/* BOD List */}
               {memberFilter === "bod" && (
                 <div className="space-y-2">
                   {bodMembers.length === 0 && (
-                    <div className="text-center py-12 text-slate-500">
+                    <div className="text-center py-12 text-text-secondary">
                       No board of directors found for this year.
                     </div>
                   )}
                   {bodMembers.map((b: any) => (
                     <div
                       key={b.id}
-                      className="rounded-2xl border border-slate-200 shadow-sm bg-card hover:shadow-md transition-all p-3 flex items-center gap-3"
+                      className="rounded-2lg border border-border-button-default bg-card hover: transition-all p-3 flex items-center gap-3"
                     >
                       {b.profilePhotoPath ? (
                         <img
@@ -584,15 +459,15 @@ export default function ClubDetailViewV2Page() {
                           className="w-10 h-10 rounded-full object-cover ring-1 ring-slate-200"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-600">
+                        <div className="w-10 h-10 rounded-full bg-background-secondary-default flex items-center justify-center text-sm font-bold text-text-secondary">
                           {b.memberName?.charAt(0)}
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm text-slate-800">{b.memberName}</p>
+                        <p className="font-semibold text-sm text-text-primary">{b.memberName}</p>
                         <Badge
                           variant="outline"
-                          className="text-[10px] mt-0.5 border-slate-200 bg-slate-50 text-slate-700"
+                          className="text-[10px] mt-0.5 border-border-button-default bg-background-secondary-default text-text-primary"
                         >
                           {b.designationName}
                         </Badge>
@@ -606,40 +481,40 @@ export default function ClubDetailViewV2Page() {
             {/* ── Communication Tab ───────────────────────────────────── */}
             <TabsContent value="communication" className="mt-4 space-y-6">
               {loadingComm && (
-                <div className="flex justify-center py-12"><ListPageSkeleton /></div>
+                <ListSkeleton rows={5} />
               )}
 
               {!loadingComm && (
                 <>
                   {/* Events */}
                   <div>
-                    <h3 className="text-base font-semibold mb-3 flex items-center gap-2 text-slate-800">
+                    <h3 className="text-base font-semibold mb-3 flex items-center gap-2 text-text-primary">
                       <CalendarDays className="h-5 w-5 text-ink" />Upcoming Events
                     </h3>
                     {events.length === 0 ? (
-                      <p className="text-slate-500 text-sm py-4">No upcoming events.</p>
+                      <p className="text-text-secondary text-sm py-4">No upcoming events.</p>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {events.map((ev: any) => (
                           <div
                             key={ev.id}
-                            className="rounded-2xl border border-slate-200 shadow-sm bg-card hover:shadow-md transition-all overflow-hidden"
+                            className="rounded-2lg border border-border-button-default bg-card hover: transition-all overflow-hidden"
                           >
                             <div className="flex gap-3">
                               {ev.imagePath && (
                                 <img
                                   src={getPhotoUrl(ev.imagePath)}
                                   alt={ev.title}
-                                  className="w-24 h-24 object-cover flex-shrink-0"
+                                  className="w-24 h-24 object-cover shrink-0"
                                 />
                               )}
                               <div className="p-3 flex-1 min-w-0">
-                                <p className="font-semibold text-sm truncate text-slate-800">{ev.title}</p>
-                                <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
+                                <p className="font-semibold text-sm truncate text-text-primary">{ev.title}</p>
+                                <div className="flex items-center gap-1.5 text-xs text-text-secondary mt-1">
                                   <CalendarDays className="h-3 w-3" />{formatDate(ev.eventDate)}
                                 </div>
                                 {ev.eventVenue && (
-                                  <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
+                                  <div className="flex items-center gap-1.5 text-xs text-text-secondary mt-0.5">
                                     <MapPin className="h-3 w-3" />
                                     <span className="truncate">{ev.eventVenue}</span>
                                   </div>
@@ -648,10 +523,10 @@ export default function ClubDetailViewV2Page() {
                                   variant="outline"
                                   className={`text-[10px] mt-1.5 font-medium ${
                                     ev.status === "Published"
-                                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                      ? "border-status-lime-background bg-status-lime-background text-status-lime-text"
                                       : ev.status === "Expired"
-                                      ? "border-red-200 bg-red-50 text-red-700"
-                                      : "border-slate-200 bg-slate-50 text-slate-700"
+                                      ? "border-status-rose-background bg-status-rose-background text-status-rose-text"
+                                      : "border-border-button-default bg-background-secondary-default text-text-primary"
                                   }`}
                                 >
                                   {ev.status}
@@ -667,35 +542,35 @@ export default function ClubDetailViewV2Page() {
 
                   {/* Newsletters */}
                   <div>
-                    <h3 className="text-base font-semibold mb-3 flex items-center gap-2 text-slate-800">
+                    <h3 className="text-base font-semibold mb-3 flex items-center gap-2 text-text-primary">
                       <Newspaper className="h-5 w-5 text-ink" />Newsletters
                     </h3>
                     {newsletters.length === 0 ? (
-                      <p className="text-slate-500 text-sm py-4">No newsletters.</p>
+                      <p className="text-text-secondary text-sm py-4">No newsletters.</p>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                         {newsletters.map((nl: any) => (
                           <div
                             key={nl.id}
-                            className="rounded-2xl border border-slate-200 shadow-sm bg-card hover:shadow-md transition-all p-4"
+                            className="rounded-2lg border border-border-button-default bg-card hover: transition-all p-4"
                           >
                             <div className="flex items-start gap-3">
-                              <div className="w-10 h-10 rounded-xl bg-azure/10 flex items-center justify-center flex-shrink-0">
+                              <div className="w-10 h-10 rounded-xl bg-azure/10 flex items-center justify-center shrink-0">
                                 {nl.attachmentType === "file"
                                   ? <FileText className="h-5 w-5 text-ink" />
                                   : <ExternalLink className="h-5 w-5 text-ink" />}
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="font-semibold text-sm truncate text-slate-800">{nl.title}</p>
-                                <p className="text-xs text-slate-500 mt-0.5">{formatDate(nl.publishDateTime)}</p>
+                                <p className="font-semibold text-sm truncate text-text-primary">{nl.title}</p>
+                                <p className="text-xs text-text-secondary mt-0.5">{formatDate(nl.publishDateTime)}</p>
                                 <Badge
                                   variant="outline"
                                   className={`text-[10px] mt-1.5 font-medium ${
                                     nl.status === "Published"
-                                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                      ? "border-status-lime-background bg-status-lime-background text-status-lime-text"
                                       : nl.status === "Expired"
-                                      ? "border-red-200 bg-red-50 text-red-700"
-                                      : "border-slate-200 bg-slate-50 text-slate-700"
+                                      ? "border-status-rose-background bg-status-rose-background text-status-rose-text"
+                                      : "border-border-button-default bg-background-secondary-default text-text-primary"
                                   }`}
                                 >
                                   {nl.status}
@@ -736,7 +611,7 @@ export default function ClubDetailViewV2Page() {
               <div className="flex items-center gap-4 flex-wrap">
                 {projectYears.length > 0 && (
                   <Select value={projectYearId} onValueChange={setProjectYearId}>
-                    <SelectTrigger className="w-48 border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
+                    <SelectTrigger className="w-48 border-border-button-default bg-card focus:border-azure focus:ring-azure/20">
                       <SelectValue placeholder="Select year" />
                     </SelectTrigger>
                     <SelectContent>
@@ -749,7 +624,7 @@ export default function ClubDetailViewV2Page() {
                   </Select>
                 )}
                 <Select value={projectModuleFilter} onValueChange={setProjectModuleFilter}>
-                  <SelectTrigger className="w-56 border-slate-200 bg-card focus:border-azure focus:ring-azure/20">
+                  <SelectTrigger className="w-56 border-border-button-default bg-card focus:border-azure focus:ring-azure/20">
                     <SelectValue placeholder="Avenue of Service" />
                   </SelectTrigger>
                   <SelectContent>
@@ -764,12 +639,12 @@ export default function ClubDetailViewV2Page() {
               </div>
 
               {loadingProjects && (
-                <div className="flex justify-center py-12"><ListPageSkeleton /></div>
+                <ListSkeleton rows={5} />
               )}
 
               {!loadingProjects && projects.length === 0 && (
-                <div className="text-center py-12 text-slate-500">
-                  <FolderKanban className="h-12 w-12 mx-auto mb-4 text-slate-400" />
+                <div className="text-center py-12 text-text-secondary">
+                  <FolderKanban className="h-12 w-12 mx-auto mb-4 text-text-tertiary" />
                   <p>No projects found for this year.</p>
                 </div>
               )}
@@ -780,7 +655,7 @@ export default function ClubDetailViewV2Page() {
                     <div
                       key={p.id}
                       onClick={() => setDetailProjectId(p.id)}
-                      className="rounded-2xl border border-slate-200 shadow-sm bg-card hover:shadow-md hover:border-slate-300 transition-all overflow-hidden cursor-pointer"
+                      className="rounded-2lg border border-border-button-default bg-card hover: hover:border-border-button-default transition-all overflow-hidden cursor-pointer"
                     >
                       {p.primaryPhoto && (
                         <img
@@ -790,12 +665,12 @@ export default function ClubDetailViewV2Page() {
                         />
                       )}
                       <div className="p-4 space-y-2">
-                        <p className="font-semibold text-sm text-slate-800">{p.title}</p>
+                        <p className="font-semibold text-sm text-text-primary">{p.title}</p>
                         <div className="flex flex-wrap gap-1">
                           {p.moduleName && (
                             <Badge
                               variant="outline"
-                              className="text-[10px] border-slate-200 bg-slate-50 text-slate-700"
+                              className="text-[10px] border-border-button-default bg-background-secondary-default text-text-primary"
                             >
                               {p.moduleName}
                             </Badge>
@@ -810,36 +685,36 @@ export default function ClubDetailViewV2Page() {
                           )}
                         </div>
                         {p.projectDate && (
-                          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                          <div className="flex items-center gap-1.5 text-xs text-text-secondary">
                             <CalendarDays className="h-3 w-3" />{formatDate(p.projectDate)}
                           </div>
                         )}
                         {p.location && (
-                          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                          <div className="flex items-center gap-1.5 text-xs text-text-secondary">
                             <MapPin className="h-3 w-3" />
                             <span className="truncate">{p.location}</span>
                           </div>
                         )}
-                        <div className="flex flex-wrap gap-3 text-xs text-slate-500 pt-1">
+                        <div className="flex flex-wrap gap-3 text-xs text-text-secondary pt-1">
                           {p.directBeneficiaries > 0 && (
-                            <span><strong className="text-slate-700">{p.directBeneficiaries}</strong> Beneficiaries</span>
+                            <span><strong className="text-text-primary">{p.directBeneficiaries}</strong> Beneficiaries</span>
                           )}
                           {p.manHours > 0 && (
-                            <span><strong className="text-slate-700">{p.manHours}</strong> Man Hours</span>
+                            <span><strong className="text-text-primary">{p.manHours}</strong> Man Hours</span>
                           )}
                           {p.rotariansInvolved > 0 && (
-                            <span><strong className="text-slate-700">{p.rotariansInvolved}</strong> Rotarians</span>
+                            <span><strong className="text-text-primary">{p.rotariansInvolved}</strong> Rotarians</span>
                           )}
                           {p.projectCost > 0 && (
                             <span>
-                              <strong className="text-slate-700">
+                              <strong className="text-text-primary">
                                 {formatMoney(p.projectCost, p.currency)}
                               </strong>
                             </span>
                           )}
                         </div>
                         {p.description && (
-                          <p className="text-xs text-slate-500 line-clamp-2">{p.description}</p>
+                          <p className="text-xs text-text-secondary line-clamp-2">{p.description}</p>
                         )}
                       </div>
                     </div>
@@ -848,8 +723,8 @@ export default function ClubDetailViewV2Page() {
               )}
             </TabsContent>
           </Tabs>
-        </div>
-      </div>
+        </AgCard>
+      </AgPage>
       <ProjectDetailModal
         clubId={clubId}
         yearId={Number(projectYearId) || 0}

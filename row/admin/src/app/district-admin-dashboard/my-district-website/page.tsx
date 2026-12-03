@@ -25,12 +25,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDistrictWebsiteStatus } from "@/services/api";
 import {
-  AlertCircle, ImageIcon, Megaphone, Share2, Phone, List, Info,
-  Globe, ExternalLink, Languages, LayoutGrid, Palette,
+  ImageIcon, Megaphone, Share2, Phone, List, Info,
+  ExternalLink, Languages, LayoutGrid, Palette,
 } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import { useIsPathOff } from "@/components/FeatureGate";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgCard, AgError, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 
 type ModuleKey = "banners" | "advertisements" | "social-media-links" | "contact-details" | "menu-list" | "about" | "languages" | "pages" | "extras" | "theme";
 
@@ -39,21 +41,20 @@ interface Mod {
   name: string;
   description: string;
   icon: React.ComponentType<{ className?: string }>;
-  accent: string;   // icon background
-  ring: string;     // hover ring / border
+  group: "content" | "reach";
 }
 
 const MODULES: Mod[] = [
-  { key: "banners",            name: "Banner Photos",       description: "Homepage banner rotation & captions",   icon: ImageIcon, accent: "bg-blue-50 text-blue-700",       ring: "hover:border-blue-300" },
-  { key: "advertisements",     name: "Advertisement Area",  description: "Sponsored slots displayed on the site",  icon: Megaphone, accent: "bg-amber-50 text-amber-700",     ring: "hover:border-amber-300" },
-  { key: "social-media-links", name: "Social Media Links",  description: "Facebook, X, LinkedIn, YouTube, etc.",   icon: Share2,    accent: "bg-emerald-50 text-emerald-700", ring: "hover:border-emerald-300" },
-  { key: "contact-details",    name: "Contact Details",     description: "Phone, email, address on Contact page",  icon: Phone,     accent: "bg-slate-50 text-slate-700",   ring: "hover:border-slate-300" },
-  { key: "menu-list",          name: "Menu List",           description: "Top navigation & footer menu items",     icon: List,      accent: "bg-rose-50 text-rose-700",       ring: "hover:border-rose-300" },
-  { key: "about",              name: "About",               description: "About-us content on the public site",    icon: Info,      accent: "bg-sky-50 text-sky-700",         ring: "hover:border-sky-300" },
-  { key: "languages",          name: "Languages",           description: "The site in more languages, with machine translation", icon: Languages, accent: "bg-teal-50 text-teal-700", ring: "hover:border-teal-300" },
-  { key: "pages",              name: "Pages and Layout",    description: "Custom pages and the home page layout",  icon: LayoutGrid, accent: "bg-sky-50 text-sky-700",       ring: "hover:border-sky-300" },
-  { key: "extras",             name: "Website extras",      description: "Social feeds, Google Analytics and QR codes", icon: Share2, accent: "bg-emerald-50 text-emerald-700", ring: "hover:border-emerald-300" },
-  { key: "theme",              name: "Website Theme",       description: "Which of the seven designs the public site uses", icon: Palette, accent: "bg-indigo-50 text-indigo-700", ring: "hover:border-indigo-300" },
+  { key: "banners",            name: "Banner Photos",       description: "Homepage banner rotation & captions",   icon: ImageIcon, group: "content" },
+  { key: "advertisements",     name: "Advertisement Area",  description: "Sponsored slots displayed on the site",  icon: Megaphone, group: "content" },
+  { key: "social-media-links", name: "Social Media Links",  description: "Facebook, X, LinkedIn, YouTube, etc.",   icon: Share2,    group: "reach" },
+  { key: "contact-details",    name: "Contact Details",     description: "Phone, email, address on Contact page",  icon: Phone,     group: "reach" },
+  { key: "menu-list",          name: "Menu List",           description: "Top navigation & footer menu items",     icon: List,      group: "content" },
+  { key: "about",              name: "About",               description: "About-us content on the public site",    icon: Info,      group: "content" },
+  { key: "languages",          name: "Languages",           description: "The site in more languages, with machine translation", icon: Languages, group: "reach" },
+  { key: "pages",              name: "Pages and Layout",    description: "Custom pages and the home page layout",  icon: LayoutGrid, group: "content" },
+  { key: "extras",             name: "Website extras",      description: "Social feeds, Google Analytics and QR codes", icon: Share2, group: "reach" },
+  { key: "theme",              name: "Website Theme",       description: "Which of the seven designs the public site uses", icon: Palette, group: "reach" },
 ];
 
 export default function MyDistrictWebsitePage() {
@@ -113,41 +114,35 @@ export default function MyDistrictWebsitePage() {
 
   if (!districtId) return null;
 
+  const visible = MODULES.filter((mod) => !isPathOff(`/district-admin-dashboard/my-district-website/${mod.key}`));
+  const GROUPS: { key: Mod["group"]; title: string; hint: string; span: string }[] = [
+    { key: "content", title: "Content", hint: "What visitors read on the public site.", span: "lg:col-span-7" },
+    { key: "reach", title: "Reach and design", hint: "How people find and reach the district, and how the site looks.", span: "lg:col-span-5" },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* ── Header ────────────────────────────────────────────────── */}
-      {/* Layout mirrors /club-admin-dashboard/my-club-website:
-            small globe icon tile + "My District Website" title, then a
-            hyperlinked public URL under it + a Yes/Expired/No status chip.
-          Back button removed on user's request 2026-07-04.               */}
-      <div className="flex items-start justify-between flex-wrap gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-azure/10 text-ink">
-            <Globe size={20} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg font-bold text-slate-800 leading-tight">My District Website</h1>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              {publicUrl ? (
-                <a
-                  href={`https://${publicUrl}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs font-medium text-ink hover:underline inline-flex items-center gap-1"
-                >
-                  {publicUrl}
-                  <ExternalLink size={12} />
-                </a>
-              ) : (
-                <span className="text-xs text-slate-500">Website not yet configured</span>
-              )}
-              {/* Yes/No/Expired status chip removed — the district website
-                  is free + compulsory, so no purchase/expiry state to
-                  surface. Same reason there's no "Renew" CTA either. */}
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="flex flex-col gap-5">
+      <AgHero
+        chips={<>
+          <HeroChip dot={publicUrl ? "#4ADE80" : "#F7A81B"}>{publicUrl ? "Live" : "Not configured"}</HeroChip>
+          <HeroChip>Included with ROW</HeroChip>
+        </>}
+        title="My District Website"
+        lead="Edit what the public district website shows: banners, pages, menus, contact details and the design."
+        action={publicUrl ? (
+          <a
+            href={`https://${publicUrl}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-body-medium text-accent-950 hover:bg-accent-50"
+          >
+            Open District Website <ExternalLink size={15} />
+          </a>
+        ) : undefined}
+      >
+        <HeroTile label="Public address" value={<span className="block truncate text-title-2-medium">{loading ? "…" : publicUrl ?? "Not set"}</span>} sub={publicUrl ? "opens in a new tab" : "Website not yet configured"} />
+        <HeroTile label="Sections to edit" value={visible.length} sub="on this page" />
+      </AgHero>
 
       {loading && (
         <div className="flex items-center justify-center py-20">
@@ -155,80 +150,47 @@ export default function MyDistrictWebsitePage() {
         </div>
       )}
 
-      {error && (
-        <div className="flex flex-col items-center justify-center py-20 text-center bg-card rounded-2xl border border-slate-200 shadow-sm">
-          <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
-          <h3 className="text-lg font-semibold text-slate-800">Error</h3>
-          <p className="text-slate-500 mt-2 max-w-md">{error}</p>
-        </div>
-      )}
+      {error && <AgError message={error} />}
 
       {!loading && !error && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {MODULES.filter((mod) => !isPathOff(`/district-admin-dashboard/my-district-website/${mod.key}`)).map((mod) => {
-            const Icon = mod.icon;
-            const busy = navigatingKey === mod.key;
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          {GROUPS.map((g) => {
+            const mods = visible.filter((m) => m.group === g.key);
+            if (mods.length === 0) return null;
             return (
-              <button
-                key={mod.key}
-                type="button"
-                onClick={() => {
-                  setNavigatingKey(mod.key);
-                  router.push(`/district-admin-dashboard/my-district-website/${mod.key}${suffix}`);
-                }}
-                disabled={busy}
-                className={`group text-left rounded-2xl border border-slate-200 bg-card p-5 shadow-sm transition-all hover:shadow-md ${mod.ring} ${busy ? "opacity-60 pointer-events-none" : ""}`}
-              >
-                <div className="flex items-start gap-4">
-                  <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${mod.accent}`}>
-                    {busy ? <RotaryLoader size="sm" /> : <Icon className="h-6 w-6" />}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-800">{mod.name}</p>
-                    <p className="text-xs text-slate-500 mt-0.5 leading-snug">{mod.description}</p>
-                  </div>
-                </div>
-              </button>
+              <AgCard key={g.key} className={g.span}>
+                <AgSectionHead title={g.title} hint={g.hint} />
+                <ul className="m-0 list-none divide-y divide-separator-border p-0">
+                  {mods.map((mod) => {
+                    const Icon = mod.icon;
+                    const busy = navigatingKey === mod.key;
+                    return (
+                      <li key={mod.key}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNavigatingKey(mod.key);
+                            router.push(`/district-admin-dashboard/my-district-website/${mod.key}${suffix}`);
+                          }}
+                          disabled={busy}
+                          className={`flex w-full items-center gap-3 rounded-lg px-2 py-3 text-start hover:bg-background-secondary-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring ${busy ? "pointer-events-none opacity-60" : ""}`}
+                        >
+                          <span className="flex size-5 shrink-0 items-center justify-center text-foreground-icon-secondary">
+                            {busy ? <RotaryLoader size="sm" /> : <Icon className="h-5 w-5" />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-body-medium text-text-primary">{mod.name}</span>
+                            <span className="block text-caption-1-medium text-text-secondary">{mod.description}</span>
+                          </span>
+                          <span className="shrink-0 text-caption-1-medium text-text-tertiary">Edit</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </AgCard>
             );
           })}
-        </div>
-      )}
-
-      {/* District website — open panel. The public district site sends
-          X-Frame-Options: SAMEORIGIN, so browsers refuse to embed it inline;
-          this panel opens it in a new tab instead (always works). Once the
-          site allows framing (CSP frame-ancestors), we can switch back to an
-          inline <iframe>. */}
-      {!loading && !error && publicUrl && (
-        <div className="rounded-2xl border border-slate-200 bg-card shadow-sm overflow-hidden">
-          <div className="flex items-center gap-2 px-4 py-2.5 border-b border-slate-100 bg-slate-50">
-            <Globe size={16} className="text-ink" />
-            <h3 className="text-sm font-semibold text-slate-800">District Website</h3>
-          </div>
-          <div className="flex flex-col items-center justify-center gap-4 px-6 py-12 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-azure/10 text-ink">
-              <Globe size={30} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-800">Your public district website</p>
-              <a
-                href={`https://${publicUrl}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs font-medium text-ink hover:underline"
-              >
-                {publicUrl}
-              </a>
-            </div>
-            <a
-              href={`https://${publicUrl}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-azure px-5 py-2.5 text-sm font-semibold text-white hover:bg-mint-ink"
-            >
-              Open District Website <ExternalLink size={15} />
-            </a>
-          </div>
         </div>
       )}
     </div>

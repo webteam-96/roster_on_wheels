@@ -6,13 +6,15 @@ import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import GoalSettingPanel from "@/components/dashboard/GoalSettingPanel";
+// Same props as the shared panel; the district copy is the AG-design version.
+import GoalSettingPanel from "@/app/district-admin-dashboard/_goal-forms/DistrictGoalSettingPanel";
 import GoalTargetSplitPanel from "@/components/dashboard/GoalTargetSplitPanel";
 import { getClubGoalForm, saveClubGoalForm, getClubMonthlyGoals, saveClubTargetSplit } from "@/services/api";
 import type { GoalMonthlyForm, SaveGoalTargetSplitRequest } from "@/services/api";
 import type { GoalCategoryFormDto, SaveGoalEntriesRequest } from "@/types/goalSetting";
 import ClubGoalComingSoon from "@/components/ClubGoalComingSoon";
 import { CLUB_GOAL_SETTING_COMING_SOON } from "@/lib/clubGoalSetting";
+import { AgCard } from "@/components/ag/AgUi";
 
 export default function ClubAdminGoalSettingPage() {
   const { selectedClubId, user, isSuperAdmin } = useAuth();
@@ -66,20 +68,24 @@ export default function ClubAdminGoalSettingPage() {
   // the screen just shows the placeholder until CLUB_GOAL_SETTING_COMING_SOON is turned off.
   if (CLUB_GOAL_SETTING_COMING_SOON) {
     return (
-      <div className="bg-card rounded-2xl border border-slate-200">
+      <AgCard padded={false}>
         <ClubGoalComingSoon />
-      </div>
+      </AgCard>
     );
   }
 
   return (
     <div className="space-y-6">
+      {/* Clean page header (form page, owner 3 Dec), same as Report builder; the panel keeps the form's own title. */}
+      <div>
+        <h2 className="m-0 text-title-2-semibold text-text-primary">Goal Setting</h2>
+        <p className="m-0 mt-1 text-body-regular text-text-secondary">Set the club&apos;s targets for the Rotary year by category, then split them by quarter or month.</p>
+      </div>
       {!canEditThisYear && (
         <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
       )}
       <GoalSettingPanel
-        title="Goal Setting"
-        subtitle="Set your club's targets for the year, by category"
+        title="Targets by category"
         fetchForm={fetchForm}
         saveForm={saveForm}
         reloadKey={yearId ?? "current"}

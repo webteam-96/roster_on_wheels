@@ -247,7 +247,7 @@ export default function PublicLanding() {
               { icon: HandHeart, title: "What We Do", body: "Provide secure digital tools for member management, event administration, project documentation, and online collection of dues, fees, and contributions in INR." },
               { icon: Building2, title: "Who We Serve", body: "Rotary club Presidents, Secretaries, Treasurers, Directors, Members; District Governors, Assistant Governors, District Admins; Rotary International Directors." },
             ].map((b) => (
-              <div key={b.title} className="bg-card border border-slate-200 rounded-[20px] p-6 shadow-sm">
+              <div key={b.title} className="bg-card border border-slate-200 rounded-2xl p-6 shadow-sm">
                 <div className="h-11 w-11 rounded-lg flex items-center justify-center mb-4" style={{ background: "rgba(247,168,27,0.12)", color: BRAND_GOLD }}>
                   <b.icon size={20} />
                 </div>
@@ -309,7 +309,7 @@ export default function PublicLanding() {
               every payment.
             </p>
           </div>
-          <div className="bg-card border border-slate-200 rounded-[20px] overflow-hidden shadow-sm">
+          <div className="bg-card border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
             <div className="hidden md:grid grid-cols-12 px-6 py-3 bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <div className="col-span-4">Service</div>
               <div className="col-span-3">Amount (INR)</div>
@@ -352,7 +352,7 @@ export default function PublicLanding() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {FEATURES.map((f) => (
               <div key={f.title} className="flex items-start gap-4 p-5 bg-slate-50 border border-slate-200 rounded-xl">
-                <div className="flex-shrink-0 h-10 w-10 rounded-lg flex items-center justify-center" style={{ background: "rgba(30,58,95,0.08)", color: BRAND_NAVY }}>
+                <div className="shrink-0 h-10 w-10 rounded-lg flex items-center justify-center" style={{ background: "rgba(30,58,95,0.08)", color: BRAND_NAVY }}>
                   <f.icon size={20} />
                 </div>
                 <div>

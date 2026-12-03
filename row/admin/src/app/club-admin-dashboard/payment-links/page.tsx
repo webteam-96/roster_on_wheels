@@ -20,15 +20,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Receipt, Link2, BadgeCheck, CheckCircle2, XCircle,
-  Search, ExternalLink, Copy, Edit3, Users, FileBarChart,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { RiExternalLinkLine, RiFileChartLine, RiFileCopyLine, RiGroupLine, RiPencilLine } from "@remixicon/react";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 import { getEventPaymentLinks } from "@/services/api";
-import SectionHeader from "@/components/dashboard/SectionHeader";
-import KpiCard from "@/components/dashboard/KpiCard";
+import { Button } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { AgCard, AgPill, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgDonut } from "@/components/ag/AgCharts";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { fmtInt } from "@/components/dashboard/formatters";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -121,127 +121,120 @@ export default function ClubAdminPaymentLinksPage() {
   }
   if (!clubId) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-2lg bg-status-rose-background p-4 text-body-regular text-status-rose-text">
         Failed to resolve club context.
       </div>
     );
   }
 
+  const ranked = [...items].sort((x, y) => (y.paidCount + y.unpaidCount) - (x.paidCount + x.unpaidCount)).slice(0, 6);
+  const topCount = Math.max(1, ...ranked.map((i) => i.paidCount + i.unpaidCount));
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5">
       <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
       <ErrorAlert  open={!!errorMessage}   title="Error"   description={errorMessage   || ""} onOk={() => setErrorMessage(null)} />
 
-      {/* Header */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <SectionHeader
-          title="Payment Links Module"
-          subtitle="Online event registrations, payment links and tracking"
-          icon={Receipt}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          {membershipDues?.club.yearLabel && (
-            <span className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 border border-blue-100">
-              RY {membershipDues.club.yearLabel}
-            </span>
-          )}
-        </div>
-      </div>
+      <AgHero
+        chips={<>
+          {membershipDues?.club.yearLabel && <HeroChip dot="#5EEAD4">RY {membershipDues.club.yearLabel}</HeroChip>}
+          <HeroChip>{fmtInt(activeLinks)} active of {fmtInt(totalLinks)}</HeroChip>
+        </>}
+        title="Payment Links"
+        lead="Online event registrations, payment links and tracking."
+        action={
+          <Button variant="secondary" size="small" trailingIcon={RiExternalLinkLine}
+            onClick={() => router.push(`/clubs/${clubId}/event-payment-links/v2?returnTo=${returnTo}`)}>
+            Manage in full editor
+          </Button>
+        }
+      >
+        <HeroTile label="Total Links" value={loading ? "–" : fmtInt(totalLinks)} sub="All payment links configured" />
+        <HeroTile label="Active Links" value={loading ? "–" : fmtInt(activeLinks)} sub="Currently enabled" />
+        <HeroTile label="Paid" value={loading ? "–" : fmtInt(totalPaid)} sub="Across all links" />
+        <HeroTile label="Unpaid" value={loading ? "–" : fmtInt(totalUnpaid)} sub="Pending registrations" />
+      </AgHero>
 
-      {/* KPI row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard
-          title="Total Links"
-          value={fmtInt(totalLinks)}
-          subtitle="All payment links configured"
-          icon={Link2}
-          color="blue"
-        />
-        <KpiCard
-          title="Active Links"
-          value={fmtInt(activeLinks)}
-          subtitle="Currently enabled"
-          icon={BadgeCheck}
-          color="green"
-        />
-        <KpiCard
-          title="Paid"
-          value={fmtInt(totalPaid)}
-          subtitle="Across all links"
-          icon={CheckCircle2}
-          color="gold"
-        />
-        <KpiCard
-          title="Unpaid"
-          value={fmtInt(totalUnpaid)}
-          subtitle="Pending registrations"
-          icon={XCircle}
-          color="red"
-        />
-      </div>
-
-      {/* Search bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-        <div className="relative w-full sm:w-auto">
-          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search title…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-64 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-          />
-        </div>
-      </div>
-
-      {/* Payment links table */}
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-800">Online Event &amp; Payment Links</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {loading
-                ? "Loading…"
-                : `Showing ${filtered.length} of ${items.length} link${items.length === 1 ? "" : "s"}`}
+      {!loading && items.length === 0 ? (
+        <AgCard className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
+          <div className="min-w-0">
+            <h2 className="m-0 text-headline-semibold text-text-primary">No payment links configured yet</h2>
+            <p className="m-0 mt-1 max-w-[640px] text-body-regular text-text-secondary">
+              Payment links take event registrations and fees online. Once a link exists, this page shows paid and unpaid
+              registrations, the busiest links, and each link&apos;s report, Google Sheet and member list.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => router.push(`/clubs/${clubId}/event-payment-links/v2?returnTo=${returnTo}`)}
-            className="text-xs font-semibold text-blue-700 hover:text-blue-900 inline-flex items-center gap-1"
-          >
-            Manage in full editor <ExternalLink size={11} />
-          </button>
+          <Button onClick={() => router.push(`/clubs/${clubId}/event-payment-links/v2?returnTo=${returnTo}`)} trailingIcon={RiExternalLinkLine}>
+            Open the full editor
+          </Button>
+        </AgCard>
+      ) : !loading && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <AgCard className="lg:col-span-5">
+            <AgSectionHead title="Registrations" hint="Paid vs unpaid, all links" />
+            <AgDonut
+              metric="Registrations"
+              total={fmtInt(totalPaid + totalUnpaid)}
+              items={[
+                { id: "paid", name: "Paid", value: totalPaid, display: fmtInt(totalPaid) },
+                { id: "unpaid", name: "Unpaid", value: totalUnpaid, display: fmtInt(totalUnpaid) },
+              ]}
+            />
+          </AgCard>
+          <AgCard className="lg:col-span-7">
+            <AgSectionHead title="Busiest links" hint="Registrations per link, highest first" />
+            <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
+              {ranked.map((i) => {
+                const n = i.paidCount + i.unpaidCount;
+                return (
+                  <li key={i.id} className="flex flex-col gap-1.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="truncate text-body-medium text-text-primary" title={i.title}>{i.title || "Untitled"}</span>
+                      <span className="shrink-0 text-body-semibold tabular-nums text-text-primary">
+                        {fmtInt(i.paidCount)}<span className="text-body-medium text-text-secondary"> paid of {fmtInt(n)}</span>
+                      </span>
+                    </div>
+                    <div className="flex h-2 w-full overflow-hidden rounded-full bg-background-tertiary-default" aria-hidden>
+                      <span className="h-full bg-accent-500" style={{ width: `${(i.paidCount / topCount) * 100}%` }} />
+                      <span className="h-full bg-marigold" style={{ width: `${(i.unpaidCount / topCount) * 100}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </AgCard>
         </div>
+      )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+      {(loading || items.length > 0) && <AgCard>
+        <AgSectionHead
+          title="Online Event & Payment Links"
+          hint={loading ? "Loading…" : `Showing ${filtered.length} of ${items.length} link${items.length === 1 ? "" : "s"}`}
+          action={<SearchField aria-label="Search title" placeholder="Search title…" value={search} onChange={setSearch} className="w-full sm:w-64" />}
+        />
+
+        {loading ? (
+          <div className="space-y-2" aria-busy="true" aria-label="Loading payment links…">
+            {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10 rounded-lg" />)}
+          </div>
+        ) : (
+          <AgTable label="Online Event & Payment Links">
+            <thead>
               <tr>
-                <th className="px-4 py-2.5 text-left">Title</th>
-                <th className="px-4 py-2.5 text-left">Type</th>
-                <th className="px-4 py-2.5 text-center">Paid</th>
-                <th className="px-4 py-2.5 text-center">Unpaid</th>
-                <th className="px-4 py-2.5 text-center">Status</th>
-                <th className="px-4 py-2.5 text-left">Created</th>
-                <th className="px-4 py-2.5 text-center">Report</th>
-                <th className="px-4 py-2.5 text-center">Google Sheet</th>
-                <th className="px-4 py-2.5 text-center w-28">Members</th>
-                <th className="px-4 py-2.5 text-center w-16">Edit</th>
+                <th className={`${agTh} min-w-[220px]`}>Title</th>
+                <th className={`${agTh} text-end!`}>Paid</th>
+                <th className={`${agTh} text-end!`}>Unpaid</th>
+                <th className={agTh}>Status</th>
+                <th className={agTh}>Created</th>
+                <th className={agTh}>Report</th>
+                <th className={agTh}>Google Sheet</th>
+                <th className={`${agTh} text-end!`}>Manage</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
+            <tbody>
+              {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center">
-                    <span className="inline-flex items-center justify-center">
-                      <RotaryLoader size="md" label="Loading payment links…" />
-                    </span>
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-slate-400">
+                  <td colSpan={8} className={`${agTd} py-10 text-center text-text-secondary`}>
                     {search ? "No links match your search." : "No payment links configured yet."}
                   </td>
                 </tr>
@@ -253,125 +246,64 @@ export default function ClubAdminPaymentLinksPage() {
                   ? `https://docs.google.com/spreadsheets/d/${item.googleSheetId}`
                   : null;
                 return (
-                  <tr key={item.id} className="hover:bg-blue-50/40">
-                    <td className="px-4 py-2.5 font-medium text-slate-800 max-w-[220px] truncate">
-                      {item.title || "Untitled"}
+                  <tr key={item.id}>
+                    <td className={agTd}>
+                      <p className="m-0 max-w-[320px] truncate text-body-medium text-text-primary" title={item.title}>{item.title || "Untitled"}</p>
+                      <p className="m-0 text-caption-1-medium text-text-secondary">{item.formType === 1 ? "Standard" : "Dynamic"} form</p>
                     </td>
-                    <td className="px-4 py-2.5">
-                      <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200">
-                        {item.formType === 1 ? "Standard" : "Dynamic"}
-                      </span>
+                    <td className={`${agTd} text-end tabular-nums`}>{fmtInt(item.paidCount)}</td>
+                    <td className={`${agTd} text-end tabular-nums`}>{fmtInt(item.unpaidCount)}</td>
+                    <td className={agTd}>
+                      <AgPill tone={item.isActive ? "good" : "neutral"}>{item.isActive ? "Active" : "Inactive"}</AgPill>
                     </td>
-                    <td className="px-4 py-2.5 text-center">
-                      <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 tabular-nums">
-                        {item.paidCount}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200 tabular-nums">
-                        {item.unpaidCount}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                        item.isActive
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          : "bg-slate-100 text-slate-600 border-slate-200"
-                      }`}>
-                        {item.isActive ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-slate-500 whitespace-nowrap">
+                    <td className={`${agTd} whitespace-nowrap text-text-secondary`}>
                       {new Date(item.createdDate).toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" })}
                     </td>
-                    <td className="px-4 py-2.5 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => window.open(withBase(`/report/${item.id}`), "_blank")}
-                          className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-blue-800 hover:underline"
-                          aria-label="Open report"
-                        >
-                          <FileBarChart size={12} /> View
-                        </button>
-                        <span className="text-slate-300">|</span>
-                        <button
-                          type="button"
-                          onClick={() => copyToClipboard(reportUrl, "Report link")}
-                          className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-blue-800 hover:underline"
-                          aria-label="Copy report link"
-                        >
-                          <Copy size={12} /> Copy
-                        </button>
+                    <td className={agTd}>
+                      <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="small" iconOnly leadingIcon={RiFileChartLine} title="Open report" aria-label="Open report"
+                          onClick={() => window.open(withBase(`/report/${item.id}`), "_blank")} />
+                        <Button variant="ghost" size="small" iconOnly leadingIcon={RiFileCopyLine} title="Copy report link" aria-label="Copy report link"
+                          onClick={() => copyToClipboard(reportUrl, "Report link")} />
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-center">
+                    <td className={agTd}>
                       {sheetUrl ? (
-                        <div className="flex flex-col items-center gap-0.5">
-                          <button
-                            type="button"
-                            onClick={() => window.open(sheetUrl, "_blank")}
-                            className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-blue-800 hover:underline"
-                            aria-label="Open Google Sheet"
-                          >
-                            <ExternalLink size={12} /> Open
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => copyToClipboard(sheetUrl, "Google Sheet URL")}
-                            className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-blue-800 hover:underline"
-                            aria-label="Copy Google Sheet URL"
-                          >
-                            <Copy size={12} /> Copy URL
-                          </button>
+                        <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="small" iconOnly leadingIcon={RiExternalLinkLine} title="Open Google Sheet" aria-label="Open Google Sheet"
+                            onClick={() => window.open(sheetUrl, "_blank")} />
+                          <Button variant="ghost" size="small" iconOnly leadingIcon={RiFileCopyLine} title="Copy Google Sheet URL" aria-label="Copy Google Sheet URL"
+                            onClick={() => copyToClipboard(sheetUrl, "Google Sheet URL")} />
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-300">–</span>
+                        <span className="text-text-tertiary">Not linked</span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => router.push(`/clubs/${clubId}/event-payment-links/v2/${item.id}/members?returnTo=${returnTo}`)}
-                        className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-50"
-                        aria-label="View members"
-                      >
-                        <Users size={12} /> Members
-                      </button>
-                    </td>
-                    <td className="px-4 py-2.5 text-center">
-                      {canManage ? (
-                        <button
-                          type="button"
-                          onClick={() => router.push(`/clubs/${clubId}/event-payment-links/v2/edit?editId=${item.id}&returnTo=${returnTo}`)}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
-                          aria-label="Edit payment link"
-                          title="Manage in full editor"
-                        >
-                          <Edit3 size={13} />
-                        </button>
-                      ) : (
-                        <span className="text-xs text-slate-300">-</span>
-                      )}
+                    <td className={`${agTd} text-end`}>
+                      <div className="flex items-center justify-end gap-1">
+                        <Button variant="secondary" size="small" leadingIcon={RiGroupLine} aria-label="View members"
+                          onClick={() => router.push(`/clubs/${clubId}/event-payment-links/v2/${item.id}/members?returnTo=${returnTo}`)}>
+                          Members
+                        </Button>
+                        {canManage && (
+                          <Button variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label="Edit payment link" title="Manage in full editor"
+                            onClick={() => router.push(`/clubs/${clubId}/event-payment-links/v2/edit?editId=${item.id}&returnTo=${returnTo}`)} />
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
               })}
             </tbody>
-          </table>
-        </div>
+          </AgTable>
+        )}
+      </AgCard>}
 
-        <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
-          {filtered.length} record{filtered.length === 1 ? "" : "s"}
-        </div>
-      </div>
-
-      {/* Refresh hint */}
       {status === "partial" && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 flex items-center justify-between">
-          <span>Some dashboard data failed to load.</span>
-          <button onClick={() => refresh()} className="font-semibold underline">Retry</button>
-        </div>
+        <AgCard className="flex flex-wrap items-center justify-between gap-3" ariaLabel="Partial data">
+          <span className="flex items-center gap-2"><AgPill tone="warn">Partial</AgPill><span className="text-body-medium text-text-primary">Some dashboard data failed to load.</span></span>
+          <Button variant="secondary" size="small" onClick={() => refresh()}>Retry</Button>
+        </AgCard>
       )}
     </div>
   );

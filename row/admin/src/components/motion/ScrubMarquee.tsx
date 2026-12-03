@@ -77,8 +77,8 @@ export function ScrubMarquee({
             ? "text-outline-cream"
             : "text-outline-ink"
           : dark
-            ? "text-cream/[0.06]"
-            : "text-navy-950/[0.06]"
+            ? "text-cream/6"
+            : "text-navy-950/6"
       );
 
   return (

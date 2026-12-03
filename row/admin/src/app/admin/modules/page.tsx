@@ -5,18 +5,9 @@ import { Module, ModuleUsageCount, ModuleComingSoonInfo } from "@/types/module";
 import { getModules, deleteModule, getModuleUsageCount, getModulesComingSoon, updateModuleComingSoon } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Switch } from "@/app/settings/_ag/agUiCompat";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import {
   Dialog,
   DialogContent,
@@ -27,13 +18,21 @@ import {
 } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Plus, Pencil, Trash2, AlertCircle, ArrowLeft, Package, Download, Clock, Loader2 } from "@/components/icons";
+import { AlertCircle, Loader2 } from "@/components/icons";
 import { exportToCSV } from "@/utils/csvExport";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Chip } from "@/components/base/badges/chip";
+import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine, RiDownload2Line, RiPencilLine, RiTimeLine } from "@remixicon/react";
+import { cx } from "@/utils/cx";
+
+const MODULES_PAGE_SIZE = 25;
 
 export default function ModulesPage() {
   const { isSuperAdmin } = useAuth();
@@ -41,6 +40,7 @@ export default function ModulesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [listPage, setListPage] = useState(1);
 
   // Delete state
   const [deleteTarget, setDeleteTarget] = useState<Module | null>(null);
@@ -189,146 +189,110 @@ export default function ModulesPage() {
     );
   }
 
+  const modPages = Math.max(1, Math.ceil(filteredModules.length / MODULES_PAGE_SIZE));
+  const modPage = Math.min(listPage, modPages);
+  const pagedModules = filteredModules.slice((modPage - 1) * MODULES_PAGE_SIZE, modPage * MODULES_PAGE_SIZE);
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings/module-master"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Modules</h2>
-              <p className="text-muted-foreground text-base">Manage system modules</p>
+      <div className="flex flex-col gap-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <ButtonLink href="/settings/module-master" variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to Module Master" title="Back to Module Master" />
+            <div className="min-w-0">
+              <h1 className="m-0 text-title-1-medium text-text-primary">Modules</h1>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Every module, its level, defaults and Coming Soon state.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => exportToCSV(modules, "modules", [
+            <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(modules, "modules", [
               { key: "moduleName", label: "Module Name" }, { key: "moduleKey", label: "Key" },
               { key: "categoryName", label: "Category" }, { key: "moduleLevel", label: "Level" },
               { key: "sortOrder", label: "Sort Order", numeric: true }, { key: "isActive", label: "Active" },
-            ])}><Download className="mr-2 h-4 w-4" />Export CSV</Button>
-            <Button asChild>
-              <Link href="/admin/modules/new"><Plus className="mr-2 h-4 w-4" />Add Module</Link>
-            </Button>
+            ])}>Export CSV</BButton>
+            <ButtonLink href="/admin/modules/new" leadingIcon={RiAddLine}>Add Module</ButtonLink>
           </div>
-        </div>
+        </header>
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        <AgCard>
+          <AgSectionHead
+            title="All modules"
+            hint={loading ? "Loading" : `${fmtInt(filteredModules.length)} of ${fmtInt(modules.length)}`}
+            action={!loading && !error && modules.length > 0
+              ? <SearchField aria-label="Search modules" placeholder="Search modules" value={searchQuery} onChange={(v) => { setSearchQuery(v); setListPage(1); }} className="w-full sm:w-[300px]" />
+              : undefined}
+          />
 
-        {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-            <h3 className="text-lg font-semibold">Error</h3>
-            <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
-            <Button variant="outline" className="mt-4" onClick={() => fetchModules()}>Try Again</Button>
-          </div>
-        )}
-
-        {!loading && !error && modules.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Package className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No modules found</h3>
-            <p className="text-muted-foreground mt-2">Create your first module.</p>
-          </div>
-        )}
-
-        {!loading && !error && modules.length > 0 && (
-          <>
-            <SearchBox
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search modules..."
-            />
-            {filteredModules.length === 0 && searchQuery.trim() !== "" ? (
-              <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
-            ) : (
-            <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Module Name</TableHead>
-                  <TableHead>Module Key</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Level</TableHead>
-                  <TableHead className="w-28">Default Dist</TableHead>
-                  <TableHead className="w-28">Default Club</TableHead>
-                  <TableHead className="w-24">Status</TableHead>
-                  <TableHead className="w-56">Coming Soon</TableHead>
-                  <TableHead className="w-28">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredModules.map((mod, index) => {
-                  const cs = comingSoonMap[mod.id];
-                  return (
-                  <TableRow key={mod.id}>
-                    <TableCell>{index + 1}</TableCell>
-                    <TableCell className="font-medium">{mod.moduleName}</TableCell>
-                    <TableCell className="text-muted-foreground text-xs font-mono">{mod.moduleKey}</TableCell>
-                    <TableCell>{mod.categoryName || "-"}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{mod.moduleLevel}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      {mod.isDefaultForDistrict ? (
-                        <Badge variant="default">Yes</Badge>
-                      ) : (
-                        <span className="text-muted-foreground text-sm">No</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {mod.isDefaultForClub ? (
-                        <Badge variant="default">Yes</Badge>
-                      ) : (
-                        <span className="text-muted-foreground text-sm">No</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={mod.isActive ? "default" : "secondary"}>
-                        {mod.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {cs?.isComingSoon ? (
-                          <Badge className="bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-100">
-                            {formatCsDate(cs.comingSoonDate) || "Coming Soon"}
-                          </Badge>
-                        ) : (
-                          <span className="text-muted-foreground text-xs">–</span>
-                        )}
-                        <Button variant="outline" size="sm" className="h-7 px-2" onClick={() => openCsDialog(mod)} title="Edit Coming Soon">
-                          <Clock className="h-3 w-3 mr-1" />Edit
-                        </Button>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" asChild title="Edit">
-                          <Link href={`/admin/modules/edit/${mod.id}`}>
-                            <Pencil className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDeleteClick(mod)} title="Delete">
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-            )}
-          </>
-        )}
+          {loading ? (
+            <SkeletonText lines={8} />
+          ) : error ? (
+            <div className="flex flex-col items-center py-12 text-center">
+              <AlertCircle className="mb-3 size-8 text-status-rose-text" />
+              <p className="m-0 text-headline-semibold text-text-primary">Could not load modules</p>
+              <p className="m-0 mt-1 max-w-md text-body-regular text-text-secondary">{error}</p>
+              <BButton variant="secondary" className="mt-4" onClick={() => fetchModules()}>Try again</BButton>
+            </div>
+          ) : modules.length === 0 ? (
+            <div className="flex flex-col items-center py-12 text-center">
+              <p className="m-0 text-headline-semibold text-text-primary">No modules found</p>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Create your first module.</p>
+            </div>
+          ) : filteredModules.length === 0 ? (
+            <p className="m-0 py-10 text-center text-body-regular text-text-secondary">No results found for &quot;{searchQuery}&quot;</p>
+          ) : (
+            <>
+              <AgTable label="Modules">
+                <thead>
+                  <tr>
+                    <th scope="col" className={cx(agTh, "text-end")}>#</th>
+                    <th scope="col" className={agTh}>Module</th>
+                    <th scope="col" className={agTh}>Category</th>
+                    <th scope="col" className={agTh}>Level</th>
+                    <th scope="col" className={agTh}>Default district</th>
+                    <th scope="col" className={agTh}>Default club</th>
+                    <th scope="col" className={agTh}>Status</th>
+                    <th scope="col" className={agTh}>Coming Soon</th>
+                    <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedModules.map((mod, i) => {
+                    const cs = comingSoonMap[mod.id];
+                    return (
+                      <tr key={mod.id}>
+                        <td className={cx(agTd, "w-px text-end tabular-nums text-text-tertiary")}>{(modPage - 1) * MODULES_PAGE_SIZE + i + 1}</td>
+                        <td className={agTd}>
+                          <div className="whitespace-nowrap">{mod.moduleName}</div>
+                          <div className="font-mono text-caption-1-medium text-text-secondary">{mod.moduleKey}</div>
+                        </td>
+                        <td className={cx(agTd, "whitespace-nowrap")}>{mod.categoryName || "–"}</td>
+                        <td className={agTd}><Chip variant="caption" color="neutral">{mod.moduleLevel}</Chip></td>
+                        <td className={agTd}>{mod.isDefaultForDistrict ? <Chip variant="caption" color="blue">Yes</Chip> : <span className="text-text-tertiary">No</span>}</td>
+                        <td className={agTd}>{mod.isDefaultForClub ? <Chip variant="caption" color="blue">Yes</Chip> : <span className="text-text-tertiary">No</span>}</td>
+                        <td className={agTd}>{mod.isActive ? <Chip variant="caption" color="lime">Active</Chip> : <Chip variant="caption" color="neutral">Inactive</Chip>}</td>
+                        <td className={cx(agTd, "whitespace-nowrap")}>
+                          <span className="inline-flex items-center gap-2">
+                            {cs?.isComingSoon
+                              ? <Chip variant="caption" color="yellow">{formatCsDate(cs.comingSoonDate) || "Coming Soon"}</Chip>
+                              : <span className="text-text-tertiary">Off</span>}
+                            <BButton variant="ghost" size="small" iconOnly leadingIcon={RiTimeLine} onClick={() => openCsDialog(mod)} title="Edit Coming Soon" aria-label={`Edit Coming Soon for ${mod.moduleName}`} />
+                          </span>
+                        </td>
+                        <td className={cx(agTd, "w-px whitespace-nowrap text-end")}>
+                          <span className="inline-flex gap-1">
+                            <ButtonLink href={`/admin/modules/edit/${mod.id}`} variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} title="Edit" aria-label={`Edit ${mod.moduleName}`} />
+                            <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} onClick={() => handleDeleteClick(mod)} title="Delete" aria-label={`Delete ${mod.moduleName}`} />
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </AgTable>
+              {modPages > 1 && <div className="mt-4"><Pagination page={modPage} totalPages={modPages} onChange={setListPage} /></div>}
+            </>
+          )}
+        </AgCard>
 
         {/* Usage Count + Delete Confirmation Dialog */}
         <Dialog open={usageDialogOpen} onOpenChange={(open) => { if (!open) handleDeleteCancel(); }}>

@@ -1,15 +1,17 @@
 "use client";
 
+
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { Pagination as BoardPagination } from "@/components/base/pagination/pagination";
 import { useFeature } from "@/contexts/BrandContext";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { globalMemberSearch, globalMemberSoftDelete, globalMemberUpdateContact } from "@/services/api";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
 import { ArrowLeft, Search, User, Building, Shield, Award, Crown, Users, Briefcase, X, Pencil, Trash2, Calendar, CreditCard, ClipboardList } from "@/components/icons";
@@ -20,7 +22,6 @@ import { formatBirthAnniversary } from "@/lib/dateUtils";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-import Pagination from "@/components/Pagination";
 // Field keys (case-insensitive) that should display DD-MM only — project rule.
 const BIRTH_ANNIV_KEYS = new Set(["birthdate", "anniversarydate"]);
 
@@ -38,8 +39,8 @@ function InfoRow({ label, value, fieldKey }: { label: string; value: any; fieldK
     if (!isNaN(d.getTime()) && d.getFullYear() > 1970) value = d.toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" });
   }
   return (
-    <div className="flex gap-2 py-1.5 border-b border-dashed border-gray-100 last:border-0">
-      <span className="text-xs text-muted-foreground w-44 flex-shrink-0 font-medium">{label}</span>
+    <div className="flex gap-2 py-1.5 border-b border-dashed border-separator-border last:border-0">
+      <span className="text-xs text-text-secondary w-44 shrink-0 font-medium">{label}</span>
       <span className="text-sm break-all">{String(value)}</span>
     </div>
   );
@@ -179,8 +180,8 @@ export default function GlobalMemberSearchPage() {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can access global member search.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can access global member search.</p>
         </div>
       </ProtectedRoute>
     );
@@ -191,24 +192,25 @@ export default function GlobalMemberSearchPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
 
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
           </Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Global Member Search</h2>
-            <p className="text-muted-foreground text-base">Search members across all zones, districts and clubs</p>
+            <h1 className="m-0 text-title-1-medium text-text-primary">Global Member Search</h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Search members across all zones, districts and clubs</p>
           </div>
         </div>
 
         {/* Search Bar */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex gap-3">
+        <AgCard>
+          <AgSectionHead title="Find a member" hint="At least 2 characters. Searches every zone, district and club." />
+          <div>
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Input
                 placeholder="Search by name, email, mobile, rotary ID or club name..."
                 value={search}
@@ -220,31 +222,28 @@ export default function GlobalMemberSearchPage() {
                 {loading ? <RotaryLoader size="sm" /> : <><Search className="mr-2 h-4 w-4" />Search</>}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </AgCard>
 
         {/* Results */}
         {loading ? (
-          <div className="flex justify-center py-20"><ListPageSkeleton /></div>
+          <AgCard><ListPageSkeleton /></AgCard>
         ) : !searched ? (
-          <div className="flex flex-col items-center py-20 text-center">
-            <Search className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">Search Members</h3>
-            <p className="text-muted-foreground mt-2">Enter a name, email, mobile, rotary ID or club name to search.</p>
-          </div>
+          <AgCard>
+            <div className="flex flex-col items-center py-12 text-center">
+              <Search className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
+              <h2 className="m-0 text-headline-medium text-text-primary">Search members</h2>
+              <p className="m-0 mt-1 max-w-md text-body-regular text-text-secondary">Enter a name, email, mobile, Rotary ID or club name. Click a result to see the member&apos;s clubs, roles and history, or edit their contact details.</p>
+            </div>
+          </AgCard>
         ) : results.length === 0 ? (
-          <div className="text-center py-10 text-muted-foreground">No members found matching &quot;{search}&quot;.</div>
+          <AgCard><p className="m-0 py-10 text-center text-body-regular text-text-secondary">No members found matching &quot;{search}&quot;.</p></AgCard>
         ) : (
-          <Card>
-            <CardContent className="p-0">
-              <div className="px-4 py-2 text-sm text-muted-foreground border-b">
-                {results.length} member(s) found
-                {results.length > PAGE_SIZE && (
-                  <span> · showing {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, results.length)}</span>
-                )}
-              </div>
+          <AgCard>
+            <AgSectionHead title="Members found" hint={`${results.length} match${results.length > PAGE_SIZE ? `, showing ${pageStart + 1} to ${Math.min(pageStart + PAGE_SIZE, results.length)}` : ""}`} />
+            <div className="overflow-hidden rounded-2lg border border-separator-border">
               <Table>
-                <TableHeader>
+                <TableHeader className="bg-background-secondary-default">
                   <TableRow>
                     <TableHead className="w-12">#</TableHead>
                     <TableHead>Zone</TableHead>
@@ -278,7 +277,7 @@ export default function GlobalMemberSearchPage() {
                           {r.clubs?.slice(0, 2).map((c: any, i: number) => (
                             <div key={i} className="text-xs">{c.clubName}</div>
                           ))}
-                          {r.clubs?.length > 2 && <div className="text-xs text-muted-foreground">+{r.clubs.length - 2} more</div>}
+                          {r.clubs?.length > 2 && <div className="text-xs text-text-secondary">+{r.clubs.length - 2} more</div>}
                         </TableCell>
                         <TableCell className="font-medium">{mem.MemberName}</TableCell>
                         <TableCell className="text-sm">{mem.PrimaryMobileNumber || "–"}</TableCell>
@@ -293,7 +292,7 @@ export default function GlobalMemberSearchPage() {
                           <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit mobile & email" onClick={() => openEdit(mem)}>
                             <Pencil className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700" title="Delete member" onClick={() => setDeleting(mem)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-status-rose-text hover:text-status-rose-text" title="Delete member" onClick={() => setDeleting(mem)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </TableCell>
@@ -303,11 +302,11 @@ export default function GlobalMemberSearchPage() {
                 </TableBody>
               </Table>
 
+            </div>
               {pageCount > 1 && (
-                <div className="px-4 py-3 border-t"><Pagination page={page} totalPages={pageCount} totalCount={results.length} pageSize={PAGE_SIZE} onPageChange={setPage} /></div>
+                <div className="mt-4"><BoardPagination page={page} totalPages={pageCount} onChange={setPage} /></div>
               )}
-            </CardContent>
-          </Card>
+          </AgCard>
         )}
 
         {/* Member Detail Popup */}
@@ -362,13 +361,13 @@ export default function GlobalMemberSearchPage() {
                             {c.isActive ? "Active" : "Inactive"}
                           </Badge>
                         </div>
-                        <div className="text-xs text-muted-foreground mt-1">
+                        <div className="text-xs text-text-secondary mt-1">
                           {c.zoneName && <span>{c.zoneName} &rarr; </span>}
                           District {c.districtNumber} &rarr; {c.clubName}
                           {c.city && ` (${c.city}${c.state ? `, ${c.state}` : ""})`}
                         </div>
-                        {c.joinedDate && <div className="text-xs text-muted-foreground">Joined: {new Date(c.joinedDate).toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" })}</div>}
-                        {c.terminationDate && <div className="text-xs text-red-500">Terminated: {new Date(c.terminationDate).toLocaleDateString(appLocale())}: {c.terminationReason}</div>}
+                        {c.joinedDate && <div className="text-xs text-text-secondary">Joined: {new Date(c.joinedDate).toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" })}</div>}
+                        {c.terminationDate && <div className="text-xs text-status-rose-text">Terminated: {new Date(c.terminationDate).toLocaleDateString(appLocale())}: {c.terminationReason}</div>}
                       </div>
                     ))}
                   </div>
@@ -382,7 +381,7 @@ export default function GlobalMemberSearchPage() {
                       <div key={i} className="flex items-center gap-2 text-sm">
                         <Badge variant={d.isCurrent ? "default" : "secondary"} className="text-xs">{d.yearLabel}</Badge>
                         <span className="font-medium">{d.designationName}</span>
-                        <span className="text-xs text-muted-foreground">,  {d.clubName}</span>
+                        <span className="text-xs text-text-secondary">,  {d.clubName}</span>
                       </div>
                     ))}
                   </div>
@@ -396,7 +395,7 @@ export default function GlobalMemberSearchPage() {
                       <div key={i} className="text-sm">
                         <Badge variant="secondary" className="text-xs mr-2">{d.yearLabel}</Badge>
                         District {d.districtNumber}: {d.designation || "Member"}
-                        {d.remark && <span className="text-xs text-muted-foreground ml-2">({d.remark})</span>}
+                        {d.remark && <span className="text-xs text-text-secondary ml-2">({d.remark})</span>}
                       </div>
                     ))}
                   </div>
@@ -410,7 +409,7 @@ export default function GlobalMemberSearchPage() {
                       <div key={i} className="text-sm">
                         <Badge variant="secondary" className="text-xs mr-2">{g.yearLabel}</Badge>
                         {g.groupName}: {g.designation || "Member"}
-                        <span className="text-xs text-muted-foreground ml-2">(District {g.districtNumber})</span>
+                        <span className="text-xs text-text-secondary ml-2">(District {g.districtNumber})</span>
                       </div>
                     ))}
                   </div>
@@ -424,7 +423,7 @@ export default function GlobalMemberSearchPage() {
                       <div key={i} className="text-sm">
                         <Badge variant="secondary" className="text-xs mr-2">{sg.yearLabel}</Badge>
                         {sg.groupName} &rarr; {sg.subGroupName}: {sg.designation || "Member"}
-                        <span className="text-xs text-muted-foreground ml-2">(District {sg.districtNumber})</span>
+                        <span className="text-xs text-text-secondary ml-2">(District {sg.districtNumber})</span>
                       </div>
                     ))}
                   </div>
@@ -464,7 +463,7 @@ export default function GlobalMemberSearchPage() {
                       <div key={i} className="text-sm">
                         <Badge variant={ag.isCurrent ? "default" : "secondary"} className="text-xs mr-2">{ag.yearLabel || "–"}</Badge>
                         {ag.clubName}
-                        <span className="text-xs text-muted-foreground ml-2">(District {ag.districtNumber})</span>
+                        <span className="text-xs text-text-secondary ml-2">(District {ag.districtNumber})</span>
                       </div>
                     ))}
                   </div>
@@ -478,7 +477,7 @@ export default function GlobalMemberSearchPage() {
                       <div key={i} className="text-sm">
                         <Badge variant={sg.isCurrent ? "default" : "secondary"} className="text-xs mr-2">{sg.yearLabel || "–"}</Badge>
                         {sg.groupName}
-                        <span className="text-xs text-muted-foreground ml-2">,  {sg.clubName}</span>
+                        <span className="text-xs text-text-secondary ml-2">,  {sg.clubName}</span>
                       </div>
                     ))}
                   </div>
@@ -491,10 +490,10 @@ export default function GlobalMemberSearchPage() {
                     {r.events.map((e: any, i: number) => (
                       <div key={i} className="text-sm flex items-center gap-2 flex-wrap">
                         <span className="font-medium">{e.eventTitle || "Event"}</span>
-                        {e.amount != null && <span className="text-xs text-muted-foreground">{currencySymbol()}{Number(e.amount).toLocaleString(appLocale())}</span>}
+                        {e.amount != null && <span className="text-xs text-text-secondary">{currencySymbol()}{Number(e.amount).toLocaleString(appLocale())}</span>}
                         <Badge className={e.isPaid ? "bg-green-700 text-xs text-white" : "bg-amber-700 text-xs text-white"}>{e.isPaid ? "Paid" : "Unpaid"}</Badge>
-                        {e.paymentDate && <span className="text-xs text-muted-foreground">{new Date(e.paymentDate).toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" })}</span>}
-                        {e.clubName && <span className="text-xs text-muted-foreground">,  {e.clubName}</span>}
+                        {e.paymentDate && <span className="text-xs text-text-secondary">{new Date(e.paymentDate).toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" })}</span>}
+                        {e.clubName && <span className="text-xs text-text-secondary">,  {e.clubName}</span>}
                       </div>
                     ))}
                   </div>
@@ -508,9 +507,9 @@ export default function GlobalMemberSearchPage() {
                       <div key={i} className="text-sm flex items-center gap-2 flex-wrap">
                         {d.rotaryYear && <Badge variant="secondary" className="text-xs">{d.rotaryYear}</Badge>}
                         <span className="font-medium">{d.purpose}</span>
-                        {d.amount != null && <span className="text-xs text-muted-foreground">{currencySymbol()}{Number(d.amount).toLocaleString(appLocale())}</span>}
+                        {d.amount != null && <span className="text-xs text-text-secondary">{currencySymbol()}{Number(d.amount).toLocaleString(appLocale())}</span>}
                         <Badge className={d.isPaid ? "bg-green-700 text-xs text-white" : "bg-amber-700 text-xs text-white"}>{d.isPaid ? "Paid" : (d.paymentStatus || "Pending")}</Badge>
-                        <span className="text-xs text-muted-foreground">,  {d.clubName}</span>
+                        <span className="text-xs text-text-secondary">,  {d.clubName}</span>
                       </div>
                     ))}
                   </div>
@@ -554,7 +553,7 @@ export default function GlobalMemberSearchPage() {
             <DialogHeader>
               <DialogTitle>Delete Member?</DialogTitle>
             </DialogHeader>
-            <div className="py-2 text-sm text-muted-foreground">
+            <div className="py-2 text-sm text-text-secondary">
               This soft-deletes <span className="font-semibold text-foreground">{deleting?.MemberName}</span>
               {deleting?.PrimaryMobileNumber
                 ? <> and moves their primary mobile <span className="font-semibold text-foreground">{deleting.PrimaryMobileNumber}</span> to secondary, freeing the number for another member.</>

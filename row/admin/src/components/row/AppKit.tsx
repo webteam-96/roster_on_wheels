@@ -57,7 +57,7 @@ type PanelProps = {
 
 export function Panel({ title, subtitle, headerRight, footer, children, className = "" }: PanelProps) {
   return (
-    <section className={`flex flex-col rounded-[20px] border border-[color:var(--row-line)] bg-[#FCFDFE] ${className}`}>
+    <section className={`flex flex-col rounded-2xl border border-(--row-line) bg-[#FCFDFE] ${className}`}>
       <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-5">
         <div className="min-w-0">
           <h2 className="font-display text-[18px] font-semibold leading-tight text-[#1B2C42]">{title}</h2>
@@ -67,7 +67,7 @@ export function Panel({ title, subtitle, headerRight, footer, children, classNam
       </div>
       <div className="flex-1 px-6 pb-5">{children}</div>
       {footer && (
-        <div className="flex items-center justify-between gap-2 border-t border-[color:var(--row-line)] px-6 py-3 text-[13px]">
+        <div className="flex items-center justify-between gap-2 border-t border-(--row-line) px-6 py-3 text-[13px]">
           {footer}
         </div>
       )}
@@ -84,7 +84,7 @@ type KpiTileProps = {
 
 export function KpiTile({ label, value, note, tone = "cream2" }: KpiTileProps) {
   return (
-    <div className={`rounded-[20px] px-6 py-5 ${TONE[tone]}`}>
+    <div className={`rounded-2xl px-6 py-5 ${TONE[tone]}`}>
       <p className="text-[13px] font-semibold opacity-80">{label}</p>
       <p className="mt-2 font-display text-[32px] font-semibold leading-none tabular-nums tracking-[-0.02em]">{value}</p>
       {note && <p className="mt-2 text-[13px] opacity-80">{note}</p>}
@@ -120,7 +120,7 @@ export const rowTable = {
   table: "min-w-full text-[14px]",
   head: "bg-[#EDF4FB] text-[13px] text-[#64748B]",
   th: "px-6 py-3 text-left font-semibold",
-  body: "divide-y divide-[color:var(--row-line)]",
+  body: "divide-y divide-(--row-line)",
   tr: "h-[52px] hover:bg-[#EDF4FB]/70",
   td: "px-6 py-2 text-[#1B2C42]",
   tdMuted: "px-6 py-2 text-[#64748B]",
@@ -144,7 +144,7 @@ export function SearchField({ value, onChange, placeholder, label, icon }: Searc
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full rounded-[12px] border border-[color:var(--row-line)] bg-[#FCFDFE] pl-10 pr-3 text-[14px] text-[#1B2C42] placeholder:text-[#64748B] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+        className="h-11 w-full rounded-[12px] border border-(--row-line) bg-[#FCFDFE] pl-10 pr-3 text-[14px] text-[#1B2C42] placeholder:text-[#64748B] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
       />
     </label>
   );
@@ -152,7 +152,7 @@ export function SearchField({ value, onChange, placeholder, label, icon }: Searc
 
 export function ErrorState({ message, onRetry, retryLabel }: { message: string; onRetry?: () => void; retryLabel?: string }) {
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 rounded-[20px] border border-red-200 bg-red-50 px-6 py-5 text-[15px] text-red-800">
+    <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-6 py-5 text-[15px] text-red-800">
       <p>{message}</p>
       {onRetry && retryLabel && (
         <button type="button" onClick={onRetry} className="h-11 rounded-full border-2 border-red-800 px-5 font-semibold">
@@ -170,10 +170,10 @@ export function ListPageSkeleton({ tiles = 4, rows = 6 }: { tiles?: number; rows
       <div className="h-8 w-56 animate-pulse rounded-full bg-[#EDF4FB]" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {Array.from({ length: tiles }, (_, i) => (
-          <div key={i} className="h-[116px] animate-pulse rounded-[20px] bg-[#EDF4FB]" />
+          <div key={i} className="h-[116px] animate-pulse rounded-2xl bg-[#EDF4FB]" />
         ))}
       </div>
-      <div className="rounded-[20px] border border-[color:var(--row-line)] bg-[#FCFDFE] p-6">
+      <div className="rounded-2xl border border-(--row-line) bg-[#FCFDFE] p-6">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="mb-3 h-9 animate-pulse rounded-[12px] bg-[#EDF4FB] last:mb-0" />
         ))}

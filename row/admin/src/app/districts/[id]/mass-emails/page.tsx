@@ -5,22 +5,22 @@ import { useParams, useRouter } from "next/navigation";
 import { getDistrictMassEmailList, deleteDistrictMassEmail, sendDistrictMassEmail, getDistrict } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Chip } from "@/components/base/badges/chip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SearchBox from "@/components/SearchBox";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, MoreHorizontal, Eye, Pencil, Trash2, Send, MailPlus, AlertTriangle } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { MoreHorizontal, Eye, Pencil, Trash2, Send, AlertTriangle } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { appLocale } from "@/lib/appFormat";
 import Pagination from "@/components/Pagination";
+import { AgPage, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 interface MassEmailItem {
   id: number; subject: string; status: string; recipientType: number;
   totalRecipients: number; sentCount: number; failedCount: number;
@@ -79,7 +79,8 @@ export default function DistrictMassEmailsPage() {
   };
 
   const getStatusBadge = (status: string) => {
-    switch (status) { case "Draft": return <Badge variant="secondary">Draft</Badge>; case "Sending": return <Badge className="bg-blue-500 hover:bg-blue-600">Sending</Badge>; case "Sent": return <Badge className="bg-green-500 hover:bg-green-600">Sent</Badge>; case "Failed": return <Badge variant="destructive">Failed</Badge>; default: return <Badge variant="secondary">{status}</Badge>; }
+    const color = ({ Draft: "gray", Sending: "blue", Sent: "lime", Failed: "rose" } as const)[status as "Draft"] ?? "gray";
+    return <Chip variant="caption" color={color}>{status}</Chip>;
   };
 
   const getRecipientTypeLabel = (type: number) => { switch (type) { case 1: return "All Members"; case 2: return "Subgroup"; case 3: return "Selected"; default: return "Unknown"; } };
@@ -87,73 +88,71 @@ export default function DistrictMassEmailsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName ? `${districtName} - Mass Emails` : "Mass Emails"}</h2>
-              <p className="text-muted-foreground text-base">Send bulk emails to district members</p>
-            </div>
-          </div>
-          {canManage && <Button onClick={() => router.push(`/districts/${districtId}/mass-emails/compose`)}><MailPlus className="h-4 w-4 mr-2" />Compose Email</Button>}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip><HeroChip>{statusFilter || "All statuses"}</HeroChip></>}
+          title="Mass emails"
+          lead="Bulk emails the district sends to its members, with delivery counts for each send."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButtonLink href={`/districts/${districtId}/mass-emails/compose`} size="small">Compose email</AgButtonLink>}</div>}
+        >
+          <HeroTile label="Emails" value={loading ? "..." : totalCount.toLocaleString()} sub={statusFilter ? `with status ${statusFilter}` : "drafts and sends"} />
+          <HeroTile label="Delivered" value={loading ? "..." : items.reduce((t, i) => t + (i.status !== "Draft" ? i.sentCount : 0), 0).toLocaleString()} sub={totalPages > 1 ? "on this page" : "messages sent"} />
+          <HeroTile label="Failed" value={loading ? "..." : items.reduce((t, i) => t + (i.status !== "Draft" ? i.failedCount : 0), 0).toLocaleString()} sub={totalPages > 1 ? "on this page" : "need a retry"} />
+        </AgHero>
 
-        <Card><CardContent className="pt-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v === "all" ? "" : v); setPage(1); }}>
-              <SelectTrigger><SelectValue placeholder="All Statuses" /></SelectTrigger>
+        <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="w-full sm:w-48">
+            <Select value={statusFilter || "all"} onValueChange={(v) => { setStatusFilter(v === "all" ? "" : v); setPage(1); }}>
+              <SelectTrigger aria-label="Status"><SelectValue placeholder="All Statuses" /></SelectTrigger>
               <SelectContent><SelectItem value="all">All Statuses</SelectItem><SelectItem value="Draft">Draft</SelectItem><SelectItem value="Sending">Sending</SelectItem><SelectItem value="Sent">Sent</SelectItem><SelectItem value="Failed">Failed</SelectItem></SelectContent>
             </Select>
-            <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search by subject..." />
           </div>
-        </CardContent></Card>
+          <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Search by subject..." className="w-full sm:max-w-sm" />
+        </div>
 
-        {loading ? <RotaryLoader /> : (
-          <Card><CardContent className="pt-6">
-            <Table>
-              <TableHeader><TableRow>
-                <TableHead>Subject</TableHead><TableHead>Status</TableHead><TableHead>Recipients</TableHead><TableHead>Sent</TableHead><TableHead>Failed</TableHead><TableHead>Not Delivered</TableHead><TableHead>Date</TableHead>
-                {canManage && <TableHead className="text-right">Actions</TableHead>}
-              </TableRow></TableHeader>
-              <TableBody>
-                {items.length === 0 ? <TableRow><TableCell colSpan={canManage ? 8 : 7} className="text-center text-muted-foreground py-8">No mass emails found.</TableCell></TableRow> :
-                  items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium max-w-[250px] truncate">{item.subject}</TableCell>
-                      <TableCell>{getStatusBadge(item.status)}</TableCell>
-                      <TableCell><span className="text-sm">{item.totalRecipients} ({getRecipientTypeLabel(item.recipientType)})</span></TableCell>
-                      <TableCell className="text-center">{item.status !== "Draft" ? <span className="text-green-600 font-medium">{item.sentCount}</span> : "–"}</TableCell>
-                      <TableCell className="text-center">{item.status !== "Draft" ? (item.failedCount > 0 ? <span className="text-red-600 font-medium">{item.failedCount}</span> : "0") : "–"}</TableCell>
-                      <TableCell className="text-center">{item.status !== "Draft" ? <span className="text-orange-600 font-medium">{Math.max(0, item.totalRecipients - item.sentCount - item.failedCount)}</span> : "–"}</TableCell>
-                      <TableCell className="text-sm">{item.sentDate ? new Date(item.sentDate).toLocaleDateString(appLocale()) : new Date(item.createdDate).toLocaleDateString(appLocale())}</TableCell>
-                      {canManage && (
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/mass-emails/${item.id}`)}><Eye className="mr-2 h-4 w-4" /> View</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/mass-emails/compose?editId=${item.id}`)}><Pencil className="mr-2 h-4 w-4" /> Edit & Resend</DropdownMenuItem>
-                              {item.status === "Draft" && <>
-                                <DropdownMenuItem onClick={() => setSendId(item.id)}><Send className="mr-2 h-4 w-4" /> Send</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => setDeleteId(item.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
-                              </>}
-                              {item.status === "Failed" && <DropdownMenuItem onClick={() => setSendId(item.id)}><Send className="mr-2 h-4 w-4" /> Retry</DropdownMenuItem>}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  ))
-                }
-              </TableBody>
-            </Table>
-            {totalPages > 1 && (
-              <div className="mt-4"><Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={pageSize} onPageChange={setPage} /></div>
-            )}
-          </CardContent></Card>
+        {loading ? <ListSkeleton /> : items.length === 0 ? (
+          <EmptyCard title={searchQuery || statusFilter ? "No email matches" : "No mass emails yet"} text={searchQuery || statusFilter ? "Clear the search or status to see every email." : "Compose an email, choose who gets it (all members, club officers or a sub group), then send it or keep it as a draft."} action={canManage && !searchQuery && !statusFilter ? <AgButtonLink href={`/districts/${districtId}/mass-emails/compose`} size="small">Compose email</AgButtonLink> : undefined} />
+        ) : (
+          <>
+            <AgTable label="Mass emails">
+              <thead><tr>
+                <th className={agTh}>Subject</th><th className={agTh}>Status</th><th className={agTh}>Recipients</th><th className={`${agTh} text-end`}>Sent</th><th className={`${agTh} text-end`}>Failed</th><th className={`${agTh} text-end`}>Not delivered</th><th className={agTh}>Date</th>
+                {canManage && <th className={`${agTh} w-12`}><span className="sr-only">Actions</span></th>}
+              </tr></thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td className={`${agTd} min-w-[220px] max-w-[320px] truncate font-medium`}>{item.subject}</td>
+                    <td className={agTd}>{getStatusBadge(item.status)}</td>
+                    <td className={`${agTd} whitespace-nowrap`}><span className="tabular-nums">{item.totalRecipients}</span> <span className="text-text-secondary">({getRecipientTypeLabel(item.recipientType)})</span></td>
+                    <td className={`${agTd} text-end tabular-nums`}>{item.status !== "Draft" ? <span className="text-status-lime-text">{item.sentCount}</span> : "–"}</td>
+                    <td className={`${agTd} text-end tabular-nums`}>{item.status !== "Draft" ? (item.failedCount > 0 ? <span className="text-status-rose-text">{item.failedCount}</span> : "0") : "–"}</td>
+                    <td className={`${agTd} text-end tabular-nums`}>{item.status !== "Draft" ? <span className="text-status-yellow-text">{Math.max(0, item.totalRecipients - item.sentCount - item.failedCount)}</span> : "–"}</td>
+                    <td className={`${agTd} whitespace-nowrap tabular-nums`}>{item.sentDate ? new Date(item.sentDate).toLocaleDateString(appLocale()) : new Date(item.createdDate).toLocaleDateString(appLocale())}</td>
+                    {canManage && (
+                      <td className={agTd}>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/mass-emails/${item.id}`)}><Eye className="mr-2 h-4 w-4" /> View</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/mass-emails/compose?editId=${item.id}`)}><Pencil className="mr-2 h-4 w-4" /> Edit & Resend</DropdownMenuItem>
+                            {item.status === "Draft" && <>
+                              <DropdownMenuItem onClick={() => setSendId(item.id)}><Send className="mr-2 h-4 w-4" /> Send</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => setDeleteId(item.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Delete</DropdownMenuItem>
+                            </>}
+                            {item.status === "Failed" && <DropdownMenuItem onClick={() => setSendId(item.id)}><Send className="mr-2 h-4 w-4" /> Retry</DropdownMenuItem>}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </AgTable>
+            {totalPages > 1 && <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={pageSize} onPageChange={setPage} />}
+          </>
         )}
-      </div>
+      </AgPage>
 
       <AlertModal open={!!deleteId} icon={AlertTriangle} iconClassName="text-destructive" title="Delete Email" description="Are you sure you want to delete this draft email?" confirmLabel={processing ? "Deleting..." : "Delete"} cancelLabel="Cancel" onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
       <AlertModal open={!!sendId} icon={Send} iconClassName="text-primary" title="Send Email" description="Are you sure you want to send this email to all recipients?" confirmLabel={processing ? "Sending..." : "Send"} cancelLabel="Cancel" onConfirm={handleSend} onCancel={() => setSendId(null)} />

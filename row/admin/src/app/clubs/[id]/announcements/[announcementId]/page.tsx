@@ -1,71 +1,26 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { AnnouncementDetail } from "@/types/announcement";
 import { getClub, getAnnouncement } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { RecordHero, HeroChip, HeroTile, RecordSplit, RecordCard, Facts, RecordText, YesNo, RecordLoading, RecordNotFound, API_BASE, fmtDate, fmtDateTime } from "../../recordParts";
 import ErrorAlert from "@/components/ErrorAlert";
-import RotaryLoader from "@/components/RotaryLoader";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
-import Link from "next/link";
-import {
-  ArrowLeft, Pencil, FileText, Bell, Calendar,
-} from "@/components/icons";
+import { Pencil } from "@/components/icons";
 
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-function Section({ icon: Icon, title, number, children }: {
-  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
-}) {
-  return (
-    <div className="relative bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-primary/5 border-b">
-        <div className="flex items-center justify-center h-8 w-8 rounded-full bg-primary text-primary-foreground text-sm font-bold shrink-0">{number}</div>
-        <Icon className="h-5 w-5 text-primary shrink-0" />
-        <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
-  );
-}
 
-function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
-  if (!value || value === "-") return null;
-  return (
-    <div className="space-y-0.5">
-      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{label}</p>
-      <p className="text-sm font-medium">{value}</p>
-    </div>
-  );
-}
 
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    Published: "bg-green-100 text-green-700",
-    Expired: "bg-red-100 text-red-700",
-    Unpublished: "bg-yellow-100 text-yellow-700",
-  };
-  return (
-    <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>
-      {status}
-    </span>
-  );
-}
 
-function formatDateTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleString(appLocale(), {
-    day: "2-digit", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  });
-}
 
 export default function AnnouncementViewPage() {
   const params = useParams();
-  const router = useRouter();
   const clubId = Number(params.id);
   const announcementId = Number(params.announcementId);
   const { isSuperAdmin, isAdmin } = useAuth();
@@ -95,112 +50,74 @@ export default function AnnouncementViewPage() {
     init();
   }, [clubId, announcementId]);
 
-  if (loading) {
-    return (
-      <ProtectedRoute>
-        <div className="flex items-center justify-center py-20">
-          <ListPageSkeleton />
-        </div>
-      </ProtectedRoute>
-    );
-  }
-
+  const back = `/clubs/${clubId}/announcements`;
+  if (loading) return <ProtectedRoute><RecordLoading /></ProtectedRoute>;
   if (!announcement) {
     return (
       <ProtectedRoute>
-        <div className="flex flex-col items-center justify-center py-20 space-y-4">
-          <p className="text-muted-foreground">Announcement not found.</p>
-          <Button variant="outline" asChild>
-            <Link href={`/clubs/${clubId}/announcements`}>
-              <ArrowLeft className="mr-2 h-4 w-4" />Back to Announcements
-            </Link>
-          </Button>
-        </div>
+        <RecordNotFound what="Announcement" back={back} backLabel="Back to announcements" />
+        <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
       </ProtectedRoute>
     );
   }
+  const loc = appLocale();
+  const tone = announcement.status === "Published" ? "lime" : announcement.status === "Expired" ? "rose" : "yellow";
+  const days = Math.max(0, Math.round((new Date(announcement.expiryDateTime).getTime() - new Date(announcement.publishDateTime).getTime()) / 86400000));
 
   return (
     <ProtectedRoute>
-      <div className="space-y-5 max-w-4xl mx-auto pb-10">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href={`/clubs/${clubId}/announcements`}>
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Announcements` : "Announcements"}
-              </h2>
-              <p className="text-muted-foreground text-base">Announcement Details</p>
-            </div>
-          </div>
-          {canManage && announcement.status !== "Expired" && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => router.push(`/clubs/${clubId}/announcements/${announcementId}/edit`)}
-            >
-              <Pencil className="mr-2 h-4 w-4" />Edit
-            </Button>
+      <div className="flex flex-col gap-5 pb-10">
+        <RecordHero
+          back={back}
+          chips={<><HeroChip>Announcement</HeroChip><Chip variant="bold" color={tone}>{announcement.status}</Chip></>}
+          title={announcement.title}
+          lead={clubName}
+          action={canManage && announcement.status !== "Expired" && (
+            <ButtonLink href={`/clubs/${clubId}/announcements/${announcementId}/edit`} variant="secondary" leadingIcon={Pencil}>Edit</ButtonLink>
           )}
-        </div>
+        >
+          <HeroTile label="Publishes" value={fmtDate(announcement.publishDateTime, loc)} sub={new Date(announcement.publishDateTime).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" })} />
+          <HeroTile label="Expires" value={fmtDate(announcement.expiryDateTime, loc)} sub={new Date(announcement.expiryDateTime).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" })} />
+          <HeroTile label="Live for" value={`${days} ${days === 1 ? "day" : "days"}`} />
+          <HeroTile label="Reminders" value={announcement.reminders?.length ?? 0} sub={announcement.isRepeatNotification ? "Repeat notification on" : "No repeats"} />
+        </RecordHero>
 
-        {/* 1. Announcement Details */}
-        <Section icon={FileText} title="Announcement Details" number={1}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DetailRow label="Title" value={announcement.title} />
-            <DetailRow label="Status" value={<StatusBadge status={announcement.status} />} />
+        <RecordSplit
+          main={<>
+            <RecordCard title="Message">
+              <RecordText text={announcement.description} />
+            </RecordCard>
             {announcement.imagePath && (
-              <div className="sm:col-span-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Image</p>
-                <img
-                  src={`${API_URL}${announcement.imagePath}`}
-                  alt={announcement.title}
-                  className="h-48 w-auto object-cover rounded-lg border"
-                />
-              </div>
+              <RecordCard title="Image">
+                <img src={`${API_BASE}${announcement.imagePath}`} alt={announcement.title} className="max-h-[420px] w-full rounded-2lg border border-separator-border object-contain" />
+              </RecordCard>
             )}
-            {announcement.description && (
-              <div className="sm:col-span-2">
-                <DetailRow label="Description" value={announcement.description} />
-              </div>
-            )}
-          </div>
-        </Section>
-
-        {/* 2. Dates */}
-        <Section icon={Calendar} title="Dates" number={2}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DetailRow label="Publish Date & Time" value={formatDateTime(announcement.publishDateTime)} />
-            <DetailRow label="Expiry Date & Time" value={formatDateTime(announcement.expiryDateTime)} />
-          </div>
-        </Section>
-
-        {/* 3. Display & Notification Settings */}
-        <Section icon={Bell} title="Display & Notification Settings" number={3}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <DetailRow label="Display On Banner" value={announcement.isDisplayOnBanner ? "Yes" : "No"} />
-            <DetailRow label="Send Email" value={announcement.isSendEmail ? "Yes" : "No"} />
-            <DetailRow label="Repeat Notification" value={announcement.isRepeatNotification ? "Yes" : "No"} />
-            {announcement.reminders && announcement.reminders.length > 0 && (
-              <div className="sm:col-span-2 space-y-1">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Reminders</p>
-                <ul className="space-y-1">
-                  {announcement.reminders.map((r) => (
-                    <li key={r.id} className="text-sm font-medium flex items-center gap-2">
-                      <Bell className="h-3 w-3 text-primary" />
-                      {formatDateTime(r.reminderDateTime)}
+          </>}
+          side={<>
+            <RecordCard title="Details">
+              <Facts items={[
+                ["Status", <Chip key="s" variant="subtle" color={tone}>{announcement.status}</Chip>],
+                ["Publish date and time", fmtDateTime(announcement.publishDateTime, loc)],
+                ["Expiry date and time", fmtDateTime(announcement.expiryDateTime, loc)],
+                ["Display on banner", <YesNo key="b" on={announcement.isDisplayOnBanner} />],
+                ["Email to members", <YesNo key="e" on={announcement.isSendEmail} />],
+                ["Repeat notification", <YesNo key="r" on={announcement.isRepeatNotification} />],
+              ]} />
+            </RecordCard>
+            {announcement.reminders?.length > 0 && (
+              <RecordCard title="Reminders" hint={`${announcement.reminders.length} scheduled`}>
+                <ol className="m-0 flex list-none flex-col p-0">
+                  {announcement.reminders.map((r, i) => (
+                    <li key={r.id} className="flex items-center justify-between gap-3 border-t border-separator-border py-2.5 first:border-t-0 first:pt-0">
+                      <span className="text-body-regular text-text-secondary tabular-nums">#{i + 1}</span>
+                      <span className="text-body-medium text-text-primary tabular-nums">{fmtDateTime(r.reminderDateTime, loc)}</span>
                     </li>
                   ))}
-                </ul>
-              </div>
+                </ol>
+              </RecordCard>
             )}
-          </div>
-        </Section>
+          </>}
+        />
 
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
       </div>

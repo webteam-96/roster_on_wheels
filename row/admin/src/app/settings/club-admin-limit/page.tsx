@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/app/settings/_ag/agUiCompat";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ArrowLeft } from "@/components/icons";
@@ -60,8 +60,8 @@ export default function ClubAdminLimitPage() {
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" asChild aria-label="Back to settings"><Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link></Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Club admin limit</h2>
-            <p className="text-base text-muted-foreground">
+            <h1 className="m-0 text-title-1-medium text-text-primary">Club admin limit</h1>
+            <p className="text-base text-text-secondary">
               The most active Club Admins one club may have. Super Admins and district roles are not counted.
               A grant past the limit is refused on every screen, the Rotary.org sync and executive sign-in.
             </p>
@@ -75,7 +75,7 @@ export default function ClubAdminLimitPage() {
               <Input aria-label="Most Club Admins per club" type="number" min={1} max={50} className="sm:w-32"
                 value={draft} onChange={(e) => { setDraft(e.target.value); setSaved(false); }} />
               <Button disabled={busy || draft === String(setting.max)} onClick={save}>Save limit</Button>
-              <span className="text-sm text-muted-foreground">
+              <span className="text-sm text-text-secondary">
                 {saved ? "Saved." : setting.isDefault ? `Default (${setting.defaultMax}).` : `Default is ${setting.defaultMax}.`}
               </span>
             </div>
@@ -85,12 +85,12 @@ export default function ClubAdminLimitPage() {
         <section aria-labelledby="report-heading" className="space-y-3">
           <div>
             <h3 id="report-heading" className="text-lg font-semibold">Clubs over the limit</h3>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-text-secondary">
               Nothing has been changed for these clubs. They keep their admins, and cannot add another until they are under the limit.
             </p>
           </div>
           {clubs === null ? <TableSkeleton rows={4} /> : clubs.length === 0 ? (
-            <p className="text-muted-foreground">No club has more Club Admins than the limit.</p>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">No club has more Club Admins than the limit.</p>
           ) : (
             <div className="overflow-x-auto rounded-lg border">
               <table className="w-full text-sm">

@@ -5,13 +5,20 @@
 // Auto Fetch and Manual Entry (edit / delete, "+ Add question" inside the category). It saves to the SAME places as the
 // "Points for RCC", "Auto Fetch Question" and "Manual Entry Question" tabs, so both views always show the same.
 
-import { useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, ChevronDown, ChevronRight, Loader2, AlertTriangle, GripVertical } from "@/components/icons";
+// AG design (3 Dec): each category is its own card with an AgTable of questions; BoardUI controls in the dialogs.
+
+import { startTransition, useMemo, useState } from "react";
+import { RiAddLine, RiArrowDownSLine, RiArrowRightSLine, RiDeleteBinLine, RiDraggable, RiPencilLine } from "@remixicon/react";
+import { AlertTriangle } from "@/components/icons";
 import { apiClient as api } from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/base/buttons/button";
+import { Chip, type ChipColor } from "@/components/base/badges/chip";
+import { Input } from "@/components/base/input/input";
+import { Switch } from "@/components/base/switch/switch";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { AgCard, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import AlertModal from "@/components/AlertModal";
 import { fmtInt } from "@/components/dashboard/formatters";
@@ -29,11 +36,7 @@ interface Row {
 }
 export type OrderItem = { kind: "auto" | "manual"; id: number; sortOrder: number };
 
-const KIND_STYLE: Record<Kind, string> = {
-  RCC: "bg-amber-50 text-amber-800 ring-amber-200",
-  Auto: "bg-violet-50 text-violet-700 ring-violet-200",
-  Manual: "bg-sky-50 text-sky-700 ring-sky-200",
-};
+const KIND_COLOR: Record<Kind, ChipColor> = { RCC: "orange", Auto: "blue", Manual: "neutral" };
 const KIND_LABEL: Record<Kind, string> = { RCC: "RCC", Auto: "Auto Fetch", Manual: "Manual Entry" };
 const n0 = (v: any) => Math.round(Number(v) || 0);
 // The Rotary.org (RCC) sections, in Rotary.org order - shown first.
@@ -155,73 +158,114 @@ export default function AllQuestionsTab({
   };
   const num = (v: string) => (v === "" ? 0 : Math.max(0, Math.trunc(Number(v) || 0)));
 
-  if (rccItems == null) return <div className="flex items-center gap-2 p-6 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Loading questions…</div>;
+  if (rccItems == null)
+    return (
+      <div className="space-y-3" aria-busy="true" aria-label="Loading questions">
+        <Skeleton className="h-10 w-80 rounded-2lg" />
+        {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full rounded-2lg" />)}
+      </div>
+    );
 
+  const total = count("RCC") + count("Auto") + count("Manual");
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">
-          All questions of the year by category. <b>RCC</b> questions come from Rotary.org and are in every district - only their points can be changed.
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
-          {(["All", "RCC", "Auto", "Manual"] as const).map((k) => (
-            <button key={k} type="button" onClick={() => setFilter(k)}
-              className={`rounded-md px-3 py-1.5 ${filter === k ? "bg-white text-[#0B2A5E] shadow-sm" : "text-slate-600 hover:text-slate-900"}`}>
-              {k === "All" ? "All" : KIND_LABEL[k]} <span className="tabular-nums text-slate-400">({k === "All" ? count("RCC") + count("Auto") + count("Manual") : count(k)})</span>
-            </button>
-          ))}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="m-0 text-headline-semibold text-text-primary">All questions</h2>
+          <p className="m-0 mt-1 max-w-2xl text-body-regular text-text-secondary">
+            Every question of the year by category. RCC questions come from Rotary.org and are in every district: only their points can be changed.
+          </p>
         </div>
+        <div className="w-full overflow-x-auto sm:w-auto">
+        <SegmentedControl aria-label="Question type" selectedKeys={[filter]} className="w-max"
+          onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) startTransition(() => setFilter(k as "All" | Kind)); }}>
+          {(["All", "RCC", "Auto", "Manual"] as const).map((k) => (
+            <SegmentedControlItem key={k} id={k}>
+              {k === "All" ? "All" : KIND_LABEL[k]} <span className="ms-1.5 tabular-nums text-text-tertiary">{k === "All" ? total : count(k)}</span>
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
         </div>
       </div>
+
+      {groups.length === 0 && (
+        <p className="m-0 rounded-2lg border border-dashed border-border-button-default px-6 py-10 text-center text-body-regular text-text-secondary">
+          No categories this year yet. Add a category in the Categories section, then add its questions here.
+        </p>
+      )}
 
       {groups.map((g) => {
         const rows = g.rows.filter((r) => filter === "All" || r.kind === filter);
         const isClosed = !open.has(g.name);
         const canDrag = canEdit && filter === "All" && ordering == null;
         return (
-          <section key={g.name} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-              <button type="button" onClick={() => toggle(g.name)} className="flex items-center gap-2 text-left text-sm font-bold text-[#0B2A5E]">
-                {isClosed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
-                {withPlain(g.name)} <span className="font-medium text-slate-400">({fmtInt(g.rows.length)})</span>
-                {ordering === g.name && <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500"><Loader2 size={12} className="animate-spin" /> Saving order…</span>}
+          <AgCard key={g.name} padded={false} className="overflow-hidden">
+            <div className={cx("flex flex-wrap items-center justify-between gap-2 px-4 py-3", !isClosed && "border-b border-separator-border")}>
+              <button type="button" onClick={() => toggle(g.name)} aria-expanded={!isClosed}
+                className="flex min-w-0 items-center gap-2 rounded-md text-start outline-focus-ring focus-visible:outline-2">
+                {isClosed ? <RiArrowRightSLine className="size-5 shrink-0 text-foreground-icon-secondary" /> : <RiArrowDownSLine className="size-5 shrink-0 text-foreground-icon-secondary" />}
+                <span className="text-headline-medium text-text-primary">{withPlain(g.name)}</span>
+                <Chip variant="caption" color="soft" className="tabular-nums">{fmtInt(g.rows.length)}</Chip>
+                {ordering === g.name && <span className="text-caption-1-medium text-text-tertiary">Saving order</span>}
               </button>
               {canEdit && g.id != null && (
-                <Button size="sm" variant="outline" onClick={() => setAddIn({ id: g.id!, name: g.name })}><Plus className="mr-1 h-3.5 w-3.5" />Add question</Button>
+                <Button size="small" variant="secondary" leadingIcon={RiAddLine} onClick={() => setAddIn({ id: g.id!, name: g.name })}>Add question</Button>
               )}
             </div>
             {!isClosed && (rows.length === 0 ? (
-              <p className="px-4 py-4 text-xs text-slate-400">{filter === "All" ? "No questions in this category yet." : `No ${KIND_LABEL[filter as Kind]} questions in this category.`}</p>
+              <p className="m-4 rounded-2lg border border-dashed border-border-button-default px-6 py-6 text-center text-body-regular text-text-secondary">
+                {filter === "All" ? "No questions in this category yet." : `No ${KIND_LABEL[filter as Kind]} questions in this category.`}
+                {canEdit && g.id != null && filter === "All" && " Use Add question to add one."}
+              </p>
             ) : (
-              <ul className="divide-y divide-slate-100">
-                {rows.map((r) => (
-                  <li key={r.key}
-                    draggable={canDrag && !!r.order}
-                    onDragStart={(e) => { if (!r.order) return; e.dataTransfer.effectAllowed = "move"; setDrag({ group: g.name, key: r.key }); }}
-                    onDragOver={(e) => { if (drag && drag.group === g.name && r.order) { e.preventDefault(); setOver(r.key); } }}
-                    onDragLeave={() => setOver((o) => (o === r.key ? null : o))}
-                    onDrop={(e) => { e.preventDefault(); if (r.order) dropOn(g, r.key); }}
-                    onDragEnd={() => { setDrag(null); setOver(null); }}
-                    className={`flex items-center gap-3 px-4 py-2.5 hover:bg-blue-50/40 ${over === r.key && drag?.key !== r.key ? "border-t-2 border-t-[#0B2A5E]" : ""} ${drag?.key === r.key ? "opacity-50" : ""}`}>
-                    <span className={`w-24 shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold ring-1 ${KIND_STYLE[r.kind]}`}>{KIND_LABEL[r.kind]}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-800">{r.title}</p>
-                      <p className="text-xs tabular-nums text-slate-500">{r.detail}</p>
-                    </div>
-                    <div className="flex shrink-0 gap-1">
-                      {r.onEdit && <Button variant="ghost" size="icon" title={r.kind === "RCC" ? "Edit points" : "Edit"} onClick={r.onEdit}><Pencil className="h-4 w-4" /></Button>}
-                      {r.onDelete && <Button variant="ghost" size="icon" title="Delete" className="text-destructive" onClick={r.onDelete}><Trash2 className="h-4 w-4" /></Button>}
-                      {/* Drag handle on the right (user 2026-11-26); RCC rows keep the Rotary.org order. */}
-                      {canEdit && (r.order
-                        ? <span title={canDrag ? "Drag to change the order" : "Show All to change the order"} className={`inline-flex h-9 w-9 items-center justify-center ${canDrag ? "cursor-grab text-slate-400 hover:text-slate-700" : "text-slate-200"}`}><GripVertical size={16} /></span>
-                        : <span className="inline-block w-9" title="RCC questions keep the Rotary.org order" />)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="p-2 pt-2 sm:p-4 sm:pt-3">
+                <AgTable label={`${g.name} questions`}>
+                  <thead>
+                    <tr>
+                      <th className={cx(agTh, "hidden w-32 sm:table-cell")}>Type</th>
+                      <th className={agTh}>Question</th>
+                      {canEdit && <th className={cx(agTh, "w-24 text-end sm:w-36")}><span className="sr-only">Actions</span></th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.key}
+                        draggable={canDrag && !!r.order}
+                        onDragStart={(e) => { if (!r.order) return; e.dataTransfer.effectAllowed = "move"; setDrag({ group: g.name, key: r.key }); }}
+                        onDragOver={(e) => { if (drag && drag.group === g.name && r.order) { e.preventDefault(); setOver(r.key); } }}
+                        onDragLeave={() => setOver((o) => (o === r.key ? null : o))}
+                        onDrop={(e) => { e.preventDefault(); if (r.order) dropOn(g, r.key); }}
+                        onDragEnd={() => { setDrag(null); setOver(null); }}
+                        className={cx(over === r.key && drag?.key !== r.key && "[&>td]:border-t-2 [&>td]:border-t-accent-500", drag?.key === r.key && "opacity-50")}>
+                        <td className={cx(agTd, "hidden sm:table-cell")}><Chip variant="caption" color={KIND_COLOR[r.kind]}>{KIND_LABEL[r.kind]}</Chip></td>
+                        <td className={cx(agTd, "px-3 sm:px-4")}>
+                          {/* Phones: the type chip sits above the title (no Type column). */}
+                          <Chip variant="caption" color={KIND_COLOR[r.kind]} className="mb-1 sm:hidden">{KIND_LABEL[r.kind]}</Chip>
+                          <div className="text-body-medium text-text-primary">{r.title}</div>
+                          <div className="mt-0.5 text-caption-1-medium tabular-nums text-text-tertiary">{r.detail}</div>
+                        </td>
+                        {canEdit && (
+                          <td className={cx(agTd, "whitespace-nowrap px-2 text-end sm:px-4")}>
+                            <div className="inline-flex items-center gap-0.5 sm:gap-1">
+                              {r.onEdit && <Button size="small" variant="ghost" iconOnly leadingIcon={RiPencilLine} aria-label={r.kind === "RCC" ? `Edit points of ${r.title}` : `Edit ${r.title}`} onClick={r.onEdit} />}
+                              {r.onDelete && <Button size="small" variant="ghost" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${r.title}`} onClick={r.onDelete} />}
+                              {/* Drag handle on the right (user 2026-11-26); RCC rows keep the Rotary.org order. */}
+                              {r.order
+                                ? <span title={canDrag ? "Drag to change the order" : "Show All to change the order"}
+                                    className={cx("inline-flex size-8 items-center justify-center", canDrag ? "cursor-grab text-foreground-icon-secondary" : "text-foreground-icon-tertiary opacity-40")}>
+                                    <RiDraggable className="size-4" />
+                                  </span>
+                                : <span className="inline-block size-8" title="RCC questions keep the Rotary.org order" />}
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </AgTable>
+              </div>
             ))}
-          </section>
+          </AgCard>
         );
       })}
 
@@ -229,20 +273,18 @@ export default function AllQuestionsTab({
       <Dialog open={!!addIn} onOpenChange={(o) => !o && setAddIn(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add question - {withPlain(addIn?.name ?? "")}</DialogTitle>
+            <DialogTitle>Add question: {withPlain(addIn?.name ?? "")}</DialogTitle>
             <DialogDescription>RCC questions are already in every district, so only Auto Fetch or Manual Entry questions can be added.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            <button type="button" onClick={() => { const c = addIn!; setAddIn(null); onAddAuto(c.id); }}
-              className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-left hover:border-violet-400">
-              <p className="text-sm font-bold text-violet-800">Auto Fetch</p>
-              <p className="mt-1 text-xs text-violet-700">Counted by the system from the club&apos;s data (meetings, projects, members…).</p>
-            </button>
-            <button type="button" onClick={() => { const c = addIn!; setAddIn(null); onAddManual(c.id); }}
-              className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-left hover:border-sky-400">
-              <p className="text-sm font-bold text-sky-800">Manual Entry</p>
-              <p className="mt-1 text-xs text-sky-700">The club answers it: a number, Yes / No or options.</p>
-            </button>
+            {([["Auto Fetch", "Counted by the system from the club's data (meetings, projects, members).", () => onAddAuto(addIn!.id)],
+              ["Manual Entry", "The club answers it: a number, Yes / No or options.", () => onAddManual(addIn!.id)]] as const).map(([t, d, run]) => (
+              <button key={t} type="button" onClick={() => { run(); setAddIn(null); }}
+                className="flex flex-col justify-start rounded-2lg border border-border-button-default bg-background-primary-default p-4 text-start outline-focus-ring hover:bg-background-primary-hover focus-visible:outline-2">
+                <span className="block text-headline-medium text-text-primary">{t}</span>
+                <span className="mt-1 block text-body-regular text-text-secondary">{d}</span>
+              </button>
+            ))}
           </div>
         </DialogContent>
       </Dialog>
@@ -251,28 +293,28 @@ export default function AllQuestionsTab({
       <Dialog open={!!editRcc} onOpenChange={(o) => !o && setEditRcc(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Edit points - {editRcc?.title}</DialogTitle>
-            <DialogDescription>RCC question from Rotary.org - the club earns these points from its Rotary.org Achieved.</DialogDescription>
+            <DialogTitle>Edit points: {editRcc?.title}</DialogTitle>
+            <DialogDescription>RCC question from Rotary.org. The club earns these points from its Rotary.org Achieved.</DialogDescription>
           </DialogHeader>
           {editRcc && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div><Label className="text-xs">Points</Label><Input type="number" min={0} step="1" value={editRcc.points || ""} onChange={(e) => setEditRcc({ ...editRcc, points: num(e.target.value) })} /></div>
-                <div><Label className="text-xs">For every</Label><Input type="number" min={1} step="1" value={editRcc.perUnit || 1} onChange={(e) => setEditRcc({ ...editRcc, perUnit: Math.max(1, num(e.target.value)) })} /></div>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <Input label="Points" placeholder="0" inputMode="numeric" inputClassName="text-end tabular-nums" value={editRcc.points ? String(editRcc.points) : ""} onChange={(v) => setEditRcc({ ...editRcc, points: num(v) })} />
+                <Input label="For every" hint="1 = each one" inputMode="numeric" inputClassName="text-end tabular-nums" value={String(editRcc.perUnit || 1)} onChange={(v) => setEditRcc({ ...editRcc, perUnit: Math.max(1, num(v)) })} />
               </div>
-              <div className="flex items-center gap-2"><Switch checked={editRcc.isBonus} onCheckedChange={(v) => setEditRcc({ ...editRcc, isBonus: v })} /><Label className="text-sm">Bonus</Label></div>
+              <Switch isSelected={editRcc.isBonus} onChange={(v) => setEditRcc({ ...editRcc, isBonus: v })}>Bonus</Switch>
               {editRcc.isBonus && (
-                <div className="grid grid-cols-3 gap-2">
-                  <div><Label className="text-xs">Bonus points</Label><Input type="number" min={0} step="1" value={editRcc.bonusPoints || ""} onChange={(e) => setEditRcc({ ...editRcc, bonusPoints: num(e.target.value) })} /></div>
-                  <div><Label className="text-xs">Bonus when achieved ≥</Label><Input type="number" min={0} step="1" value={editRcc.minBonus || ""} onChange={(e) => setEditRcc({ ...editRcc, minBonus: num(e.target.value) })} /></div>
-                  <div><Label className="text-xs">Count up to</Label><Input type="number" min={0} step="1" value={editRcc.maxBonus || ""} onChange={(e) => setEditRcc({ ...editRcc, maxBonus: num(e.target.value) })} /></div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Input label="Bonus points" placeholder="0" inputMode="numeric" inputClassName="text-end tabular-nums" value={editRcc.bonusPoints ? String(editRcc.bonusPoints) : ""} onChange={(v) => setEditRcc({ ...editRcc, bonusPoints: num(v) })} />
+                  <Input label="Bonus when achieved ≥" placeholder="0" inputMode="numeric" inputClassName="text-end tabular-nums" value={editRcc.minBonus ? String(editRcc.minBonus) : ""} onChange={(v) => setEditRcc({ ...editRcc, minBonus: num(v) })} />
+                  <Input label="Count up to" placeholder="0" inputMode="numeric" inputClassName="text-end tabular-nums" value={editRcc.maxBonus ? String(editRcc.maxBonus) : ""} onChange={(v) => setEditRcc({ ...editRcc, maxBonus: num(v) })} />
                 </div>
               )}
-              {rccErr && <p className="rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">{rccErr}</p>}
+              {rccErr && <p role="alert" className="m-0 rounded-2lg bg-status-rose-background px-3 py-2 text-body-regular text-status-rose-text">{rccErr}</p>}
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditRcc(null)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setEditRcc(null)}>Cancel</Button>
             <Button onClick={saveRcc} disabled={rccBusy}>{rccBusy ? "Saving..." : "Save points"}</Button>
           </DialogFooter>
         </DialogContent>

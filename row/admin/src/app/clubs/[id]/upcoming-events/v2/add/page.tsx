@@ -40,31 +40,30 @@ const IMAGE_ASPECT = 4 / 3;
 const IMAGE_MAX_WIDTH = 1200;
 
 function FieldLabel({
-  children, hint, dot, required = false,
+  children, hint, required = false,
 }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -272,93 +271,93 @@ export default function UpcomingEventsV2AddPage() {
         <div className="">
         <div className="min-w-0">
         {/* 1. Event Details */}
-        <SectionCard number={1} icon={FileText} title="Event Details" dot="bg-[#17458F]">
+        <SectionCard number={1} icon={FileText} title="Event Details" dot="bg-accent-700">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]" required>Title</FieldLabel>
+              <FieldLabel hint="(max 50 chars)" dot="bg-accent-700" required>Title</FieldLabel>
               <input
                 type="text"
                 value={title}
                 onChange={handleTitleChange}
                 placeholder="Event title"
                 maxLength={50}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{title.length}/50</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{title.length}/50</p>
             </div>
             <div className="sm:col-span-2">
-              <FieldLabel hint="(max 450 chars)" dot="bg-[#17458F]">Description</FieldLabel>
+              <FieldLabel hint="(max 450 chars)" dot="bg-accent-700">Description</FieldLabel>
               <textarea
                 value={description}
                 onChange={handleDescriptionChange}
                 placeholder="Describe the event…"
                 rows={4}
                 maxLength={450}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{description.length}/450</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{description.length}/450</p>
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required>Event Date</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required>Event Date</FieldLabel>
               <input
                 type="datetime-local"
                 value={eventDate}
                 onChange={(e) => setEventDate(e.target.value)}
                 min={todayMin}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required>Publish Date</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required>Publish Date</FieldLabel>
               <input
                 type="datetime-local"
                 value={publishDate}
                 onChange={(e) => setPublishDate(e.target.value)}
                 min={todayMin}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]" required>Expiry Date</FieldLabel>
+              <FieldLabel dot="bg-accent-700" required>Expiry Date</FieldLabel>
               <input
                 type="datetime-local"
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
                 min={todayMin}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <div>
-              <FieldLabel hint="(max 70 chars)" dot="bg-[#17458F]">Event Venue</FieldLabel>
+              <FieldLabel hint="(max 70 chars)" dot="bg-accent-700">Event Venue</FieldLabel>
               <input
                 type="text"
                 value={eventVenue}
                 onChange={(e) => setEventVenue(e.target.value)} maxLength={70}
                 placeholder="Venue name or address"
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{eventVenue.length}/70</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{eventVenue.length}/70</p>
             </div>
             <div className="sm:col-span-2">
-              <FieldLabel dot="bg-[#17458F]">Registration Link</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Registration Link</FieldLabel>
               <input
                 type="text"
                 value={registrationLink}
                 onChange={(e) => setRegistrationLink(e.target.value)}
                 placeholder="https://www.google.com/"
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
           </div>
         </SectionCard>
 
         {/* 2. Image */}
-        <SectionCard number={2} icon={ImageIcon} title="Image" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]">Event Image</FieldLabel>
+        <SectionCard number={2} icon={ImageIcon} title="Image" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700">Event Image</FieldLabel>
           {imagePreview ? (
             <div className="relative inline-block mt-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={imagePreview} alt="Event" className="h-32 w-auto max-w-[16rem] object-contain rounded-lg border border-slate-200" />
+              <img src={imagePreview} alt="Event" className="h-32 w-auto max-w-[16rem] object-contain rounded-lg border border-separator-border" />
               {imageUploading && (
                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center rounded-lg">
                   <RotaryLoader size="sm" />
@@ -367,7 +366,7 @@ export default function UpcomingEventsV2AddPage() {
               <button aria-label="Remove image"
                 type="button"
                 onClick={removeImage}
-                className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-rose-500"
+                className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-status-rose-background0"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -377,12 +376,12 @@ export default function UpcomingEventsV2AddPage() {
               <button
                 type="button"
                 onClick={() => imageInputRef.current?.click()}
-                className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-slate-200 rounded-lg hover:border-blue-300 transition-colors text-slate-500"
+                className="flex items-center gap-2 px-4 py-3 border-2 border-dashed border-separator-border rounded-lg hover:border-blue-300 transition-colors text-text-secondary"
               >
                 <Upload className="h-4 w-4" />
                 <span className="text-sm">Upload event image</span>
               </button>
-              <p className="text-xs text-slate-400 mt-1">JPG, JPEG, PNG, GIF, WEBP</p>
+              <p className="text-xs text-text-tertiary mt-1">JPG, JPEG, PNG, GIF, WEBP</p>
             </div>
           )}
           <input
@@ -392,20 +391,20 @@ export default function UpcomingEventsV2AddPage() {
             accept=".jpg,.jpeg,.png,.gif,.webp"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) imageCrop.startCrop(f); e.target.value = ""; }}
           />
-          {imageCrop.error && <p className="text-xs text-rose-600 mt-1">{imageCrop.error}</p>}
+          {imageCrop.error && <p className="text-xs text-status-rose-text mt-1">{imageCrop.error}</p>}
         </SectionCard>
 
         {/* 3. Notification Settings */}
-        <SectionCard number={3} icon={Bell} title="Notification Settings" dot="bg-[#17458F]">
+        <SectionCard number={3} icon={Bell} title="Notification Settings" dot="bg-accent-700">
           <div className="space-y-3">
             <label className="flex w-fit items-center gap-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isSendEmail}
                 onChange={(e) => setIsSendEmail(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                className="h-4 w-4 rounded border-border-button-default text-blue-600 focus:ring-blue-500"
               />
-              <span className="text-sm font-medium text-slate-700">Notify members via Email</span>
+              <span className="text-sm font-medium text-text-primary">Notify members via Email</span>
               {isSendEmail && <RecipientBadge scope="club" clubId={clubId} reminderCount={reminders.length} />}
             </label>
             <label className="flex w-fit items-center gap-3 cursor-pointer">
@@ -424,28 +423,28 @@ export default function UpcomingEventsV2AddPage() {
                     setReminders([]);
                   }
                 }}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                className="h-4 w-4 rounded border-border-button-default text-blue-600 focus:ring-blue-500"
               />
-              <span className="text-sm font-medium text-slate-700">Repeat Notification</span>
+              <span className="text-sm font-medium text-text-primary">Repeat Notification</span>
             </label>
 
             {isRepeatNotification && (
               <div className="space-y-3 pl-7 pt-1">
                 {reminders.map((reminder, idx) => (
                   <div key={reminder.id} className="flex flex-wrap items-center gap-2">
-                    <DateField value={reminder.date} onChange={(v: string) => updateReminder(reminder.id, "date", v)} className="w-40 px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                    <DateField value={reminder.date} onChange={(v: string) => updateReminder(reminder.id, "date", v)} className="w-40 px-2 h-9 text-body-medium border border-border-button-default rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring" />
                     <input
                       type="time"
                       value={reminder.time}
                       onChange={(e) => updateReminder(reminder.id, "time", e.target.value)}
-                      className="w-32 px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                      className="w-32 px-2 h-9 text-body-medium border border-border-button-default rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     />
                     {/* Show delete even for a single reminder so one added by mistake can be removed. */}
                     {reminders.length > 0 && (
                       <button
                         type="button"
                         onClick={() => removeReminder(reminder.id)}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded text-rose-500 hover:bg-rose-50"
+                        className="inline-flex items-center justify-center w-8 h-8 rounded text-rose-500 hover:bg-status-rose-background"
                         aria-label="Remove reminder"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -457,7 +456,7 @@ export default function UpcomingEventsV2AddPage() {
                         onClick={addReminder}
                         title="Add another reminder"
                         aria-label="Add reminder"
-                        className="inline-flex items-center justify-center w-8 h-8 rounded border border-blue-200 text-blue-600 hover:bg-blue-50"
+                        className="inline-flex items-center justify-center w-8 h-8 rounded border border-transparent text-blue-600 hover:bg-background-secondary-default"
                       >
                         <Plus className="h-4 w-4" />
                       </button>
@@ -470,7 +469,7 @@ export default function UpcomingEventsV2AddPage() {
                   <button
                     type="button"
                     onClick={addReminder}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border border-blue-200 text-blue-600 hover:bg-blue-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border border-transparent text-blue-600 hover:bg-background-secondary-default"
                   >
                     <Plus className="h-4 w-4" /> Add reminder
                   </button>

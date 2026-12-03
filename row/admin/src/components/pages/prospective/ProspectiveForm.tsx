@@ -22,7 +22,7 @@ const DISTRICTS = [
 
 /* Multi-line sibling of .input-modern — same ring/focus voice. */
 const AREA =
-  "w-full resize-y rounded-xl bg-card px-4 py-3 text-[14px] leading-relaxed text-ink ring-1 ring-navy-950/15 transition-shadow duration-200 placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-gold-dark";
+  "w-full resize-y rounded-xl bg-card px-4 py-3 text-[14px] leading-relaxed text-ink ring-1 ring-navy-950/15 transition-shadow duration-200 placeholder:text-ink/40 focus:outline-hidden focus:ring-2 focus:ring-gold-dark";
 
 function Label({
   children,
@@ -370,7 +370,7 @@ export function ProspectiveForm() {
           </p>
         </div>
 
-        <div className="mt-6 flex flex-col gap-5 border-t border-navy-950/10 pt-7 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-6 flex flex-col gap-5 border-t divider-soft pt-7 sm:flex-row sm:items-center sm:justify-between">
           <button
             type="submit"
             className="btn-primary shine min-h-12 w-full px-10 text-sm sm:w-auto"
@@ -382,7 +382,7 @@ export function ProspectiveForm() {
               role="status"
               className="flex items-center gap-2 text-[13px] font-semibold text-navy-950"
             >
-              <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-gold-deep" aria-hidden />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-gold-deep" aria-hidden />
               Thank you! A club officer will be in touch soon.
             </p>
           ) : (

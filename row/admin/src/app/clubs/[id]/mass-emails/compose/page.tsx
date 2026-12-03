@@ -1,27 +1,16 @@
 "use client";
 
+import { SaBack, SaFormHeader } from "@/components/sa/SaModuleKit";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import {
-  createMassEmail, updateMassEmail, sendMassEmail, getMassEmailDetail, getClub,
-  getSubGroups, getSubGroupClubMembers, getClubSubGroupAvailableYears,
-  getMassEmailRecipientCount, getClubCreditBalance,
-} from "@/services/api";
+import { createMassEmail, updateMassEmail, sendMassEmail, getMassEmailDetail, getClub, getSubGroups, getSubGroupClubMembers, getClubSubGroupAvailableYears, getMassEmailRecipientCount, getClubCreditBalance } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import { Button, Input, Label, Textarea, Card, CardContent, CardHeader, CardTitle, Checkbox, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Save, Send, Loader2, X, Search } from "@/components/icons";
+import { Save, Send, Loader2, X, Search } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
 import ComposeComms from "@/components/comms/ComposeComms";
@@ -247,137 +236,39 @@ export default function ComposeMassEmailPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-4xl mx-auto">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link aria-label="Back" href={`/clubs/${clubId}/mass-emails`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {editId ? "Edit Mass Email" : "Compose Mass Email"}
-            </h2>
-            <p className="text-muted-foreground text-base">{clubName}</p>
-          </div>
-        </div>
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-5 pb-10">
+        <SaFormHeader back={<SaBack href={`/clubs/${clubId}/mass-emails`} label="Back" />} title={editId ? "Edit Mass Email" : "Compose Mass Email"} lead={<>{clubName}</>} />
 
-        {/* Section 1: Recipients */}
-        <Card>
-          <CardHeader><CardTitle>Recipients</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex flex-col gap-2">
-              {[
-                { value: "1", label: "All Members" },
-                ...(subGroupsOn ? [{ value: "2", label: "Subgroup" }] : []),
-                { value: "3", label: "Select Members" },
-              ].map((opt) => (
-                <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio" name="recipientType" value={opt.value}
-                    checked={recipientType === opt.value}
-                    onChange={() => { setRecipientType(opt.value); setSelectedSubgroupIds(new Set()); setSelectedMemberIds(new Set()); }}
-                    className="accent-primary"
-                  />
-                  <span className="text-sm">{opt.label}</span>
-                </label>
-              ))}
-            </div>
-
-            {recipientType === "2" && (
-              <div className="space-y-3">
-              <select value={selectedYearId} onChange={e => { setSelectedYearId(e.target.value); setSelectedSubgroupIds(new Set()); }}
-                className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm w-full md:w-64">
-                {rotaryYears.map(y => <option key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</option>)}
-              </select>
-              <div className="max-h-60 overflow-y-auto border rounded-md divide-y">
-                {subgroups.length === 0 ? (
-                  <div className="text-center py-4 text-muted-foreground text-sm">No subgroups found for this year</div>
-                ) : subgroups.map((sg) => (
-                  <label key={sg.id} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50 cursor-pointer">
-                    <Checkbox
-                      checked={selectedSubgroupIds.has(sg.id)}
-                      onCheckedChange={() => {
-                        setSelectedSubgroupIds(prev => {
-                          const next = new Set(prev);
-                          if (next.has(sg.id)) next.delete(sg.id); else next.add(sg.id);
-                          return next;
-                        });
-                      }}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{sg.groupName}</p>
-                      <p className="text-xs text-muted-foreground">{sg.memberCount} members</p>
-                    </div>
-                  </label>
-                ))}
-              </div>
-              </div>
-            )}
-
-            {recipientType === "3" && (
-              <div className="space-y-3">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    value={memberSearch} onChange={(e) => setMemberSearch(e.target.value)}
-                    placeholder="Search members..." className="pl-10"
-                  />
-                </div>
-                {loadingMembers ? (
-                  <SkeletonRows />
-                ) : (
-                  <div className="max-h-60 overflow-y-auto border rounded-md divide-y">
-                    {filteredMembers.map((m) => (
-                      <label key={m.memberId} className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50 cursor-pointer">
-                        <Checkbox
-                          checked={selectedMemberIds.has(m.memberId)}
-                          onCheckedChange={() => toggleMember(m.memberId)}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{m.memberName}</p>
-                          <p className="text-xs text-muted-foreground truncate">{m.email || "No email"}</p>
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <p className="text-sm text-muted-foreground">
-              {recipientCount.totalMembers} member{recipientCount.totalMembers !== 1 ? "s" : ""} selected ({recipientCount.membersWithEmail} have email)
-            </p>
-          </CardContent>
-        </Card>
-
+        <div className="grid items-start gap-5 lg:grid-cols-3">
         {/* Section 2: Email Details */}
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader><CardTitle>Email Details</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>From Name *</Label>
                 <Input value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder="e.g. Rotary Club of..." />
               </div>
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Sender Email</Label>
-                <Input value="support@example.org" disabled className="bg-muted" />
+                <Input value="support@example.org" disabled className="bg-background-tertiary-default" />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Reply Name</Label>
                 <Input value={replyName} onChange={(e) => setReplyName(e.target.value)} placeholder="Optional" />
               </div>
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Reply Email</Label>
                 <Input type="email" value={replyEmail} onChange={(e) => setReplyEmail(e.target.value)} placeholder="Optional" />
               </div>
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-1.5">
               <Label>Subject *</Label>
               <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Email subject" />
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-1.5">
               <Label>Email Body *</Label>
               <Textarea
                 value={emailBody} onChange={(e) => setEmailBody(e.target.value)}
@@ -389,16 +280,109 @@ export default function ComposeMassEmailPage() {
           </CardContent>
         </Card>
 
+        {/* Section 1: Recipients */}
+        <Card className="lg:col-span-1">
+          <CardHeader><CardTitle>Recipients</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {[
+                { value: "1", label: "All Members" },
+                ...(subGroupsOn ? [{ value: "2", label: "Subgroup" }] : []),
+                { value: "3", label: "Select Members" },
+              ].map((opt) => (
+                <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio" name="recipientType" value={opt.value}
+                    checked={recipientType === opt.value}
+                    onChange={() => { setRecipientType(opt.value); setSelectedSubgroupIds(new Set()); setSelectedMemberIds(new Set()); }}
+                    className="size-4 accent-[var(--color-text-primary)]"
+                  />
+                  <span className="text-body-regular text-text-primary">{opt.label}</span>
+                </label>
+              ))}
+            </div>
+
+            {recipientType === "2" && (
+              <div className="space-y-3">
+              <Select label="Rotary year" value={selectedYearId} onValueChange={v => { setSelectedYearId(v); setSelectedSubgroupIds(new Set()); }}>
+                <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
+                <SelectContent>
+                  {rotaryYears.map(y => <SelectItem key={y.id} value={String(y.id)}>{`${y.yearLabel}${y.isCurrent ? " (Current)" : ""}`}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <div className="max-h-72 divide-y divide-separator-border overflow-y-auto rounded-2lg border border-border-button-default">
+                {subgroups.length === 0 ? (
+                  <div className="text-center py-4 text-text-tertiary text-sm">No subgroups found for this year</div>
+                ) : subgroups.map((sg) => (
+                  <label key={sg.id} className="flex items-center gap-3 px-3 py-2 hover:bg-background-tertiary-default cursor-pointer">
+                    <Checkbox
+                      checked={selectedSubgroupIds.has(sg.id)}
+                      onCheckedChange={() => {
+                        setSelectedSubgroupIds(prev => {
+                          const next = new Set(prev);
+                          if (next.has(sg.id)) next.delete(sg.id); else next.add(sg.id);
+                          return next;
+                        });
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="m-0 text-body-medium text-text-primary">{sg.groupName}</p>
+                      <p className="m-0 text-caption-1-regular text-text-tertiary">{sg.memberCount} members</p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+              </div>
+            )}
+
+            {recipientType === "3" && (
+              <div className="space-y-3">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
+                  <Input
+                    value={memberSearch} onChange={(e) => setMemberSearch(e.target.value)}
+                    placeholder="Search members..." className="pl-10"
+                  />
+                </div>
+                {loadingMembers ? (
+                  <SkeletonRows />
+                ) : (
+                  <div className="max-h-72 divide-y divide-separator-border overflow-y-auto rounded-2lg border border-border-button-default">
+                    {filteredMembers.map((m) => (
+                      <label key={m.memberId} className="flex items-center gap-3 px-3 py-2 hover:bg-background-tertiary-default cursor-pointer">
+                        <Checkbox
+                          checked={selectedMemberIds.has(m.memberId)}
+                          onCheckedChange={() => toggleMember(m.memberId)}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="m-0 truncate text-body-medium text-text-primary">{m.memberName}</p>
+                          <p className="m-0 text-caption-1-regular text-text-tertiary truncate">{m.email || "No email"}</p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <p className="m-0 rounded-2lg bg-background-secondary-default px-3 py-2 text-body-regular text-text-secondary">
+              {recipientCount.totalMembers} member{recipientCount.totalMembers !== 1 ? "s" : ""} selected ({recipientCount.membersWithEmail} have email)
+            </p>
+          </CardContent>
+        </Card>
+
+        </div>
+
         {/* Section 3: Actions */}
         <Card>
           <CardContent className="pt-6">
             {insufficientCredits && (
-              <div className="mb-4 p-3 bg-orange-50 border border-orange-200 rounded-md text-sm text-orange-800">
+              <div className="mb-4 rounded-2lg bg-status-orange-background p-3 text-body-regular text-status-orange-text">
                 Insufficient email credits ({creditBalance?.emailRemaining || 0} available / {recipientCount.membersWithEmail} needed). You can save as draft.
               </div>
             )}
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap justify-end gap-3">
               <Button variant="outline" onClick={() => handleSave(true)} disabled={saving}>
                 {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
                 Save as Draft
@@ -410,7 +394,7 @@ export default function ComposeMassEmailPage() {
                 {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
                 Send to {recipientCount.membersWithEmail} member{recipientCount.membersWithEmail !== 1 ? "s" : ""}
               </Button>
-              <Button variant="ghost" className="text-destructive" onClick={() => router.push(`/clubs/${clubId}/mass-emails`)}>
+              <Button variant="ghost" className="text-text-error-primary" onClick={() => router.push(`/clubs/${clubId}/mass-emails`)}>
                 <X className="h-4 w-4 mr-2" />
                 Discard
               </Button>

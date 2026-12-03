@@ -1,21 +1,18 @@
 "use client";
 
 import { toast } from "@/hooks/use-toast";
+import { stackOnMobile } from "@/app/club-admin-dashboard/stackTable";
 import { confirmDialog } from "@/lib/confirm";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
 import {
-  Users, BadgeCheck, Crown, Search, Eye, X, Pencil,
-  Mail, Phone, IdCard, Cake, Heart, Droplet, Briefcase, CalendarDays,
-  UserCircle2, UserSquare2, ShieldCheck, ShieldOff, MapPin,
-} from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import type { LucideIcon } from "@/components/icons";
+  RiCalendarLine, RiCloseLine, RiEyeLine, RiPencilLine, RiShieldCheckLine, RiShieldCrossLine,
+} from "@remixicon/react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeature } from "@/contexts/BrandContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getClubAdminDashboardDirectory, getMember, getPhotoUrl, assignRole, removeRole, setClubMemberHonorary, saveAdminYears } from "@/services/api";
+import { useAgData } from "@/components/ag/useAgData";
 import { clubYearRights, canEditYearless, isCurrentYearSelected } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
@@ -25,13 +22,22 @@ import type {
   ClubAdminDashboardDirectoryMemberRow,
 } from "@/types/clubAdminDashboard";
 import type { Member } from "@/types/member";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { formatBirthAnniversary } from "@/lib/dateUtils";
 
 import { appLocale } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
-import Pagination from "@/components/Pagination";
+import { Chip } from "@/components/base/badges/chip";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Pagination } from "@/components/base/pagination/pagination";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Spinner } from "@/components/base/spinner/spinner";
+import { AgCard, AgError, AgPageSkeleton, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { cx } from "@/utils/cx";
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 const DEFAULT_PAGE_SIZE = 20;
 const PAGE_SIZE_STORAGE_KEY = "directory_page_size";
@@ -88,91 +94,58 @@ function MemberRow({
     ? `/members/edit-v2/${row.memberId}?clubId=${clubId}&returnTo=${returnTo}`
     : `/members/edit-v2/${row.memberId}?returnTo=${returnTo}`;
   return (
-    <tr className="border-t border-slate-100 hover:bg-blue-50/40">
-      <td className="px-4 py-2">
-        {/* Avatar falls back to initials when the photo file is missing (OMS ROW-93: the broken image's name text spilled out). */}
-        <Avatar className="w-9 h-9 border border-slate-200">
-          {row.photoPath && <AvatarImage src={getPhotoUrl(row.photoPath)} alt={row.name} className="object-cover" />}
-          <AvatarFallback className="bg-slate-200 text-slate-600 text-xs font-semibold">{initials(row.name) || "–"}</AvatarFallback>
-        </Avatar>
-      </td>
-      <td className="px-4 py-2">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <p className="font-medium text-slate-800">{row.name}</p>
-          {/* Role tags. Honorary chip removed per user spec 2026-06-26 — honorary
-              status is per-club and managed via SuperAdmin toggle in the detail
-              dialog, not shown as an inline tag. */}
-          {row.isClubAdmin && (
-            <span className="text-[10px] uppercase tracking-wide font-semibold text-amber-700 bg-amber-100 border border-amber-200 rounded px-1.5 py-0.5">admin</span>
-          )}
-          {row.isDistrictAdmin && (
-            <span className="text-[10px] uppercase tracking-wide font-semibold text-slate-700 bg-[#CFE2F6] border border-slate-200 rounded px-1.5 py-0.5">district admin</span>
-          )}
+    <tr>
+      <td className={agTd}>
+        <div className="flex min-w-[220px] items-center gap-3">
+          {/* Avatar falls back to initials when the photo file is missing (OMS ROW-93: the broken image's name text spilled out). */}
+          <Avatar className="size-9 shrink-0 border border-separator-border">
+            {row.photoPath && <AvatarImage src={getPhotoUrl(row.photoPath)} alt={row.name} className="object-cover" />}
+            <AvatarFallback className="bg-background-tertiary-default text-caption-1-medium text-text-secondary">{initials(row.name) || "–"}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="m-0 text-body-semibold text-text-primary">{row.name}</p>
+              {/* Role tags. Honorary chip removed per user spec 2026-06-26 — honorary
+                  status is per-club and managed via SuperAdmin toggle in the detail
+                  dialog, not shown as an inline tag. */}
+              {row.isClubAdmin && <Chip variant="caption" color="orange">admin</Chip>}
+              {row.isDistrictAdmin && <Chip variant="caption" color="blue">district admin</Chip>}
+            </div>
+            {row.designation && (
+              <p className="m-0 text-body-2-medium text-text-secondary">{row.designation}</p>
+            )}
+          </div>
         </div>
-        {row.designation && (
-          <p className="text-xs text-slate-500">{row.designation}</p>
-        )}
       </td>
-      <td className="px-4 py-2 text-xs text-slate-600 whitespace-nowrap">{row.mobile ?? "–"}</td>
-      <td className="px-4 py-2 text-xs text-slate-600">{row.email ?? "–"}</td>
-      <td className="px-4 py-2 w-24 text-right">
+      <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{row.mobile ?? "–"}</td>
+      <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{row.email ?? "–"}</td>
+      <td className={cx(agTd, "w-24 whitespace-nowrap text-end")}>
         <div className="inline-flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onView(row)}
-            aria-label={`View details for ${row.name}`}
-            className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors"
-          >
-            <Eye size={15} />
-          </button>
+          <IconButton icon={RiEyeLine} size="small" onClick={() => onView(row)} aria-label={`View details for ${row.name}`} />
           {canEdit && (
-            <Link
-              href={editHref}
-              aria-label={`Edit ${row.name}`}
-              className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-amber-50 hover:text-amber-600 hover:border-amber-200 transition-colors"
-            >
-              <Pencil size={14} />
-            </Link>
+            <ButtonLink href={editHref} variant="secondary" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${row.name}`} />
           )}
           {/* Make/Remove Admin button — mirrors V1 /clubs/[id]/members.
               Remove only revokes admin in THIS club (sp_role_deactivate_admin
               filters by p_ClubId), never in other clubs the member may admin. */}
-          {canMakeAdmin && !row.isClubAdmin && (
-            <button
-              type="button"
-              onClick={() => onMakeAdmin(row)}
-              disabled={roleActionLoading}
-              aria-label={`Make ${row.name} an admin`}
-              title="Make Admin"
-              className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 disabled:opacity-50 transition-colors"
-            >
-              {roleActionLoading ? <RotaryLoader size="sm" /> : <ShieldCheck size={14} />}
-            </button>
-          )}
-          {/* Edit Years: same rule as Make Admin (the years being granted). */}
-          {canMakeAdmin && row.isClubAdmin && (
-            <button
-              type="button"
-              onClick={() => onEditYears(row)}
-              disabled={roleActionLoading}
-              aria-label={`Edit admin years for ${row.name}`}
-              title="Edit Years"
-              className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 disabled:opacity-50 transition-colors"
-            >
-              {roleActionLoading ? <RotaryLoader size="sm" /> : <CalendarDays size={14} />}
-            </button>
-          )}
-          {canEdit && row.isClubAdmin && (
-            <button
-              type="button"
-              onClick={() => onRemoveAdmin(row)}
-              disabled={roleActionLoading}
-              aria-label={`Remove admin role from ${row.name}`}
-              title="Remove Admin (this club only)"
-              className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-700 hover:border-red-200 disabled:opacity-50 transition-colors"
-            >
-              {roleActionLoading ? <RotaryLoader size="sm" /> : <ShieldOff size={14} />}
-            </button>
+          {roleActionLoading && (canMakeAdmin || (canEdit && row.isClubAdmin)) ? (
+            <Spinner size="sm" aria-label="Saving" />
+          ) : (
+            <>
+              {canMakeAdmin && !row.isClubAdmin && (
+                <IconButton icon={RiShieldCheckLine} size="small" onClick={() => onMakeAdmin(row)}
+                  aria-label={`Make ${row.name} an admin`} title="Make Admin" />
+              )}
+              {/* Edit Years: same rule as Make Admin (the years being granted). */}
+              {canMakeAdmin && row.isClubAdmin && (
+                <IconButton icon={RiCalendarLine} size="small" onClick={() => onEditYears(row)}
+                  aria-label={`Edit admin years for ${row.name}`} title="Edit Years" />
+              )}
+              {canEdit && row.isClubAdmin && (
+                <IconButton icon={RiShieldCrossLine} size="small" onClick={() => onRemoveAdmin(row)}
+                  aria-label={`Remove admin role from ${row.name}`} title="Remove Admin (this club only)" />
+              )}
+            </>
           )}
         </div>
       </td>
@@ -266,9 +239,16 @@ export default function DashboardDirectoryPage() {
     clubRights.allYears ||
     clubRights.unknown ||
     clubRights.yearIds.length > 0;
-  const [data, setData] = useState<ClubAdminDashboardDirectoryResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Cached per club (owner 3 Dec: tabs must not reload): a revisit shows the last list at once and refreshes quietly.
+  // Scope to the SELECTED club: a multi-club admin must see only that club's members (the backend otherwise falls
+  // back to a default club and the list would not switch when the admin swaps clubs).
+  const dir = useAgData<ClubAdminDashboardDirectoryResponse>(
+    `club-directory:${selectedClubId}`,
+    () => getClubAdminDashboardDirectory(null, selectedClubId),
+  );
+  const data = dir.data ?? null;
+  const loading = dir.loading;
+  const error = dir.error ? (((e: unknown) => (e as { response?: { data?: { message?: string } } } | null)?.response?.data?.message)(dir.error) || "Failed to load directory.") : null;
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
@@ -278,7 +258,6 @@ export default function DashboardDirectoryPage() {
   // Admin rights are per Rotary year — the promotion goes through a year picker.
   const [adminYearTarget, setAdminYearTarget] = useState<{ id: number; name: string; editing?: boolean } | null>(null);
   // Bump to force a refetch after a successful promotion.
-  const [reloadTick, setReloadTick] = useState(0);
 
   // The year picker replaces the old window.confirm: it already names the member
   // and the club, and it asks the question that actually matters now.
@@ -298,7 +277,7 @@ export default function DashboardDirectoryPage() {
       });
       setAdminYearTarget(null);
       // Refetch the directory so the badge + sort order reflect the new admin.
-      setReloadTick((t) => t + 1);
+      dir.reload();
     } catch (e) {
       // Rethrown so the dialog stays open and shows why — typically a year the
       // granter does not hold themselves.
@@ -321,7 +300,7 @@ export default function DashboardDirectoryPage() {
       setMakeAdminId(adminYearTarget.id);
       await saveAdminYears({ kind: "club", clubId }, adminYearTarget.id, picked);
       setAdminYearTarget(null);
-      setReloadTick((t) => t + 1);
+      dir.reload();
     } finally {
       setMakeAdminId(null);
     }
@@ -339,7 +318,7 @@ export default function DashboardDirectoryPage() {
     try {
       setMakeAdminId(row.memberId);
       await removeRole({ memberId: row.memberId, roleId: 2, clubId });
-      setReloadTick((t) => t + 1);
+      dir.reload();
     } catch (e) {
       const err = e as { response?: { data?: { message?: string } | string } };
       const msg = typeof err?.response?.data === "string"
@@ -364,19 +343,6 @@ export default function DashboardDirectoryPage() {
     }
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    // Scope to the SELECTED club — a multi-club admin must see only that club's
-    // members. Without passing clubId the backend falls back to a default club,
-    // and the list wouldn't switch when the admin swaps clubs.
-    getClubAdminDashboardDirectory(null, selectedClubId)
-      .then((d) => { if (!cancelled) setData(d); })
-      .catch((e) => { if (!cancelled) setError(e?.response?.data?.message || "Failed to load directory."); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [reloadTick, selectedClubId]);
 
   const filtered = useMemo(() => {
     if (!data) return [];
@@ -420,18 +386,23 @@ export default function DashboardDirectoryPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <ListPageSkeleton />
-      </div>
-    );
-  }
-  if (error) return <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>;
+  if (loading) return <AgPageSkeleton />;
+  if (error) return <AgError message={error} />;
   if (!data) return null;
 
+  const firstShown = (safePage - 1) * pageSize + 1;
+  const lastShown = Math.min(safePage * pageSize, filtered.length);
+  // Rotary year runs 1 July to 30 June; "2026-27" starts 1 July 2026. Counted from joinedDate on the rows.
+  const ryStartYear = parseInt(data.club.yearLabel, 10);
+  const ryStart = Number.isFinite(ryStartYear) ? new Date(ryStartYear, 6, 1) : null;
+  const newThisRy = ryStart
+    ? data.members.filter((m) => m.joinedDate && new Date(m.joinedDate) >= ryStart).length
+    : null;
+  const gendered = data.maleMembers + data.femaleMembers;
+  const femalePct = gendered > 0 ? Math.round((data.femaleMembers / gendered) * 100) : 0;
+
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       {/* YWAR-DIR-COMMS-PATTERN part 3 — say WHY the actions are missing.
           `currentYearOnly` (not `editableYears`) on purpose: a member record has
           no Rotary year, so naming a past year the user DOES hold would mislead —
@@ -446,94 +417,86 @@ export default function DashboardDirectoryPage() {
           className="mb-1"
         />
       )}
-      {/* Card sequence per user request (2026-06-12):
-          Active Members (formerly "Paid Members" / "Full Members"), Male, Female, Honorary, Total Members */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <KpiCard title="Active Members"  value={fmtInt(data.fullMembers)}     subtitle="Active in club"             icon={BadgeCheck}  color="green"  />
-        <KpiCard title="Male"          value={fmtInt(data.maleMembers)}     subtitle="Members"                    icon={UserCircle2} color="blue"   />
-        <KpiCard title="Female"        value={fmtInt(data.femaleMembers)}   subtitle="Members"                    icon={UserSquare2} color="purple" />
-        <KpiCard title="Honorary"      value={fmtInt(data.honoraryMembers)} subtitle="Not counted in total"       icon={Crown}       color="gold"   />
-        <KpiCard title="Total Members" value={fmtInt(data.totalMembers)}    subtitle="Excludes honorary"          icon={Users}       color="blue"   />
-      </div>
 
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-800">Member Directory</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              All members · {data.club.clubName}
-            </p>
+      {/* Figures kept from the 2026-06-12 card set (Active, Male, Female, Honorary, Total), now on the navy lead card. */}
+      <AgHero
+        chips={<>
+          {data.club.yearLabel && <HeroChip dot="#5EEAD4">RY {data.club.yearLabel}</HeroChip>}
+          {data.club.districtNumber && <HeroChip>District {data.club.districtNumber}</HeroChip>}
+          <HeroChip>{fmtInt(data.clubAdminsCount)} club admin{data.clubAdminsCount === 1 ? "" : "s"}</HeroChip>
+        </>}
+        title="Member Directory"
+        lead={<>Everyone on the roll of {data.club.clubName}, with contact details and admin roles.</>}
+      >
+        <HeroTile label="Active Members" value={fmtInt(data.fullMembers)} sub={`Total ${fmtInt(data.totalMembers)} · excludes honorary`} />
+        <HeroTile label="Male / Female" value={`${fmtInt(data.maleMembers)} / ${fmtInt(data.femaleMembers)}`} sub={gendered > 0 ? `${femalePct}% women` : "Gender not recorded"} />
+        <HeroTile label="Honorary" value={fmtInt(data.honoraryMembers)} sub="Not counted in total" />
+        {newThisRy !== null && (
+          <HeroTile label="New this RY" value={fmtInt(newThisRy)} sub={`Joined since 1 Jul ${ryStartYear}`} />
+        )}
+      </AgHero>
+
+      <AgCard>
+        <AgSectionHead
+          title="Members"
+          hint="Club admins first, then members without a mobile number, then everyone else"
+        />
+        {/* One toolbar row: search left, page size and count right. Per the Club Admin permission rule (members are
+            SuperAdmin-managed only) the "+Add New" / "Add With Minimum Details" buttons are intentionally omitted. */}
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <SearchField aria-label="Search members" placeholder="Search name, email or mobile" value={search} onChange={setSearch} className="w-full sm:w-80" />
+          <div className="flex items-center gap-2 sm:ms-auto">
+            <span className="whitespace-nowrap text-body-medium text-text-secondary">Rows per page</span>
+            <Select aria-label="Rows per page" className="w-20" selectedKey={pageSize}
+              onSelectionChange={(k) => k != null && handlePageSizeChange(Number(k))}>
+              {PAGE_SIZE_OPTIONS.map((n) => <SelectItem key={n} id={n}>{String(n)}</SelectItem>)}
+            </Select>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-auto">
-              <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search name, email or mobile…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-64 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+        </div>
+
+        <div className={stackOnMobile}><AgTable label="Member Directory">
+          <thead>
+            <tr>
+              <th scope="col" className={agTh}>Member</th>
+              <th scope="col" className={agTh}>Mobile No.</th>
+              <th scope="col" className={agTh}>Email</th>
+              <th scope="col" className={cx(agTh, "w-24 text-end")}>{canEdit || canMakeAdmin ? "Actions" : "View"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pageRows.map((m) => (
+              <MemberRow
+                key={m.memberId}
+                row={m}
+                onView={setViewRow}
+                canEdit={canEdit}
+                canMakeAdmin={canMakeAdmin}
+                clubId={data?.club?.clubId ?? null}
+                onMakeAdmin={handleMakeAdmin}
+                onRemoveAdmin={handleRemoveAdmin}
+                onEditYears={handleEditYears}
+                roleActionLoading={makeAdminId === m.memberId}
               />
-            </div>
-            <label className="flex items-center gap-1.5 text-xs text-slate-500 whitespace-nowrap">
-              <span>Rows per page</span>
-              <select
-                value={pageSize}
-                onChange={(e) => handlePageSizeChange(parseInt(e.target.value, 10))}
-                className="h-10 py-0 pl-2 pr-6 text-sm border border-slate-200 rounded-[12px] bg-card text-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-              >
-                {PAGE_SIZE_OPTIONS.map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-            {/*
-              Per the Club Admin permission rule (members are SuperAdmin-managed
-              only) the "+Add New" / "Add With Minimum Details" buttons are
-              intentionally omitted from this tab. Read-only listing.
-            */}
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+            ))}
+            {pageRows.length === 0 && (
               <tr>
-                <th className="px-4 py-2.5 text-left w-16">Photo</th>
-                <th className="px-4 py-2.5 text-left">Name</th>
-                <th className="px-4 py-2.5 text-left">Mobile No.</th>
-                <th className="px-4 py-2.5 text-left">Email</th>
-                <th className="px-4 py-2.5 text-right w-24">{canEdit || canMakeAdmin ? "Actions" : "View"}</th>
+                <td colSpan={4} className={cx(agTd, "py-10 text-center text-text-secondary")}>
+                  {search.trim() ? "No members match your search." : "No members on the club roll yet."}
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {pageRows.map((m) => (
-                <MemberRow
-                  key={m.memberId}
-                  row={m}
-                  onView={setViewRow}
-                  canEdit={canEdit}
-                  canMakeAdmin={canMakeAdmin}
-                  clubId={data?.club?.clubId ?? null}
-                  onMakeAdmin={handleMakeAdmin}
-                  onRemoveAdmin={handleRemoveAdmin}
-                  onEditYears={handleEditYears}
-                  roleActionLoading={makeAdminId === m.memberId}
-                />
-              ))}
-              {pageRows.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                    No members match your search.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+            )}
+          </tbody>
+        </AgTable></div>
 
-        <div className="px-5 py-3 border-t border-slate-100"><Pagination page={safePage} totalPages={totalPages} totalCount={filtered.length} pageSize={pageSize} onPageChange={setPage} /></div>
-      </div>
+        {filtered.length > 0 && (
+          <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
+            <p className="m-0 shrink-0 whitespace-nowrap text-body-medium tabular-nums text-text-secondary">
+              Showing {firstShown}-{lastShown} of {filtered.length} members
+            </p>
+            {totalPages > 1 && <Pagination page={safePage} totalPages={totalPages} onChange={setPage} className="w-full sm:max-w-[560px]" />}
+          </div>
+        )}
+      </AgCard>
 
       {viewRow && (
         <MemberDetailModal
@@ -636,149 +599,117 @@ function MemberDetailModal({
   const anniversary = formatBirthAnniversary(profile?.anniversaryDate);
   // Honorary is per-club (cm.IsHonoraryMember on the directory row) since 2026-06-26.
   // Local `honorary` state above drives both display and SuperAdmin toggle.
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="member-detail-title"
     >
       <div
-        className="bg-card rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2lg border border-border-button-default bg-background-primary-default"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Avatar className="w-14 h-14 border-2 border-blue-100">
+        {/* Profile header: photo, name, role chips, then the three ways to reach the member. */}
+        <div className="flex items-start justify-between gap-3 px-6 pt-6">
+          <div className="flex min-w-0 items-center gap-4">
+            <Avatar className="size-16 shrink-0 border border-separator-border">
               {photoSrc && <AvatarImage src={photoSrc} alt={row.name} className="object-cover" />}
-              <AvatarFallback className="bg-slate-100 text-slate-600 text-base font-semibold">{initials(row.name) || "–"}</AvatarFallback>
+              <AvatarFallback className="bg-background-tertiary-default text-title-2-medium text-text-secondary">{initials(row.name) || "–"}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <h2 id="member-detail-title" className="text-base font-semibold text-slate-800 truncate">
+              <h2 id="member-detail-title" className="m-0 text-title-2-semibold text-text-primary">
                 {row.name}
               </h2>
-              <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                {row.designation && (
-                  <span className="text-xs text-slate-500">{row.designation}</span>
-                )}
-                {/* Honorary chip removed per Q1 2026-06-26 — status is shown
-                    as a data field in the Membership section below. SuperAdmin
-                    can toggle it from there. */}
-                {row.isClubAdmin && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#CFE2F6] text-slate-700 border border-slate-200">
-                    <ShieldCheck size={10} /> Club Admin
-                  </span>
-                )}
-              </div>
+              {row.designation && (
+                <p className="m-0 mt-0.5 text-body-medium text-text-secondary">{row.designation}</p>
+              )}
+              {/* Honorary chip removed per Q1 2026-06-26 — status is shown
+                  as a data field in the Membership section below. SuperAdmin
+                  can toggle it from there. */}
+              {(row.isClubAdmin || row.isDistrictAdmin) && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {row.isClubAdmin && <Chip variant="caption" color="blue">Club Admin</Chip>}
+                  {row.isDistrictAdmin && <Chip variant="caption" color="neutral">District Admin</Chip>}
+                </div>
+              )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-full p-1.5 transition-colors flex-shrink-0"
-          >
-            <X size={18} />
-          </button>
+          <IconButton icon={RiCloseLine} size="small" onClick={onClose} aria-label="Close" className="shrink-0" />
         </div>
 
+        <dl className="m-0 mx-6 mt-5 grid grid-cols-1 overflow-hidden rounded-2lg border border-separator-border sm:grid-cols-[1fr_1.7fr_0.9fr]">
+          {[["Mobile", mobile], ["Email", email], ["Rotary ID", rotaryId]].map(([label, value], i) => (
+            <div key={label} className={cx("min-w-0 px-4 py-3", i > 0 && "border-t border-separator-border sm:border-t-0 sm:border-s")}>
+              <dt className="text-caption-1-medium text-text-secondary">{label}</dt>
+              <dd className="m-0 mt-0.5 truncate text-body-medium tabular-nums text-text-primary" title={value}>{value || "–"}</dd>
+            </div>
+          ))}
+        </dl>
+
         {/* Body */}
-        <div className="px-6 py-5 space-y-5">
+        <div className="flex flex-col gap-6 px-6 py-6">
           {profileLoading && (
-            <div className="flex items-center text-xs">
-              <RotaryLoader size="sm" label="Loading full profile…" />
+            <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading full profile…">
+              <Skeleton className="h-4 w-1/3 rounded-md" />
+              <Skeleton className="h-4 w-1/2 rounded-md" />
             </div>
           )}
           {profileError && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
-              {profileError}
-            </div>
+            <p className="m-0 rounded-2lg bg-status-orange-background px-3 py-2 text-body-2-medium text-status-orange-text">{profileError}</p>
           )}
 
-          {/* Contact Information */}
-          <Section title="Contact Information" dotColor="bg-blue-500">
-            <DetailField icon={Phone}     label="Mobile"    value={mobile} />
-            <DetailField icon={Mail}      label="Email"     value={email} />
-            <DetailField icon={IdCard}    label="Rotary ID" value={rotaryId} />
-          </Section>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <Section title="Personal Details">
+              <DetailField label="Gender"      value={gender} />
+              {showBloodGroup && <DetailField label="Blood Group" value={bloodGroup} />}
+              <DetailField label="Birth Date"  value={birthDate} />
+              <DetailField label="Anniversary" value={anniversary} />
+            </Section>
 
-          {/* Personal Details */}
-          <Section title="Personal Details" dotColor="bg-emerald-500">
-            <DetailField icon={Users}   label="Gender"      value={gender} />
-            {showBloodGroup && <DetailField icon={Droplet} label="Blood Group" value={bloodGroup} />}
-            <DetailField icon={Cake}    label="Birth Date"  value={birthDate} />
-            <DetailField icon={Heart}   label="Anniversary" value={anniversary} />
-          </Section>
-
-          {/* Membership */}
-          <Section title="Membership" dotColor="bg-[#A9C6EA]">
-            <DetailField
-              icon={Briefcase}
-              label="Designation"
-              value={row.designation || "–"}
-            />
-            <DetailField
-              icon={CalendarDays}
-              label="Joined Date"
-              value={fmtDate(row.joinedDate)}
-            />
-            {/* Honorary status is per-club. SuperAdmin toggles inline (PATCH
-                /api/clubs/{clubId}/members/{memberId}/honorary-status); Club
-                Admin sees the same control disabled — read-only display. */}
-            <div className="flex items-center gap-3">
-              <Crown size={14} className="text-slate-400 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-[11px] uppercase tracking-wide text-slate-500">Honorary Member</p>
-                <div className="mt-0.5 flex items-center gap-2">
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={honorary}
-                      onChange={toggleHonorary}
-                      disabled={!isSuperAdmin || honorarySaving || !clubId}
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600 disabled:opacity-60 disabled:cursor-not-allowed"
-                    />
-                    <span>{honorary ? "Yes" : "No"}</span>
-                  </label>
-                  {honorarySaving && <span className="text-[10px] text-slate-500">Saving…</span>}
+            <Section title="Membership">
+              <DetailField label="Designation" value={row.designation || "–"} />
+              <DetailField label="Joined Date" value={fmtDate(row.joinedDate)} />
+              <DetailField label="Club Admin" value={row.isClubAdmin ? "Yes" : "No"} />
+              {/* Honorary status is per-club. SuperAdmin toggles inline (PATCH
+                  /api/clubs/{clubId}/members/{memberId}/honorary-status); Club
+                  Admin sees the same control disabled — read-only display. */}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-separator-border py-2.5">
+                <dt className="text-body-medium text-text-secondary">Honorary Member</dt>
+                <dd className="m-0 flex items-center gap-2">
+                  <Checkbox
+                    isSelected={honorary}
+                    onChange={toggleHonorary}
+                    isDisabled={!isSuperAdmin || honorarySaving || !clubId}
+                  >
+                    {honorary ? "Yes" : "No"}
+                  </Checkbox>
+                  {honorarySaving && <span className="text-caption-1-medium text-text-secondary">Saving…</span>}
                   {!isSuperAdmin && (
-                    <span className="text-[10px] text-slate-400 italic">(SuperAdmin only)</span>
+                    <span className="text-caption-1-medium text-text-tertiary">(SuperAdmin only)</span>
                   )}
-                </div>
+                </dd>
                 {honoraryError && (
-                  <p className="mt-1 text-[10px] text-red-600">{honoraryError}</p>
+                  <p className="m-0 w-full text-caption-1-medium text-status-rose-text">{honoraryError}</p>
                 )}
               </div>
-            </div>
-            <DetailField
-              icon={ShieldCheck}
-              label="Club Admin"
-              value={row.isClubAdmin ? "Yes" : "No"}
-            />
-          </Section>
+            </Section>
+          </div>
 
           {/* Address(es) */}
           {profile?.addresses && profile.addresses.length > 0 && (
             <section>
-              <div className="flex items-center gap-1.5 mb-2.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#FFC65C]" />
-                <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Address</h3>
-              </div>
-              <div className="space-y-3 pl-3">
+              <h3 className="m-0 mb-2.5 text-body-semibold text-text-primary">Address</h3>
+              <div className="flex flex-col gap-3">
                 {profile.addresses.map((a) => (
-                  <div key={a.id} className="rounded-lg border border-slate-100 bg-slate-50/50 p-3 text-xs">
-                    <div className="flex items-center gap-2 mb-1">
-                      <MapPin size={12} className="text-slate-400" />
-                      <span className="font-semibold text-slate-700">{a.addressType}</span>
-                    </div>
-                    <p className="text-slate-600">{[a.address, a.city, a.state, a.pinCode, a.country].filter(Boolean).join(", ") || "–"}</p>
-                    {a.phoneNumber && <p className="text-slate-500 mt-0.5">Phone: {`${a.countryPhoneCode ?? ""} ${a.phoneNumber}`.trim()}</p>}
-                    {a.businessName && <p className="text-slate-500 mt-0.5">Business: {a.businessName}</p>}
-                    {a.businessEmailId && <p className="text-slate-500">Email: {a.businessEmailId}</p>}
-                    {a.keywords && <p className="text-slate-500">Keywords: {a.keywords}</p>}
+                  <div key={a.id} className="rounded-2lg bg-background-secondary-default p-3 text-body-2-medium">
+                    <p className="m-0 mb-1 text-body-semibold text-text-primary">{a.addressType}</p>
+                    <p className="m-0 text-text-primary">{[a.address, a.city, a.state, a.pinCode, a.country].filter(Boolean).join(", ") || "–"}</p>
+                    {a.phoneNumber && <p className="m-0 mt-0.5 text-text-secondary">Phone: {`${a.countryPhoneCode ?? ""} ${a.phoneNumber}`.trim()}</p>}
+                    {a.businessName && <p className="m-0 mt-0.5 text-text-secondary">Business: {a.businessName}</p>}
+                    {a.businessEmailId && <p className="m-0 text-text-secondary">Email: {a.businessEmailId}</p>}
+                    {a.keywords && <p className="m-0 text-text-secondary">Keywords: {a.keywords}</p>}
                   </div>
                 ))}
               </div>
@@ -788,22 +719,19 @@ function MemberDetailModal({
           {/* Family */}
           {showFamily && profile?.familyMembers && profile.familyMembers.length > 0 && (
             <section>
-              <div className="flex items-center gap-1.5 mb-2.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#A9C6EA]" />
-                <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wide">Family</h3>
-              </div>
-              <div className="space-y-2 pl-3">
+              <h3 className="m-0 mb-2.5 text-body-semibold text-text-primary">Family</h3>
+              <div className="flex flex-col gap-2">
                 {profile.familyMembers.map((f) => (
-                  <div key={f.id} className="rounded-lg border border-slate-100 bg-slate-50/50 p-3 text-xs flex items-center gap-3">
-                    <Avatar className="w-9 h-9 border">
+                  <div key={f.id} className="flex items-center gap-3 rounded-2lg bg-background-secondary-default p-3 text-body-2-medium">
+                    <Avatar className="size-9 border border-separator-border">
                       {f.photoPath && <AvatarImage src={getPhotoUrl(f.photoPath)} alt={f.name} className="object-cover" />}
-                      <AvatarFallback className="bg-slate-100 text-slate-500 text-[10px] font-semibold">{initials(f.name)}</AvatarFallback>
+                      <AvatarFallback className="bg-background-tertiary-default text-caption-1-medium text-text-secondary">{initials(f.name)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-slate-700 truncate">{f.name} <span className="font-normal text-slate-500">· {f.relation}</span></p>
-                      <p className="text-slate-500 truncate">{[f.phoneNumber && `${f.countryPhoneCode ?? ""} ${f.phoneNumber}`.trim(), f.emailId].filter(Boolean).join(" · ") || "–"}</p>
+                      <p className="m-0 truncate text-body-semibold text-text-primary">{f.name} <span className="font-normal text-text-secondary">· {f.relation}</span></p>
+                      <p className="m-0 truncate text-text-secondary">{[f.phoneNumber && `${f.countryPhoneCode ?? ""} ${f.phoneNumber}`.trim(), f.emailId].filter(Boolean).join(" · ") || "–"}</p>
                       {(f.birthDate || (showBloodGroup && f.bloodGroup)) && (
-                        <p className="text-slate-400 text-[11px]">{[showBloodGroup && f.bloodGroup, f.birthDate && `Birthday ${formatBirthAnniversary(f.birthDate)}`].filter(Boolean).join(" · ")}</p>
+                        <p className="m-0 text-caption-1-medium text-text-tertiary">{[showBloodGroup && f.bloodGroup, f.birthDate && `Birthday ${formatBirthAnniversary(f.birthDate)}`].filter(Boolean).join(" · ")}</p>
                       )}
                     </div>
                   </div>
@@ -814,56 +742,28 @@ function MemberDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t border-slate-100 flex justify-end bg-slate-50/50">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 text-sm font-medium rounded-full border border-slate-200 bg-card text-slate-700 hover:bg-slate-100 transition-colors"
-          >
-            Close
-          </button>
+        <div className="flex justify-end border-t border-separator-border px-6 py-3">
+          <Button variant="secondary" onClick={onClose}>Close</Button>
         </div>
       </div>
     </div>
   );
 }
 
-function Section({
-  title, dotColor, children,
-}: {
-  title: string;
-  dotColor: string;
-  children: React.ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section>
-      <div className="flex items-center gap-1.5 mb-2.5">
-        <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
-        <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wide">{title}</h3>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-3">
-        {children}
-      </div>
+    <section className="min-w-0">
+      <h3 className="m-0 mb-1 text-body-semibold text-text-primary">{title}</h3>
+      <dl className="m-0 [&>*:first-child]:border-t-0">{children}</dl>
     </section>
   );
 }
 
-function DetailField({
-  icon: Icon, label, value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}) {
+function DetailField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2">
-      <div className="flex items-center gap-1.5 text-[10px] text-slate-500 uppercase tracking-wide font-medium">
-        <Icon size={11} className="text-slate-400" />
-        <span>{label}</span>
-      </div>
-      <p className="text-sm text-slate-800 font-medium mt-0.5 break-words">
-        {value || "–"}
-      </p>
+    <div className="flex items-baseline justify-between gap-3 border-t border-separator-border py-2.5">
+      <dt className="shrink-0 text-body-medium text-text-secondary">{label}</dt>
+      <dd className="m-0 min-w-0 wrap-break-word text-end text-body-medium text-text-primary">{value || "–"}</dd>
     </div>
   );
 }

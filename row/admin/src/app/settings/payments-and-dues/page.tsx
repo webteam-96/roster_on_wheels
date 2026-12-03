@@ -1,9 +1,9 @@
 ﻿"use client";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, Shirt, LinkIcon, BadgeDollarSign, Building2 } from "@/components/icons";
+import { AgCard } from "@/components/ag/AgUi";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiArrowLeftLine, RiArrowRightSLine } from "@remixicon/react";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
@@ -11,26 +11,22 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 const cards = [
   {
     title: "Shirt & Food Preference Master",
-    description: "Manage t-shirt sizes & food preferences",
-    icon: Shirt,
+    description: "T-shirt sizes and food preferences for event registrations",
     href: "/settings/event-masters",
   },
   // {
   //   title: "Event Payment Links",
   //   description: "Create & manage event payment links",
-  //   icon: LinkIcon,
   //   href: "/settings/event-payment-links",
   // },
   {
     title: "Club Dues",
-    description: "Manage Club Dues & payments",
-    icon: BadgeDollarSign,
+    description: "Payment links clubs send to their members for dues",
     href: "/settings/membership-dues",
   },
   {
     title: "District Dues",
-    description: "District-wise district dues collection",
-    icon: Building2,
+    description: "Dues each district collects from its clubs",
     href: "/settings/club-dues",
   },
 ];
@@ -51,32 +47,30 @@ export default function PaymentsAndDuesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Payments & Dues</h2>
-            <p className="text-muted-foreground text-base">Payment gateway, event payments and Club Dues</p>
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+        <header className="flex min-w-0 items-center gap-3">
+          <ButtonLink href="/settings" variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to settings" />
+          <div className="min-w-0">
+            <h1 className="m-0 text-title-1-medium text-text-primary">Payments & Dues</h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Event payment masters, club dues and district dues.</p>
           </div>
-        </div>
+        </header>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {cards.map((card) => (
-            <Link key={card.href} href={card.href}>
-              <Card className="hover:border-primary/50 hover:shadow-md transition-all cursor-pointer h-full">
-                <CardContent className="p-6 flex flex-col items-center text-center gap-3">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <card.icon className="h-7 w-7" />
+        <AgCard padded={false}>
+          <ul className="m-0 list-none p-0">
+            {cards.map((card, i) => (
+              <li key={card.href} className={i ? "border-t border-separator-border" : undefined}>
+                <Link href={card.href} className="flex items-center gap-4 px-6 py-5 outline-none hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-focus-ring">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-headline-medium text-text-primary">{card.title}</div>
+                    <div className="mt-0.5 text-body-regular text-text-secondary">{card.description}</div>
                   </div>
-                  <h3 className="text-lg font-semibold text-primary">{card.title}</h3>
-                  <p className="text-sm text-muted-foreground">{card.description}</p>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
+                  <RiArrowRightSLine className="size-5 shrink-0 text-foreground-icon-tertiary rtl:rotate-180" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </AgCard>
       </div>
     </ProtectedRoute>
   );

@@ -83,7 +83,7 @@ export default function RagClubsDialog({ open, onClose, yearId, districtId, titl
           <label className="relative flex-1 min-w-[200px] max-w-sm">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-go-text-muted" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search club…"
-              className="w-full h-9 rounded-go-sm border border-go-border-strong bg-go-surface pl-9 pr-3 text-go-body focus:outline-none focus-visible:ring-2 focus-visible:ring-go-navy-700 focus-visible:ring-offset-1" />
+              className="w-full h-9 rounded-go-sm border border-go-border-strong bg-go-surface pl-9 pr-3 text-go-body focus:outline-hidden focus-visible:ring-2 focus-visible:ring-go-navy-700 focus-visible:ring-offset-1" />
           </label>
           <span className="text-go-meta text-go-text-secondary">Member count from Rotary.org</span>
           <span className="flex-1" />

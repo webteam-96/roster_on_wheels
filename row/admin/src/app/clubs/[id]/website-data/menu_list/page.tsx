@@ -1,59 +1,29 @@
 "use client";
+import { SaBack, SaEmpty, SaSearch, SaToolbar } from "@/components/sa/SaModuleKit";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import RequiredNote from "@/components/form/RequiredNote";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { Fragment, useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import "react-quill-new/dist/quill.snow.css";
 import { ClubMenu, ClubSubMenu, LINK_TYPES, isHomeMenu } from "@/types/menu";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
-import {
-  getClubMenus,
-  createClubMenu,
-  updateClubMenu,
-  setClubMenuActive,
-  deleteClubMenu,
-  reorderMenusBulk,
-  uploadMenuDocument,
-  getClubSubMenus,
-  createClubSubMenu,
-  updateClubSubMenu,
-  deleteClubSubMenu,
-  reorderSubMenusBulk,
-  getClub,
-} from "@/services/api";
+import { getClubMenus, createClubMenu, updateClubMenu, setClubMenuActive, deleteClubMenu, reorderMenusBulk, uploadMenuDocument, getClubSubMenus, createClubSubMenu, updateClubSubMenu, deleteClubSubMenu, reorderSubMenusBulk, getClub } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button, Input, Label, Badge, Card, CardContent, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import {
-  ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal,
-  AlertTriangle, ExternalLink, Eye, EyeOff, ChevronDown, ChevronRight,
-  GripVertical, List, Upload, X, FileText, PlusCircle,
-} from "@/components/icons";
+import { Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle, ExternalLink, Eye, EyeOff, ChevronDown, ChevronRight, GripVertical, List, Upload, X, FileText, PlusCircle } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 function getLinkTypeLabel(value: string): string {
@@ -99,7 +69,7 @@ function LinkTypeBadgeWithView({ linkType, linkValue, className }: {
           target="_blank"
           rel="noopener noreferrer"
           title="Open uploaded file / link in a new tab"
-          className="inline-flex items-center justify-center w-6 h-6 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+          className="inline-flex items-center justify-center w-6 h-6 rounded text-text-tertiary hover:text-status-blue-text hover:bg-status-blue-background"
         >
           <ExternalLink size={13} />
         </a>
@@ -507,7 +477,7 @@ export default function MenuListPage() {
     // here is forced to page/external/document on sub-menus by the spec).
     if (formLinkType === "html" && dialogMode === "menu") {
       return (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-1.5">
           <Label>Content *</Label>
           <ReactQuill
             theme="snow"
@@ -524,7 +494,7 @@ export default function MenuListPage() {
               ],
             }}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-text-tertiary">
             This content will render as a standalone page on the public site.
           </p>
         </div>
@@ -533,11 +503,11 @@ export default function MenuListPage() {
 
     if (formLinkType === "document") {
       return (
-        <div className="space-y-2">
+        <div className="flex flex-col gap-1.5">
           <Label>Document *</Label>
           {formLinkValue ? (
-            <div className="flex items-center gap-2 p-2 border rounded-md bg-muted/50">
-              <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+            <div className="flex items-center gap-2 p-2 border rounded-md bg-background-tertiary-default">
+              <FileText className="h-4 w-4 text-text-tertiary shrink-0" />
               <span className="text-sm truncate flex-1">{formLinkValue.split("/").pop()}</span>
               <Button aria-label="Clear file" variant="ghost" size="icon" className="h-6 w-6" onClick={() => setFormLinkValue("")}>
                 <X className="h-3 w-3" />
@@ -554,13 +524,13 @@ export default function MenuListPage() {
                   disabled={uploading}
                 />
                 <div className="flex items-center gap-2 p-3 border-2 border-dashed rounded-md hover:border-primary/50 transition-colors">
-                  <Upload className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">
+                  <Upload className="h-4 w-4 text-text-tertiary" />
+                  <span className="text-sm text-text-tertiary">
                     {uploading ? "Uploading..." : "Click to upload document"}
                   </span>
                 </div>
               </label>
-              <p className="text-xs text-muted-foreground mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX (max 10 MB)</p>
+              <p className="text-xs text-text-tertiary mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX (max 10 MB)</p>
             </div>
           )}
         </div>
@@ -568,7 +538,7 @@ export default function MenuListPage() {
     }
 
     return (
-      <div className="space-y-2">
+      <div className="flex flex-col gap-1.5">
         <Label>Link Value *</Label>
         <Input
           placeholder={formLinkType === "external" ? "https://..." : "Enter page name (e.g., About Us)"}
@@ -582,11 +552,11 @@ export default function MenuListPage() {
   const renderSubMenuRow = (sub: ClubSubMenu, index: number, _total: number) => (
     <TableRow
       key={sub.id}
-      className="bg-muted/30 hover:bg-muted/50 transition-colors"
+      className="bg-background-tertiary-default hover:bg-background-tertiary-default transition-colors"
       {...(canManage ? subDragProps(sub.menuId, index) : {})}
     >
       <TableCell className="pl-12">
-        <span className="text-muted-foreground mr-2">└</span>
+        <span className="text-text-tertiary mr-2">└</span>
         {sub.subMenuName}
       </TableCell>
       <TableCell>
@@ -600,7 +570,7 @@ export default function MenuListPage() {
       <TableCell></TableCell>
       {canManage && (
         <TableCell className="text-center">
-          <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab inline-block" />
+          <GripVertical className="h-4 w-4 text-text-tertiary cursor-grab inline-block" />
         </TableCell>
       )}
       {canManage && (
@@ -622,7 +592,7 @@ export default function MenuListPage() {
                   <><Eye className="mr-2 h-4 w-4" />Activate</>
                 )}
               </DropdownMenuItem>
-              <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget({ type: "submenu", item: sub, menuId: sub.menuId })}>
+              <DropdownMenuItem className="text-text-error-primary" onClick={() => setDeleteTarget({ type: "submenu", item: sub, menuId: sub.menuId })}>
                 <Trash2 className="mr-2 h-4 w-4" />Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -650,7 +620,7 @@ export default function MenuListPage() {
             </div>
           </div>
           {canManage && (
-            <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab flex-shrink-0" />
+            <GripVertical className="h-4 w-4 text-text-tertiary cursor-grab shrink-0" />
           )}
           {canManage && (
             <DropdownMenu>
@@ -670,7 +640,7 @@ export default function MenuListPage() {
                     <><Eye className="mr-2 h-4 w-4" />Activate</>
                   )}
                 </DropdownMenuItem>
-                <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget({ type: "submenu", item: sub, menuId: sub.menuId })}>
+                <DropdownMenuItem className="text-text-error-primary" onClick={() => setDeleteTarget({ type: "submenu", item: sub, menuId: sub.menuId })}>
                   <Trash2 className="mr-2 h-4 w-4" />Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -681,73 +651,45 @@ export default function MenuListPage() {
     </Card>
   );
 
+  const activeMenus = menus.filter((m) => m.isActive).length;
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link aria-label="Back" href={`/clubs/${clubId}/website-data`}><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">
-                {clubName ? `${clubName} - Menu List` : "Menu List"}
-              </h2>
-              <p className="text-muted-foreground text-base">Manage website navigation menus</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button
-              onClick={openAddMenuDialog}
-              disabled={addMenuDisabled}
-              title={addMenuDisabled ? "Only 1 custom menu is allowed (in addition to the 8 default menus). Edit or delete the existing custom menu first." : undefined}
-            >
-              <Plus className="mr-2 h-4 w-4" />Add Custom Menu
-            </Button>
-          )}
-        </div>
-
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/website-data`} label="Back to website data" />
+        {loading ? <ListPageSkeleton /> : (
+          <AgHero
+            chips={clubName ? <HeroChip>{clubName}</HeroChip> : null}
+            title="Menu list"
+            lead="The navigation menus of the club website and the pages they open. Eight default menus are created for you; one custom menu can be added."
+            action={canManage ? (
+              <Button variant="onDark" onClick={openAddMenuDialog} disabled={addMenuDisabled}
+                title={addMenuDisabled ? "Only 1 custom menu is allowed (in addition to the 8 default menus). Edit or delete the existing custom menu first." : undefined}>
+                <Plus className="h-4 w-4" />Add custom menu
+              </Button>
+            ) : undefined}
+          >
+            <HeroTile label="Active menus" value={`${activeMenus} of 9`} sub="Shown in the website header" />
+            <HeroTile label="Default menus" value={menus.filter((m) => m.isDefault).length} sub="Created for every club" />
+            <HeroTile label="Custom menu" value={`${customMenuCount} of 1`} sub={addMenuDisabled ? "Limit reached" : "One more can be added"} />
+          </AgHero>
         )}
 
-        {/* Menu count badges — 8 defaults are auto-created; 1 optional custom = 9 max. */}
-        {!loading && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <Badge variant="secondary">{menus.filter((m) => m.isActive).length}/9 Active</Badge>
-            <Badge variant="outline">{menus.filter((m) => m.isDefault).length} Default</Badge>
-            <Badge variant={addMenuDisabled ? "default" : "outline"}>{customMenuCount}/1 Custom</Badge>
-          </div>
-        )}
-
-        {/* Empty state */}
         {!loading && menus.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <List className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No menus yet</h3>
-            <p className="text-muted-foreground mt-2">
-              {canManage ? 'Click "Add Menu" to create your first navigation menu.' : "No menus have been added yet."}
-            </p>
-          </div>
+          <SaEmpty icon={List} title="No menus yet"
+            body={canManage ? "Menus form the club website's top navigation. Add a menu and choose the page or link it opens." : "No menus have been added yet."}
+            action={canManage ? <Button onClick={openAddMenuDialog} disabled={addMenuDisabled}><Plus className="h-4 w-4" />Add menu</Button> : undefined} />
         )}
 
         {/* Menus list */}
         {!loading && menus.length > 0 && (
           <>
-            <SearchBox
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder="Search menus..."
-            />
+            <SaToolbar><SaSearch value={searchQuery} onChange={setSearchQuery} onSubmit={() => {}} onClear={() => setSearchQuery("")} placeholder="Search menus" /></SaToolbar>
             {filteredMenus.length === 0 && searchQuery.trim() !== "" ? (
-              <p className="text-muted-foreground text-sm py-8 text-center">No results found for &quot;{searchQuery}&quot;</p>
+              <SaEmpty title="No matching menus" body={<>Nothing matches &quot;{searchQuery}&quot;. Clear the search to see every menu.</>} />
             ) : (
             <>
             {/* Mobile card view */}
-            <div className="block sm:hidden space-y-3">
+            <div className="flex flex-col gap-3 sm:hidden">
               {filteredMenus.map((menu, _filteredIndex) => {
                 const isExpanded = expandedMenuIds.has(menu.id);
                 const subs = subMenusMap[menu.id] || [];
@@ -756,10 +698,10 @@ export default function MenuListPage() {
                 const dragHandlers = canManage && !isSearching ? menuDragProps(realIndex) : {};
                 return (
                   <div key={menu.id}>
-                    <Card className="border-primary/20" {...dragHandlers}>
+                    <Card className="rounded-2lg" {...dragHandlers}>
                       <CardContent className="p-4">
                         <div className="flex items-center gap-3">
-                          <button aria-label={isExpanded ? "Collapse" : "Expand"} onClick={() => toggleExpand(menu.id)} className="flex-shrink-0">
+                          <button aria-label={isExpanded ? "Collapse" : "Expand"} onClick={() => toggleExpand(menu.id)} className="shrink-0">
                             {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                           </button>
                           <div className="flex-1 min-w-0">
@@ -780,7 +722,7 @@ export default function MenuListPage() {
                             </div>
                           </div>
                           {canManage && !isSearching && (
-                            <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab flex-shrink-0" />
+                            <GripVertical className="h-4 w-4 text-text-tertiary cursor-grab shrink-0" />
                           )}
                           {canManage && (
                             <DropdownMenu>
@@ -808,7 +750,7 @@ export default function MenuListPage() {
                                   </DropdownMenuItem>
                                 )}
                                 {!menu.isDefault && (
-                                  <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget({ type: "menu", item: menu })}>
+                                  <DropdownMenuItem className="text-text-error-primary" onClick={() => setDeleteTarget({ type: "menu", item: menu })}>
                                     <Trash2 className="mr-2 h-4 w-4" />Delete
                                   </DropdownMenuItem>
                                 )}
@@ -827,7 +769,7 @@ export default function MenuListPage() {
                           </div>
                         )}
                         {!isLoadingSubs && subs.length === 0 && (
-                          <p className="text-sm text-muted-foreground ml-6 py-2">No sub-menus</p>
+                          <p className="text-sm text-text-tertiary ml-6 py-2">No sub-menus</p>
                         )}
                         {!isLoadingSubs && subs.filter(s => (s.subMenuName ?? "").trim() !== "").map((sub, si, arr) => renderSubMenuCard(sub, si, arr.length))}
                       </div>
@@ -838,15 +780,16 @@ export default function MenuListPage() {
             </div>
 
             {/* Desktop table view */}
-            <div className="hidden sm:block rounded-md border">
+            <AgCard className="hidden sm:block">
+              <AgSectionHead title="Menus" hint="In header order. Open a menu to see its sub-menus." />
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead className="text-base font-semibold">Menu Name</TableHead>
-                    <TableHead className="w-32 text-base font-semibold">Link Type</TableHead>
-                    <TableHead className="w-24 text-base font-semibold">Status</TableHead>
-                    <TableHead className="w-24 text-base font-semibold">Sub-Menus</TableHead>
-                    {canManage && <TableHead className="w-16 text-center text-base font-semibold">Sort</TableHead>}
+                  <TableRow>
+                    <TableHead className="">Menu Name</TableHead>
+                    <TableHead className="w-32">Link Type</TableHead>
+                    <TableHead className="w-24">Status</TableHead>
+                    <TableHead className="w-24">Sub-Menus</TableHead>
+                    {canManage && <TableHead className="w-16 text-center">Sort</TableHead>}
                     {canManage && <TableHead className="w-12"></TableHead>}
                   </TableRow>
                 </TableHeader>
@@ -858,11 +801,11 @@ export default function MenuListPage() {
                     const realIndex = menus.findIndex((m) => m.id === menu.id);
                     const dragHandlers = canManage && !isSearching ? menuDragProps(realIndex) : {};
                     return (
-                      <>
-                        <TableRow key={menu.id} className="hover:bg-primary/5 transition-colors" {...dragHandlers}>
+                      <Fragment key={menu.id}>
+                        <TableRow key={menu.id} {...dragHandlers}>
                           <TableCell>
                             <div className="flex flex-wrap items-center gap-2">
-                              <button onClick={() => toggleExpand(menu.id)} className="flex items-center gap-2 font-medium">
+                              <button onClick={() => toggleExpand(menu.id)} className="flex items-center gap-2 text-body-medium text-text-primary">
                                 {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                 {menu.menuName}
                               </button>
@@ -887,7 +830,7 @@ export default function MenuListPage() {
                           {canManage && (
                             <TableCell className="text-center">
                               {!isSearching && (
-                                <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab inline-block" />
+                                <GripVertical className="h-4 w-4 text-text-tertiary cursor-grab inline-block" />
                               )}
                             </TableCell>
                           )}
@@ -918,7 +861,7 @@ export default function MenuListPage() {
                                     </DropdownMenuItem>
                                   )}
                                   {!menu.isDefault && (
-                                    <DropdownMenuItem className="text-destructive" onClick={() => setDeleteTarget({ type: "menu", item: menu })}>
+                                    <DropdownMenuItem className="text-text-error-primary" onClick={() => setDeleteTarget({ type: "menu", item: menu })}>
                                       <Trash2 className="mr-2 h-4 w-4" />Delete
                                     </DropdownMenuItem>
                                   )}
@@ -939,18 +882,18 @@ export default function MenuListPage() {
                         )}
                         {isExpanded && !isLoadingSubs && subs.length === 0 && (
                           <TableRow key={`${menu.id}-empty`}>
-                            <TableCell colSpan={canManage ? 6 : 4} className="pl-12 text-sm text-muted-foreground py-3">
+                            <TableCell colSpan={canManage ? 6 : 4} className="pl-12 text-sm text-text-tertiary py-3">
                               No sub-menus
                             </TableCell>
                           </TableRow>
                         )}
                         {isExpanded && !isLoadingSubs && subs.filter(s => (s.subMenuName ?? "").trim() !== "").map((sub, si, arr) => renderSubMenuRow(sub, si, arr.length))}
-                      </>
+                      </Fragment>
                     );
                   })}
                 </TableBody>
               </Table>
-            </div>
+            </AgCard>
             </>
             )}
           </>
@@ -958,7 +901,7 @@ export default function MenuListPage() {
 
         {/* Add/Edit Dialog */}
         <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>
                 {dialogMode === "menu"
@@ -971,9 +914,9 @@ export default function MenuListPage() {
                   : editingSubMenu ? "Update the sub-menu details." : "Create a new sub-menu."}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid gap-4 py-2 sm:grid-cols-2">
               {/* Name */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label>{dialogMode === "menu" ? "Menu Name" : "Sub-Menu Name"} *</Label>
                 <Input
                   placeholder={dialogMode === "menu" ? "Enter menu name" : "Enter sub-menu name"}
@@ -983,7 +926,7 @@ export default function MenuListPage() {
               </div>
 
               {/* Link Type */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Link Type *</Label>
                 <Select value={formLinkType} onValueChange={(val) => { setFormLinkType(val); setFormLinkValue(""); }}>
                   <SelectTrigger>
@@ -1003,7 +946,7 @@ export default function MenuListPage() {
               {renderLinkValueInput()}
 
               {/* Sort Order */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Sort Order</Label>
                 <Input
                   type="number"
@@ -1014,7 +957,7 @@ export default function MenuListPage() {
               </div>
 
               {/* Status */}
-              <div className="space-y-2">
+              <div className="flex flex-col gap-1.5">
                 <Label>Status</Label>
                 <Select value={formIsActive} onValueChange={setFormIsActive}>
                   <SelectTrigger>
@@ -1028,7 +971,7 @@ export default function MenuListPage() {
               </div>
             </div>
             <RequiredNote missing={[!formName.trim() && (dialogMode === "menu" ? "Menu Name" : "Sub-Menu Name")]} />
-            <DialogFooter>
+            <DialogFooter className="flex-row justify-end">
               <Button variant="outline" onClick={() => handleDialogOpenChange(false)} disabled={saving}>
                 Cancel
               </Button>
@@ -1044,12 +987,12 @@ export default function MenuListPage() {
           open={!!deleteTarget}
           onOpenChange={(o) => !o && setDeleteTarget(null)}
           icon={AlertTriangle}
-          iconClassName="text-destructive"
+          iconClassName="text-text-error-primary"
           title={deleteTarget?.type === "menu" ? "Delete Menu" : "Delete Sub-Menu"}
           description={
             deleteTarget?.type === "menu" ? (
               <>
-                Are you sure you want to delete <span className="font-semibold text-foreground">{(deleteTarget?.item as ClubMenu)?.menuName}</span>?
+                Are you sure you want to delete <span className="font-semibold text-text-primary">{(deleteTarget?.item as ClubMenu)?.menuName}</span>?
                 {(deleteTarget?.item as ClubMenu)?.subMenuCount > 0 && (
                   <> This will also delete <span className="font-semibold">{(deleteTarget.item as ClubMenu).subMenuCount}</span> sub-menu(s).</>
                 )}
@@ -1057,7 +1000,7 @@ export default function MenuListPage() {
               </>
             ) : (
               <>
-                Are you sure you want to delete <span className="font-semibold text-foreground">{(deleteTarget?.item as ClubSubMenu)?.subMenuName}</span>? This action cannot be undone.
+                Are you sure you want to delete <span className="font-semibold text-text-primary">{(deleteTarget?.item as ClubSubMenu)?.subMenuName}</span>? This action cannot be undone.
               </>
             )
           }

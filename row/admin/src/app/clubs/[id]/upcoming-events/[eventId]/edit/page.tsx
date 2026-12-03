@@ -1,33 +1,23 @@
 "use client";
 
+import { FormHead, FormFoot, RecordLoading } from "../../../recordParts";
+
+
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter } from "next/navigation";
-import {
-  getClub,
-  getUpcomingEvent,
-  updateUpcomingEvent,
-  uploadUpcomingEventImage,
-  getClubCreditBalance,
-} from "@/services/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { getClub, getUpcomingEvent, updateUpcomingEvent, uploadUpcomingEventImage } from "@/services/api";
+import { Button, Input, Label, Textarea } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import {
-  ArrowLeft, Upload, X,
-  FileText, Send, Bell, Plus, Trash2,
-} from "@/components/icons";
+import { Upload, X, FileText, Send, Bell, Plus, Trash2 } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import RecipientBadge from "@/components/RecipientBadge";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 // The attached image is shown as a landscape poster on the detail view and is
 // pushed out with email notifications — locked to 4:3 at 1200×900.
@@ -38,31 +28,25 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 function Req({ children, hint }: { children: React.ReactNode; hint?: string }) {
   return (
-    <Label className="text-sm font-semibold text-foreground">
-      {children}<span className="text-destructive ml-0.5">*</span>
-      {hint && <span className="text-muted-foreground font-normal ml-1">{hint}</span>}
+    <Label className="text-sm font-semibold text-text-primary">
+      {children}<span className="text-text-error-primary ml-0.5">*</span>
+      {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
     </Label>
   );
 }
 
 function OptLabel({ children }: { children: React.ReactNode }) {
   return (
-    <Label className="text-sm font-semibold text-foreground">{children}</Label>
+    <Label className="text-sm font-semibold text-text-primary">{children}</Label>
   );
 }
 
-function Section({ icon: Icon, title, number, children }: {
-  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
-}) {
+function Section({ title, children }: { icon?: React.ElementType; title: string; children: React.ReactNode; number?: number }) {
   return (
-    <div className="bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-muted/40 border-b">
-        <div className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</div>
-        <Icon className="h-4 w-4 text-primary" />
-        <h3 className="font-semibold text-base">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
+    <AgCard>
+      <AgSectionHead title={title} />
+      {children}
+    </AgCard>
   );
 }
 
@@ -287,41 +271,29 @@ export default function UpcomingEventEditPage() {
   if (loading) {
     return (
       <ProtectedRoute>
-        <div className="flex items-center justify-center py-20">
-          <ListPageSkeleton />
-        </div>
+        <RecordLoading />
       </ProtectedRoute>
     );
   }
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-3xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link aria-label="Back" href={`/clubs/${clubId}/upcoming-events`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Edit Event</h2>
-            <p className="text-muted-foreground text-base">{clubName}</p>
-          </div>
-        </div>
-
+      <div className="mx-auto flex max-w-4xl flex-col gap-5 pb-10">
+        <FormHead back={`/clubs/${clubId}/upcoming-events`} title={"Edit Event"} lead={<>{clubName}</>} />
         {/* 1. Event Details */}
         <Section icon={FileText} title="Event Details" number={1}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Req hint="(max 50 chars)">Title</Req>
               <Input value={title} onChange={handleTitleChange} placeholder="Event title" maxLength={50} />
-              <p className="text-xs text-muted-foreground text-right">{title.length}/50</p>
+              <p className="text-xs text-text-tertiary text-right">{title.length}/50</p>
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <OptLabel>Description <span className="text-muted-foreground font-normal text-xs">(max 450 chars)</span></OptLabel>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <OptLabel>Description <span className="text-text-tertiary font-normal text-xs">(max 450 chars)</span></OptLabel>
               <Textarea value={description} onChange={handleDescriptionChange} placeholder="Describe the event..." rows={4} maxLength={450} />
-              <p className="text-xs text-muted-foreground text-right">{description.length}/450</p>
+              <p className="text-xs text-text-tertiary text-right">{description.length}/450</p>
             </div>
-            <div className="space-y-2 sm:col-span-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <OptLabel>Image</OptLabel>
               {imagePreview ? (
                 <div className="relative inline-block">
@@ -331,7 +303,7 @@ export default function UpcomingEventEditPage() {
                       <RotaryLoader size="sm" />
                     </div>
                   )}
-                  <button aria-label="Remove image" onClick={removeImage} className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-red-500">
+                  <button aria-label="Remove image" onClick={removeImage} className="absolute top-1 right-1 p-1 rounded-full bg-black/50 text-white hover:bg-text-destructive">
                     <X className="h-3 w-3" />
                   </button>
                 </div>
@@ -339,35 +311,35 @@ export default function UpcomingEventEditPage() {
                 <div>
                   <button
                     onClick={() => imageInputRef.current?.click()}
-                    className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg hover:border-primary/40 transition-colors text-muted-foreground"
+                    className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg hover:border-primary/40 transition-colors text-text-tertiary"
                   >
                     <Upload className="h-4 w-4" />
                     <span className="text-sm">Upload event image</span>
                   </button>
-                  <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+                  <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
                 </div>
               )}
               <input ref={imageInputRef} type="file" className="hidden" accept=".jpg,.jpeg,.png,.gif,.webp" onChange={(e) => { const f = e.target.files?.[0]; if (f) imageCrop.startCrop(f); e.target.value = ""; }} />
-              {imageCrop.error && <p className="text-xs text-destructive mt-1">{imageCrop.error}</p>}
+              {imageCrop.error && <p className="text-xs text-text-error-primary mt-1">{imageCrop.error}</p>}
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Event Date</Req>
               <Input type="datetime-local" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Publish Date</Req>
               <Input type="datetime-local" value={publishDate} onChange={(e) => setPublishDate(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Expiry Date</Req>
               <Input type="datetime-local" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
-              <OptLabel>Event Venue <span className="text-muted-foreground font-normal text-xs">(max 70 chars)</span></OptLabel>
+            <div className="flex flex-col gap-1.5">
+              <OptLabel>Event Venue <span className="text-text-tertiary font-normal text-xs">(max 70 chars)</span></OptLabel>
               <Input value={eventVenue} onChange={(e) => setEventVenue(e.target.value)} maxLength={70} placeholder="Venue name or address" />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{eventVenue.length}/70</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{eventVenue.length}/70</p>
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <OptLabel>Registration Link</OptLabel>
               <Input value={registrationLink} onChange={(e) => setRegistrationLink(e.target.value)} placeholder="https://www.google.com/" />
             </div>
@@ -382,9 +354,9 @@ export default function UpcomingEventEditPage() {
                 type="checkbox"
                 checked={isSendEmail}
                 onChange={(e) => setIsSendEmail(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                className="size-4 shrink-0 cursor-pointer rounded accent-button-primary"
               />
-              <span className="text-sm font-medium">Notify members via Email</span>
+              <span className="text-body-medium text-text-primary">Notify members via Email</span>
               {isSendEmail && <RecipientBadge scope="club" clubId={clubId} reminderCount={reminders.length} />}
             </label>
             <label className="flex items-center gap-3 cursor-pointer">
@@ -395,23 +367,24 @@ export default function UpcomingEventEditPage() {
                   setIsRepeatNotification(e.target.checked);
                   if (!e.target.checked) setReminders([]);
                 }}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                className="size-4 shrink-0 cursor-pointer rounded accent-button-primary"
               />
-              <span className="text-sm font-medium">Do you want to Repeat Notification?</span>
+              <span className="text-body-medium text-text-primary">Do you want to Repeat Notification?</span>
             </label>
 
             {isRepeatNotification && (
-              <div className="space-y-3 pl-7">
-                {reminders.map((reminder) => (
-                  <div key={reminder.id} className="flex items-center gap-3">
-                    <DateField value={reminder.date} onChange={(v: string) => updateReminder(reminder.id, "date", v)} className="w-40" />
+              <div className="flex flex-col gap-3 rounded-2lg border border-separator-border p-4 sm:ms-7">
+                {reminders.map((reminder, ri) => (
+                  <div key={reminder.id} className="flex flex-wrap items-center gap-3 border-b border-separator-border pb-3">
+                    <span className="w-full text-body-medium tabular-nums text-text-secondary sm:w-24">Reminder {ri + 1}</span>
+                    <DateField value={reminder.date} onChange={(v: string) => updateReminder(reminder.id, "date", v)} className="min-w-0 flex-1" />
                     <Input
                       type="time"
                       value={reminder.time}
                       onChange={(e) => updateReminder(reminder.id, "time", e.target.value)}
-                      className="w-36"
+                      className="w-32"
                     />
-                    <Button aria-label="Remove reminder" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => removeReminder(reminder.id)}>
+                    <Button aria-label="Remove reminder" variant="ghost" size="icon" className="h-8 w-8 text-text-error-primary hover:text-text-error-primary" onClick={() => removeReminder(reminder.id)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
@@ -425,11 +398,11 @@ export default function UpcomingEventEditPage() {
         </Section>
 
         {/* Save Button */}
-        <div className="flex justify-end pb-8">
-          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
+        <FormFoot cancel={`/clubs/${clubId}/upcoming-events`}>
+          <Button onClick={handleSave} disabled={saving} size="lg">
             {saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Update Event</>}
           </Button>
-        </div>
+        </FormFoot>
 
         <ImageCropDialog
           open={imageCrop.open}

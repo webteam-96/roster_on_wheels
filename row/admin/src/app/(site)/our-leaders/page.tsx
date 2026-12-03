@@ -36,7 +36,7 @@ const RAIL_ITEMS = [
 function ArchiveEntry({ leader }: { leader: LeaderProfileData }) {
   const { name, roles, photo, biodata, video, bio } = leader;
   return (
-    <article className="flex flex-col rounded-2xl bg-white/70 p-5 ring-1 ring-navy-950/[0.06] sm:p-6">
+    <article className="flex flex-col rounded-2xl bg-white/70 p-5 ring-1 ring-navy-950/6 sm:p-6">
       <div className="flex items-center gap-4">
         <div className="media-grade h-20 w-16 shrink-0 rounded-xl bg-paper-200 ring-1 ring-navy-950/10">
           <Image src={photo} alt={name} fill sizes="64px" className="object-cover object-top" />
@@ -51,8 +51,8 @@ function ArchiveEntry({ leader }: { leader: LeaderProfileData }) {
         </div>
       </div>
 
-      <details className="group mt-4 border-t border-navy-950/10 pt-4">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm text-[13px] font-semibold text-gold-deep transition-colors duration-200 hover:text-navy-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark [&::-webkit-details-marker]:hidden">
+      <details className="group mt-4 border-t divider-soft pt-4">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm text-[13px] font-semibold text-gold-deep transition-colors duration-200 hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark [&::-webkit-details-marker]:hidden">
           Read biography
           <ChevronDown
             aria-hidden
@@ -70,7 +70,7 @@ function ArchiveEntry({ leader }: { leader: LeaderProfileData }) {
             href={biodata}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+            className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
           >
             <FileDown aria-hidden className="h-4 w-4" />
             Biodata (PDF)
@@ -81,7 +81,7 @@ function ArchiveEntry({ leader }: { leader: LeaderProfileData }) {
             href={video}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+            className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
           >
             <Play aria-hidden className="h-3.5 w-3.5 fill-current" />
             Video introduction

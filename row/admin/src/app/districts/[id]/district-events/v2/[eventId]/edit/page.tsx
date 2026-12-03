@@ -26,16 +26,8 @@ import { useYearIdParam } from "@/lib/useYearIdParam";
 import { useEffect, useRef, useState } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import {
-  Upload, X, FileText, Image as ImageIcon, Info,
-} from "@/components/icons";
-import {
-  getDistrict,
-  getDistrictEventDetail,
-  updateDistrictEventItem,
-  moveDistrictEvent,
-  uploadDistrictEventPhoto,
-} from "@/services/api";
+import { Upload, X, FileText, Image as ImageIcon, Info } from "@/components/icons";
+import { getDistrict, getDistrictEventDetail, updateDistrictEventItem, moveDistrictEvent, uploadDistrictEventPhoto } from "@/services/api";
 import V2FormShell, { useV2ReturnTo } from "@/components/v2/V2FormShell";
 import DistrictAdminShell from "@/components/v2/DistrictAdminShell";
 import DistrictFoundationTabBar from "@/components/dashboard/DistrictFoundationTabBar";
@@ -47,6 +39,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
+import { FieldLabel, SectionCard, agField } from "@/app/districts/[id]/agFormParts";
+import { cx } from "@/utils/cx";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -59,38 +53,6 @@ const PHOTO_MAX_WIDTH = 1200;
 
 const TOP_MESSAGE =
   "Please post all the Events executed by your District. The content posted here will be displayed on the District website.";
-
-function FieldLabel({
-  children, hint, dot, required = true,
-}: {
-  children: React.ReactNode; hint?: string; dot: string; required?: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
-        {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
-      </label>
-    </div>
-  );
-}
-
-function SectionCard({
-  number, icon: Icon, title, dot, children,
-}: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-      </div>
-      <div className="p-4">{children}</div>
-    </div>
-  );
-}
 
 type PhotoItem = { path: string; preview: string; description: string };
 
@@ -288,55 +250,55 @@ export default function DistrictEventsV2EditPage() {
           defaultBack={`/districts/${districtId}/district-events/v2`}
           saving={saving}
           saveLabel="Update Event"
-          saveTone="bg-[#17458F] text-[#F7F9FC] hover:bg-[#12376F]"
+          saveTone="bg-button-primary text-[#F7F9FC] hover:bg-button-primary"
           onSave={handleSave}
           banner={
-            <div className="flex items-start gap-2 text-blue-800">
+            <div className="flex items-start gap-2 text-accent-700">
               <Info className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{TOP_MESSAGE}</span>
             </div>
           }
         >
           {/* 1. Event Details */}
-          <SectionCard number={1} icon={FileText} title="Event Details" dot="bg-[#17458F]">
+          <SectionCard number={1} icon={FileText} title="Event Details" dot="bg-button-primary">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <FieldLabel hint="(max 50 chars)" dot="bg-[#17458F]">Title</FieldLabel>
+                <FieldLabel hint="(max 50 chars)" dot="bg-button-primary">Title</FieldLabel>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Event title"
                   maxLength={50}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className={agField}
                 />
-                <p className="text-xs text-slate-400 text-right mt-0.5">{title.length}/50</p>
+                <p className="text-xs text-text-tertiary text-right mt-0.5">{title.length}/50</p>
               </div>
               <div className="sm:col-span-2">
-                <FieldLabel hint="(max 1000 chars)" dot="bg-[#17458F]" required={false}>Description</FieldLabel>
+                <FieldLabel hint="(max 1000 chars)" dot="bg-button-primary" required={false}>Description</FieldLabel>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Event description"
                   rows={4}
                   maxLength={1000}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] resize-y"
+                  className={cx(agField, "resize-y")}
                 />
-                <p className="text-xs text-slate-400 text-right mt-0.5">{description.length}/1000</p>
+                <p className="text-xs text-text-tertiary text-right mt-0.5">{description.length}/1000</p>
               </div>
               <div>
-                <FieldLabel dot="bg-[#17458F]">Date</FieldLabel>
-                <DateField value={eventDate} onChange={setEventDate} className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
+                <FieldLabel dot="bg-button-primary">Date</FieldLabel>
+                <DateField value={eventDate} onChange={setEventDate} className={agField} />
               </div>
             </div>
           </SectionCard>
 
           {/* 2. Photos */}
-          <SectionCard number={2} icon={ImageIcon} title={`Photos (max ${MAX_PHOTOS}, at least 1 mandatory)`} dot="bg-[#17458F]">
+          <SectionCard number={2} icon={ImageIcon} title={`Photos (max ${MAX_PHOTOS}, at least 1 mandatory)`} dot="bg-button-primary">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {photos.map((photo, idx) => (
-                <div key={idx} className="border border-slate-200 rounded-lg overflow-hidden">
-                  <div className="relative w-full h-40 group bg-slate-100">
+                <div key={idx} className="border border-border-button-default rounded-lg overflow-hidden">
+                  <div className="relative w-full h-40 group bg-background-secondary-default">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={photo.preview}
@@ -346,7 +308,7 @@ export default function DistrictEventsV2EditPage() {
                     <button
                       type="button"
                       onClick={() => removePhoto(idx)}
-                      className="absolute top-1 right-1 bg-rose-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="absolute top-1 right-1 bg-button-danger text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
                       aria-label="Remove photo"
                     >
                       <X className="h-3 w-3" />
@@ -361,9 +323,9 @@ export default function DistrictEventsV2EditPage() {
                       placeholder="Photo description (max 500 chars)"
                       rows={3}
                       maxLength={500}
-                      className="w-full px-2 h-10 py-0 text-xs border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] resize-none"
+                      className="w-full px-2 h-10 py-0 text-xs border border-border-button-default rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-accent-950 resize-none"
                     />
-                    <p className="text-xs text-slate-400 text-right">{photo.description.length}/500</p>
+                    <p className="text-xs text-text-tertiary text-right">{photo.description.length}/500</p>
                   </div>
                 </div>
               ))}
@@ -371,7 +333,7 @@ export default function DistrictEventsV2EditPage() {
                 <button
                   type="button"
                   onClick={() => photoInputRef.current?.click()}
-                  className="border-2 border-dashed border-slate-200 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-blue-300 hover:bg-slate-50 transition-colors h-40 text-slate-500"
+                  className="border border-dashed border-border-button-default border-border-button-default rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-accent-500 hover:bg-background-primary-hover transition-colors h-40 text-text-secondary"
                   disabled={uploading}
                 >
                   {uploading ? (
@@ -393,8 +355,8 @@ export default function DistrictEventsV2EditPage() {
                 disabled={uploading}
               />
             </div>
-            <p className="text-xs text-slate-400 mt-2">Allowed: JPG, JPEG, PNG, GIF, WEBP · up to 5 MB · auto-compressed if larger</p>
-            {photoCrop.error && <p className="text-xs text-rose-600 mt-1">{photoCrop.error}</p>}
+            <p className="text-xs text-text-tertiary mt-2">Allowed: JPG, JPEG, PNG, GIF, WEBP · up to 5 MB · auto-compressed if larger</p>
+            {photoCrop.error && <p className="text-xs text-status-rose-text mt-1">{photoCrop.error}</p>}
           </SectionCard>
 
           <ImageCropDialog

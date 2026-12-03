@@ -28,13 +28,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft, Loader2, Search, Plus, Download,
+  Search, Plus, Download,
 } from "@/components/icons";
 import { getClub, getTerminatedMembers } from "@/services/api";
 import { TerminatedMember } from "@/types/club";
 import { useAuth } from "@/contexts/AuthContext";
 import { fmtDate } from "@/components/dashboard/formatters";
-import Pagination from "@/components/Pagination";
+import { V2Pager as Pagination, V2Header, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ErrorAlert from "@/components/ErrorAlert";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
@@ -42,14 +42,16 @@ import { fileTimestamp } from "@/lib/dateUtils";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { SkeletonRows } from "@/components/row/AppKit";
 
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 // Chip styling mirrors the Club Admin Dashboard's reasonChip helper.
 function reasonChip(reason: string | null | undefined): string {
   const r = (reason ?? "").toLowerCase();
-  if (r.includes("particip")) return "bg-amber-50 text-amber-700 border-amber-200";
-  if (r.includes("business") || r.includes("relocat")) return "bg-blue-50 text-blue-700 border-blue-200";
-  if (r.includes("personal") || r.includes("health")) return "bg-rose-50 text-rose-700 border-rose-200";
-  if (r.includes("transfer")) return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  return "bg-slate-100 text-slate-600 border-slate-200";
+  if (r.includes("particip")) return "bg-status-orange-background text-status-orange-text border-transparent";
+  if (r.includes("business") || r.includes("relocat")) return "bg-status-blue-background text-status-blue-text border-transparent";
+  if (r.includes("personal") || r.includes("health")) return "bg-status-rose-background text-status-rose-text border-transparent";
+  if (r.includes("transfer")) return "bg-status-lime-background text-status-lime-text border-transparent";
+  return "bg-background-tertiary-default text-text-secondary border-separator-border";
 }
 
 // Split full name into first / middle / last (same heuristic the dashboard uses).
@@ -178,43 +180,27 @@ export default function TerminatedMembersV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={`/clubs/${clubId}/rotary-network`}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Terminated Members</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Members terminated or resigned from the club · {clubName || "–"}
-              </p>
-            </div>
-          </div>
-        </div>
+        <V2Header title="Terminated Members" lead={<>Members terminated or resigned from the club · {clubName || "–"}</>} backHref={`/clubs/${clubId}/rotary-network`} />
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-5 py-3 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Terminated Member Records</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="text-headline-semibold text-text-primary">Terminated Member Records</h3>
+              <p className="text-xs text-text-secondary mt-0.5">
                 {clubName || "–"} · ordered by termination date
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search name, ID, reason…"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleSearch(); }}
-                  className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-56 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-56 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <button
@@ -228,7 +214,7 @@ export default function TerminatedMembersV2Page() {
                 type="button"
                 onClick={handleExport}
                 disabled={exporting || totalCount === 0}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default disabled:opacity-50"
               >
                 <Download size={13} /> {exporting ? "Exporting…" : "Export"}
               </button>
@@ -247,38 +233,38 @@ export default function TerminatedMembersV2Page() {
             {loading ? (
               <SkeletonRows />
             ) : (
-              <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-10">Sr</th>
-                    <th className="px-3 py-2.5 text-left">Member ID</th>
-                    <th className="px-3 py-2.5 text-left">First Name</th>
-                    <th className="px-3 py-2.5 text-left">Middle Name</th>
-                    <th className="px-3 py-2.5 text-left">Last Name</th>
-                    <th className="px-3 py-2.5 text-left whitespace-nowrap">Admission Date</th>
-                    <th className="px-3 py-2.5 text-left whitespace-nowrap">Termination Date</th>
-                    <th className="px-3 py-2.5 text-left">Termination Reason</th>
+                    <th className={cx(agTh, "w-10")}>Sr</th>
+                    <th className={agTh}>Member ID</th>
+                    <th className={agTh}>First Name</th>
+                    <th className={agTh}>Middle Name</th>
+                    <th className={agTh}>Last Name</th>
+                    <th className={cx(agTh, "whitespace-nowrap")}>Admission Date</th>
+                    <th className={cx(agTh, "whitespace-nowrap")}>Termination Date</th>
+                    <th className={agTh}>Termination Reason</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {records.map((r, i) => {
                     const n = splitName(r.memberName);
                     return (
-                      <tr key={r.id} className="hover:bg-blue-50/40">
-                        <td className="px-3 py-2 text-slate-500">{(page - 1) * PAGE_SIZE + i + 1}</td>
-                        <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{r.rotaryId || "–"}</td>
-                        <td className="px-3 py-2 text-slate-800 font-medium">{n.first || "–"}</td>
-                        <td className="px-3 py-2 text-slate-600">{n.middle || "–"}</td>
-                        <td className="px-3 py-2 text-slate-800 font-medium">{n.last || "–"}</td>
-                        <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{fmtDate(r.joinedDate)}</td>
-                        <td className="px-3 py-2 text-xs text-slate-600 whitespace-nowrap">{fmtDate(r.terminationDate)}</td>
-                        <td className="px-3 py-2">
+                      <tr key={r.id} className="hover:bg-background-secondary-default">
+                        <td className={cx(agTd, "text-text-secondary")}>{(page - 1) * PAGE_SIZE + i + 1}</td>
+                        <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{r.rotaryId || "–"}</td>
+                        <td className={cx(agTd, "text-text-primary")}>{n.first || "–"}</td>
+                        <td className={cx(agTd, "text-text-secondary")}>{n.middle || "–"}</td>
+                        <td className={cx(agTd, "text-text-primary")}>{n.last || "–"}</td>
+                        <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{fmtDate(r.joinedDate)}</td>
+                        <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{fmtDate(r.terminationDate)}</td>
+                        <td className={agTd}>
                           {r.terminationReason ? (
-                            <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${reasonChip(r.terminationReason)}`}>
+                            <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${reasonChip(r.terminationReason)}`}>
                               {r.terminationReason}
                             </span>
                           ) : (
-                            <span className="text-xs text-slate-400">–</span>
+                            <span className="text-xs text-text-tertiary">–</span>
                           )}
                         </td>
                       </tr>
@@ -286,11 +272,11 @@ export default function TerminatedMembersV2Page() {
                   })}
                   {records.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="px-4 py-10 text-center text-slate-400">
-                        {search
+                      <td colSpan={8} className="border-t border-separator-border">
+<V2Empty title={<>{search
                           ? "No terminated members match your search."
-                          : "No terminated members recorded yet."}
-                      </td>
+                          : "No terminated members recorded yet."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -298,7 +284,7 @@ export default function TerminatedMembersV2Page() {
             )}
           </div>
 
-          <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
             {totalCount} record{totalCount === 1 ? "" : "s"}
             {search ? ` · matching "${search}"` : ""}
           </div>

@@ -21,8 +21,11 @@
  * deactivate toggle, delete confirmation, success / error alerts.
  */
 
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
+import { Button as AgButton } from "@/components/base/buttons/button";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { RotaryYear } from "@/types/rotaryYear";
 import {
   getDistrictContactDetails, createDistrictContactDetail, updateDistrictContactDetail,
@@ -41,30 +44,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Eye, EyeOff, Phone, Mail } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { AlertTriangle } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 export default function DistrictAdminContactDetailsPage() {
   const { isSuperAdmin, isAdmin, selectedDistrictId, user } = useAuth();
   const districtId = selectedDistrictId ?? 0;
 
   const searchParams = useSearchParams();
-  const router = useRouter();
   const returnTo = searchParams.get("returnTo");
   const currentYearId = searchParams.get("yearId");
 
-  const goBack = () => {
-    const dest = returnTo || "/district-admin-dashboard/my-district-website";
-    if (!currentYearId) { router.push(dest); return; }
-    const sep = dest.includes("?") ? "&" : "?";
-    router.push(`${dest}${sep}yearId=${encodeURIComponent(currentYearId)}`);
-  };
+  // Back target: ?returnTo= (same-site paths only) or the landing, keeping ?yearId=.
+  const backDest = returnTo && /^\/(?!\/)/.test(returnTo) ? returnTo : "/district-admin-dashboard/my-district-website";
+  const backHref = currentYearId ? `${backDest}${backDest.includes("?") ? "&" : "?"}yearId=${encodeURIComponent(currentYearId)}` : backDest;
 
   const [districtName, setDistrictName] = useState("");
   const [contact, setContact] = useState<any>(null);
-  const [allYears, setAllYears] = useState<RotaryYear[]>([]);
+  const [, setAllYears] = useState<RotaryYear[]>([]);
   // Kept for parity with V1 — the full rotary-year catalogue is fetched
   // even though it's only used to backfill the "current" year when the
   // district has no contact-detail rows yet.
@@ -220,132 +217,44 @@ export default function DistrictAdminContactDetailsPage() {
         <ViewOnlyBadge editableYears={editableYears} className="mb-4" />
       )}
 
-      <div className="space-y-6">
-        {/* ── Header ────────────────────────────────────────────────── */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={goBack}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-card text-slate-600 hover:bg-slate-50 hover:text-slate-800"
-              aria-label="Back"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-ink">
-                {districtName ? `${districtName} · Contact Details` : "Contact Details"}
-              </h2>
-              <p className="text-slate-500 text-sm mt-0.5">
-                Manage district contact details by year
-              </p>
-            </div>
-          </div>
-          {canManage && !contact && !loading && !loadingContact && selectedYearId && (
-            <Button
-              onClick={openAddDialog}
-              className="bg-azure hover:bg-mint-ink text-white"
-            >
-              <Plus className="mr-2 h-4 w-4" />Add Contact
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <PageHead
+          back={backHref}
+          title="Contact details"
+          lead={`${districtName ? districtName + ": the" : "The"} email and phone shown on the public district website, for the year chosen in the top bar.`}
+          action={<>{canManage && !contact && !loading && !loadingContact && selectedYearId && <AgButton size="small" onClick={openAddDialog}>Add contact</AgButton>}</>}
+        />
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {/* Year picker removed — top-bar ?yearId= drives the filter. */}
-
-        {loadingContact && (
-          <div className="flex items-center justify-center py-12">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {(loading || loadingContact) && <ListSkeleton rows={2} />}
 
         {!loading && !loadingContact && selectedYearId && !contact && (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-card rounded-2xl border border-slate-200 shadow-sm">
-            <div className="h-14 w-14 rounded-full bg-slate-50 flex items-center justify-center mb-4">
-              <Phone className="h-7 w-7 text-slate-700" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-800">No contact details yet</h3>
-            <p className="text-slate-500 mt-2 max-w-md">
-              {canManage ? 'Click "Add Contact" to add contact details.' : "No contact details added yet."}
-            </p>
-          </div>
+          <EmptyCard title="No contact details for this year" text={canManage ? "The email and phone number visitors use to reach the district appear on the website's Contact page. Add them for this Rotary year." : "No contact details have been added for this Rotary year yet."} action={canManage ? <AgButton size="small" onClick={openAddDialog}>Add contact</AgButton> : undefined} />
         )}
 
         {!loading && !loadingContact && contact && (
-          <div className="max-w-lg rounded-2xl border border-slate-200 shadow-sm bg-card overflow-hidden">
-            {/* Gold accent strip */}
-            <div className="h-1 bg-marigold" />
-            <div className="p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <Badge
-                  variant="outline"
-                  className={
-                    contact.isActive
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700 font-medium"
-                      : "border-slate-200 bg-slate-50 text-slate-600 font-medium"
-                  }
-                >
-                  {contact.isActive ? "Active" : "Inactive"}
-                </Badge>
-                {canManage && (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleToggleActive}
-                      className="border-slate-200 text-slate-700 hover:bg-slate-50"
-                    >
-                      {contact.isActive
-                        ? <><EyeOff className="mr-1 h-4 w-4" />Deactivate</>
-                        : <><Eye className="mr-1 h-4 w-4" />Activate</>}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={openEditDialog}
-                      className="border-slate-200 text-slate-700 hover:bg-slate-50"
-                    >
-                      <Pencil className="mr-1 h-4 w-4" />Edit
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowDeleteConfirm(true)}
-                      className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
-                    >
-                      <Trash2 className="mr-1 h-4 w-4" />Delete
-                    </Button>
-                  </div>
-                )}
-              </div>
-              <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-azure/10 flex items-center justify-center flex-shrink-0">
-                    <Mail className="h-4 w-4 text-ink" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs uppercase tracking-wide text-slate-500 font-semibold">Email</p>
-                    <p className="font-medium text-slate-800 break-all">{contact.email}</p>
-                  </div>
+          <AgCard className="max-w-3xl">
+            <AgSectionHead
+              title="On the Contact page"
+              hint={contact.isActive ? "Active: visitors see these details." : "Inactive: hidden from the website."}
+              action={canManage ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <AgButton variant="secondary" size="small" onClick={handleToggleActive}>{contact.isActive ? "Deactivate" : "Activate"}</AgButton>
+                  <AgButton variant="secondary" size="small" onClick={openEditDialog}>Edit</AgButton>
+                  <AgButton variant="danger" size="small" onClick={() => setShowDeleteConfirm(true)}>Delete</AgButton>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-azure/10 flex items-center justify-center flex-shrink-0">
-                    <Phone className="h-4 w-4 text-ink" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs uppercase tracking-wide text-slate-500 font-semibold">Phone</p>
-                    <p className="font-medium text-slate-800">{contact.phone}</p>
-                  </div>
-                </div>
+              ) : <Badge variant="outline">{contact.isActive ? "Active" : "Inactive"}</Badge>}
+            />
+            <dl className="m-0 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-lg bg-background-secondary-default p-4">
+                <dt className="text-caption-1-medium text-text-tertiary">Email</dt>
+                <dd className="m-0 mt-1 break-all text-headline-medium text-text-primary">{contact.email}</dd>
               </div>
-            </div>
-          </div>
+              <div className="rounded-lg bg-background-secondary-default p-4">
+                <dt className="text-caption-1-medium text-text-tertiary">Phone</dt>
+                <dd className="m-0 mt-1 text-headline-medium text-text-primary tabular-nums">{contact.phone}</dd>
+              </div>
+            </dl>
+          </AgCard>
         )}
 
         {/* Add / Edit dialog */}
@@ -437,7 +346,7 @@ export default function DistrictAdminContactDetailsPage() {
           description={errorMessage || ""}
           onOk={() => setErrorMessage(null)}
         />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

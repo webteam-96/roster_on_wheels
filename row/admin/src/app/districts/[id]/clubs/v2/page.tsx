@@ -27,26 +27,23 @@ import { PagedResult } from "@/types/member";
 import { getDistrict, getClubs, deleteClub, getPhotoUrl } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import DeleteDialog from "@/components/DeleteDialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { formatMeetingTime12Hour } from "@/lib/dateUtils";
-import {
-  Building2, AlertCircle, ArrowLeft, LayoutGrid, List, Search, Plus,
-  MoreVertical, MoreHorizontal, Pencil, Trash2, Users, MapPin, Calendar, X,
-} from "@/components/icons";
+import { Building2, LayoutGrid, List, Search, Plus, MoreVertical, MoreHorizontal, Pencil, Trash2, Users, MapPin, Calendar } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Pagination from "@/components/Pagination";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Chip } from "@/components/base/badges/chip";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 // -----------------------------------------------------------------------------
 // V2 Grid card — inline, dashboard palette. (V1's shared ClubCard is left
@@ -78,50 +75,43 @@ function ClubCardV2({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-card transition-all duration-200 ${
-        club.isActive ? "cursor-pointer hover:shadow-md hover:-translate-y-0.5" : "opacity-70 cursor-not-allowed"
+      className={`relative overflow-hidden rounded-2lg border border-border-button-default  bg-card transition-all duration-200 ${
+        club.isActive ? "cursor-pointer hover:border-border-button-hover" : "opacity-70 cursor-not-allowed"
       } ${navigating ? "opacity-60 pointer-events-none" : ""}`}
       onClick={handleClick}
       title={!club.isActive ? "Club is inactive. Click Edit to activate." : undefined}
     >
       {navigating && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/60 rounded-2xl">
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-background-primary-default/60 rounded-2lg">
           <RotaryLoader size="sm" />
         </div>
       )}
 
       {/* Header band — navy w/ gold underline */}
-      <div
-        className="flex items-center gap-3 p-4 border-b-2 border-marigold text-white"
-        style={{ backgroundColor: "#17458f" }}
-      >
-        <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-full bg-white/15 ring-1 ring-white/30">
+      <div className="flex items-center gap-3 border-b border-separator-border p-4">
+        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-background-secondary-default">
           {logoUrl ? (
             <Image src={logoUrl} alt={club.clubName} fill className="object-cover" unoptimized />
           ) : (
             <div className="flex h-full w-full items-center justify-center">
-              <Building2 className="h-6 w-6 text-white/90" />
+              <Building2 className="h-5 w-5 text-text-tertiary" />
             </div>
           )}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="font-semibold text-sm truncate">{club.clubName}</h3>
+              <h3 className="m-0 truncate text-body-medium text-text-primary">{club.clubName}</h3>
               <div className="flex flex-wrap gap-1 mt-1">
-                <Badge className="text-[10px] bg-white/15 text-white border-white/30 hover:bg-white/15">
-                  {club.clubRotaryId}
-                </Badge>
-                <Badge className="text-[10px] bg-white/15 text-white border-white/30 hover:bg-white/15">
-                  {club.districtNumber}
-                </Badge>
+                <Chip variant="caption" color="gray">{club.clubRotaryId}</Chip>
+                <Chip variant="caption" color="gray">{club.districtNumber}</Chip>
               </div>
             </div>
             {isSuperAdmin && (
               <div onClick={(e) => e.stopPropagation()}>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-white hover:bg-white/15">
+                    <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-text-secondary">
                       <MoreVertical className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -132,7 +122,7 @@ function ClubCardV2({
                       </Link>
                     </DropdownMenuItem>
                     {club.isActive && (
-                      <DropdownMenuItem className="text-red-600" onClick={() => onDelete(club)}>
+                      <DropdownMenuItem className="text-status-rose-text" onClick={() => onDelete(club)}>
                         <Trash2 className="mr-2 h-4 w-4" />Delete
                       </DropdownMenuItem>
                     )}
@@ -145,10 +135,10 @@ function ClubCardV2({
       </div>
 
       {/* Body */}
-      <div className="px-4 py-3 space-y-2 text-sm text-slate-600">
+      <div className="px-4 py-3 space-y-2 text-sm text-text-secondary">
         {club.meetingDay && (
           <div className="flex flex-wrap items-center gap-2">
-            <Calendar className="h-3.5 w-3.5 flex-shrink-0 text-slate-500" />
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
             <span>
               {club.meetingDay}
               {club.meetingFromTime ? ` | ${formatMeetingTime12Hour(club.meetingFromTime)}` : ""}
@@ -158,26 +148,17 @@ function ClubCardV2({
         )}
         {(club.city || club.state) && (
           <div className="flex flex-wrap items-center gap-2">
-            <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-slate-500" />
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
             <span className="truncate">{[club.city, club.state].filter(Boolean).join(", ")}</span>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <Users className="h-3.5 w-3.5 flex-shrink-0 text-slate-500" />
+          <Users className="h-3.5 w-3.5 shrink-0 text-text-secondary" />
           <span>
             {club.totalMembers} Member{club.totalMembers !== 1 ? "s" : ""}
           </span>
         </div>
-        <Badge
-          variant="outline"
-          className={`text-[10px] font-medium ${
-            club.isActive
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-red-200 bg-red-50 text-red-700"
-          }`}
-        >
-          {club.isActive ? "Active" : "Inactive"}
-        </Badge>
+        <Chip variant="caption" color={club.isActive ? "lime" : "rose"}>{club.isActive ? "Active" : "Inactive"}</Chip>
       </div>
     </div>
   );
@@ -210,21 +191,18 @@ function ClubTableV2({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
+    <div className="rounded-2lg border border-border-button-default overflow-hidden bg-card">
       <Table>
         <TableHeader>
-          <TableRow
-            className="hover:opacity-100 border-b-2 border-marigold"
-            style={{ backgroundColor: "#17458f" }}
-          >
+          <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
             <TableHead className="w-12/90"></TableHead>
-            <TableHead className="text-xs font-semibold uppercase tracking-wide">Club Name</TableHead>
-            <TableHead className="hidden md:table-cell text-xs font-semibold uppercase tracking-wide">Rotary ID</TableHead>
-            <TableHead className="hidden md:table-cell text-xs font-semibold uppercase tracking-wide">District</TableHead>
-            <TableHead className="hidden lg:table-cell text-xs font-semibold uppercase tracking-wide">Meeting Day</TableHead>
-            <TableHead className="hidden md:table-cell text-xs font-semibold uppercase tracking-wide">City</TableHead>
-            <TableHead className="text-xs font-semibold uppercase tracking-wide">Members</TableHead>
-            <TableHead className="text-xs font-semibold uppercase tracking-wide">Status</TableHead>
+            <TableHead className="text-body-medium font-normal text-text-tertiary">Club Name</TableHead>
+            <TableHead className="hidden md:table-cell text-body-medium font-normal text-text-tertiary">Rotary ID</TableHead>
+            <TableHead className="hidden md:table-cell text-body-medium font-normal text-text-tertiary">District</TableHead>
+            <TableHead className="hidden lg:table-cell text-body-medium font-normal text-text-tertiary">Meeting Day</TableHead>
+            <TableHead className="hidden md:table-cell text-body-medium font-normal text-text-tertiary">City</TableHead>
+            <TableHead className="text-body-medium font-normal text-text-tertiary">Members</TableHead>
+            <TableHead className="text-body-medium font-normal text-text-tertiary">Status</TableHead>
             <TableHead className="w-12/90"></TableHead>
           </TableRow>
         </TableHeader>
@@ -234,8 +212,8 @@ function ClubTableV2({
             return (
               <TableRow
                 key={club.id}
-                className={`border-slate-100 transition-colors ${
-                  club.isActive ? "cursor-pointer hover:bg-slate-50/70" : "opacity-70 cursor-not-allowed"
+                className={`border-separator-border transition-colors ${
+                  club.isActive ? "cursor-pointer hover:bg-background-primary-hover/70" : "opacity-70 cursor-not-allowed"
                 } ${navigatingId === club.id ? "opacity-60 pointer-events-none" : ""}`}
                 onClick={() => handleRowClick(club)}
                 title={!club.isActive ? "Club is inactive. Click Edit to activate." : undefined}
@@ -244,40 +222,31 @@ function ClubTableV2({
                   {navigatingId === club.id ? (
                     <RotaryLoader size="sm" />
                   ) : (
-                    <div className="relative h-8 w-8 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200">
+                    <div className="relative h-8 w-8 overflow-hidden rounded-full bg-background-secondary-default ring-1 ring-border-button-default">
                       {logoUrl ? (
                         <Image src={logoUrl} alt={club.clubName} fill className="object-cover" unoptimized />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-slate-500">
+                        <div className="flex h-full w-full items-center justify-center text-text-secondary">
                           <Building2 className="h-4 w-4" />
                         </div>
                       )}
                     </div>
                   )}
                 </TableCell>
-                <TableCell className="font-semibold text-slate-800">{club.clubName}</TableCell>
-                <TableCell className="hidden md:table-cell text-slate-600 text-sm">{club.clubRotaryId}</TableCell>
-                <TableCell className="hidden md:table-cell text-slate-600 text-sm">{club.districtNumber}</TableCell>
-                <TableCell className="hidden lg:table-cell text-slate-600 text-sm">{club.meetingDay || "-"}</TableCell>
-                <TableCell className="hidden md:table-cell text-slate-600 text-sm">{club.city || "-"}</TableCell>
-                <TableCell className="text-slate-700 text-sm">{club.totalMembers}</TableCell>
+                <TableCell className="font-semibold text-text-primary">{club.clubName}</TableCell>
+                <TableCell className="hidden md:table-cell text-text-secondary text-sm">{club.clubRotaryId}</TableCell>
+                <TableCell className="hidden md:table-cell text-text-secondary text-sm">{club.districtNumber}</TableCell>
+                <TableCell className="hidden lg:table-cell text-text-secondary text-sm">{club.meetingDay || "-"}</TableCell>
+                <TableCell className="hidden md:table-cell text-text-secondary text-sm">{club.city || "-"}</TableCell>
+                <TableCell className="text-text-primary text-sm tabular-nums">{club.totalMembers}</TableCell>
                 <TableCell>
-                  <Badge
-                    variant="outline"
-                    className={`text-[10px] font-medium ${
-                      club.isActive
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                        : "border-red-200 bg-red-50 text-red-700"
-                    }`}
-                  >
-                    {club.isActive ? "Active" : "Inactive"}
-                  </Badge>
+                  <Chip variant="caption" color={club.isActive ? "lime" : "rose"}>{club.isActive ? "Active" : "Inactive"}</Chip>
                 </TableCell>
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   {isSuperAdmin && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-800 hover:bg-slate-100">
+                        <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8 text-text-secondary hover:text-text-primary hover:bg-background-primary-hover">
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -289,7 +258,7 @@ function ClubTableV2({
                         </DropdownMenuItem>
                         {club.isActive && (
                           <DropdownMenuItem
-                            className="text-red-600"
+                            className="text-status-rose-text"
                             onClick={(e) => { e.stopPropagation(); onDelete(club); }}
                           >
                             <Trash2 className="mr-2 h-4 w-4" />Delete
@@ -311,13 +280,11 @@ function ClubTableV2({
 export default function DistrictClubsV2Page() {
   const params = useParams();
   const searchParams = useSearchParams();
-  const router = useRouter();
   const districtId = Number(params.id);
 
   const isModuleView = searchParams.get("view") === "module";
   const returnTo = searchParams.get("returnTo");
   const fallbackBack = `/districts/${districtId}/dashboard`;
-  const goBack = () => router.push(returnTo || fallbackBack);
 
   const { isSuperAdmin } = useAuth();
   const [districtNumber, setDistrictNumber] = useState("");
@@ -367,12 +334,6 @@ export default function DistrictClubsV2Page() {
     fetchClubs(1);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      handleSearch();
-    }
-  };
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
@@ -411,140 +372,41 @@ export default function DistrictClubsV2Page() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-4">
-        {/* ── Header ─────────────────────────────────────────────────── */}
-        <div className="bg-card rounded-2xl border border-slate-200 shadow-sm p-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={goBack}
-                className="border-slate-200 text-slate-700 hover:bg-slate-100"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-              <div>
-                <h2 className="text-xl font-bold tracking-tight text-slate-800">
-                  {districtNumber ? `District ${districtNumber}: Clubs` : "Clubs"}
-                </h2>
-                <p className="text-slate-500 text-sm">Clubs in this district</p>
-              </div>
+      <AgPage>
+        <AgHero
+          chips={<>{districtNumber && <HeroChip>District {districtNumber}</HeroChip>}{isModuleView && <HeroChip>View only</HeroChip>}</>}
+          title={districtNumber ? `District ${districtNumber} clubs` : "Clubs"}
+          lead="Every club in this district. Open one for its dashboard."
+          action={
+            <div className="flex flex-wrap gap-2">
+              <AgButtonLink href={returnTo || fallbackBack} variant="secondary" size="small">Back</AgButtonLink>
+              {!isModuleView && isSuperAdmin && <AgButtonLink href={`/clubs/new?districtId=${districtId}`} size="small" leadingIcon={Plus}>Add club</AgButtonLink>}
             </div>
-            {!isModuleView && isSuperAdmin && (
-              <Button
-                asChild
-                size="sm"
-                className="bg-azure hover:bg-mint-ink text-white"
-              >
-                <Link href={`/clubs/new?districtId=${districtId}`}>
-                  <Plus className="mr-2 h-4 w-4" />Add Club
-                </Link>
-              </Button>
-            )}
-          </div>
+          }
+        >
+          <HeroTile label="Clubs" value={data ? data.totalCount.toLocaleString() : "..."} sub={data && data.totalPages > 1 ? `page ${data.page} of ${data.totalPages}` : "in this district"} />
+          <HeroTile label="Members" value={data ? data.items.reduce((t, c) => t + c.totalMembers, 0).toLocaleString() : "..."} sub={data && data.totalPages > 1 ? "on this page" : "across the clubs"} />
+          <HeroTile label="Active clubs" value={data ? data.items.filter((c) => c.isActive).length.toLocaleString() : "..."} sub={data ? `${data.items.filter((c) => !c.isActive).length} inactive` : undefined} />
+        </AgHero>
+
+        <div className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3">
+          <SearchField aria-label="Search by club name or Rotary ID" placeholder="Search by club name or Rotary ID" value={search} onChange={setSearch} onSubmit={() => handleSearch()} className="min-w-[200px] flex-1 sm:max-w-[360px]" />
+          <AgButton leadingIcon={Search} onClick={() => handleSearch()}>Search</AgButton>
+          {!loading && !error && data && data.items.length > 0 && (
+            <SearchField aria-label="Filter clubs" placeholder="Filter results" value={searchQuery} onChange={setSearchQuery} className="min-w-[180px] flex-1 sm:max-w-[260px]" />
+          )}
+          <SegmentedControl aria-label="View" className="ms-auto" selectedKeys={[viewMode]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === "grid" || k === "table") setViewMode(k); }}>
+            <SegmentedControlItem id="grid" aria-label="Grid view"><LayoutGrid className="size-4" /></SegmentedControlItem>
+            <SegmentedControlItem id="table" aria-label="Table view"><List className="size-4" /></SegmentedControlItem>
+          </SegmentedControl>
         </div>
 
-        {/* ── Search + view toggle ───────────────────────────────────── */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              placeholder="Search by club name or Rotary ID..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={handleKeyDown}
-              className="pl-9 border-slate-200 bg-card focus:border-azure focus:ring-azure/20 text-sm"
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              onClick={handleSearch}
-              size="sm"
-              className="bg-azure hover:bg-mint-ink text-white"
-            >
-              <Search className="mr-2 h-4 w-4" />Search
-            </Button>
-            <div className="flex items-center rounded-md border border-slate-200 bg-card ml-auto overflow-hidden">
-              <Button aria-label="Grid view" aria-pressed={viewMode === "grid"}
-                variant="ghost"
-                size="icon"
-                className={`h-9 w-9 rounded-none ${
-                  viewMode === "grid"
-                    ? "bg-azure text-white hover:bg-mint-ink hover:text-white"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
-                onClick={() => setViewMode("grid")}
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </Button>
-              <Button aria-label="Table view" aria-pressed={viewMode === "table"}
-                variant="ghost"
-                size="icon"
-                className={`h-9 w-9 rounded-none ${
-                  viewMode === "table"
-                    ? "bg-azure text-white hover:bg-mint-ink hover:text-white"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
-                onClick={() => setViewMode("table")}
-              >
-                <List className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </div>
+        {loading && <ListSkeleton />}
 
-        {/* ── Client-side filter box (matches V1 SearchBox behaviour) ── */}
-        {!loading && !error && data && data.items.length > 0 && (
-          <div className="relative w-full max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-            <Input
-              type="text"
-              placeholder="Filter clubs..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-8 border-slate-200 bg-card focus:border-azure focus:ring-azure/20 text-sm"
-            />
-            {searchQuery && (
-              <Button aria-label="Clear search"
-                variant="ghost"
-                size="icon"
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-slate-400 hover:text-slate-700"
-                onClick={() => setSearchQuery("")}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            )}
-          </div>
-        )}
-
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
-
-        {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-card rounded-2xl border border-slate-200 shadow-sm">
-            <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">Error</h3>
-            <p className="text-slate-500 mt-2 max-w-md">{error}</p>
-            <Button
-              variant="outline"
-              className="mt-4 border-slate-200"
-              onClick={() => fetchClubs()}
-            >
-              Try Again
-            </Button>
-          </div>
-        )}
+        {error && <EmptyCard title="The clubs could not load" text={error} action={<AgButton variant="secondary" size="small" onClick={() => fetchClubs()}>Try again</AgButton>} />}
 
         {!loading && !error && data && data.items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-card rounded-2xl border border-slate-200 shadow-sm">
-            <Building2 className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">No clubs found</h3>
-            <p className="text-slate-500 mt-2">No clubs in this district yet.</p>
-          </div>
+          <EmptyCard title={search ? "No club matches the search" : "No clubs in this district yet"} text={search ? "Clear the search to see every club in the district." : "Clubs appear here once they are added to this district."} action={!search && !isModuleView && isSuperAdmin ? <AgButtonLink href={`/clubs/new?districtId=${districtId}`} size="small">Add club</AgButtonLink> : undefined} />
         )}
 
         {!loading && !error && data && data.items.length > 0 && (() => {
@@ -558,15 +420,11 @@ export default function DistrictClubsV2Page() {
           return (
             <>
               {filteredItems.length === 0 && searchQuery ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center bg-card rounded-2xl border border-slate-200 shadow-sm">
-                  <Building2 className="h-12 w-12 text-slate-400 mb-4" />
-                  <h3 className="text-lg font-semibold text-slate-800">No results found</h3>
-                  <p className="text-slate-500 mt-2">No clubs match your filter. Try a different term.</p>
-                </div>
+                <EmptyCard title="No club matches the filter" text="Try a different term, or clear the filter to see every club on this page." />
               ) : (
                 <>
                   {viewMode === "grid" ? (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {filteredItems.map((club) => (
                         <ClubCardV2
                           key={club.id}
@@ -624,7 +482,7 @@ export default function DistrictClubsV2Page() {
             />
           </>
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

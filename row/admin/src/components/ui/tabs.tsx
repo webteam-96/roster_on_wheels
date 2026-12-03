@@ -14,7 +14,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-11 max-w-full items-center justify-start overflow-x-auto overflow-y-hidden rounded-full bg-[color:var(--color-background-muted)] p-1 text-[color:var(--color-text-secondary)]",
+      "inline-flex h-11 max-w-full items-center justify-start overflow-x-auto overflow-y-hidden rounded-full bg-(--color-background-muted) p-1 text-(--color-text-secondary)",
       className
     )}
     {...props}
@@ -29,7 +29,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--color-accent)] disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-[color:var(--color-background-surface)] data-[state=active]:text-[color:var(--color-text-primary)] data-[state=active]:ring-1 data-[state=active]:ring-[color:var(--color-border)]",
+      "inline-flex items-center justify-center whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition-all focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-(--color-background-surface) data-[state=active]:text-(--color-text-primary) data-[state=active]:ring-1 data-[state=active]:ring-border",
       className
     )}
     {...props}
@@ -44,7 +44,7 @@ const TabsContent = React.forwardRef<
   <TabsPrimitive.Content
     ref={ref}
     className={cn(
-      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      "mt-2 ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       className
     )}
     {...props}

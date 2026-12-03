@@ -106,7 +106,7 @@ export default function ScopePicker({
         <span className="font-bold text-base text-blue-700 truncate">
           {selected.name}
         </span>
-        <ChevronDown size={14} className="text-blue-700 flex-shrink-0" />
+        <ChevronDown size={14} className="text-blue-700 shrink-0" />
       </button>
 
       {open && (
@@ -145,7 +145,7 @@ export default function ScopePicker({
                   {item.name}
                 </span>
                 {isSelected && (
-                  <Check size={14} className="text-amber-600 flex-shrink-0" />
+                  <Check size={14} className="text-amber-600 shrink-0" />
                 )}
               </button>
             );

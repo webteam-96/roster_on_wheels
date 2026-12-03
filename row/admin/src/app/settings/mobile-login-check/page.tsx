@@ -1,11 +1,11 @@
 "use client";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/app/settings/_ag/agUiCompat";
 
 import { useState, type FormEvent } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
 import { ErrorState, PageHeader, Panel, SkeletonRows, rowTable } from "@/components/row/AppKit";
 import { CheckCircle2, Loader2, Search, XCircle } from "@/components/icons";
 import { checkMobileLogin, type MobileLoginCheckResult } from "@/services/api";
@@ -82,7 +82,7 @@ function AppSignInCheck() {
           <section
             className={`row-rise flex items-start gap-3 rounded-xl border px-6 py-5 ${
               result.allowed
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                ? "border-emerald-200 bg-status-lime-background text-emerald-900"
                 : "border-rose-200 bg-rose-50 text-rose-900"
             }`}
           >
@@ -97,7 +97,7 @@ function AppSignInCheck() {
               </h2>
               <p className="mt-1 text-[14px]">{result.reason ?? "The right password opens the app with the clubs below."}</p>
               {result.member && (
-                <p className="mt-2 break-words text-[14px]">
+                <p className="mt-2 wrap-break-word text-[14px]">
                   <span className="font-semibold">{result.member.name}</span>
                   {result.member.email ? `, ${result.member.email}` : ""} (member {result.member.id})
                 </p>

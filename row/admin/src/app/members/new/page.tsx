@@ -182,7 +182,7 @@ function NewMemberForm() {
                       <Card key={member.id} className="overflow-hidden border-primary/20 hover:shadow-lg transition-shadow">
                         <CardContent className="p-0">
                           <div className="flex items-center gap-4 p-4 bg-primary text-primary-foreground rounded-t-lg">
-                            <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
+                            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
                               {photoUrl ? (
                                 <Image src={photoUrl} alt={member.memberName} fill className="object-cover" unoptimized />
                               ) : (
@@ -198,19 +198,19 @@ function NewMemberForm() {
                           <div className="border-t px-4 py-3 space-y-2 text-sm text-muted-foreground">
                             {member.rotaryId && (
                               <div className="flex flex-wrap items-center gap-2">
-                                <IdCard className="h-3.5 w-3.5 flex-shrink-0" />
+                                <IdCard className="h-3.5 w-3.5 shrink-0" />
                                 <span className="truncate">{member.rotaryId}</span>
                               </div>
                             )}
                             {member.emailId && (
                               <div className="flex flex-wrap items-center gap-2">
-                                <Mail className="h-3.5 w-3.5 flex-shrink-0" />
+                                <Mail className="h-3.5 w-3.5 shrink-0" />
                                 <span className="truncate">{member.emailId}</span>
                               </div>
                             )}
                             {member.primaryMobileNumber && (
                               <div className="flex flex-wrap items-center gap-2">
-                                <Phone className="h-3.5 w-3.5 flex-shrink-0" />
+                                <Phone className="h-3.5 w-3.5 shrink-0" />
                                 <span>{member.primaryMobileNumber}</span>
                               </div>
                             )}

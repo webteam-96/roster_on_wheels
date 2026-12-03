@@ -30,7 +30,7 @@ export default function LanguagePicker({ className, signedIn = false }: { classN
   return (
     <Select value={locale} onValueChange={change}>
       {/* Language names are always shown in their own language: never machine-translate them. */}
-      <SelectTrigger data-no-translate aria-label={t("choose")} className={cn("h-9 w-auto min-w-[8rem] gap-2", className)}>
+      <SelectTrigger data-no-translate aria-label={t("choose")} className={cn("h-9 w-auto min-w-32 gap-2", className)}>
         <Globe className="h-4 w-4 shrink-0 opacity-70" aria-hidden />
         <SelectValue />
       </SelectTrigger>

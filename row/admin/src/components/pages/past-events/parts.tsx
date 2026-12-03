@@ -51,14 +51,14 @@ export function EventButton({
     return (
       <span
         aria-disabled="true"
-        className="flex items-center gap-4 border-b border-navy-950/10 py-3 pr-1 text-ink/40"
+        className="flex items-center gap-4 border-b divider-soft py-3 pr-1 text-ink/40"
         {...motion}
       >
         <span className="flex aspect-video w-24 flex-none items-center justify-center rounded-lg bg-porcelain text-ink/30 sm:w-28">
           <Play className="ml-0.5 h-4 w-4" fill="currentColor" strokeWidth={0} />
         </span>
         <span className="flex-1 text-[14px] font-medium leading-snug">{label}</span>
-        <span className="microlabel !text-[10px] !text-ink/35">Coming soon</span>
+        <span className="microlabel text-[10px]! text-ink/35!">Coming soon</span>
       </span>
     );
   }
@@ -68,7 +68,7 @@ export function EventButton({
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="ledger-row group flex items-center gap-4 py-3 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+      className="ledger-row group flex items-center gap-4 py-3 pr-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
       {...motion}
     >
       {id ? (
@@ -88,7 +88,7 @@ export function EventButton({
       <span className="flex-1 text-[14px] font-medium leading-snug text-ink transition-colors group-hover:text-navy-950">
         {label}
       </span>
-      <span className="microlabel hidden !text-[10px] sm:block">
+      <span className="microlabel hidden text-[10px]! sm:block">
         {kind === "photos" ? "Gallery" : "Video"}
       </span>
       <ArrowUpRight className="h-4 w-4 flex-none text-muted transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-gold-deep" />
@@ -100,7 +100,7 @@ export function EventButton({
 export function ButtonGroup({ buttons }: { buttons: EventButtonData[] }) {
   if (!buttons.length) return null;
   return (
-    <div data-animate-stagger="left" className="border-t border-navy-950/10">
+    <div data-animate-stagger="left" className="border-t divider-soft">
       {buttons.map((b, i) => (
         <EventButton key={i} {...b} animate />
       ))}

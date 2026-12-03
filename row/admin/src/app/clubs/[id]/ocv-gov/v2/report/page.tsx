@@ -15,8 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft, Calendar, Download, Eye, FileSpreadsheet, FileText, Loader2,
-  CheckCircle2, AlertCircle, BarChart3,
+  ArrowLeft, Calendar, Download, Eye, FileSpreadsheet, FileText, CheckCircle2, AlertCircle,
 } from "@/components/icons";
 import {
   getClub, getTrfYears, getOcvReport, downloadOcvDocumentBlob,
@@ -25,7 +24,6 @@ import {
 import { fileTimestamp } from "@/lib/dateUtils";
 import type { OcvReportItem } from "@/types/ocvGov";
 import type { ReportYear } from "@/types/clubMonthlyReport";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -34,6 +32,9 @@ import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { useFeatureLoadedOn } from "@/components/FeatureGate";
 import { SkeletonRows } from "@/components/row/AppKit";
 
+import { V2Stats, V2Stat, V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default function OcvReportV2Page() {
@@ -83,8 +84,8 @@ export default function OcvReportV2Page() {
     const pct = progress?.kind === kind ? Math.min(100, Math.round(progress.pct)) : 0;
     return (
       <span className="flex w-full items-center gap-2" role="status" aria-live="polite">
-        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white">
-          <span className={`block h-full rounded-full transition-all duration-500 ${kind === "word" ? "bg-blue-600" : "bg-emerald-600"}`} style={{ width: `${pct}%` }} />
+        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-background-primary-default">
+          <span className={`block h-full rounded-full transition-all duration-500 ${kind === "word" ? "bg-accent-700" : "bg-emerald-600"}`} style={{ width: `${pct}%` }} />
         </span>
         <span className="tabular-nums">{pct}%</span>
       </span>
@@ -285,14 +286,14 @@ export default function OcvReportV2Page() {
           <div className="flex items-start gap-2 min-w-0">
             <Link
               href={backHref}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default"
               aria-label="Back"
             >
               <ArrowLeft size={15} />
             </Link>
             <div className="min-w-0">
-              <h1 className="text-lg font-semibold text-slate-800 leading-tight">OCV Report</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h1 className="text-title-3-medium text-text-primary leading-tight">OCV Report</h1>
+              <p className="text-xs text-text-secondary mt-0.5">
                 {clubName || "–"} · Document compliance overview
               </p>
             </div>
@@ -300,85 +301,61 @@ export default function OcvReportV2Page() {
         </div>
 
         {/* KPI tiles */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard
-            title="Compliance"
-            value={`${compliancePct}%`}
-            subtitle={`${uploadedCount}/${filteredItems.length} uploaded`}
-            icon={BarChart3}
-            color={compliancePct >= 80 ? "green" : compliancePct >= 50 ? "gold" : "red"}
-          />
-          <KpiCard
-            title="Uploaded"
-            value={fmtInt(uploadedCount)}
-            subtitle="Document types covered"
-            icon={CheckCircle2}
-            color="green"
-          />
-          <KpiCard
-            title="Pending"
-            value={fmtInt(pendingCount)}
-            subtitle="Still to upload"
-            icon={AlertCircle}
-            color="red"
-          />
-          <KpiCard
-            title="Total Types"
-            value={fmtInt(filteredItems.length)}
-            subtitle={yearLabel ? `RY ${yearLabel}` : "–"}
-            icon={FileText}
-            color="blue"
-          />
-        </div>
+        <V2Stats>
+<V2Stat label="Compliance" value={`${compliancePct}%`} sub={`${uploadedCount}/${filteredItems.length} uploaded`} />
+<V2Stat label="Uploaded" value={fmtInt(uploadedCount)} sub="Document types covered" />
+<V2Stat label="Pending" value={fmtInt(pendingCount)} sub="Still to upload" />
+<V2Stat label="Total Types" value={fmtInt(filteredItems.length)} sub={yearLabel ? `RY ${yearLabel}` : "–"} />
+</V2Stats>
 
         {/* Filters strip */}
-        <div className="bg-card rounded-2xl border border-slate-200 p-4">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {/* Year */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-slate-600">Rotary Year</label>
+              <label className="text-xs font-medium text-text-secondary">Rotary Year</label>
               <div className="relative">
-                <Calendar size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                <select
+                <Calendar size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary pointer-events-none" />
+                <V2Select
                   value={selectedYearId ?? ""}
                   onChange={(e) => setSelectedYearId(e.target.value ? Number(e.target.value) : null)}
-                  className="w-full pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 >
                   {years.length === 0 && <option value="">No years</option>}
                   {years.map((y) => (
                     <option key={y.id} value={y.id}>{y.yearLabel}{y.isCurrent ? " · current" : ""}</option>
                   ))}
-                </select>
+                </V2Select>
               </div>
             </div>
 
             {/* Module */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-slate-600">Particulars</label>
-              <select
+              <label className="text-xs font-medium text-text-secondary">Particulars</label>
+              <V2Select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <option value="all">All Particulars</option>
                 {categories.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
-              </select>
+              </V2Select>
             </div>
 
             {/* Status */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-slate-600">Status</label>
-              <select
+              <label className="text-xs font-medium text-text-secondary">Status</label>
+              <V2Select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full px-2 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               >
                 <option value="all">All</option>
                 <option value="yes">Uploaded</option>
                 <option value="no">Not Uploaded</option>
-              </select>
+              </V2Select>
             </div>
 
             {/* Download all */}
@@ -390,7 +367,7 @@ export default function OcvReportV2Page() {
                   onClick={handleExcelDownload}
                   disabled={!selectedYearId || anyDownload}
                   title="Full OCV checklist with document download links (matches the official OCV Excel)"
-                  className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-transparent bg-status-lime-background text-status-lime-text hover:bg-status-lime-background disabled:opacity-50"
                 >
                   {downloadingExcel || progress?.kind === "excel" ? btnProgress("excel") : (
                     <>
@@ -403,7 +380,7 @@ export default function OcvReportV2Page() {
                   onClick={handleWordDownload}
                   disabled={!selectedYearId || anyDownload}
                   title="Documents, photos and live module data in one Word file"
-                  className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-transparent bg-status-blue-background text-status-blue-text hover:bg-status-blue-background disabled:opacity-50"
                 >
                   {downloadingWord || progress?.kind === "word" ? btnProgress("word") : (
                     <>
@@ -419,15 +396,15 @@ export default function OcvReportV2Page() {
           {filteredItems.length > 0 && (
             <div className="mt-4">
               <div className="flex items-baseline justify-between mb-1">
-                <span className="text-xs font-medium text-slate-600">Compliance progress</span>
-                <span className="text-xs tabular-nums text-slate-500">
+                <span className="text-xs font-medium text-text-secondary">Compliance progress</span>
+                <span className="text-xs tabular-nums text-text-secondary">
                   {uploadedCount} of {filteredItems.length} uploaded · {compliancePct}%
                 </span>
               </div>
-              <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-2 w-full rounded-full bg-background-tertiary-default overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all ${
-                    compliancePct >= 80 ? "bg-emerald-500" : compliancePct >= 50 ? "bg-amber-500" : "bg-rose-500"
+                    compliancePct >= 80 ? "bg-status-lime-background0" : compliancePct >= 50 ? "bg-status-orange-background0" : "bg-status-rose-background0"
                   }`}
                   style={{ width: `${Math.min(100, compliancePct)}%` }}
                 />
@@ -443,10 +420,10 @@ export default function OcvReportV2Page() {
 
         {/* Empty */}
         {!isLoading && filteredItems.length === 0 && (
-          <div className="bg-card rounded-2xl border border-slate-200 p-10 text-center">
-            <Calendar size={28} className="mx-auto text-slate-300 mb-2" />
-            <p className="text-sm font-semibold text-slate-700">No report data</p>
-            <p className="text-xs text-slate-400 mt-1">No documents found for the selected filters.</p>
+          <div className="bg-background-primary-default rounded-2lg border border-separator-border p-10 text-center">
+            <Calendar size={28} className="mx-auto text-text-tertiary mb-2" />
+            <p className="text-headline-semibold text-text-primary">No report data</p>
+            <p className="text-xs text-text-tertiary mt-1">No documents found for the selected filters.</p>
           </div>
         )}
 
@@ -456,16 +433,16 @@ export default function OcvReportV2Page() {
           return grouped.map((group) => {
             const groupUploaded = group.items.filter((i) => i.isUploaded).length;
             return (
-              <div key={group.categoryName} className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-                <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-slate-800">{group.categoryName}</h3>
-                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">
+              <div key={group.categoryName} className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+                <div className="px-5 py-3 border-b border-separator-border flex items-center justify-between">
+                  <h3 className="text-headline-semibold text-text-primary">{group.categoryName}</h3>
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-secondary border border-separator-border tabular-nums">
                     {groupUploaded}/{group.items.length} uploaded
                   </span>
                 </div>
                 <div className="overflow-x-auto">
                   {/* Fixed column widths - Status / File Name / Actions line up in every category table. */}
-                  <table className="w-full min-w-[720px] table-fixed text-sm">
+                  <table className="w-full border-collapse text-body-medium text-text-primary min-w-[720px] table-fixed">
                     <colgroup>
                       <col className="w-14" />
                       <col />
@@ -473,58 +450,58 @@ export default function OcvReportV2Page() {
                       <col className="w-[30%]" />
                       <col className="w-32" />
                     </colgroup>
-                    <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                    <thead>
                       <tr>
-                        <th className="px-3 py-2.5 text-left">Sr</th>
-                        <th className="px-3 py-2.5 text-left">Document Type</th>
-                        <th className="px-3 py-2.5 text-center">Status</th>
-                        <th className="px-3 py-2.5 text-left">File Name</th>
-                        <th className="px-3 py-2.5 text-right">Actions</th>
+                        <th className={agTh}>Sr</th>
+                        <th className={agTh}>Document Type</th>
+                        <th className={cx(agTh, "text-center!")}>Status</th>
+                        <th className={agTh}>File Name</th>
+                        <th className={cx(agTh, "text-end!")}>Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody>
                       {group.items.map((it, idx) => {
                         serial += 1;
                         return (
-                          <tr key={`${it.categoryId}-${it.typeId}-${it.documentId ?? idx}`} className="hover:bg-blue-50/40">
-                            <td className="px-3 py-2 text-slate-500">{serial}</td>
-                            <td className="px-3 py-2 font-medium text-slate-800">{it.typeName}</td>
-                            <td className="px-3 py-2 text-center">
+                          <tr key={`${it.categoryId}-${it.typeId}-${it.documentId ?? idx}`} className="hover:bg-background-secondary-default">
+                            <td className={cx(agTd, "text-text-secondary")}>{serial}</td>
+                            <td className={cx(agTd, "text-text-primary")}>{it.typeName}</td>
+                            <td className={cx(agTd, "text-center")}>
                               {it.isUploaded ? (
-                                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">
+                                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text border-transparent">
                                   <CheckCircle2 size={11} /> Uploaded
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border bg-rose-50 text-rose-700 border-rose-200">
+                                <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-rose-background text-status-rose-text border-transparent">
                                   <AlertCircle size={11} /> Pending
                                 </span>
                               )}
                             </td>
-                            <td className="px-3 py-2 text-sm text-slate-600 truncate" title={it.originalFileName || ""}>
+                            <td className={cx(agTd, "text-text-secondary truncate")} title={it.originalFileName || ""}>
                               {it.originalFileName || "–"}
                             </td>
-                            <td className="px-3 py-2 text-right">
+                            <td className={cx(agTd, "text-end")}>
                               {it.isUploaded && it.filePath ? (
                                 <div className="flex items-center justify-end gap-1">
                                   <button aria-label="View"
                                     type="button"
                                     onClick={() => handleView(it.filePath!)}
                                     title="View"
-                                    className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                                    className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                                   >
-                                    <Eye size={13} />
+                                    <Eye size={16} />
                                   </button>
                                   <button aria-label="Download"
                                     type="button"
                                     onClick={() => handleDownload(it)}
                                     title="Download"
-                                    className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-slate-700 hover:bg-slate-50"
+                                    className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-text-primary hover:bg-background-secondary-default"
                                   >
-                                    <Download size={13} />
+                                    <Download size={16} />
                                   </button>
                                 </div>
                               ) : (
-                                <span className="text-slate-300 text-xs">–</span>
+                                <span className="text-text-tertiary text-xs">–</span>
                               )}
                             </td>
                           </tr>

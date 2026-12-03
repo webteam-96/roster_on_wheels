@@ -198,7 +198,7 @@ export default function GoalTargetSplitPanel({
                 const base = baseOf(f);
                 const st = stateOf(f.fieldId, base);
                 return (
-                  <div key={f.fieldId} className="bg-card rounded-[20px] border border-slate-200 overflow-hidden">
+                  <div key={f.fieldId} className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
                     <div className="px-3 sm:px-5 py-2.5 sm:py-3 border-b-2 border-amber-300 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       <h4 className="text-sm font-bold text-ink">{f.groupName || f.fieldLabel}</h4>
                       <span className="text-xs text-slate-500">{f.fieldLabel}</span>
@@ -316,7 +316,7 @@ export default function GoalTargetSplitPanel({
                     Reset
                   </button>
                   {!allMatch && (
-                    <span className="w-full sm:w-auto order-last sm:order-none text-xs text-red-600">
+                    <span className="w-full sm:w-auto order-last sm:order-0 text-xs text-red-600">
                       {badRows.map((f) => {
                         const b = baseOf(f); const st = stateOf(f.fieldId, b);
                         const why = st.negative ? "a target cannot be negative" : st.diff > 0 ? `${st.diff} too much` : `${-st.diff} short`;

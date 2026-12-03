@@ -49,10 +49,10 @@ const MONTHS = ["", "January", "February", "March", "April", "May", "June", "Jul
 
 function DesignSwitch({ value, onChange }: { value: Design; onChange: (v: Design) => void }) {
   return (
-    <div role="group" aria-label="Report design" className="inline-flex flex-wrap rounded-xl bg-slate-100 p-1">
+    <div role="group" aria-label="Report design" className="inline-flex flex-wrap rounded-2lg bg-background-secondary-default p-1">
       {DESIGNS.map((d) => (
         <button key={d} type="button" aria-pressed={value === d} onClick={() => onChange(d)} title={DESIGN_NAMES[d]}
-          className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${value === d ? "bg-white text-navy-950 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
+          className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${value === d ? "bg-background-primary-default text-text-primary" : "text-text-tertiary hover:text-text-primary"}`}>
           Design {d.toUpperCase()} <span className="font-normal opacity-70">· {DESIGN_NAMES[d]}</span>
         </button>
       ))}
@@ -138,7 +138,7 @@ function PreviewInner() {
     return () => clearTimeout(t);
   }, [autoDownload, autoWord, ready]);
 
-  if (error) return <div className="rounded-2xl bg-red-50 p-6 text-sm text-red-700">{error}</div>;
+  if (error) return <div className="rounded-2lg bg-background-tertiary-error p-6 text-sm text-text-error-primary">{error}</div>;
   if (!report || !counts) return <div className="flex min-h-[400px] items-center justify-center"><RotaryLoader /></div>;
 
   const year = cmrCalendarYear(report.yearLabel, month);
@@ -204,35 +204,35 @@ function PreviewInner() {
   return (
     <div className="space-y-4 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <LoadingLink href={viewOnly && returnTo ? returnTo : editHref} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+        <LoadingLink href={viewOnly && returnTo ? returnTo : editHref} className="inline-flex items-center gap-1.5 rounded-2lg border border-border-button-default px-3 py-2 text-sm font-medium text-text-secondary hover:bg-background-secondary-default">
           <ArrowLeft size={14} /> {viewOnly ? "Back" : "Back to the report"}
         </LoadingLink>
         <div className="flex flex-wrap items-center gap-2">
           {SHOW_DESIGN_SWITCH && <DesignSwitch value={design} onChange={setDesign} />}
           <button id="cmr-download-pdf" type="button" onClick={download} disabled={!ready || downloading}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-marigold px-4 text-sm font-bold text-navy-950 hover:bg-gold-light disabled:opacity-60">
+            className="inline-flex min-h-10 items-center gap-2 rounded-2lg bg-marigold px-4 text-body-medium text-accent-950 disabled:opacity-60">
             {downloading ? <CmrDownloadProgress color="bg-navy-950" /> : <><Download size={15} /> Download PDF</>}
           </button>
           <button id="cmr-download-word" type="button" onClick={downloadWord} disabled={!ready || downloadingWord}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-navy-950 hover:bg-slate-50 disabled:opacity-60">
+            className="inline-flex min-h-10 items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default px-4 text-body-medium text-text-primary hover:bg-background-primary-hover disabled:opacity-60">
             {downloadingWord ? <CmrDownloadProgress /> : <><FileText size={15} /> Download Word</>}
           </button>
           {!viewOnly && <button type="button" onClick={upload} disabled={!ready || uploading}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-navy-950 px-4 text-sm font-bold text-white hover:bg-navy-900 disabled:opacity-60">
+            className="inline-flex min-h-10 items-center gap-2 rounded-2lg bg-button-primary px-4 text-body-medium text-text-white disabled:opacity-60">
             {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />} {report.isUploadedToDistrict ? "Upload again" : "Upload to District"}
           </button>}
         </div>
       </div>
       {success && (
-        <p className="flex items-start gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 ring-1 ring-emerald-100">
+        <p className="flex items-start gap-2 rounded-2lg bg-notification-success-background px-4 py-3 text-sm font-medium text-state-success-text ring-1 ring-separator-border">
           <CheckCircle2 size={16} className="mt-px shrink-0" /> {success}
         </p>
       )}
       {/* The amber "Agenda, MOM … not shared to the District" note is removed from the preview (user 2026-11-13). */}
 
       {/* The report page (A4 width) on a grey desk - this exact element becomes the PDF. */}
-      <div className="overflow-x-auto rounded-2xl bg-slate-200/70 p-4 sm:p-8">
-        <div className="mx-auto w-[794px] ring-1 ring-slate-200">
+      <div className="overflow-x-auto rounded-2lg bg-background-tertiary-default p-4 sm:p-8">
+        <div className="mx-auto w-[794px] ring-1 ring-border-button-default">
           {design === "b" ? <CmrReportDesignB ref={paperRef} {...props} />
             : design === "c" ? <CmrReportDesignC ref={paperRef} {...props} />
             : design === "d" ? <CmrReportDesignD ref={paperRef} {...props} />
@@ -247,7 +247,7 @@ function PreviewInner() {
 const NEW_CMR_FOR_ALL = true;
 function SuperAdminOnly({ children }: { children: React.ReactNode }) {
   const { isSuperAdmin } = useAuth();
-  if (!NEW_CMR_FOR_ALL && !isSuperAdmin) return <p className="py-10 text-center text-sm text-slate-500">This new Club Monthly Report is not available yet.</p>;
+  if (!NEW_CMR_FOR_ALL && !isSuperAdmin) return <p className="py-10 text-center text-sm text-text-tertiary">This new Club Monthly Report is not available yet.</p>;
   return <>{children}</>;
 }
 

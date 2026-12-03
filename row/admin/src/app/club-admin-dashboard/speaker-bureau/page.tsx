@@ -8,15 +8,17 @@
 
 import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
-import { Loader2, Trash2 } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RiAddLine, RiDeleteBinLine, RiStarLine } from "@remixicon/react";
+import { Button } from "@/components/base/buttons/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { SpinnerGlyph } from "@/components/base/spinner/spinner";
+import { AgCard, AgPill, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SearchField } from "@/components/base/search-field/search-field";
 import ErrorAlert from "@/components/ErrorAlert";
-import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
-import { EntryForm, EntryTable, ProfilePanel, SearchFilters, SELECT } from "@/components/speakerBureau/BureauParts";
+import { ClubEntryForm, ClubEntryTable, ClubProfilePanel } from "./ClubBureauParts";
+import { DateTile, PersonMark } from "../clubAvatar";
+import { FieldInput, FieldSelect, FieldTextArea } from "../volunteers/boardFields";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat, useToday } from "@/hooks/useFormat";
 import {
@@ -63,7 +65,7 @@ export default function ClubSpeakerBureauPage() {
   }, [clubId]);
   useEffect(() => { setBookings(null); loadBookings(); }, [loadBookings]);
 
-  if (!clubId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  if (!clubId) return <p className="m-0 text-body-regular text-text-secondary">Choose a club first.</p>;
 
   const open = (id: number) => {
     setProfileId(id);
@@ -103,63 +105,59 @@ export default function ClubSpeakerBureauPage() {
     }
   };
 
-  return (
-    <div className="space-y-8 p-6">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight text-primary">Speaker bureau</h2>
-        <p className="text-base text-muted-foreground">
-          Speakers your district recommends. Book one for a meeting, then rate the talk so other clubs can choose well.
-        </p>
-        {notice && <p className="mt-2 text-sm text-emerald-700" role="status">{notice}</p>}
-      </div>
+  const coming = (bookings ?? []).filter((b) => b.talkDate.slice(0, 10) >= today).length;
+  const toRate = (bookings ?? []).filter((b) => b.canRate && b.rating == null).length;
 
-      <section className="space-y-3">
-        <h3 className="text-lg font-semibold">Find a speaker</h3>
-        <SearchFilters value={search} onChange={setSearch} />
-        <EntryTable list={list} empty="No speakers match. Try fewer filters, or propose a speaker to your district below."
+  return (
+    <div className="flex flex-col gap-6">
+      <AgHero
+        chips={<><HeroChip dot="#4ADE80">District bureau</HeroChip><HeroChip>Rated by clubs</HeroChip></>}
+        title="Speaker bureau"
+        lead="Speakers your district recommends. Book one for a meeting, then rate the talk so other clubs can choose well."
+        action={!proposing && <Button variant="secondary" leadingIcon={RiAddLine} onClick={() => setProposing(true)}>Propose a speaker</Button>}
+      >
+        <HeroTile label="Speakers found" value={list ? list.length : "-"} sub="Matching your filters" />
+        <HeroTile label="Your bookings" value={bookings ? bookings.length : "-"} sub="All time" />
+        <HeroTile label="Coming talks" value={bookings ? coming : "-"} sub="Booked from today on" />
+        <HeroTile label="To rate" value={bookings ? toRate : "-"} sub={toRate ? "Talks waiting for your rating" : "Nothing waiting"} />
+      </AgHero>
+      {notice && <p className="m-0 text-body-medium text-status-lime-text" role="status">{notice}</p>}
+
+      {proposing && (
+        <AgCard>
+          <AgSectionHead title="Propose a speaker" hint="The district lists them once it approves. You can also share a speaker from your club's speakers list." />
+          <ClubEntryForm form={form} onChange={setForm} onSubmit={propose} onCancel={() => setProposing(false)} busy={busy} submitLabel="Send to the district" />
+        </AgCard>
+      )}
+
+      <AgCard>
+        <AgSectionHead title="Find a speaker" hint="Filter by topic, language, how they talk and how clubs rated them" />
+        <ClubBureauFilters value={search} onChange={setSearch} />
+        <ClubEntryTable list={list}
+          empty={<>
+            <p className="m-0 text-body-semibold text-text-primary">No speakers match</p>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Try fewer filters, or propose a speaker you know to your district.</p>
+          </>}
           actions={(e) => (
             <>
-              <Button variant="ghost" size="sm" onClick={() => open(e.id)}>Profile</Button>
-              <Button variant="outline" size="sm" onClick={() => setBooking({ entry: e, date: "" })}>Book</Button>
+              <Button variant="ghost" size="small" onClick={() => open(e.id)}>Profile</Button>
+              <Button variant="secondary" size="small" onClick={() => setBooking({ entry: e, date: "" })}>Book</Button>
             </>
           )} />
         {booking && (
-          <Card>
-            <CardContent className="flex flex-wrap items-end gap-3 p-5">
-              <div className="space-y-1.5">
-                <Label htmlFor="sb-book-date">Meeting date for {booking.entry.name}</Label>
-                <Input id="sb-book-date" type="date" required value={booking.date}
-                  onChange={(e) => setBooking({ ...booking, date: e.target.value })} />
-              </div>
-              <Button disabled={busy || !booking.date} onClick={book} className="gap-1.5">
-                {busy && <Loader2 className="h-4 w-4 animate-spin" />} Book speaker
-              </Button>
-              <Button variant="outline" onClick={() => setBooking(null)}>Cancel</Button>
-            </CardContent>
-          </Card>
+          <div className="mt-4 flex flex-wrap items-end gap-3 rounded-lg bg-background-secondary-default p-4">
+            <FieldInput className="w-full sm:w-64" label={`Meeting date for ${booking.entry.name}`} type="date" isRequired value={booking.date}
+              onChange={(v) => setBooking({ ...booking, date: v })} />
+            <Button variant="secondary" onClick={() => setBooking(null)}>Cancel</Button>
+            <Button disabled={busy || !booking.date} onClick={book}>
+              {busy && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}Book speaker
+            </Button>
+          </div>
         )}
-        {profileId && <ProfilePanel profile={profile} onClose={() => setProfileId(null)} />}
-      </section>
+      </AgCard>
+      {profileId && <ClubProfilePanel profile={profile} onClose={() => setProfileId(null)} />}
 
       <BookingsSection clubId={clubId} today={today} bookings={bookings} onChanged={() => { loadBookings(); load(); }} onError={setError} />
-
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-semibold">Propose a speaker</h3>
-          {!proposing && <Button variant="outline" onClick={() => setProposing(true)}>Propose a speaker</Button>}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Know a good speaker? Propose them to the district. You can also share a speaker from your club&apos;s speakers list.
-        </p>
-        {proposing && (
-          <Card>
-            <CardContent className="p-5">
-              <EntryForm form={form} onChange={setForm} onSubmit={propose} onCancel={() => setProposing(false)} busy={busy}
-                editing={false} submitLabel="Send to the district" />
-            </CardContent>
-          </Card>
-        )}
-      </section>
 
       <ErrorAlert open={!!error} title="Could not do that" description={error || ""} onOk={() => setError(null)} />
     </div>
@@ -200,91 +198,85 @@ function BookingsSection({ clubId, today, bookings, onChanged, onError }: {
   };
 
   return (
-    <section className="space-y-3">
-      <h3 className="text-lg font-semibold">Your club&apos;s bookings</h3>
+    <AgCard>
+      <AgSectionHead title="Your club's bookings" hint="Booked speakers also go on your club's speakers list" />
       {!bookings ? (
-        <div aria-busy="true"><TableSkeleton rows={3} /></div>
+        <div aria-busy="true"><Skeleton className="h-40 w-full rounded-lg" /></div>
       ) : bookings.length === 0 ? (
-        <Card><CardContent className="p-5 text-sm text-muted-foreground">No speakers booked yet. Find one above and book them.</CardContent></Card>
+        <div className="rounded-lg bg-background-secondary-default p-6">
+          <p className="m-0 text-body-semibold text-text-primary">No speakers booked yet</p>
+          <p className="m-0 mt-1 text-body-regular text-text-secondary">Find a speaker above and book them for a meeting. After the talk you can rate it here.</p>
+        </div>
       ) : (
-        <Card>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-muted/50 text-[13px]">
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className="p-3 font-medium">Meeting</th>
-                  <th className="p-3 font-medium">Speaker</th>
-                  <th className="p-3 font-medium">Your rating</th>
-                  <th className="p-3"><span className="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {bookings.map((b) => (
-                  <tr key={b.id} className="border-b last:border-0 align-top">
-                    <td className="p-3 whitespace-nowrap">
-                      {fmt.date(b.talkDate.slice(0, 10))}
-                      {b.talkDate.slice(0, 10) >= today && <p className="text-xs text-muted-foreground">Coming</p>}
-                    </td>
-                    <td className="p-3">
-                      <p className="font-medium">{b.name}</p>
-                      <p className="text-muted-foreground">{tagList(b.topics).join(", ")}</p>
-                    </td>
-                    <td className="p-3">
-                      {b.rating != null ? (
-                        <>
-                          <p>{b.rating} of 5</p>
-                          {b.comment && <p className="text-muted-foreground">{b.comment}</p>}
-                        </>
-                      ) : b.canRate ? "Not rated yet" : "After the talk"}
-                    </td>
-                    <td className="p-3 whitespace-nowrap text-right">
-                      {b.canRate && (
-                        <Button variant="outline" size="sm" onClick={() => setRating({ booking: b, score: "", comment: "" })}>Rate the talk</Button>
-                      )}
-                      {b.rating == null && (
-                        <Button variant="ghost" size="sm" aria-label={`Cancel the booking of ${b.name}`} onClick={() => cancel(b)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
+        <ul className="m-0 flex list-none flex-col p-0">
+          {bookings.map((b) => {
+            const day = b.talkDate.slice(0, 10);
+            return (
+              <li key={b.id} className="flex flex-wrap items-center gap-3 border-t border-separator-border py-3 first:border-t-0 first:pt-0 sm:flex-nowrap">
+                <DateTile iso={day} muted={day < today} />
+                <PersonMark name={b.name} />
+                <div className="min-w-0 flex-1">
+                  <p className="m-0 truncate text-body-semibold text-text-primary">{b.name}</p>
+                  <p className="m-0 truncate text-body-regular text-text-secondary">{tagList(b.topics).join(", ")}</p>
+                  {b.rating != null && b.comment && <p className="m-0 text-caption-1-medium text-text-secondary">&ldquo;{b.comment}&rdquo;</p>}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {b.rating != null ? <AgPill tone="good">Rated {b.rating} of 5</AgPill>
+                    : day >= today ? <AgPill tone="info">Coming</AgPill>
+                    : b.canRate ? <AgPill tone="warn">Not rated yet</AgPill> : <AgPill>After the talk</AgPill>}
+                  {b.canRate && (
+                    <Button variant="secondary" size="small" leadingIcon={RiStarLine} onClick={() => setRating({ booking: b, score: "", comment: "" })}>Rate</Button>
+                  )}
+                  {b.rating == null && (
+                    <Button variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Cancel the booking of ${b.name}`} onClick={() => cancel(b)} />
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
       {rating && (
-        <Card>
-          <CardContent className="grid gap-3 p-5 md:grid-cols-[180px_1fr]">
-            <p className="font-medium md:col-span-2">
-              Rate {rating.booking.name}, {fmt.date(rating.booking.talkDate.slice(0, 10))}
-            </p>
-            <div className="space-y-1.5">
-              <Label htmlFor="sb-rate-score">Rating</Label>
-              <select id="sb-rate-score" className={SELECT} value={rating.score} onChange={(e) => setRating({ ...rating, score: e.target.value })}>
-                <option value="">Choose</option>
-                <option value="5">5, excellent</option>
-                <option value="4">4, good</option>
-                <option value="3">3, fair</option>
-                <option value="2">2, weak</option>
-                <option value="1">1, poor</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sb-rate-comment">Comment for other clubs (optional)</Label>
-              <Textarea id="sb-rate-comment" rows={2} maxLength={500} value={rating.comment}
-                onChange={(e) => setRating({ ...rating, comment: e.target.value })} />
-            </div>
-            <div className="flex gap-2 md:col-span-2">
-              <Button disabled={busy || !rating.score} onClick={rate} className="gap-1.5">
-                {busy && <Loader2 className="h-4 w-4 animate-spin" />} Save rating
-              </Button>
-              <Button variant="outline" onClick={() => setRating(null)}>Cancel</Button>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="mt-4 grid grid-cols-1 gap-4 rounded-lg bg-background-secondary-default p-4 md:grid-cols-[200px_1fr]">
+          <p className="m-0 text-body-semibold text-text-primary md:col-span-2">
+            Rate {rating.booking.name}, {fmt.date(rating.booking.talkDate.slice(0, 10))}
+          </p>
+          <FieldSelect label="Rating" value={rating.score} onChange={(v) => setRating({ ...rating, score: v })} options={[
+            { value: "", label: "Choose" },
+            { value: "5", label: "5, excellent" },
+            { value: "4", label: "4, good" },
+            { value: "3", label: "3, fair" },
+            { value: "2", label: "2, weak" },
+            { value: "1", label: "1, poor" },
+          ]} />
+          <FieldTextArea label="Comment for other clubs (optional)" rows={2} maxLength={500} value={rating.comment}
+            onChange={(v) => setRating({ ...rating, comment: v })} />
+          <div className="flex justify-end gap-2 md:col-span-2">
+            <Button variant="secondary" onClick={() => setRating(null)}>Cancel</Button>
+            <Button disabled={busy || !rating.score} onClick={rate}>
+              {busy && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}Save rating
+            </Button>
+          </div>
+        </div>
       )}
-    </section>
+    </AgCard>
+  );
+}
+
+/** The bureau search as one aligned toolbar (club view of BureauParts' SearchFilters; same fields and values). */
+function ClubBureauFilters({ value, onChange }: { value: BureauSearch; onChange: (s: BureauSearch) => void }) {
+  const set = (patch: Partial<BureauSearch>) => onChange({ ...value, ...patch });
+  return (
+    <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <SearchField aria-label="Topic" placeholder="Topic" value={value.topic ?? ""} onChange={(v) => set({ topic: v })} />
+      <SearchField aria-label="Language" placeholder="Language" value={value.language ?? ""} onChange={(v) => set({ language: v })} />
+      <FieldSelect aria-label="How" value={value.mode ?? ""} onChange={(v) => set({ mode: v as BureauSearch["mode"] })} options={[
+        { value: "", label: "Online or in person" }, { value: "online", label: "Online" }, { value: "in_person", label: "In person" },
+      ]} />
+      <FieldSelect aria-label="Rating" value={value.minRating == null ? "" : String(value.minRating)}
+        onChange={(v) => set({ minRating: v ? Number(v) : undefined })} options={[
+          { value: "", label: "Any rating" }, { value: "3", label: "3 or more" }, { value: "4", label: "4 or more" }, { value: "4.5", label: "4.5 or more" },
+        ]} />
+    </div>
   );
 }

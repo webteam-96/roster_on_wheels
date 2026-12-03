@@ -53,29 +53,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import {
-  ArrowLeft,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  ChevronDown,
-  ChevronRight,
-  ClipboardList,
-  Award,
-  Users,
-  FileText,
-  IndianRupee,
-  Loader2,
-  ExternalLink,
-} from "@/components/icons";
-import {
-  getClub,
-  getMonthlyReportYears,
-  getMonthlyReportMonths,
-  getMonthlyReport,
-  getClubCitation,
-} from "@/services/api";
+import { ArrowLeft, Calendar, CheckCircle2, Clock, AlertCircle, ChevronDown, ChevronRight, ClipboardList, Award, Users, FileText, IndianRupee, Loader2, ExternalLink } from "@/components/icons";
+import { getClub, getMonthlyReportYears, getMonthlyReportMonths, getMonthlyReport, getClubCitation } from "@/services/api";
 import type {
   MonthlyReportListItem,
   MonthlyReportDetail,
@@ -83,9 +62,12 @@ import type {
 } from "@/types/clubMonthlyReport";
 import { useAuth } from "@/contexts/AuthContext";
 import DistrictAdminShell from "@/components/v2/DistrictAdminShell";
-import KpiCard from "@/components/dashboard/KpiCard";
+import { AgCard, AgPage, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { ListSkeleton } from "@/app/districts/agAdminParts";
 import { fmtInt, fmtDate, fmtInr } from "@/components/dashboard/formatters";
-import RotaryLoader from "@/components/RotaryLoader";
 import ErrorAlert from "@/components/ErrorAlert";
 import LoadingLink from "@/components/v2/LoadingLink";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -103,15 +85,15 @@ const STATUS_LABEL: Record<CmrStatus, string> = {
 };
 
 const STATUS_CHIP: Record<CmrStatus, string> = {
-  submitted: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  late: "bg-red-50 text-red-700 border-red-200",
-  pending: "bg-amber-50 text-amber-700 border-amber-200",
-  notStarted: "bg-slate-50 text-slate-600 border-slate-200",
+  submitted: "bg-status-lime-background text-status-lime-text border-status-lime-background",
+  late: "bg-status-rose-background text-status-rose-text border-status-rose-background",
+  pending: "bg-status-yellow-background text-status-yellow-text border-status-yellow-background",
+  notStarted: "bg-background-secondary-default text-text-secondary border-border-button-default",
 };
 
 const STATUS_DOT: Record<CmrStatus, string> = {
-  submitted: "bg-emerald-500",
-  late: "bg-red-500",
+  submitted: "bg-status-lime-background0",
+  late: "bg-status-rose-background0",
   pending: "bg-amber-400",
   notStarted: "bg-slate-300",
 };
@@ -373,101 +355,52 @@ function DistrictAdminEGovClubDetailInner() {
       pageSubtitle={pageSubtitle}
       activeNavHref="/district-admin-dashboard/egovernance"
     >
-      <div className="space-y-5">
-        {/* Header strip */}
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="flex items-start gap-2">
-            <LoadingLink
-              href={backHref}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </LoadingLink>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">
-                {clubName || "Club"}: E-Governance Detail
-              </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Per-month CMR submission and citation overview
-                {selectedYear ? ` · RY ${selectedYear.yearLabel}` : ""}
-              </p>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>E-Governance</HeroChip>{selectedYear && <HeroChip>RY {selectedYear.yearLabel}</HeroChip>}</>}
+          title={clubName || "Club"}
+          lead="Monthly club report (CMR) submissions for the year, month by month, with the club's awards score."
+          action={
+            <div className="flex flex-wrap items-end gap-2">
+              <ButtonLink href={backHref} variant="secondary" size="small" leadingIcon={ArrowLeft}>Back</ButtonLink>
+              {!loadingTop && years.length > 0 && (
+                <Select aria-label="Rotary year" size="sm" className="w-44" selectedKey={selectedYearId != null ? String(selectedYearId) : null} onSelectionChange={(k) => setSelectedYearId(k != null ? Number(k) : null)}>
+                  {years.map((y) => <SelectItem key={y.id} id={String(y.id)}>{`${y.yearLabel}${y.isCurrent ? " (current)" : ""}`}</SelectItem>)}
+                </Select>
+              )}
             </div>
-          </div>
-
-          {/* Year picker — data only */}
-          {!loadingTop && years.length > 0 && (
-            <select
-              value={selectedYearId ?? ""}
-              onChange={(e) =>
-                setSelectedYearId(
-                  e.target.value ? Number(e.target.value) : null,
-                )
-              }
-              className="px-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
-            >
-              {years.map((y) => (
-                <option key={y.id} value={y.id}>
-                  {y.yearLabel}
-                  {y.isCurrent ? " · current" : ""}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
+          }
+        >
+          <HeroTile label="Submitted" value={loadingTop ? "..." : fmtInt(kpiCounts.totalSubmitted)} sub={`of ${months.length || 12} months`} />
+          <HeroTile label="On time" value={loadingTop ? "..." : fmtInt(kpiCounts.onTime)} sub="within the deadline" />
+          <HeroTile label="Late" value={loadingTop ? "..." : fmtInt(kpiCounts.late)} sub="submitted after the deadline" />
+          <HeroTile label="Open" value={loadingTop ? "..." : fmtInt(kpiCounts.pending)} sub={`${kpiCounts.pendingOnly} pending, ${kpiCounts.notStarted} not started`} />
+        </AgHero>
 
         {/* Loading / error guards */}
         {loadingTop ? (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
+          <ListSkeleton />
         ) : (
           <>
-            {/* 4 KPI tiles */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <KpiCard
-                title="Total Submitted"
-                value={fmtInt(kpiCounts.totalSubmitted)}
-                subtitle={`of ${months.length || 12} months`}
-                icon={ClipboardList}
-                color="blue"
-              />
-              <KpiCard
-                title="On Time"
-                value={fmtInt(kpiCounts.onTime)}
-                subtitle="Within deadline"
-                icon={CheckCircle2}
-                color="green"
-              />
-              <KpiCard
-                title="Late"
-                value={fmtInt(kpiCounts.late)}
-                subtitle="Submitted late"
-                icon={Clock}
-                color="gold"
-              />
-              <KpiCard
-                title="Pending / Not Started"
-                value={fmtInt(kpiCounts.pending)}
-                subtitle={`${kpiCounts.pendingOnly} pending · ${kpiCounts.notStarted} not started`}
-                icon={AlertCircle}
-                color="red"
-              />
-            </div>
-
+            {months.length > 0 && (
+              <AgCard>
+                <AgSectionHead title="Submission progress" hint={`${kpiCounts.totalSubmitted} of ${months.length} months submitted`} />
+                <AgProgress value={(kpiCounts.totalSubmitted / Math.max(1, months.length)) * 100} label="Months submitted" />
+              </AgCard>
+            )}
             {/* Per-Month detail */}
-            <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-              <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+            <div className="bg-background-primary-default rounded-2lg border border-border-button-default overflow-hidden">
+              <div className="px-5 py-3 border-b border-separator-border flex items-center justify-between gap-3 flex-wrap">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-800">
+                  <h3 className="text-sm font-semibold text-text-primary">
                     Per-Month Detail
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-text-secondary mt-0.5">
                     Tap any month to expand its submission detail · 12 months
                     (Jul–Jun)
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-slate-600">
+                <div className="flex items-center gap-3 text-[11px] text-text-secondary">
                   {(
                     [
                       "submitted",
@@ -494,22 +427,22 @@ function DistrictAdminEGovClubDetailInner() {
                   <ListPageSkeleton />
                 </div>
               ) : months.length === 0 ? (
-                <div className="px-5 py-12 text-center text-slate-500">
+                <div className="px-5 py-12 text-center text-text-secondary">
                   <Calendar
                     size={28}
-                    className="mx-auto mb-3 text-slate-300"
+                    className="mx-auto mb-3 text-text-tertiary"
                   />
-                  <p className="text-sm font-medium text-slate-700">
+                  <p className="text-sm font-medium text-text-primary">
                     No months available
                   </p>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-text-secondary mt-1">
                     {years.length === 0
                       ? "No rotary years have been configured yet."
                       : "No report months found for the selected year."}
                   </p>
                 </div>
               ) : (
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-separator-border">
                   {months.map((m, i) => {
                     const status = statuses[i] ?? "notStarted";
                     const open = !!expanded[m.month];
@@ -519,23 +452,23 @@ function DistrictAdminEGovClubDetailInner() {
                         <button
                           type="button"
                           onClick={() => handleToggle(m)}
-                          className="w-full flex items-center gap-3 px-5 py-3 text-left hover:bg-blue-50/40 transition"
+                          className="w-full flex items-center gap-3 px-5 py-3 text-left hover:bg-background-primary-hover transition"
                         >
                           {open ? (
                             <ChevronDown
                               size={14}
-                              className="text-slate-400 shrink-0"
+                              className="text-text-tertiary shrink-0"
                             />
                           ) : (
                             <ChevronRight
                               size={14}
-                              className="text-slate-400 shrink-0"
+                              className="text-text-tertiary shrink-0"
                             />
                           )}
-                          <span className="text-sm font-medium text-slate-800 w-32 shrink-0 flex items-center gap-2">
+                          <span className="text-sm font-medium text-text-primary w-32 shrink-0 flex items-center gap-2">
                             <Calendar
                               size={13}
-                              className="text-slate-400"
+                              className="text-text-tertiary"
                             />
                             {m.monthName}
                           </span>
@@ -544,13 +477,13 @@ function DistrictAdminEGovClubDetailInner() {
                           >
                             <StatusIcon s={status} /> {STATUS_LABEL[status]}
                           </span>
-                          <span className="flex-1 text-[11px] text-slate-500 tabular-nums truncate">
+                          <span className="flex-1 text-[11px] text-text-secondary tabular-nums truncate">
                             {m.modifiedDate || m.createdDate
                               ? `Last activity: ${fmtDate(m.modifiedDate ?? m.createdDate)}`
                               : "No activity recorded"}
                           </span>
                           <span
-                            className="text-[11px] text-blue-700 font-semibold hover:underline shrink-0 inline-flex items-center gap-1"
+                            className="text-[11px] text-accent-700 font-semibold hover:underline shrink-0 inline-flex items-center gap-1"
                             onClick={(e) => {
                               // Prevent the row-toggle when the user clicks
                               // the View CMR pseudo-link; we let the actual
@@ -563,7 +496,7 @@ function DistrictAdminEGovClubDetailInner() {
                         </button>
 
                         {open && (
-                          <div className="px-5 pb-4 pt-1 bg-slate-50/50">
+                          <div className="px-5 pb-4 pt-1 bg-background-secondary-default">
                             <ExpandedDetail
                               item={m}
                               cached={cached}
@@ -593,7 +526,7 @@ function DistrictAdminEGovClubDetailInner() {
           description={errorMsg || ""}
           onOk={() => setErrorMsg(null)}
         />
-      </div>
+      </AgPage>
     </DistrictAdminShell>
   );
 }
@@ -611,7 +544,7 @@ function ExpandedDetail({
   // Loading
   if (cached === "loading") {
     return (
-      <div className="flex items-center gap-2 text-xs text-slate-500 py-3">
+      <div className="flex items-center gap-2 text-xs text-text-secondary py-3">
         <Loader2 size={14} className="animate-spin" /> Loading detail…
       </div>
     );
@@ -619,7 +552,7 @@ function ExpandedDetail({
   // Error
   if (cached === "error") {
     return (
-      <div className="text-xs text-red-700 py-3">
+      <div className="text-xs text-status-rose-text py-3">
         Failed to load detail for this month.
       </div>
     );
@@ -628,7 +561,7 @@ function ExpandedDetail({
   if (cached === "empty" || cached === undefined) {
     return (
       <div className="flex items-center justify-between gap-3 flex-wrap py-2">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-text-secondary">
           {item.isCreated
             ? "No detail returned by the server for this month."
             : "Club has not started this month's report yet."}
@@ -636,7 +569,7 @@ function ExpandedDetail({
         {item.isCreated && (
           <LoadingLink
             href={cmrHref}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-slate-200 text-blue-700 bg-card hover:bg-blue-50"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-border-button-default text-accent-700 bg-background-primary-default hover:bg-background-primary-hover"
           >
             <ExternalLink size={12} /> View CMR
           </LoadingLink>
@@ -680,10 +613,10 @@ function ExpandedDetail({
 
       {d.additionalRemarks && (
         <div className="text-xs">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1 flex items-center gap-1">
+          <p className="text-caption-1-medium text-text-secondary mb-1 flex items-center gap-1">
             <FileText size={11} /> Remarks
           </p>
-          <p className="text-slate-700 whitespace-pre-wrap break-words bg-card rounded-md border border-slate-200 px-3 py-2">
+          <p className="text-text-primary whitespace-pre-wrap wrap-break-word bg-background-primary-default rounded-md border border-border-button-default px-3 py-2">
             {d.additionalRemarks}
           </p>
         </div>
@@ -692,7 +625,7 @@ function ExpandedDetail({
       <div className="flex items-center justify-end">
         <LoadingLink
           href={cmrHref}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-slate-200 text-blue-700 bg-card hover:bg-blue-50"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full border border-border-button-default text-accent-700 bg-background-primary-default hover:bg-background-primary-hover"
         >
           <ExternalLink size={12} /> View CMR
         </LoadingLink>
@@ -711,11 +644,11 @@ function Field({
   icon: typeof Calendar;
 }) {
   return (
-    <div className="bg-card rounded-md border border-slate-200 px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
+    <div className="bg-background-primary-default rounded-md border border-border-button-default px-3 py-2">
+      <p className="text-caption-1-medium text-text-secondary flex items-center gap-1">
         <Icon size={11} /> {label}
       </p>
-      <p className="text-sm font-medium text-slate-800 mt-0.5 truncate">
+      <p className="text-sm font-medium text-text-primary mt-0.5 truncate">
         {value}
       </p>
     </div>
@@ -808,20 +741,20 @@ function CitationPanel({
   yearLabel: string;
 }) {
   return (
-    <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-      <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+    <div className="bg-background-primary-default rounded-2lg border border-border-button-default overflow-hidden">
+      <div className="px-5 py-3 border-b border-separator-border flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-text-primary flex items-center gap-2">
             <Award size={14} className="text-amber-500" />
             Awards Status
           </h3>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Club's awards score breakdown
+          <p className="text-[11px] text-text-secondary mt-0.5">
+            Club&rsquo;s awards score breakdown
             {yearLabel ? ` · RY ${yearLabel}` : ""}
           </p>
         </div>
         {citation?.status && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border border-amber-200 bg-amber-50 text-amber-700">
+          <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border border-status-yellow-background bg-status-yellow-background text-status-yellow-text">
             {citation.status}
           </span>
         )}
@@ -830,37 +763,37 @@ function CitationPanel({
       {loading ? (
         <div className="px-5 py-4"><SkeletonRows rows={3} /></div>
       ) : !citation || citation.totalPoints === 0 ? (
-        <div className="px-5 py-8 text-center text-xs text-slate-500">
+        <div className="px-5 py-8 text-center text-xs text-text-secondary">
           No citation data available for this club yet.
         </div>
       ) : (
         <div className="p-5 space-y-4">
           {/* Top score row */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="rounded-xl bg-amber-50 ring-1 ring-amber-100 px-4 py-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+            <div className="rounded-xl bg-status-yellow-background ring-1 ring-amber-100 px-4 py-3">
+              <p className="text-caption-1-medium text-status-yellow-text">
                 Total Points
               </p>
-              <p className="text-2xl font-bold text-amber-700 tabular-nums">
+              <p className="text-2xl font-bold text-status-yellow-text tabular-nums">
                 {fmtInt(citation.totalPoints)}
               </p>
             </div>
             {citation.autoPoints != null && (
-              <div className="rounded-xl bg-blue-50 ring-1 ring-blue-100 px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-700">
+              <div className="rounded-xl bg-background-secondary-default ring-1 ring-blue-100 px-4 py-3">
+                <p className="text-caption-1-medium text-accent-700">
                   Auto-calculated
                 </p>
-                <p className="text-2xl font-bold text-blue-700 tabular-nums">
+                <p className="text-2xl font-bold text-accent-700 tabular-nums">
                   {fmtInt(citation.autoPoints)}
                 </p>
               </div>
             )}
             {citation.manualPoints != null && (
-              <div className="rounded-xl bg-emerald-50 ring-1 ring-emerald-100 px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+              <div className="rounded-xl bg-status-lime-background ring-1 ring-emerald-100 px-4 py-3">
+                <p className="text-caption-1-medium text-status-lime-text">
                   Manual Entry
                 </p>
-                <p className="text-2xl font-bold text-emerald-700 tabular-nums">
+                <p className="text-2xl font-bold text-status-lime-text tabular-nums">
                   {fmtInt(citation.manualPoints)}
                 </p>
               </div>
@@ -870,17 +803,17 @@ function CitationPanel({
           {/* Per-category breakdown */}
           {citation.categories.length > 0 && (
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-2">
+              <p className="text-caption-1-medium text-text-secondary mb-2">
                 Category Breakdown
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {citation.categories.map((c, i) => (
                   <span
                     key={`${c.category}-${i}`}
-                    className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                    className="inline-flex items-center gap-1 rounded-full bg-background-secondary-default px-2.5 py-1 text-[11px] font-medium text-text-primary"
                   >
                     {c.category}
-                    <span className="tabular-nums text-slate-900">
+                    <span className="tabular-nums text-text-primary">
                       {fmtInt(c.points)}
                     </span>
                   </span>

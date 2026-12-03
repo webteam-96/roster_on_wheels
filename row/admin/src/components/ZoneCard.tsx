@@ -50,7 +50,7 @@ export default function ZoneCard({ zone, onDelete, isSuperAdmin }: ZoneCardProps
       )}
       <CardContent className="p-0">
         <div className="flex items-center gap-4 p-4 bg-primary text-primary-foreground rounded-t-lg group-hover:bg-primary/90 transition-colors">
-          <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
+          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-white/20 border-2 border-white/40">
             <div className="flex h-full w-full items-center justify-center text-white">
               <Globe className="h-8 w-8" />
             </div>
@@ -115,15 +115,15 @@ export default function ZoneCard({ zone, onDelete, isSuperAdmin }: ZoneCardProps
         </div>
         <div className="border-t px-4 py-3 space-y-2 text-sm text-muted-foreground group-hover:bg-primary/5 transition-colors">
           <div className="flex flex-wrap items-center gap-2">
-            <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span>{zone.totalDistricts} District{zone.totalDistricts !== 1 ? "s" : ""}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Building2 className="h-3.5 w-3.5 flex-shrink-0" />
+            <Building2 className="h-3.5 w-3.5 shrink-0" />
             <span>{zone.totalClubs} Club{zone.totalClubs !== 1 ? "s" : ""}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Users className="h-3.5 w-3.5 flex-shrink-0" />
+            <Users className="h-3.5 w-3.5 shrink-0" />
             <span>{zone.totalMembers} Member{zone.totalMembers !== 1 ? "s" : ""}</span>
           </div>
         </div>

@@ -156,7 +156,7 @@ export function ProjectsExplorer({ projects }: { projects: ExploreProject[] }) {
           </FilterConsole>
 
           {/* Results ledger line */}
-          <div className="mt-10 flex items-baseline gap-4 border-b border-navy-950/10 pb-4">
+          <div className="mt-10 flex items-baseline gap-4 border-b divider-soft pb-4">
             <p className="eyebrow">Results</p>
             <p className="microlabel ml-auto text-right">
               Showing <span className="figure">{fmt(filtered.length)}</span> of{" "}

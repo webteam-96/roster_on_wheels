@@ -28,7 +28,7 @@ export function SupportFeatures() {
           key={title}
           data-animate="up"
           data-animate-duration="0.7"
-          className="rounded-2xl bg-porcelain p-6 ring-1 ring-navy-950/[0.06] sm:p-7"
+          className="rounded-2xl bg-porcelain p-6 ring-1 ring-navy-950/6 sm:p-7"
         >
           <Icon className="h-5 w-5 text-gold-deep" strokeWidth={1.75} aria-hidden />
           <h3 className="mt-4 font-display text-lg font-[450] tracking-tight text-navy-950">

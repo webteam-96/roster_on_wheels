@@ -18,7 +18,7 @@ export default function OrgNav({ orgId }: { orgId: string }) {
     ...(platformMoneyAllowed(isSuperAdmin) ? [{ to: `${base}/fees`, label: "Fee rules" }] : []),
   ];
   return (
-    <nav className="flex flex-wrap gap-1 border-b border-[color:var(--row-line)]" aria-label="Events sections">
+    <nav className="flex flex-wrap gap-1 border-b border-(--row-line)" aria-label="Events sections">
       <Link href="/events/manage" className="px-3 py-2 text-sm text-muted-foreground hover:text-foreground">All districts and clubs</Link>
       {items.map((i) => (
         <Link

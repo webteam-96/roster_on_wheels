@@ -110,7 +110,7 @@ export function DistrictGovernors() {
           </>
         }
         rightSlot={
-          <div className="flex flex-col gap-6 border-l border-navy-950/10 pl-10">
+          <div className="flex flex-col gap-6 border-l divider-soft pl-10">
             <div>
               <p
                 data-counter={roster.filter((g) => !HIDDEN_DISTRICTS.has(g.district)).length}
@@ -183,7 +183,7 @@ export function DistrictGovernors() {
               href={ARCHIVE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-sm text-[13px] font-medium text-muted transition-colors duration-200 hover:text-navy-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+              className="inline-flex items-center gap-1.5 rounded-sm text-[13px] font-medium text-muted transition-colors duration-200 hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
             >
               Archive on example.org
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

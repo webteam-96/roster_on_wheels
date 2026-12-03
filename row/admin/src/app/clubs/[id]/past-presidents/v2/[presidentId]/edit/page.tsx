@@ -44,6 +44,7 @@ import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
+import { V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
 // Past-president photos render in round avatars everywhere, so the crop is
 // locked square and stored at 500×500.
 const PHOTO_ASPECT = 1;
@@ -51,30 +52,29 @@ const PHOTO_MAX_WIDTH = 500;
 
 const TOP_MESSAGE = "Member entries cannot be converted back to Non-Member. Non-Member entries may be promoted to a real member, or have their name corrected. Only past Rotary years are selectable.";
 
-function FieldLabel({ children, hint, dot, required = true }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
+function FieldLabel({ children, hint, required = true }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100 rounded-t-xl">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border rounded-t-xl">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -302,21 +302,21 @@ export default function PastPresidentsV2EditPage() {
         saveLabel="Update Past President"
         onSave={handleSave}
         banner={
-          <div className="flex items-start gap-2 text-blue-800">
+          <div className="flex items-start gap-2 text-status-blue-text">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
             <span>{TOP_MESSAGE}</span>
           </div>
         }
       >
         {/* 1. Member / Non-Member */}
-        <SectionCard number={1} icon={Crown} title="Past President" dot="bg-[#17458F]">
+        <SectionCard number={1} icon={Crown} title="Past President" dot="bg-accent-700">
           {originalIsMember ? (
             // ---------- M case ----------
             // Read-only display. No smart search rendered (backend rejects M→NM).
             <>
-              <FieldLabel dot="bg-[#17458F]" required={false}>Club Member</FieldLabel>
-              <div className="flex items-center gap-3 p-3 border rounded-lg bg-blue-50/60 border-blue-100">
-                <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-card border border-slate-200">
+              <FieldLabel dot="bg-accent-700" required={false}>Club Member</FieldLabel>
+              <div className="flex items-center gap-3 p-3 border rounded-lg bg-status-blue-background/60 border-transparent">
+                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-background-primary-default border border-separator-border">
                   {selectedMemberPhoto ? (
                     <Image
                       src={getPhotoUrl(selectedMemberPhoto)}
@@ -326,20 +326,20 @@ export default function PastPresidentsV2EditPage() {
                       unoptimized
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-slate-400">
+                    <div className="flex h-full w-full items-center justify-center text-text-tertiary">
                       <User className="h-5 w-5" />
                     </div>
                   )}
                 </div>
-                <span className="font-medium flex-1 text-slate-800">{selectedMemberName}</span>
-                <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                <span className="font-medium flex-1 text-text-primary">{selectedMemberName}</span>
+                <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
                   Member
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                <span className="inline-flex items-center gap-1 text-[11px] text-text-tertiary">
                   <Lock className="h-3 w-3" /> Locked
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-text-tertiary mt-1">
                 The linked member of a Past President entry cannot be changed. Only the Rotary year can be edited.
               </p>
             </>
@@ -350,9 +350,9 @@ export default function PastPresidentsV2EditPage() {
               {selectedMemberId ? (
                 // User picked a member during this edit session → NM→M conversion in progress
                 <>
-                  <FieldLabel dot="bg-[#17458F]">Converting to Member</FieldLabel>
-                  <div className="flex items-center gap-3 p-3 border rounded-lg bg-blue-50/60 border-blue-100">
-                    <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-card border border-slate-200">
+                  <FieldLabel dot="bg-accent-700">Converting to Member</FieldLabel>
+                  <div className="flex items-center gap-3 p-3 border rounded-lg bg-status-blue-background/60 border-transparent">
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-background-primary-default border border-separator-border">
                       {selectedMemberPhoto ? (
                         <Image
                           src={getPhotoUrl(selectedMemberPhoto)}
@@ -362,33 +362,33 @@ export default function PastPresidentsV2EditPage() {
                           unoptimized
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-slate-400">
+                        <div className="flex h-full w-full items-center justify-center text-text-tertiary">
                           <User className="h-5 w-5" />
                         </div>
                       )}
                     </div>
-                    <span className="font-medium flex-1 text-slate-800">{selectedMemberName}</span>
-                    <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                    <span className="font-medium flex-1 text-text-primary">{selectedMemberName}</span>
+                    <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
                       Member
                     </span>
                     <button
                       type="button"
                       onClick={revertToNonMember}
-                      className="text-xs font-medium px-2.5 py-1 rounded-full border border-slate-200 text-slate-600 hover:bg-card"
+                      className="text-xs font-medium px-2.5 py-1 rounded-full border border-separator-border text-text-secondary hover:bg-card"
                     >
                       Cancel
                     </button>
                   </div>
-                  <p className="text-xs text-emerald-700 mt-1.5">
+                  <p className="text-xs text-status-lime-text mt-1.5">
                     This Non-Member entry will be promoted to a real club member on save.
                   </p>
                 </>
               ) : (
                 <>
-                  <FieldLabel dot="bg-[#17458F]">Non-Member Name</FieldLabel>
-                  <div className="flex items-center gap-3 p-3 border rounded-lg bg-slate-100 border-slate-200">
-                    <div className="relative h-10 w-10 flex-shrink-0 overflow-hidden rounded-full bg-card border border-slate-200">
-                      <div className="flex h-full w-full items-center justify-center text-slate-400">
+                  <FieldLabel dot="bg-accent-700">Non-Member Name</FieldLabel>
+                  <div className="flex items-center gap-3 p-3 border rounded-lg bg-background-tertiary-default border-separator-border">
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-background-primary-default border border-separator-border">
+                      <div className="flex h-full w-full items-center justify-center text-text-tertiary">
                         <UserPlus className="h-5 w-5" />
                       </div>
                     </div>
@@ -396,10 +396,10 @@ export default function PastPresidentsV2EditPage() {
                       type="text"
                       value={nonMemberName}
                       onChange={(e) => setNonMemberName(e.target.value)}
-                      className="flex-1 bg-transparent text-sm font-medium text-slate-800 border-0 border-b border-slate-300 focus:outline-none focus:border-slate-500"
+                      className="flex-1 bg-transparent text-sm font-medium text-text-primary border-0 border-b border-border-button-default focus:outline-hidden focus:border-separator-border0"
                       placeholder="Non-member name"
                     />
-                    <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                    <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-primary">
                       Non-Member
                     </span>
                   </div>
@@ -411,17 +411,17 @@ export default function PastPresidentsV2EditPage() {
                       const shownPhoto = photoPreview || (!removePhoto ? getPhotoUrl(existingPhotoUrl) : "");
                       return (
                         <div className="flex items-center gap-3">
-                          <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full bg-card border border-slate-200">
+                          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-background-primary-default border border-separator-border">
                             {shownPhoto ? (
                               <Image src={shownPhoto} alt={nonMemberName} fill className="object-cover" unoptimized />
                             ) : (
-                              <div className="flex h-full w-full items-center justify-center text-slate-400">
+                              <div className="flex h-full w-full items-center justify-center text-text-tertiary">
                                 <ImageIcon className="h-6 w-6" />
                               </div>
                             )}
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <label className="cursor-pointer text-xs font-medium px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50">
+                            <label className="cursor-pointer text-xs font-medium px-3 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default">
                               {shownPhoto ? "Change photo" : "Upload photo"}
                               <input
                                 type="file"
@@ -434,7 +434,7 @@ export default function PastPresidentsV2EditPage() {
                               <button
                                 type="button"
                                 onClick={removePhotoNow}
-                                className="text-xs font-medium px-3 py-1.5 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50"
+                                className="text-xs font-medium px-3 py-1.5 rounded-full border border-transparent text-status-rose-text hover:bg-status-rose-background"
                               >
                                 Remove
                               </button>
@@ -443,22 +443,22 @@ export default function PastPresidentsV2EditPage() {
                         </div>
                       );
                     })()}
-                    <p className="text-xs text-slate-400 mt-1">JPG, PNG, WEBP or GIF · cropped square.</p>
-                    {photoCrop.error && <p className="text-xs text-rose-600 mt-1">{photoCrop.error}</p>}
+                    <p className="text-xs text-text-tertiary mt-1">JPG, PNG, WEBP or GIF · cropped square.</p>
+                    {photoCrop.error && <p className="text-xs text-status-rose-text mt-1">{photoCrop.error}</p>}
                   </div>
 
                   <div className="mt-3">
-                    <FieldLabel dot="bg-[#17458F]" required={false} hint="(optional: converts entry to a real member)">
+                    <FieldLabel dot="bg-accent-700" required={false} hint="(optional: converts entry to a real member)">
                       Promote to Member
                     </FieldLabel>
                     <div className="relative">
-                      <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                      <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-text-tertiary" />
                       <input
                         type="text"
                         placeholder="Search club members to link this entry…"
                         value={memberSearch}
                         onChange={(e) => setMemberSearch(e.target.value)}
-                        className="w-full pl-10 pr-3 py-2.5 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                        className="w-full pl-10 pr-3 py-2.5 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                       />
                       {searchLoading && (
                         <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -466,7 +466,7 @@ export default function PastPresidentsV2EditPage() {
                         </div>
                       )}
                       {showResults && memberResults.length > 0 && (
-                        <div className="absolute z-20 mt-1 w-full max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-card shadow-lg">
+                        <div className="absolute z-20 mt-1 w-full max-h-56 overflow-y-auto rounded-lg border border-separator-border bg-background-primary-default ">
                           {memberResults.map((m) => {
                             const photoUrl = getPhotoUrl(m.profilePhotoPath);
                             return (
@@ -474,19 +474,19 @@ export default function PastPresidentsV2EditPage() {
                                 key={m.id}
                                 type="button"
                                 onClick={() => handleSelectMember(m)}
-                                className="flex items-center gap-3 w-full px-3 py-2 hover:bg-emerald-50/60 text-left transition-colors"
+                                className="flex items-center gap-3 w-full px-3 py-2 hover:bg-status-lime-background/60 text-left transition-colors"
                               >
-                                <div className="relative h-8 w-8 flex-shrink-0 overflow-hidden rounded-full bg-slate-100 border border-slate-200">
+                                <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-background-tertiary-default border border-separator-border">
                                   {photoUrl ? (
                                     <Image src={photoUrl} alt={m.memberName} fill className="object-cover" unoptimized />
                                   ) : (
-                                    <div className="flex h-full w-full items-center justify-center text-slate-400">
+                                    <div className="flex h-full w-full items-center justify-center text-text-tertiary">
                                       <User className="h-4 w-4" />
                                     </div>
                                   )}
                                 </div>
-                                <span className="text-sm font-medium text-slate-800 flex-1">{m.memberName}</span>
-                                <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                                <span className="text-sm font-medium text-text-primary flex-1">{m.memberName}</span>
+                                <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
                                   Member
                                 </span>
                               </button>
@@ -495,11 +495,11 @@ export default function PastPresidentsV2EditPage() {
                         </div>
                       )}
                       {showResults && memberResults.length === 0 && memberSearch.trim() && !searchLoading && (
-                        <div className="absolute z-20 mt-1 w-full rounded-lg border border-slate-200 bg-card p-3 text-sm text-slate-500 shadow-lg">
+                        <div className="absolute z-20 mt-1 w-full rounded-lg border border-separator-border bg-background-primary-default p-3 text-sm text-text-secondary ">
                           No members found
                         </div>
                       )}
-                      <p className="text-xs text-slate-400 mt-1">
+                      <p className="text-xs text-text-tertiary mt-1">
                         Linking to a real member converts this entry from Non-Member to Member.
                       </p>
                     </div>
@@ -511,12 +511,12 @@ export default function PastPresidentsV2EditPage() {
         </SectionCard>
 
         {/* 2. Rotary Year */}
-        <SectionCard number={2} icon={Calendar} title="Rotary Year" dot="bg-[#17458F]">
-          <FieldLabel dot="bg-[#17458F]" hint="(past years only)">Year of Presidency</FieldLabel>
-          <select
+        <SectionCard number={2} icon={Calendar} title="Rotary Year" dot="bg-accent-700">
+          <FieldLabel dot="bg-accent-700" hint="(past years only)">Year of Presidency</FieldLabel>
+          <V2Select
             value={selectedYearId}
             onChange={(e) => setSelectedYearId(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+            className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             <option value="">Select a year…</option>
             {yearOptions.map((y) => (
@@ -524,8 +524,8 @@ export default function PastPresidentsV2EditPage() {
                 {y.yearLabel}
               </option>
             ))}
-          </select>
-          <p className="text-xs text-slate-400 mt-1">
+          </V2Select>
+          <p className="text-xs text-text-tertiary mt-1">
             Only one past president can be recorded per year.
           </p>
         </SectionCard>

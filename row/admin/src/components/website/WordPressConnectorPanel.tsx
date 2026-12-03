@@ -164,7 +164,7 @@ export default function WordPressConnectorPanel({ scope, scopeId }: Props) {
           </form>
 
           {newKey && (
-            <div className="space-y-2 rounded-[12px] border border-[color:var(--row-line)] bg-muted p-4">
+            <div className="space-y-2 rounded-[12px] border border-(--row-line) bg-muted p-4">
               <p className="text-[14px] font-semibold text-foreground">
                 Copy this key now. It will not be shown again.
               </p>
@@ -183,7 +183,7 @@ export default function WordPressConnectorPanel({ scope, scopeId }: Props) {
           ) : keys.length === 0 ? (
             <p className="text-[14px] text-muted-foreground">No keys yet. Create one for each website that shows this content.</p>
           ) : (
-            <ul className="divide-y divide-[color:var(--row-line)]">
+            <ul className="divide-y divide-(--row-line)">
               {keys.map((k) => (
                 <li key={k.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
@@ -217,7 +217,7 @@ export default function WordPressConnectorPanel({ scope, scopeId }: Props) {
         ) : docs.length === 0 ? (
           <p className="text-[14px] text-muted-foreground">No documents yet. Add them on the Documents page first.</p>
         ) : (
-          <ul className="divide-y divide-[color:var(--row-line)]">
+          <ul className="divide-y divide-(--row-line)">
             {docs.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">

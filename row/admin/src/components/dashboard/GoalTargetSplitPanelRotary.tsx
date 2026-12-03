@@ -283,7 +283,7 @@ export default function GoalTargetSplitPanelRotary({
                     Reset
                   </button>
                   {!allMatch && (
-                    <span className="w-full sm:w-auto order-last sm:order-none text-go-meta text-go-danger-600">
+                    <span className="w-full sm:w-auto order-last sm:order-0 text-go-meta text-go-danger-600">
                       {badRows.map((f) => {
                         const b = baseOf(f); const st = stateOf(f.fieldId, b);
                         const why = st.negative ? "a target cannot be negative" : st.diff > 0 ? `${st.diff} too much` : `${-st.diff} short`;

@@ -122,7 +122,7 @@ export default function DishaAwardsTabs({ r }: { r: DishaAwardsModuleState }) {
               </div>
             ) : (
               <div
-                className="prose prose-sm max-w-none break-words [overflow-wrap:anywhere] [&_*]:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_a]:break-all border rounded-md p-4 min-h-[200px]"
+                className="prose prose-sm max-w-none wrap-break-word wrap-anywhere **:max-w-full [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:wrap-break-word [&_a]:break-all border rounded-md p-4 min-h-[200px]"
                 dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(descHtml || "<p class='text-muted-foreground'>No description.</p>") }}
               />
             )}

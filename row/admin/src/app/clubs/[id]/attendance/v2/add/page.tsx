@@ -52,29 +52,28 @@ function genId() {
   return Math.random().toString(36).substring(2, 10);
 }
 
-function FieldLabel({ children, hint, dot, required = true }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
+function FieldLabel({ children, hint, required = true }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
-        {children}{required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
+        {children}{required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>{number}</div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -86,11 +85,11 @@ function CountTile({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-3 p-3 border rounded-lg hover:border-blue-300 hover:bg-blue-50/30 cursor-pointer transition-colors w-full text-left`}
+      className={`flex items-center gap-3 p-3 border rounded-lg hover:border-blue-300 hover:bg-background-secondary-default cursor-pointer transition-colors w-full text-left`}
     >
       <Icon className={`h-5 w-5 ${accent}`} />
-      <span className="font-medium text-sm flex-1 text-slate-700">{label}</span>
-      <span className={`inline-flex items-center justify-center h-6 min-w-[1.5rem] px-1.5 rounded-full text-xs font-bold ${accent.replace("text-", "bg-").replace("-600", "-100")} ${accent.replace("-600", "-700")}`}>
+      <span className="font-medium text-sm flex-1 text-text-primary">{label}</span>
+      <span className={`inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full text-xs font-bold ${accent.replace("text-", "bg-").replace("-600", "-100")} ${accent.replace("-600", "-700")}`}>
         {count}
       </span>
     </button>
@@ -258,39 +257,39 @@ export default function AttendanceV2AddPage() {
         onSave={handleSave}
       >
         {/* 1. Event Details */}
-        <SectionCard number={1} icon={FileText} title="Event Details" dot="bg-[#17458F]">
+        <SectionCard number={1} icon={FileText} title="Event Details" dot="bg-accent-700">
           <div className="grid grid-cols-1 gap-4">
             <div>
-              <FieldLabel hint="(max 500 chars)" dot="bg-[#17458F]">Event Name</FieldLabel>
+              <FieldLabel hint="(max 500 chars)" dot="bg-accent-700">Event Name</FieldLabel>
               <input
                 type="text"
                 value={eventName}
                 onChange={handleEventNameChange}
                 placeholder="Event name"
                 maxLength={500}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{eventName.length}/500</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{eventName.length}/500</p>
             </div>
             <div>
-              <FieldLabel hint="(max 10000 chars)" dot="bg-[#17458F]">Description</FieldLabel>
+              <FieldLabel hint="(max 10000 chars)" dot="bg-accent-700">Description</FieldLabel>
               <textarea
                 value={description}
                 onChange={handleDescriptionChange}
                 placeholder="Describe the event…"
                 rows={4}
                 maxLength={10000}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-xs text-slate-400 text-right mt-0.5">{description.length}/10000</p>
+              <p className="text-xs text-text-tertiary text-right mt-0.5">{description.length}/10000</p>
             </div>
             <div>
-              <FieldLabel dot="bg-[#17458F]">Event Date &amp; Time</FieldLabel>
+              <FieldLabel dot="bg-accent-700">Event Date &amp; Time</FieldLabel>
               <input
                 type="datetime-local"
                 value={eventDateTime}
                 onChange={(e) => setEventDateTime(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
             </div>
             <MeetingModeFields mode={meetingMode} link={meetingLink} onModeChange={setMeetingMode} onLinkChange={setMeetingLink} />
@@ -298,15 +297,15 @@ export default function AttendanceV2AddPage() {
         </SectionCard>
 
         {/* 2. Attendance Sub-records */}
-        <SectionCard number={2} icon={Users} title="Attendance" dot="bg-[#17458F]">
-          <p className="text-xs text-slate-500 mb-3">Click any tile to manage attendees of that category.</p>
+        <SectionCard number={2} icon={Users} title="Attendance" dot="bg-accent-700">
+          <p className="text-xs text-text-secondary mb-3">Click any tile to manage attendees of that category.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <CountTile onClick={() => setMembersDialogOpen(true)}   icon={Users}     label="Members"               count={selectedMemberIds.length} accent="text-blue-600" />
-            <CountTile onClick={() => setAnnsDialogOpen(true)}      icon={UserPlus}  label="Anns"                  count={anns.length}              accent="text-green-600" />
-            <CountTile onClick={() => setAnnetsDialogOpen(true)}    icon={UserPlus}  label="Annets"                count={annets.length}            accent="text-slate-600" />
-            <CountTile onClick={() => setVisitorsDialogOpen(true)}  icon={UserCheck} label="Visitors"              count={visitors.length}          accent="text-amber-600" />
+            <CountTile onClick={() => setAnnsDialogOpen(true)}      icon={UserPlus}  label="Anns"                  count={anns.length}              accent="text-status-lime-text" />
+            <CountTile onClick={() => setAnnetsDialogOpen(true)}    icon={UserPlus}  label="Annets"                count={annets.length}            accent="text-text-secondary" />
+            <CountTile onClick={() => setVisitorsDialogOpen(true)}  icon={UserCheck} label="Visitors"              count={visitors.length}          accent="text-status-orange-text" />
             <CountTile onClick={() => setRotariansDialogOpen(true)} icon={Globe}     label="Rotarians (Other Club)" count={rotarians.length}        accent="text-teal-600" />
-            <CountTile onClick={() => setDelegatesDialogOpen(true)} icon={Award}     label="District Delegates"    count={delegates.length}         accent="text-rose-600" />
+            <CountTile onClick={() => setDelegatesDialogOpen(true)} icon={Award}     label="District Delegates"    count={delegates.length}         accent="text-status-rose-text" />
           </div>
         </SectionCard>
 

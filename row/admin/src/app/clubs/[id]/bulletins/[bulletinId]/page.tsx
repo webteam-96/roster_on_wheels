@@ -7,12 +7,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button, Input, Textarea, Label, Checkbox, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
 import { ErrorState, PageHeader, Panel, SkeletonRows } from "@/components/row/AppKit";
 import { ArrowDown, ArrowLeft, ArrowUp, Eye, Loader2, Save, Send, Trash2 } from "@/components/icons";
 import {
@@ -63,7 +58,7 @@ function Recipients({ clubId, toGroups, setToGroups, picked, setPicked }: {
         </label>
       </div>
       {toGroups && (failed ? (
-        <p className="text-[13px] text-red-700">The sub groups could not be loaded.</p>
+        <p className="text-[13px] text-text-error-primary">The sub groups could not be loaded.</p>
       ) : years === null ? <SkeletonRows rows={2} /> : years.length === 0 ? (
         <p className="text-[13px] text-[#64748B]">The club has no sub groups yet.</p>
       ) : (
@@ -117,7 +112,7 @@ function OrderedPicker({ label, options, picked, onChange, emptyText }: {
         <p className="text-[13px] text-[#64748B]">{emptyText}</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          <ul className="max-h-64 space-y-1 overflow-auto rounded-[12px] border border-[color:var(--row-line)] p-2">
+          <ul className="max-h-64 space-y-1 overflow-auto rounded-[12px] border border-(--row-line) p-2">
             {options.map((o) => (
               <li key={o.id}>
                 <label className="flex cursor-pointer items-start gap-2 rounded-[8px] px-2 py-1.5 hover:bg-[#EDF4FB]">
@@ -130,7 +125,7 @@ function OrderedPicker({ label, options, picked, onChange, emptyText }: {
           <ol className="space-y-1" aria-label={`${label}, in order`}>
             {picked.length === 0 && <li className="text-[13px] text-[#64748B]">Nothing picked. Tick items to add them.</li>}
             {picked.map((id, i) => (
-              <li key={id} className="flex items-center gap-2 rounded-[8px] border border-[color:var(--row-line)] px-2 py-1">
+              <li key={id} className="flex items-center gap-2 rounded-[8px] border border-(--row-line) px-2 py-1">
                 <span className="w-5 text-[13px] text-[#64748B]">{i + 1}.</span>
                 <span className="min-w-0 flex-1 truncate text-[14px]">{byId.get(id)?.title ?? "Removed item"}</span>
                 <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">
@@ -233,7 +228,7 @@ export default function BulletinEditorPage() {
     </Button>
   );
   const previewFrame = (html: string) => (
-    <iframe sandbox="" srcDoc={html} title="Bulletin preview" className="h-[70vh] w-full rounded-[12px] border border-[color:var(--row-line)] bg-[#FCFDFE]" />
+    <iframe sandbox="" srcDoc={html} title="Bulletin preview" className="h-[70vh] w-full rounded-[12px] border border-(--row-line) bg-[#FCFDFE]" />
   );
 
   if (loadError) return <ProtectedRoute><div className="max-w-5xl mx-auto space-y-4">{back}<ErrorState message={loadError} onRetry={load} retryLabel="Try again" /></div></ProtectedRoute>;
@@ -275,11 +270,11 @@ export default function BulletinEditorPage() {
         <Panel title="Content">
           <div className="space-y-5">
             <div className="grid gap-4 md:grid-cols-[1fr_200px]">
-              <div className="space-y-1.5">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="b-title">Heading (also the email subject)</Label>
                 <Input id="b-title" maxLength={200} value={draft.title} onChange={(e) => set("title", e.target.value)} placeholder="Weekly bulletin, 20 November" />
               </div>
-              <div className="space-y-1.5">
+              <div className="flex flex-col gap-1.5">
                 <Label htmlFor="b-layout">Layout</Label>
                 <Select value={draft.layout} onValueChange={(v) => set("layout", v as BulletinDraft["layout"])}>
                   <SelectTrigger id="b-layout"><SelectValue /></SelectTrigger>
@@ -291,11 +286,11 @@ export default function BulletinEditorPage() {
                 </Select>
               </div>
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="b-intro">Opening note</Label>
               <Textarea id="b-intro" maxLength={5000} rows={3} value={draft.intro ?? ""} onChange={(e) => set("intro", e.target.value)} />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="b-president">From the President</Label>
               <Textarea id="b-president" maxLength={5000} rows={4} value={draft.presidentMessage ?? ""} onChange={(e) => set("presidentMessage", e.target.value)} />
             </div>
@@ -335,7 +330,7 @@ export default function BulletinEditorPage() {
             {busy === "send" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}Send
           </Button>
           {!isNew && (
-            <Button variant="ghost" className="text-red-700" onClick={() => setConfirmDelete(true)} disabled={!!busy}>
+            <Button variant="ghost" className="text-text-error-primary" onClick={() => setConfirmDelete(true)} disabled={!!busy}>
               <Trash2 className="h-4 w-4 mr-2" />Delete draft
             </Button>
           )}
@@ -354,7 +349,7 @@ export default function BulletinEditorPage() {
         confirmLabel="Send" cancelLabel="Cancel" onConfirm={onSend} onCancel={() => setConfirmSend(false)}
       />
       <AlertModal
-        open={confirmDelete} icon={Trash2} iconClassName="text-red-700" title="Delete this draft?"
+        open={confirmDelete} icon={Trash2} iconClassName="text-text-error-primary" title="Delete this draft?"
         description="The draft is removed. Sent bulletins are not affected."
         confirmLabel="Delete" cancelLabel="Cancel" onConfirm={onDelete} onCancel={() => setConfirmDelete(false)}
       />

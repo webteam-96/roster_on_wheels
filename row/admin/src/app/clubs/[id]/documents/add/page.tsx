@@ -1,50 +1,37 @@
 "use client";
 
+import { RecordLoading, FormHead, FormFoot } from "../../recordParts";
+
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter } from "next/navigation";
-import {
-  getClub,
-  createDocument,
-  uploadDocumentFile,
-} from "@/services/api";
+import { getClub, createDocument, uploadDocumentFile } from "@/services/api";
 import { documentUploadHint, validateDocumentFile, describeUploadError, DOC_EXTENSIONS } from "@/lib/uploadValidate";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button, Input, Label } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import {
-  ArrowLeft, Upload, X,
-  FileText, Send, FileUp,
-} from "@/components/icons";
+import { Upload, X, FileText, Send, FileUp } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { TEXT_INPUT_REGEX } from "@/lib/textInput";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 function Req({ children, hint }: { children: React.ReactNode; hint?: string }) {
   return (
-    <Label className="text-sm font-semibold text-foreground">
-      {children}<span className="text-destructive ml-0.5">*</span>
-      {hint && <span className="text-muted-foreground font-normal ml-1">{hint}</span>}
+    <Label className="text-body-medium text-text-primary">
+      {children}<span className="text-text-error-primary ml-0.5">*</span>
+      {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
     </Label>
   );
 }
 
-function Section({ icon: Icon, title, number, children }: {
-  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
-}) {
+function Section({ title, children }: { icon?: React.ElementType; title: string; children: React.ReactNode; number?: number }) {
   return (
-    <div className="bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-muted/40 border-b">
-        <div className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</div>
-        <Icon className="h-4 w-4 text-primary" />
-        <h3 className="font-semibold text-base">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
+    <AgCard>
+      <AgSectionHead title={title} />
+      {children}
+    </AgCard>
   );
 }
 
@@ -177,36 +164,24 @@ export default function DocumentsAddPage() {
   if (loading) {
     return (
       <ProtectedRoute>
-        <div className="flex items-center justify-center py-20">
-          <ListPageSkeleton />
-        </div>
+        <RecordLoading />
       </ProtectedRoute>
     );
   }
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-3xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/clubs/${clubId}/documents`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Add Document</h2>
-            <p className="text-muted-foreground text-base">{clubName}</p>
-          </div>
-        </div>
-
+      <div className="mx-auto flex max-w-5xl flex-col gap-5 pb-10">
+                <FormHead back={`/clubs/${clubId}/documents`} title={"Add Document"} lead={<>{clubName}</>} />
         {/* 1. Document Details */}
         <Section icon={FileText} title="Document Details" number={1}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Req hint="(max 50 chars)">Title</Req>
               <Input value={title} onChange={handleTitleChange} placeholder="Document title" maxLength={50} />
-              <p className="text-xs text-muted-foreground text-right">{title.length}/50</p>
+              <p className="m-0 text-end text-caption-1-regular tabular-nums text-text-tertiary">{title.length}/50</p>
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Req>Access Type</Req>
               <div className="flex gap-6">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -239,11 +214,11 @@ export default function DocumentsAddPage() {
           <div className="space-y-2">
             <Req>File</Req>
             {fileName ? (
-              <div className="flex items-center gap-3 p-3 rounded-lg border bg-muted/30">
+              <div className="flex items-center gap-3 p-3 rounded-lg border bg-background-tertiary-default">
                 <FileUp className="h-5 w-5 text-primary shrink-0" />
                 <span className="text-sm font-medium flex-1 truncate">{fileName}</span>
                 {fileUploading && <RotaryLoader size="sm" />}
-                <button onClick={removeFile} aria-label="Remove file" className="p-1 rounded-full hover:bg-destructive/10 text-destructive">
+                <button onClick={removeFile} aria-label="Remove file" className="p-1 rounded-full hover:bg-destructive/10 text-text-error-primary">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -251,12 +226,12 @@ export default function DocumentsAddPage() {
               <div>
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg hover:border-primary/40 transition-colors text-muted-foreground"
+                  className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg hover:border-primary/40 transition-colors text-text-tertiary"
                 >
                   <Upload className="h-4 w-4" />
                   <span className="text-sm">Upload file</span>
                 </button>
-                <p className="text-xs text-muted-foreground mt-1.5">{documentUploadHint(DOC_EXTENSIONS)}</p>
+                <p className="text-xs text-text-tertiary mt-1.5">{documentUploadHint(DOC_EXTENSIONS)}</p>
               </div>
             )}
             <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onChange={handleFileSelect} />
@@ -266,19 +241,19 @@ export default function DocumentsAddPage() {
         {/* 3. Schedule */}
         <Section icon={FileText} title="Schedule" number={3}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Publish Date</Req>
               <DateField value={publishDate} onChange={setPublishDate} min={today} />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Publish Time</Req>
               <Input type="time" value={publishTime} onChange={(e) => setPublishTime(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Expiry Date</Req>
               <DateField value={expiryDate} onChange={setExpiryDate} min={today} />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Expiry Time</Req>
               <Input type="time" value={expiryTime} onChange={(e) => setExpiryTime(e.target.value)} />
             </div>
@@ -286,11 +261,11 @@ export default function DocumentsAddPage() {
         </Section>
 
         {/* Save Button */}
-        <div className="flex justify-end pb-8">
-          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
+        <FormFoot cancel={`/clubs/${clubId}/documents`}>
+          <Button onClick={handleSave} disabled={saving}>
             {saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Save Document</>}
           </Button>
-        </div>
+        </FormFoot>
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => router.push(`/clubs/${clubId}/documents`)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />

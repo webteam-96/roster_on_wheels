@@ -90,7 +90,7 @@ export default function RankingTable({ items, rankBy, onOpen, emptyText, showZon
         <label className="relative w-full sm:w-80">
           <Search size={15} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-go-text-muted" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${noun}…`} aria-label={`Search ${noun}`}
-            className="w-full h-10 rounded-go-sm border border-go-border-strong bg-go-surface pl-9 pr-3 text-go-body focus:outline-none focus-visible:ring-2 focus-visible:ring-go-navy-700 focus-visible:ring-offset-1" />
+            className="w-full h-10 rounded-go-sm border border-go-border-strong bg-go-surface pl-9 pr-3 text-go-body focus:outline-hidden focus-visible:ring-2 focus-visible:ring-go-navy-700 focus-visible:ring-offset-1" />
         </label>
       </div>
       {table}

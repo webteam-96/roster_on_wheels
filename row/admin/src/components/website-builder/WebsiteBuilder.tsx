@@ -122,7 +122,7 @@ export default function WebsiteBuilder({ scope, ownerId, ownerName, siteUrl }: P
             {custom.length === 0 ? (
               <p className="py-4 text-[14px] text-[#64748B]">No custom pages yet. Use New page to write one, for example your club history or a fundraiser.</p>
             ) : (
-              <ul className="divide-y divide-[color:var(--row-line)]">
+              <ul className="divide-y divide-(--row-line)">
                 {custom.map((p) => (
                   <li key={p.id}>
                     <PageRow page={p} busy={busyId === p.id} siteUrl={siteUrl} onEdit={() => open(p.id)}
@@ -257,7 +257,7 @@ function PageEditor({ scope, ownerId, initial, pageId, onClose }: {
             <div className="md:col-span-2">
               <Label htmlFor="wb-vis">Who can see it</Label>
               <select id="wb-vis" value={membersOnly ? "members" : "public"} onChange={(e) => setMembersOnly(e.target.value === "members")}
-                className="h-11 rounded-[12px] border border-[color:var(--row-line)] bg-[#FCFDFE] px-3 text-[14px]">
+                className="h-11 rounded-[12px] border border-(--row-line) bg-[#FCFDFE] px-3 text-[14px]">
                 <option value="public">Everyone</option>
                 <option value="members">Members of the club only (they sign in on the website)</option>
               </select>
@@ -274,8 +274,8 @@ function PageEditor({ scope, ownerId, initial, pageId, onClose }: {
             <li key={s.id}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => { if (dragFrom !== null) setSections((l) => moveItem(l, dragFrom, i)); setDragFrom(null); }}
-              className={`rounded-[16px] border border-[color:var(--row-line)] bg-[#FCFDFE] ${dragFrom === i ? "opacity-60" : ""}`}>
-              <div className="flex items-center gap-2 border-b border-[color:var(--row-line)] px-3 py-2">
+              className={`rounded-[16px] border border-(--row-line) bg-[#FCFDFE] ${dragFrom === i ? "opacity-60" : ""}`}>
+              <div className="flex items-center gap-2 border-b border-(--row-line) px-3 py-2">
                 <span draggable onDragStart={() => setDragFrom(i)} onDragEnd={() => setDragFrom(null)}
                   className="cursor-grab text-[#64748B]" aria-hidden="true"><GripVertical /></span>
                 <span className="text-[13px] font-semibold text-[#1B2C42]">{i + 1}. {sectionLabel(s.type)}</span>
@@ -299,7 +299,7 @@ function PageEditor({ scope, ownerId, initial, pageId, onClose }: {
           <div>
             <Label htmlFor="wb-add">Add a section</Label>
             <select id="wb-add" value={addType} onChange={(e) => setAddType(e.target.value as WebsiteSectionType)}
-              className="h-11 rounded-[12px] border border-[color:var(--row-line)] bg-[#FCFDFE] px-3 text-[14px]">
+              className="h-11 rounded-[12px] border border-(--row-line) bg-[#FCFDFE] px-3 text-[14px]">
               {SECTION_TYPES.map((t) => <option key={t.type} value={t.type}>{t.label}: {t.hint}</option>)}
             </select>
           </div>
@@ -452,7 +452,7 @@ function MediaLibrary({ scope, ownerId, embedded, onPick, pickInto }: {
       {items && items.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {items.map((m) => (
-            <li key={m.id} className="overflow-hidden rounded-[12px] border border-[color:var(--row-line)]">
+            <li key={m.id} className="overflow-hidden rounded-[12px] border border-(--row-line)">
               {onPick ? (
                 <button type="button" className="block w-full" onClick={() => onPick(m)} aria-label={`Use ${m.fileName}`}>{preview(m)}</button>
               ) : <button type="button" className="block w-full" onClick={() => openFile(m)} aria-label={`Open ${m.fileName}`}>{preview(m)}</button>}

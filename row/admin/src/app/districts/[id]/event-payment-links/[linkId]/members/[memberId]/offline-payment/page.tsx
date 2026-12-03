@@ -5,20 +5,20 @@ import DateField from "@/components/DateField";
 import { useParams, useRouter } from "next/navigation";
 import { recordOfflinePayment } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import { Button } from "@/components/sa/SaUi";
+import { Input } from "@/components/sa/SaUi";
+import { Label } from "@/components/sa/SaUi";
+import { Textarea } from "@/components/sa/SaUi";
+import { Switch } from "@/components/sa/SaUi";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/sa/SaUi";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/sa/SaUi";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Save } from "@/components/icons";
+import { Save } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { PageHead } from "@/app/districts/agAdminParts";
+import { AgPage } from "@/components/ag/AgUi";
 
 export default function DistrictOfflinePaymentPage() {
   const { isSuperAdmin, isAdmin } = useAuth();
@@ -69,19 +69,11 @@ export default function DistrictOfflinePaymentPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <AgPage>
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/districts/${districtId}/event-payment-links/${linkId}/members`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Record Offline Payment</h2>
-            <p className="text-muted-foreground text-base">Member #{memberId}</p>
-          </div>
-        </div>
+        <PageHead title={"Record Offline Payment"} lead={<>Member #{memberId}</>} back={`/districts/${districtId}/event-payment-links/${linkId}/members`} />
 
         <Card>
           <CardHeader><CardTitle>Payment Details</CardTitle></CardHeader>
@@ -136,7 +128,7 @@ export default function DistrictOfflinePaymentPage() {
             <div>
               <Label>Attachment (receipt/proof)</Label>
               <Input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" onChange={e => setAttachment(e.target.files?.[0] || null)} />
-              <p className="text-xs text-muted-foreground mt-1.5">Allowed: PDF, JPG, JPEG, PNG, GIF, WEBP</p>
+              <p className="text-xs text-text-secondary mt-1.5">Allowed: PDF, JPG, JPEG, PNG, GIF, WEBP</p>
             </div>
             <div className="flex items-center gap-3">
               <Switch checked={sendEmail} onCheckedChange={setSendEmail} />
@@ -152,7 +144,7 @@ export default function DistrictOfflinePaymentPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

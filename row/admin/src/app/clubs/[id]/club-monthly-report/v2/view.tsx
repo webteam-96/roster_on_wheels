@@ -16,8 +16,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import {
-  ArrowLeft, Calendar, ClipboardList, CheckCircle2, Clock, AlertCircle,
-  Plus, Pencil, FileText, FileSpreadsheet, BarChart3,
+  ArrowLeft, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Pencil, FileText, FileSpreadsheet, BarChart3,
 } from "@/components/icons";
 import {
   getMonthlyReportYears,
@@ -31,7 +30,6 @@ import {
   ReportYear,
 } from "@/types/clubMonthlyReport";
 import { downloadPDF } from "@/utils/reportDownload";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtDate, fmtInt } from "@/components/dashboard/formatters";
 import RotaryLoader from "@/components/RotaryLoader";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -43,6 +41,9 @@ import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { Eye, Upload } from "@/components/icons";
 import CmrDownloadProgress from "@/components/cmr/CmrDownloadProgress";
 
+import { V2Stats, V2Stat, V2Select } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { agTh } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 // The old CMR wizard (v2) is hidden from the list since the new CMR saves + uploads (RIZones 2026-11-13). Kept, not removed.
 const SHOW_OLD_CMR = false;
 
@@ -55,9 +56,9 @@ function rowStatus(m: MonthlyReportListItem): RowStatus {
 }
 
 function statusChipClass(s: RowStatus): string {
-  if (s === "Submitted")   return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  if (s === "In Progress") return "bg-amber-50 text-amber-700 border-amber-200";
-  return "bg-rose-50 text-rose-700 border-rose-200";
+  if (s === "Submitted")   return "bg-status-lime-background text-status-lime-text border-transparent";
+  if (s === "In Progress") return "bg-status-orange-background text-status-orange-text border-transparent";
+  return "bg-status-rose-background text-status-rose-text border-transparent";
 }
 
 function rowStatusIcon(s: RowStatus) {
@@ -223,22 +224,23 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
         <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
       )}
 
-      {/* Header */}
-      <div className={`flex items-start gap-3 flex-wrap ${embedded ? "justify-end" : "justify-between"}`}>
+      {/* Header (embedded: the e-governance hero is the header, so nothing here) */}
+      {!embedded && (
+      <div className="flex items-start gap-3 flex-wrap justify-between">
         {!embedded && (
         <div className="flex items-start gap-2">
           <LoadingLink
             href={backHref}
-            className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+            className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-separator-border text-text-secondary hover:bg-background-secondary-default"
             aria-label="Back"
           >
             <ArrowLeft size={15} />
           </LoadingLink>
           <div>
-            <h1 className="text-lg font-semibold text-slate-800">
+            <h1 className="text-title-3-medium text-text-primary">
               Club Monthly Reports
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-text-secondary mt-0.5">
               {clubName || "–"}
               {selectedYear ? ` · RY ${selectedYear.yearLabel}` : ""}
             </p>
@@ -248,71 +250,50 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
 
         {/* Year filter — data-only. Hidden when embedded: the dashboard's global year drives it. */}
         {!embedded && !loadingYears && years.length > 0 && (
-          <select
+          <V2Select
             value={selectedYearId ?? ""}
             onChange={(e) => setSelectedYearId(e.target.value ? Number(e.target.value) : null)}
-            className="px-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+            className="px-3 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             {years.map((y) => (
               <option key={y.id} value={y.id}>
                 {y.yearLabel}{y.isCurrent ? " · current" : ""}
               </option>
             ))}
-          </select>
+          </V2Select>
         )}
       </div>
+      )}
 
-      {/* KPI row — submission status overview */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <KpiCard
-          title="CMR Submission"
-          value={`${counts.submitted}/${counts.total}`}
-          subtitle={`${counts.submitted} submitted of ${counts.total} months`}
-          icon={ClipboardList}
-          color={cmrCardColor}
-        />
-        <KpiCard
-          title="Submitted"
-          value={fmtInt(counts.submitted)}
-          subtitle="Uploaded to district"
-          icon={CheckCircle2}
-          color="green"
-        />
-        <KpiCard
-          title="In Progress"
-          value={fmtInt(counts.inProgress)}
-          subtitle="Created, not yet uploaded"
-          icon={Clock}
-          color="gold"
-        />
-        <KpiCard
-          title="Not Started"
-          value={fmtInt(counts.notStarted)}
-          subtitle="No data captured"
-          icon={AlertCircle}
-          color="red"
-        />
-      </div>
+      {/* KPI row + progress bar: hidden when embedded, the e-governance hero already shows these figures */}
+      {!embedded && <>
+      <V2Stats>
+<V2Stat label="CMR Submission" value={`${counts.submitted}/${counts.total}`} sub={`${counts.submitted} submitted of ${counts.total} months`} />
+<V2Stat label="Submitted" value={fmtInt(counts.submitted)} sub="Uploaded to district" />
+<V2Stat label="In Progress" value={fmtInt(counts.inProgress)} sub="Created, not yet uploaded" />
+<V2Stat label="Not Started" value={fmtInt(counts.notStarted)} sub="No data captured" />
+</V2Stats>
 
       {/* Submission progress bar */}
       {counts.total > 0 && (
-        <div className="bg-card rounded-2xl border border-slate-200 p-5">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border p-5">
           <div className="flex items-baseline justify-between mb-2">
-            <h3 className="text-sm font-semibold text-slate-800">Submission Progress</h3>
-            <span className="text-xs text-slate-500 tabular-nums">
+            <h3 className="text-headline-semibold text-text-primary">Submission Progress</h3>
+            <span className="text-xs text-text-secondary tabular-nums">
               {counts.submitted} of {counts.total} submitted ({Math.round(submissionRate)}%)
             </span>
           </div>
-          <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+          <div className="h-2.5 w-full rounded-full bg-background-tertiary-default overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                submissionRate >= 80 ? "bg-emerald-500" : submissionRate >= 50 ? "bg-amber-500" : "bg-rose-500"
+                submissionRate >= 80 ? "bg-status-lime-background0" : submissionRate >= 50 ? "bg-status-orange-background0" : "bg-status-rose-background0"
               }`}
               style={{ width: `${Math.min(100, submissionRate)}%` }}
             />
           </div>
         </div>
       )}
+      </>}
 
       <ErrorAlert
         open={!!errorMessage}
@@ -339,16 +320,17 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
       )}
 
       {/* Month table */}
-      <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+        <div className="px-5 py-3 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-slate-800">Monthly Reports</h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <h3 className="text-headline-semibold text-text-primary">Monthly Reports</h3>
+            <p className="text-xs text-text-secondary mt-0.5">
               {selectedYear ? `RY ${selectedYear.yearLabel}` : "Select a year"}
+              {embedded && counts.total > 0 && ` · ${counts.submitted} submitted · ${counts.inProgress} in progress · ${counts.notStarted} not started`}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-slate-500">
-            <BarChart3 size={13} className="text-slate-400" />
+          <div className="flex items-center gap-1.5 text-xs text-text-secondary">
+            <BarChart3 size={13} className="text-text-tertiary" />
             <span>
               {canManage
                 ? "Tap a month to create or edit its report"
@@ -358,14 +340,14 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-12 text-slate-500">
+          <div className="flex items-center justify-center py-12 text-text-secondary">
             <RotaryLoader size="lg" />
           </div>
         ) : months.length === 0 ? (
-          <div className="px-5 py-12 text-center text-slate-500">
-            <Calendar size={28} className="mx-auto mb-3 text-slate-300" />
-            <p className="text-sm font-medium text-slate-700">No months available</p>
-            <p className="text-xs text-slate-500 mt-1">
+          <div className="px-5 py-12 text-center text-text-secondary">
+            <Calendar size={28} className="mx-auto mb-3 text-text-tertiary" />
+            <p className="text-sm font-medium text-text-primary">No months available</p>
+            <p className="text-xs text-text-secondary mt-1">
               {years.length === 0
                 ? "No rotary years have been configured yet."
                 : "No report months found for the selected year."}
@@ -373,17 +355,18 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] md:min-w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+            <table className={`w-full text-sm ${embedded ? "max-sm:block sm:min-w-[640px] md:min-w-full" : "min-w-[640px] md:min-w-full"}`}>
+              {/* Embedded on a phone (below sm): rows stack as cards instead of a sideways-scrolling table. */}
+              <thead className={`${embedded ? "max-sm:hidden" : ""}`}>
                 <tr>
-                  <th className="px-4 py-2.5 text-left w-12">#</th>
-                  <th className="px-4 py-2.5 text-left">Month</th>
-                  <th className="px-4 py-2.5 text-left">Last Updated</th>
-                  <th className="px-4 py-2.5 text-left">Status</th>
-                  <th className="px-4 py-2.5 text-right">Actions</th>
+                  <th className={cx(agTh, "w-12")}>#</th>
+                  <th className={agTh}>Month</th>
+                  <th className={agTh}>Last Updated</th>
+                  <th className={agTh}>Status</th>
+                  <th className={cx(agTh, "text-end!")}>Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className={`${embedded ? "max-sm:block" : ""}`}>
                 {months.map((item, index) => {
                   const s = rowStatus(item);
                   const detailHref = monthBase(item.month);
@@ -393,31 +376,31 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                   const busy = pdfMonth != null || downloadingMonth != null;
                   const lockCls = busy ? " pointer-events-none opacity-50" : "";
                   return (
-                    <tr key={item.month} className="hover:bg-blue-50/40">
-                      <td className="px-4 py-2.5 text-slate-500 tabular-nums">{index + 1}</td>
-                      <td className="px-4 py-2.5 font-medium text-slate-800 whitespace-nowrap">
+                    <tr key={item.month} className={`hover:bg-background-secondary-default ${embedded ? "max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4 max-sm:py-3" : ""}`}>
+                      <td className={`px-4 py-2.5 text-text-secondary tabular-nums ${embedded ? "max-sm:hidden" : ""}`}>{index + 1}</td>
+                      <td className={`px-4 py-2.5 font-medium text-text-primary whitespace-nowrap ${embedded ? "max-sm:p-0 max-sm:flex-1" : ""}`}>
                         <div className="inline-flex items-center gap-2">
-                          <Calendar size={13} className="text-slate-400" />
+                          <Calendar size={13} className="text-text-tertiary" />
                           {item.monthName}
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-600 whitespace-nowrap">
+                      <td className={`px-4 py-2.5 text-xs text-text-secondary whitespace-nowrap ${embedded ? "max-sm:p-0" : ""}`}>
                         {fmtDate(item.modifiedDate ?? item.createdDate)}
                       </td>
-                      <td className="px-4 py-2.5">
+                      <td className={`px-4 py-2.5 ${embedded ? "max-sm:w-full max-sm:p-0" : ""}`}>
                         <span
-                          className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border ${statusChipClass(s)}`}
+                          className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${statusChipClass(s)}`}
                         >
                           {rowStatusIcon(s)} {s}
                         </span>
                         {item.isUploadedToDistrict && (
-                          <span className="ml-1.5 inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-blue-200 bg-blue-50 text-blue-700">
+                          <span className="ml-1.5 inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap border-transparent bg-status-blue-background text-status-blue-text">
                             District
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5">
-                        <div className="flex flex-wrap items-center justify-end gap-2 flex-wrap">
+                      <td className={`px-4 py-2.5 ${embedded ? "max-sm:w-full max-sm:p-0" : ""}`}>
+                        <div className={`flex flex-wrap items-center gap-2 ${embedded ? "justify-start sm:justify-end" : "justify-end"}`}>
                           {item.isCreated ? (
                             <>
                               {/* Same route either way — the month page IS the report.
@@ -428,7 +411,7 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                                   removed. Set SHOW_OLD_CMR true to bring it back. */}
                               {SHOW_OLD_CMR && !isSuperAdmin && canManage && <LoadingLink
                                 href={detailHref}
-                                className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700"
+                                className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text"
                               >
                                 {canManage
                                   ? <><Upload size={12} /> Submit CMR</>
@@ -440,7 +423,7 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                                   href={detailHref.replace("/club-monthly-report/v2/", "/club-monthly-report/v3/")}
                                   aria-disabled={busy}
                                   tabIndex={busy ? -1 : undefined}
-                                  className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700${lockCls}`}
+                                  className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text${lockCls}`}
                                   title="Club Monthly Report - view, preview and download (Design B)"
                                 >
                                   {/* Was "New CMR" (user 2026-11-13: rename to Edit). */}
@@ -459,7 +442,7 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                                     type="button"
                                     onClick={() => { setPdfKind("pdf"); setPdfMonth(item.month); }}
                                     disabled={busy}
-                                    className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
+                                    className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text disabled:opacity-50"
                                   >
                                     {pdfMonth === item.month && pdfKind === "pdf"
                                       ? <CmrDownloadProgress />
@@ -471,7 +454,7 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                                     // server Word (handleDownload "word") is kept, not used.
                                     onClick={() => { setPdfKind("word"); setPdfMonth(item.month); }}
                                     disabled={busy}
-                                    className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
+                                    className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text disabled:opacity-50"
                                   >
                                     {(pdfMonth === item.month && pdfKind === "word") || (isDownloading && downloadFormat === "word")
                                       ? <CmrDownloadProgress />
@@ -486,14 +469,14 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                               href={SHOW_OLD_CMR ? detailHref : detailHref.replace("/club-monthly-report/v2/", "/club-monthly-report/v3/")}
                               aria-disabled={busy}
                               tabIndex={busy ? -1 : undefined}
-                              className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]${lockCls}`}
+                              className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-accent-700 text-white hover:bg-accent-800${lockCls}`}
                             >
                               <Plus size={12} /> Create
                             </LoadingLink>
                           ) : (
                             // Nothing was ever filled in for this month, and this is
                             // not your year to fill it — say so instead of an empty cell.
-                            <span className="text-xs text-slate-400">Not created</span>
+                            <span className="text-xs text-text-tertiary">Not created</span>
                           )}
                         </div>
                       </td>

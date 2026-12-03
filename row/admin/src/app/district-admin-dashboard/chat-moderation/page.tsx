@@ -2,13 +2,14 @@
 
 /**
  * District Admin Dashboard › Chat Moderation: messages members reported in the district's groups (flag chat).
- * Club chats are moderated by each club's admins.
+ * Club chats are moderated by each club's admins. AG fork in DistrictChatModeration.tsx.
  */
 
 import { useAuth } from "@/contexts/AuthContext";
-import ChatModerationQueue from "@/components/ChatModerationQueue";
+import DistrictChatModeration from "./DistrictChatModeration";
 
 export default function DistrictChatModerationPage() {
   const { selectedDistrictId } = useAuth();
-  return <ChatModerationQueue scope="districts" ownerId={selectedDistrictId ?? null} />;
+  if (!selectedDistrictId) return <p className="m-0 p-6 text-body-regular text-text-secondary">Choose a district first.</p>;
+  return <DistrictChatModeration key={selectedDistrictId} ownerId={selectedDistrictId} />;
 }

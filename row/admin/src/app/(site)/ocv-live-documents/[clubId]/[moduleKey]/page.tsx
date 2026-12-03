@@ -82,7 +82,7 @@ export default async function OcvLiveDocumentsPage(
           </p>
 
           {/* Details grid */}
-          <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-4 border-t border-navy-950/10 pt-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-4 border-t divider-soft pt-6 sm:grid-cols-2 lg:grid-cols-3">
             {details.map((d) => (
               <div key={d.label}>
                 <p className="microlabel">{d.label}</p>
@@ -114,7 +114,7 @@ export default async function OcvLiveDocumentsPage(
               ) : (
                 <div className="mt-10 space-y-16">
                   {data.projects.map((p, idx) => (
-                    <article key={idx} className="border-t border-navy-950/10 pt-10">
+                    <article key={idx} className="border-t divider-soft pt-10">
                       <h3 className="font-display text-[1.6rem] font-[450] leading-tight tracking-[-0.01em] text-navy-950">
                         {p.title || "Untitled Project"}
                       </h3>
@@ -128,7 +128,7 @@ export default async function OcvLiveDocumentsPage(
                       {p.fields.length > 0 && (
                         <dl className="mt-6 grid grid-cols-1 gap-x-10 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                           {p.fields.map((f) => (
-                            <div key={f.label} className="border-t border-navy-950/10 pt-3">
+                            <div key={f.label} className="border-t divider-soft pt-3">
                               <dt className="microlabel">{f.label}</dt>
                               <dd className="mt-1 text-[15px] font-medium text-ink">{f.value}</dd>
                             </div>
@@ -143,7 +143,7 @@ export default async function OcvLiveDocumentsPage(
                               <CardMedia
                                 src={im.url}
                                 alt={im.caption || p.title}
-                                className="aspect-[4/3] overflow-hidden rounded-lg bg-paper-200"
+                                className="aspect-4/3 overflow-hidden rounded-lg bg-paper-200"
                               />
                               {im.caption && (
                                 <figcaption className="mt-2 text-[13px] text-muted">{im.caption}</figcaption>
@@ -169,7 +169,7 @@ export default async function OcvLiveDocumentsPage(
               {data.table.rows.length === 0 ? (
                 <p className="mt-8 text-[16px] text-muted">No records.</p>
               ) : (
-                <div className="mt-8 overflow-x-auto rounded-lg border border-navy-950/10">
+                <div className="mt-8 overflow-x-auto rounded-lg border divider-soft">
                   <table className="w-full border-collapse text-left text-[14px]">
                     <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
                       <tr className="bg-navy-950/5">
@@ -182,7 +182,7 @@ export default async function OcvLiveDocumentsPage(
                     </thead>
                     <tbody>
                       {data.table.rows.map((row, ri) => (
-                        <tr key={ri} className="border-t border-navy-950/10 align-top">
+                        <tr key={ri} className="border-t divider-soft align-top">
                           {row.map((cell, ci) => (
                             <td key={ci} className="px-4 py-3 text-ink/80">
                               {cell}
@@ -207,7 +207,7 @@ export default async function OcvLiveDocumentsPage(
               {data.newsletters.length === 0 ? (
                 <p className="mt-8 text-[16px] text-muted">No newsletters published for this year.</p>
               ) : (
-                <ul className="mt-8 divide-y divide-navy-950/10 border-t border-navy-950/10">
+                <ul className="mt-8 divide-y divide-navy-950/10 border-t divider-soft">
                   {data.newsletters.map((n, i) => (
                     <li key={i} className="flex flex-wrap items-center justify-between gap-4 py-5">
                       <div>

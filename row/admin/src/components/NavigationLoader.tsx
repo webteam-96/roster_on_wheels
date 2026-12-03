@@ -23,6 +23,9 @@ export default function NavigationLoader() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // AG and club admin pages change with a crossfade and the top progress bar (AgShell), so the overlay that
+  // blanked the whole screen on every click stays off there (owner 3 Dec). usePathname has no basePath, unlike location.
+  const pathRef = useRef(pathname);
 
   const clearSafety = () => {
     if (timeoutRef.current) { clearTimeout(timeoutRef.current); timeoutRef.current = null; }
@@ -30,12 +33,14 @@ export default function NavigationLoader() {
 
   // Route (path or query) changed → navigation finished → hide.
   useEffect(() => {
+    pathRef.current = pathname;
     setVisible(false);
     clearSafety();
   }, [pathname, searchParams]);
 
   useEffect(() => {
     const show = () => {
+      if (/^\/(ag-dashboard|club-admin-dashboard)(\/|$)/.test(pathRef.current ?? "")) return;
       setVisible(true);
       clearSafety();
       // Safety net: never let the overlay linger if navigation didn't actually happen.
@@ -83,7 +88,7 @@ export default function NavigationLoader() {
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-card"
+      className="fixed inset-0 z-9999 flex items-center justify-center bg-card"
       role="status"
       aria-live="polite"
       aria-busy="true"

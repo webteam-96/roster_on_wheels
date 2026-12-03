@@ -32,7 +32,7 @@ export function SectionSwitch<K extends string>({ value, onChange, items, label 
           onClick={() => onChange(i.key)}
           className={cn(
             "rounded-md border px-3 py-1.5 text-sm font-medium",
-            value === i.key ? "border-primary bg-primary text-primary-foreground" : "border-[color:var(--row-line)] text-muted-foreground hover:text-foreground",
+            value === i.key ? "border-primary bg-primary text-primary-foreground" : "border-(--row-line) text-muted-foreground hover:text-foreground",
           )}
         >
           {i.label}

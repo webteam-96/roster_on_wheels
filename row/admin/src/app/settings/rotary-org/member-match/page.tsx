@@ -1,5 +1,12 @@
 "use client";
 
+
+import { AgCard, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { RiArrowLeftLine, RiRefreshLine } from "@remixicon/react";
 /**
  * SuperAdmin → Rotary.org → "Check Member Matched or not".
  *
@@ -12,19 +19,17 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, CheckCircle2, AlertTriangle, RefreshCw, Loader2 } from "@/components/icons";
+import { CheckCircle2, RefreshCw, Loader2 } from "@/components/icons";
 import {
   getDistricts, getDistrictSyncClubsForMatch, getClubOrgMemberCount,
   sweepMembersForClub, sweepMembersForDistrict,
@@ -181,14 +186,17 @@ export default function MemberMatchPage() {
   }, [clubs]);
 
   const loadedCount = clubs.filter((c) => c.org).length;
+  const localTotal = clubs.reduce((a, c) => a + (c.localCount || 0), 0);
+  const orgTotal = clubs.reduce((a, c) => a + (c.org?.orgTotal || 0), 0);
+  const districtName = districts.find((d) => String(d.id) === districtId)?.districtNumber;
   const mismatchCount = clubs.filter((c) => c.org && c.localCount !== c.org.orgTotal).length;
 
   if (!isSuperAdmin) {
     return (
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
-          <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can access this page.</p>
+          <h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can access this page.</p>
         </div>
       </ProtectedRoute>
     );
@@ -196,66 +204,73 @@ export default function MemberMatchPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings/rotary-org"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Check Member Matched or not</h2>
-            <p className="text-muted-foreground text-base">
-              ROW vs Rotary.org member count per sync club. Rotary.org count is live (Active + Honorary).
-            </p>
-          </div>
-        </div>
-
-        {/* District picker + district sync */}
-        <Card>
-          <CardContent className="p-4 flex flex-wrap items-end gap-4">
-            <div className="space-y-1.5">
-              <Label>District</Label>
-              <Select value={districtId} onValueChange={onDistrictChange}>
-                <SelectTrigger className="w-56"><SelectValue placeholder="Select a district" /></SelectTrigger>
-                <SelectContent>
-                  {districts.map((d) => (
-                    <SelectItem key={d.id} value={String(d.id)}>District {d.districtNumber}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <AgHero
+          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Rotary.org sync</HeroChip>{districtName && <HeroChip>District {districtName}</HeroChip>}</>}
+          title="Member match check"
+          lead="ROW against Rotary.org member count for every sync club. The Rotary.org count is live (Active + Honorary)."
+          action={<div className="flex flex-wrap gap-2">
+            <BButtonLink href="/settings/rotary-org" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Rotary.org</BButtonLink>
             {districtId && clubs.length > 0 && (
-              <Button variant="outline" onClick={onSweepDistrict} disabled={sweepingKey !== null}>
-                {sweepingKey === "district" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-                Sync whole district
-              </Button>
+              <BButton size="small" variant="secondary" leadingIcon={RiRefreshLine} onClick={onSweepDistrict} disabled={sweepingKey !== null}>{sweepingKey === "district" ? "Syncing..." : "Sync whole district"}</BButton>
             )}
-            {clubs.length > 0 && (
-              <div className="ml-auto text-sm text-muted-foreground">
-                {countsLoading
-                  ? <span className="inline-flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading counts {loadedCount}/{clubs.length}…</span>
-                  : <span><b className={mismatchCount ? "text-red-600" : "text-emerald-600"}>{mismatchCount}</b> mismatch{mismatchCount === 1 ? "" : "es"} of {clubs.length} sync clubs</span>}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          </div>}
+        >
+          <HeroTile label="Sync clubs" value={districtId ? fmtInt(clubs.length) : "–"} sub={countsLoading ? `loading counts ${loadedCount}/${clubs.length}` : undefined} />
+          <HeroTile label="Mismatched" value={districtId ? fmtInt(mismatchCount) : "–"} sub="member count differs" />
+          <HeroTile label="Members in ROW" value={districtId ? fmtInt(localTotal) : "–"} />
+          <HeroTile label="Members on Rotary.org" value={districtId && loadedCount ? fmtInt(orgTotal) : "–"} sub={loadedCount < clubs.length ? `${loadedCount} of ${clubs.length} clubs loaded` : undefined} />
+        </AgHero>
 
-        {loading && <RotaryLoader />}
+        <AgCard className="flex flex-wrap items-end gap-4">
+          <div className="w-full sm:w-56">
+            <Label className="mb-1.5 block text-text-secondary">District</Label>
+            <Select value={districtId} onValueChange={onDistrictChange}>
+              <SelectTrigger aria-label="District"><SelectValue placeholder="Select a district" /></SelectTrigger>
+              <SelectContent>
+                {districts.map((d) => (
+                  <SelectItem key={d.id} value={String(d.id)}>District {d.districtNumber}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {clubs.length > 0 && (
+            <div className="pb-2 text-body-regular text-text-secondary sm:ms-auto">
+              {countsLoading
+                ? <span className="inline-flex items-center gap-1.5"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading counts {loadedCount}/{clubs.length}</span>
+                : <span><b className={mismatchCount ? "text-status-rose-text" : "text-status-lime-text"}>{mismatchCount}</b> mismatch{mismatchCount === 1 ? "" : "es"} of {clubs.length} sync clubs</span>}
+            </div>
+          )}
+        </AgCard>
+
+        {!districtId && (
+          <AgCard className="flex flex-col items-center py-14 text-center">
+            <p className="m-0 text-headline-medium text-text-primary">Pick a district to check</p>
+            <p className="m-0 mt-1 max-w-lg text-body-regular text-text-secondary">Each sync club of the district is listed with its member count in ROW and the live count on Rotary.org. Mismatched clubs come first, with a Sync button and the member-by-member difference.</p>
+          </AgCard>
+        )}
+
+        {loading && <AgCard><SkeletonText lines={6} /></AgCard>}
 
         {!loading && districtId && clubs.length === 0 && (
-          <p className="text-muted-foreground text-sm">No sync clubs found for this district.</p>
+          <AgCard className="flex flex-col items-center py-12 text-center">
+            <p className="m-0 text-headline-medium text-text-primary">No sync clubs in this district</p>
+            <p className="m-0 mt-1 max-w-md text-body-regular text-text-secondary">Clubs appear here once they are synced from Rotary.org. Use Club Sync to sync a club first.</p>
+            <div className="mt-4"><BButtonLink href="/settings/rotary-org/clubs" size="small" variant="secondary">Open Club Sync</BButtonLink></div>
+          </AgCard>
         )}
 
         {clubs.length > 0 && (
-          <Card>
-            <CardContent className="p-0">
+          <div className="grid gap-6 lg:grid-cols-3">
+          <AgCard className="lg:col-span-2">
+            <AgSectionHead title="Clubs" hint="Mismatches first, biggest gap on top. Click a difference to see the members." />
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10">#</TableHead>
                     <TableHead>Club</TableHead>
-                    <TableHead className="text-center">ROW</TableHead>
-                    <TableHead className="text-center">Rotary.org (A+H)</TableHead>
+                    <TableHead className="text-end">ROW</TableHead>
+                    <TableHead className="text-end">Rotary.org (A+H)</TableHead>
                     <TableHead className="text-center">Diff</TableHead>
                     <TableHead className="text-right">Action</TableHead>
                   </TableRow>
@@ -266,18 +281,18 @@ export default function MemberMatchPage() {
                     const mismatch = loaded && c.localCount !== c.org!.orgTotal;
                     const diff = loaded ? c.localCount - c.org!.orgTotal : 0;
                     return (
-                      <TableRow key={c.clubId} className={mismatch ? "bg-red-50 hover:bg-red-100/70" : ""}>
-                        <TableCell className="text-muted-foreground">{idx + 1}</TableCell>
+                      <TableRow key={c.clubId}>
+                        <TableCell className="text-text-secondary">{idx + 1}</TableCell>
                         <TableCell>
                           <div className="font-medium">{c.clubName}</div>
-                          <div className="text-xs text-muted-foreground">RID {c.clubRotaryId}</div>
+                          <div className="text-xs text-text-secondary">RID {c.clubRotaryId}</div>
                         </TableCell>
-                        <TableCell className="text-center font-semibold">{c.localCount}</TableCell>
-                        <TableCell className="text-center">
+                        <TableCell className="text-end tabular-nums">{c.localCount}</TableCell>
+                        <TableCell className="text-end tabular-nums">
                           {c.orgLoading ? (
-                            <Loader2 className="mx-auto h-4 w-4 animate-spin text-muted-foreground" />
+                            <Loader2 className="ms-auto h-4 w-4 animate-spin text-text-secondary" />
                           ) : c.org?.error ? (
-                            <span className="text-xs text-red-600" title={c.org.error}>error</span>
+                            <span className="text-xs text-status-rose-text" title={c.org.error}>error</span>
                           ) : (
                             <span className="font-semibold" title={`Active ${c.org?.orgActive ?? 0} + Honorary ${c.org?.orgHonorary ?? 0}`}>
                               {c.org?.orgTotal ?? 0}
@@ -285,14 +300,14 @@ export default function MemberMatchPage() {
                           )}
                         </TableCell>
                         <TableCell className="text-center">
-                          {!loaded ? <span className="text-muted-foreground">–</span>
+                          {!loaded ? <span className="text-text-secondary">–</span>
                             : mismatch
                               ? <Badge variant="destructive" className="cursor-pointer hover:opacity-80" title="Click to see which members differ and what will happen to them" onClick={() => setDiffFor(c)}>{diff > 0 ? `+${diff}` : diff}</Badge>
-                              : <CheckCircle2 className="mx-auto h-4 w-4 text-emerald-600" />}
+                              : <CheckCircle2 className="mx-auto h-4 w-4 text-status-lime-text" />}
                         </TableCell>
                         <TableCell className="text-right">
                           {mismatch ? (
-                            <Button size="sm" onClick={() => onSweepClub(c)} disabled={sweepingKey !== null}>
+                            <Button size="sm" variant="outline" onClick={() => onSweepClub(c)} disabled={sweepingKey !== null}>
                               {sweepingKey === `club-${c.clubId}`
                                 ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                                 : <RefreshCw className="mr-1 h-3.5 w-3.5" />}
@@ -309,16 +324,23 @@ export default function MemberMatchPage() {
                   })}
                 </TableBody>
               </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {clubs.length > 0 && (
-          <p className="text-xs text-muted-foreground">
-            <AlertTriangle className="inline h-3.5 w-3.5 mr-1 text-amber-500" />
-            &quot;Sync&quot; runs the same reconcile as <code>--member-sweep --club-id</code> (adds new Rotary IDs,
-            updates existing, terminates missing). It runs in the background and emails a report; re-check the count after a minute.
-          </p>
+          </AgCard>
+          <div className="flex flex-col gap-6">
+            <AgCard>
+              <AgSectionHead title="Match rate" hint={`${fmtInt(loadedCount)} of ${fmtInt(clubs.length)} clubs checked`} />
+              <p className="m-0 text-display-3-medium tabular-nums text-text-primary">{loadedCount ? Math.round(((loadedCount - mismatchCount) / loadedCount) * 100) : 0}%</p>
+              <p className="m-0 mb-3 text-body-regular text-text-secondary">{fmtInt(loadedCount - mismatchCount)} matched, {fmtInt(mismatchCount)} mismatched</p>
+              <AgProgress value={loadedCount ? ((loadedCount - mismatchCount) / loadedCount) * 100 : 0} label="Clubs matched" />
+            </AgCard>
+            <AgCard>
+              <AgSectionHead title="What Sync does" />
+              <p className="m-0 text-body-regular text-text-secondary">
+                Sync runs the same reconcile as <code>--member-sweep --club-id</code>: adds new Rotary IDs, updates existing members and
+                terminates missing ones. It runs in the background and emails a report. Re-check the count after a minute.
+              </p>
+            </AgCard>
+          </div>
+          </div>
         )}
 
         {diffFor && (
@@ -384,29 +406,29 @@ function DiffDialog({ club, onClose, onSoftDeleted, onError }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="bg-background rounded-lg shadow-lg w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-background-primary-default rounded-2lg border border-border-button-default w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
         <div>
-          <h3 className="text-lg font-semibold">{club.clubName}</h3>
+          <h3 className="m-0 text-headline-medium text-text-primary">{club.clubName}</h3>
           {data && !data.error && (
-            <p className="text-sm text-muted-foreground">ROW <b>{data.localCount}</b> vs Rotary.org <b>{data.orgCount}</b>: here&apos;s exactly who differs.</p>
+            <p className="text-sm text-text-secondary">ROW <b>{data.localCount}</b> vs Rotary.org <b>{data.orgCount}</b>: here&apos;s exactly who differs.</p>
           )}
         </div>
 
         {loading ? (
           <div className="flex justify-center py-10"><RotaryLoader /></div>
         ) : !data || data.error ? (
-          <p className="text-sm text-red-600">{data?.error || "Could not load the diff."}</p>
+          <p className="text-sm text-status-rose-text">{data?.error || "Could not load the diff."}</p>
         ) : (
           <div className="space-y-4 text-sm">
             {/* To add */}
             <section>
-              <p className="font-medium text-emerald-700">On Rotary.org, missing here: added when you Sync ({data.toAdd.length})</p>
-              {data.toAdd.length === 0 ? <p className="text-xs text-muted-foreground">None.</p> : (
+              <p className="font-medium text-status-lime-text">On Rotary.org, missing here: added when you Sync ({data.toAdd.length})</p>
+              {data.toAdd.length === 0 ? <p className="text-xs text-text-secondary">None.</p> : (
                 <ul className="mt-1 divide-y rounded-md border">
                   {data.toAdd.map((m) => (
                     <li key={m.rotaryId} className="flex items-center justify-between px-3 py-1.5">
                       <span>{m.name || "(no name)"} {m.isHonorary && <Badge variant="secondary" className="ml-1 text-[10px]">Honorary</Badge>}</span>
-                      <span className="text-xs text-muted-foreground">RID {m.rotaryId}</span>
+                      <span className="text-xs text-text-secondary">RID {m.rotaryId}</span>
                     </li>
                   ))}
                 </ul>
@@ -415,13 +437,13 @@ function DiffDialog({ club, onClose, onSoftDeleted, onError }: {
 
             {/* Left Rotary.org */}
             <section>
-              <p className="font-medium text-amber-700">Left Rotary.org: removed when you Sync ({data.toRemove.length})</p>
-              {data.toRemove.length === 0 ? <p className="text-xs text-muted-foreground">None.</p> : (
+              <p className="font-medium text-status-orange-text">Left Rotary.org: removed when you Sync ({data.toRemove.length})</p>
+              {data.toRemove.length === 0 ? <p className="text-xs text-text-secondary">None.</p> : (
                 <ul className="mt-1 divide-y rounded-md border">
                   {data.toRemove.map((m) => (
                     <li key={m.memberId} className="flex items-center justify-between px-3 py-1.5">
                       <span>{m.name || "(no name)"}</span>
-                      <span className="text-xs text-muted-foreground">RID {m.rotaryId}</span>
+                      <span className="text-xs text-text-secondary">RID {m.rotaryId}</span>
                     </li>
                   ))}
                 </ul>
@@ -430,8 +452,8 @@ function DiffDialog({ club, onClose, onSoftDeleted, onError }: {
 
             {/* No Rotary ID */}
             <section>
-              <p className="font-medium text-red-700">No Rotary ID ({data.noRotaryId.length})</p>
-              {data.noRotaryId.length === 0 ? <p className="text-xs text-muted-foreground">None.</p> : (
+              <p className="font-medium text-status-rose-text">No Rotary ID ({data.noRotaryId.length})</p>
+              {data.noRotaryId.length === 0 ? <p className="text-xs text-text-secondary">None.</p> : (
                 <ul className="mt-1 divide-y rounded-md border">
                   {data.noRotaryId.map((m) => (
                     <li key={m.memberId} className="flex items-center justify-between px-3 py-1.5">

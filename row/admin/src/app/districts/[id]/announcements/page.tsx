@@ -15,8 +15,7 @@ import Pagination from "@/components/Pagination";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Search, X, Plus, Pencil, Trash2, MoreHorizontal, FolderOpen, AlertTriangle } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { ArrowLeft, Search, X, Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
@@ -24,6 +23,10 @@ import SendStatusBadges from "@/components/SendStatusBadges";
 
 import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink, Button as AgButton } from "@/components/base/buttons/button";
+import { EmptyCard, ListSkeleton, liveCounts } from "@/app/districts/agAdminParts";
 const STATUS_OPTIONS = [
   { value: "Published", label: "Published" },
   { value: "Unpublished", label: "Unpublished" },
@@ -32,13 +35,14 @@ const STATUS_OPTIONS = [
 ];
 
 function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = { Published: "bg-green-100 text-green-700", Expired: "bg-red-100 text-red-700", Unpublished: "bg-yellow-100 text-yellow-700" };
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-gray-100 text-gray-700"}`}>{status}</span>;
+  const colors: Record<string, string> = { Published: "bg-status-lime-background text-status-lime-text", Expired: "bg-status-rose-background text-status-rose-text", Unpublished: "bg-status-yellow-background text-status-yellow-text" };
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colors[status] || "bg-background-secondary-default text-text-primary"}`}>{status}</span>;
 }
 
 function BannerBadge({ value }: { value: boolean }) {
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${value ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-500"}`}>{value ? "Yes" : "No"}</span>;
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${value ? "bg-background-secondary-default text-accent-700" : "bg-background-secondary-default text-text-secondary"}`}>{value ? "Yes" : "No"}</span>;
 }
+
 
 export default function DistrictAnnouncementsPage() {
   const params = useParams();
@@ -101,23 +105,19 @@ export default function DistrictAnnouncementsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName ? `${districtName} - Announcements` : "Announcements"}</h2>
-              <p className="text-muted-foreground text-base">Manage district announcements</p>
-            </div>
-          </div>
-          {canManage && (
-            <Button onClick={() => router.push(`/districts/${districtId}/announcements/add`)}>
-              <Plus className="mr-2 h-4 w-4" />Add Announcement
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip><HeroChip>{statusFilter === "all" ? "All statuses" : statusFilter}</HeroChip></>}
+          title="Announcements"
+          lead="Notices the district publishes to its clubs and members, with their publish and expiry window."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButtonLink href={`/districts/${districtId}/announcements/add`} size="small">Add announcement</AgButtonLink>}</div>}
+        >
+          <HeroTile label="Announcements" value={loading ? "..." : totalCount.toLocaleString()} sub={statusFilter === "all" ? "in this district" : `with status ${statusFilter}`} />
+          <HeroTile label="Live now" value={loading ? "..." : String(liveCounts(announcements, (r) => r.publishDateTime, (r) => r.expiryDateTime).live)} sub="published, not expired" />
+          <HeroTile label="Expiring soon" value={loading ? "..." : String(liveCounts(announcements, (r) => r.publishDateTime, (r) => r.expiryDateTime).expiring)} sub="within the next 30 days" />
+        </AgHero>
 
-        <div className="flex flex-col sm:flex-row gap-4">
+        <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="w-full sm:w-44">
             <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); setPage(1); }}>
               <SelectTrigger><SelectValue placeholder="Filter by status" /></SelectTrigger>
@@ -132,25 +132,25 @@ export default function DistrictAnnouncementsPage() {
             </div>
             <Button onClick={handleSearch} size="sm">Search</Button>
           </div>
+          {!loading && announcements.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Quick filter by title, status..." className="w-full sm:ml-auto sm:w-64" />}
         </div>
 
-        {!loading && announcements.length > 0 && <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Quick filter by title, status..." className="max-w-md" />}
-        {loading && <div className="flex items-center justify-center py-20"><ListPageSkeleton /></div>}
+        {loading && <ListSkeleton />}
         {!loading && announcements.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center"><FolderOpen className="h-12 w-12 text-muted-foreground mb-4" /><h3 className="text-lg font-semibold">No announcements found</h3></div>
+          <EmptyCard title="No announcements yet" text={search || statusFilter !== "all" ? "Nothing matches the search or status. Clear them to see every announcement." : "District announcements appear here once they are added. Each one has a publish and expiry date."} action={canManage && !search && statusFilter === "all" ? <AgButtonLink href={`/districts/${districtId}/announcements/add`} size="small">Add announcement</AgButtonLink> : undefined} />
         )}
 
         {!loading && filteredAnnouncements.length > 0 && (
-          <Card><CardContent className="p-0">
+          <Card className="overflow-hidden rounded-2lg border-border-button-default shadow-none"><CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow className="bg-primary hover:bg-primary">
-                  <TableHead className="w-12 text-base font-semibold">S.No.</TableHead>
-                  <TableHead className="text-base font-semibold">Title</TableHead>
-                  <TableHead className="text-base font-semibold">Publish Date & Time</TableHead>
-                  <TableHead className="text-base font-semibold">Expiry Date & Time</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Banner</TableHead>
-                  <TableHead className="text-base font-semibold text-center">Status</TableHead>
+                <TableRow className="bg-background-secondary-default hover:bg-background-secondary-default">
+                  <TableHead className="w-12 text-body-medium font-normal text-text-tertiary">S.No.</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary">Title</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary">Publish Date & Time</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary">Expiry Date & Time</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary text-center">Banner</TableHead>
+                  <TableHead className="text-body-medium font-normal text-text-tertiary text-center">Status</TableHead>
                   {canManage && <TableHead className="w-12"></TableHead>}
                 </TableRow>
               </TableHeader>
@@ -191,7 +191,7 @@ export default function DistrictAnnouncementsPage() {
 
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

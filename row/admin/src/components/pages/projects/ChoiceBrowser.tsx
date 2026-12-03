@@ -63,13 +63,13 @@ export function ChoiceBrowser({
 
   return (
     <div className="mt-12 first:mt-0">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-navy-950/10 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b divider-soft pb-4">
         {collapsible ? (
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="flex flex-1 items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark sm:pointer-events-none sm:flex-none"
+            className="flex flex-1 items-center justify-between gap-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark sm:pointer-events-none sm:flex-none"
           >
             <span className="eyebrow">{heading}</span>
             <span className="inline-flex items-center gap-1.5 sm:hidden">
@@ -96,10 +96,10 @@ export function ChoiceBrowser({
             aria-pressed={i.active}
             onClick={() => onPick(i.value, Boolean(i.active))}
             className={
-              "inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-porcelain " +
+              "inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-porcelain " +
               (i.active
                 ? "bg-navy-950 text-cream ring-1 ring-navy-950"
-                : "bg-card text-navy-950 ring-1 ring-navy-950/[0.12] hover:ring-gold-dark")
+                : "bg-card text-navy-950 ring-1 ring-navy-950/12 hover:ring-gold-dark")
             }
           >
             <span className="max-w-[16rem] truncate">{i.label}</span>
@@ -117,7 +117,7 @@ export function ChoiceBrowser({
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="inline-flex min-h-9 items-center rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-gold-deep ring-1 ring-dashed ring-gold-deep/50 transition-colors hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark"
+            className="inline-flex min-h-9 items-center rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-gold-deep ring-1 ring-dashed ring-gold-deep/50 transition-colors hover:bg-gold/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
           >
             Show all {fmt(sorted.length)}
           </button>

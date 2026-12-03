@@ -19,24 +19,27 @@ import {
   uploadCommitteePhoto, getRotaryYears, getDistrict, getPhotoUrl, reorderCommitteeMembers,
 } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
-import { GripVertical } from "@/components/icons";
+import { RiAddLine, RiDeleteBinLine, RiDraggable, RiPencilLine } from "@remixicon/react";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import PersonAvatar from "../PersonAvatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
-import { Button } from "@/components/ui/button";
+import { Button as UiButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Users, Search, X, Upload } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Pagination from "@/components/Pagination";
+import { ArrowLeft, AlertTriangle, Search, X, Upload } from "@/components/icons";
 import NonSyncRemovedCommitteeMembers from "@/components/dashboard/NonSyncRemovedCommitteeMembers";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import DistrictMembershipTabBar from "@/components/dashboard/DistrictMembershipTabBar";
@@ -52,22 +55,6 @@ const PAGE_SIZE = 10000;
 const PHOTO_ASPECT = 1;
 const PHOTO_MAX_OUTPUT = 500;
 
-// Member / Non-Member chips — visual language matches Past Presidents page
-// (green for member, slate for non-member).
-function MemberChip() {
-  return (
-    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-      Member
-    </span>
-  );
-}
-function NonMemberChip() {
-  return (
-    <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
-      Non-Member
-    </span>
-  );
-}
 
 export function CommitteeMembersView({ embedded = false }: { embedded?: boolean } = {}) {
   const { selectedDistrictId, isSuperAdmin, isAdmin, user } = useAuth();
@@ -113,6 +100,7 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
 
   // Drag & drop sort — only meaningful when the full set fits on one page.
   // Server still accepts the reorder against ids in the current page.
+  const memberCount = members.filter((m: any) => m.isMember).length;
   const { dragProps } = useDragSort(members, setMembers, async (ids) => {
     try { await reorderCommitteeMembers(districtId, ids); } catch { setErrorMessage("Failed to save order."); }
   });
@@ -215,7 +203,6 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
 
   const handlePageChange = (newPage: number) => setPage(newPage);
   const handleSearch = () => { setPage(1); setSearchTerm(searchDraft.trim()); };
-  const handleSearchKey = (e: React.KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); handleSearch(); } };
   const clearSearch = () => { setSearchDraft(""); setSearchTerm(""); setPage(1); };
 
   const refreshYears = async () => {
@@ -371,14 +358,14 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
         {!embedded && (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <Button
+              <UiButton
                 variant="outline"
                 size="icon"
                 onClick={goBack}
                 className="border-slate-200 bg-card hover:bg-slate-50 text-slate-700"
               >
                 <ArrowLeft className="h-4 w-4" />
-              </Button>
+              </UiButton>
               <div>
                 <h2 className="text-2xl font-bold tracking-tight text-ink">
                   {districtName ? `${districtName} - District Committee` : "District Committee"}
@@ -389,140 +376,97 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
           </div>
         )}
 
-        {loading && <div className="flex items-center justify-center py-20"><RotaryLoader size="lg" /></div>}
-
-        {!loading && allYears.length > 0 && (
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
-            {/* Year Select removed — top-bar year (?yearId=) drives filter. */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input
-                className="pl-9 pr-8 border-slate-200 bg-card focus:border-azure focus:ring-azure/20"
-                placeholder="Search by name, mobile, email, club..."
-                value={searchDraft}
-                onChange={(e) => setSearchDraft(e.target.value)}
-                onKeyDown={handleSearchKey}
-              />
-              {searchTerm && (
-                <Button aria-label="Clear search" variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 text-slate-500 hover:text-slate-800" onClick={clearSearch} type="button">
-                  <X className="h-4 w-4" />
-                </Button>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                onClick={handleSearch}
-                type="button"
-                className="bg-azure hover:bg-mint-ink text-white"
-              >
-                <Search className="mr-2 h-4 w-4" />Search
-              </Button>
-              {searchTerm && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearSearch}
-                  className="text-slate-600 hover:text-slate-800"
-                >
-                  <X className="mr-1 h-4 w-4" />Clear
-                </Button>
-              )}
-              {/* Add Member sits next to Search (moved out of the page header). */}
-              {canManage && selectedYearId && (
-                <Button
-                  size="sm"
-                  onClick={openAddDialog}
-                  className="bg-azure hover:bg-mint-ink text-white"
-                >
-                  <Plus className="mr-2 h-4 w-4" />Add Committee Member
-                </Button>
-              )}
-            </div>
+        <AgCard padded={false} className="overflow-hidden">
+          <div className="flex flex-wrap items-start justify-between gap-3 px-6 pt-5">
+            <AgSectionHead
+              title="District committee"
+              hint={loading || loadingMembers ? "Loading" : `${totalCount} ${totalCount === 1 ? "person" : "people"}${memberCount ? `, ${memberCount} Rotarian${memberCount === 1 ? "" : "s"}` : ""}${searchTerm ? ` match "${searchTerm}"` : ""}${canManage && members.length > 1 ? ". Drag the handle to reorder" : ""}`}
+            />
+            {!loading && allYears.length > 0 && (
+              <form className="mb-4 flex w-full flex-wrap items-center gap-2 sm:w-auto" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
+                {/* Year comes from the top bar (?yearId=); this box only searches. */}
+                <SearchField className="w-full sm:w-72" aria-label="Search the district committee" placeholder="Name, mobile, email, club"
+                  value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} />
+                <Button type="submit" variant="secondary">Search</Button>
+                {canManage && selectedYearId && <Button type="button" leadingIcon={RiAddLine} onClick={openAddDialog}>Add member</Button>}
+              </form>
+            )}
           </div>
-        )}
 
-        {loadingMembers && <div className="flex items-center justify-center py-12"><RotaryLoader size="lg" /></div>}
-
-        {!loading && !loadingMembers && selectedYearId && members.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-slate-200 bg-card shadow-sm">
-            <Users className="h-12 w-12 text-slate-400 mb-4" />
-            <h3 className="text-lg font-semibold text-slate-800">{searchTerm ? "No matches found" : "No committee members yet"}</h3>
-            <p className="text-slate-600 mt-2">
-              {searchTerm ? `No members match "${searchTerm}". Try a different search.` : (canManage ? 'Click "Add Member" to add committee members.' : "No committee members added yet.")}
-            </p>
-          </div>
-        )}
-
-        {!loading && !loadingMembers && members.length > 0 && (
-          <>
-          <div className="rounded-2xl border border-slate-200 shadow-sm overflow-hidden bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow
-                  className="hover:opacity-100 border-b-2 border-marigold"
-                  style={{ backgroundColor: "#17458f" }}
-                >
-                  <TableHead className="w-12 text-xs font-semibold uppercase tracking-wide">#</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Photo</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Name</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Mobile</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Email</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Designation</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Club</TableHead>
-                  <TableHead className="text-xs font-semibold uppercase tracking-wide">Remark</TableHead>
-                  {canManage && <TableHead className="text-right text-xs font-semibold uppercase tracking-wide">Actions</TableHead>}
-                  {canManage && <TableHead className="text-center w-14 text-xs font-semibold uppercase tracking-wide">Sort</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {members.map((m: any, idx: number) => (
-                  <TableRow
-                    key={m.id}
-                    className={`transition-colors border-slate-100 ${!m.isMember ? "bg-slate-100 hover:bg-slate-200" : "hover:bg-slate-50/70"}`}
-                  >
-                    <TableCell className="text-slate-600">{(page - 1) * PAGE_SIZE + idx + 1}</TableCell>
-                    <TableCell>
-                      {m.profilePhoto ? (
-                        <img src={getPhotoUrl(m.profilePhoto)} alt={m.name} className="rounded-full object-cover w-9 h-9 ring-1 ring-slate-200" />
-                      ) : (
-                        <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500 ring-1 ring-slate-200">{m.name?.charAt(0)}</div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-slate-800">{m.name}</span>
-                        {m.isMember ? <MemberChip /> : <NonMemberChip />}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-slate-600 text-sm">{m.mobile || "-"}</TableCell>
-                    <TableCell className="text-slate-600 text-sm">{m.email || "-"}</TableCell>
-                    <TableCell className="text-slate-600 text-sm">{m.districtDesignation || "-"}</TableCell>
-                    <TableCell className="text-slate-600 text-sm">{m.clubName || "-"}</TableCell>
-                    <TableCell className="max-w-[200px] truncate text-slate-600 text-sm">{m.districtRemark || "-"}</TableCell>
-                    {canManage && (
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button aria-label="Edit" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-ink hover:bg-slate-100" onClick={() => openEditDialog(m)}><Pencil className="h-4 w-4" /></Button>
-                          <Button aria-label="Delete" variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setDeleteTarget(m)}><Trash2 className="h-4 w-4" /></Button>
-                        </div>
-                      </TableCell>
-                    )}
-                    {canManage && (
-                      <TableCell className="text-center" {...dragProps(idx)}>
-                        <GripVertical className="h-4 w-4 text-slate-400 inline-block cursor-grab" />
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          {/* Pagination removed — all members show on one page so drag-reorder spans the full list. */}
-          {canManage && (
-            <NonSyncRemovedCommitteeMembers districtId={districtId} level="committee" yearId={selectedYearId ? Number(selectedYearId) : undefined} onAdded={() => fetchMembers(Number(selectedYearId), page)} />
+          {(loading || loadingMembers) && (
+            <div className="flex flex-col gap-3 p-6 pt-0" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-11 w-full" />)}</div>
           )}
-          </>
+
+          {!loading && !loadingMembers && selectedYearId && members.length === 0 && (
+            <div className="m-6 mt-0 rounded-lg border border-dashed border-separator-border p-8">
+              <h3 className="m-0 text-headline-semibold text-text-primary">{searchTerm ? `Nobody matches "${searchTerm}"` : "No committee members for this year yet"}</h3>
+              <p className="m-0 mt-2 max-w-xl text-body-regular text-text-secondary">
+                {searchTerm ? "Try a name, mobile number, email or club, or clear the search."
+                  : canManage ? "The district committee lists the officers who run the district this Rotary year: Rotarians found by search, or outside members added by hand. They also appear on the district website."
+                    : "Nobody has been added to the district committee for this Rotary year."}
+              </p>
+              {!searchTerm && canManage && <div className="mt-5"><Button leadingIcon={RiAddLine} onClick={openAddDialog}>Add the first member</Button></div>}
+            </div>
+          )}
+
+          {!loading && !loadingMembers && members.length > 0 && (
+            <AgTable label="District committee members">
+              <thead>
+                <tr>
+                  <th className={`${agTh} w-12 text-end`}>#</th>
+                  <th className={agTh}>Name</th>
+                  <th className={agTh}>Designation and remark</th>
+                  <th className={agTh}>Club</th>
+                  <th className={agTh}>Contact</th>
+                  {canManage && <th className={agTh}><span className="sr-only">Actions</span></th>}
+                  {canManage && <th className={`${agTh} w-12`}><span className="sr-only">Sort</span></th>}
+                </tr>
+              </thead>
+              <tbody>
+                {members.map((m: any, idx: number) => (
+                  <tr key={m.id}>
+                    <td className={`${agTd} text-end tabular-nums text-text-tertiary`}>{(page - 1) * PAGE_SIZE + idx + 1}</td>
+                    <td className={agTd}>
+                      <div className="flex min-w-48 items-center gap-3">
+                        <PersonAvatar key={m.profilePhoto || "none"} name={m.name} photo={m.profilePhoto} />
+                        <div className="min-w-0">
+                          <div className="text-body-medium text-text-primary">{m.name}</div>
+                          <Chip variant="caption" color={m.isMember ? "lime" : "neutral"} className="mt-1">{m.isMember ? "Member" : "Non-member"}</Chip>
+                        </div>
+                      </div>
+                    </td>
+                    <td className={`${agTd} min-w-40`}>
+                      {m.districtDesignation || <span className="text-text-tertiary">-</span>}
+                      {m.districtRemark && <div className="max-w-52 truncate text-caption-1-regular text-text-tertiary" title={m.districtRemark}>{m.districtRemark}</div>}
+                    </td>
+                    <td className={`${agTd} min-w-40 text-text-secondary`}>{m.clubName || <span className="text-text-tertiary">-</span>}</td>
+                    <td className={`${agTd} text-text-secondary`}>
+                      <div className="whitespace-nowrap tabular-nums">{m.mobile || "-"}</div>
+                      {m.email && <div className="max-w-56 truncate text-caption-1-regular text-text-tertiary" title={m.email}>{m.email}</div>}
+                    </td>
+                    {canManage && (
+                      <td className={agTd}>
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${m.name}`} onClick={() => openEditDialog(m)} />
+                          <Button variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${m.name}`} onClick={() => setDeleteTarget(m)} />
+                        </div>
+                      </td>
+                    )}
+                    {canManage && (
+                      <td className={`${agTd} text-center`} {...dragProps(idx)}>
+                        <RiDraggable className="inline-block size-4 cursor-grab text-foreground-icon-tertiary" aria-label="Drag to reorder" />
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </AgTable>
+          )}
+        </AgCard>
+
+        {/* Pagination removed: all members show on one page so drag-reorder spans the full list. */}
+        {!loading && !loadingMembers && members.length > 0 && canManage && (
+          <NonSyncRemovedCommitteeMembers districtId={districtId} level="committee" yearId={selectedYearId ? Number(selectedYearId) : undefined} onAdded={() => fetchMembers(Number(selectedYearId), page)} />
         )}
 
         {/* Add/Edit Dialog */}
@@ -565,9 +509,9 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
                         />
                       </div>
                       {formIsMember && formMemberId && (
-                        <Button variant="outline" size="sm" onClick={clearMember} type="button" className="border-slate-200 text-slate-700 hover:bg-slate-50">
+                        <UiButton variant="outline" size="sm" onClick={clearMember} type="button" className="border-slate-200 text-slate-700 hover:bg-slate-50">
                           <X className="h-4 w-4 mr-1" />Clear
-                        </Button>
+                        </UiButton>
                       )}
                     </div>
                     {showSearchResults && searchResults.length > 0 && (
@@ -684,7 +628,7 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
                       <img src={getPhotoUrl(formPhoto)} alt="Photo" className="rounded-full object-cover w-12 h-12 ring-1 ring-slate-200" />
                     )}
                     <input type="file" accept=".jpg,.jpeg,.png,.gif,.webp" ref={fileInputRef} className="hidden" onChange={handlePhotoSelected} />
-                    <Button
+                    <UiButton
                       type="button"
                       variant="outline"
                       size="sm"
@@ -692,7 +636,7 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
                       className="border-slate-200 text-slate-700 hover:bg-slate-50"
                     >
                       <Upload className="h-4 w-4 mr-1" />Upload Photo
-                    </Button>
+                    </UiButton>
                   </div>
                   {photoCrop.error && <p className="text-xs text-red-600 mt-1">{photoCrop.error}</p>}
                   <p className="text-xs text-slate-500 mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
@@ -701,21 +645,21 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
             </div>
             <RequiredNote missing={[!formName.trim() && "Name", !formYearId && "Rotary Year"]} />
             <DialogFooter>
-              <Button
+              <UiButton
                 variant="outline"
                 onClick={() => setDialogOpen(false)}
                 disabled={saving}
                 className="border-slate-200 text-slate-700 hover:bg-slate-50"
               >
                 Cancel
-              </Button>
-              <Button
+              </UiButton>
+              <UiButton
                 onClick={handleSave}
                 disabled={saving || !formName.trim() || !formYearId}
                 className="bg-azure hover:bg-mint-ink text-white"
               >
                 {saving ? "Saving..." : editing ? "Update" : "Add"}
-              </Button>
+              </UiButton>
             </DialogFooter>
           </DialogContent>
         </Dialog>

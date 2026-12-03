@@ -4,15 +4,23 @@
 // website (/help), in the app's Help screen and behind the admin's contextual Help link.
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaMobileList } from "@/app/settings/_ag/SaParts";
+import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Chip } from "@/components/base/badges/chip";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+import { RiAddLine, RiDeleteBinLine, RiExternalLinkLine, RiFolderLine, RiPencilLine, RiQuestionAnswerLine } from "@remixicon/react";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { AlertTriangle, ArrowLeft, Plus, Pencil, Trash2 } from "@/components/icons";
+import { AlertTriangle } from "@/components/icons";
 import { useFormat } from "@/hooks/useFormat";
 import {
   deleteHelpArticle, deleteHelpCategory, getHelpArticles, getHelpCategories, saveHelpCategory,
@@ -58,113 +66,142 @@ export default function HelpCentreSettingsPage() {
     try { await fn(); after(); } catch (e) { setError(message(e, "That did not work.")); } finally { setBusy(false); }
   };
 
+  const published = (articles ?? []).filter((a) => a.status === "published").length;
+  const helpfulYes = (articles ?? []).reduce((n, a) => n + a.helpfulYes, 0);
+  const helpfulNo = (articles ?? []).reduce((n, a) => n + a.helpfulNo, 0);
+
   if (!isSuperAdmin) {
     return <ProtectedRoute><p className="py-20 text-center">Only Super Admin can edit the help centre.</p></ProtectedRoute>;
   }
 
   return (
     <ProtectedRoute>
-      <div className="space-y-8">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild aria-label="Back to settings"><Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link></Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Help centre</h2>
-            <p className="text-base text-muted-foreground">
-              Articles for the public help pages, the app&apos;s Help screen and the Help link on admin pages. Only published articles are shown.
-            </p>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <SaBack />
+        <AgHero
+          chips={<><HeroChip>Super admin</HeroChip><HeroChip>Website, app and admin help</HeroChip></>}
+          title="Help centre"
+          lead="Articles for the public help pages, the app's Help screen and the Help link on admin pages. Only published articles are shown."
+          action={<ButtonLink href="/settings/help-centre/new" leadingIcon={RiAddLine}>New article</ButtonLink>}
+        >
+          <HeroTile label={q || status ? "Articles shown" : "Articles"} value={articles ? fmtInt(articles.length) : "–"} sub={articles ? `${fmtInt(published)} published, ${fmtInt(articles.length - published)} drafts` : "Loading"} />
+          <HeroTile label="Categories" value={categories ? fmtInt(categories.length) : "–"} sub={categories ? `${fmtInt(categories.filter((k) => k.articles === 0).length)} without articles` : "Loading"} />
+          <HeroTile label="Found helpful" value={articles ? fmtInt(helpfulYes) : "–"} sub={articles ? `${fmtInt(helpfulNo)} not helpful votes` : "Loading"} />
+        </AgHero>
+
+        <div className="grid gap-6 lg:grid-cols-3">
+          <AgCard className="lg:col-span-2" ariaLabel="Articles">
+            <AgSectionHead title="Articles" hint="Search by title, address or keyword." />
+            <div className="mb-4 grid gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-8">
+                <SearchField aria-label="Search articles" placeholder="Search by title, address or keyword" value={q} maxLength={200} onChange={setQ} />
+              </div>
+              <div className="sm:col-span-4">
+                <Select aria-label="Status" selectedKey={status || "all"} onSelectionChange={(k) => setStatus(k == null || k === "all" ? "" : String(k))}>
+                  <SelectItem id="all">All</SelectItem>
+                  <SelectItem id="published">Published</SelectItem>
+                  <SelectItem id="draft">Drafts</SelectItem>
+                </Select>
+              </div>
+            </div>
+            {articles === null ? <TableSkeleton rows={6} /> : articles.length === 0 ? (
+              <SaEmpty icon={RiQuestionAnswerLine} title={q || status ? "No articles match" : "No articles yet"}
+                text={q || status ? "Clear the search or the status filter to see every article." : "Write the first article. Published articles show on the website, in the app and behind Help links."}
+                action={!(q || status) && <ButtonLink href="/settings/help-centre/new" size="small" leadingIcon={RiAddLine}>New article</ButtonLink>} />
+            ) : (
+              <>
+              <SaMobileList label="Help articles" rows={articles.map((a) => ({
+                key: a.id, title: a.title, meta: <>{a.categoryName} · updated {fmt.date(a.updatedAt)}</>,
+                status: a.status === "published" ? <Chip variant="caption" color="lime">Published</Chip> : <Chip variant="caption" color="gray">Draft</Chip>,
+                actions: <>
+                  {a.status === "published" && (
+                    <ButtonLink href={helpArticleUrl(a.slug)} target="_blank" rel="noreferrer" variant="ghost" size="small" iconOnly leadingIcon={RiExternalLinkLine} aria-label={`View ${a.title}`} title="View" />
+                  )}
+                  <ButtonLink href={`/settings/help-centre/${a.id}`} variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${a.title}`} title="Edit" />
+                  <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} disabled={busy} aria-label={`Delete ${a.title}`} title="Delete" onClick={() => setDeleting(a)} />
+                </>,
+              }))} />
+              <div className="hidden sm:block">
+              <AgTable label="Help articles">
+                <thead>
+                  <tr>
+                    <th scope="col" className={agTh}>Article</th>
+                    <th scope="col" className={agTh}>Status</th>
+                    <th scope="col" className={cx(agTh, "hidden text-end! md:table-cell")}>Helpful</th>
+                    <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Updated</th>
+                    <th scope="col" className={cx(agTh, "text-end!")}><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {articles.map((a) => (
+                    <tr key={a.id}>
+                      <td className={cx(agTd, "min-w-48")}>
+                        <p className="m-0 text-body-medium text-text-primary">{a.title}</p>
+                        <p className="m-0 mt-0.5 text-caption-regular text-text-secondary">{a.categoryName} · /help/{a.slug}{a.contextPath && ` · Help link on ${a.contextPath}`}</p>
+                      </td>
+                      <td className={agTd}>{a.status === "published" ? <Chip variant="caption" color="lime">Published</Chip> : <Chip variant="caption" color="gray">Draft</Chip>}</td>
+                      <td className={cx(agTd, "hidden whitespace-nowrap text-end tabular-nums md:table-cell")}>{fmtInt(a.helpfulYes)} <span className="text-text-tertiary">/ {fmtInt(a.helpfulNo)}</span></td>
+                      <td className={cx(agTd, "hidden whitespace-nowrap tabular-nums text-text-secondary md:table-cell")}>{fmt.date(a.updatedAt)}</td>
+                      <td className={cx(agTd, "whitespace-nowrap text-end")}>
+                        <div className="inline-flex gap-1">
+                          {a.status === "published" && (
+                            <ButtonLink href={helpArticleUrl(a.slug)} target="_blank" rel="noreferrer" variant="ghost" size="small" iconOnly leadingIcon={RiExternalLinkLine} aria-label={`View ${a.title}`} title="View" />
+                          )}
+                          <ButtonLink href={`/settings/help-centre/${a.id}`} variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${a.title}`} title="Edit" />
+                          <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} disabled={busy} aria-label={`Delete ${a.title}`} title="Delete" onClick={() => setDeleting(a)} />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </AgTable>
+              </div>
+              </>
+            )}
+          </AgCard>
+
+          <div className="flex flex-col gap-6">
+            <AgCard ariaLabel="Categories">
+              <AgSectionHead title="Categories" hint="Group articles on the help pages."
+                action={!draft && <BButton variant="secondary" size="small" leadingIcon={RiAddLine} onClick={() => setDraft(EMPTY_CATEGORY)}>New</BButton>} />
+              {draft && (
+                <form className="mb-5 grid gap-4 rounded-2lg border border-separator-border p-4"
+                  onSubmit={(e) => { e.preventDefault(); act(() => saveHelpCategory(draft.id, draft), () => { setDraft(null); loadCategories(); }); }}>
+                  <p className="m-0 text-headline-medium text-text-primary">{draft.id ? "Edit category" : "New category"}</p>
+                  <Input label="Name" isRequired maxLength={120} value={draft.name} onChange={(v) => setDraft({ ...draft, name: v })} />
+                  <Input label="Web address" placeholder="Made from the name if empty" maxLength={80} value={draft.slug} onChange={(v) => setDraft({ ...draft, slug: v })} />
+                  <Input label="Description" maxLength={300} value={draft.description} onChange={(v) => setDraft({ ...draft, description: v })} />
+                  <Input label="Order" type="number" value={String(draft.sortOrder)} onChange={(v) => setDraft({ ...draft, sortOrder: Number(v) || 0 })} />
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <BButton type="button" variant="secondary" size="small" onClick={() => setDraft(null)}>Cancel</BButton>
+                    <BButton type="submit" size="small" disabled={busy}>Save category</BButton>
+                  </div>
+                </form>
+              )}
+              {categories === null ? <TableSkeleton rows={3} /> : categories.length === 0 ? (
+                <SaEmpty icon={RiFolderLine} title="No categories yet" text="Add one before writing articles." className="py-8" />
+              ) : (
+                <ul className="m-0 list-none divide-y divide-separator-border p-0">
+                  {categories.map((k) => (
+                    <li key={k.id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="m-0 text-body-medium text-text-primary">{k.name}</p>
+                        <p className="m-0 text-caption-regular text-text-secondary">{k.description || "No description"} · {k.articles} articles · order {k.sortOrder}</p>
+                      </div>
+                      <div className="flex shrink-0 gap-1">
+                        <BButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${k.name}`} title="Edit"
+                          onClick={() => setDraft({ id: k.id, name: k.name, slug: k.slug, description: k.description ?? "", sortOrder: k.sortOrder })} />
+                        <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} disabled={busy || k.articles > 0} aria-label={`Delete ${k.name}`}
+                          title={k.articles > 0 ? "Move or delete its articles first" : "Delete"}
+                          onClick={() => act(() => deleteHelpCategory(k.id), loadCategories)} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </AgCard>
           </div>
         </div>
-
-        <section className="space-y-3" aria-labelledby="help-articles">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <h3 id="help-articles" className="text-lg font-semibold">Articles</h3>
-            <Button asChild><Link href="/settings/help-centre/new"><Plus className="mr-2 h-4 w-4" />New article</Link></Button>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Input aria-label="Search articles" placeholder="Search by title, address or keyword" value={q} maxLength={200} onChange={(e) => setQ(e.target.value)} />
-            <select aria-label="Status" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">All</option>
-              <option value="published">Published</option>
-              <option value="draft">Drafts</option>
-            </select>
-          </div>
-          {articles === null ? <TableSkeleton rows={6} /> : articles.length === 0 ? (
-            <p className="rounded-lg border p-6 text-muted-foreground">{q || status ? "No articles match." : "No articles yet. Write the first one."}</p>
-          ) : (
-            <ul className="divide-y rounded-lg border">
-              {articles.map((a) => (
-                <li key={a.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="font-medium">
-                      {a.title}
-                      <span className={`ml-2 rounded border px-1.5 py-0.5 text-xs ${a.status === "published" ? "border-primary text-primary" : "text-muted-foreground"}`}>
-                        {a.status === "published" ? "Published" : "Draft"}
-                      </span>
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {a.categoryName} · /help/{a.slug}{a.contextPath && ` · Help link on ${a.contextPath}`} · Helpful {a.helpfulYes}, not helpful {a.helpfulNo} · Updated {fmt.date(a.updatedAt)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 gap-2">
-                    {a.status === "published" && (
-                      <Button variant="outline" size="sm" asChild><a href={helpArticleUrl(a.slug)} target="_blank" rel="noreferrer">View</a></Button>
-                    )}
-                    <Button variant="outline" size="sm" asChild><Link href={`/settings/help-centre/${a.id}`}><Pencil className="mr-1 h-4 w-4" />Edit</Link></Button>
-                    <Button variant="outline" size="sm" disabled={busy} aria-label={`Delete ${a.title}`}
-                      onClick={() => setDeleting(a)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="space-y-3" aria-labelledby="help-categories">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <h3 id="help-categories" className="text-lg font-semibold">Categories</h3>
-            <Button variant="outline" onClick={() => setDraft(EMPTY_CATEGORY)}><Plus className="mr-2 h-4 w-4" />New category</Button>
-          </div>
-          {draft && (
-            <form className="grid gap-2 rounded-lg border p-4 sm:grid-cols-2"
-              onSubmit={(e) => { e.preventDefault(); act(() => saveHelpCategory(draft.id, draft), () => { setDraft(null); loadCategories(); }); }}>
-              <Input aria-label="Category name" placeholder="Name" required maxLength={120} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-              <Input aria-label="Web address" placeholder="Web address (made from the name if empty)" maxLength={80} value={draft.slug} onChange={(e) => setDraft({ ...draft, slug: e.target.value })} />
-              <Input aria-label="Description" placeholder="Description" maxLength={300} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
-              <Input aria-label="Order" type="number" placeholder="Order" value={draft.sortOrder} onChange={(e) => setDraft({ ...draft, sortOrder: Number(e.target.value) || 0 })} />
-              <div className="flex gap-2 sm:col-span-2">
-                <Button type="submit" disabled={busy}>Save category</Button>
-                <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
-              </div>
-            </form>
-          )}
-          {categories === null ? <TableSkeleton rows={3} /> : categories.length === 0 ? (
-            <p className="rounded-lg border p-6 text-muted-foreground">No categories yet. Add one before writing articles.</p>
-          ) : (
-            <ul className="divide-y rounded-lg border">
-              {categories.map((k) => (
-                <li key={k.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="font-medium">{k.name}</p>
-                    <p className="text-sm text-muted-foreground">{k.description || "No description"} · {k.articles} articles · order {k.sortOrder}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm"
-                      onClick={() => setDraft({ id: k.id, name: k.name, slug: k.slug, description: k.description ?? "", sortOrder: k.sortOrder })}>
-                      <Pencil className="mr-1 h-4 w-4" />Edit
-                    </Button>
-                    <Button variant="outline" size="sm" disabled={busy || k.articles > 0} aria-label={`Delete ${k.name}`}
-                      title={k.articles > 0 ? "Move or delete its articles first" : undefined}
-                      onClick={() => act(() => deleteHelpCategory(k.id), loadCategories)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
         <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />
         <AlertModal open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null); }} icon={AlertTriangle} iconClassName="text-destructive"
           title="Delete article" description={`Delete "${deleting?.title ?? ""}"? This cannot be undone.`} confirmLabel="Delete"

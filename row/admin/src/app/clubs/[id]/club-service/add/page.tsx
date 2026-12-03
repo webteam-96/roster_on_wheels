@@ -1,39 +1,25 @@
 "use client";
 
+import { RecordLoading, FormHead, FormFoot } from "../../recordParts";
+
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { useState, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { ProjectPhotoInput } from "@/types/project";
-import {
-  getClub,
-  getModules,
-  createProject,
-  uploadProjectImage,
-  uploadProjectDocument,
-  getRotaryYears,
-  getBoardOfDirectors,
-} from "@/services/api";
+import { getClub, getModules, createProject, uploadProjectImage, uploadProjectDocument, getRotaryYears, getBoardOfDirectors } from "@/services/api";
 import { RotaryYear } from "@/types/rotaryYear";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
-} from "@/components/ui/dialog";
+import { Button, Input, Label, Textarea } from "@/components/sa/SaUi";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import {
-  ArrowLeft, Upload, X, Star, Info,
-  FileText, Camera, Send, Calendar, Users, FileUp,
-} from "@/components/icons";
+import { Upload, X, Star, Info, FileText, Camera, Send, Calendar, Users, FileUp } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
 import RecipientBadge from "@/components/RecipientBadge";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropQueue } from "@/hooks/useImageCropQueue";
-import { ListPageSkeleton } from "@/components/row/AppKit";
 
 // Project photos are shown 16:9 on the public site (components/pages/projects/shared.tsx),
 // so the crop is locked to that shape. 1600×900 keeps the widest card retina-sharp.
@@ -62,47 +48,35 @@ type PhotoItem = {
 
 function Req({ children, hint, optional }: { children: React.ReactNode; hint?: string; optional?: boolean }) {
   return (
-    <Label className="text-sm font-semibold text-foreground">
-      {children}{!optional && <span className="text-destructive ml-0.5">*</span>}
-      {optional && <span className="text-muted-foreground font-normal ml-1">(optional)</span>}
-      {hint && <span className="text-muted-foreground font-normal ml-1">{hint}</span>}
+    <Label className="text-body-medium text-text-primary">
+      {children}{!optional && <span className="text-text-error-primary ml-0.5">*</span>}
+      {optional && <span className="text-text-tertiary font-normal ml-1">(optional)</span>}
+      {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
     </Label>
   );
 }
 
-function RadioPill({ name, checked, onChange, label }: {
-  name: string; value?: string; checked: boolean; onChange: () => void; label: string;
+function RadioPill({ name, checked, onChange, label, disabled }: {
+  name: string; value?: string; checked: boolean; onChange: () => void; label: string; disabled?: boolean;
 }) {
   return (
     <label
-      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border-2 cursor-pointer transition-all text-sm font-medium
-        ${checked
-          ? "border-primary bg-primary/5 text-primary ring-1 ring-primary/20"
-          : "border-muted-foreground/20 hover:border-primary/40 text-muted-foreground hover:text-foreground"
-        }`}
+      className={`inline-flex cursor-pointer items-center gap-2 rounded-2lg border px-3.5 py-2 text-body-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-border-focus-ring ${
+        checked ? "border-accent-950 bg-background-secondary-default text-text-primary" : "border-border-button-default text-text-secondary hover:bg-background-primary-hover"
+      } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
     >
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
-      <div className={`h-4 w-4 rounded-full border-2 flex items-center justify-center transition-all
-        ${checked ? "border-primary" : "border-muted-foreground/40"}`}>
-        {checked && <div className="h-2 w-2 rounded-full bg-primary" />}
-      </div>
+      <input type="radio" name={name} checked={checked} onChange={onChange} disabled={disabled} className="size-4 shrink-0 accent-button-primary" />
       {label}
     </label>
   );
 }
 
-function Section({ icon: Icon, title, number, children }: {
-  icon: React.ElementType; title: string; number: number; children: React.ReactNode;
-}) {
+function Section({ title, children }: { icon?: React.ElementType; title: string; children: React.ReactNode; number?: number }) {
   return (
-    <div className="bg-card rounded-[20px] border shadow-sm overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-muted/40 border-b">
-        <div className="flex items-center justify-center h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold">{number}</div>
-        <Icon className="h-4 w-4 text-primary" />
-        <h3 className="font-semibold text-base">{title}</h3>
-      </div>
-      <div className="p-5">{children}</div>
-    </div>
+    <AgCard>
+      <AgSectionHead title={title} />
+      {children}
+    </AgCard>
   );
 }
 
@@ -381,29 +355,17 @@ export default function ClubServiceAddPage() {
   if (loading) {
     return (
       <ProtectedRoute>
-        <div className="flex items-center justify-center py-20">
-          <ListPageSkeleton />
-        </div>
+        <RecordLoading />
       </ProtectedRoute>
     );
   }
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 max-w-3xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={returnUrl || `/clubs/${clubId}/club-service`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Add Meeting</h2>
-            <p className="text-muted-foreground text-base">{clubName}</p>
-          </div>
-        </div>
-
+      <div className="mx-auto flex max-w-5xl flex-col gap-5 pb-10">
+                <FormHead back={returnUrl || `/clubs/${clubId}/club-service`} title={"Add Meeting"} lead={<>{clubName}</>} />
         {/* Top message */}
-        <div className="flex gap-3 rounded-lg border border-blue-200 bg-blue-50/80 p-4 text-sm text-blue-800">
+        <div className="flex gap-3 rounded-2lg border border-separator-border bg-background-secondary-default p-4 text-body-regular text-text-secondary">
           <Info className="h-5 w-5 shrink-0 mt-0.5" />
           <p>{TOP_MESSAGE}</p>
         </div>
@@ -411,17 +373,17 @@ export default function ClubServiceAddPage() {
         {/* ── 1. Meeting Details ── */}
         <Section icon={FileText} title="Meeting Details" number={1}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Req hint="(max 50 chars)">Title</Req>
               <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Meeting title" maxLength={50} />
-              <p className="text-xs text-muted-foreground text-right">{title.length}/50</p>
+              <p className="m-0 text-end text-caption-1-regular tabular-nums text-text-tertiary">{title.length}/50</p>
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
               <Req hint="(max 1000 chars)">Description</Req>
               <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the meeting..." rows={4} maxLength={1000} />
-              <p className="text-xs text-muted-foreground text-right">{description.length}/1000</p>
+              <p className="m-0 text-end text-caption-1-regular tabular-nums text-text-tertiary">{description.length}/1000</p>
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Date</Req>
               <DateField value={projectDate} onChange={setProjectDate} max={frozenMonth ? frozenDateMax : new Date().toISOString().split("T")[0]} min={frozenMonth ? frozenDateMin : undefined} />
             </div>
@@ -446,44 +408,44 @@ export default function ClubServiceAddPage() {
             <div className="space-y-2">
               <Req optional>Agenda</Req>
               {agendaDocument ? (
-                <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg">
-                  <FileText className="h-4 w-4 text-green-600" />
-                  <span className="text-sm text-green-700 truncate flex-1">{agendaFileName}</span>
+                <div className="flex items-center gap-2 px-3 py-2 bg-notification-success-background border border-separator-border rounded-lg">
+                  <FileText className="h-4 w-4 text-state-success-text" />
+                  <span className="text-sm text-state-success-text truncate flex-1">{agendaFileName}</span>
                   <button aria-label="Remove file" onClick={() => { setAgendaDocument(null); setAgendaFileName(""); }}>
-                    <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                    <X className="h-4 w-4 text-text-tertiary hover:text-text-primary" />
                   </button>
                 </div>
               ) : (
                 <div>
                   <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary/40 transition-colors">
-                    <Upload className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Upload agenda document</span>
+                    <Upload className="h-4 w-4 text-text-tertiary" />
+                    <span className="text-sm text-text-tertiary">Upload agenda document</span>
                     <input type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
                       onChange={(e) => e.target.files?.[0] && handleDocUpload(e.target.files[0], "agenda")} />
                   </label>
-                  <p className="text-xs text-muted-foreground mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG</p>
+                  <p className="text-xs text-text-tertiary mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG</p>
                 </div>
               )}
             </div>
             <div className="space-y-2">
               <Req optional>Minutes of Meeting</Req>
               {minutesDocument ? (
-                <div className="flex items-center gap-2 px-3 py-2 bg-green-50 border border-green-200 rounded-lg">
-                  <FileText className="h-4 w-4 text-green-600" />
-                  <span className="text-sm text-green-700 truncate flex-1">{minutesFileName}</span>
+                <div className="flex items-center gap-2 px-3 py-2 bg-notification-success-background border border-separator-border rounded-lg">
+                  <FileText className="h-4 w-4 text-state-success-text" />
+                  <span className="text-sm text-state-success-text truncate flex-1">{minutesFileName}</span>
                   <button aria-label="Remove file" onClick={() => { setMinutesDocument(null); setMinutesFileName(""); }}>
-                    <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                    <X className="h-4 w-4 text-text-tertiary hover:text-text-primary" />
                   </button>
                 </div>
               ) : (
                 <div>
                   <label className="flex items-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary/40 transition-colors">
-                    <Upload className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Upload minutes document</span>
+                    <Upload className="h-4 w-4 text-text-tertiary" />
+                    <span className="text-sm text-text-tertiary">Upload minutes document</span>
                     <input type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
                       onChange={(e) => e.target.files?.[0] && handleDocUpload(e.target.files[0], "minutes")} />
                   </label>
-                  <p className="text-xs text-muted-foreground mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG</p>
+                  <p className="text-xs text-text-tertiary mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG</p>
                 </div>
               )}
             </div>
@@ -493,14 +455,14 @@ export default function ClubServiceAddPage() {
         {/* ── 4. Attendance ── */}
         <Section icon={Users} title="Attendance" number={4}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>{`Attendance (${effectiveLabel}: ${effectiveTotal})`}</Req>
               <Input type="number" value={attendance} onChange={(e) => setAttendance(e.target.value)} placeholder="Number of attendees" min={0} />
             </div>
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <Req>Attendance (%)</Req>
               <Input type="number" value={attendancePercentage} onChange={(e) => setAttendancePercentage(e.target.value)} placeholder="Auto-calculated" step="0.01" min={0} max={100} />
-              <p className="text-xs text-muted-foreground">Auto-calculated, but you can change it</p>
+              <p className="text-xs text-text-tertiary">Auto-calculated, but you can change it</p>
             </div>
           </div>
         </Section>
@@ -510,7 +472,7 @@ export default function ClubServiceAddPage() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Req>Upload Photos (1 mandatory, max 5)</Req>
-              <span className="text-sm text-muted-foreground">{photos.length}/5</span>
+              <span className="text-sm text-text-tertiary">{photos.length}/5</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
               {photos.map((photo) => (
@@ -525,22 +487,22 @@ export default function ClubServiceAddPage() {
                   )}
                   <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button aria-label="Set as primary photo" aria-pressed={photo.isPrimary} onClick={() => setPrimaryPhoto(photo.id)}
-                      className={`p-1 rounded-full ${photo.isPrimary ? "bg-yellow-400 text-yellow-900" : "bg-black/50 text-white hover:bg-yellow-400 hover:text-yellow-900"}`}>
+                      className={`p-1 rounded-full ${photo.isPrimary ? "bg-accent-300 text-status-yellow-text" : "bg-black/50 text-white hover:bg-accent-300 hover:text-status-yellow-text"}`}>
                       <Star className="h-3 w-3" />
                     </button>
-                    <button aria-label="Remove photo" onClick={() => removePhoto(photo.id)} className="p-1 rounded-full bg-black/50 text-white hover:bg-red-500">
+                    <button aria-label="Remove photo" onClick={() => removePhoto(photo.id)} className="p-1 rounded-full bg-black/50 text-white hover:bg-text-destructive">
                       <X className="h-3 w-3" />
                     </button>
                   </div>
                   {photo.isPrimary && (
-                    <div className="absolute bottom-0 left-0 right-0 bg-yellow-400/90 text-yellow-900 text-[10px] font-bold text-center py-0.5">PRIMARY</div>
+                    <div className="absolute bottom-0 left-0 right-0 bg-accent-300 text-status-yellow-text text-[10px] font-bold text-center py-0.5">PRIMARY</div>
                   )}
                 </div>
               ))}
               {photos.length < 5 && (
                 <button
                   onClick={() => photoInputRef.current?.click()}
-                  className="border-2 border-dashed rounded-lg aspect-square flex flex-col items-center justify-center gap-1 text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors"
+                  className="border-2 border-dashed rounded-lg aspect-square flex flex-col items-center justify-center gap-1 text-text-tertiary hover:border-primary/40 hover:text-primary transition-colors"
                 >
                   <Upload className="h-5 w-5" />
                   <span className="text-xs">Add Photo</span>
@@ -548,25 +510,25 @@ export default function ClubServiceAddPage() {
               )}
             </div>
             <input ref={photoInputRef} type="file" className="hidden" accept=".jpg,.jpeg,.png,.gif,.webp" multiple onChange={handlePhotoSelect} />
-            <p className="text-xs text-muted-foreground mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
+            <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP &middot; up to 5 MB &middot; auto-compressed if larger</p>
           </div>
         </Section>
 
         {/* Email notification (Club Service is email-only): sends right after save. */}
         <div className="rounded-xl border p-4 mb-6">
           <label className="flex items-center gap-2.5 cursor-pointer select-none">
-            <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} className="accent-blue-600 h-4 w-4" />
+            <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} className="size-4 shrink-0 cursor-pointer rounded accent-button-primary" />
             <span className="text-sm font-medium">Send Email notification</span>
             {sendEmail && <RecipientBadge scope="club" clubId={clubId} />}
           </label>
         </div>
 
         {/* Save Button */}
-        <div className="flex justify-end pb-8">
-          <Button onClick={handleSave} disabled={saving} size="lg" className="shadow-md">
+        <FormFoot cancel={returnUrl || `/clubs/${clubId}/club-service`}>
+          <Button onClick={handleSave} disabled={saving}>
             {saving ? <RotaryLoader size="sm" /> : <><Send className="mr-2 h-4 w-4" />Save Meeting</>}
           </Button>
-        </div>
+        </FormFoot>
 
         {/* Success Dialog */}
         <Dialog open={showSuccessDialog} onOpenChange={() => {}}>
@@ -575,7 +537,7 @@ export default function ClubServiceAddPage() {
               <DialogTitle>Meeting Saved Successfully</DialogTitle>
               <DialogDescription className="sr-only">Meeting save confirmation</DialogDescription>
             </DialogHeader>
-            <div className="text-sm text-muted-foreground py-2">
+            <div className="text-sm text-text-tertiary py-2">
               <p>Your meeting has been saved successfully.</p>
             </div>
             <Button className="w-full" onClick={() => {

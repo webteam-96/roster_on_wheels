@@ -20,8 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  UserPlus, Mail, Phone, AlertCircle, Search, Plus, Edit3,
-  Trash2, ArrowLeft, AlertTriangle, UserCheck,
+  Search, Edit3, Trash2, AlertTriangle, UserCheck,
 } from "@/components/icons";
 import {
   getClub,
@@ -34,7 +33,6 @@ import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
 import { CONTACTS_FEATURE, PROSPECT_STAGES, errorText, label } from "@/lib/contacts";
 import { PotentialMember } from "@/types/potentialMember";
 import { useAuth } from "@/contexts/AuthContext";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AlertModal from "@/components/AlertModal";
@@ -42,8 +40,13 @@ import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
-import Pagination from "@/components/Pagination";
+import { V2Pager as Pagination, V2Hero, V2Select, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
 
+import { HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+import { ButtonLink } from "@/components/base/buttons/button";
+import { RiAddLine } from "@remixicon/react";
 const KPI_PAGE_SIZE = 1000;
 const LIST_PAGE_SIZE = 20;
 
@@ -179,55 +182,36 @@ export default function PotentialMembersV2Page() {
       >
       <div className="space-y-5">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Link
-              href={`/clubs/${clubId}/rotary-network`}
-              className="mt-0.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft size={15} />
-            </Link>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-800">Potential Members</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Prospective members for {clubName || "this club"}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* KPI row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard title="Total Potential"   value={fmtInt(kpis.total)}          subtitle="All records"          icon={UserPlus}    color="blue"   />
-          <KpiCard title="With Email"        value={fmtInt(kpis.withEmail)}      subtitle="Reachable by email"   icon={Mail}        color="green"  />
-          <KpiCard title="With Mobile"       value={fmtInt(kpis.withMobile)}     subtitle="Reachable by phone"   icon={Phone}       color="gold"   />
-          <KpiCard title="Without Contact"   value={fmtInt(kpis.withoutContact)} subtitle="No email or mobile"   icon={AlertCircle} color="red"    />
-        </div>
+        <V2Hero title="Potential Members" lead={<>Prospective members for {clubName || "this club"}</>} backHref={`/clubs/${clubId}/rotary-network`}>
+<HeroTile label="Total Potential" value={fmtInt(kpis.total)} sub="All records" />
+<HeroTile label="With Email" value={fmtInt(kpis.withEmail)} sub="Reachable by email" />
+<HeroTile label="With Mobile" value={fmtInt(kpis.withMobile)} sub="Reachable by phone" />
+<HeroTile label="Without Contact" value={fmtInt(kpis.withoutContact)} sub="No email or mobile" />
+</V2Hero>
 
         {/* Table card */}
-        <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+          <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-800">Potential Members</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Prospective members the club may invite to join</p>
+              <h3 className="text-headline-semibold text-text-primary">Potential Members</h3>
+              <p className="text-xs text-text-secondary mt-0.5">Prospective members the club may invite to join</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-full sm:w-auto">
-                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                 <input
                   type="text"
                   placeholder="Search name, email or mobile…"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                  className="pl-7 pr-7 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-64 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="pl-7 pr-7 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-64 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
                 {searchInput && (
                   <button
                     type="button"
                     onClick={clearSearch}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-text-tertiary hover:text-text-primary"
                     aria-label="Clear search"
                   >
                     ×
@@ -237,36 +221,33 @@ export default function PotentialMembersV2Page() {
               <button
                 type="button"
                 onClick={handleSearch}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
               >
                 Search
               </button>
               {pipelineOn && (
-                <select
+                <V2Select
                   aria-label="Stage"
                   value={stage}
                   onChange={(e) => { setPage(1); setStage(e.target.value); }}
-                  className="text-xs px-2 py-1.5 rounded-lg border border-slate-200 text-slate-700 bg-card"
+                  className="text-xs px-2 py-1.5 rounded-lg border border-separator-border text-text-primary bg-background-primary-default"
                 >
                   <option value="">All stages</option>
                   {PROSPECT_STAGES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
-                </select>
+                </V2Select>
               )}
               {canManage && pipelineOn && (
                 <Link
                   href={`/clubs/${clubId}/rotary-network/potential-members/v2/follow-ups`}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium px-4 h-10 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium px-4 h-10 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default"
                 >
                   Follow-ups and notifications
                 </Link>
               )}
               {canManage && (
-                <Link
+                <ButtonLink
                   href={addUrl}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 h-10 rounded-full bg-[#17458F] text-white hover:bg-[#17458F]"
-                >
-                  <Plus size={13} /> Add Potential Member
-                </Link>
+                 leadingIcon={RiAddLine}>Add Potential Member</ButtonLink>
               )}
             </div>
           </div>
@@ -278,44 +259,44 @@ export default function PotentialMembersV2Page() {
                 {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-5 w-full" />)}
               </div>
             ) : (
-              <table className="min-w-full text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <table className="w-full border-collapse text-body-medium text-text-primary min-w-full">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2.5 text-left w-12">Sr</th>
-                    <th className="px-3 py-2.5 text-left">Name</th>
-                    <th className="px-3 py-2.5 text-left">Email</th>
-                    <th className="px-3 py-2.5 text-left">Mobile</th>
-                    <th className="px-3 py-2.5 text-left">Reference Details</th>
-                    {pipelineOn && <th className="px-3 py-2.5 text-left">Stage</th>}
-                    {pipelineOn && <th className="px-3 py-2.5 text-left">Owner</th>}
-                    {canManage && pipelineOn && <th className="px-3 py-2.5 text-right w-24">Member</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Edit</th>}
-                    {canManage && <th className="px-3 py-2.5 text-right w-16">Delete</th>}
+                    <th className={cx(agTh, "w-12")}>Sr</th>
+                    <th className={agTh}>Name</th>
+                    <th className={agTh}>Email</th>
+                    <th className={agTh}>Mobile</th>
+                    <th className={agTh}>Reference Details</th>
+                    {pipelineOn && <th className={agTh}>Stage</th>}
+                    {pipelineOn && <th className={agTh}>Owner</th>}
+                    {canManage && pipelineOn && <th className={cx(agTh, "text-end! w-24")}>Member</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Edit</th>}
+                    {canManage && <th className={cx(agTh, "text-end! w-16")}>Delete</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {members.map((m, i) => (
-                    <tr key={m.id} className="hover:bg-blue-50/40">
-                      <td className="px-3 py-2 text-slate-500">{(page - 1) * LIST_PAGE_SIZE + i + 1}</td>
-                      <td className="px-3 py-2 font-medium text-slate-800">{m.name || "–"}</td>
-                      <td className="px-3 py-2 text-slate-600">{m.email || <span className="text-slate-400">–</span>}</td>
-                      <td className="px-3 py-2 text-slate-600 whitespace-nowrap">{m.mobileNumber || <span className="text-slate-400">–</span>}</td>
-                      <td className="px-3 py-2 text-slate-600 max-w-[320px] truncate" title={m.referenceDetails || ""}>
-                        {m.referenceDetails || <span className="text-slate-400">–</span>}
+                    <tr key={m.id} className="hover:bg-background-secondary-default">
+                      <td className={cx(agTd, "text-text-secondary")}>{(page - 1) * LIST_PAGE_SIZE + i + 1}</td>
+                      <td className={cx(agTd, "text-text-primary")}>{m.name || "–"}</td>
+                      <td className={cx(agTd, "text-text-secondary")}>{m.email || <span className="text-text-tertiary">–</span>}</td>
+                      <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{m.mobileNumber || <span className="text-text-tertiary">–</span>}</td>
+                      <td className={cx(agTd, "text-text-secondary max-w-[320px] truncate")} title={m.referenceDetails || ""}>
+                        {m.referenceDetails || <span className="text-text-tertiary">–</span>}
                       </td>
                       {pipelineOn && (
-                        <td className="px-3 py-2 text-slate-700 whitespace-nowrap" title={m.notes || ""}>{label(m.stage)}</td>
+                        <td className={cx(agTd, "text-text-primary whitespace-nowrap")} title={m.notes || ""}>{label(m.stage)}</td>
                       )}
-                      {pipelineOn && <td className="px-3 py-2 text-slate-600">{m.ownerName || "-"}</td>}
+                      {pipelineOn && <td className={cx(agTd, "text-text-secondary")}>{m.ownerName || "-"}</td>}
                       {canManage && pipelineOn && (
-                        <td className="px-3 py-2 text-right">
+                        <td className={cx(agTd, "text-end")}>
                           {m.convertedMemberId ? (
-                            <span className="text-xs text-emerald-700">Member</span>
+                            <span className="text-xs text-status-lime-text">Member</span>
                           ) : (
                             <button
                               type="button"
                               onClick={() => setConvertTarget(m)}
-                              className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-50"
+                              className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-separator-border text-text-primary hover:bg-background-secondary-default"
                             >
                               <UserCheck size={13} /> Make member
                             </button>
@@ -323,25 +304,25 @@ export default function PotentialMembersV2Page() {
                         </td>
                       )}
                       {canManage && (
-                        <td className="px-3 py-2 text-right">
+                        <td className={cx(agTd, "text-end")}>
                           <Link
                             href={`/clubs/${clubId}/rotary-network/potential-members/v2/${m.id}/edit?returnTo=${returnTo}`}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                            className="inline-flex items-center justify-center size-8 rounded-lg text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                             aria-label="Edit potential member"
                           >
-                            <Edit3 size={13} />
+                            <Edit3 size={16} />
                           </Link>
                         </td>
                       )}
                       {canManage && (
-                        <td className="px-3 py-2 text-right">
+                        <td className={cx(agTd, "text-end")}>
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(m)}
-                            className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-400 hover:text-rose-700 hover:bg-rose-50"
+                            className="inline-flex items-center justify-center size-8 rounded-lg text-foreground-icon-secondary hover:text-status-rose-text hover:bg-status-rose-background"
                             aria-label="Delete potential member"
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={16} />
                           </button>
                         </td>
                       )}
@@ -349,9 +330,9 @@ export default function PotentialMembersV2Page() {
                   ))}
                   {members.length === 0 && (
                     <tr>
-                      <td colSpan={columnCount} className="px-4 py-10 text-center text-slate-400">
-                        {search ? "No potential members match your search." : "No potential members for this club yet."}
-                      </td>
+                      <td colSpan={columnCount} className="border-t border-separator-border">
+<V2Empty title={<>{search ? "No potential members match your search." : "No potential members for this club yet."}</>} />
+</td>
                     </tr>
                   )}
                 </tbody>
@@ -360,13 +341,13 @@ export default function PotentialMembersV2Page() {
           </div>
 
           {/* Footer / pagination */}
-          <div className="px-5 py-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+          <div className="px-5 py-2.5 border-t border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-text-secondary">
             <span>
               {totalCount} potential member{totalCount === 1 ? "" : "s"}
               {search ? " (filtered)" : ""}
             </span>
           </div>
-          {totalPages > 1 && <div className="px-5 py-3 border-t border-slate-100"><Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={LIST_PAGE_SIZE} onPageChange={setPage} /></div>}
+          {totalPages > 1 && <div className="px-5 py-3 border-t border-separator-border"><Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={LIST_PAGE_SIZE} onPageChange={setPage} /></div>}
         </div>
 
         {/* Delete confirm */}

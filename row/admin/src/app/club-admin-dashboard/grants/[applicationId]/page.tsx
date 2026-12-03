@@ -9,12 +9,10 @@ import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Upload } from "@/components/icons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { RiArrowLeftLine, RiUploadLine } from "@remixicon/react";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
 import ErrorAlert from "@/components/ErrorAlert";
+import { FieldInput, FieldSelect, FieldTextArea } from "../../volunteers/boardFields";
 import GrantForm from "@/components/grants/GrantForm";
 import { ActionPanel, AttachmentList, DetailSkeleton, GrantHeader, GrantHistory, GrantSummary, Section } from "@/components/grants/GrantParts";
 import { useAuth } from "@/contexts/AuthContext";
@@ -63,16 +61,16 @@ export default function ClubGrantApplicationPage() {
     }
   };
 
-  if (!clubId) return <p className="p-6 text-sm text-muted-foreground">Choose a club first.</p>;
+  if (!clubId) return <p className="m-0 text-body-regular text-text-secondary">Choose a club first.</p>;
   if (missing) {
     return (
-      <div className="space-y-3 p-6">
-        <p className="text-sm">This grant application was not found for your club.</p>
-        <Link href="/club-admin-dashboard/grants" className="text-sm text-primary underline">Back to grants</Link>
+      <div className="flex flex-col gap-3">
+        <p className="m-0 text-body-regular text-text-primary">This grant application was not found for your club.</p>
+        <Link href="/club-admin-dashboard/grants" className="text-body-medium text-accent-500 underline">Back to grants</Link>
       </div>
     );
   }
-  if (!app) return <div className="p-6"><DetailSkeleton /></div>;
+  if (!app) return <DetailSkeleton />;
 
   // A submit sends what is on screen: the open form is saved first.
   const act = (action: string, body: GrantActionBody) => run(async () => {
@@ -96,14 +94,14 @@ export default function ClubGrantApplicationPage() {
   };
 
   return (
-    <div className="space-y-5 p-6">
-      <Button variant="outline" size="sm" asChild className="gap-1.5">
-        <Link href="/club-admin-dashboard/grants"><ArrowLeft className="h-4 w-4" /> All grant applications</Link>
-      </Button>
+    <div className="flex flex-col gap-5">
+      <ButtonLink href="/club-admin-dashboard/grants" variant="secondary" size="small" leadingIcon={RiArrowLeftLine} className="self-start">
+        All grant applications
+      </ButtonLink>
       <GrantHeader app={app} />
-      {notice && <p className="text-sm text-emerald-700" role="status">{notice}</p>}
+      {notice && <p className="m-0 text-body-medium text-status-lime-text" role="status">{notice}</p>}
       {app.qualificationWarning && (
-        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+        <p className="m-0 rounded-2lg bg-status-orange-background p-3 text-body-regular text-status-orange-text" role="status">
           {app.qualificationWarning}{" "}
           {app.qualificationRequired
             ? "Your district requires qualification, so this application cannot be submitted until the district records it."
@@ -120,22 +118,17 @@ export default function ClubGrantApplicationPage() {
 
       <AttachmentList app={app} side="club" scopeId={clubId} onDelete={app.attachmentKinds.length ? remove : undefined}>
         {app.attachmentKinds.length > 0 && (
-          <div className="space-y-1">
+          <div className="flex flex-col items-start gap-1">
             {app.attachmentKinds.length > 1 && (
-              <div className="max-w-xs space-y-1.5">
-                <Label htmlFor="grant-file-kind">Kind of file</Label>
-                <select id="grant-file-kind" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                  value={kind} onChange={(e) => setFileKind(e.target.value)}>
-                  {app.attachmentKinds.map((k) => <option key={k} value={k}>{ATTACHMENT_KIND_LABEL[k] ?? k}</option>)}
-                </select>
-              </div>
+              <FieldSelect label="Kind of file" className="w-full max-w-xs" value={kind} onChange={setFileKind}
+                options={app.attachmentKinds.map((k) => ({ value: k, label: ATTACHMENT_KIND_LABEL[k] ?? k }))} />
             )}
             <input ref={fileInput} type="file" accept={ACCEPT} className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(f); }} />
-            <Button variant="outline" size="sm" className="gap-1.5" disabled={busy} onClick={() => fileInput.current?.click()}>
-              <Upload className="h-3.5 w-3.5" /> Add {(ATTACHMENT_KIND_LABEL[kind] ?? "").toLowerCase()} file
+            <Button variant="secondary" size="small" leadingIcon={RiUploadLine} disabled={busy} onClick={() => fileInput.current?.click()}>
+              Add {(ATTACHMENT_KIND_LABEL[kind] ?? "").toLowerCase()} file
             </Button>
-            <p className="text-xs text-muted-foreground">PDF, Word, Excel, PowerPoint, JPG or PNG, up to 20 MB. At most 20 files.</p>
+            <p className="m-0 text-caption-1-medium text-text-secondary">PDF, Word, Excel, PowerPoint, JPG or PNG, up to 20 MB. At most 20 files.</p>
           </div>
         )}
       </AttachmentList>
@@ -160,21 +153,15 @@ function InterimReportForm({ busy, onSave }: { busy: boolean; onSave: (body: { p
   const [spent, setSpent] = useState("");
   return (
     <Section title="File an interim report">
-      <form className="space-y-3" onSubmit={(e) => {
+      <form className="flex flex-col gap-3" onSubmit={(e) => {
         e.preventDefault();
         onSave({ progress: progress.trim(), amountSpent: spent.trim() === "" ? null : Number(spent) });
       }}>
-        <div className="space-y-1.5">
-          <Label htmlFor="interim-progress">Progress so far</Label>
-          <Textarea id="interim-progress" rows={4} maxLength={8000} required value={progress} onChange={(e) => setProgress(e.target.value)}
-            placeholder="What has been done, what is left, any problems." />
-        </div>
-        <div className="max-w-xs space-y-1.5">
-          <Label htmlFor="interim-spent">Amount spent so far</Label>
-          <Input id="interim-spent" type="number" min={0} step="0.01" required value={spent} onChange={(e) => setSpent(e.target.value)} />
-        </div>
-        <p className="text-xs text-muted-foreground">Add progress photos and receipts to the document archive above.</p>
-        <Button type="submit" disabled={busy || !progress.trim() || !spent.trim()}>File interim report</Button>
+        <FieldTextArea label="Progress so far" rows={4} maxLength={8000} isRequired value={progress} onChange={setProgress}
+          placeholder="What has been done, what is left, any problems." />
+        <FieldInput label="Amount spent so far" className="max-w-xs" type="number" min={0} step="0.01" isRequired value={spent} onChange={setSpent} />
+        <p className="m-0 text-caption-1-medium text-text-secondary">Add progress photos and receipts to the document archive above.</p>
+        <Button type="submit" className="self-start" disabled={busy || !progress.trim() || !spent.trim()}>File interim report</Button>
       </form>
     </Section>
   );

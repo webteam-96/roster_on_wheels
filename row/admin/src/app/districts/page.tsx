@@ -5,7 +5,6 @@ import { DistrictListItem } from "@/types/district";
 import { PagedResult } from "@/types/member";
 import { getDistricts, deleteDistrict } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
 import DistrictCard from "@/components/DistrictCard";
 import DistrictTable from "@/components/DistrictTable";
 import DistrictFilters from "@/components/DistrictFilters";
@@ -13,12 +12,12 @@ import Pagination from "@/components/Pagination";
 import DeleteDialog from "@/components/DeleteDialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Plus, MapPin, AlertCircle, ArrowLeft, Search } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Plus } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { PageHead, EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 
 export default function DistrictsPage() {
   const { isSuperAdmin } = useAuth();
@@ -84,59 +83,31 @@ export default function DistrictsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">Districts</h2>
-              <p className="text-muted-foreground text-base">Search by district number</p>
-            </div>
-          </div>
-          {isSuperAdmin && (
-            <Button asChild>
-              <Link href="/districts/new"><Plus className="mr-2 h-4 w-4" />Add District</Link>
-            </Button>
-          )}
-        </div>
+      <AgPage>
+        <PageHead
+          title="Districts"
+          lead="Find a district by its number, then open its dashboard, clubs or settings."
+          back="/"
+          action={isSuperAdmin && <ButtonLink href="/districts/new" leadingIcon={Plus}>Add district</ButtonLink>}
+        />
 
         <DistrictFilters search={search} onSearchChange={setSearch} status={status} onStatusChange={setStatus} viewMode={viewMode} onViewModeChange={setViewMode} onSearch={handleSearch} />
 
-        {hasSearched && !loading && !error && data && data.items.length > 0 && (
-          <SearchBox value={searchQuery} onChange={setSearchQuery} placeholder="Filter results..." />
-        )}
-
         {!hasSearched && !loading && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Search className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">Search Districts</h3>
-            <p className="text-muted-foreground mt-2">Enter a district number and click Search to find districts.</p>
-          </div>
+          <EmptyCard title="Search districts" text="Type a district number (or leave it empty for all) and press Search." />
         )}
 
-        {loading && (
-          <div className="flex items-center justify-center py-20">
-            <ListPageSkeleton />
-          </div>
-        )}
+        {loading && <ListSkeleton />}
 
         {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-            <h3 className="text-lg font-semibold">Error</h3>
-            <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
-            <Button variant="outline" className="mt-4" onClick={() => fetchDistricts()}>Try Again</Button>
-          </div>
+          <AgCard className="flex flex-wrap items-center justify-between gap-3">
+            <p role="alert" className="m-0 text-body-medium text-text-primary">{error}</p>
+            <Button variant="secondary" onClick={() => fetchDistricts()}>Try again</Button>
+          </AgCard>
         )}
 
         {hasSearched && !loading && !error && data && data.items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <MapPin className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold">No districts found</h3>
-            <p className="text-muted-foreground mt-2">Try a different search term.</p>
-          </div>
+          <EmptyCard title="No districts found" text="Try a different district number or status." />
         )}
 
         {hasSearched && !loading && !error && data && data.items.length > 0 && (() => {
@@ -148,17 +119,18 @@ export default function DistrictsPage() {
               )
             : data.items;
           return (
-            <>
+            <AgCard>
+              <AgSectionHead
+                title={`${data.totalCount.toLocaleString()} district${data.totalCount === 1 ? "" : "s"}`}
+                hint="Open a district for its dashboard. Inactive districts open read-only."
+                action={<SearchField aria-label="Filter results" placeholder="Filter results" value={searchQuery} onChange={setSearchQuery} className="w-full sm:w-[260px]" />}
+              />
               {filteredItems.length === 0 && searchQuery ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                  <MapPin className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold">No results found</h3>
-                  <p className="text-muted-foreground mt-2">No districts match your filter. Try a different term.</p>
-                </div>
+                <p className="m-0 py-8 text-center text-body-regular text-text-secondary">No districts match your filter. Try a different term.</p>
               ) : (
-                <>
+                <div className="flex flex-col gap-4">
                   {viewMode === "grid" ? (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {filteredItems.map((district) => (
                         <DistrictCard key={district.id} district={district} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} />
                       ))}
@@ -167,16 +139,16 @@ export default function DistrictsPage() {
                     <DistrictTable districts={filteredItems} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} />
                   )}
                   <Pagination page={data.page} totalPages={data.totalPages} totalCount={data.totalCount} pageSize={data.pageSize} onPageChange={handlePageChange} />
-                </>
+                </div>
               )}
-            </>
+            </AgCard>
           );
         })()}
 
         <DeleteDialog open={!!deleteTarget} memberName={deleteTarget ? `District ${deleteTarget.districtNumber}` : ""} onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!deleteSuccess} title="District Deleted" description={`${deleteSuccess} has been deleted successfully.`} onOk={() => setDeleteSuccess(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

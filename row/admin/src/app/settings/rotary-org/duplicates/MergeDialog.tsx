@@ -6,8 +6,8 @@ import { useFeature } from "@/contexts/BrandContext";
 import DateField from "@/components/DateField";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/app/settings/_ag/agUiCompat";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
 import { Loader2, ArrowRight, ArrowLeft, X, Plus, ShieldCheck, Users } from "@/components/icons";
 import {
   getDuplicatePair, resolveDuplicate, dismissDuplicate,
@@ -65,7 +65,7 @@ const toClubRows = (clubs: DupClub[]): ClubRow[] =>
   clubs.map((c) => ({ fkClubId: c.fkClubId, clubName: c.clubName || `Club #${c.fkClubId}`, districtNumber: c.districtNumber, isHonorary: !!c.isHonorary, removed: false, joinedDate: c.joinedDate }));
 
 const ROLE_COLORS: Record<string, string> = {
-  System: "border-slate-200 bg-slate-50 text-slate-700",
+  System: "border-separator-border bg-background-secondary-default text-text-primary",
   BOD: "border-amber-200 bg-amber-50 text-amber-700",
   DC: "border-emerald-200 bg-emerald-50 text-emerald-700",
   GDC: "border-teal-200 bg-teal-50 text-teal-700",
@@ -81,19 +81,19 @@ function ClubList({ rows, setRows, title, onShift, shiftDir }: {
 }) {
   return (
     <div>
-      {title && <div className="text-xs font-semibold text-muted-foreground mb-1">{title}</div>}
-      {rows.length === 0 && <div className="text-xs text-muted-foreground italic">No clubs</div>}
+      {title && <div className="text-xs font-semibold text-text-secondary mb-1">{title}</div>}
+      {rows.length === 0 && <div className="text-xs text-text-secondary italic">No clubs</div>}
       <div className="space-y-1">
         {rows.map((c, i) => (
           <div key={c.fkClubId} className={`flex items-center gap-2 rounded border px-2 py-1 text-xs ${c.removed ? "opacity-40 line-through" : "bg-card"}`}>
             {onShift && shiftDir === "left" && (
-              <button type="button" title="Move to Member A" className="text-slate-400 hover:text-blue-600 shrink-0" onClick={() => onShift(i)}>
+              <button type="button" title="Move to Member A" className="text-text-tertiary hover:text-text-primary shrink-0" onClick={() => onShift(i)}>
                 <ArrowLeft className="h-3.5 w-3.5" />
               </button>
             )}
             <span className="flex-1 truncate">{c.clubName}{c.districtNumber ? ` · ${c.districtNumber}` : ""}</span>
             <label className="flex items-center gap-1 shrink-0" title="Joining date (edit to correct)">
-              <span className="text-muted-foreground">Joined</span>
+              <span className="text-text-secondary">Joined</span>
               <DateField value={dateVal(c.joinedDate)} disabled={c.removed} onChange={(v: string) => setRows((r) => r.map((x, j) => j === i ? { ...x, joinedDate: v || null } : x))} className="h-6 rounded border px-1 text-[11px]" />
             </label>
             <label className="flex items-center gap-1 shrink-0" title="Honorary member">
@@ -101,12 +101,12 @@ function ClubList({ rows, setRows, title, onShift, shiftDir }: {
                 onChange={(e) => setRows((r) => r.map((x, j) => j === i ? { ...x, isHonorary: e.target.checked } : x))} />
               Hon.
             </label>
-            <button type="button" className="text-rose-500 hover:text-rose-700 shrink-0" aria-label={c.removed ? "Keep" : "Remove"}
+            <button type="button" className="cursor-pointer text-status-rose-text shrink-0" aria-label={c.removed ? "Keep" : "Remove"}
               onClick={() => setRows((r) => r.map((x, j) => j === i ? { ...x, removed: !x.removed } : x))}>
               {c.removed ? <Plus className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
             </button>
             {onShift && shiftDir === "right" && (
-              <button type="button" title="Move to Member B" className="text-slate-400 hover:text-blue-600 shrink-0" onClick={() => onShift(i)}>
+              <button type="button" title="Move to Member B" className="text-text-tertiary hover:text-text-primary shrink-0" onClick={() => onShift(i)}>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             )}
@@ -122,16 +122,16 @@ function RoleChips({ roles, onShift, shiftDir }: {
 }) {
   return (
     <div className="flex flex-wrap gap-1">
-      {roles.length === 0 && <span className="text-xs text-muted-foreground italic">No roles</span>}
+      {roles.length === 0 && <span className="text-xs text-text-secondary italic">No roles</span>}
       {roles.map((r, i) => (
-        <Badge key={i} variant="outline" className={`gap-1 ${ROLE_COLORS[r.source] || "border-slate-200"}`}>
+        <Badge key={i} variant="outline" className={`gap-1 ${ROLE_COLORS[r.source] || "border-separator-border"}`}>
           {onShift && shiftDir === "left" && (
-            <button type="button" title="Move to Member A" className="hover:text-blue-600" onClick={() => onShift(i)}><ArrowLeft className="h-3 w-3" /></button>
+            <button type="button" title="Move to Member A" className="hover:text-text-primary" onClick={() => onShift(i)}><ArrowLeft className="h-3 w-3" /></button>
           )}
           <span className="font-semibold">{r.source}</span>
           <span className="opacity-80">{r.label || "–"}{r.context ? ` · ${r.context}` : ""}{r.year ? ` · ${r.year}` : ""}</span>
           {onShift && shiftDir === "right" && (
-            <button type="button" title="Move to Member B" className="hover:text-blue-600" onClick={() => onShift(i)}><ArrowRight className="h-3 w-3" /></button>
+            <button type="button" title="Move to Member B" className="hover:text-text-primary" onClick={() => onShift(i)}><ArrowRight className="h-3 w-3" /></button>
           )}
         </Badge>
       ))}
@@ -146,20 +146,20 @@ function FamilyList({ family, onShift, shiftDir }: {
 }) {
   return (
     <div className="space-y-1">
-      {family.length === 0 && <span className="text-xs text-muted-foreground italic">No family members</span>}
+      {family.length === 0 && <span className="text-xs text-text-secondary italic">No family members</span>}
       {family.map((f, i) => (
         <div key={i} className="flex items-center gap-2 rounded border bg-card px-2 py-1 text-xs">
           {onShift && shiftDir === "left" && (
-            <button type="button" title="Move to Member A" className="text-slate-400 hover:text-blue-600 shrink-0" onClick={() => onShift(i)}><ArrowLeft className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Move to Member A" className="text-text-tertiary hover:text-text-primary shrink-0" onClick={() => onShift(i)}><ArrowLeft className="h-3.5 w-3.5" /></button>
           )}
           <div className="flex-1 min-w-0">
-            <div className="truncate font-medium">{f.name || "–"}{f.relation ? <span className="text-muted-foreground font-normal"> · {f.relation}</span> : null}</div>
-            <div className="truncate text-muted-foreground">
+            <div className="truncate font-medium">{f.name || "–"}{f.relation ? <span className="text-text-secondary font-normal"> · {f.relation}</span> : null}</div>
+            <div className="truncate text-text-secondary">
               {[f.phoneNumber, fmtDate(f.birthDate) ? `DOB ${fmtDate(f.birthDate)}` : ""].filter(Boolean).join(" · ") || "–"}
             </div>
           </div>
           {onShift && shiftDir === "right" && (
-            <button type="button" title="Move to Member B" className="text-slate-400 hover:text-blue-600 shrink-0" onClick={() => onShift(i)}><ArrowRight className="h-3.5 w-3.5" /></button>
+            <button type="button" title="Move to Member B" className="text-text-tertiary hover:text-text-primary shrink-0" onClick={() => onShift(i)}><ArrowRight className="h-3.5 w-3.5" /></button>
           )}
         </div>
       ))}
@@ -358,29 +358,35 @@ export default function MergeDialog({ pair, onClose, onResolved }: { pair: DupPa
   const clubsSection = (
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-lg border p-3 space-y-2">
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700"><Users className="h-4 w-4" /> Member A: Clubs</div>
+        <div className="rounded-2lg border border-separator-border p-4 space-y-2">
+          <div className="flex items-center gap-1.5 text-body-medium text-text-primary"><Users className="h-4 w-4" /> Member A: Clubs</div>
           <ClubList rows={clubsA} setRows={setClubsA} title="" onShift={(i) => shiftClub("A", i)} shiftDir="right" />
         </div>
-        <div className="rounded-lg border p-3 space-y-2">
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700"><Users className="h-4 w-4" /> Member B: Clubs</div>
+        <div className="rounded-2lg border border-separator-border p-4 space-y-2">
+          <div className="flex items-center gap-1.5 text-body-medium text-text-primary"><Users className="h-4 w-4" /> Member B: Clubs</div>
           <ClubList rows={clubsB} setRows={setClubsB} title="" onShift={(i) => shiftClub("B", i)} shiftDir="left" />
         </div>
       </div>
 
-      <div className="rounded-lg border p-3 space-y-2">
-        <div className="text-sm font-semibold text-slate-700">Add a club to the surviving member</div>
+      <div className="rounded-2lg border border-separator-border p-4 space-y-2">
+        <div className="text-body-medium text-text-primary">Add a club to the surviving member</div>
         <div className="flex flex-wrap items-center gap-2">
-          <select className="h-9 rounded-md border px-2 text-sm" value={pickDistrict}
-            onChange={(e) => onPickDistrict(e.target.value ? Number(e.target.value) : "")}>
-            <option value="">Select district…</option>
-            {districts.map((d) => <option key={d.id} value={d.id}>{d.districtNumber}</option>)}
-          </select>
-          <select className="h-9 rounded-md border px-2 text-sm min-w-[220px]" value={pickClub} disabled={!pickDistrict}
-            onChange={(e) => setPickClub(e.target.value ? Number(e.target.value) : "")}>
-            <option value="">Select club…</option>
-            {pickClubs.map((c) => <option key={c.id} value={c.id}>{c.clubName}</option>)}
-          </select>
+          <div className="w-full sm:w-44">
+            <Select value={String(pickDistrict)} onValueChange={(v) => onPickDistrict(v ? Number(v) : "")}>
+              <SelectTrigger aria-label="District"><SelectValue placeholder="Select district" /></SelectTrigger>
+              <SelectContent>
+                {districts.map((d) => <SelectItem key={d.id} value={String(d.id)}>{d.districtNumber}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="w-full sm:w-72">
+            <Select value={String(pickClub)} onValueChange={(v) => setPickClub(v ? Number(v) : "")} disabled={!pickDistrict}>
+              <SelectTrigger aria-label="Club"><SelectValue placeholder="Select club" /></SelectTrigger>
+              <SelectContent>
+                {pickClubs.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.clubName}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
           <Button type="button" size="sm" variant="outline" onClick={addClub} disabled={!pickClub}>
             <Plus className="h-4 w-4 mr-1" /> Add
           </Button>
@@ -391,11 +397,11 @@ export default function MergeDialog({ pair, onClose, onResolved }: { pair: DupPa
   );
 
   const header = (prof: DupProfile | null, side: Side) => (
-    <label className={`flex items-center gap-2 rounded-lg border-2 px-3 py-2 cursor-pointer ${keepSide === side ? "border-green-500 bg-green-50" : "border-slate-200"}`}>
+    <label className={`flex items-center gap-2 rounded-2lg border-2 px-3 py-2 cursor-pointer ${keepSide === side ? "border-status-lime-text bg-status-lime-background" : "border-separator-border"}`}>
       <input type="radio" name="keep" checked={keepSide === side} onChange={() => setKeepSide(side)} />
       <div className="min-w-0">
-        <div className="font-semibold text-slate-800 truncate">{prof?.memberName || "–"} <span className="text-xs font-normal text-muted-foreground">RID {prof?.rotaryId || "–"}</span></div>
-        <div className="text-xs font-medium">{keepSide === null ? <span className="text-slate-500">Select to keep</span> : keepSide === side ? <span className="text-green-700">✓ KEEP this record</span> : <span className="text-rose-600">Will be deleted</span>}</div>
+        <div className="font-semibold text-text-primary truncate">{prof?.memberName || "–"} <span className="text-xs font-normal text-text-secondary">RID {prof?.rotaryId || "–"}</span></div>
+        <div className="text-xs font-medium">{keepSide === null ? <span className="text-text-secondary">Select to keep</span> : keepSide === side ? <span className="text-status-lime-text">KEEP this record</span> : <span className="text-status-rose-text">Will be deleted</span>}</div>
       </div>
     </label>
   );
@@ -421,8 +427,8 @@ export default function MergeDialog({ pair, onClose, onResolved }: { pair: DupPa
             {clubsSection}
 
             {/* Field comparison with shift buttons */}
-            <div className="rounded-lg border">
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-slate-50 px-3 py-2 text-xs font-semibold text-muted-foreground">
+            <div className="rounded-2lg border border-separator-border">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-background-secondary-default px-3 py-2 text-xs font-semibold text-text-secondary">
                 <div>Member A</div><div className="text-center">Copy</div><div>Member B</div>
               </div>
               <div className="divide-y">
@@ -432,22 +438,22 @@ export default function MergeDialog({ pair, onClose, onResolved }: { pair: DupPa
                   return (
                     <div key={k} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-1.5">
                       <div>
-                        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{f.label}</div>
+                        <div className="text-caption-1-regular text-text-secondary">{f.label}</div>
                         <Input value={formA[k] || ""} type={f.type === "date" ? "date" : "text"} readOnly={f.readOnly}
                           onChange={(e) => setFormA((v) => ({ ...v, [k]: e.target.value }))}
-                          className={`h-8 text-sm ${f.readOnly ? "bg-slate-50" : ""} ${!same ? "border-amber-300" : ""}`} />
+                          className={`h-8 text-sm ${f.readOnly ? "bg-background-secondary-default" : ""} ${!same ? "ring-status-orange-text!" : ""}`} />
                       </div>
                       <div className="flex flex-col gap-1 pt-3">
                         <button type="button" title="Copy A → B" onClick={() => shift("A", k)}
-                          className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowRight className="h-3.5 w-3.5" /></button>
+                          className="rounded p-1 text-text-tertiary hover:bg-background-secondary-default hover:text-text-primary"><ArrowRight className="h-3.5 w-3.5" /></button>
                         <button type="button" title="Copy B → A" onClick={() => shift("B", k)}
-                          className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft className="h-3.5 w-3.5" /></button>
+                          className="rounded p-1 text-text-tertiary hover:bg-background-secondary-default hover:text-text-primary"><ArrowLeft className="h-3.5 w-3.5" /></button>
                       </div>
                       <div>
-                        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{f.label}</div>
+                        <div className="text-caption-1-regular text-text-secondary">{f.label}</div>
                         <Input value={formB[k] || ""} type={f.type === "date" ? "date" : "text"} readOnly={f.readOnly}
                           onChange={(e) => setFormB((v) => ({ ...v, [k]: e.target.value }))}
-                          className={`h-8 text-sm ${f.readOnly ? "bg-slate-50" : ""} ${!same ? "border-amber-300" : ""}`} />
+                          className={`h-8 text-sm ${f.readOnly ? "bg-background-secondary-default" : ""} ${!same ? "ring-status-orange-text!" : ""}`} />
                       </div>
                     </div>
                   );
@@ -457,12 +463,12 @@ export default function MergeDialog({ pair, onClose, onResolved }: { pair: DupPa
 
             {/* Roles */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-lg border p-3 space-y-2">
-                <div className="text-sm font-semibold text-slate-700">Member A: Roles</div>
+              <div className="rounded-2lg border border-separator-border p-4 space-y-2">
+                <div className="text-body-medium text-text-primary">Member A: Roles</div>
                 <RoleChips roles={rolesA} onShift={(i) => shiftRole("A", i)} shiftDir="right" />
               </div>
-              <div className="rounded-lg border p-3 space-y-2">
-                <div className="text-sm font-semibold text-slate-700">Member B: Roles</div>
+              <div className="rounded-2lg border border-separator-border p-4 space-y-2">
+                <div className="text-body-medium text-text-primary">Member B: Roles</div>
                 <RoleChips roles={rolesB} onShift={(i) => shiftRole("B", i)} shiftDir="left" />
               </div>
             </div>
@@ -470,33 +476,33 @@ export default function MergeDialog({ pair, onClose, onResolved }: { pair: DupPa
             {/* Family */}
             {showFamily && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-lg border p-3 space-y-2">
-                <div className="text-sm font-semibold text-slate-700">Member A: Family</div>
+              <div className="rounded-2lg border border-separator-border p-4 space-y-2">
+                <div className="text-body-medium text-text-primary">Member A: Family</div>
                 <FamilyList family={familyA} onShift={(i) => shiftFamily("A", i)} shiftDir="right" />
               </div>
-              <div className="rounded-lg border p-3 space-y-2">
-                <div className="text-sm font-semibold text-slate-700">Member B: Family</div>
+              <div className="rounded-2lg border border-separator-border p-4 space-y-2">
+                <div className="text-body-medium text-text-primary">Member B: Family</div>
                 <FamilyList family={familyB} onShift={(i) => shiftFamily("B", i)} shiftDir="left" />
               </div>
             </div>
             )}
 
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-text-secondary">
               On merge, the deleted member is soft-deleted; its mobile/email move to the surviving member&apos;s secondary, and all
               its clubs, roles &amp; family above transfer to the survivor. A before-state backup is saved. Use <b>Save &amp; Keep Both</b> for a
               legitimate shared contact (e.g. husband &amp; wife): the two records are kept separate, any fields you edited are saved to each
               member&apos;s own record (never mixed), and the pair stops showing.
             </p>
 
-            {error && <div className="rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-sm px-3 py-2">{error}</div>}
+            {error && <div className="rounded-lg bg-status-rose-background px-3 py-2 text-body-regular text-status-rose-text">{error}</div>}
 
             {/* Actions */}
             <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
               <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-              <Button variant="outline" onClick={doDismiss} disabled={saving} className="border-slate-300">
+              <Button variant="outline" onClick={doDismiss} disabled={saving}>
                 <Users className="h-4 w-4 mr-1" /> Save &amp; Keep Both
               </Button>
-              <Button onClick={doResolve} disabled={saving} className="bg-green-600 hover:bg-green-700">
+              <Button onClick={doResolve} disabled={saving}>
                 {saving ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <ShieldCheck className="h-4 w-4 mr-1" />}
                 Save
               </Button>

@@ -3,22 +3,22 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { getDistrict, getDistrictProjects, deleteDistrictProject, getDistrictProjectAvailableYears, getRotaryYears } from "@/services/api";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, MoreHorizontal, Pencil, Trash2, Search } from "@/components/icons";
+import { MoreHorizontal, Pencil, Trash2, Search } from "@/components/icons";
 import { Input } from "@/components/ui/input";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { formatMoney } from "@/lib/currency";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgPage, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
 import Pagination from "@/components/Pagination";
 export default function DistrictProjectsPage() {
   const params = useParams();
@@ -78,79 +78,75 @@ export default function DistrictProjectsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <AgPage>
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
         <AlertModal open={!!deleteId} icon={Trash2} iconClassName="text-destructive" title="Delete Project" description="Are you sure?" confirmLabel="Delete" cancelLabel="Cancel" onConfirm={handleDelete} onCancel={() => setDeleteId(null)} />
 
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild><Link href={`/districts/${districtId}/dashboard`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-primary">{districtName} - Projects</h2>
-              <p className="text-muted-foreground">Please post all the Projects executed by your District.</p>
-            </div>
-          </div>
-          <Button onClick={() => router.push(`/districts/${districtId}/projects/add`)}><Plus className="mr-2 h-4 w-4" />Add Project</Button>
-        </div>
+        <AgHero
+          chips={<><HeroChip>{districtName || "District"}</HeroChip>{years.find((y) => String(y.id) === yearId) && <HeroChip>RY {years.find((y) => String(y.id) === yearId)?.yearLabel}</HeroChip>}</>}
+          title="District projects"
+          lead="Every project the district itself carried out this Rotary year, with its cost, people served and area of focus."
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink><AgButtonLink href={`/districts/${districtId}/projects/add`} size="small">Add project</AgButtonLink></div>}
+        >
+          <HeroTile label="Projects" value={loading ? "..." : totalCount.toLocaleString()} sub={search ? "match the search" : "in this year"} />
+          <HeroTile label="Beneficiaries" value={loading ? "..." : items.reduce((t, i) => t + (Number(i.directBeneficiaries) || 0), 0).toLocaleString()} sub={totalPages > 1 ? "on this page" : "people served"} />
+          <HeroTile label="Areas of focus" value={loading ? "..." : String(new Set(items.map((i) => i.areaOfFocusName).filter(Boolean)).size)} sub={totalPages > 1 ? "on this page" : "covered"} />
+        </AgHero>
 
-        <div className="flex flex-wrap gap-3 items-center">
+        <div className="flex flex-col gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3 sm:flex-row sm:flex-wrap sm:items-center">
           <Select value={yearId} onValueChange={v => { setYearId(v); setPage(1); }}>
-            <SelectTrigger aria-label="Rotary year" className="w-48"><SelectValue placeholder="Select Year" /></SelectTrigger>
+            <SelectTrigger aria-label="Rotary year" className="w-full sm:w-48"><SelectValue placeholder="Select Year" /></SelectTrigger>
             <SelectContent>{years.map(y => <SelectItem key={y.id} value={String(y.id)}>{y.yearLabel}{y.isCurrent ? " (Current)" : ""}</SelectItem>)}</SelectContent>
           </Select>
-          <div className="flex gap-2 flex-1">
-            <Input aria-label="Search projects" placeholder="Search by title..." value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === "Enter" && fetchData()} className="max-w-xs" />
-            <Button aria-label="Search" size="sm" onClick={() => { setPage(1); fetchData(); }}><Search className="h-4 w-4" /></Button>
+          <div className="flex flex-1 gap-2">
+            <Input aria-label="Search projects" placeholder="Search by title..." value={search} onChange={e => setSearch(e.target.value)} onKeyDown={e => e.key === "Enter" && fetchData()} className="sm:max-w-sm" />
+            <Button size="sm" onClick={() => { setPage(1); fetchData(); }}><Search className="mr-1 h-4 w-4" />Search</Button>
           </div>
         </div>
 
-        {loading ? <div className="flex justify-center py-10"><ListPageSkeleton /></div> : items.length === 0 ? (
-          <div className="text-center py-20 text-muted-foreground">No projects found. Click &quot;Add Project&quot; to create one.</div>
+        {loading ? <ListSkeleton /> : items.length === 0 ? (
+          <EmptyCard title={search ? "No project matches the search" : "No district projects this year"} text={search ? "Clear the search to see every project in this year." : "Post each project the district carries out: its date, cost, beneficiaries and area of focus. Club projects are reported by the clubs themselves."} action={search ? undefined : <AgButtonLink href={`/districts/${districtId}/projects/add`} size="small">Add project</AgButtonLink>} />
         ) : (
           <>
-            <div className="overflow-x-auto border rounded-lg">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-primary hover:bg-primary">
-                    <TableHead>Sr.</TableHead>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead className="text-right">Cost ({currencySymbol()})</TableHead>
-                    <TableHead className="text-center">Beneficiaries</TableHead>
-                    <TableHead>Area of Focus</TableHead>
-                    <TableHead className="w-12"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((item, idx) => (
-                    <TableRow key={item.id}>
-                      <TableCell>{(page - 1) * 20 + idx + 1}</TableCell>
-                      <TableCell className="font-medium">{item.title}</TableCell>
-                      <TableCell>{item.projectDate ? new Date(item.projectDate).toLocaleDateString(appLocale()) : "–"}</TableCell>
-                      <TableCell className="text-right">{item.projectCost ? formatMoney(item.projectCost, item.currency) : "–"}</TableCell>
-                      <TableCell className="text-center">{item.directBeneficiaries || "–"}</TableCell>
-                      <TableCell>{item.areaOfFocusName || "–"}</TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/projects/${item.id}/edit?yearId=${yearId}`)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setDeleteId(item.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <AgTable label="District projects">
+              <thead><tr>
+                <th className={`${agTh} w-12`}>Sr.</th>
+                <th className={agTh}>Title</th>
+                <th className={agTh}>Date</th>
+                <th className={`${agTh} text-end`}>Cost ({currencySymbol()})</th>
+                <th className={`${agTh} text-end`}>Beneficiaries</th>
+                <th className={agTh}>Area of focus</th>
+                <th className={`${agTh} w-12`}><span className="sr-only">Actions</span></th>
+              </tr></thead>
+              <tbody>
+                {items.map((item, idx) => (
+                  <tr key={item.id}>
+                    <td className={`${agTd} tabular-nums text-text-tertiary`}>{(page - 1) * 20 + idx + 1}</td>
+                    <td className={`${agTd} min-w-[220px] font-medium`}>{item.title}</td>
+                    <td className={`${agTd} whitespace-nowrap tabular-nums`}>{item.projectDate ? new Date(item.projectDate).toLocaleDateString(appLocale()) : "–"}</td>
+                    <td className={`${agTd} whitespace-nowrap text-end tabular-nums`}>{item.projectCost ? formatMoney(item.projectCost, item.currency) : "–"}</td>
+                    <td className={`${agTd} text-end tabular-nums`}>{item.directBeneficiaries || "–"}</td>
+                    <td className={agTd}>{item.areaOfFocusName ? <Chip variant="caption" color="blue">{item.areaOfFocusName}</Chip> : "–"}</td>
+                    <td className={agTd}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/projects/${item.id}/edit?yearId=${yearId}`)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setDeleteId(item.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </AgTable>
             {totalPages > 1 && (
               <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={20} onPageChange={setPage} />
             )}
           </>
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

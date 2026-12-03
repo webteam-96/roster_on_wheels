@@ -109,7 +109,7 @@ export default function TargetDashboard({ districtId, yearId, clubPageHref }: {
             <span className="text-xs text-slate-500">{rows.length} of {data.clubs.length} clubs</span>
           </div>
 
-          <div className="mt-4 max-h-[36rem] overflow-auto rounded-lg border border-slate-200">
+          <div className="mt-4 max-h-144 overflow-auto rounded-lg border border-slate-200">
             <table className="min-w-full text-sm">
               <thead className="sticky top-0 bg-[#EDF4FB] text-[13px] text-[#64748B]">
                 <tr>

@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   downloadWebsiteQr, getWebsiteExtras, saveWebsiteExtras, type WebsiteExtrasView, type WebsiteScope,
 } from "@/services/api";
 import { EMPTY_EXTRAS_FORM, qrFileName, toForm, toSettings, type WebsiteExtrasForm } from "@/lib/websiteExtras";
-import { ErrorState, Panel, SkeletonRows, rowTable } from "@/components/row/AppKit";
-import { Button } from "@/components/ui/button";
+import { ErrorState } from "@/components/row/AppKit";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Download } from "@/components/icons";
+import { Download } from "@/components/icons";
+import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
 
 const apiMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
@@ -92,78 +93,73 @@ export default function WebsiteExtrasEditor({ scope, ownerId, fallbackBack }: Pr
   const changed = !!view && JSON.stringify(toSettings(form)) !== JSON.stringify(toSettings(toForm(view.settings)));
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link href={back} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[color:var(--row-line)]" aria-label="Back">
-          <ArrowLeft size={18} />
-        </Link>
-        <div>
-          <h1 className="font-display text-[24px] font-semibold leading-tight text-[#1B2C42]">Website extras</h1>
-          <p className="text-[14px] text-[#64748B]">Social media feeds, visitor statistics, search engines and QR codes</p>
-        </div>
-      </div>
+    <AgPage>
+      <PageHead back={back} title="Website extras" lead="Social media feeds, visitor statistics, search engines and QR codes for the public website." />
 
       {loadError ? (
         <ErrorState message={loadError} onRetry={() => setReload((n) => n + 1)} retryLabel="Try again" />
       ) : !view ? (
-        <Panel title="Loading"><SkeletonRows rows={6} /></Panel>
+        <ListSkeleton rows={4} />
       ) : (
         <>
           {error && <ErrorState message={error} />}
-          {notice && <p role="status" className="rounded-[12px] border border-green-200 bg-green-50 px-4 py-3 text-[14px] text-green-800">{notice}</p>}
+          {notice && <p role="status" className="m-0 rounded-lg border border-border-button-default bg-background-secondary-default px-4 py-3 text-body-medium text-text-primary">{notice}</p>}
 
-          <Panel title="Social media and analytics"
-            subtitle={scope === "clubs" ? "Feeds show on the website's Social media page (/social). Leave a field empty to turn it off." : "Leave a field empty to turn it off."}
-            footer={<>
-              <span className="text-[#64748B]">Feeds and analytics load only for visitors who allow cookies.</span>
-              <Button onClick={save} disabled={saving || !changed}>{saving ? "Saving" : "Save"}</Button>
-            </>}>
-            <div className="grid gap-5 md:grid-cols-2">
+          <AgCard>
+            <AgSectionHead title="Social media and analytics"
+              hint={scope === "clubs" ? "Feeds show on the website's Social media page (/social). Leave a field empty to turn it off." : "Leave a field empty to turn it off."} />
+            <div className="grid gap-4 sm:grid-cols-2">
               {FIELDS.map((f) => (
-                <div key={f.key} className="space-y-1.5">
+                <div key={f.key} className="flex flex-col gap-1.5">
                   <Label htmlFor={`we-${f.key}`}>{f.label}</Label>
                   <Input id={`we-${f.key}`} value={form[f.key]} placeholder={f.placeholder} maxLength={300}
                     onChange={(e) => setForm((prev) => ({ ...prev, [f.key]: e.target.value }))} />
-                  <p className="text-[13px] text-[#64748B]">{f.hint}</p>
+                  <p className="m-0 text-caption-1-medium text-text-tertiary">{f.hint}</p>
                 </div>
               ))}
             </div>
-          </Panel>
+            <div className="mt-5 flex flex-col gap-3 border-t border-separator-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-caption-1-medium text-text-secondary">Feeds and analytics load only for visitors who allow cookies.</span>
+              <Button size="small" onClick={save} disabled={saving || !changed}>{saving ? "Saving" : "Save"}</Button>
+            </div>
+          </AgCard>
 
-          {scope === "clubs" && (
-            <Panel title="Search engines and site search" subtitle="Made automatically from the website's pages, events and projects.">
-              {siteUrl ? (
-                <ul className="space-y-2 text-[14px] text-[#1B2C42]">
-                  <li>Sitemap: <a className="font-semibold underline" href={`${siteUrl}/sitemap.xml`} target="_blank" rel="noopener noreferrer">{siteUrl}/sitemap.xml</a></li>
-                  <li>Robots file: <a className="font-semibold underline" href={`${siteUrl}/robots.txt`} target="_blank" rel="noopener noreferrer">{siteUrl}/robots.txt</a></li>
-                  <li>Site search: <a className="font-semibold underline" href={`${siteUrl}/search`} target="_blank" rel="noopener noreferrer">{siteUrl}/search</a>. Add it to the menu with the link value &quot;search&quot;, and the feeds page with &quot;social&quot;.</li>
-                </ul>
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+            {scope === "clubs" && (
+              <AgCard className="lg:col-span-4">
+                <AgSectionHead title="Search engines and site search" hint="Made automatically from the website's pages, events and projects." />
+                {siteUrl ? (
+                  <ul className="m-0 flex list-none flex-col gap-3 p-0 text-body-medium text-text-primary">
+                    <li><span className="block text-caption-1-medium text-text-tertiary">Sitemap</span><a className="break-all underline" href={`${siteUrl}/sitemap.xml`} target="_blank" rel="noopener noreferrer">{siteUrl}/sitemap.xml</a></li>
+                    <li><span className="block text-caption-1-medium text-text-tertiary">Robots file</span><a className="break-all underline" href={`${siteUrl}/robots.txt`} target="_blank" rel="noopener noreferrer">{siteUrl}/robots.txt</a></li>
+                    <li><span className="block text-caption-1-medium text-text-tertiary">Site search</span><a className="break-all underline" href={`${siteUrl}/search`} target="_blank" rel="noopener noreferrer">{siteUrl}/search</a>. Add it to the menu with the link value &quot;search&quot;, and the feeds page with &quot;social&quot;.</li>
+                  </ul>
+                ) : (
+                  <p className="m-0 text-body-regular text-text-secondary">The website has no address yet, so there is nothing for search engines to read.</p>
+                )}
+              </AgCard>
+            )}
+
+            <AgCard className={scope === "clubs" ? "lg:col-span-8" : "lg:col-span-12"}>
+              <AgSectionHead title="QR codes" hint="Print one on a poster or flyer: scanning it opens that page of the website." />
+              {!siteUrl ? (
+                <p className="m-0 text-body-regular text-text-secondary">The website has no address yet. QR codes are ready once it has one.</p>
+              ) : view.pages.length === 0 ? (
+                <p className="m-0 text-body-regular text-text-secondary">No pages yet.</p>
               ) : (
-                <p className="text-[14px] text-[#64748B]">The website has no address yet, so there is nothing for search engines to read.</p>
-              )}
-            </Panel>
-          )}
-
-          <Panel title="QR codes" subtitle="Print one on a poster or flyer: scanning it opens that page of the website.">
-            {!siteUrl ? (
-              <p className="text-[14px] text-[#64748B]">The website has no address yet. QR codes are ready once it has one.</p>
-            ) : view.pages.length === 0 ? (
-              <p className="text-[14px] text-[#64748B]">No pages yet.</p>
-            ) : (
-              <div className={rowTable.wrap}>
-                <table className={rowTable.table}>
-                  <thead className={rowTable.head}>
-                    <tr><th className={rowTable.th}>Page</th><th className={rowTable.th}>Address</th><th className={rowTable.th}>Download</th></tr>
+                <AgTable label="QR codes per page">
+                  <thead>
+                    <tr><th scope="col" className={agTh}>Page</th><th scope="col" className={agTh}>Address</th><th scope="col" className={`${agTh} text-end`}>Download</th></tr>
                   </thead>
-                  <tbody className={rowTable.body}>
+                  <tbody>
                     {view.pages.map((p) => (
-                      <tr key={p.path} className={rowTable.tr}>
-                        <td className={rowTable.td}>{p.title}</td>
-                        <td className={rowTable.tdMuted}>{siteUrl}{p.path === "/" ? "" : p.path}</td>
-                        <td className={rowTable.td}>
-                          <div className="flex gap-2">
+                      <tr key={p.path}>
+                        <td className={agTd}>{p.title}</td>
+                        <td className={`${agTd} break-all text-text-secondary`}>{siteUrl}{p.path === "/" ? "" : p.path}</td>
+                        <td className={agTd}>
+                          <div className="flex justify-end gap-2">
                             {(["png", "svg"] as const).map((fmt) => (
-                              <Button key={fmt} variant="outline" size="sm" disabled={busyQr !== null}
+                              <Button key={fmt} variant="secondary" size="xs" disabled={busyQr !== null}
                                 onClick={() => downloadQr(p.path, fmt)} aria-label={`Download the ${p.title} QR code as ${fmt.toUpperCase()}`}>
                                 <Download size={14} /> {busyQr === p.path + fmt ? "Making" : fmt.toUpperCase()}
                               </Button>
@@ -173,12 +169,12 @@ export default function WebsiteExtrasEditor({ scope, ownerId, fallbackBack }: Pr
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
-            )}
-          </Panel>
+                </AgTable>
+              )}
+            </AgCard>
+          </div>
         </>
       )}
-    </div>
+    </AgPage>
   );
 }

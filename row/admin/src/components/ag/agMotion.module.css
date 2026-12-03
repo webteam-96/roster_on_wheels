@@ -1,0 +1,73 @@
+/* AG dashboard motion (owner, 2026-12-01): content rises in, cards follow in a short stagger, bars grow, cards and
+   controls answer the pointer. Everything stops for people who ask for reduced motion. */
+
+@keyframes agRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes agGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes agFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Cards stay still under the pointer (owner, 2026-12-01: moving cards made charts and tooltips flicker). */
+
+/* Progress bars grow from the left when they appear. */
+.bar { transform-origin: left center; animation: agGrow 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: 150ms; }
+
+/* Table rows fade in and highlight under the pointer. */
+.rows tbody tr { transition: background-color 0.15s ease; }
+.rows tbody tr:hover { background-color: #f7f8fc; }
+
+/* Buttons inside AG pages: colour eases on hover, a small press on click. Links and chart areas don't move. */
+.page button:not(:disabled) { transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease; }
+.page button:not(:disabled):active { transform: scale(0.97); }
+
+/* Skeleton to content: content fades in instead of popping. */
+.fadeIn { animation: agFade 0.35s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar, .fadeIn { animation: none !important; }
+  .page button { transition: none !important; }
+  .page button:active { transform: none; }
+}
+
+/* ---- 2 Dec: page change and chart entrances (one time, on mount; nothing replays on hover) ---- */
+@keyframes agWipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes agGrowY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes agPop { 0% { transform: scale(0); opacity: 0; } 70% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes agDraw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+/* Every sidebar click: one quick fade of the content under the fixed shell (no per-block staggers). */
+
+/* Bars, meters and share bars wipe in from the left. */
+.wipe { animation: agWipe 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }
+
+/* Columns grow up from the baseline. */
+.growY { transform-origin: bottom center; animation: agGrowY 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }
+
+/* Bubbles pop in from their centre. */
+.pop { transform-box: fill-box; transform-origin: center; animation: agPop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) 0.2s both; }
+
+/* Donut ring is revealed clockwise by a mask (pathLength 100). */
+.draw { animation: agDraw 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both; }
+
+/* Heatmap cells fade in, row by row (delay set inline). */
+.cell { animation: agFade 0.5s ease both; }
+
+
+/* Sidebar: menu items ease their colour and give a small press. */
+.nav a { transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease; }
+.nav a:active { transform: scale(0.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wipe, .growY, .pop, .draw, .cell { animation: none !important; }
+  .nav a { transition: none !important; }
+  .nav a:active { transform: none; }
+}

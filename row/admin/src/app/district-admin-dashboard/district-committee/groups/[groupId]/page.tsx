@@ -5,7 +5,7 @@ import RequiredNote from "@/components/form/RequiredNote";
 // rotary-frontend/src/app/districts/[id]/district-committee/groups/[groupId]/page.tsx.
 // districtId from useAuth(); routes/returnTo use /district-admin-dashboard/... V2 paths.
 
-import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   getGroupMembers, createGroupMember, updateGroupMember, deleteGroupMember,
@@ -14,28 +14,32 @@ import {
   getCommitteeGroupById, reorderGroupMembers, reorderSubGroups, updateCommitteeGroup,
 } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
-import { GripVertical } from "@/components/icons";
+import { RiAddLine, RiDeleteBinLine, RiDraggable, RiPencilLine } from "@remixicon/react";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Button as BoardButton } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import PersonAvatar from "../../PersonAvatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Input as BInput } from "@/components/base/input/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Users, Layers, Search, X, Upload, Lock } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
+import { ArrowLeft, Pencil, AlertTriangle, Upload, Lock } from "@/components/icons";
 import Pagination from "@/components/Pagination";
 import NonSyncRemovedCommitteeMembers from "@/components/dashboard/NonSyncRemovedCommitteeMembers";
 import CommitteeDocumentsCard from "@/components/membership/CommitteeDocumentsCard";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { MemberSearch } from "../../MemberSearch";
 import DistrictMembershipTabBar from "@/components/dashboard/DistrictMembershipTabBar";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
@@ -50,20 +54,6 @@ const PHOTO_MAX_OUTPUT = 500;
 
 // Member / Non-Member chips — mirrors the visual treatment used on the Past Presidents page
 // so the two modules stay consistent (green for member, slate for non-member).
-function MemberChip() {
-  return (
-    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-      Member
-    </span>
-  );
-}
-function NonMemberChip() {
-  return (
-    <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
-      Non-Member
-    </span>
-  );
-}
 
 // Auto-managed CP/CS groups — populated only via BOD; member add/edit/delete blocked in UI.
 // Pattern matches backend DcAutoGroupService.AutoGroupPattern (singular: "Club President" / "Club Secretary").
@@ -199,7 +189,6 @@ export default function DistrictAdminDashboardGroupDetailPage() {
 
   const handleMemberPageChange = (newPage: number) => setMemberPage(newPage);
   const runMemberSearch = () => { setMemberPage(1); setMemberSearchTerm(memberSearchDraft.trim()); };
-  const handleMemberSearchKey = (e: React.KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); runMemberSearch(); } };
   const clearMemberSearch = () => { setMemberSearchDraft(""); setMemberSearchTerm(""); setMemberPage(1); };
 
   const fetchSubGroups = async () => {
@@ -390,238 +379,175 @@ export default function DistrictAdminDashboardGroupDetailPage() {
           <div className="space-y-8">
             {/* ---- Members ---- */}
             <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
-                <Users className="h-5 w-5" />Members <span className="text-slate-400 font-normal">({memberTotalCount})</span>
-              </h3>
-              <div className="flex items-center gap-3 flex-wrap">
-                <div className="relative w-full sm:w-72">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    className="pl-9 pr-8"
-                    placeholder="Search by name, mobile, email, club..."
-                    value={memberSearchDraft}
-                    onChange={(e) => setMemberSearchDraft(e.target.value)}
-                    onKeyDown={handleMemberSearchKey}
-                  />
-                  {memberSearchTerm && (
-                    <Button aria-label="Clear search" variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6" onClick={clearMemberSearch} type="button">
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-                <Button variant="outline" size="sm" onClick={runMemberSearch} type="button">Search</Button>
-                {canManageMembers && (
-                  <div className="ml-auto">
-                    <Button onClick={openAddMemberDialog} className="bg-azure hover:bg-mint-ink text-white"><Plus className="mr-2 h-4 w-4" />Add Member</Button>
-                  </div>
-                )}
+            <AgCard padded={false} className="overflow-hidden">
+              <div className="flex flex-wrap items-start justify-between gap-3 px-6 pt-5">
+                <AgSectionHead title="Members" hint={`${memberTotalCount} in this group${memberSearchTerm ? ` match "${memberSearchTerm}"` : ""}${canManageMembers && members.length > 1 ? ". Drag the handle to reorder" : ""}`} />
+                <form className="mb-4 flex w-full flex-wrap items-center gap-2 sm:w-auto" onSubmit={(e) => { e.preventDefault(); runMemberSearch(); }}>
+                  <SearchField className="w-full sm:w-72" aria-label="Search group members" placeholder="Name, mobile, email, club"
+                    value={memberSearchDraft} onChange={setMemberSearchDraft} onSubmit={runMemberSearch} onClear={clearMemberSearch} />
+                  <BoardButton type="submit" variant="secondary">Search</BoardButton>
+                  {canManageMembers && <BoardButton type="button" leadingIcon={RiAddLine} onClick={openAddMemberDialog}>Add member</BoardButton>}
+                </form>
               </div>
               {members.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-16 text-center">
-                  <Users className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold">{memberSearchTerm ? "No matches found" : "No members yet"}</h3>
-                  <p className="text-muted-foreground mt-2">
+                <div className="m-6 mt-0 rounded-lg border border-dashed border-separator-border p-8">
+                  <h3 className="m-0 text-headline-semibold text-text-primary">{memberSearchTerm ? `Nobody matches "${memberSearchTerm}"` : "No members in this group yet"}</h3>
+                  <p className="m-0 mt-2 max-w-xl text-body-regular text-text-secondary">
                     {memberSearchTerm
-                      ? `No members match "${memberSearchTerm}". Try a different search.`
+                      ? "Try a name, mobile number, email or club, or clear the search."
                       : (isAutoManaged
-                        ? "Members appear automatically when Club President/Secretary is assigned in Board of Directors."
-                        : canManage ? "Add members to this group." : "No members in this group.")}
+                        ? "Members appear automatically when a Club President or Secretary is assigned in a club's Board of Directors."
+                        : canManage ? "Add Rotarians by search, or outside members by hand." : "No members in this group.")}
                   </p>
+                  {!memberSearchTerm && canManageMembers && <div className="mt-5"><BoardButton leadingIcon={RiAddLine} onClick={openAddMemberDialog}>Add the first member</BoardButton></div>}
                 </div>
               )}
               {members.length > 0 && (
-                <>
-                <Card>
-                  <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-12">#</TableHead>
-                          <TableHead>Photo</TableHead>
-                          <TableHead>Name</TableHead>
-                          <TableHead>Mobile</TableHead>
-                          <TableHead>Email</TableHead>
-                          <TableHead>Designation</TableHead>
-                          <TableHead>Club</TableHead>
-                          <TableHead>Remark</TableHead>
-                          {canManageMembers && <TableHead className="text-right">Actions</TableHead>}
-                          {canManageMembers && <TableHead className="text-center w-14">Sort</TableHead>}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {members.map((m: any, idx: number) => (
-                          <TableRow key={m.id} className={!m.isMember ? "bg-slate-100 hover:bg-slate-200" : ""}>
-                            <TableCell>{(memberPage - 1) * PAGE_SIZE + idx + 1}</TableCell>
-                            <TableCell>
-                              {m.profilePhoto ? (
-                                <img src={getPhotoUrl(m.profilePhoto)} alt={m.name} className="rounded-full object-cover w-9 h-9" />
-                              ) : (
-                                <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-xs font-bold">{m.name?.charAt(0)}</div>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-medium">{m.name}</span>
-                                {m.isMember ? <MemberChip /> : <NonMemberChip />}
-                              </div>
-                            </TableCell>
-                            <TableCell>{m.mobile || "-"}</TableCell>
-                            <TableCell>{m.email || "-"}</TableCell>
-                            <TableCell>{m.districtDesignation || "-"}</TableCell>
-                            <TableCell>{m.clubName || "-"}</TableCell>
-                            <TableCell className="max-w-[200px] truncate">{m.districtRemark || "-"}</TableCell>
-                            {canManageMembers && (
-                              <TableCell className="text-right">
-                                <div className="flex items-center justify-end gap-1">
-                                  <Button aria-label="Edit member" variant="ghost" size="icon" onClick={() => openEditMemberDialog(m)}><Pencil className="h-4 w-4" /></Button>
-                                  <Button aria-label="Remove member" variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleteMemberTarget(m)}><Trash2 className="h-4 w-4" /></Button>
-                                </div>
-                              </TableCell>
-                            )}
-                            {canManageMembers && (
-                              <TableCell className="text-center" {...memberDragProps(idx)}>
-                                <GripVertical className="h-4 w-4 text-muted-foreground inline-block cursor-grab" />
-                              </TableCell>
-                            )}
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
+                <AgTable label="Group members">
+                  <thead>
+                    <tr>
+                      <th className={`${agTh} w-12 text-end`}>#</th>
+                      <th className={agTh}>Name</th>
+                      <th className={agTh}>Designation and remark</th>
+                      <th className={agTh}>Club</th>
+                      <th className={agTh}>Contact</th>
+                      {canManageMembers && <th className={agTh}><span className="sr-only">Actions</span></th>}
+                      {canManageMembers && <th className={`${agTh} w-12`}><span className="sr-only">Sort</span></th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {members.map((m: any, idx: number) => (
+                      <tr key={m.id}>
+                        <td className={`${agTd} text-end tabular-nums text-text-tertiary`}>{(memberPage - 1) * PAGE_SIZE + idx + 1}</td>
+                        <td className={agTd}>
+                          <div className="flex min-w-48 items-center gap-3">
+                            <PersonAvatar key={m.profilePhoto || "none"} name={m.name} photo={m.profilePhoto} />
+                            <div className="min-w-0">
+                              <div className="text-body-medium text-text-primary">{m.name}</div>
+                              <Chip variant="caption" color={m.isMember ? "lime" : "neutral"} className="mt-1">{m.isMember ? "Member" : "Non-member"}</Chip>
+                            </div>
+                          </div>
+                        </td>
+                        <td className={`${agTd} min-w-40`}>
+                          {m.districtDesignation || <span className="text-text-tertiary">-</span>}
+                          {m.districtRemark && <div className="max-w-52 truncate text-caption-1-regular text-text-tertiary" title={m.districtRemark}>{m.districtRemark}</div>}
+                        </td>
+                        <td className={`${agTd} min-w-40 text-text-secondary`}>{m.clubName || <span className="text-text-tertiary">-</span>}</td>
+                        <td className={`${agTd} text-text-secondary`}>
+                          <div className="whitespace-nowrap tabular-nums">{m.mobile || "-"}</div>
+                          {m.email && <div className="max-w-56 truncate text-caption-1-regular text-text-tertiary" title={m.email}>{m.email}</div>}
+                        </td>
+                        {canManageMembers && (
+                          <td className={agTd}>
+                            <div className="flex justify-end gap-1">
+                              <BoardButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${m.name}`} onClick={() => openEditMemberDialog(m)} />
+                              <BoardButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Remove ${m.name}`} onClick={() => setDeleteMemberTarget(m)} />
+                            </div>
+                          </td>
+                        )}
+                        {canManageMembers && (
+                          <td className={`${agTd} text-center`} {...memberDragProps(idx)}>
+                            <RiDraggable className="inline-block size-4 cursor-grab text-foreground-icon-tertiary" aria-label="Drag to reorder" />
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </AgTable>
+              )}
+            </AgCard>
+            {members.length > 0 && (
+              <>
                 <Pagination page={memberPage} totalPages={memberTotalPages} totalCount={memberTotalCount} pageSize={PAGE_SIZE} onPageChange={handleMemberPageChange} />
                 {canManageMembers && (
                   <NonSyncRemovedCommitteeMembers districtId={districtId} level="group" groupId={groupId} onAdded={() => fetchMembers()} />
                 )}
-                </>
-              )}
+              </>
+            )}
             </div>
 
             {/* ---- Sub Groups (stacked below members; add on top, table with edit/delete/sort) ---- */}
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-lg font-semibold text-ink flex items-center gap-2">
-                  <Layers className="h-5 w-5" />Sub Groups <span className="text-slate-400 font-normal">({subGroups.length})</span>
-                </h3>
+            <AgCard padded={false} className="overflow-hidden">
+              <div className="flex flex-wrap items-start justify-between gap-3 px-6 pt-5">
+                <AgSectionHead title="Sub-groups" hint={`${subGroups.length} sub-group${subGroups.length === 1 ? "" : "s"} under this group`} />
                 {canManage && (
-                  <Button onClick={() => router.push(`/district-admin-dashboard/district-committee/groups/${groupId}/sub-groups/add${backQs ? `?${backQs}` : ""}`)} className="bg-azure hover:bg-mint-ink text-white"><Plus className="mr-2 h-4 w-4" />Add Sub Group</Button>
+                  <div className="mb-4">
+                    <BoardButton leadingIcon={RiAddLine} onClick={() => router.push(`/district-admin-dashboard/district-committee/groups/${groupId}/sub-groups/add${backQs ? `?${backQs}` : ""}`)}>Add sub-group</BoardButton>
+                  </div>
                 )}
               </div>
               {subGroups.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-14 text-center rounded-2xl border border-dashed border-slate-300 bg-card">
-                  <Layers className="h-10 w-10 text-slate-400 mb-3" />
-                  <h4 className="text-base font-semibold text-slate-800">No sub-groups yet</h4>
-                  <p className="text-slate-500 text-sm mt-1">{canManage ? "Click \"Add Sub Group\" to create one." : "No sub-groups in this group."}</p>
+                <div className="m-6 mt-0 rounded-lg border border-dashed border-separator-border p-8">
+                  <h3 className="m-0 text-headline-semibold text-text-primary">No sub-groups yet</h3>
+                  <p className="m-0 mt-2 max-w-xl text-body-regular text-text-secondary">
+                    {canManage ? "Split this group into smaller teams, each with its own members." : "No sub-groups in this group."}
+                  </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-card shadow-sm">
-                  <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                    <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
-                      <tr>
-                        <th className="px-4 py-3 text-left w-12">#</th>
-                        <th className="px-4 py-3 text-left">Sub-Group Name</th>
-                        <th className="px-4 py-3 text-right">Members</th>
-                        <th className="px-4 py-3 text-right w-16">Actions</th>
-                        {canManage && <th className="px-3 py-3 text-center w-14">Sort</th>}
+                <AgTable label="Sub-groups">
+                  <thead>
+                    <tr>
+                      <th className={`${agTh} w-12 text-end`}>#</th>
+                      <th className={agTh}>Sub-group</th>
+                      <th className={`${agTh} text-end`}>Members</th>
+                      <th className={agTh}><span className="sr-only">Actions</span></th>
+                      {canManage && <th className={`${agTh} w-12`}><span className="sr-only">Sort</span></th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {subGroups.map((sg: any, idx: number) => (
+                      <tr key={sg.id} className={navigatingSubGroupId === sg.id ? "pointer-events-none opacity-70" : ""}>
+                        <td className={`${agTd} text-end tabular-nums text-text-tertiary`}>{idx + 1}</td>
+                        <td className={`${agTd} min-w-52`}>{sg.subGroupName}</td>
+                        <td className={`${agTd} text-end tabular-nums`}>{sg.memberCount || 0}</td>
+                        <td className={agTd}>
+                          <div className="flex justify-end gap-1">
+                            {canManage && (
+                              <>
+                                <BoardButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Open ${sg.subGroupName}`}
+                                  onClick={() => { setNavigatingSubGroupId(sg.id); router.push(`/district-admin-dashboard/district-committee/groups/${groupId}/sub-groups/${sg.id}${backQs ? `?${backQs}` : ""}`); }} />
+                                <BoardButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${sg.subGroupName}`} onClick={() => setDeleteSubGroupTarget(sg)} />
+                              </>
+                            )}
+                          </div>
+                        </td>
+                        {canManage && (
+                          <td className={`${agTd} text-center`} {...subGroupDragProps(idx)}>
+                            <RiDraggable className="inline-block size-4 cursor-grab text-foreground-icon-tertiary" aria-label="Drag to reorder" />
+                          </td>
+                        )}
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {subGroups.map((sg: any, idx: number) => (
-                        <tr
-                          key={sg.id}
-                          className={`hover:bg-slate-50/60 ${navigatingSubGroupId === sg.id ? "opacity-70 pointer-events-none" : ""}`}
-                        >
-                          <td className="px-4 py-2.5 text-slate-500 tabular-nums">{idx + 1}</td>
-                          <td className="px-4 py-2.5">
-                            <div className="flex items-center gap-2.5">
-                              {navigatingSubGroupId === sg.id ? <RotaryLoader size="sm" /> : <Layers className="h-5 w-5 text-ink flex-shrink-0" />}
-                              <span className="font-medium text-slate-800">{sg.subGroupName}</span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">{sg.memberCount || 0}</td>
-                          <td className="px-4 py-2.5" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-center justify-end gap-1">
-                              {canManage && (
-                                <>
-                                  <Button aria-label="Open sub-group" variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-ink hover:bg-slate-100" onClick={() => { setNavigatingSubGroupId(sg.id); router.push(`/district-admin-dashboard/district-committee/groups/${groupId}/sub-groups/${sg.id}${backQs ? `?${backQs}` : ""}`); }}>
-                                    <Pencil className="h-4 w-4" />
-                                  </Button>
-                                  <Button aria-label="Delete sub-group" variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setDeleteSubGroupTarget(sg)}>
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </>
-                              )}
-                            </div>
-                          </td>
-                          {canManage && (
-                            <td className="px-3 py-2.5 text-center" {...subGroupDragProps(idx)} onClick={(e) => e.stopPropagation()}>
-                              <GripVertical className="h-4 w-4 text-slate-400 inline-block cursor-grab" />
-                            </td>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </AgTable>
               )}
-            </div>
+            </AgCard>
           </div>
         )}
 
         {/* Member Dialog */}
         <Dialog open={memberDialogOpen} onOpenChange={setMemberDialogOpen}>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingMember ? "Edit Member" : "Add Member"}</DialogTitle>
               <DialogDescription>{editingMember ? "Update the member details." : "Search for a member or add a non-member."}</DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
+            <div className="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
               {!editingMember && (
-                <div className="space-y-2">
-                  <Label>Search Member</Label>
-                  <div className="relative">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input className="pl-9" placeholder="Search by name, mobile, email..." value={memberSearch}
-                          onChange={(e) => handleMemberSearch(e.target.value)}
-                          onFocus={() => searchResults.length > 0 && setShowSearchResults(true)} />
-                      </div>
-                      {formIsMember && formMemberId && (
-                        <Button variant="outline" size="sm" onClick={clearMember} type="button"><X className="h-4 w-4 mr-1" />Clear</Button>
-                      )}
-                    </div>
-                    {showSearchResults && searchResults.length > 0 && (
-                      <div className="absolute z-50 w-full mt-1 bg-background border rounded-md shadow-lg max-h-48 overflow-y-auto">
-                        {searchResults.map((r: any) => (
-                          <div key={r.memberId} className="px-3 py-2 hover:bg-muted cursor-pointer flex items-center gap-2" onClick={() => selectMember(r)}>
-                            {r.profilePhoto ? (
-                              <img src={getPhotoUrl(r.profilePhoto)} alt="" className="rounded-full object-cover w-7 h-7" />
-                            ) : (
-                              <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-xs">{r.name?.charAt(0)}</div>
-                            )}
-                            <div><p className="text-sm font-medium">{r.name}</p><p className="text-xs text-muted-foreground">{r.mobile} | {r.clubName}</p></div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {showSearchResults && memberSearch.length >= 2 && searchResults.length === 0 && !searchLoading && (
-                      <p className="text-sm text-amber-600 mt-1">No members found. Fill details below to add as non-member.</p>
-                    )}
-                  </div>
-                  {formIsMember && formMemberId && <Badge className="bg-green-100 text-green-700 border-green-300">Member Selected: {formName}</Badge>}
-                </div>
+                <MemberSearch value={memberSearch} onChange={handleMemberSearch} results={searchResults} loading={searchLoading}
+                  show={showSearchResults} onFocus={() => searchResults.length > 0 && setShowSearchResults(true)} onSelect={selectMember}
+                  selectedName={formIsMember && formMemberId ? formName : null} selectedPhoto={formPhoto} onClear={clearMember} />
               )}
-              <div className="space-y-2"><Label>Name *</Label><Input value={formName} onChange={(e) => setFormName(e.target.value)} disabled={formIsMember && !!formMemberId} placeholder="Enter full name" /></div>
-              <div className="space-y-2"><Label>Mobile Number</Label><Input value={formMobile} onChange={(e) => setFormMobile(e.target.value)} disabled={formIsMember && !!formMemberId} placeholder="Enter mobile number" /></div>
-              <div className="space-y-2"><Label>Email</Label><Input type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)} disabled={formIsMember && !!formMemberId} placeholder="Enter email address" /></div>
-              <div className="space-y-2"><Label>District Designation</Label><Input value={formDesignation} onChange={(e) => setFormDesignation(e.target.value)} placeholder="Enter district designation" /></div>
+              <BInput label="Name" isRequired value={formName} onChange={setFormName} isDisabled={formIsMember && !!formMemberId} placeholder="Full name" />
+              <BInput label="Mobile number" value={formMobile} onChange={setFormMobile} isDisabled={formIsMember && !!formMemberId} placeholder="Mobile number" />
+              <BInput label="Email" type="email" value={formEmail} onChange={setFormEmail} isDisabled={formIsMember && !!formMemberId} placeholder="Email address" />
+              <BInput label="District designation" value={formDesignation} onChange={setFormDesignation} placeholder="For example Chair" />
               {(formIsMember && formMemberId)
-                ? (formClubName && <div className="space-y-2"><Label>Club</Label><Input value={formClubName} disabled /></div>)
-                : <div className="space-y-2"><Label>Club Name</Label><Input value={formClubName} onChange={(e) => setFormClubName(e.target.value)} placeholder="Enter club name" /></div>}
-              <div className="space-y-2"><Label>District Remark</Label><Input value={formRemark} onChange={(e) => setFormRemark(e.target.value)} placeholder="Enter remark" /></div>
+                ? (formClubName && <BInput label="Club" value={formClubName} isDisabled />)
+                : <BInput label="Club name" value={formClubName} onChange={setFormClubName} placeholder="Club name" />}
+              <BInput className="sm:col-span-2" label="District remark" value={formRemark} onChange={setFormRemark} placeholder="Remark" />
               {(!formIsMember || !formMemberId) && (
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2 rounded-2lg bg-background-secondary-default p-3 sm:col-span-2">
                   <Label>Profile Photo</Label>
                   <div className="flex items-center gap-3">
                     {formPhoto && <img src={getPhotoUrl(formPhoto)} alt="Photo" className="rounded-full object-cover w-12 h-12" />}

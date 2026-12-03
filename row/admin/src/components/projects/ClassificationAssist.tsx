@@ -189,7 +189,7 @@ export default function ClassificationAssist({
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           placeholder={unlocked ? "Type to search…" : "Locked. Use Auto-Suggest above first"}
-          className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50"
+          className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-[12px] bg-card focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50"
         />
         {unlocked && open && query.trim().length > 0 && (
           <div className="absolute z-20 mt-1 w-full rounded-lg border border-slate-200 bg-card shadow-lg max-h-72 overflow-auto">

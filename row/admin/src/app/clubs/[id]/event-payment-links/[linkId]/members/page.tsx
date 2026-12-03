@@ -5,22 +5,19 @@ import { useParams, useRouter } from "next/navigation";
 import { getEventMembers, sendEventReceipt, sendEventReminderEmail, bulkReminderEmail, exportEventMembers } from "@/services/api";
 import { fileTimestamp } from "@/lib/dateUtils";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Button, Badge, TableCell, TableHead } from "@/components/sa/SaUi";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Download, Mail, MoreHorizontal, Receipt, CreditCard } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
+import { Mail } from "@/components/icons";
+
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SearchBox from "@/components/SearchBox";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { IconButton } from "@/components/base/buttons/icon-button";
+import { RiDownloadLine, RiFileTextLine, RiMailLine } from "@remixicon/react";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaRowActions, SaSearch, SaTableCard, SaThumb, SaToolbar } from "@/components/sa/SaModuleKit";
 
 import { currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -82,66 +79,87 @@ export default function ClubEventMembersPage() {
   };
 
   if (!isSuperAdmin && !isAdmin) {
-    return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3></div></ProtectedRoute>);
+    return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="m-0 text-headline-semibold text-text-primary">Access Denied</h3></div></ProtectedRoute>);
   }
 
   const renderTable = (members: EventMember[], loading: boolean, isPaidTab: boolean) => {
-    if (loading) return <div className="flex justify-center py-10"><ListPageSkeleton /></div>;
+    if (loading) return <ListPageSkeleton />;
+    if (members.length === 0) {
+      return (
+        <SaEmpty
+          title={search ? "No members match" : isPaidTab ? "Nobody has paid yet" : "Nobody is waiting to pay"}
+          body={search ? `Nobody on this tab matches "${search}".` : isPaidTab ? "Members who pay through this link, online or offline, are listed here with the payment date and transaction." : "Members registered on this link who still have to pay are listed here, with reminders and offline entry."}
+        />
+      );
+    }
     return (
-      <div className="overflow-x-auto"><Table><TableHeader><TableRow>
-        <TableHead>Name</TableHead><TableHead>Mobile</TableHead><TableHead>Email</TableHead>
-        <TableHead>Registration</TableHead><TableHead>Amount</TableHead>
-        {isPaidTab && <TableHead>Payment Date</TableHead>}
-        {isPaidTab && <TableHead>Transaction</TableHead>}
-        <TableHead className="w-[60px]">Actions</TableHead>
-      </TableRow></TableHeader><TableBody>
-        {members.length === 0 ? <TableRow><TableCell colSpan={isPaidTab ? 8 : 6} className="text-center py-8 text-muted-foreground">No members</TableCell></TableRow> : members.map(m => (
-          <TableRow key={m.id}>
-            <TableCell className="font-medium">{m.memberName || "-"}</TableCell>
-            <TableCell>{m.mobile || "-"}</TableCell>
-            <TableCell className="max-w-[150px] truncate">{m.email || "-"}</TableCell>
-            <TableCell>{m.registrationType || "-"}</TableCell>
-            <TableCell>{m.amount ? `${currencySymbol()}${m.amount.toFixed(2)}` : "-"}</TableCell>
-            {isPaidTab && <TableCell className="text-sm">{m.paymentDate ? new Date(m.paymentDate).toLocaleDateString() : "-"}</TableCell>}
-            {isPaidTab && <TableCell><Badge variant={m.isOnline ? "default" : "secondary"}>{m.isOnline ? m.transactionId || "Online" : m.offlineTransactionType || "Offline"}</Badge></TableCell>}
-            <TableCell>
-              <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {isPaidTab ? (
-                    <DropdownMenuItem onClick={async () => { try { await sendEventReceipt(m.id); setSuccessMessage("Receipt sent."); } catch { setErrorMessage("Failed."); } }}><Receipt className="h-4 w-4 mr-2" />Send Receipt</DropdownMenuItem>
-                  ) : (<>
-                    <DropdownMenuItem onClick={() => router.push(`/clubs/${clubId}/event-payment-links/${linkId}/members/${m.id}/offline-payment`)}><CreditCard className="h-4 w-4 mr-2" />Offline Payment</DropdownMenuItem>
-                    <DropdownMenuItem onClick={async () => { try { await sendEventReminderEmail(m.id); setSuccessMessage("Email sent."); } catch { setErrorMessage("Failed."); } }}><Mail className="h-4 w-4 mr-2" />Email Reminder</DropdownMenuItem>
-                  </>)}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody></Table></div>
+      <SaTableCard title={isPaidTab ? "Paid members" : "Unpaid members"} hint={`${members.length} member${members.length === 1 ? "" : "s"}`} label={isPaidTab ? "Paid members" : "Unpaid members"}>
+        <thead><tr>
+          <TableHead>Name</TableHead><TableHead>Mobile</TableHead><TableHead>Email</TableHead>
+          <TableHead>Registration</TableHead><TableHead className="text-end!">Amount</TableHead>
+          {isPaidTab && <TableHead>Payment date</TableHead>}
+          {isPaidTab && <TableHead>Transaction</TableHead>}
+          <TableHead className="text-end!"><span className="sr-only">Actions</span></TableHead>
+        </tr></thead>
+        <tbody>
+          {members.map(m => (
+            <tr key={m.id}>
+              <TableCell>
+                <div className="flex min-w-[160px] items-center gap-2.5"><SaThumb name={m.memberName || "?"} size={32} /><span className="wrap-break-word">{m.memberName || "-"}</span></div>
+              </TableCell>
+              <TableCell className="whitespace-nowrap text-text-secondary tabular-nums">{m.mobile || "-"}</TableCell>
+              <TableCell className="max-w-[220px] truncate text-text-secondary">{m.email || "-"}</TableCell>
+              <TableCell>{m.registrationType ? <Badge variant="secondary">{m.registrationType}</Badge> : "-"}</TableCell>
+              <TableCell className="text-end tabular-nums">{m.amount ? `${currencySymbol()}${m.amount.toFixed(2)}` : "-"}</TableCell>
+              {isPaidTab && <TableCell className="whitespace-nowrap text-text-secondary">{m.paymentDate ? new Date(m.paymentDate).toLocaleDateString() : "-"}</TableCell>}
+              {isPaidTab && <TableCell><Badge variant={m.isOnline ? "default" : "secondary"}>{m.isOnline ? m.transactionId || "Online" : m.offlineTransactionType || "Offline"}</Badge></TableCell>}
+              <TableCell>
+                {isPaidTab ? (
+                  <SaRowActions name={m.memberName || "member"}>
+                    <IconButton size="small" icon={RiFileTextLine} aria-label={`Send receipt to ${m.memberName || "member"}`} onClick={async () => { try { await sendEventReceipt(m.id); setSuccessMessage("Receipt sent."); } catch { setErrorMessage("Failed."); } }} />
+                  </SaRowActions>
+                ) : (
+                  <SaRowActions name={m.memberName || "member"}>
+                    <Button size="sm" variant="outline" onClick={() => router.push(`/clubs/${clubId}/event-payment-links/${linkId}/members/${m.id}/offline-payment`)}>Offline payment</Button>
+                    <IconButton size="small" icon={RiMailLine} aria-label={`Email reminder to ${m.memberName || "member"}`} onClick={async () => { try { await sendEventReminderEmail(m.id); setSuccessMessage("Email sent."); } catch { setErrorMessage("Failed."); } }} />
+                  </SaRowActions>
+                )}
+              </TableCell>
+            </tr>
+          ))}
+        </tbody>
+      </SaTableCard>
     );
   };
 
+  const paidTotal = paidMembers.reduce((s, m) => s + (m.amount || 0), 0);
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="flex flex-col gap-5">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild><Link href={`/clubs/${clubId}/event-payment-links`}><ArrowLeft className="h-4 w-4" /></Link></Button>
-          <div className="flex-1"><h2 className="text-2xl font-bold tracking-tight text-primary">Event Members</h2><p className="text-muted-foreground">Link #{linkId}</p></div>
-          <Button variant="outline" onClick={handleExport}><Download className="h-4 w-4 mr-2" />Export</Button>
-        </div>
-        <SearchBox value={search} onChange={setSearch} placeholder="Search..." />
+        <SaBack href={`/clubs/${clubId}/event-payment-links`} label="Back to event payment links" />
+        <AgHero
+          chips={<><HeroChip>Event payment link</HeroChip><HeroChip>Link #{linkId}</HeroChip></>}
+          title="Event members"
+          lead="Who has paid for this event and who has not. Send receipts and reminders, or record an offline payment."
+          action={<BButton variant="secondary" leadingIcon={RiDownloadLine} onClick={handleExport}>Export</BButton>}
+        >
+          <HeroTile label="Paid" value={paidLoading ? "-" : paidMembers.length} />
+          <HeroTile label="Unpaid" value={unpaidLoading ? "-" : unpaidMembers.length} sub="Still to pay" />
+          <HeroTile label="Collected" value={paidLoading ? "-" : `${currencySymbol()}${paidTotal.toLocaleString(undefined, { maximumFractionDigits: 2 })}`} sub="From paid members" />
+        </AgHero>
+        <SaToolbar
+          end={activeTab === "unpaid" ? (
+            <Button variant="outline" onClick={async () => { setBulkSending(true); try { await bulkReminderEmail(linkId); setSuccessMessage("Sent."); } catch { setErrorMessage("Failed."); } setBulkSending(false); }} disabled={bulkSending}><Mail />Bulk email reminder</Button>
+          ) : undefined}
+        >
+          <SaSearch value={search} onChange={setSearch} onSubmit={() => {}} onClear={() => setSearch("")} placeholder="Name, mobile or email" />
+        </SaToolbar>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <TabsList><TabsTrigger value="paid">Paid ({paidMembers.length})</TabsTrigger><TabsTrigger value="unpaid">Unpaid ({unpaidMembers.length})</TabsTrigger></TabsList>
-            {activeTab === "unpaid" && <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={async () => { setBulkSending(true); try { await bulkReminderEmail(linkId); setSuccessMessage("Sent."); } catch { setErrorMessage("Failed."); } setBulkSending(false); }} disabled={bulkSending}><Mail className="h-4 w-4 mr-1" />Bulk Email</Button>
-            </div>}
-          </div>
-          <TabsContent value="paid">{renderTable(paidMembers, paidLoading, true)}</TabsContent>
-          <TabsContent value="unpaid">{renderTable(unpaidMembers, unpaidLoading, false)}</TabsContent>
+          <TabsList><TabsTrigger value="paid">Paid ({paidMembers.length})</TabsTrigger><TabsTrigger value="unpaid">Unpaid ({unpaidMembers.length})</TabsTrigger></TabsList>
+          <TabsContent value="paid" className="mt-4">{renderTable(paidMembers, paidLoading, true)}</TabsContent>
+          <TabsContent value="unpaid" className="mt-4">{renderTable(unpaidMembers, unpaidLoading, false)}</TabsContent>
         </Tabs>
       </div>
     </ProtectedRoute>

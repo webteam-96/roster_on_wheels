@@ -146,7 +146,7 @@ function SpotlightQueue({ scope, scopeId }: { scope: Scope; scopeId: number }) {
       {cards === null ? (
         !error && <TableSkeleton rows={4} />
       ) : (
-        <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-card">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -204,7 +204,7 @@ function SpotlightQueue({ scope, scopeId }: { scope: Scope; scopeId: number }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={previewUrl} alt={`Spotlight card for ${preview.memberName}`} className="w-full rounded-lg border border-slate-200" />
               ) : (
-                <Skeleton className="aspect-[1200/630] w-full" />
+                <Skeleton className="aspect-1200/630 w-full" />
               )}
               {actions(preview)}
             </>
@@ -259,7 +259,7 @@ function MilestoneSettings({ districtId }: { districtId: number }) {
   };
 
   return (
-    <section className="overflow-hidden rounded-[20px] border border-slate-200 bg-card">
+    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-card">
       <header className="border-b border-slate-100 bg-slate-50 px-4 py-2.5">
         <h2 className="text-sm font-semibold text-slate-800">Milestone messages</h2>
       </header>

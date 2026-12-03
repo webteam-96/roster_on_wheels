@@ -13,7 +13,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSearchParams } from "next/navigation";
 import { clubYearRights, canEditYear } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
-import WalletTopup from "@/components/wallet/WalletTopup";
+import { AgCard } from "@/components/ag/AgUi";
+import ClubWalletTopup from "./ClubWalletTopup";
 
 export default function ClubWalletPage() {
   // Reachable by URL even with the sidebar item hidden, so re-check here with
@@ -25,20 +26,18 @@ export default function ClubWalletPage() {
   const { selectedClubId, user, isSuperAdmin } = useAuth();
 
   if (!selectedClubId) {
-    return <div className="p-6 text-sm text-gray-500">Select a club to manage its wallet.</div>;
+    return <AgCard className="text-body-regular text-text-secondary">Select a club to manage its wallet.</AgCard>;
   }
 
   if (!canEditYear(clubYearRights(user?.scopedRoles, selectedClubId), selectedYearId, isSuperAdmin)) {
     return (
-      <div className="p-6 text-sm text-slate-500">
+      <AgCard className="text-body-regular text-text-secondary">
         You are not an admin for the selected Rotary year.
-      </div>
+      </AgCard>
     );
   }
 
   return (
-    <div className="p-6">
-      <WalletTopup scope="club" clubId={selectedClubId} />
-    </div>
+    <ClubWalletTopup clubId={selectedClubId} />
   );
 }

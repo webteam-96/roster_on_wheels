@@ -1,21 +1,24 @@
 "use client";
+import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SaBack, SaEmpty, SaHeader } from "@/app/settings/_ag/SaParts";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { RiCloseLine, RiRefreshLine } from "@remixicon/react";
 import { MenuItemButton, LinkButton } from "@/components/ui/text-buttons";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  searchProjectSyncClubs, getProjectSyncRows, getProjectSyncHistory,
-  type ProjectSyncClub, type ProjectSyncRow, type ProjectSyncEvent,
-} from "@/services/api";
+import { searchProjectSyncClubs, getProjectSyncRows, getProjectSyncHistory, type ProjectSyncClub, type ProjectSyncRow, type ProjectSyncEvent } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ErrorAlert from "@/components/ErrorAlert";
-import { KpiTile, PageHeader, Panel, SkeletonRows } from "@/components/row/AppKit";
+import { SkeletonRows } from "@/components/row/AppKit";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { RefreshCw, Search, X } from "@/components/icons";
+import { Search } from "@/components/icons";
 
 import { appLocale } from "@/lib/appFormat";
 function formatDate(d: string | null) {
@@ -34,10 +37,10 @@ function formatDay(d: string | null) {
 
 function statusBadge(status: string) {
   const cls =
-    status === "Published" ? "bg-emerald-100 text-emerald-700 border-emerald-200" :
+    status === "Published" ? "bg-emerald-100 text-status-lime-text border-emerald-200" :
     status === "Published (before log)" ? "bg-sky-100 text-sky-800 border-sky-200" :
-    status === "Reset" ? "bg-slate-200 text-slate-700 border-slate-300" :
-    "bg-amber-100 text-amber-700 border-amber-200";
+    status === "Reset" ? "bg-slate-200 text-text-primary border-separator-border" :
+    "bg-amber-100 text-status-orange-text border-amber-200";
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[12px] font-medium whitespace-nowrap ${cls}`}>
       {status}
@@ -128,21 +131,36 @@ export default function ProjectSyncPage() {
 
   return (
     <ProtectedRoute requireSuperAdmin>
-      <div className="space-y-6">
-        <PageHeader
-          back="/settings"
-          title="Project Sync"
-          description="Which projects a club has sent to Rotary.org, and where each one stands."
-        />
-
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <ErrorAlert open={!!errorMessage} title="Project Sync" description={errorMessage ?? ""} onOk={() => setErrorMessage(null)} />
 
-        <Panel title="Club">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="relative min-w-0 flex-1 space-y-1.5">
+        {club ? (
+          <>
+            <SaBack />
+            <AgHero
+              chips={<><HeroChip>Rotary.org sync</HeroChip>{club.districtNumber && <HeroChip>District {club.districtNumber}</HeroChip>}</>}
+              title={club.name}
+              lead="Projects this club has sent to Rotary.org, and where each one stands."
+              action={<BButton variant="secondary" size="small" leadingIcon={RiCloseLine} onClick={clearAll}>Change club</BButton>}
+            >
+              <HeroTile label="Projects sent" value={rowsLoading ? "–" : fmtInt(rows.length)} sub="Sync to Rotary.org clicked" />
+              <HeroTile label="Published" value={rowsLoading ? "–" : fmtInt(publishedCount)} sub="On Rotary.org" />
+              <HeroTile label="Pending" value={rowsLoading ? "–" : fmtInt(pendingCount)} sub="Sync clicked, not published yet" />
+              <HeroTile label="Sync clicks" value={rowsLoading ? "–" : fmtInt(rows.reduce((n, r) => n + r.syncClicks, 0))} sub="All projects together" />
+            </AgHero>
+          </>
+        ) : (
+          <SaHeader title="Project Sync" lead="Which projects a club has sent to Rotary.org, and where each one stands." />
+        )}
+
+        <AgCard ariaLabel="Club">
+          <AgSectionHead title={club ? "Another club" : "Pick a club"} hint="Search by club name." />
+          <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
+            <div className="sm:col-span-8 lg:col-span-6">
+              <div className="relative min-w-0 space-y-1">
                 <Label htmlFor="sync-club">Club name</Label>
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" aria-hidden />
                   <Input
                     id="sync-club"
                     className="pl-9"
@@ -155,7 +173,7 @@ export default function ProjectSyncPage() {
                   />
                 </div>
                 {showSuggestions && suggestions.length > 0 && (
-                  <div className="absolute z-20 mt-1 w-full max-h-72 overflow-auto rounded-md border border-[color:var(--row-line)] bg-card">
+                  <div className="absolute z-20 mt-1 w-full max-h-72 overflow-auto rounded-2lg border border-border-button-default bg-background-primary-default">
                     {suggestions.map((s) => (
                       <MenuItemButton
                         key={s.clubId}
@@ -167,44 +185,32 @@ export default function ProjectSyncPage() {
                         }}
                       >
                         <div className="font-medium">{s.clubName}</div>
-                        <div className="text-[13px] text-muted-foreground">District {s.districtNumber ?? "–"}</div>
+                        <div className="text-[13px] text-text-secondary">District {s.districtNumber ?? "–"}</div>
                       </MenuItemButton>
                     ))}
                   </div>
                 )}
               </div>
-              <Button variant="outline" onClick={clearAll} disabled={!query && !club}>
-                <X className="mr-2 h-4 w-4" aria-hidden /> Clear
-              </Button>
             </div>
-        </Panel>
+            <div className="sm:col-span-4 lg:col-span-6">
+              <BButton variant="secondary" leadingIcon={RiCloseLine} onClick={clearAll} disabled={!query && !club}>Clear</BButton>
+            </div>
+          </div>
+        </AgCard>
 
         {!club ? (
-          <EmptyPanel title="Pick a club" text="Its projects that were sent to Rotary.org show here." />
+          <AgCard><SaEmpty icon={RiRefreshLine} title="Pick a club" text="Its projects that were sent to Rotary.org show here, with each sync click and when Rotary.org published it." /></AgCard>
         ) : (
-          <>
-          {!rowsLoading && rows.length > 0 && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <KpiTile label="Projects sent" value={rows.length} />
-              <KpiTile label="Published" value={publishedCount} note="On Rotary.org" />
-              <KpiTile label="Pending" value={pendingCount} note="Sync clicked, not published yet" />
-            </div>
-          )}
-          <Panel title={club.name} subtitle={club.districtNumber ? `District ${club.districtNumber}` : undefined}>
-              {rowsLoading ? (
-                <SkeletonRows rows={5} />
-              ) : rows.length === 0 ? (
-                <div className="space-y-2 pb-2 text-[15px] text-muted-foreground">
-                  <p className="font-semibold text-foreground">No project of this club has been sent to Rotary.org yet.</p>
-                  <p>
-                    A project is listed here after someone opens it under Projects / Events in the club dashboard and clicks
-                    Sync to Rotary.org. Until then there is nothing to show.
-                  </p>
-                </div>
-              ) : (
+          <AgCard ariaLabel="Projects sent">
+            <AgSectionHead title="Projects sent to Rotary.org" hint="Click a row to see its sync history." />
+            {rowsLoading ? (
+              <SkeletonRows rows={5} />
+            ) : rows.length === 0 ? (
+              <SaEmpty icon={RiRefreshLine} title="Nothing sent yet" text="A project is listed here after someone opens it under Projects / Events in the club dashboard and clicks Sync to Rotary.org." />
+            ) : (
                 <div className="overflow-x-auto">
                   <Table>
-                    <TableHeader>
+                    <TableHeader className="bg-background-secondary-default">
                       <TableRow>
                         <TableHead>#</TableHead>
                         <TableHead>Project</TableHead>
@@ -220,10 +226,10 @@ export default function ProjectSyncPage() {
                     <TableBody>
                       {rows.map((r, i) => (
                         <TableRow key={`${r.yearId}-${r.projectId}`} className="cursor-pointer hover:bg-muted/70" onClick={() => openHistory(r)}>
-                          <TableCell className="text-muted-foreground">{i + 1}</TableCell>
+                          <TableCell className="text-text-secondary">{i + 1}</TableCell>
                           <TableCell>
                             <LinkButton onClick={(e) => { e.stopPropagation(); openHistory(r); }}>{r.title || `Project #${r.projectId}`}</LinkButton>
-                            <div className="text-xs text-muted-foreground">{formatDay(r.projectDate)}</div>
+                            <div className="text-xs text-text-secondary">{formatDay(r.projectDate)}</div>
                           </TableCell>
                           <TableCell className="whitespace-nowrap">{r.yearLabel ?? "–"}</TableCell>
                           <TableCell>{r.areaOfFocus ?? "–"}</TableCell>
@@ -237,9 +243,8 @@ export default function ProjectSyncPage() {
                     </TableBody>
                   </Table>
                 </div>
-              )}
-          </Panel>
-          </>
+            )}
+          </AgCard>
         )}
 
         <Dialog open={!!historyFor} onOpenChange={(o) => { if (!o) setHistoryFor(null); }}>
@@ -251,9 +256,9 @@ export default function ProjectSyncPage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   {statusBadge(historyFor.status)}
-                  <span className="text-muted-foreground">{historyFor.yearLabel}</span>
+                  <span className="text-text-secondary">{historyFor.yearLabel}</span>
                   {historyFor.status === "Published (before log)" && (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-text-secondary">
                       Marked synced on {formatDate(historyFor.publishedAt)}, before the sync log started.
                     </span>
                   )}
@@ -261,10 +266,10 @@ export default function ProjectSyncPage() {
                 {historyLoading ? (
                   <SkeletonRows rows={3} />
                 ) : history.length === 0 ? (
-                  <div className="py-6 text-center text-sm text-muted-foreground">No logged events for this project.</div>
+                  <div className="py-6 text-center text-sm text-text-secondary">No logged events for this project.</div>
                 ) : (
                   <Table>
-                    <TableHeader>
+                    <TableHeader className="bg-background-secondary-default">
                       <TableRow>
                         <TableHead>When</TableHead>
                         <TableHead>Event</TableHead>
@@ -291,14 +296,3 @@ export default function ProjectSyncPage() {
   );
 }
 
-function EmptyPanel({ title, text }: { title: string; text: string }) {
-  return (
-    <section className="row-card row-rise flex flex-col items-center px-6 py-12 text-center">
-      <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-muted text-primary">
-        <RefreshCw className="h-8 w-8" aria-hidden />
-      </span>
-      <h2 className="row-h2 mt-4">{title}</h2>
-      <p className="mt-1 max-w-[42ch] text-[15px] text-muted-foreground">{text}</p>
-    </section>
-  );
-}

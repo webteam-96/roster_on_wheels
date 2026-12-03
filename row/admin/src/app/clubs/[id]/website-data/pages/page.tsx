@@ -2,11 +2,9 @@
 
 // Club website: Pages and Layout (website builder). Tile "pages" on the Website Data screen.
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "@/components/icons";
+import { SaBack } from "@/components/sa/SaModuleKit";
 import WebsiteBuilder from "@/components/website-builder/WebsiteBuilder";
 import { getClub } from "@/services/api";
 import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
@@ -22,10 +20,8 @@ export default function ClubWebsitePagesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-4">
-        <Button variant="outline" size="sm" asChild>
-          <Link href={`/clubs/${clubId}/website-data`}><ArrowLeft className="h-4 w-4" /> Website data</Link>
-        </Button>
+      <div className="flex flex-col gap-5">
+        <SaBack href={`/clubs/${clubId}/website-data`} label="Back to website data" />
         <WebsiteBuilder scope="clubs" ownerId={clubId} ownerName={clubName} />
       </div>
     </ProtectedRoute>

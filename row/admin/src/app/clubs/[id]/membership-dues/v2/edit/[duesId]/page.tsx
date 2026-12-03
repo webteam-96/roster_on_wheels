@@ -46,33 +46,30 @@ const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 function FieldLabel({
-  children, hint, dot, required,
+  children, hint, required,
 }: { children: React.ReactNode; hint?: string; dot: string; required?: boolean }) {
   return (
-    <div className="flex items-center gap-1.5 mb-1">
-      <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-      <label className="text-xs font-semibold text-slate-700">
+    <div className="mb-1.5 flex items-center gap-1.5">
+      <label className="text-body-medium text-text-primary">
         {children}
-        {required && <span className="text-rose-600 ml-0.5">*</span>}
-        {hint && <span className="text-slate-400 font-normal ml-1">{hint}</span>}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
+        {hint && <span className="text-text-tertiary font-normal ml-1">{hint}</span>}
       </label>
     </div>
   );
 }
 
 function SectionCard({
-  number, icon: Icon, title, dot, children,
+  number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden mb-4">
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
-        <div className={`flex items-center justify-center h-7 w-7 rounded-full text-white text-xs font-bold ${dot}`}>
-          {number}
-        </div>
-        <Icon className="h-4 w-4 text-slate-500" />
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
@@ -89,12 +86,12 @@ function ImageUploadField({
     <div>
       <FieldLabel dot={dot}>{label}</FieldLabel>
       {preview && (
-        <div className="relative w-40 h-28 mb-2 border border-slate-200 rounded-lg overflow-hidden bg-slate-50">
+        <div className="relative w-40 h-28 mb-2 border border-separator-border rounded-lg overflow-hidden bg-background-secondary-default">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={preview} alt={label} className="w-full h-full object-contain" />
         </div>
       )}
-      <label className="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-slate-200 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer">
+      <label className="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-separator-border text-sm text-text-primary hover:bg-background-secondary-default cursor-pointer">
         <Upload className="h-4 w-4" />
         {preview ? "Change image" : "Upload image"}
         <input
@@ -104,7 +101,7 @@ function ImageUploadField({
           onChange={(e) => onChange(e.target.files?.[0] || null)}
         />
       </label>
-      <p className="text-xs text-slate-400 mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
+      <p className="text-xs text-text-tertiary mt-1.5">Allowed: JPG, JPEG, PNG, GIF, WEBP</p>
     </div>
   );
 }
@@ -249,7 +246,7 @@ export default function ClubMembershipDuesV2EditPage() {
           activeNavHref="/club-admin-dashboard/membership-dues"
         >
           <div className="flex flex-col items-center justify-center py-20">
-            <h3 className="text-lg font-semibold text-slate-700">Access Denied</h3>
+            <h3 className="text-title-3-medium text-text-primary">Access Denied</h3>
           </div>
         </ClubAdminShell>
       </ProtectedRoute>
@@ -290,20 +287,20 @@ export default function ClubMembershipDuesV2EditPage() {
           onSave={handleSave}
         >
           {/* 1. Basic Information */}
-          <SectionCard number={1} icon={FileText} title="Basic Information" dot="bg-[#17458F]">
+          <SectionCard number={1} icon={FileText} title="Basic Information" dot="bg-accent-700">
             <div className="grid grid-cols-1 gap-4">
               <div>
-                <FieldLabel dot="bg-[#17458F]" required>Purpose / Title</FieldLabel>
+                <FieldLabel dot="bg-accent-700" required>Purpose / Title</FieldLabel>
                 <input
                   type="text"
                   value={purpose}
                   onChange={(e) => setPurpose(e.target.value)}
                   placeholder="Title / Purpose"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <div>
-                <FieldLabel dot="bg-[#17458F]">Description</FieldLabel>
+                <FieldLabel dot="bg-accent-700">Description</FieldLabel>
                 <ReactQuill
                   theme="snow"
                   value={description}
@@ -316,57 +313,57 @@ export default function ClubMembershipDuesV2EditPage() {
           </SectionCard>
 
           {/* 2. Images */}
-          <SectionCard number={2} icon={ImageIcon} title="Images" dot="bg-[#17458F]">
+          <SectionCard number={2} icon={ImageIcon} title="Images" dot="bg-accent-700">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <ImageUploadField
                 label="Logo"
                 preview={logoPreview}
                 onChange={(f) => handleImageChange(f, setLogoFile, setLogoPreview)}
-                dot="bg-[#17458F]"
+                dot="bg-accent-700"
               />
               <ImageUploadField
                 label="Background Image"
                 preview={bgImagePreview}
                 onChange={(f) => handleImageChange(f, setBgImageFile, setBgImagePreview)}
-                dot="bg-[#17458F]"
+                dot="bg-accent-700"
               />
               <ImageUploadField
                 label="Email Logo"
                 preview={emailLogoPreview}
                 onChange={(f) => handleImageChange(f, setEmailLogoFile, setEmailLogoPreview)}
-                dot="bg-[#17458F]"
+                dot="bg-accent-700"
               />
             </div>
           </SectionCard>
 
           {/* 3. Email Settings */}
-          <SectionCard number={3} icon={Mail} title="Email Settings" dot="bg-[#17458F]">
+          <SectionCard number={3} icon={Mail} title="Email Settings" dot="bg-accent-700">
             <div className="grid grid-cols-1 gap-4">
               <div>
-                <FieldLabel dot="bg-[#17458F]">Email CC</FieldLabel>
+                <FieldLabel dot="bg-accent-700">Email CC</FieldLabel>
                 <input
                   type="text"
                   value={emailCc}
                   onChange={(e) => setEmailCc(e.target.value)}
                   placeholder="CC email address"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <div>
-                <FieldLabel dot="bg-[#17458F]">Email Subject</FieldLabel>
+                <FieldLabel dot="bg-accent-700">Email Subject</FieldLabel>
                 <input
                   type="text"
                   value={emailSubject}
                   onChange={(e) => setEmailSubject(e.target.value)}
                   placeholder="Subject"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <div>
                 {/* Display-only hint of the receipt-email template the system
                     fills in around the admin-authored body. */}
-                <div className="mb-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                  <p className="font-semibold mb-2 text-slate-800">Default template (auto-included):</p>
+                <div className="mb-3 rounded-md border border-separator-border bg-background-secondary-default p-3 text-xs text-text-primary">
+                  <p className="font-semibold mb-2 text-text-primary">Default template (auto-included):</p>
                   <pre className="font-mono whitespace-pre-wrap text-[11px] leading-relaxed m-0">{`Dear *****,
 District Number : ****
 Club Name : **** **** **** ****
@@ -376,7 +373,7 @@ Date and time : ****
 Method of payment : ****
 Transaction ID : ****`}</pre>
                 </div>
-                <FieldLabel dot="bg-[#17458F]">Email Body</FieldLabel>
+                <FieldLabel dot="bg-accent-700">Email Body</FieldLabel>
                 <ReactQuill
                   theme="snow"
                   value={emailBody}
@@ -386,19 +383,19 @@ Transaction ID : ****`}</pre>
                 />
               </div>
               <div>
-                <FieldLabel dot="bg-[#17458F]">Reminder Email Subject</FieldLabel>
+                <FieldLabel dot="bg-accent-700">Reminder Email Subject</FieldLabel>
                 <input
                   type="text"
                   value={emailReminderSubject}
                   onChange={(e) => setEmailReminderSubject(e.target.value)}
                   placeholder="Reminder subject"
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                  className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
               <div>
                 {/* Display-only hint of the auto-included template — sits ABOVE the editor */}
-                <div className="mb-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                  <p className="font-semibold mb-2 text-slate-800">Default template (auto-included):</p>
+                <div className="mb-3 rounded-md border border-separator-border bg-background-secondary-default p-3 text-xs text-text-primary">
+                  <p className="font-semibold mb-2 text-text-primary">Default template (auto-included):</p>
                   <pre className="font-mono whitespace-pre-wrap text-[11px] leading-relaxed m-0">{`Dear *****,
 District Number : ****
 Club Name : **** **** **** ****
@@ -407,7 +404,7 @@ Outstanding amount : ${dueCur}****${dueCur === "$" ? "" : "/-"}
 Status : ****
 Click on the link : ****`}</pre>
                 </div>
-                <FieldLabel dot="bg-[#17458F]">Reminder Email Body</FieldLabel>
+                <FieldLabel dot="bg-accent-700">Reminder Email Body</FieldLabel>
                 <ReactQuill
                   theme="snow"
                   value={emailReminderBody}

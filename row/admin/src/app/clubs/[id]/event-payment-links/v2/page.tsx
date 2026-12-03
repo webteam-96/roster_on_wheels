@@ -14,14 +14,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import {
-  Loader2, Search, Edit3, Users, ExternalLink, Copy, FileBarChart,
-  Link2, CheckCircle2, XCircle, BadgeCheck,
+  Search, Edit3, Users, ExternalLink, Copy, FileBarChart,
 } from "@/components/icons";
 import { getEventPaymentLinks } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import ClubAdminShell from "@/components/v2/ClubAdminShell";
 import LoadingLink from "@/components/v2/LoadingLink";
-import KpiCard from "@/components/dashboard/KpiCard";
 import { fmtInt } from "@/components/dashboard/formatters";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SuccessAlert from "@/components/SuccessAlert";
@@ -30,6 +28,9 @@ import { useSyncClubIdFromUrl } from "@/hooks/useSyncClubIdFromUrl";
 import { SkeletonRows } from "@/components/row/AppKit";
 import { withBase, BASE_PATH } from "@/lib/basePath";
 
+import { V2Stats, V2Stat, V2Empty } from "@/app/clubs/[id]/v2/ClubV2Kit";
+import { agTh, agTd } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
 interface PaymentLink {
   id: number;
   formType: number;
@@ -110,8 +111,8 @@ export default function EventPaymentLinksV2ListingPage() {
           activeNavHref="/club-admin-dashboard/membership-dues"
         >
           <div className="flex flex-col items-center justify-center py-20">
-            <h3 className="text-lg font-semibold text-slate-800">Access Denied</h3>
-            <p className="text-xs text-slate-500 mt-1">You do not have permission to view this page.</p>
+            <h3 className="text-title-3-medium text-text-primary">Access Denied</h3>
+            <p className="text-xs text-text-secondary mt-1">You do not have permission to view this page.</p>
           </div>
         </ClubAdminShell>
       </ProtectedRoute>
@@ -127,31 +128,31 @@ export default function EventPaymentLinksV2ListingPage() {
       >
         <div className="space-y-5">
           {/* KPI row */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <KpiCard title="Total Links"   value={fmtInt(totalLinks)}   subtitle="All payment links"   icon={Link2}        color="blue" />
-            <KpiCard title="Active Links"  value={fmtInt(activeLinks)}  subtitle="Currently enabled"   icon={BadgeCheck}   color="green" />
-            <KpiCard title="Paid"          value={fmtInt(totalPaid)}    subtitle="Across all links"    icon={CheckCircle2} color="gold" />
-            <KpiCard title="Unpaid"        value={fmtInt(totalUnpaid)}  subtitle="Pending registrations" icon={XCircle}    color="purple" />
-          </div>
+          <V2Stats>
+<V2Stat label="Total Links" value={fmtInt(totalLinks)} sub="All payment links" />
+<V2Stat label="Active Links" value={fmtInt(activeLinks)} sub="Currently enabled" />
+<V2Stat label="Paid" value={fmtInt(totalPaid)} sub="Across all links" />
+<V2Stat label="Unpaid" value={fmtInt(totalUnpaid)} sub="Pending registrations" />
+</V2Stats>
 
           {/* Table card */}
-          <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
+            <div className="px-5 py-3 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-slate-800">Payment Link Records</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h3 className="text-headline-semibold text-text-primary">Payment Link Records</h3>
+                <p className="text-xs text-text-secondary mt-0.5">
                   Edit configuration, view paid / unpaid members, copy report links
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative w-full sm:w-auto">
-                  <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
                   <input
                     type="text"
                     placeholder="Search title…"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-56 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+                    className="pl-7 pr-3 h-9 text-body-medium border border-border-button-default rounded-2lg w-full sm:w-56 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                   />
                 </div>
                 {/* NO Add button on V2 — admin only edits existing links. */}
@@ -162,28 +163,28 @@ export default function EventPaymentLinksV2ListingPage() {
               <SkeletonRows />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] md:min-w-full text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                <table className="w-full border-collapse text-body-medium text-text-primary min-w-[860px] md:min-w-full">
+                  <thead>
                     <tr>
-                      <th className="px-3 py-2.5 text-left">Title</th>
-                      <th className="px-3 py-2.5 text-left">Type</th>
-                      <th className="px-3 py-2.5 text-center">Paid</th>
-                      <th className="px-3 py-2.5 text-center">Unpaid</th>
-                      <th className="px-3 py-2.5 text-left">Status</th>
-                      <th className="px-3 py-2.5 text-left">Created</th>
-                      <th className="px-3 py-2.5 text-center">Report</th>
-                      <th className="px-3 py-2.5 text-center">Google Sheet</th>
-                      <th className="px-3 py-2.5 text-center w-24">Members</th>
-                      <th className="px-3 py-2.5 text-center w-16">Edit</th>
+                      <th className={agTh}>Title</th>
+                      <th className={agTh}>Type</th>
+                      <th className={cx(agTh, "text-center!")}>Paid</th>
+                      <th className={cx(agTh, "text-center!")}>Unpaid</th>
+                      <th className={agTh}>Status</th>
+                      <th className={agTh}>Created</th>
+                      <th className={cx(agTh, "text-center!")}>Report</th>
+                      <th className={cx(agTh, "text-center!")}>Google Sheet</th>
+                      <th className={cx(agTh, "text-center! w-24")}>Members</th>
+                      <th className={cx(agTh, "text-center! w-16")}>Edit</th>
                       {/* NO Delete column on V2 — view + edit only. */}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {filtered.length === 0 ? (
                       <tr>
-                        <td colSpan={10} className="px-4 py-10 text-center text-slate-400">
-                          {search ? "No links match your search." : "No payment links found."}
-                        </td>
+                        <td colSpan={10} className="border-t border-separator-border">
+<V2Empty title={<>{search ? "No links match your search." : "No payment links found."}</>} />
+</td>
                       </tr>
                     ) : filtered.map((item) => {
                       const reportUrl = typeof window !== "undefined"
@@ -193,67 +194,67 @@ export default function EventPaymentLinksV2ListingPage() {
                         ? `https://docs.google.com/spreadsheets/d/${item.googleSheetId}`
                         : null;
                       return (
-                        <tr key={item.id} className="hover:bg-blue-50/40">
-                          <td className="px-3 py-2 font-medium text-slate-800 max-w-[220px] truncate">
+                        <tr key={item.id} className="hover:bg-background-secondary-default">
+                          <td className={cx(agTd, "text-text-primary max-w-[220px] truncate")}>
                             {item.title || "Untitled"}
                           </td>
-                          <td className="px-3 py-2">
-                            <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border bg-slate-50 text-slate-700 border-slate-200">
+                          <td className={agTd}>
+                            <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-background-secondary-default text-text-primary border-separator-border">
                               {item.formType === 1 ? "Standard" : "Dynamic"}
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-center">
-                            <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 tabular-nums">
+                          <td className={cx(agTd, "text-center")}>
+                            <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text border-transparent tabular-nums">
                               {item.paidCount}
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-center">
-                            <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-200 tabular-nums">
+                          <td className={cx(agTd, "text-center")}>
+                            <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-md whitespace-nowrap bg-status-orange-background text-status-orange-text border-transparent tabular-nums">
                               {item.unpaidCount}
                             </span>
                           </td>
-                          <td className="px-3 py-2">
+                          <td className={agTd}>
                             <span
-                              className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${
+                              className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${
                                 item.isActive
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                  : "bg-slate-50 text-slate-600 border-slate-200"
+                                  ? "bg-status-lime-background text-status-lime-text border-transparent"
+                                  : "bg-background-secondary-default text-text-secondary border-separator-border"
                               }`}
                             >
                               {item.isActive ? "Active" : "Inactive"}
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-xs text-slate-500 whitespace-nowrap">
+                          <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>
                             {new Date(item.createdDate).toLocaleDateString()}
                           </td>
-                          <td className="px-3 py-2 text-center">
+                          <td className={cx(agTd, "text-center")}>
                             <div className="flex items-center justify-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => window.open(withBase(`/report/${item.id}`), "_blank")}
-                                className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-blue-800 hover:underline"
+                                className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-status-blue-text hover:underline"
                                 aria-label="Open report"
                               >
                                 <FileBarChart size={12} /> View
                               </button>
-                              <span className="text-slate-300">|</span>
+                              <span className="text-text-tertiary">|</span>
                               <button
                                 type="button"
                                 onClick={() => handleCopy(reportUrl, "Report link")}
-                                className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-blue-800 hover:underline"
+                                className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-status-blue-text hover:underline"
                                 aria-label="Copy report link"
                               >
                                 <Copy size={12} /> Copy
                               </button>
                             </div>
                           </td>
-                          <td className="px-3 py-2 text-center">
+                          <td className={cx(agTd, "text-center")}>
                             {sheetUrl ? (
                               <div className="flex flex-col items-center gap-0.5">
                                 <button
                                   type="button"
                                   onClick={() => window.open(sheetUrl, "_blank")}
-                                  className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-blue-800 hover:underline"
+                                  className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-status-blue-text hover:underline"
                                   aria-label="Open Google Sheet"
                                 >
                                   <ExternalLink size={12} /> Open
@@ -261,29 +262,29 @@ export default function EventPaymentLinksV2ListingPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleCopy(sheetUrl, "Google Sheet URL")}
-                                  className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-blue-800 hover:underline"
+                                  className="inline-flex items-center gap-0.5 text-xs text-blue-600 hover:text-status-blue-text hover:underline"
                                   aria-label="Copy Google Sheet URL"
                                 >
                                   <Copy size={12} /> Copy URL
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-xs text-slate-300">–</span>
+                              <span className="text-xs text-text-tertiary">–</span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-center">
+                          <td className={cx(agTd, "text-center")}>
                             <LoadingLink
                               href={`/clubs/${clubId}/event-payment-links/v2/${item.id}/members?returnTo=${returnTo}`}
-                              className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-50"
+                              className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-separator-border text-text-primary hover:bg-background-secondary-default"
                               aria-label="View members"
                             >
                               <Users size={12} /> Members
                             </LoadingLink>
                           </td>
-                          <td className="px-3 py-2 text-center">
+                          <td className={cx(agTd, "text-center")}>
                             <LoadingLink
                               href={`/clubs/${clubId}/event-payment-links/v2/edit?editId=${item.id}&returnTo=${returnTo}`}
-                              className="inline-flex items-center justify-center w-7 h-7 rounded text-slate-500 hover:text-blue-700 hover:bg-blue-50"
+                              className="inline-flex items-center justify-center w-7 h-7 rounded text-text-secondary hover:text-status-blue-text hover:bg-background-secondary-default"
                               aria-label="Edit payment link"
                             >
                               <Edit3 size={13} />
@@ -297,7 +298,7 @@ export default function EventPaymentLinksV2ListingPage() {
               </div>
             )}
 
-            <div className="px-5 py-2.5 border-t border-slate-100 text-xs text-slate-500">
+            <div className="px-5 py-2.5 border-t border-separator-border text-xs text-text-secondary">
               {filtered.length} record{filtered.length === 1 ? "" : "s"}
             </div>
           </div>

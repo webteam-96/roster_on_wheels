@@ -1,0 +1,53 @@
+/* AG and club admin page changes (owner 3 Dec: smooth transitions). React's <ViewTransition> in AgShell tags the
+   outgoing page "ag-page-out" and the incoming one "ag-page-in"; the browser runs these on the GPU. Only the page
+   area moves: the header and sidebar stay still. */
+::view-transition-old(.ag-page-out) {
+  animation: ag-page-out 140ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.ag-page-in) {
+  animation: ag-page-in 280ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+}
+@keyframes ag-page-out {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes ag-page-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.ag-page-out),
+  ::view-transition-new(.ag-page-in) { animation: none; }
+}
+
+/* Tab content (AgTabSwap): quicker and smaller than a page change, the tab bar above it stays still. */
+::view-transition-old(.ag-tab-out) {
+  animation: ag-tab-out 110ms ease-out both;
+}
+::view-transition-new(.ag-tab-in) {
+  animation: ag-tab-in 220ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
+}
+@keyframes ag-tab-out {
+  to { opacity: 0; }
+}
+@keyframes ag-tab-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.ag-tab-out),
+  ::view-transition-new(.ag-tab-in) { animation: none; }
+}
+
+/* AgTabSwap without an id: the same box before and after, old content fades out while the new fades in. */
+::view-transition-old(.ag-tab-swap) {
+  animation: ag-tab-out 110ms ease-out both;
+}
+::view-transition-new(.ag-tab-swap) {
+  animation: ag-tab-in 220ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both;
+}
+::view-transition-group(.ag-tab-swap) {
+  animation-duration: 220ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.ag-tab-swap),
+  ::view-transition-new(.ag-tab-swap),
+  ::view-transition-group(.ag-tab-swap) { animation: none; }
+}

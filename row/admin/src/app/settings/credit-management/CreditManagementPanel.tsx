@@ -1,5 +1,7 @@
 "use client";
 
+
+import { AgCard } from "@/components/ag/AgUi";
 import { useState, useEffect, useCallback } from "react";
 import DateField from "@/components/DateField";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,17 +12,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Pencil, Trash2, MinusCircle, History } from "@/components/icons";
 import { DeductCreditDialog, CreditHistoryDialog } from "./CreditDeductHistoryDialogs";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/app/settings/_ag/agUiCompat";
+import { Label } from "@/app/settings/_ag/agUiCompat";
+import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
+import { Badge } from "@/app/settings/_ag/agUiCompat";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+} from "@/app/settings/_ag/agUiCompat";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from "@/app/settings/_ag/agUiCompat";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ArrowLeft, Plus, Loader2, Download } from "@/components/icons";
@@ -291,7 +293,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
       <ProtectedRoute>
         <div className="flex flex-col items-center justify-center py-20">
           <h3 className="text-lg font-semibold">Access Denied</h3>
-          <p className="text-muted-foreground mt-2">Only SuperAdmin can access this page.</p>
+          <p className="text-text-secondary mt-2">Only SuperAdmin can access this page.</p>
         </div>
       </ProtectedRoute>
     );
@@ -301,21 +303,21 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         {!embedded && (
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings/email-credits"><ArrowLeft className="h-4 w-4" /></Link>
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/settings/email-credits" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
           </Button>
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Credit Management</h2>
-            <p className="text-muted-foreground text-base">Manage email credits for clubs</p>
+            <h1 className="m-0 text-title-1-medium text-text-primary">Credit Management</h1>
+            <p className="m-0 mt-1 text-body-regular text-text-secondary">Manage email credits for clubs</p>
           </div>
         </div>
         )}
 
         {/* Add Credit Form */}
-        <Card>
+        <AgCard padded={false}>
           <CardHeader><CardTitle>Add Credits</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -331,7 +333,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Club <span className="text-muted-foreground text-xs">(optional. Leave blank for district-level)</span></Label>
+                <Label>Club <span className="text-text-secondary text-xs">(optional. Leave blank for district-level)</span></Label>
                 <Select value={formClubId} onValueChange={setFormClubId} disabled={!formDistrictId}>
                   <SelectTrigger><SelectValue placeholder="All Clubs (District Level)" /></SelectTrigger>
                   <SelectContent>
@@ -365,7 +367,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
               <div className="space-y-2">
                 <Label>Proof Document</Label>
                 <Input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png" onChange={(e) => setFormProofDocument(e.target.files?.[0] || null)} />
-                <p className="text-xs text-muted-foreground mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, JPG, JPEG, PNG</p>
+                <p className="text-xs text-text-secondary mt-1.5">Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, JPG, JPEG, PNG</p>
               </div>
             </div>
             <Button onClick={handleAddCredit} disabled={submitting}>
@@ -373,7 +375,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
               Add Credit
             </Button>
           </CardContent>
-        </Card>
+        </AgCard>
 
         {/* Tabs: Credits / Usage History */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -384,7 +386,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
 
           <TabsContent value="credits" className="space-y-4 mt-4">
             {/* Filters */}
-            <Card>
+            <AgCard padded={false}>
               <CardContent className="pt-6">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <Select value={filterDistrictId} onValueChange={(v) => { setFilterDistrictId(v === "all" ? "" : v); setFilterClubId(""); setPage(1); }}>
@@ -422,7 +424,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                   </Select>
                 </div>
               </CardContent>
-            </Card>
+            </AgCard>
 
             {/* Export + Credits Table */}
             {items.length > 0 && (
@@ -440,10 +442,10 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
             {loading ? (
               <RotaryLoader />
             ) : (
-              <Card>
+              <AgCard padded={false}>
                 <CardContent className="pt-6">
                   <Table>
-                    <TableHeader>
+                    <TableHeader className="bg-background-secondary-default">
                       <TableRow>
                         <TableHead>District</TableHead>
                         <TableHead>Club</TableHead>
@@ -464,7 +466,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                     <TableBody>
                       {items.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={14} className="text-center text-muted-foreground py-8">
+                          <TableCell colSpan={14} className="text-center text-text-secondary py-8">
                             No credits found.
                           </TableCell>
                         </TableRow>
@@ -479,7 +481,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                               </Badge>
                             </TableCell>
                             <TableCell className="text-right">{item.previousCount}</TableCell>
-                            <TableCell className="text-right text-green-600 font-medium">+{item.creditCount - item.previousCount > 0 ? item.creditCount - item.previousCount : item.creditCount}</TableCell>
+                            <TableCell className="text-right text-status-lime-text font-medium">+{item.creditCount - item.previousCount > 0 ? item.creditCount - item.previousCount : item.creditCount}</TableCell>
                             <TableCell className="text-right font-bold">{item.remaining}</TableCell>
                             <TableCell className="text-right">{item.usedCount}</TableCell>
                             <TableCell className="text-sm">{new Date(item.toDate).toLocaleDateString(appLocale())}</TableCell>
@@ -508,7 +510,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                                     <History className="h-3.5 w-3.5" />
                                   </Button>
                                   {item.remaining > 0 ? (
-                                    <Button variant="outline" size="sm" className="text-amber-700 hover:bg-amber-50" onClick={() => setDeductItem(item)} title="Deduct credits used outside ROW">
+                                    <Button variant="outline" size="sm" className="text-status-orange-text hover:bg-amber-50" onClick={() => setDeductItem(item)} title="Deduct credits used outside ROW">
                                       <MinusCircle className="h-3.5 w-3.5" />
                                     </Button>
                                   ) : <ActionSlot />}
@@ -516,7 +518,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                                     <Pencil className="h-3.5 w-3.5" />
                                   </Button>
                                   {item.usedCount === 0 ? (
-                                    <Button variant="outline" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => setDeleteItem(item)} title="Delete">
+                                    <Button variant="outline" size="sm" className="text-status-rose-text hover:bg-red-50" onClick={() => setDeleteItem(item)} title="Delete">
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </Button>
                                   ) : <ActionSlot />}
@@ -538,7 +540,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
 
                   {totalPages > 1 && (
                     <div className="flex items-center justify-between mt-4">
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-text-secondary">
                         Showing {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, totalCount)} of {totalCount}
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -552,13 +554,13 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                     </div>
                   )}
                 </CardContent>
-              </Card>
+              </AgCard>
             )}
           </TabsContent>
 
           <TabsContent value="history" className="space-y-4 mt-4">
             {/* History Filters */}
-            <Card>
+            <AgCard padded={false}>
               <CardContent className="pt-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <Select value={historyFilterDistrictId} onValueChange={(v) => { setHistoryFilterDistrictId(v === "all" ? "" : v); setHistoryFilterClubId(""); setHistoryPage(1); }}>
@@ -588,16 +590,16 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                   </Select>
                 </div>
               </CardContent>
-            </Card>
+            </AgCard>
 
             {/* Usage History Table */}
             {historyLoading ? (
               <RotaryLoader />
             ) : (
-              <Card>
+              <AgCard padded={false}>
                 <CardContent className="pt-6">
                   <Table>
-                    <TableHeader>
+                    <TableHeader className="bg-background-secondary-default">
                       <TableRow>
                         <TableHead>Date/Time</TableHead>
                         <TableHead>District</TableHead>
@@ -613,7 +615,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                     <TableBody>
                       {historyItems.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
+                          <TableCell colSpan={9} className="text-center text-text-secondary py-8">
                             No usage history found.
                           </TableCell>
                         </TableRow>
@@ -631,10 +633,10 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                               </Badge>
                             </TableCell>
                             <TableCell className="text-sm">{formatSource(item.source)}</TableCell>
-                            <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate" title={item.sourceDetail || ""}>
+                            <TableCell className="text-sm text-text-secondary max-w-[200px] truncate" title={item.sourceDetail || ""}>
                               {item.sourceDetail || "\u2014"}
                             </TableCell>
-                            <TableCell className="text-right text-red-600 font-medium">-{item.deductedCount}</TableCell>
+                            <TableCell className="text-right text-status-rose-text font-medium">-{item.deductedCount}</TableCell>
                             <TableCell className="text-right">{item.balanceBefore}</TableCell>
                             <TableCell className="text-right font-medium">{item.balanceAfter}</TableCell>
                           </TableRow>
@@ -648,14 +650,14 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                       <Button variant="outline" size="sm" onClick={() => setHistoryPage(p => p - 1)} disabled={historyPage <= 1}>
                         Previous
                       </Button>
-                      <span className="text-sm text-muted-foreground">Page {historyPage}</span>
+                      <span className="text-sm text-text-secondary">Page {historyPage}</span>
                       <Button variant="outline" size="sm" onClick={() => setHistoryPage(p => p + 1)} disabled={historyItems.length < pageSize}>
                         Next
                       </Button>
                     </div>
                   )}
                 </CardContent>
-              </Card>
+              </AgCard>
             )}
           </TabsContent>
         </Tabs>
@@ -677,13 +679,13 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
           </DialogHeader>
           {editItem && (
             <div className="space-y-3 text-sm">
-              <div className="text-xs text-muted-foreground">
+              <div className="text-xs text-text-secondary">
                 {editItem.clubName} · {editItem.creditType} · Used: {editItem.usedCount}
               </div>
               <div className="space-y-1.5">
                 <Label>Credit Count <span className="text-destructive">*</span></Label>
                 <Input type="number" value={editCount} onChange={(e) => setEditCount(e.target.value)} min={editItem.usedCount} />
-                <p className="text-xs text-muted-foreground">Must be at least {editItem.usedCount} (already used).</p>
+                <p className="text-xs text-text-secondary">Must be at least {editItem.usedCount} (already used).</p>
               </div>
               <div className="space-y-1.5">
                 <Label>Expiry Date <span className="text-destructive">*</span></Label>
