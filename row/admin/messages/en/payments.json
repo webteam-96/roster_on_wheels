@@ -28,7 +28,7 @@
   },
   "connect": {
     "title": "Connect a payment account",
-    "description": "Paste the keys from your gateway dashboard. They are checked with the gateway before they are saved, and can never be read back.",
+    "description": "Choose the gateway, a name and a currency. For Stripe you then continue on Stripe's own page to add the account holder and bank details. ROW never sees or stores them.",
     "gateway": "Gateway",
     "displayName": "Account name",
     "displayNamePlaceholder": "e.g. District 7020 dues",

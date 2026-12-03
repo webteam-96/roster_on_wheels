@@ -5,17 +5,52 @@ using System.Text.Json;
 
 namespace RotaryApi.Services.Payments;
 
-/// <summary>What a payment flow asks the gateway to collect. Amount is always priced on the server.</summary>
+/// <summary>
+/// What a payment flow asks the gateway to collect. Amount is always priced on the server. Fee is the gateway's
+/// processing fee passed on to the payer (PaymentCheckoutService fills it): the payer pays Amount + Fee, the
+/// receiver gets Amount, the fee pays the gateway.
+/// </summary>
 public sealed record CheckoutRequest(
     string Flow, long FlowRef, string MerchantOrderId, decimal Amount, string Currency, string Description,
-    string? ReturnUrl = null, string? CancelUrl = null);
+    string? ReturnUrl = null, string? CancelUrl = null, decimal Fee = 0m)
+{
+    public decimal Total => Amount + Fee;
+}
 
 /// <summary>Gateway-neutral session the browser or app is sent to (admin types/payments.ts CheckoutSession).</summary>
 public sealed record CheckoutSessionDto(string Kind, string RedirectUrl, string MerchantOrderId, string Gateway, string Token);
 
+/// <summary>Amount = what the payer is charged (price + Fee).</summary>
 public sealed record CheckoutSessionRow(
     string Token, string Gateway, string Flow, long FlowRef, string MerchantOrderId, decimal Amount, string Currency,
-    string Description, string? ReturnUrl, string? CancelUrl, string Status, DateTime ExpiresAt);
+    string Description, string? ReturnUrl, string? CancelUrl, string Status, DateTime ExpiresAt, decimal Fee = 0m);
+
+/// <summary>
+/// The gateway's processing fee, added on top so the receiver still gets the full price. Rates per gateway and
+/// currency from config, e.g. Payments:Stripe:Fees:USD:Percent=2.9 and Payments:Stripe:Fees:USD:Fixed=0.30.
+/// A currency with no rate gets no fee (card surcharges are not allowed everywhere: leave those currencies out).
+/// </summary>
+public static class GatewayFee
+{
+    /// <summary>Fee so that (price + fee) minus percent and fixed leaves the price; rounded up to the currency's unit.</summary>
+    public static decimal Compute(decimal price, string currency, decimal percent, decimal fix)
+    {
+        if (price <= 0 || (percent <= 0 && fix <= 0) || percent >= 100) return 0m;
+        var total = (price + fix) / (1 - percent / 100m);
+        var unit = StripeAmounts.ZeroDecimalCurrency(currency) ? 1m : 0.01m;
+        total = Math.Ceiling(total / unit) * unit;
+        return total - price;
+    }
+
+    public static decimal For(IConfiguration config, string gateway, decimal price, string currency)
+    {
+        var section = config.GetSection($"Payments:{gateway}:Fees:{currency.ToUpperInvariant()}");
+        if (!section.Exists()) return 0m;
+        decimal Read(string key) => decimal.TryParse(section[key], System.Globalization.NumberStyles.Number,
+            System.Globalization.CultureInfo.InvariantCulture, out var v) && v > 0 ? v : 0m;
+        return Compute(price, currency, Read("Percent"), Read("Fixed"));
+    }
+}
 
 /// <summary>
 /// One hosted payment page. To add Stripe: implement this with a Checkout Session (put Flow, FlowRef and the session
@@ -79,6 +114,7 @@ public sealed class PaymentCheckoutService
 {
     private readonly string _conn;
     private readonly string _frontendUrl;
+    private readonly IConfiguration _config;
     private readonly IPaymentGateway? _gateway;
     private readonly HashSet<string> _simulatedDistricts;
     private readonly bool _simulateAnywhere;
@@ -87,6 +123,7 @@ public sealed class PaymentCheckoutService
         ILogger<PaymentCheckoutService> logger)
     {
         _conn = config.GetConnectionString("DefaultConnection")!;
+        _config = config;
         _frontendUrl = (config["FrontendUrl"] ?? "http://localhost:3000").TrimEnd('/');
 
         // District numbers the simulator may be used for, e.g. Payments__SimulatedDistricts=5656. Outside a developer's
@@ -126,20 +163,28 @@ public sealed class PaymentCheckoutService
         if (_gateway == null) throw new InvalidOperationException("Online payments are not switched on.");
         if (IsSimulated && !await IsSimulationAllowedAsync(r.Flow, r.FlowRef))
             throw new InvalidOperationException(LegacyGateways.NoGatewayMessage);
+        // Owner, 2026-12-03: on every payment the payer covers the gateway's fee, so the receiver gets the full price.
+        r = r with { Fee = FeeFor(r.Amount, r.Currency) };
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
         var redirectUrl = await _gateway.CreateHostedPageAsync(r, token);
 
         await using var conn = Conn();
         await conn.ExecuteAsync(@"
             INSERT INTO payment_checkout_sessions
-                (session_token, gateway, flow, flow_ref, merchant_order_id, amount, currency, description,
+                (session_token, gateway, flow, flow_ref, merchant_order_id, amount, fee_amount, currency, description,
                  return_url, cancel_url, status, expires_at, created_date)
-            VALUES (@Token, @Gateway, @Flow, @FlowRef, @MerchantOrderId, @Amount, @Currency, @Description,
+            VALUES (@Token, @Gateway, @Flow, @FlowRef, @MerchantOrderId, @Total, @Fee, @Currency, @Description,
                  @ReturnUrl, @CancelUrl, 'open', DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 HOUR), UTC_TIMESTAMP())",
-            new { Token = token, Gateway = _gateway.Code, r.Flow, r.FlowRef, r.MerchantOrderId, r.Amount, r.Currency,
+            new { Token = token, Gateway = _gateway.Code, r.Flow, r.FlowRef, r.MerchantOrderId, r.Total, r.Fee, r.Currency,
                   r.Description, r.ReturnUrl, r.CancelUrl });
         return new CheckoutSessionDto("Redirect", redirectUrl, r.MerchantOrderId, _gateway.Code, token);
     }
+
+    private static string GatewayConfigName(string code) => code == StripePaymentGateway.GatewayCode ? "Stripe" : code;
+
+    /// <summary>The processing fee the payer will be charged on top of this amount (0 when no rate is set).</summary>
+    public decimal FeeFor(decimal amount, string currency) =>
+        _gateway == null ? 0m : GatewayFee.For(_config, GatewayConfigName(_gateway.Code), amount, currency);
 
     // The district an order belongs to, per flow. A donation for the whole instance has none, so it is refused.
     private static readonly Dictionary<string, string> DistrictSql = new()
@@ -171,19 +216,22 @@ public sealed class PaymentCheckoutService
             SELECT session_token AS Token, gateway AS Gateway, flow AS Flow, flow_ref AS FlowRef,
                    merchant_order_id AS MerchantOrderId, amount AS Amount, currency AS Currency,
                    description AS Description, return_url AS ReturnUrl, cancel_url AS CancelUrl,
-                   status AS Status, expires_at AS ExpiresAt
+                   status AS Status, expires_at AS ExpiresAt, fee_amount AS Fee
             FROM payment_checkout_sessions WHERE session_token = @Token", new { Token = token });
     }
 
-    /// <summary>Atomic: only the one caller that moves an unexpired session out of 'open' gets true.</summary>
-    public async Task<bool> TryCloseAsync(string token, string status, string? gatewayPaymentId)
+    /// <summary>
+    /// Atomic: only the one caller that moves an unexpired session out of 'open' gets true. A real gateway's signed
+    /// confirmation passes ignoreExpiry: the money was taken, so a late webhook must still settle.
+    /// </summary>
+    public async Task<bool> TryCloseAsync(string token, string status, string? gatewayPaymentId, bool ignoreExpiry = false)
     {
         await using var conn = Conn();
         return await conn.ExecuteAsync(@"
             UPDATE payment_checkout_sessions
             SET status = @Status, gateway_payment_id = @GatewayPaymentId, completed_date = UTC_TIMESTAMP()
-            WHERE session_token = @Token AND status = 'open' AND expires_at > UTC_TIMESTAMP()",
-            new { Token = token, Status = status, GatewayPaymentId = gatewayPaymentId }) == 1;
+            WHERE session_token = @Token AND status = 'open' AND (@IgnoreExpiry OR expires_at > UTC_TIMESTAMP())",
+            new { Token = token, Status = status, GatewayPaymentId = gatewayPaymentId, IgnoreExpiry = ignoreExpiry }) == 1;
     }
 
     /// <summary>Puts a claimed session back when settling failed, so the payment can be retried.</summary>
@@ -247,6 +295,28 @@ public sealed class PaymentSettlementService
             default: throw new InvalidOperationException($"Unknown payment flow '{flow}'.");
         }
     }
+
+    /// <summary>
+    /// A real gateway's signed confirmation that money was taken. Idempotent: a repeated event finds the session closed
+    /// and changes nothing. The amount and currency must match what the server priced, or nothing is settled.
+    /// </summary>
+    public async Task<ConfirmResult> ConfirmPaidAsync(string gateway, string token, string gatewayPaymentId, long amountMinor, string currency)
+    {
+        var session = await _checkout.GetAsync(token);
+        if (session == null || session.Gateway != gateway) return ConfirmResult.Unknown;
+        if (!string.Equals(session.Currency, currency, StringComparison.OrdinalIgnoreCase)
+            || StripeAmounts.ToMinor(session.Amount, session.Currency) != amountMinor) return ConfirmResult.Mismatch;
+        if (!await _checkout.TryCloseAsync(token, "paid", gatewayPaymentId, ignoreExpiry: true)) return ConfirmResult.AlreadyClosed;
+        try { await SettleAsync(session.Flow, session.FlowRef, gatewayPaymentId); }
+        catch
+        {
+            await _checkout.ReopenAsync(token); // the gateway retries the event
+            throw;
+        }
+        return ConfirmResult.Settled;
+    }
+
+    public enum ConfirmResult { Settled, AlreadyClosed, Unknown, Mismatch }
 
     /// <summary>Applies the outcome picked on the simulated page. Returns null when the token is not a simulated session.</summary>
     public async Task<CheckoutSessionRow?> SimulateAsync(string token, string outcome)

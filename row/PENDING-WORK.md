@@ -29,7 +29,7 @@ Every pending item has one of four reasons:
 
 | # | Area | Size | Reason | Unblocked by |
 |---|---|---|---|---|
-| 1 | Payments (API + all clients) | 202 routes, 19 controllers | Decision | Stripe / PayPal choice, tax handling, payouts (open decision 4) |
+| 1 | Payments (API + all clients) | Stripe built and sandbox-tested 2026-12-03 (`ROW-CHANGES.md`) | External | Stripe account, live keys, Dashboard webhooks, prices |
 | 2 | Admin portal conversion | Tasks A and B done; C (pay pages) left | Decision (C) | Payments |
 | 3 | Club website conversion | Done (purchase / renewal pages wait for Payments) | — | — |
 | 4 | Mobile app WS10 items | 6 items | Mixed (see §5) | Firebase project, Payments, final icon |

@@ -46,40 +46,57 @@ public class WalletService : IWalletService
     private MySqlConnection NewConn() => RowDb.Connect(_conn);
 
     // ── pricing ────────────────────────────────────────────────────────────
-    private (int RatePaise, decimal MinAmount) PricingFor(string creditType)
+    /// <summary>
+    /// Price of one email credit = ROW's charge + the email provider's cost (Wallet:Email:PlatformCharge and
+    /// Wallet:Email:ProviderCost, in the instance currency per email, e.g. 0.002). Neither set = the older single
+    /// rate (Razorpay:Pricing:EmailRatePaise, in cents). The card processing fee is added at checkout.
+    /// </summary>
+    private (decimal Rate, decimal Platform, decimal Provider, decimal MinAmount) PricingFor(string creditType)
     {
-        var p = _config.GetSection("Razorpay:Pricing");
-        return (p.GetValue("EmailRatePaise", 30), p.GetValue("EmailMinAmount", 500m));
+        var w = _config.GetSection("Wallet:Email");
+        var platform = w.GetValue("PlatformCharge", 0m);
+        var provider = w.GetValue("ProviderCost", 0m);
+        var old = _config.GetSection("Razorpay:Pricing");
+        var min = w.GetValue<decimal?>("MinAmount") ?? old.GetValue("EmailMinAmount", 500m);
+        if (platform > 0 || provider > 0) return (platform + provider, platform, provider, min);
+        var rate = old.GetValue("EmailRatePaise", 30) / 100m;
+        return (rate, rate, 0m, min);
     }
     private int GstPercent() => _config.GetValue("Payments:TaxPercent", 0);
 
     private record Priced(bool Ok, string? Error, int Credits, decimal Min, long BasePaise,
-        decimal BaseAmount, decimal Gst, decimal Total, long TotalPaise, int RatePaise);
+        decimal BaseAmount, decimal Gst, decimal Total, long TotalPaise, int RatePaise,
+        decimal Rate = 0, decimal Platform = 0, decimal Provider = 0);
 
     private Priced Compute(string creditType, decimal baseAmount)
     {
         // Email credits are the only top-up.
         if (creditType != "Email")
             return new Priced(false, "Invalid credit type.", 0, 0, 0, baseAmount, 0, 0, 0, 0);
-        var (ratePaise, min) = PricingFor(creditType);
+        var (rate, platform, provider, min) = PricingFor(creditType);
+        int ratePaise = (int)Math.Round(rate * 100m, MidpointRounding.AwayFromZero); // stored for the record only
         if (baseAmount < min)
-            return new Priced(false, $"Minimum top-up for {creditType} is {Brand.Money(min)}.", 0, min, 0, baseAmount, 0, 0, 0, ratePaise);
+            return new Priced(false, $"Minimum top-up for {creditType} is {Brand.Money(min)}.", 0, min, 0, baseAmount, 0, 0, 0, ratePaise, rate, platform, provider);
+        if (rate <= 0) return new Priced(false, "Email credit pricing is not set.", 0, min, 0, baseAmount, 0, 0, 0, 0);
 
         long basePaise = (long)Math.Round(baseAmount * 100m, MidpointRounding.AwayFromZero);
-        int credits = (int)(basePaise / ratePaise);                       // floor; GST excluded
+        int credits = (int)Math.Floor(baseAmount / rate);                 // floor; tax excluded
         decimal gst = Math.Round(baseAmount * GstPercent() / 100m, 2, MidpointRounding.AwayFromZero);
         decimal total = baseAmount + gst;
         long totalPaise = (long)Math.Round(total * 100m, MidpointRounding.AwayFromZero);
-        return new Priced(true, null, credits, min, basePaise, baseAmount, gst, total, totalPaise, ratePaise);
+        return new Priced(true, null, credits, min, basePaise, baseAmount, gst, total, totalPaise, ratePaise, rate, platform, provider);
     }
 
     public WalletQuoteResponseDto Quote(string creditType, decimal baseAmount)
     {
         var c = Compute(creditType, baseAmount);
+        var fee = c.Ok ? _checkout.FeeFor(c.Total, Brand.DefaultCurrency) : 0m;
         return new WalletQuoteResponseDto
         {
             CreditType = creditType, CreditCount = c.Credits, BaseAmount = c.BaseAmount,
-            GstAmount = c.Gst, TotalAmount = c.Total, MinAmount = c.Min, Error = c.Error
+            GstAmount = c.Gst, TotalAmount = c.Total, MinAmount = c.Min, Error = c.Error,
+            PricePerCredit = c.Rate, PlatformChargePerCredit = c.Platform, ProviderCostPerCredit = c.Provider,
+            ProcessingFee = fee, PayableTotal = c.Total + fee, Currency = Brand.DefaultCurrency,
         };
     }
 

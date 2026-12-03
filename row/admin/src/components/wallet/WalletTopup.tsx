@@ -6,10 +6,16 @@ import { getClubCreditBalance, getDistrictCreditBalance, createWalletTopupOrder,
 import { appLocale, currencySymbol } from "@/lib/appFormat";
 import { checkoutReturnPath, sessionFrom, startCheckout } from "@/lib/checkout";
 import CheckoutReturnNotice from "@/components/payments/CheckoutReturnNotice";
-// Client-side pricing MIRRORS the server (server is authoritative on the actual credit + charge).
+// Shown until the server's quote arrives; every figure on screen comes from GET /api/wallet/quote.
 const PRICING = {
-  Email: { rate: 0.3, min: 10, label: "Email" },
+  Email: { min: 0, label: "Email" },
 } as const;
+
+type Quote = {
+  creditCount: number; minAmount: number; gstAmount: number; totalAmount: number;
+  pricePerCredit: number; platformChargePerCredit: number; providerCostPerCredit: number;
+  processingFee: number; payableTotal: number; error?: string | null;
+};
 
 type CreditType = "Email";
 type Scope = "club" | "district";
@@ -35,24 +41,26 @@ export default function WalletTopup({ scope, clubId, districtId }: { scope: Scop
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [gst, setGst] = useState(0);
+  const [quote, setQuote] = useState<Quote | null>(null);
 
   const scopeId = scope === "club" ? clubId : districtId;
-  const cfg = PRICING[creditType];
+  const cfg = { ...PRICING[creditType], min: quote?.minAmount ?? PRICING[creditType].min };
   const amt = parseFloat(amount) || 0;
   const belowMin = amt < cfg.min;
-  const credits = amt > 0 ? Math.floor(amt / cfg.rate) : 0;
-  const total = amt + gst;
+  const ok = quote != null && !quote.error;
+  const credits = ok ? quote.creditCount : 0;
+  const gst = ok ? Number(quote.gstAmount) : 0;
+  const fee = ok ? Number(quote.processingFee) : 0;
+  const total = ok ? Number(quote.payableTotal) : amt;
 
-  // The server sets the tax, so the screen shows the same total the checkout charges.
+  // The server prices everything (credit rate, tax, card fee), so the screen shows what the checkout charges.
   useEffect(() => {
-    if (belowMin) { setGst(0); return; }
     let stale = false;
     const timer = setTimeout(() => {
-      walletQuote(creditType, amt).then((q) => { if (!stale) setGst(Number(q?.gstAmount ?? 0)); }).catch(() => {});
+      walletQuote(creditType, amt).then((q) => { if (!stale) setQuote(q as Quote); }).catch(() => {});
     }, 300);
     return () => { stale = true; clearTimeout(timer); };
-  }, [amt, belowMin, creditType]);
+  }, [amt, creditType]);
 
   const loadBalance = useCallback(async () => {
     if (!scopeId) return;
@@ -69,8 +77,6 @@ export default function WalletTopup({ scope, clubId, districtId }: { scope: Scop
 
   useEffect(() => { loadBalance(); }, [loadBalance]);
 
-  // Default the amount to the minimum whenever the credit type changes.
-  useEffect(() => { setAmount(String(PRICING[creditType].min)); }, [creditType]);
 
   async function handlePay() {
     setError(null); setSuccess(null);
@@ -163,8 +169,14 @@ export default function WalletTopup({ scope, clubId, districtId }: { scope: Scop
         {/* Breakdown */}
         <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 text-sm space-y-1.5">
           <div className="flex justify-between"><span className="text-gray-600">Credits you'll receive</span><span className="font-semibold">{credits.toLocaleString(appLocale())} {creditType}</span></div>
+          {ok && quote.pricePerCredit > 0 && (
+            <div className="flex justify-between text-xs text-gray-500">
+              <span>Per email: platform {currencySymbol()}{quote.platformChargePerCredit} + email provider {currencySymbol()}{quote.providerCostPerCredit}</span>
+            </div>
+          )}
           <div className="flex justify-between"><span className="text-gray-600">Amount</span><span>{inr(amt)}</span></div>
-          <div className="flex justify-between"><span className="text-gray-600">Tax</span><span>{inr(gst)}</span></div>
+          {gst > 0 && <div className="flex justify-between"><span className="text-gray-600">Tax</span><span>{inr(gst)}</span></div>}
+          {fee > 0 && <div className="flex justify-between"><span className="text-gray-600">Card processing fee</span><span>{inr(fee)}</span></div>}
           <div className="flex justify-between border-t border-gray-200 pt-1.5 font-semibold text-azure"><span>Total payable</span><span>{inr(total)}</span></div>
         </div>
 

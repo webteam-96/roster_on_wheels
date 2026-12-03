@@ -19,6 +19,8 @@ export interface PaymentAccount {
   secretLast4: string | null;
   /** URL the owner registers with the gateway, including this account's reference. */
   webhookUrl: string;
+  /** Stripe only: single-use link to Stripe's onboarding page while the account cannot take payments yet. */
+  onboardingUrl?: string | null;
 }
 
 /** Which gateways can receive payments in the owner's country (seed table payment_gateway_coverage). */

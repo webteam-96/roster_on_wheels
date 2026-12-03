@@ -1594,3 +1594,75 @@ Other fixes the same day:
   (`WebsiteReachability`, `MemberScopesHelper.BuildWebsiteUrl`). `ClubWebsiteParentDomain` was set to
   `test.rosteronwheels.com` in production on 2026-11-16 for the demo; the wildcard DNS record
   `*.test.rosteronwheels.com`, the IIS site and its certificate (deploy guide section 4) are still needed.
+
+## 2026-12-03: Stripe payments (Checkout + Connect), tested in a Stripe sandbox with test cards
+
+Owner, 3 Dec: the Stripe person has not answered, so build Stripe fully from the public docs and test with Stripe's test
+cards; only the real account details and prices are left. This replaces the "payments after the Stripe meeting" gate.
+
+- **Gateway:** `api/Services/Payments/StripePaymentGateway.cs` implements the existing `IPaymentGateway` seam with a Stripe
+  Checkout Session (Stripe.net 53.2.0). No payment module changed: wallet, club website, subscriptions, club dues,
+  membership dues, event payment links and donations all use it once `Payments__Provider=stripe`.
+- **Who gets the money:** ROW's own sales (subscriptions, club websites, wallet credits, instance-wide donations) stay on
+  ROW's Stripe account. Money owed to a district or club (club dues to the district; membership dues and club event
+  links to the club, else the district; district/club donation campaigns) is a destination charge with `on_behalf_of`
+  to that owner's connected account, so it is the seller of record. No connected and enabled account = the payment is
+  refused with a clear message (ROW never collects it in their place). No platform fee is taken.
+- **Connect onboarding:** Payment accounts > Connect > Stripe creates a connected account with controller settings (Stripe's
+  replacement for the deprecated `type=express`: Express dashboard, Stripe collects details, ROW pays fees and is liable
+  for losses) and sends the admin to Stripe's
+  own onboarding page; ROW stores only the `acct_` id (`payment_accounts.gateway_account_id`, migration
+  `database/maintenance/2026-12-03-payment-accounts-stripe.sql`, undo `...-down.sql`; the API also adds it on start).
+  Verified = Stripe reports `charges_enabled` (re-check button, or the `account.updated` webhook). The old "paste your
+  secret key" fields are gone for Stripe.
+- **Webhook:** `POST api/public/payments/stripe/webhook` (`StripeWebhookController`), the only place a Stripe payment is
+  marked paid. Signature checked (5-minute tolerance); amount and currency must equal what the server priced or
+  nothing is settled; repeats change nothing; a late webhook still settles (money was taken); bank-debit style
+  payments settle on `async_payment_succeeded`. Events: `checkout.session.completed`,
+  `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`,
+  and (Connect scope) `account.updated`.
+- **Errors (https://docs.stripe.com/api/errors):** every call has a 30 s timeout, 2 SDK retries with an idempotency key
+  (409/429/5xx/connection drops). Payers see card-error text from Stripe; everything else gets a plain message
+  (busy, set-up problem, below minimum); type, code and request id go to the log only.
+- **Amounts:** Stripe minor units per currency, including zero-decimal (JPY, KRW, ...), ISK/UGX and three-decimal
+  (KWD, ...). Adaptive Pricing is switched off, so the payer pays exactly ROW's price in the district's currency.
+- **Apps:** no change needed. The app opens the Stripe page in the browser and polls the session the webhook closes.
+- **Settings (env or server `api\web.config`, never the repo):** `Payments__Provider=stripe`,
+  `Payments__Stripe__SecretKey`, `Payments__Stripe__WebhookSecret`, optional `Payments__Stripe__ConnectWebhookSecret`.
+- **Tests:** `api.Tests/StripePaymentsTests.cs` (13); `kb/tools/payments_stripe_e2e.py` (19 checks: real Stripe Checkout
+  pages in a sandbox, cards 4242 pays, 4000...0002 and 4000...9995 declined, webhook forgery, replay, tampered amount
+  and currency); `kb/tools/payments_stripe_connect_e2e.py` (14 checks against stripe-mock: onboarding, access, payee
+  routing, async payments, account disabled). `payments_simulated_e2e.py` 55/55 and `dotnet test` 1025 pass. Browser:
+  Connect dialog to Stripe onboarding, 3 Dec.
+- **Sandbox:** an unclaimed Stripe sandbox was made with the Stripe CLI for web@kaizeninfotech.com (expires 2026-12-10
+  unless claimed). Its key is only in the session scratchpad. Unclaimed sandboxes refuse Connect calls, which is why
+  Connect was tested on stripe-mock.
+- **Left for the owner:** the Stripe account (claim the sandbox or sign up), live keys and the two webhook endpoints
+  in the Dashboard, enable Connect (Express) in the Dashboard, the subscription and website prices, and whether ROW
+  takes a platform fee on dues (none today). Refunds are done in the Stripe Dashboard; ROW has no refund screen.
+
+### 2026-12-03 (later): payer pays the card fee; service price = platform + provider
+
+Owner: on every payment the payer sees the price plus Stripe's fee; the receiver (ROW, or the district/club for dues
+and event fees) gets the full price and the fee pays Stripe. Services such as email credits are priced as ROW's charge
++ the third-party provider's cost, with the card fee on top at checkout.
+
+- **Card fee, all flows:** `PaymentCheckoutService` adds `GatewayFee` to every checkout: fee = (price + fixed) /
+  (1 - percent) - price, rounded up, so after Stripe's cut the price is left. Stripe Checkout shows it as its own line
+  "Card processing fee". For dues/event fees the connected account receives exactly the price
+  (`transfer_data.amount`); the fee stays with ROW, which pays Stripe's fee. Stored in
+  `payment_checkout_sessions.fee_amount` (migration appended to `2026-12-03-payment-accounts-stripe.sql`);
+  `amount` is what the payer is charged. A dues campaign's own `OnlineSurchargePercent` is separate and comes on top:
+  set it to 0 where it was meant to cover card fees.
+- **Rates are settings, per currency:** `Payments__Stripe__Fees__USD__Percent=2.9`, `Payments__Stripe__Fees__USD__Fixed=0.30`.
+  A currency with no rate gets no fee. Leave out currencies where card surcharges are not allowed (the EU and UK ban
+  them on consumer cards; some US states limit them): check before setting each one.
+- **Email credits:** price per email = `Wallet__Email__PlatformCharge` + `Wallet__Email__ProviderCost` (instance currency
+  per email, decimals allowed); minimum `Wallet__Email__MinAmount`. Neither set = the old single rate. The wallet quote
+  now returns the per-email split, the card fee and the payable total, and the admin top-up screen shows all of them
+  from the server (its own hard-coded 0.30 / minimum 10 table, which disagreed with the server, is gone).
+- **Tested:** sandbox e2e 22/22 with fees on (Stripe charged 5,149.64 for a 5,000 top-up at 2.9% + 0.30); Connect
+  e2e 15/15 with fees; `GatewayFee` unit tests; `dotnet test` 1029.
+- **Not done:** the app's wallet screen still shows the old breakdown (the card fee appears on Stripe's page); the
+  other pay pages show the price and Stripe's page shows the fee line. Club website and subscription prices are single
+  figures the owner sets (include any provider cost in them).

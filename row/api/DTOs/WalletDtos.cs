@@ -55,4 +55,12 @@ public class WalletQuoteResponseDto
     public decimal TotalAmount { get; set; }
     public decimal MinAmount { get; set; }
     public string? Error { get; set; }
+    /// <summary>One credit = ROW's charge + the email provider's cost.</summary>
+    public decimal PricePerCredit { get; set; }
+    public decimal PlatformChargePerCredit { get; set; }
+    public decimal ProviderCostPerCredit { get; set; }
+    /// <summary>Card processing fee added at checkout; PayableTotal = TotalAmount + ProcessingFee.</summary>
+    public decimal ProcessingFee { get; set; }
+    public decimal PayableTotal { get; set; }
+    public string Currency { get; set; } = "";
 }

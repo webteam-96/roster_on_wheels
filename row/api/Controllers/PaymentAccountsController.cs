@@ -9,8 +9,8 @@ namespace RotaryApi.Controllers;
 
 /// <summary>
 /// A district's or club's connected payment account (admin PaymentAccountsPanel). Only the gateway switched on with
-/// Payments:Provider can be connected. shortcut: the simulated gateway has no credentials, so nothing secret is stored
-/// yet; add encrypted columns (Data Protection, as ClubRotaryOrgCredentialService does) with the Stripe gateway.
+/// Payments:Provider can be connected. Stripe uses Connect: ROW creates an Express account and sends the owner to
+/// Stripe's own onboarding page, so no club or district key is ever stored here (only the acct_ id).
 /// </summary>
 [ApiController]
 [Authorize]
@@ -19,29 +19,34 @@ public class PaymentAccountsController : ControllerBase
 {
     private readonly string _conn;
     private readonly PaymentCheckoutService _checkout;
+    private readonly StripePaymentGateway? _stripe;
 
-    public PaymentAccountsController(IConfiguration config, PaymentCheckoutService checkout)
+    public PaymentAccountsController(IConfiguration config, PaymentCheckoutService checkout, IEnumerable<IPaymentGateway> gateways)
     {
         _conn = config.GetConnectionString("DefaultConnection")!;
         _checkout = checkout;
+        _stripe = gateways.OfType<StripePaymentGateway>().FirstOrDefault();
     }
 
     public sealed record ConnectRequest(string? OwnerType, int OwnerId, string? Gateway, string? DisplayName, string? Currency);
     public sealed record ActiveRequest(bool IsActive);
 
-    private sealed record AccountRow(int Id, string OwnerType, int OwnerId, string Gateway, string DisplayName,
-        string Currency, bool IsActive, DateTime? VerifiedAt);
+    private sealed record AccountRow(int Id, string OwnerType, int OwnerId, string Gateway, string? GatewayAccountId,
+        string DisplayName, string Currency, bool IsActive, DateTime? VerifiedAt);
 
     private const string Select = @"
-        SELECT pk_id AS Id, owner_type AS OwnerType, owner_id AS OwnerId, gateway AS Gateway, display_name AS DisplayName,
+        SELECT pk_id AS Id, owner_type AS OwnerType, owner_id AS OwnerId, gateway AS Gateway,
+               gateway_account_id AS GatewayAccountId, display_name AS DisplayName,
                currency AS Currency, is_active AS IsActive, verified_at AS VerifiedAt
         FROM payment_accounts";
 
-    private static object View(AccountRow a) => new
+    private static object View(AccountRow a, string? onboardingUrl = null) => new
     {
         a.Id, a.OwnerType, a.OwnerId, a.Gateway, a.DisplayName, a.Currency, a.IsActive, a.VerifiedAt,
         SecretLast4 = (string?)null,
         WebhookUrl = "",
+        // Stripe only: where to send the owner to finish (or update) onboarding. Single use, expires in minutes.
+        OnboardingUrl = onboardingUrl,
     };
 
     private int MemberId => int.TryParse(User.FindFirst("memberId")?.Value, out var id) ? id : 0;
@@ -70,7 +75,7 @@ public class PaymentAccountsController : ControllerBase
         if (!await CanManageAsync(conn, ownerType, ownerId)) return Forbid();
         var rows = await conn.QueryAsync<AccountRow>(Select + " WHERE owner_type = @ownerType AND owner_id = @ownerId ORDER BY pk_id DESC",
             new { ownerType, ownerId });
-        return Ok(rows.Select(View));
+        return Ok(rows.Select(r => View(r)));
     }
 
     [HttpGet("coverage")]
@@ -98,6 +103,7 @@ public class PaymentAccountsController : ControllerBase
 
         await using var conn = RowDb.Connect(_conn);
         if (!await CanManageAsync(conn, req.OwnerType, req.OwnerId)) return Forbid();
+        if (req.Gateway == StripePaymentGateway.GatewayCode) return await ConnectStripeAsync(conn, req, name, currency);
         await conn.ExecuteAsync(@"
             INSERT INTO payment_accounts (owner_type, owner_id, gateway, display_name, currency, is_active, created_by, created_date)
             VALUES (@OwnerType, @OwnerId, @Gateway, @Name, @Currency, 1, @MemberId, UTC_TIMESTAMP())
@@ -107,6 +113,34 @@ public class PaymentAccountsController : ControllerBase
             Select + " WHERE owner_type = @OwnerType AND owner_id = @OwnerId AND gateway = @Gateway",
             new { req.OwnerType, req.OwnerId, req.Gateway })));
     }
+
+    private async Task<ActionResult> ConnectStripeAsync(MySqlConnection conn, ConnectRequest req, string name, string currency)
+    {
+        if (_stripe is not { Configured: true }) return BadRequest(new { message = "Stripe is not set up on this server yet." });
+        var existing = await conn.QueryFirstOrDefaultAsync<AccountRow>(
+            Select + " WHERE owner_type = @OwnerType AND owner_id = @OwnerId AND gateway = 'stripe'", new { req.OwnerType, req.OwnerId });
+        var accountId = existing?.GatewayAccountId;
+        if (accountId == null)
+        {
+            // Same key for a double click, so Stripe makes one account, not two.
+            var created = await _stripe.CreateConnectedAccountAsync(req.OwnerType!, req.OwnerId, currency,
+                $"row-connect-{req.OwnerType}-{req.OwnerId}-{DateTime.UtcNow:yyyyMMddHH}");
+            accountId = created.Id;
+        }
+        await conn.ExecuteAsync(@"
+            INSERT INTO payment_accounts (owner_type, owner_id, gateway, gateway_account_id, display_name, currency, is_active, created_by, created_date)
+            VALUES (@OwnerType, @OwnerId, 'stripe', @AccountId, @Name, @Currency, 1, @MemberId, UTC_TIMESTAMP())
+            ON DUPLICATE KEY UPDATE gateway_account_id = VALUES(gateway_account_id), display_name = VALUES(display_name),
+                currency = VALUES(currency), is_active = 1",
+            new { req.OwnerType, req.OwnerId, AccountId = accountId, Name = name, Currency = currency, MemberId });
+        var row = await conn.QuerySingleAsync<AccountRow>(
+            Select + " WHERE owner_type = @OwnerType AND owner_id = @OwnerId AND gateway = 'stripe'", new { req.OwnerType, req.OwnerId });
+        return Ok(View(row, await _stripe.OnboardingUrlAsync(accountId, ReturnUrl(row))));
+    }
+
+    /// <summary>Where Stripe sends the owner back after onboarding: the same payment accounts page.</summary>
+    private string ReturnUrl(AccountRow a) =>
+        _checkout.LocalUrl(a.OwnerType == "club" ? "/club-admin-dashboard/payment-accounts" : "/district-admin-dashboard/payment-accounts")!;
 
     private async Task<AccountRow?> OwnedAsync(MySqlConnection conn, int id)
     {
@@ -121,6 +155,18 @@ public class PaymentAccountsController : ControllerBase
         var account = await OwnedAsync(conn, id);
         if (account == null) return NotFound();
         if (account.Gateway != _checkout.GatewayCode) return BadRequest(new { message = "This payment gateway is not available yet." });
+        if (account.Gateway == StripePaymentGateway.GatewayCode)
+        {
+            if (_stripe is not { Configured: true } || account.GatewayAccountId == null)
+                return BadRequest(new { message = "Stripe is not set up on this server yet." });
+            // Verified = Stripe lets the account take card payments. Until then, hand back a fresh onboarding link.
+            var stripeAccount = await _stripe.GetConnectedAccountAsync(account.GatewayAccountId);
+            await conn.ExecuteAsync(
+                "UPDATE payment_accounts SET verified_at = IF(@Ready, UTC_TIMESTAMP(), NULL) WHERE pk_id = @id",
+                new { Ready = stripeAccount.ChargesEnabled, id });
+            var row = await conn.QuerySingleAsync<AccountRow>(Select + " WHERE pk_id = @id", new { id });
+            return Ok(View(row, stripeAccount.ChargesEnabled ? null : await _stripe.OnboardingUrlAsync(account.GatewayAccountId, ReturnUrl(row))));
+        }
         await conn.ExecuteAsync("UPDATE payment_accounts SET verified_at = UTC_TIMESTAMP() WHERE pk_id = @id", new { id });
         return Ok(View(await conn.QuerySingleAsync<AccountRow>(Select + " WHERE pk_id = @id", new { id })));
     }

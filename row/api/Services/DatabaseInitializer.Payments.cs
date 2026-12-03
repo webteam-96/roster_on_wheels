@@ -10,6 +10,21 @@ public partial class DatabaseInitializer
     /// Additive only; same SQL in database/schema.sql and database/maintenance/2026-11-04-payment-checkout.sql.
     /// Undo: database/maintenance/2026-11-04-payment-checkout-down.sql.
     /// </summary>
+    /// <summary>
+    /// Stripe columns (2026-12-03-payment-accounts-stripe.sql), run on EVERY startup like the Events tables: production
+    /// runs with Database:SkipInit=true, and every checkout writes fee_amount. Additive and re-runnable.
+    /// </summary>
+    public async Task EnsurePaymentColumnsAsync()
+    {
+        using var connection = RowDb.Connect(_connectionString);
+        await connection.OpenAsync();
+        await EnsurePaymentCheckoutTablesAsync(connection);
+        // Stripe Connect account id (acct_...).
+        await AddColumnIfNotExists(connection, "payment_accounts", "gateway_account_id", "VARCHAR(64) NULL AFTER gateway");
+        // Processing fee passed on to the payer; amount = price + fee_amount.
+        await AddColumnIfNotExists(connection, "payment_checkout_sessions", "fee_amount", "DECIMAL(14,2) NOT NULL DEFAULT 0 AFTER amount");
+    }
+
     private static async Task EnsurePaymentCheckoutTablesAsync(MySqlConnection connection)
     {
         await connection.ExecuteAsync(@"

@@ -29,7 +29,7 @@ public class PublicPaymentCheckoutController : ControllerBase
 
     private static object View(CheckoutSessionRow s) => new
     {
-        s.Status, s.Amount, s.Currency, s.Description, s.Gateway, s.MerchantOrderId, s.ReturnUrl, s.CancelUrl,
+        s.Status, s.Amount, s.Fee, s.Currency, s.Description, s.Gateway, s.MerchantOrderId, s.ReturnUrl, s.CancelUrl,
         Simulated = s.Gateway == SimulatedPaymentGateway.GatewayCode,
         Expired = s.Status == "open" && s.ExpiresAt <= DateTime.UtcNow,
     };

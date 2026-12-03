@@ -32,10 +32,8 @@ import type { AccountOwnerType, GatewayCode, GatewayCoverage, PaymentAccount } f
 /** Credential fields per gateway; names are the keys of ConnectAccountRequest.credentials. */
 const CREDENTIAL_FIELDS: Record<"stripe" | "paypal" | "simulated", { name: string; secret: boolean }[]> = {
   simulated: [],
-  stripe: [
-    { name: "secretKey", secret: true },
-    { name: "webhookSecret", secret: true },
-  ],
+  // Stripe Connect: no keys here. The API creates the account and Stripe's own page collects the details.
+  stripe: [],
   paypal: [
     { name: "clientId", secret: false },
     { name: "clientSecret", secret: true },
@@ -79,7 +77,13 @@ function AccountCard({ account, onChange }: { account: PaymentAccount; onChange:
     setBusy(kind);
     setError(null);
     try {
-      onChange(await call());
+      const updated = await call();
+      // Stripe: onboarding not finished yet, so send the owner back to Stripe to complete it.
+      if (kind === "verify" && updated.onboardingUrl) {
+        window.location.assign(updated.onboardingUrl);
+        return;
+      }
+      onChange(updated);
     } catch (e) {
       setError(getErrorMessage(e, tRoot));
     } finally {
@@ -216,6 +220,10 @@ function ConnectDialog({
         currency,
         credentials: Object.fromEntries(fields.map((f) => [f.name, credentials[f.name].trim()])),
       });
+      if (account.onboardingUrl) {
+        window.location.assign(account.onboardingUrl);
+        return;
+      }
       onConnected(account);
       onOpenChange(false);
     } catch (err) {

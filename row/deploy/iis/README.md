@@ -71,7 +71,12 @@ host means rebuilding them.
 | `Translation__Provider`, `Translation__ApiKey` | translation provider and key; unset = English only, nothing sent. Self-hosted, no key: run `install-libretranslate.ps1`, then `libretranslate` and `Translation__ApiUrl=http://127.0.0.1:5100` |
 | `Payments__TaxPercent` | tax added to wallet and default website prices; unset = 0 |
 | `ASPNETCORE_ENVIRONMENT` | `Staging` on this test host, `Production` on a live one. Staging allows the simulator; API docs and detailed errors stay off in both |
-| `Payments__Provider` | unset = off. `simulated` works with `ASPNETCORE_ENVIRONMENT=Staging` or `Development`; Production ignores it |
+| `Payments__Provider` | unset = off. `stripe` = real payments. `simulated` works with `ASPNETCORE_ENVIRONMENT=Staging` or `Development`; Production ignores it |
+| `Payments__Stripe__SecretKey` | Stripe secret key (`sk_live_...`, or `sk_test_...` for a test host) |
+| `Payments__Stripe__WebhookSecret` | `whsec_...` of the Dashboard endpoint `https://<api>/api/public/payments/stripe/webhook` (events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`) |
+| `Payments__Stripe__Fees__<CUR>__Percent`, `Payments__Stripe__Fees__<CUR>__Fixed` | card fee passed on to the payer per currency, e.g. `USD` `2.9` and `0.30` (from your Stripe pricing page); a currency with no rate gets no fee. Leave out currencies where surcharges are not allowed |
+| `Wallet__Email__PlatformCharge`, `Wallet__Email__ProviderCost`, `Wallet__Email__MinAmount` | email credit price per email = ROW's charge + the email provider's cost (instance currency, decimals allowed); minimum top-up |
+| `Payments__Stripe__ConnectWebhookSecret` | `whsec_...` of a second endpoint, same URL, "Connected accounts" scope, event `account.updated` |
 | `Payments__SimulatedDistricts` | district numbers the simulator may be used for, e.g. `5656`; on Staging an empty list means none |
 | `Meetings__ReminderJob`, `DailyStatsReport__Enabled` | `false` for the test |
 | `ClubSite__PurgeSecret` | same random value as the club site's `PURGE_CACHE_SECRET` |

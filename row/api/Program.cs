@@ -393,8 +393,9 @@ builder.Services.AddHostedService<DistrictPerformanceReportBackgroundService>();
 builder.Services.AddScoped<IOcvGovService, OcvGovService>();
 builder.Services.AddScoped<ITrfContributionService, TrfContributionService>();
 builder.Services.AddScoped<ICashfreeKycService, CashfreeKycService>();
-// Hosted checkout seam (Services/Payments). To add Stripe: register its IPaymentGateway here, set Payments__Provider=stripe.
+// Hosted checkout seam (Services/Payments). Payments__Provider picks one: simulated or stripe (needs Payments__Stripe__SecretKey).
 builder.Services.AddSingleton<RotaryApi.Services.Payments.IPaymentGateway, RotaryApi.Services.Payments.SimulatedPaymentGateway>();
+builder.Services.AddSingleton<RotaryApi.Services.Payments.IPaymentGateway, RotaryApi.Services.Payments.StripePaymentGateway>();
 builder.Services.AddSingleton<RotaryApi.Services.Payments.PaymentCheckoutService>();
 builder.Services.AddScoped<RotaryApi.Services.Payments.PaymentSettlementService>();
 // Kaizen Events bridge (plan 2026-12-01): ROW is Events' only caller. Timeouts are per request (Events:TimeoutSeconds),
@@ -545,9 +546,9 @@ builder.Services.AddScoped<ProfileUpdateService>();
 
 // Service hours (gap agent)
 builder.Services.AddScoped<ServiceHoursService>();
-// Volunteer sheet extras (gap agent): confirmation text, follow-ups, archive, copy, coordinators.
 builder.Services.AddScoped<ParticipationPointsService>();
 builder.Services.AddScoped<MemberInsightsService>();
+// Volunteer sheet extras (gap agent): confirmation text, follow-ups, archive, copy, coordinators.
 // VolunteerFollowups:Enabled runs the follow-up job alone on a dev copy.
 builder.Services.AddScoped<VolunteerExtrasService>();
 if (enableBackgroundJobs || builder.Configuration.GetValue<bool>("VolunteerFollowups:Enabled"))
@@ -687,6 +688,10 @@ try { await app.Services.GetRequiredService<DatabaseInitializer>().EnsureRiOffic
 catch (Exception ex) { app.Logger.LogError(ex, "RI officer tables not ensured; RI data officer compare will fail until they exist."); }
 try { await app.Services.GetRequiredService<DatabaseInitializer>().EnsureGoalFlowTablesAsync(); }
 catch (Exception ex) { app.Logger.LogError(ex, "Goal flow tables not ensured; District Set Goals will fail until they exist."); }
+try { await app.Services.GetRequiredService<DatabaseInitializer>().EnsureEventsTablesAsync(); }
+catch (Exception ex) { app.Logger.LogError(ex, "Events tables not ensured; the Events pages will fail until they exist."); }
+try { await app.Services.GetRequiredService<DatabaseInitializer>().EnsurePaymentColumnsAsync(); }
+catch (Exception ex) { app.Logger.LogError(ex, "Payment columns not ensured; online payments will fail until 2026-12-03-payment-accounts-stripe.sql is run."); }
 // QR attendance day keys fall back to a key derived from the JWT secret; rotating that secret would void every day key.
 if (string.IsNullOrWhiteSpace(app.Configuration["AttendanceQr:Secret"]))
     app.Logger.LogWarning("AttendanceQr:Secret is not set; QR attendance keys are derived from JwtSettings:Secret. Set its own secret before go-live.");
