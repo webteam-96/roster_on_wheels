@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../../core/constants/feature_flags.dart';
 import '../../../core/features/feature_controller.dart';
 import '../../../core/security/biometric_controller.dart';
 import '../../../core/theme/app_colors.dart';
@@ -208,7 +209,9 @@ class CustomDrawer extends StatelessWidget {
                 if (_meItems.any((m) => features.isOn(m.feature))) ...[
                   _buildSectionLabel('Me'),
                   for (final m in _meItems)
-                    if (features.isOn(m.feature)) _buildItem(context, m.item, currentRoute),
+                    if (features.isOn(m.feature) &&
+                        (m.feature != 'donations' || kMemberPaymentsEnabled || auth.isAdmin))
+                      _buildItem(context, m.item, currentRoute),
                   // Friends of the club: the club's managers only (the API refuses everyone else)
                   if (features.isOn('contacts_growth') && auth.isClubAdmin)
                     _buildItem(context, const _DrawerItem('Friends of the club', Icons.volunteer_activism_outlined, RouteNames.friends, push: true), currentRoute),

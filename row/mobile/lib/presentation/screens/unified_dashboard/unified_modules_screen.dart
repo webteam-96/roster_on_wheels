@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../../core/constants/feature_flags.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/routing/route_names.dart';
 import '../../../core/theme/app_colors.dart';
@@ -134,10 +135,24 @@ class _UnifiedModulesScreenState extends State<UnifiedModulesScreen> {
       final districtGroups = futures[0];
       final clubGroups = futures[1];
 
-      final merged = mergeDashboards(
+      var merged = mergeDashboards(
         districtGroups: districtGroups,
         clubGroups: clubGroups,
       );
+      // Store review build: plain members get no payment tiles (kMemberPaymentsEnabled).
+      if (!kMemberPaymentsEnabled) {
+        merged = merged
+            .map((g) => MergedModuleGroup(
+                  categoryId: g.categoryId,
+                  categoryName: g.categoryName,
+                  sortOrder: g.sortOrder,
+                  modules: g.modules
+                      .where((m) => !kMemberPaymentModuleKeys.contains(_normKey(m.moduleKey)))
+                      .toList(),
+                ))
+            .where((g) => g.modules.isNotEmpty)
+            .toList();
+      }
 
       final comingSoon = await comingSoonFuture;
 

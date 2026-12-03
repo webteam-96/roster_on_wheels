@@ -855,8 +855,9 @@ class _TopBentoState extends State<_TopBento> {
     // Calendar (one entry → unified COG/Club/District listing), My Club /
     // District websites.
     final links = <_LinkData>[
-      _LinkData('Club\nDues', Icons.receipt_long_rounded,
-          onTap: () => _openMembershipDues(context)),
+      if (kMemberPaymentsEnabled || context.read<AuthProvider>().isAdmin)
+        _LinkData('Club\nDues', Icons.receipt_long_rounded,
+            onTap: () => _openMembershipDues(context)),
       if (_isOfficer)
         _LinkData('Pay District\nDues', Icons.account_balance_wallet_rounded,
             onTap: () => Navigator.of(context).push(MaterialPageRoute(

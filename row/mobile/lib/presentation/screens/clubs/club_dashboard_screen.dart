@@ -212,6 +212,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
         _clubName = data['clubName'] as String? ?? 'Club Dashboard';
         // COG has no Membership Dues — drop that tile from its Payments group.
         final isCog = _clubName.trim().toLowerCase() == 'cog';
+        final isClubAdmin = context.read<AuthProvider>().isClubAdminOf(widget.clubId);
         _groups = (data['moduleGroups'] as List<dynamic>? ?? [])
             .map((e) => DashboardModuleGroup.fromJson(e as Map<String, dynamic>))
             .map((g) => DashboardModuleGroup(
@@ -228,6 +229,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
                     if (isCog && k == 'membershipdues') return false;
                     // Goal Setting hidden for release (see kGoalSettingEnabled).
                     if (!kGoalSettingEnabled && k == 'goalsetting') return false;
+                    if (!kMemberPaymentsEnabled && !isClubAdmin && kMemberPaymentModuleKeys.contains(k)) return false;
                     // ROW module switches (FeatureController): skipped or switched-off modules lose their tile
                     final route = _routeFor(m.moduleKey);
                     return route == null || !features.isPathOff(route);

@@ -5,6 +5,7 @@ import '../maintenance/maintenance_controller.dart';
 import '../features/feature_controller.dart';
 import '../maintenance/maintenance_dev_bypass.dart';
 import '../../presentation/providers/auth_provider.dart';
+import '../constants/feature_flags.dart';
 import '../../presentation/screens/maintenance/maintenance_screen.dart';
 import '../../presentation/screens/splash/splash_screen.dart';
 import '../../presentation/screens/login/welcome_screen.dart';
@@ -216,6 +217,14 @@ class AppRouter {
           return RouteNames.featureOff;
         }
 
+        // ── Store review build: no payment screen for a plain member (kMemberPaymentsEnabled) ──
+        if (isLoggedIn && !kMemberPaymentsEnabled && !authProvider.isAdmin &&
+            (loc == RouteNames.myDues || loc == RouteNames.donations || loc.endsWith('/event-payment-links') ||
+                loc.endsWith('/membership-dues') || loc.startsWith(RouteNames.walletClub) ||
+                loc.startsWith(RouteNames.walletDistrict))) {
+          return RouteNames.home;
+        }
+
         // ── Route Maintenance gate ──────────────────────────────────────────
         // Runs for logged-in users navigating into a protected route. Never
         // gates public/auth routes or the maintenance screen itself, so a member
@@ -263,7 +272,7 @@ class AppRouter {
 
         // Legacy admin password login (kept as fallback)
         GoRoute(path: RouteNames.forgotPassword, builder: (_, __) => const ForgotPasswordScreen()),
-        GoRoute(path: RouteNames.myData, builder: (_, __) => const MyDataScreen()),
+        GoRoute(path: RouteNames.myData, builder: (_, state) => MyDataScreen(startDelete: state.uri.queryParameters['delete'] == '1')),
         GoRoute(path: RouteNames.volunteers, builder: (_, __) => const VolunteersScreen()),
         GoRoute(path: RouteNames.donations, builder: (_, __) => const DonationsScreen()),
         GoRoute(path: RouteNames.myDuties, builder: (_, __) => const MyDutiesScreen()),

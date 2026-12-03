@@ -76,3 +76,14 @@ const bool kQrAttendanceEnabled = true;
 /// bridge. No top-up or pay screen: those wait for ROW's Stripe integration ("Online payments are coming soon").
 /// Keep `false` until the bridge forwards `me/wallets/**` and the invoice route (ROW API blocks money paths today).
 const bool kEventsWalletEnabled = false;
+
+/// **Member payments** in the app (store review build, 2026-12-03). While `false`, a plain member (not a club or
+/// district admin) sees no payment screen: the Membership Dues / My Dues and event payment link tiles, the home
+/// "Club Dues" shortcut and the Donations drawer item are hidden, and their routes send the member home.
+/// Admins keep every payment screen. Flip to `true` to bring member payments back.
+const bool kMemberPaymentsEnabled = false;
+
+/// Dashboard module keys (lowercase, no spaces, `_` or `-`) that take or show a member's payments.
+const Set<String> kMemberPaymentModuleKeys = {
+  'membershipdues', 'eventpaymentlinks', 'onlineeventlink', 'wallet', 'email', 'website',
+};

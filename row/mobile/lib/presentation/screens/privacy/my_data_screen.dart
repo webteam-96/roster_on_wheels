@@ -20,8 +20,10 @@ const _kDeletionSent =
     'Request sent. Your club or district admin will process it; you will get an email when it is done.';
 
 class MyDataScreen extends StatefulWidget {
-  const MyDataScreen({super.key, this.api});
+  const MyDataScreen({super.key, this.api, this.startDelete = false});
   final PrivacyApi? api;
+  /// Opened from Settings → "Delete account": ask the delete question straight away.
+  final bool startDelete;
 
   @override
   State<MyDataScreen> createState() => _MyDataScreenState();
@@ -38,6 +40,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
     _api.pendingAccountDeletion().then((at) {
       if (mounted && at != null) setState(() => _deletionRequestedAt = at);
     }).catchError((_) {});
+    if (widget.startDelete) WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _deleteAccount(); });
   }
 
   Future<void> _export() async {

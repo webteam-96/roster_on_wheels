@@ -227,6 +227,15 @@ class SettingsScreen extends StatelessWidget {
               subtitle: 'App version and support contact',
               onTap: () => showRowDialog<void>(context: context, builder: (_) => const _AboutDialog()),
             ),
+            // App Store 5.1.1(v): account deletion one tap from Settings, not only inside My data.
+            if (Brand.current.feature('privacy.enabled'))
+              _PreferenceTile(
+                icon: Icons.person_remove_outlined,
+                color: AppColors.error,
+                title: 'Delete account',
+                subtitle: 'Ask for your account and data to be deleted',
+                onTap: () => context.push('${RouteNames.myData}?delete=1'),
+              ),
 
             // ── Configuration (admin only) ───────────────────────────────
             if (auth.canAccessSettings) ...[
