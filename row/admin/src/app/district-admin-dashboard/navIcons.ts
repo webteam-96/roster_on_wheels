@@ -51,4 +51,16 @@ export const DISTRICT_ADMIN_ICONS: Record<string, IconComponent> = {
   [`${B}/payment-accounts`]: RiSecurePaymentLine,
   [`${B}/privacy`]: RiShieldUserLine,
   [`${B}/subscription`]: RiVipCrownLine,
+  // Menu sections (side menu change, 4 Dec); a section left with one page uses its section's icon.
+  "Overview": RiDashboardLine,
+  "Members & Clubs": RiTeamLine,
+  "Goals & Awards": RiAwardLine,
+  "Club Reporting": RiGovernmentLine,
+  "Projects & Events": RiCalendarEventLine,
+  "Foundation & Giving": RiHandHeartLine,
+  "Communication": RiMegaphoneLine,
+  "Engagement & Network": RiPulseLine,
+  "Dues & Payments": RiReceiptLine,
+  "District Website": RiGlobalLine,
+  "Settings": RiShieldUserLine,
 };

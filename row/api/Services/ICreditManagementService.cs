@@ -17,6 +17,8 @@ public interface ICreditManagementService
     Task<bool> HasSufficientCreditsAsync(int clubId, string creditType, int count, bool isDistrict = false);
     Task DeductWithHistoryAsync(int clubId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false);
     Task DeductDistrictWithHistoryAsync(int districtId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId);
+    // Atomic check + deduct; false (nothing deducted) when the balance is short. Deduct*WithHistoryAsync throw instead.
+    Task<bool> TryDeductWithHistoryAsync(int walletId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false);
     Task<List<CreditUsageHistoryDto>> GetUsageHistoryAsync(int? clubId, int? districtId, string? creditType, int page, int pageSize);
     Task<int> GetDeductedAmountAsync(int clubId, string creditType, string source, int sourceId, bool isDistrict = false);
     Task RefundWithHistoryAsync(int clubId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false);

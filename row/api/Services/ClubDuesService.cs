@@ -859,7 +859,7 @@ public class ClubDuesService : IClubDuesService
         if (!ChannelEnabled(rates.ModeOfPayment, isOnline: false))
             throw new InvalidOperationException("Offline payment is not enabled for this campaign.");
         if (rates.Unpaid <= 0) throw new InvalidOperationException("This club has no unpaid members.");
-        var attachPath = attachment != null ? await SaveFileAsync(attachment, env) : null;
+        var attachPath = attachment != null ? await PrivateFiles.SaveAsync(attachment, "club-dues") : null;
         var vendorRows = await GetOfflineEligibleVendorRowsAsync(conn, duesId, dto.FkClubId, rates.Independent);
         var (amount, count) = await ResolveAccountAmountAsync(conn, duesId, dto.FkClubId, vendorRows, dto.FkRouteAccountId, rates.OfflineRate, rates.OfflineOwed, rates.Unpaid);
         var accountName = await ResolveRouteAccountNameAsync(conn, dto.FkRouteAccountId);
@@ -923,7 +923,7 @@ public class ClubDuesService : IClubDuesService
         if (pendingDuplicates > 0)
             throw new InvalidOperationException("An offline payment for this club is already awaiting verification.");
 
-        var attachPath = attachment != null ? await SaveFileAsync(attachment, env) : null;
+        var attachPath = attachment != null ? await PrivateFiles.SaveAsync(attachment, "club-dues") : null;
         var vendorRows = await GetOfflineEligibleVendorRowsAsync(conn, duesId, dto.FkClubId, rates.Independent);
         var (amount, count) = await ResolveAccountAmountAsync(conn, duesId, dto.FkClubId, vendorRows, dto.FkRouteAccountId, rates.OfflineRate, rates.OfflineOwed, rates.Unpaid);
         var accountName = await ResolveRouteAccountNameAsync(conn, dto.FkRouteAccountId);
@@ -1087,6 +1087,7 @@ own separate approval request.</p>
             new { Id = paymentId });
         if (dto != null && dto.FkRouteAccountId.HasValue)
             dto.AccountLabel = BuildAccountLabel(dto.AccountName, dto.BankAccountLast4, dto.BankIfsc);
+        if (dto != null) dto.Attachment = PrivateFiles.Sign(PrivateFiles.Rooted(dto.Attachment, "ClubDues"));
         return dto;
     }
 
@@ -1099,7 +1100,7 @@ own separate approval request.</p>
             "SELECT fk_club_dues_id, fk_club_id, MemberCountCovered, OfflineStatus, Attachment FROM club_dues_payments WHERE pk_club_dues_payment_id=@Id AND IsOnline=0 AND isdeleted=0",
             new { Id = paymentId });
         if (payment == null) throw new KeyNotFoundException("Offline payment not found.");
-        var attachPath = attachment != null ? await SaveFileAsync(attachment, env) : (string?)payment.Attachment;
+        var attachPath = attachment != null ? await PrivateFiles.SaveAsync(attachment, "club-dues") : (string?)payment.Attachment;
         bool wasPending = ((string?)payment.OfflineStatus ?? "") == "Pending";
         var accountName = await ResolveRouteAccountNameAsync(conn, dto.FkRouteAccountId);
 

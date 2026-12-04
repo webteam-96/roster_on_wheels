@@ -228,9 +228,9 @@ public class CashfreeKycService : ICashfreeKycService
                         <h2 style='color: #1a365d; margin-top: 0;'>Cashfree Vendor {(isEdit ? "Updated" : "Added")}</h2>
                         <p>The Cashfree vendor account has been {action} successfully.</p>
                         <div style='background-color: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 16px 0;'>
-                            <p><strong>Vendor ID:</strong> {dto.VendorId}</p>
-                            <p><strong>Name:</strong> {dto.Name}</p>
-                            <p><strong>Email:</strong> {dto.Email}</p>
+                            <p><strong>Vendor ID:</strong> {System.Net.WebUtility.HtmlEncode(dto.VendorId)}</p>
+                            <p><strong>Name:</strong> {System.Net.WebUtility.HtmlEncode(dto.Name)}</p>
+                            <p><strong>Email:</strong> {System.Net.WebUtility.HtmlEncode(dto.Email)}</p>
                             <p><strong>Status:</strong> {status}</p>
                         </div>
                     {EmailService.EMAIL_FOOTER}";

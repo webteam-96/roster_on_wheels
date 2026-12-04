@@ -1329,7 +1329,7 @@ export default function EditMemberV2Page() {
     <ProtectedRoute>
       <ClubAdminShell
         pageTitle="Edit Member"
-        activeNavHref="/club-admin-dashboard/dashboard/directory"
+        activeNavHref="/club-admin-dashboard/membership"
       >
         <Suspense
           fallback={

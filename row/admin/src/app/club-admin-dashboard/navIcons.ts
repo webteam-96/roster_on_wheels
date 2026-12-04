@@ -82,4 +82,17 @@ export const CLUB_ADMIN_ICONS: Record<string, IconComponent> = {
   [`${B}/payment-accounts`]: RiSecurePaymentLine,
   [`${B}/subscription`]: RiVipCrownLine,
   [`${B}/avenue`]: RiBookOpenLine,
+  // Menu sections (side menu change, 4 Dec); a section left with one page uses its section's icon.
+  "Dashboard": RiDashboardLine,
+  "Members": RiTeamLine,
+  "Leadership": RiVipCrownLine,
+  "Meetings & Events": RiCalendarEventLine,
+  "Service Projects": RiBriefcase4Line,
+  "Foundation & Giving": RiHandHeartLine,
+  "Goals": RiFocus3Line,
+  "District Reporting": RiGovernmentLine,
+  "Communication": RiMegaphoneLine,
+  "Engagement": RiPulseLine,
+  "Money": RiBankLine,
+  "Website & Settings": RiGlobalLine,
 };

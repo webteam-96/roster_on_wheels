@@ -13,7 +13,6 @@ import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 import { ClubMonthlyReportV2View } from "@/app/clubs/[id]/club-monthly-report/v2/view";
 import { OcvGovV2View } from "@/app/clubs/[id]/ocv-gov/v2/view";
 import { OcvCategoryV2View } from "@/app/clubs/[id]/ocv-gov/v2/[categoryCode]/view";
-import { AttendanceV2View } from "@/app/clubs/[id]/attendance/v2/view";
 import { ClubCitationV2View } from "@/app/clubs/[id]/citation/v2/view";
 import { ClubReportV2PageImpl } from "@/app/clubs/[id]/club-report/v2/view";
 import { DashboardRotaryNetworkView } from "@/app/club-admin-dashboard/dashboard/rotary-network/view";
@@ -29,13 +28,13 @@ import { Tab, TabList, Tabs } from "@/components/base/tabs/tabs";
 // "dues" surfaces the SAME OCV/GOV "Dues" category (document/receipt uploads)
 // as its own top-level tab for quicker access — it still also lives inside the
 // OCV / GOV tab's category grid; both point at the identical OcvCategoryV2View.
-type EGovTab = "cmr" | "ocv" | "dues" | "attendance" | "awards" | "network" | "reports";
+type EGovTab = "cmr" | "ocv" | "dues" | "awards" | "network" | "reports";
 
 const EGOV_TABS: { key: EGovTab; label: string }[] = [
   { key: "cmr",        label: "Club Monthly Report" },
   { key: "ocv",        label: "OCV / GOV" },
   { key: "dues",       label: "Dues" },
-  { key: "attendance", label: "Attendance" },
+  // Attendance is its own menu page since 4 Dec (Meetings & Events > Attendance); ?tab=attendance redirects there.
   { key: "awards",     label: "District Awards" },
   { key: "network",    label: "Rotary Network" },
   { key: "reports",    label: "Reports" },
@@ -43,7 +42,7 @@ const EGOV_TABS: { key: EGovTab; label: string }[] = [
 
 function isEGovTab(v: string | null): v is EGovTab {
   if (v === "awards" && !DISTRICT_AWARDS_TAB_VISIBLE) return false;   // hidden tab: an old ?tab=awards link opens the default
-  return v === "cmr" || v === "ocv" || v === "dues" || v === "attendance" || v === "awards" || v === "network" || v === "reports";
+  return v === "cmr" || v === "ocv" || v === "dues" || v === "awards" || v === "network" || v === "reports";
 }
 
 export default function ClubAdminEGovernancePage() {
@@ -57,7 +56,7 @@ export default function ClubAdminEGovernancePage() {
   // Active tab from URL ?tab= — default "cmr" (Club Monthly Report).
   const initialTab: EGovTab = (() => {
     const t = searchParams?.get("tab");
-    return isEGovTab(t) && tabOn[t] ? t : tabOn.cmr ? "cmr" : "attendance";
+    return isEGovTab(t) && tabOn[t] ? t : tabOn.cmr ? "cmr" : tabOn.ocv ? "ocv" : "network";
   })();
   const [activeTab, setActiveTab] = useState<EGovTab>(initialTab);
   // Tabs opened once stay mounted (hidden), so going back to one shows it at once instead of reloading it (owner 3 Dec).
@@ -124,7 +123,6 @@ export default function ClubAdminEGovernancePage() {
                 {t === "cmr"        && <ClubMonthlyReportV2View clubId={clubId} embedded yearId={yearId} />}
                 {t === "ocv"        && <OcvGovV2View            clubId={clubId} embedded yearId={yearId} />}
                 {t === "dues"       && <OcvCategoryV2View       clubId={clubId} embedded yearId={yearId} categoryCode="dues" />}
-                {t === "attendance" && <AttendanceV2View        clubId={clubId} embedded />}
                 {t === "awards"     && <ClubCitationV2View      clubId={clubId} embedded />}
                 {t === "network"    && <DashboardRotaryNetworkView embedded />}
                 {t === "reports"    && <ClubReportV2PageImpl clubId={clubId} embedded yearId={yearId} />}
@@ -142,7 +140,7 @@ function useEGovTabsOn(): Record<EGovTab, boolean> {
   const cmr = useFeatureOn("club_monthly_report");
   const ocv = useFeatureOn("ocv");
   // Dues is the OCV / GOV "dues" category, so it switches with OCV
-  return { cmr, ocv, dues: ocv, attendance: true, awards: DISTRICT_AWARDS_TAB_VISIBLE, network: true, reports: true };
+  return { cmr, ocv, dues: ocv, awards: DISTRICT_AWARDS_TAB_VISIBLE, network: true, reports: true };
 }
 
 function EGovTabBar({ active, onChange }: { active: EGovTab; onChange: (k: EGovTab) => void }) {

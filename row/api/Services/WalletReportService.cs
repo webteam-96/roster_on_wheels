@@ -272,6 +272,8 @@ public class WalletReportService : IWalletReportService
             DateToExclusive = f.DateTo?.Date.AddDays(1),
             SearchLike = string.IsNullOrWhiteSpace(f.Search) ? null : $"%{f.Search.Trim()}%",
         }, commandTimeout: 120);
-        return rows.ToList();
+        var list = rows.ToList();
+        foreach (var r in list) r.ProofDocumentPath = PrivateFiles.Sign(r.ProofDocumentPath);
+        return list;
     }
 }

@@ -768,18 +768,19 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
         [FromQuery] int? yearId,
         [FromQuery] string? projectType,
         [FromQuery] string? moduleKey,
-        [FromQuery] string? view = null)
+        [FromQuery] string? view = null,
+        [FromQuery] int? page = null,
+        [FromQuery] int? pageSize = null)
     {
         using var conn = CreateConn();
         await conn.OpenAsync();
         if (!await IsClubServiceableAsync(conn, clubId)) return NotFound();
 
-        // Year tables to scan — same logic as v1
-        List<YearTableInfo> tables = (yearId.HasValue && yearId.Value > 0)
-            ? new List<YearTableInfo> { (await _yearTables.ResolveExistingByYearIdAsync(conn, yearId.Value)) }
-                .Where(t => t != null).Cast<YearTableInfo>().ToList()
-            : await _yearTables.GetAllExistingYearTablesAsync(conn);
-        if (tables.Count == 0) return Ok(Array.Empty<V2ProjectDto>());
+        // One Rotary year per call: no yearId means the current year (as banners/bod), never every year at once.
+        var resolvedYearId = yearId is > 0 ? yearId : await ResolveCurrentYearAsync(conn);
+        var table = resolvedYearId is > 0 ? await _yearTables.ResolveExistingByYearIdAsync(conn, resolvedYearId.Value) : null;
+        if (table == null) return Ok(Array.Empty<V2ProjectDto>());
+        var tables = new List<YearTableInfo> { table };
         // ?view=website (opt-in, user 2026-11-27): same rule as the main site - the 5 project avenues
         // (club meetings out unless ?moduleKey=club_service), ONE row per project (one-time / ongoing
         // parent; child entries only in the project detail), approved only, totals include the child
@@ -864,7 +865,14 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
                       // project detail (Children) - user 2026-11-27.
         }));
 
-        var sql = $"SELECT * FROM ({unionLegs}) u ORDER BY COALESCE(u.ModifiedDate, u.CreatedDate) DESC, u.Id DESC";
+        // Paging is opt-in (the club website reads a whole year): page from 1, pageSize 1..100 (default 24, as /v2/gallery).
+        var paging = "";
+        if (page.HasValue || pageSize.HasValue)
+        {
+            var size = Math.Clamp(pageSize ?? 24, 1, 100);
+            paging = $" LIMIT {size} OFFSET {(Math.Max(page ?? 1, 1) - 1L) * size}";
+        }
+        var sql = $"SELECT * FROM ({unionLegs}) u ORDER BY COALESCE(u.ModifiedDate, u.CreatedDate) DESC, u.Id DESC{paging}";
         var raw = await conn.QueryAsync<dynamic>(sql,
             new { ClubId = clubId, Keys = moduleKeys });
 

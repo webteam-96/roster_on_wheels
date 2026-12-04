@@ -20,7 +20,9 @@ import { keepNavItem } from "@/lib/events/menu";
 
 // District Dues: the dues is picked from its own dropdown and each dues has a fixed year, so the year
 // selector would change nothing there (user 2026-11-10, same as the Club Dues member list).
-const HIDE_YEAR_SELECTOR_PATHS = new Set(["/district-admin-dashboard/club-dues"]);
+// Pages with their own Rotary-year picker hide the global one, so the page never shows two year controls that disagree.
+const HIDE_YEAR_SELECTOR_PATHS = new Set(["/district-admin-dashboard/club-dues", "/district-admin-dashboard/service-hours",
+  "/district-admin-dashboard/committees", "/district-admin-dashboard/youth-programs", "/district-admin-dashboard/goal-setting-rotary"]);
 
 export default function DistrictAdminDashboardLayoutClient({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/district-admin-dashboard";

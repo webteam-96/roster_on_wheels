@@ -99,6 +99,23 @@ builder.Services.AddControllers(o =>
         o.Filters.Add<RotaryApi.Services.UploadContentFilter>();
         o.Filters.Add<RotaryApi.Services.PhotoUploadOptimizeFilter>();
     })
+    .ConfigureApiBehaviorOptions(o =>
+    {
+        // Outside Development a body that does not parse says so in plain words, without .NET type names or
+        // byte offsets (pen test 4 Dec). Validation messages written for people (DataAnnotations) are kept.
+        if (builder.Environment.IsDevelopment()) return;
+        var standard = o.InvalidModelStateResponseFactory;
+        o.InvalidModelStateResponseFactory = ctx =>
+        {
+            foreach (var entry in ctx.ModelState.Values)
+                if (entry.Errors.Any(RotaryApi.Services.SafeErrors.IsInternal))
+                {
+                    entry.Errors.Clear();
+                    entry.Errors.Add("The value is not valid.");
+                }
+            return standard(ctx);
+        };
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
@@ -187,6 +204,7 @@ builder.Services.AddAuthentication(options =>
 .AddJwtBearer(options =>
 {
     options.MapInboundClaims = false;
+    options.IncludeErrorDetails = false; // no "error_description" naming why a token failed (pen test 4 Dec)
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = true,
@@ -592,6 +610,8 @@ builder.Services.AddDataProtection()
 
 builder.Services.AddHttpContextAccessor();
 var app = builder.Build();
+RotaryApi.Services.PrivateFiles.Configure(app.Configuration, app.Environment.ContentRootPath, app.Environment.WebRootPath);
+RotaryApi.Services.GoalTargetSplitPilot.Configure(app.Configuration);
 RotaryApi.Services.BackgroundWork.Logger = app.Logger;
 RotaryApi.Services.ViewerZone.Accessor = app.Services.GetRequiredService<IHttpContextAccessor>();
 app.UseForwardedHeaders(); // first, so the rate limiter, audit log and HTTPS checks see the real client
@@ -898,6 +918,13 @@ app.Use(async (ctx, next) =>
         ctx.Response.ContentType = "application/json";
         await ctx.Response.WriteAsJsonAsync(new { message = ex.Message });
     }
+    catch (Microsoft.AspNetCore.Http.BadHttpRequestException ex) when (!ctx.Response.HasStarted)
+    {
+        // A body over [RequestSizeLimit] is the client's fault: 413 (or the 4xx Kestrel chose), not a 500.
+        ctx.Response.StatusCode = ex.StatusCode;
+        ctx.Response.ContentType = "application/json";
+        await ctx.Response.WriteAsJsonAsync(new { message = ex.StatusCode == 413 ? "The request is too large." : "The request is not valid." });
+    }
     catch (Exception ex)
     {
         var logger = ctx.RequestServices.GetRequiredService<ILogger<Program>>();
@@ -1021,6 +1048,12 @@ if (!string.IsNullOrWhiteSpace(mediaRedirectBase))
         await next();
     });
 }
+// Credit proofs are private: the old public folder is never served directly (signed /api/private-files only).
+app.Use(async (ctx, next) =>
+{
+    if (RotaryApi.Services.PrivateFiles.BlocksStatic(ctx.Request.Path)) { ctx.Response.StatusCode = 404; return; }
+    await next();
+});
 // Static files need explicit CORS headers — UseCors() above only applies to controllers/MVC,
 // not StaticFiles middleware. Without these headers, cross-origin fetch() of /Documents/... etc.
 // fails with CORS in dev (localhost:3000 → localhost:5000), which breaks blob-based downloads.

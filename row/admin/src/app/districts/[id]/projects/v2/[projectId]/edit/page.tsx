@@ -251,6 +251,8 @@ export default function DistrictProjectsV2EditPage() {
     if (description && !TEXT_INPUT_REGEX.test(description)) { setErrorMessage("Description cannot contain emoji."); return; }
     if (!projectDate) { setErrorMessage("Date is required."); return; }
     if (!areaOfFocusId) { setErrorMessage("Area of Focus is required."); return; }
+    if ([projectCost, amountSanctioned, amountReceived, amountSpent, directBeneficiaries, manHours, rotariansInvolved, rotaractorsInvolved, rccInvolved]
+      .some((v) => v !== "" && Number(v) < 0)) { setErrorMessage("Amounts and counts cannot be negative."); return; }
     if (isOthersAof && !otherAreaOfFocus.trim()) { setErrorMessage("Please specify the Area of Focus."); return; }
     // Funding-conditional validation (mirrors backend)
     if (showGlobalGrantBlock) {

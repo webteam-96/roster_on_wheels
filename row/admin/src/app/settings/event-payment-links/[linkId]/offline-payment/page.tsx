@@ -612,8 +612,8 @@ function OfflinePaymentContent() {
               {existingAttachment && (
                 <div className="flex items-center gap-2 mb-2 p-2 bg-muted rounded">
                   <Paperclip className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm flex-1 truncate">{existingAttachment.split("/").pop()}</span>
-                  <button type="button" aria-label="View attachment" onClick={() => setPreviewAttachment(`${API_BASE_URL}/${existingAttachment}`)} className="text-blue-600 hover:text-blue-800">
+                  <span className="text-sm flex-1 truncate">Current attachment</span>
+                  <button type="button" aria-label="View attachment" onClick={() => setPreviewAttachment(`${API_BASE_URL}${existingAttachment.startsWith("/") ? "" : "/"}${existingAttachment}`)} className="text-blue-600 hover:text-blue-800">
                     <Eye className="h-4 w-4" />
                   </button>
                 </div>

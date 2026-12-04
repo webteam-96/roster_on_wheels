@@ -1,89 +1,82 @@
-﻿import type { NavItem } from "@/components/dashboard/DashboardShell";
+import type { NavItem } from "@/components/dashboard/DashboardShell";
 
-// URLs intentionally match the screenshot filename slugs (e.g. e-governance,
-// my-club-website, membership-dues) — Phase A renames per user instruction.
-// moduleKey values map to module_master.ModuleKey. Hidden when the module is
-// flagged Coming Soon (non-SuperAdmin). "Dashboard" stays visible regardless —
-// it's an internal aggregation across multiple modules, not a single module.
+// Side menu (owner's change document, 4 Dec): 12 menu items, each expanding to its pages in this order. Every page
+// keeps its own URL; pages that moved (former Dashboard and E-Governance tabs) redirect from the old URL in
+// next.config.mjs. moduleKey: hidden while module_master flags the module Coming Soon (non-SuperAdmin); platform
+// switches (FeatureGate) and `feature` flags hide pages in AgShell. A section with every page hidden is hidden; with
+// one page left it is a direct link (components/ag/navSections.ts).
+const B = "/club-admin-dashboard";
 export const CLUB_ADMIN_NAV: NavItem[] = [
-  // NOTE: `to` points at the dashboard root (which redirects to /overview)
-  // rather than /dashboard/overview directly, so the active-highlight prefix
-  // match (`pathname.startsWith(to + "/")`) catches all sibling sub-tabs
-  // (/overview, /directory, /board-of-directors, /rotary-network)
-  // instead of only /overview/. Clicking the link still lands on /overview
-  // via the redirect page at app/club-admin-dashboard/dashboard/page.tsx.
-  { to: "/club-admin-dashboard/dashboard",                           label: "Dashboard" },
-  { to: "/club-admin-dashboard/foundation",                          label: "Projects / Events",                       moduleKey: "trf_contribution" },
-  { to: "/club-admin-dashboard/membership",                          label: "Membership",                       moduleKey: "directory" },
-  // Member flexibility: tags, custom profile fields, smart lists.
-  { to: "/club-admin-dashboard/member-lists",                        label: "Member Lists",                     moduleKey: "directory" },
-  // Flag membership_fields: FeatureGate hides the link while the module is off.
-  { to: "/club-admin-dashboard/foundation-designations",             label: "Foundation Designations",          moduleKey: "directory" },
-  // RI data tools: officers vs Rotary International, transfer-in wizard (stored RI data only).
-  { to: "/club-admin-dashboard/ri-data",                             label: "RI Data",                          moduleKey: "directory" },
-  // Flag engagement: FeatureGate hides the link while the module is off.
-  { to: "/club-admin-dashboard/engagement",                          label: "Engagement" },
-  // Contacts, groups, imports, event invites, guest prompts. Hidden while the contacts_growth feature is off.
-  { to: "/club-admin-dashboard/contacts",                            label: "Contacts" },
-  { to: "/club-admin-dashboard/service-projects-and-public-image",   label: "Service Projects & Public Image",  moduleKey: "community_service" },
-  { to: "/club-admin-dashboard/e-governance",                        label: "E-Governance",                     moduleKey: "reports" },
-  { to: "/club-admin-dashboard/rcc-goals",                           label: "RCC & District Goals",             moduleKey: "goal_setting" },
-  // New goal flow (RIZones 2026-11-17..23, ported 2026-11-27).
-  { to: "/club-admin-dashboard/rcc", label: "RCC Goals", moduleKey: "goal_setting" },
-  { to: "/club-admin-dashboard/district-set-goals", label: "District Set Goals", moduleKey: "goal_setting" },
-  { to: "/club-admin-dashboard/goal-setting",                        label: "Goal Setting",                     moduleKey: "goal_setting" },
-  { to: "/club-admin-dashboard/custom-reports",                      label: "Report Builder" },
-  // Grants: platform switch "grants" (FeatureGate hides the link while it is off).
-  { to: "/club-admin-dashboard/grants",                              label: "Grants" },
-  // Club accounts (gap agent): chart, journal, P&L, balance sheet, budget.
-  { to: "/club-admin-dashboard/accounts",                            label: "Accounts" },
-  // Volunteers and speakers: platform switch "volunteers" (FeatureGate hides the links while it is off).
-  { to: "/club-admin-dashboard/volunteers",                          label: "Volunteers" },
-  { to: "/club-admin-dashboard/speakers",                            label: "Speakers & Duties" },
-  { to: "/club-admin-dashboard/surveys", label: "Surveys" },
-  // Kaizen Events (registered and ticketed events) lives in its own workspace, app/events.
-  { to: "/events/manage", label: "Events" },
-  // Donation campaigns (gap agent): giving page, QR code, receipt letters.
-  { to: "/club-admin-dashboard/donations", label: "Donations" },
-  { to: "/club-admin-dashboard/speaker-bureau",                      label: "Speaker Bureau" },
-  // Youth programs: platform switch "youth_programs" (FeatureGate hides the link while it is off).
-  { to: "/club-admin-dashboard/youth-programs",                            label: "Youth Programs" },
-  // Member map + business directory (gap agent)
-  { to: "/club-admin-dashboard/member-map", label: "Member Map" },
-  { to: "/club-admin-dashboard/business-directory", label: "Business Directory" },
-  // Service hours: platform switch "service_hours" (FeatureGate hides the link while it is off).
-  { to: "/club-admin-dashboard/service-hours",                       label: "Service Hours" },
-  // Participation points: platform switch "participation_points" (FeatureGate hides the link while it is off).
-  { to: "/club-admin-dashboard/participation-points",                label: "Participation Points" },
+  { section: "Dashboard", to: `${B}/dashboard/overview`, label: "Overview" },
   // Age distribution and login activity of the active members.
-  { to: "/club-admin-dashboard/member-insights",                     label: "Member Insights",                  moduleKey: "directory" },
-  { to: "/club-admin-dashboard/communication",                      label: "Communication",                    moduleKey: "announcements" },
-  // Enhanced committees (gap agent): platform switch "committees" (FeatureGate hides the link while it is off).
-  { to: "/club-admin-dashboard/committees",                          label: "Committees" },
-  // The club's live target against actual. Hidden while the target_dashboard feature is off.
-  { to: "/club-admin-dashboard/targets",                             label: "Targets" },
-  // N5 Communication: allowance, templates per language, sender, bounces (hidden while the "communication" feature is off).
-  { to: "/club-admin-dashboard/comms-settings",                      label: "Email Settings",                   moduleKey: "announcements" },
-  // Reported chat messages (flag chat: FeatureGate hides the link while it is off).
-  { to: "/club-admin-dashboard/chat-moderation",                     label: "Chat Moderation" },
-  { to: "/club-admin-dashboard/my-club-website",                     label: "My Club Website",                  moduleKey: "website_data" },
-  // Club Dues — enabled per user request (Phase 8). Access enforced at
-  // the page: Club Admin sees own club only, SuperAdmin creates from /settings.
-  { to: "/club-admin-dashboard/membership-dues",                     label: "Club Dues",                  moduleKey: "membership_dues" },
-  // District Dues — the club's district dues, paid on the club's behalf. Only shown to
-  // office bearers (President / Secretary / Treasurer); the layout filters this out
-  // for everyone else (officerOnly). Access is re-enforced server-side per endpoint.
-  { to: "/club-admin-dashboard/club-dues",                           label: "District Dues",                        officerOnly: true },
-  // Payment Links removed from sidebar per user request (still reachable via
-  // /club-admin-dashboard/payment-links if anyone bookmarked it).
-  // Wallet — self-service credit top-up (Razorpay). No moduleKey => always visible.
-  { to: "/club-admin-dashboard/wallet",                              label: "Wallet",                     feature: "modules.wallet" },
+  { section: "Dashboard", to: `${B}/member-insights`, label: "Member Insights", moduleKey: "directory" },
+
+  // One member list: Dashboard > Directory joined Membership (its old URL redirects here).
+  { section: "Members", to: `${B}/membership`, label: "Membership", moduleKey: "directory" },
+  { section: "Members", to: `${B}/member-lists`, label: "Member Lists", moduleKey: "directory" },
+  // Hidden while the contacts_growth feature is off.
+  { section: "Members", to: `${B}/contacts`, label: "Contacts" },
+  { section: "Members", to: `${B}/profile-updates`, label: "Profile Updates" },
+  { section: "Members", to: `${B}/ri-data`, label: "RI Data", moduleKey: "directory" },
+
+  { section: "Leadership", to: `${B}/board-of-directors`, label: "Board of Directors" },
+  { section: "Leadership", to: `${B}/committees`, label: "Committees" },
+  { section: "Leadership", to: `${B}/past-presidents`, label: "Past Presidents" },
+
+  // Attendance was the E-Governance Attendance tab (?tab=attendance redirects here).
+  { section: "Meetings & Events", to: `${B}/attendance`, label: "Attendance" },
+  { section: "Meetings & Events", to: `${B}/speakers`, label: "Speakers & Duties" },
+  { section: "Meetings & Events", to: `${B}/speaker-bureau`, label: "Speaker Bureau" },
+  // Kaizen Events hub inside the club layout (also at /events/manage); shown per lib/events/menu.ts.
+  { section: "Meetings & Events", to: `${B}/events`, label: "Events" },
+
+  { section: "Service Projects", to: `${B}/service-projects-and-public-image`, label: "Service Projects & Public Image", moduleKey: "community_service" },
+  { section: "Service Projects", to: `${B}/volunteers`, label: "Volunteers" },
+  { section: "Service Projects", to: `${B}/service-hours`, label: "Service Hours" },
+  { section: "Service Projects", to: `${B}/youth-programs`, label: "Youth Programs" },
+
+  { section: "Foundation & Giving", to: `${B}/foundation`, label: "The Rotary Foundation", moduleKey: "trf_contribution" },
+  { section: "Foundation & Giving", to: `${B}/foundation-designations`, label: "Foundation Designations", moduleKey: "directory" },
+  { section: "Foundation & Giving", to: `${B}/donations`, label: "Donations" },
+  { section: "Foundation & Giving", to: `${B}/grants`, label: "Grants" },
+
+  { section: "Goals", to: `${B}/goal-setting`, label: "Goal Setting", moduleKey: "goal_setting" },
+  { section: "Goals", to: `${B}/targets`, label: "Targets" },
+  { section: "Goals", to: `${B}/rcc-goals`, label: "RCC & District Goals", moduleKey: "goal_setting" },
+  { section: "Goals", to: `${B}/rcc`, label: "RCC Goals", moduleKey: "goal_setting" },
+  { section: "Goals", to: `${B}/district-set-goals`, label: "District Set Goals", moduleKey: "goal_setting" },
+
+  { section: "District Reporting", to: `${B}/e-governance`, label: "E-Governance", moduleKey: "reports" },
+  { section: "District Reporting", to: `${B}/custom-reports`, label: "Report Builder" },
+
+  { section: "Communication", to: `${B}/communication`, label: "Communication", moduleKey: "announcements" },
+  { section: "Communication", to: `${B}/surveys`, label: "Surveys" },
+
+  { section: "Engagement", to: `${B}/engagement`, label: "Engagement" },
+  { section: "Engagement", to: `${B}/anniversaries`, label: "Anniversaries" },
+  { section: "Engagement", to: `${B}/participation-points`, label: "Participation Points" },
+  { section: "Engagement", to: `${B}/member-map`, label: "Member Map" },
+  { section: "Engagement", to: `${B}/business-directory`, label: "Business Directory" },
+  { section: "Engagement", to: `${B}/chat-moderation`, label: "Chat Moderation" },
+
+  // Club Dues: Club Admin sees own club only, SuperAdmin creates from /settings.
+  { section: "Money", to: `${B}/membership-dues`, label: "Club Dues", moduleKey: "membership_dues" },
+  // Club accounts: chart, journal, P&L, balance sheet, budget.
+  { section: "Money", to: `${B}/accounts`, label: "Accounts" },
   // Connect the club's own Stripe / PayPal account (instances without split payments).
-  { to: "/club-admin-dashboard/payment-accounts",                    label: "Payments",                   feature: "payments.connect" },
-  // KIS/ROW/SUB/01: status, buy and renew. Always visible, and always open (the way out of a locked club).
-  { to: "/club-admin-dashboard/subscription",                        label: "Subscription" },
+  { section: "Money", to: `${B}/payment-accounts`, label: "Payments", feature: "payments.connect" },
+  // Not in the change document's list; kept (no page is removed). District Dues: office bearers only, the layout
+  // filters it for everyone else (officerOnly) and the API re-checks. Wallet: self-service credit top-up.
+  { section: "Money", to: `${B}/club-dues`, label: "District Dues", officerOnly: true },
+  { section: "Money", to: `${B}/wallet`, label: "Wallet", feature: "modules.wallet" },
+
+  { section: "Website & Settings", to: `${B}/my-club-website`, label: "My Club Website", moduleKey: "website_data" },
+  { section: "Website & Settings", to: `${B}/comms-settings`, label: "Email Settings", moduleKey: "announcements" },
+  // KIS/ROW/SUB/01: always visible, and always open (the way out of a locked club).
+  { section: "Website & Settings", to: `${B}/subscription`, label: "Subscription" },
   // Former members and GDPR erasure (ROW: privacy.enabled).
-  { to: "/club-admin-dashboard/privacy",                             label: "Privacy",                    feature: "privacy.enabled" },
+  { section: "Website & Settings", to: `${B}/privacy`, label: "Privacy", feature: "privacy.enabled" },
+  { section: "Website & Settings", to: `${B}/rollover`, label: "Year-end Rollover" },
 ];
 
 // Page titles per route. Top-level keys are the canonical paths; old paths kept
@@ -94,14 +87,15 @@ export const CLUB_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/club-admin-dashboard/subscription":                               "Subscription",
   "/club-admin-dashboard/dashboard":                                   "Club Dashboard",
   "/club-admin-dashboard/dashboard/overview":                          "Club Dashboard",
-  "/club-admin-dashboard/dashboard/directory":                         "Club Dashboard - Directory",
-  "/club-admin-dashboard/dashboard/board-of-directors":                "Club Dashboard - Board of Directors",
-  "/club-admin-dashboard/dashboard/past-presidents":                   "Club Dashboard - Past Presidents",
-  "/club-admin-dashboard/dashboard/rollover":                          "Club Dashboard - Year-end Rollover",
+    "/club-admin-dashboard/board-of-directors":                          "Board of Directors",
+  "/club-admin-dashboard/past-presidents":                             "Past Presidents",
+  "/club-admin-dashboard/rollover":                                    "Year-end Rollover",
   "/club-admin-dashboard/dashboard/rotary-network":                    "Club Dashboard - Rotary Network",
-  "/club-admin-dashboard/dashboard/anniversaries":                     "Club Dashboard - Anniversaries",
-  "/club-admin-dashboard/dashboard/profile-updates":                   "Club Dashboard - Profile Updates",
-  "/club-admin-dashboard/foundation":                                  "Projects / Events",
+  "/club-admin-dashboard/anniversaries":                               "Anniversaries",
+  "/club-admin-dashboard/attendance":                                  "Attendance",
+  "/club-admin-dashboard/events":                                      "Events",
+  "/club-admin-dashboard/profile-updates":                             "Profile Updates",
+  "/club-admin-dashboard/foundation":                                  "The Rotary Foundation",
   "/club-admin-dashboard/membership":                                  "Membership",
   "/club-admin-dashboard/member-lists":                                "Member Lists",
   "/club-admin-dashboard/foundation-designations":                     "Foundation Designations",

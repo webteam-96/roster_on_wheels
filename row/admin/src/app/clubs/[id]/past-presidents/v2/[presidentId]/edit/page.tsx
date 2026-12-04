@@ -292,7 +292,7 @@ export default function PastPresidentsV2EditPage() {
     <ProtectedRoute>
       <ClubAdminShell
         pageTitle="Edit Past President"
-        activeNavHref="/club-admin-dashboard/dashboard"
+        activeNavHref="/club-admin-dashboard/past-presidents"
       >
       <V2FormShell
         title="Edit Past President"

@@ -61,7 +61,7 @@ export default function DistrictMassEmailViewPage() {
   };
 
   const getStatusIcon = (status: string) => { switch (status) { case "Sent": return <CheckCircle2 className="h-4 w-4 text-status-lime-text" />; case "Failed": return <XCircle className="h-4 w-4 text-status-rose-text" />; default: return <Clock className="h-4 w-4 text-status-yellow-text" />; } };
-  const getRecipientTypeLabel = (type: number) => { switch (type) { case 1: return "All Members"; case 2: return "Subgroup"; case 3: return "Selected Members"; default: return "Unknown"; } };
+  const getRecipientTypeLabel = (type: number) => { switch (type) { case 1: return "All Members"; case 2: return "Subgroup"; case 3: return "Selected Members"; case 4: return "Contact groups"; default: return "Unknown"; } };
 
   if (loading) return <AgPage><ListSkeleton /></AgPage>;
   if (!detail) return <AgPage><EmptyCard title="Email not found" text="It may have been deleted. Go back to the mass email list." action={<AgButtonLink href={`/districts/${districtId}/mass-emails`} size="small">Back to mass emails</AgButtonLink>} /></AgPage>;

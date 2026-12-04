@@ -4,6 +4,17 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-04, test campaign fixes + grouped side menus (committed):** live role tests (SA, DA 5656, CA ROW Test Club,
+AG) and live pen test done; bugs fixed: negative email credits (atomic reserve), private payment proofs
+(`/api/private-files` signed URLs), login enumeration + per-IP lockout, reset tokens hashed, safe errors, public
+directory privacy, v2/projects paging, club search by district, audit export, time-zone wall clock, length limits,
+photo loss on failed save, AG 12-month chart, robots/sitemap, security headers. Side menus regrouped per the owner's
+"ROW Side Menu Changes" doc (`components/ag/navSections.ts`; old URLs redirect in `next.config.mjs`). Live DB got the
+ClubGaps tables on 4 Dec. Server steps at deploy: `database/maintenance/2026-12-04-reset-token-hash.sql`, move old
+proofs to `api/App_Data/private-uploads/legacy/`, App_Data write access, header lines in server web.configs. Not
+done: CSP nonces, web-to-app parity (215 gaps), translations, removed-module build cleanup, full web manual test,
+load test, member app test. District 5656 donations show ₹ because its DefaultCurrency is INR (data, not code).
+
 **2026-12-03 (evening), Stripe sandbox claimed + Connect proven (uncommitted):** sandbox `acct_1UiQX0…` (owner's, claimed; Marketplace, platform liable, Express). Club accounts now created with Accounts v2 (Stripe refuses v1 for new platforms; `ROW-CHANGES.md` 2026-12-03 evening). ROW Test Club 31753 on the local copy is connected to sandbox account `acct_1UiUIxAPjQ5DuS90` (onboarded with test data, verified) for re-runs of `kb/tools/payments_stripe_connect_sandbox.py <api> 31753` (needs `ROW_E2E_STRIPE_KEY`; the sk_test key is only in the session scratchpad, never the repo). Onboarding cannot be scripted: Stripe shows a CAPTCHA to automated browsers.
 
 **2026-12-03, Stripe payments BUILT (uncommitted; full note `ROW-CHANGES.md` 2026-12-03):** Stripe Checkout behind

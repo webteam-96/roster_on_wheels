@@ -38,11 +38,13 @@ export default function ClubsPage() {
   const [districts, setDistricts] = useState<DistrictListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [districtId, setDistrictId] = useState("");
-  const [city, setCity] = useState("");
-  const [meetingDay, setMeetingDay] = useState("");
+  // Filters come back from the URL when Back on a club returns here (openClub puts them in returnTo).
+  const [initial] = useState(() => new URLSearchParams(typeof window !== "undefined" ? window.location.search : ""));
+  const [page, setPage] = useState(() => Number(initial.get("page")) || 1);
+  const [search, setSearch] = useState(() => initial.get("q") ?? "");
+  const [districtId, setDistrictId] = useState(() => initial.get("district") ?? "");
+  const [city, setCity] = useState(() => initial.get("city") ?? "");
+  const [meetingDay, setMeetingDay] = useState(() => initial.get("day") ?? "");
   const [viewMode, setViewMode] = useState<"grid" | "table">("table");
   const [deleteTarget, setDeleteTarget] = useState<ClubListItem | null>(null);
   const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
@@ -81,6 +83,9 @@ export default function ClubsPage() {
       setLoading(false);
     }
   }, [page, search, districtId, city, meetingDay]);
+
+  // Returning from a club with a search in the URL: run it again.
+  useEffect(() => { if (initial.has("searched")) fetchClubs(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSearch = () => {
     setPage(1);
@@ -126,7 +131,10 @@ export default function ClubsPage() {
       return;
     }
     setNavigatingId(club.id);
-    router.push(`/clubs/${club.id}/dashboard`);
+    // Back on the club page returns here (with this list's filters), not to Global Search.
+    const qs = new URLSearchParams({ searched: "1", ...(search && { q: search }), ...(districtId && { district: districtId }),
+      ...(city && { city }), ...(meetingDay && { day: meetingDay }), ...(page > 1 && { page: String(page) }) });
+    router.push(`/clubs/${club.id}/dashboard?returnTo=${encodeURIComponent(`/clubs?${qs}`)}`);
   };
 
   const hasFilters = !!(search || districtId || city || meetingDay);

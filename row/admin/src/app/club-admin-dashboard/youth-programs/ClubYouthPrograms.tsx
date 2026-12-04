@@ -20,6 +20,7 @@ import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { FieldInput, FieldSelect } from "../volunteers/boardFields";
 import { PersonMark } from "../clubAvatar";
 import { useFormat } from "@/hooks/useFormat";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   addYouthOfficer, addYouthParticipant, getYouthClearances, getYouthOfficers, getYouthParticipants, getYouthYears,
   removeYouthOfficer, saveYouthClearance, searchYouthMembers, setYouthParticipantStatus,
@@ -96,12 +97,18 @@ export default function ClubYouthPrograms({ clubId }: { clubId: number }) {
       .catch((err) => setClearances({ data: null, error: message(err, "Could not load the clearances."), denied: forbidden(err) }));
   }, [scope]);
 
-  useEffect(() => { loadOfficers(); loadClearances(); }, [loadOfficers, loadClearances]);
+  // The API shows records only to the appointed youth officer (the `officers` list): ask for them only then, so an
+  // admin who is not the officer gets the locked card without 403s (ROW2-3, as DistrictYouthPrograms). null = not known yet.
+  const { user } = useAuth();
+  const isOfficer = officers.data ? officers.data.some((o) => o.memberId === user?.memberId) : null;
+  const lockedOut = isOfficer === false || (!!officers.error && !officers.data);
+  useEffect(() => { loadOfficers(); }, [loadOfficers]);
+  useEffect(() => { if (isOfficer) loadClearances(); }, [isOfficer, loadClearances]);
   useEffect(() => {
     getYouthYears().then((ys) => { setYears(ys); setYearId((ys.find((y) => y.isCurrent) ?? ys[0])?.id ?? null); })
       .catch((err) => setError(message(err, "Could not load the program years.")));
   }, []);
-  useEffect(() => { loadPeople(); }, [loadPeople]);
+  useEffect(() => { if (isOfficer) loadPeople(); }, [isOfficer, loadPeople]);
 
   const act = async (work: () => Promise<unknown>, after: () => void, fallback: string) => {
     setBusy(true);
@@ -124,7 +131,7 @@ export default function ClubYouthPrograms({ clubId }: { clubId: number }) {
   const officerNames = officers.data?.map((o) => o.memberName) ?? [];
   const expiring = clearances.data?.filter((c) => c.state === "expired" || c.state === "expiring").length;
   const yearLabel = years.find((y) => y.id === yearId)?.label;
-  const lockedOr = (v: number | undefined, l: Load<unknown>) => (l.denied ? "Locked" : v ?? "-");
+  const lockedOr = (v: number | undefined, l: Load<unknown>) => (lockedOut || l.denied ? "Locked" : v ?? "-");
 
   return (
     <div className="flex flex-col gap-6">
@@ -171,7 +178,7 @@ export default function ClubYouthPrograms({ clubId }: { clubId: number }) {
 
             <TabPanel id="participants">
               <AgTabSwap id="participants">
-                {people.denied ? denied : (
+                {lockedOut || people.denied ? denied : (
                   <div className="flex flex-col gap-4">
                     <div className="flex flex-wrap items-end gap-3">
                       <FieldSelect label="Program year" className="w-full sm:w-44" value={yearId ? String(yearId) : ""} onChange={(v) => setYearId(Number(v))}
@@ -245,7 +252,7 @@ export default function ClubYouthPrograms({ clubId }: { clubId: number }) {
 
             <TabPanel id="clearances">
               <AgTabSwap id="clearances">
-                {clearances.denied ? denied : (
+                {lockedOut || clearances.denied ? denied : (
                   <div className="flex flex-col gap-4">
                     <p className="m-0 text-body-regular text-text-secondary">
                       Each volunteer&apos;s Youth Protection training and background check. Volunteers get an email reminder when

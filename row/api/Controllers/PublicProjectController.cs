@@ -111,11 +111,16 @@ public class PublicProjectController : ControllerBase
         var officers = new List<object>();
         if (clubId > 0)
         {
+            // Anonymous link: phone and email only as the member's AllClubs + personal-details toggles allow.
             officers = (await conn.QueryAsync<dynamic>(@"
-                SELECT dm.designation_name AS designation,
+                SELECT m.pk_member_master_profile_id AS memberId,
+                       dm.designation_name AS designation,
                        m.MemberName AS memberName,
                        m.EmailId AS email,
                        m.PrimaryMobileNumber AS mobile,
+                       m.ShowPhoneInAllClubs AS showPhoneInAllClubs,
+                       m.ShowEmailInAllClubs AS showEmailInAllClubs,
+                       m.IsPersonalDetailsVisible AS isPersonalDetailsVisible,
                        CASE
                            WHEN m.ProfilePhotoPath IS NULL OR m.ProfilePhotoPath = '' THEN NULL
                            WHEN m.ProfilePhotoPath LIKE '/Documents/directory/%' THEN m.ProfilePhotoPath
@@ -130,7 +135,19 @@ public class PublicProjectController : ControllerBase
                   AND CURDATE() BETWEEN ry.StartDate AND ry.EndDate
                   AND (dm.designation_name = 'President' OR dm.designation_name = 'Secretary')
                 ORDER BY FIELD(dm.designation_name, 'President', 'Secretary')",
-                new { ClubId = clubId })).Cast<object>().ToList();
+                new { ClubId = clubId })).Select(r =>
+                {
+                    var (showPhone, showEmail) = MemberPrivacyHelper.Contact(null, (int)r.memberId, false,
+                        null, (object?)r.showPhoneInAllClubs, null, (object?)r.showEmailInAllClubs, (object?)r.isPersonalDetailsVisible);
+                    return (object)new
+                    {
+                        designation = (string?)r.designation,
+                        memberName = (string?)r.memberName,
+                        email = showEmail ? (string?)r.email : null,
+                        mobile = showPhone ? (string?)r.mobile : null,
+                        profilePhotoPath = (string?)r.profilePhotoPath,
+                    };
+                }).ToList();
         }
 
         // Ongoing project (user 2026-11-27 - same rule as the main site + club website): its live

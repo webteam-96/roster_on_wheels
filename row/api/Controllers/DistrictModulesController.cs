@@ -1506,6 +1506,10 @@ public class DistrictModulesController : ControllerBase
             return BadRequest(new { message = "At least 1 photo is required to save this project." });
         if (ProjectNumbers.ValidateProject(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
             dto.RotariansInvolved, dto.RotaractorsInvolved, dto.RccInvolved) is { } numberError) return BadRequest(new { message = numberError });
+        if (ProjectText.Validate(dto.Photos?.Select(ph => ph.Description), ("Title", dto.Title, 500), ("Description", dto.Description, 1000),
+            ("Location", dto.Location, 200), ("Other area of focus", dto.OtherAreaOfFocus, 100), ("Global Grant Number", dto.GlobalGrantNumber, 50),
+            ("Host Clubs/Districts", dto.HostClubsDistricts, 500), ("Global Partner Clubs/Districts", dto.GlobalPartnerClubsDistricts, 500),
+            ("CSR company name", dto.CsrCompanyName, 200)) is { } textError) return BadRequest(new { message = textError });
         // project_date decides the year-partitioned table below, so a typo'd year creates a junk
         // rotary year that pollutes the public year filter. See Services/ProjectDateValidator.
         var dateError = ProjectDateValidator.ValidateText(dto.ProjectDate) ?? ProjectDateValidator.ValidateText(dto.EventDate);
@@ -1526,6 +1530,7 @@ public class DistrictModulesController : ControllerBase
         var fundingClass = await GetFundingClassAsync(conn, dto.FundingId);
         ValidateAndNormalizeDistrictFunding(fundingClass, dto);
 
+        await using var tx = await conn.BeginTransactionAsync();
         var id = await conn.ExecuteScalarAsync<int>($@"
             INSERT INTO `{info.ProjectsTable}` (fk_club_id, fk_district_id, fk_module_id, fk_year_id, DistrictProjectType,
                 title, description, location, fk_area_of_focus_id, other_area_of_focus,
@@ -1553,7 +1558,7 @@ public class DistrictModulesController : ControllerBase
                 RotariansInvolved = dto.RotariansInvolved, RotaractorsInvolved = dto.RotaractorsInvolved,
                 RccInvolved = dto.RccInvolved ?? 0,
                 UserId = GetUserId()
-            });
+            }, tx);
 
         // Save photos — store filename only; full URL reconstructed at read time.
         if (dto.Photos != null)
@@ -1565,9 +1570,10 @@ public class DistrictModulesController : ControllerBase
                 await conn.ExecuteAsync($@"
                     INSERT INTO `{info.PhotosTable}` (fk_project_id, image_path, description, is_primary, sort_order, created_date)
                     VALUES (@ProjectId, @ImagePath, @Description, @IsPrimary, @SortOrder, NOW())",
-                    new { ProjectId = id, ImagePath = fileName, Description = photo.Description, IsPrimary = sort == 0 ? 1 : 0, SortOrder = sort++ });
+                    new { ProjectId = id, ImagePath = fileName, Description = photo.Description, IsPrimary = sort == 0 ? 1 : 0, SortOrder = sort++ }, tx);
             }
         }
+        await tx.CommitAsync();
 
         return Ok(new { id, yearId, message = "District project created." });
         }
@@ -1592,6 +1598,10 @@ public class DistrictModulesController : ControllerBase
             return BadRequest(new { message = "At least 1 photo is required to save this project." });
         if (ProjectNumbers.ValidateProject(dto.ProjectCost, dto.AmountSanctioned, dto.AmountReceived, dto.AmountSpent, dto.DirectBeneficiaries, dto.ManHours,
             dto.RotariansInvolved, dto.RotaractorsInvolved, dto.RccInvolved) is { } numberError) return BadRequest(new { message = numberError });
+        if (ProjectText.Validate(dto.Photos?.Select(ph => ph.Description), ("Title", dto.Title, 500), ("Description", dto.Description, 1000),
+            ("Location", dto.Location, 200), ("Other area of focus", dto.OtherAreaOfFocus, 100), ("Global Grant Number", dto.GlobalGrantNumber, 50),
+            ("Host Clubs/Districts", dto.HostClubsDistricts, 500), ("Global Partner Clubs/Districts", dto.GlobalPartnerClubsDistricts, 500),
+            ("CSR company name", dto.CsrCompanyName, 200)) is { } textError) return BadRequest(new { message = textError });
         // Same year-table guard as create. See Services/ProjectDateValidator.
         var dateError = ProjectDateValidator.ValidateText(dto.ProjectDate) ?? ProjectDateValidator.ValidateText(dto.EventDate);
         if (dateError != null) return BadRequest(new { message = dateError });
@@ -1625,6 +1635,7 @@ public class DistrictModulesController : ControllerBase
         try { ValidateAndNormalizeDistrictFunding(fundingClass, dto); }
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
 
+        await using var tx = await conn.BeginTransactionAsync();
         await conn.ExecuteAsync($@"
             UPDATE `{info.ProjectsTable}` SET title=@Title, description=@Description, location=@Location,
                 fk_area_of_focus_id=@AreaOfFocusId, other_area_of_focus=@OtherAreaOfFocus,
@@ -1650,12 +1661,12 @@ public class DistrictModulesController : ControllerBase
                 RotariansInvolved = dto.RotariansInvolved, RotaractorsInvolved = dto.RotaractorsInvolved,
                 RccInvolved = dto.RccInvolved ?? 0,
                 UserId = GetUserId()
-            });
+            }, tx);
 
         // Replace photos — store filename only.
         if (dto.Photos != null)
         {
-            await conn.ExecuteAsync($"DELETE FROM `{info.PhotosTable}` WHERE fk_project_id=@Id", new { Id = id });
+            await conn.ExecuteAsync($"DELETE FROM `{info.PhotosTable}` WHERE fk_project_id=@Id", new { Id = id }, tx);
             int sort = 0;
             foreach (var photo in dto.Photos)
             {
@@ -1663,9 +1674,10 @@ public class DistrictModulesController : ControllerBase
                 await conn.ExecuteAsync($@"
                     INSERT INTO `{info.PhotosTable}` (fk_project_id, image_path, description, is_primary, sort_order, created_date)
                     VALUES (@ProjectId, @ImagePath, @Description, @IsPrimary, @SortOrder, NOW())",
-                    new { ProjectId = id, ImagePath = fileName, Description = photo.Description, IsPrimary = sort == 0 ? 1 : 0, SortOrder = sort++ });
+                    new { ProjectId = id, ImagePath = fileName, Description = photo.Description, IsPrimary = sort == 0 ? 1 : 0, SortOrder = sort++ }, tx);
             }
         }
+        await tx.CommitAsync();
 
         return Ok(new { message = "District project updated." });
     }
@@ -3577,12 +3589,17 @@ public class DistrictModulesController : ControllerBase
                 var emailService = emailSvc;
                 var creditService = creditSvc2;
                 int emailSent = 0;
+                // Reserve credits for every addressed recipient first (atomic check + deduct); unsent ones are refunded below.
+                int toEmail = recipients.Count(r => !string.IsNullOrEmpty((string?)r.email));
+                bool paid = await creditService.TryDeductWithHistoryAsync(districtId, "Email", toEmail, "MonthlyReportReminder", yearId, $"Monthly report reminder for {monthNameWithYear}", userId, isDistrict: true);
 
                 foreach (var r in recipients)
                 {
                     string emailStatus = "not_sent";
 
-                    if (dto.SendEmail && !string.IsNullOrEmpty((string?)r.email))
+                    if (!paid && !string.IsNullOrEmpty((string?)r.email))
+                        emailStatus = "failed";
+                    else if (dto.SendEmail && !string.IsNullOrEmpty((string?)r.email))
                     {
                         try
                         {
@@ -3622,9 +3639,9 @@ public class DistrictModulesController : ControllerBase
                               EmailStatus = emailStatus, UserId = userId });
                 }
 
-                // Deduct from the DISTRICT wallet (fk_club_id = 0, fk_district_id = districtId).
-                if (emailSent > 0)
-                    await creditService.DeductDistrictWithHistoryAsync(districtId, "Email", emailSent, "MonthlyReportReminder", yearId, $"Monthly report reminder for {monthNameWithYear}", userId);
+                // Give back the DISTRICT wallet credits reserved for emails that did not go out.
+                if (paid && toEmail > emailSent)
+                    await creditService.RefundWithHistoryAsync(districtId, "Email", toEmail - emailSent, "MonthlyReportReminder", yearId, $"Monthly report reminder for {monthNameWithYear}", userId, isDistrict: true);
             }
             catch (Exception ex) { BackgroundWork.Logger?.LogError(ex, "Monthly report reminder emails failed"); }
         });

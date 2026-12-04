@@ -52,3 +52,23 @@ public sealed class UtcDateTimeConverter : JsonConverter<DateTime>
         writer.WriteStringValue(utc.ToString(value.Millisecond == 0 ? "yyyy-MM-dd'T'HH:mm:ss'Z'" : "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture));
     }
 }
+
+/// <summary>
+/// A club form's time (meeting, volunteer slot): a zone-less value is the club's wall-clock (its district's zone), so
+/// it stays Unspecified for <see cref="ZoneTime.ClubInputToStoredAsync"/>; reading it in the browser's zone made every
+/// save drift for a viewer outside the district (Task #12). Values with an offset stay exact instants.
+/// </summary>
+public sealed class ClubWallClockConverter : JsonConverter<DateTime>
+{
+    private static readonly UtcDateTimeConverter Utc = new();
+
+    public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var text = reader.GetString() ?? "";
+        if (ZoneTime.StoredUtc && (text.EndsWith('Z') || text.EndsWith('z') || (text.Length > 6 && text[^6] is '+' or '-' && text[^3] == ':' && text.IndexOf('T') > 0)))
+            return reader.GetDateTimeOffset().UtcDateTime;
+        return DateTime.SpecifyKind(reader.GetDateTime(), DateTimeKind.Unspecified);
+    }
+
+    public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options) => Utc.Write(writer, value, options);
+}

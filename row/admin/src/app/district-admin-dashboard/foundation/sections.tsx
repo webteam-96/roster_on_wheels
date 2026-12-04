@@ -43,7 +43,7 @@ import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYear
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 
-import { appLocale, currencySymbol } from "@/lib/appFormat";
+import { appLocale } from "@/lib/appFormat";
 import { SkeletonRows } from "@/components/row/AppKit";
 const PAGE_SIZE = 15;
 const iconBtn = "inline-flex size-8 items-center justify-center rounded-lg text-text-secondary outline-none hover:bg-background-secondary-default hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring";
@@ -169,7 +169,7 @@ export function DistrictProjectsSection({
                   <th scope="col" className={cx(agTh, "w-12")}>Sr</th>
                   <th scope="col" className={agTh}>Title</th>
                   <th scope="col" className={agTh}>Date</th>
-                  <th scope="col" className={cx(agTh, "text-end!")}>Cost ({currencySymbol()})</th>
+                  <th scope="col" className={cx(agTh, "text-end!")}>Cost</th>
                   <th scope="col" className={cx(agTh, "text-end!")}>Beneficiaries</th>
                   <th scope="col" className={agTh}>Area of Focus</th>
                   <th scope="col" className={cx(agTh, "text-end!")}>Actions</th>

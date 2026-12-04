@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { safeReturnPath } from "@/lib/returnUrl";
 import { DocumentListItem } from "@/types/document";
 import { getDistrict, getDistrictDocuments, deleteDistrictDocument } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -44,6 +45,8 @@ export default function DistrictDocumentsPage() {
   const params = useParams();
   const router = useRouter();
   const districtId = Number(params.id);
+  // Back returns to where the list was opened from (the Communication hub passes ?returnTo=), else the dashboard.
+  const backHref = safeReturnPath(useSearchParams().get("returnTo")) ?? `/districts/${districtId}/dashboard`;
   const { isSuperAdmin, isAdmin } = useAuth();
 
   const [districtName, setDistrictName] = useState("");
@@ -99,7 +102,7 @@ export default function DistrictDocumentsPage() {
           chips={<><HeroChip>{districtName || "District"}</HeroChip><HeroChip>{statusFilter === "all" ? "All statuses" : statusFilter}</HeroChip></>}
           title="Documents"
           lead="Files the district shares with its clubs, each with a publish and expiry window."
-          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButtonLink href={`/districts/${districtId}/documents/add`} size="small">Add document</AgButtonLink>}</div>}
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={backHref} variant="secondary" size="small">Back</AgButtonLink>{canManage && <AgButtonLink href={`/districts/${districtId}/documents/add`} size="small">Add document</AgButtonLink>}</div>}
         >
           <HeroTile label="Documents" value={loading ? "..." : totalCount.toLocaleString()} sub={statusFilter === "all" ? "in this district" : `with status ${statusFilter}`} />
           <HeroTile label="Live now" value={loading ? "..." : String(liveCounts(documents, (r) => r.publishDateTime, (r) => r.expiryDateTime).live)} sub="published, not expired" />

@@ -37,3 +37,18 @@ public static class ProjectNumbers
         return pct is null ? null : Math.Min(100m, pct.Value);
     }
 }
+
+/// <summary>Text of a project save, checked against the year-table column sizes so a long value is a 400, not a
+/// MySQL "Data too long" 500 (#68).</summary>
+public static class ProjectText
+{
+    public const int Caption = 500;
+
+    /// <summary>The first field over its limit as a message, or null. Field: (label, value, column size).</summary>
+    public static string? Validate(IEnumerable<string?>? captions, params (string Label, string? Value, int Max)[] fields)
+    {
+        foreach (var (label, value, max) in fields)
+            if (value?.Length > max) return $"{label} must be {max} characters or less.";
+        return captions?.Any(c => c?.Length > Caption) == true ? $"Photo captions must be {Caption} characters or less." : null;
+    }
+}

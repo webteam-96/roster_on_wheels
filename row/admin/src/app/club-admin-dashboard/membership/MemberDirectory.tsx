@@ -89,7 +89,7 @@ function MemberRow({
   // returnTo: after Save / Cancel, V2FormShell honours `?returnTo=` and brings
   // the user back HERE (the dashboard Directory tab) instead of bouncing to
   // the legacy /clubs/{id}/members listing.
-  const returnTo = encodeURIComponent("/club-admin-dashboard/dashboard/directory");
+  const returnTo = encodeURIComponent("/club-admin-dashboard/membership");
   const editHref = clubId
     ? `/members/edit-v2/${row.memberId}?clubId=${clubId}&returnTo=${returnTo}`
     : `/members/edit-v2/${row.memberId}?returnTo=${returnTo}`;
@@ -153,7 +153,9 @@ function MemberRow({
   );
 }
 
-export default function DashboardDirectoryPage() {
+/** The club's member list with admin actions. Since the 4 Dec side menu change it is the list on the Membership page
+ *  ("one member list, not two"), so it renders without its own lead card there. */
+export function MemberDirectory({ embedded = false }: { embedded?: boolean }) {
   const { isSuperAdmin, selectedClubId, user } = useAuth();
   // SA always edits. Club Admin sees the pencil too — backend (MembersController
   // + UserPermissionHelper.DirectoryMemberLockedFields) silently locks the 10
@@ -418,6 +420,7 @@ export default function DashboardDirectoryPage() {
         />
       )}
 
+      {!embedded && <>
       {/* Figures kept from the 2026-06-12 card set (Active, Male, Female, Honorary, Total), now on the navy lead card. */}
       <AgHero
         chips={<>
@@ -435,6 +438,7 @@ export default function DashboardDirectoryPage() {
           <HeroTile label="New this RY" value={fmtInt(newThisRy)} sub={`Joined since 1 Jul ${ryStartYear}`} />
         )}
       </AgHero>
+      </>}
 
       <AgCard>
         <AgSectionHead

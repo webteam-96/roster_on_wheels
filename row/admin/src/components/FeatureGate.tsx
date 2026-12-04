@@ -18,6 +18,12 @@ export function isBlocked(path: string, patterns: RegExp[]): boolean {
   return patterns.some((re) => re.test(path));
 }
 
+/** Where an off module's page sends the user: its club or district dashboard, so the menu stays (side menu fix, 4 Dec:
+ *  "/admin" is the Super Admin zones page for a Super Admin who opened a club), else the role home "/admin". */
+export function blockedHome(path: string): string {
+  return /^\/(club|district)-admin-dashboard(\/|$)/.exec(path)?.[0].replace(/\/$/, "") ?? "/admin";
+}
+
 /** Signed-in pages wait for the switches, so a page of an off module never mounts and calls its API first. The page
  *  shown before sign-in (the login form and its temporary-password dialog) stays up while they load. */
 export function holdPage(authLoading: boolean, signedIn: boolean, switchesLoaded: boolean, path: string, signInPath: string | null): boolean {
@@ -74,8 +80,8 @@ export default function FeatureGate({ children }: { children: React.ReactNode })
   // A typed or bookmarked URL to an off module goes home instead of loading a page whose API calls would fail.
   // "/admin" is the role home; "/" is the public site, which sends a signed-in user to the login page.
   useEffect(() => {
-    if (blocked) router.replace("/admin");
-  }, [blocked, router]);
+    if (blocked) router.replace(blockedHome(pathname));
+  }, [blocked, router, pathname]);
 
   // Links are spread over many menus, tab bars and cards: hide them all from one place.
   // shortcut: buttons that navigate with router.push are not hidden, the page notice below catches them.

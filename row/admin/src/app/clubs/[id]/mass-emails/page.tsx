@@ -120,6 +120,7 @@ export default function MassEmailsPage() {
       case 1: return "All Members";
       case 2: return "Subgroup";
       case 3: return "Selected";
+      case 4: return "Contact groups";
       default: return "Unknown";
     }
   };

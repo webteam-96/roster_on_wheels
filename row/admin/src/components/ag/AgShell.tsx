@@ -5,6 +5,7 @@
 // below (feature flags, Coming Soon modules, SuperAdmin back, AG district picker) mirror DashboardShell so the AG
 // area behaves as before.
 import { useEffect, useRef, useState, ViewTransition, type ComponentType, type ReactNode } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import motion from "./agMotion.module.css";
@@ -38,6 +39,8 @@ import { Dropdown, DropdownDivider, DropdownItem, DropdownPopover, DropdownTrigg
 import { Kbd } from "@/components/base/kbd/kbd";
 import { useAuth, useAgDistricts, useSelectedDistrict, decodeJwt } from "@/contexts/AuthContext";
 import { useComingSoonModules } from "@/hooks/useComingSoonModules";
+import { useIsPathOff } from "@/components/FeatureGate";
+import { activeMenuPath, buildMenu } from "./navSections";
 import { useBrand } from "@/contexts/BrandContext";
 import { isFeatureOn } from "@/lib/brand";
 import { withBase } from "@/lib/basePath";
@@ -146,14 +149,14 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
   }, [menuOpen]);
   useEffect(() => { setMenuOpen(false); }, [pathname]);
 
-  const instanceNav = nav.filter((n) => !n.feature || isFeatureOn(brandInfo, n.feature));
+  // Platform module switches (FeatureGate) hide a page here, so a menu section whose pages are all off goes too.
+  const isPathOff = useIsPathOff();
+  const instanceNav = nav.filter((n) => (!n.feature || isFeatureOn(brandInfo, n.feature)) && !isPathOff(n.to));
   const visibleNav = isSuperAdmin
     ? instanceNav
     : instanceNav.filter((n) => !n.superAdminOnly && (!n.moduleKey || !comingSoonByKey[n.moduleKey]?.isComingSoon));
   // One highlighted item: the explicit one, else the longest menu path the URL is under ("/settings/x" beats "/settings").
-  const activeTo = activeHref ?? nav
-    .filter((n) => pathname === n.to || !!pathname?.startsWith(n.to + "/"))
-    .reduce<string | undefined>((best, n) => (!best || n.to.length > best.length ? n.to : best), undefined);
+  const activeTo = activeMenuPath(nav, pathname, activeHref);
   const isActive = (to: string) => to === activeTo;
   const currentItem = nav.find((n) => isActive(n.to));
   const currentIsComingSoon =
@@ -165,11 +168,14 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
 
   const groups: { name: string; items: AdminNavItem[] }[] = [];
   const q = query.trim().toLocaleLowerCase();
-  for (const item of visibleNav.filter((n) => !q || n.label.toLocaleLowerCase().includes(q))) {
+  // Sectioned pages (club and district menus) are matched in buildMenu, which also looks at the section name.
+  for (const item of visibleNav.filter((n) => !q || n.section || n.label.toLocaleLowerCase().includes(q))) {
     const name = item.group ?? "";
     const g = groups.find((x) => x.name === name);
     if (g) g.items.push(item); else groups.push({ name, items: [item] });
   }
+  // Sections the user opened or closed by hand; otherwise the section of the open page is the one expanded.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   // Smooth scroll (owner 3 Dec: Lenis). The shell scrolls inside its own fixed container, not the window.
   // allowNestedScroll keeps the sidebar, wide tables and listboxes scrolling on their own; Lenis turns itself off
@@ -183,6 +189,16 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
     const lenis = new Lenis({ wrapper, content, autoRaf: true, allowNestedScroll: true });
     lenisRef.current = lenis;
     return () => { lenis.destroy(); lenisRef.current = null; };
+  }, []);
+  // The header wraps to two rows below ~1340px, so the sticky sidebar sits under its real height, not a fixed 73px.
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    const wrapper = scrollerRef.current;
+    if (!header || !wrapper) return;
+    const ro = new ResizeObserver(() => wrapper.style.setProperty("--ag-header-h", `${header.offsetHeight}px`));
+    ro.observe(header);
+    return () => ro.disconnect();
   }, []);
   // Each page opens at the top.
   useEffect(() => { lenisRef.current?.scrollTo(0, { immediate: true, force: true }); }, [pathname]);
@@ -198,7 +214,7 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
       <div>
       <HelplineBar />
       {/* Full-width header: logo, menu search and account (owner 2 Dec); year and district controls on the right */}
-      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b border-separator-border bg-background-full px-3 py-2 min-[1101px]:gap-4 min-[1101px]:px-5">
+      <header ref={headerRef} className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b border-separator-border bg-background-full px-3 py-2 min-[1101px]:gap-4 min-[1101px]:px-5">
         <div className="min-[1101px]:hidden">
           <IconButton
             icon={menuOpen ? RiCloseLine : RiMenuLine}
@@ -266,7 +282,7 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
       </header>
 
       <div className="min-[1101px]:flex min-[1101px]:items-start">
-        <div className={cx(menuOpen ? "block" : "hidden", "p-3 min-[1101px]:sticky min-[1101px]:top-[73px] min-[1101px]:block min-[1101px]:h-[calc(100vh-73px)] min-[1101px]:shrink-0 min-[1101px]:pe-0")}>
+        <div className={cx(menuOpen ? "block" : "hidden", "p-3 min-[1101px]:sticky min-[1101px]:top-[var(--ag-header-h,73px)] min-[1101px]:block min-[1101px]:h-[calc(100vh-var(--ag-header-h,73px))] min-[1101px]:shrink-0 min-[1101px]:pe-0")}>
           {/* Navy sidebar (owner 2 Dec); no collapse button (owner: it did not look good in the header) */}
           <aside
             id="ag-menu"
@@ -277,21 +293,70 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
             )}
           >
             <nav aria-label={NAV_LABEL[kind]} className="flex flex-col gap-4">
-              {groups.length === 0 && <p className="m-0 px-2 text-body-regular text-accent-200">No section matches.</p>}
+              {groups.every((g) => buildMenu(g.items, query).length === 0) && <p className="m-0 px-2 text-body-regular text-accent-200">No section matches.</p>}
               {groups.map((g) => (
                 <div key={g.name || "main"} className="flex flex-col gap-0.5">
                   {g.name && (
                     <div className={"px-2 pb-1 text-body-2-medium text-accent-300"}>{g.name}</div>
                   )}
-                  {g.items.map((item) => (
-                    <NavItem
-                      key={item.to}
-                      href={item.to}
-                      label={item.label}
-                      icon={icons[item.to] ?? RiDashboardLine}
-                      isSelected={isActive(item.to)}
-                    />
-                  ))}
+                  {buildMenu(g.items, query).map((e) => {
+                    if (e.kind === "page") {
+                      return (
+                        <NavItem
+                          key={e.item.to}
+                          href={e.item.to}
+                          label={e.label}
+                          icon={icons[e.item.to] ?? (e.item.section ? icons[e.item.section] : undefined) ?? RiDashboardLine}
+                          isSelected={isActive(e.item.to)}
+                        />
+                      );
+                    }
+                    const holdsActive = e.items.some((i) => isActive(i.to));
+                    const open = !!q || (toggled[e.name] ?? holdsActive);
+                    const Icon = icons[e.name] ?? RiDashboardLine;
+                    const id = `ag-menu-${e.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
+                    return (
+                      <div key={e.name} className="flex flex-col gap-0.5">
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          aria-controls={id}
+                          onClick={() => setToggled((t) => ({ ...t, [e.name]: !open }))}
+                          className={cx(
+                            "flex w-full cursor-pointer items-center justify-between gap-2 rounded-2lg p-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                            holdsActive ? "bg-white/15" : "hover:bg-white/10",
+                          )}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            <Icon className={cx("size-5 shrink-0", holdsActive ? "text-accent-50" : "text-accent-300")} aria-hidden />
+                            <span className={cx("text-headline-medium leading-tight", holdsActive ? "text-accent-50" : "text-accent-100")}>{e.name}</span>
+                          </span>
+                          <RiArrowDownSLine className={cx("size-4 shrink-0 text-accent-300", open && "rotate-180")} aria-hidden />
+                        </button>
+                        {open && (
+                          <ul id={id} className="m-0 flex list-none flex-col gap-0.5 p-0 ps-7">
+                            {e.items.map((item) => {
+                              const selected = isActive(item.to);
+                              return (
+                                <li key={item.to}>
+                                  <Link
+                                    href={item.to}
+                                    aria-current={selected ? "page" : undefined}
+                                    className={cx(
+                                      "block rounded-2lg px-2 py-1.5 text-body-medium leading-tight outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                                      selected ? "bg-accent-300 text-accent-950" : "text-accent-100 hover:bg-white/10",
+                                    )}
+                                  >
+                                    {item.label}
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               ))}
             </nav>

@@ -4,6 +4,7 @@
 // AgClubMark, Meter, StatusDot, SearchField, Select, Pagination, Button, Spinner, Skeleton). Data and behaviour as before.
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   RiArrowRightLine,
   RiBarChartBoxLine,
@@ -151,7 +152,17 @@ export default function AgClubsPage() {
   const { selectedDistrictId } = useAuth();
   const yearId = useAgYearId();
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<SortKey>("rank");
+  // The sort lives in the URL (?sort=) so Back from a club returns to the same order.
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const sortParam = searchParams.get("sort");
+  const sort: SortKey = SORT_OPTIONS.some((o) => o.key === sortParam) ? (sortParam as SortKey) : "rank";
+  const setSort = (k: SortKey) => {
+    const next = new URLSearchParams(searchParams.toString());
+    if (k === "rank") next.delete("sort"); else next.set("sort", k);
+    router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
+  };
   const [page, setPage] = useState(1);
   const [navigatingClubId, setNavigatingClubId] = useState<number | null>(null);
 

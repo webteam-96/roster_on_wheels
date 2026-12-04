@@ -154,7 +154,7 @@ public static class FeatureGate
         // keep working. On top of this, the events_qr module per district / club decides access (EventsLinkService).
         new(Events.EventsLinkService.FeatureKey, "Events and QR", Kind.Flagged,
             new[] { @"^/api/events(/(?!public/)|$)", @"^/api/events-links(/|$)" },
-            new[] { @"^/events/(manage|org)(/|$)", @"^/events/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(/|$)" }),
+            new[] { @"^/events/(manage|org)(/|$)", @"^/(club|district)-admin-dashboard/events(/|$)", @"^/events/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(/|$)" }),
         // Job postings and B2B offers (gap agent): members post in the app, district admins approve in the admin.
         new("job_board", "Job postings and business offers", Kind.Flagged,
             new[] { @"^/api/mobile/job-board(/|$)", @"^/api/districts/\d+/job-board(/|$)" },

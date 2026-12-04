@@ -246,7 +246,7 @@ export default function BoardOfDirectorsV2EditPage() {
     <ProtectedRoute>
       <ClubAdminShell
         pageTitle="Edit Board Member"
-        activeNavHref="/club-admin-dashboard/dashboard"
+        activeNavHref="/club-admin-dashboard/board-of-directors"
       >
       <V2FormShell
         title="Edit Board Director"

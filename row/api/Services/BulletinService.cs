@@ -199,10 +199,8 @@ public class BulletinService
         if (subscribers.Count == 0) return (0, null);
         var paid = await _comms.IsOnAsync()
             ? await CommsService.ReserveClubSendsAsync(c, clubId, subscribers.Count)
-            : await _credits.HasSufficientCreditsAsync(clubId, "Email", subscribers.Count);
+            : await _credits.TryDeductWithHistoryAsync(clubId, "Email", subscribers.Count, "BulletinSubscribers", bulletinId, $"Bulletin: {subject}", by);
         if (!paid) return (0, $"Not sent to the {subscribers.Count} subscribers: not enough email credits or allowance left.");
-        if (!await _comms.IsOnAsync())
-            await _credits.DeductWithHistoryAsync(clubId, "Email", subscribers.Count, "BulletinSubscribers", bulletinId, $"Bulletin: {subject}", by);
 
         foreach (var s in subscribers)
             await c.ExecuteAsync("INSERT IGNORE INTO club_bulletin_deliveries (fk_bulletin_id, fk_subscriber_id, status) VALUES (@bulletinId, @Id, 'Pending')",

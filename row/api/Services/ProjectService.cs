@@ -363,12 +363,24 @@ public class ProjectService : IProjectService
         return Task.CompletedTask;
     }
 
+    // Column sizes of the year-wise project tables (title 500, description 1000, location 200, ...).
+    private static string? TextError(IEnumerable<string?>? captions, string? title, string? description, string? location, string? otherAof,
+        string? groupTitle, string? coHost, string? ggNumber, string? hostCd, string? partnerCd, string? csr) =>
+        ProjectText.Validate(captions, ("Title", title, 500), ("Description", description, 1000), ("Location", location, 200),
+            ("Other area of focus", otherAof, 100), ("Ongoing group title", groupTitle, 200), ("Co-host name", coHost, 200),
+            ("Global Grant Number", ggNumber, 50), ("Host Clubs/Districts", hostCd, 500), ("Global Partner Clubs/Districts", partnerCd, 500),
+            ("CSR company name", csr, 200));
+
     public async Task<int> CreateAsync(int clubId, CreateProjectDto dto, int createdBy)
     {
         // project_date picks the year-partitioned table (and auto-creates the rotary year), so a
         // typo'd year spawns a junk year + junk tables that pollute the public year filter.
         // Shared rule lives in ProjectDateValidator — no future dates, nothing before 1985.
         ProjectDateValidator.ThrowIfInvalid(dto.ProjectDate);
+        // #68: a value over its column size is the caller's error (400), not a MySQL "Data too long" 500.
+        if (TextError(dto.Photos?.Select(ph => ph.Description), dto.Title, dto.Description, dto.Location, dto.OtherAreaOfFocus, dto.OngoingGroupTitle,
+                dto.CoHostName, dto.GlobalGrantNumber, dto.HostClubsDistricts, dto.GlobalPartnerClubsDistricts, dto.CsrCompanyName) is { } textError)
+            throw new InvalidOperationException(textError);
 
         using var conn = CreateConnection();
         await conn.OpenAsync();
@@ -417,6 +429,8 @@ public class ProjectService : IProjectService
                 "SELECT d.DefaultCurrency FROM club_master c JOIN district_master d ON d.pk_district_id = c.fk_district_id WHERE c.pk_club_id = @Id",
                 new { Id = clubId }));
 
+        // One transaction: a failed photo insert must not leave a project without photos.
+        await using var tx = await conn.BeginTransactionAsync();
         var projectId = await conn.ExecuteScalarAsync<int>(
             $@"INSERT INTO `{info.ProjectsTable}` (
                 fk_club_id, fk_module_id, fk_year_id, project_type, parent_project_id,
@@ -464,7 +478,7 @@ public class ProjectService : IProjectService
                 AmountReceived = amtRecv, AmountSpent = amtSpent,
                 HostClubsDistricts = hostCD, GlobalPartnerClubsDistricts = gpCD,
                 CsrCompanyName = csrCo, CreatedBy = createdBy
-            });
+            }, tx);
 
         // Photos — move from temp to the year-aware Album folder, store ONLY the filename in DB.
         // Full path is reconstructed on read via CONCAT. Album folder includes year suffix so
@@ -494,7 +508,7 @@ public class ProjectService : IProjectService
                 {
                     await conn.ExecuteAsync(
                         $"UPDATE `{info.PhotosTable}` SET is_primary = 0 WHERE fk_project_id = @ProjectId",
-                        new { ProjectId = projectId });
+                        new { ProjectId = projectId }, tx);
                 }
                 await conn.ExecuteAsync(
                     $@"INSERT INTO `{info.PhotosTable}` (fk_project_id, image_path, description, is_primary, sort_order)
@@ -503,9 +517,10 @@ public class ProjectService : IProjectService
                     {
                         ProjectId = projectId, ImagePath = fileName,
                         Description = photo.Description, IsPrimary = photo.IsPrimary, SortOrder = photo.SortOrder
-                    });
+                    }, tx);
             }
         }
+        await tx.CommitAsync();
 
         // Refresh District Awards auto-count: projects power the Club/Community
         // /Vocational/International/NewGen/PublicImage service-module counts.
@@ -520,6 +535,10 @@ public class ProjectService : IProjectService
         // Same guard as CreateAsync — an edited project_date re-derives the year and can create
         // a junk rotary year / year table from a typo. See ProjectDateValidator.
         ProjectDateValidator.ThrowIfInvalid(dto.ProjectDate);
+        // #68: a value over its column size is the caller's error (400), not a MySQL "Data too long" 500.
+        if (TextError(dto.Photos?.Select(ph => ph.Description), dto.Title, dto.Description, dto.Location, dto.OtherAreaOfFocus, dto.OngoingGroupTitle,
+                dto.CoHostName, dto.GlobalGrantNumber, dto.HostClubsDistricts, dto.GlobalPartnerClubsDistricts, dto.CsrCompanyName) is { } textError)
+            throw new InvalidOperationException(textError);
 
         using var conn = CreateConnection();
         await conn.OpenAsync();
@@ -584,6 +603,8 @@ public class ProjectService : IProjectService
         // silently resetting it to a default.
         string? currencyToSet = string.IsNullOrWhiteSpace(dto.Currency) ? null : CurrencyHelper.Normalize(dto.Currency);
 
+        // One transaction: a failed photo insert must not wipe the project's photos.
+        await using var tx = await conn.BeginTransactionAsync();
         await conn.ExecuteAsync(
             $@"UPDATE `{info.ProjectsTable}` SET
                 project_type = @ProjectType,
@@ -641,7 +662,7 @@ public class ProjectService : IProjectService
                 AmountReceived = amtRecv, AmountSpent = amtSpent,
                 HostClubsDistricts = hostCD, GlobalPartnerClubsDistricts = gpCD,
                 CsrCompanyName = csrCo, ModifiedBy = modifiedBy
-            });
+            }, tx);
 
         // Send-after-edit: the "Send through Email" box is the control. If it is still checked on save,
         // clear the sent-stamp so the scheduler re-notifies with the updated project. Credits were
@@ -649,14 +670,14 @@ public class ProjectService : IProjectService
         if (dto.SendEmail)
             await conn.ExecuteAsync(
                 $"UPDATE `{info.ProjectsTable}` SET EmailSentDate = NULL, EmailSentCount = 0, EmailFailedCount = 0 WHERE pk_project_id = @Id AND isdeleted = 0",
-                new { Id = id });
+                new { Id = id }, tx);
 
         // Replace photos if provided — direct SQL on year-wise photo table. Store filename only.
         if (dto.Photos != null)
         {
             await conn.ExecuteAsync(
                 $"DELETE FROM `{info.PhotosTable}` WHERE fk_project_id = @ProjectId",
-                new { ProjectId = id });
+                new { ProjectId = id }, tx);
 
             foreach (var photo in dto.Photos)
             {
@@ -665,7 +686,7 @@ public class ProjectService : IProjectService
                 {
                     await conn.ExecuteAsync(
                         $"UPDATE `{info.PhotosTable}` SET is_primary = 0 WHERE fk_project_id = @ProjectId",
-                        new { ProjectId = id });
+                        new { ProjectId = id }, tx);
                 }
                 await conn.ExecuteAsync(
                     $@"INSERT INTO `{info.PhotosTable}` (fk_project_id, image_path, description, is_primary, sort_order)
@@ -674,9 +695,10 @@ public class ProjectService : IProjectService
                     {
                         ProjectId = id, ImagePath = fileName,
                         Description = photo.Description, IsPrimary = photo.IsPrimary, SortOrder = photo.SortOrder
-                    });
+                    }, tx);
             }
         }
+        await tx.CommitAsync();
 
         // Refresh District Awards count for the project's club after update.
         try

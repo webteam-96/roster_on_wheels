@@ -251,7 +251,7 @@ export default function ClubProfileUpdatesPage() {
                   <td className={cx(agTd, "whitespace-nowrap text-body-semibold")}>{r.memberName}</td>
                   <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{fmtDate(r.requestedAt)}</td>
                   <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{r.requestedByName ?? "–"}</td>
-                  <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{r.emailStatus === "emailed" ? "Email and app" : "App only"}</td>
+                  <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{r.emailStatus === "emailed" ? "Email and app" : r.emailStatus === "failed" ? "App only (email failed)" : "App only"}</td>
                   <td className={agTd}>
                     <AgPill tone={r.status === "updated" ? "good" : r.status === "expired" ? "bad" : "warn"}>{STATUS_LABELS[r.status]}</AgPill>
                     {r.status === "updated" && r.completedAt && (

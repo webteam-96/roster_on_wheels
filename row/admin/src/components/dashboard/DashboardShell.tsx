@@ -29,6 +29,10 @@ export interface NavItem {
   icon?: LucideIcon;
   /** Accepted for callers that still pass it; the menu is one flat list. */
   group?: string;
+  /** Club and district menus (AgShell): the collapsible menu item this page sits under (components/ag/navSections.ts). */
+  section?: string;
+  /** Other paths that belong to this menu page (highlight it there too), e.g. District Team covers /ag. */
+  alsoActiveOn?: string[];
   /** Optional module_master.moduleKey — when set and the module is Coming Soon
    *  (and the user is NOT SuperAdmin), the item is hidden from the sidebar and
    *  visiting its URL directly shows a ComingSoonStub instead of the page. */

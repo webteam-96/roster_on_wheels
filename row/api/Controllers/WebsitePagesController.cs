@@ -234,7 +234,7 @@ public class WebsitePagesController : ControllerBase
     {
         try
         {
-            var (token, name, expires) = await _session.SignInAsync(clubId, dto?.Email, dto?.Password);
+            var (token, name, expires) = await _session.SignInAsync(clubId, dto?.Email, dto?.Password, HttpContext.Connection.RemoteIpAddress?.ToString());
             Response.Headers.CacheControl = "no-store";
             return Ok(new { token, name, expiresAt = expires.UtcDateTime });
         }

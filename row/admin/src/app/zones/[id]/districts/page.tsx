@@ -137,12 +137,12 @@ export default function ZoneDistrictsPage() {
             <AgSectionHead title="Clubs per district" hint={`The ${ranked.length} districts with the most clubs${onPage}`} />
             <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
               {ranked.map((d, n) => (
-                <li key={d.id} className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-3">
+                <li key={d.id} className="grid grid-cols-[7rem_1fr_auto] items-center gap-3">
                   <span className="truncate text-body-medium text-text-primary">District {d.districtNumber}</span>
                   <span className="h-3 rounded-full bg-background-tertiary-default">
                     <span className="block h-full rounded-full" style={{ width: `${(d.totalClubs / maxClubs) * 100}%`, background: n === 0 ? AG.navy : AG.blue }} />
                   </span>
-                  <span className="text-end text-body-semibold tabular-nums text-text-primary">{d.totalClubs.toLocaleString()}</span>
+                  <span className="text-end text-body-semibold tabular-nums text-text-primary">{d.totalClubs.toLocaleString()} <span className="text-body-regular text-text-secondary">{d.totalClubs === 1 ? "club" : "clubs"}</span></span>
                 </li>
               ))}
             </ol>

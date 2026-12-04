@@ -153,6 +153,8 @@ public class MobileClubAdminMembershipDuesController : ControllerBase
             WHERE pk_id = @Id AND isdeleted = 0",
             new { Id = paymentId });
         if (row == null) return NotFound(new { message = "Payment not found." });
+        var fields = (IDictionary<string, object?>)row;
+        fields["attachment"] = PrivateFiles.Sign(fields["attachment"] as string);
         return Ok(row);
     }
 

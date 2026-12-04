@@ -774,6 +774,7 @@ import type {
   GoalDirectConversationDto,
   GoalGroupDto,
   GoalGroupConversationDto,
+  GoalLockStatusDto,
 } from "@/types/goalSetting";
 
 export async function getGoalCategories(): Promise<GoalCategoryDto[]> {
@@ -882,6 +883,12 @@ export async function getDistrictGoalForm(categoryId: number, yearId?: number | 
   if (yearId != null) params.yearId = yearId;
   if (districtId != null) params.districtId = districtId;
   const r = await api.get(`/api/goal-setting/districts/${categoryId}`, { params });
+  return r.data;
+}
+/** Lock or unlock one goal category for a club or district (Rotary year `yearId`). */
+export async function setGoalLock(scope: "clubs" | "districts", categoryId: number, yearId: number, ownerId: number, locked: boolean): Promise<GoalLockStatusDto> {
+  const params = scope === "clubs" ? { yearId, clubId: ownerId } : { yearId, districtId: ownerId };
+  const r = await api.post(`/api/goal-setting/${scope}/${categoryId}/${locked ? "lock" : "unlock"}`, null, { params });
   return r.data;
 }
 export async function saveDistrictGoalForm(categoryId: number, body: SaveGoalEntriesRequest, districtId?: number | null): Promise<GoalCategoryFormDto> {
@@ -8635,7 +8642,7 @@ export interface ProfileUpdateRequest {
   requestedByName: string | null;
   requestedAt: string;
   expiresAt: string;
-  emailStatus: "emailed" | "no_email";
+  emailStatus: "emailed" | "no_email" | "failed";
   completedAt: string | null;
   completedVia: "link" | "confirm" | "profile" | null;
   status: ProfileRequestStatus;

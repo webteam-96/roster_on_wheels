@@ -50,6 +50,8 @@ public class PublicClubDuesApprovalController : ControllerBase
             LEFT JOIN club_master c ON p.fk_club_id = c.pk_club_id
             WHERE p.pk_club_dues_payment_id = @Id AND p.isdeleted = 0", new { Id = payload!.PaymentId });
         if (info == null) return NotFound(new { message = "Payment not found." });
+        var fields = (IDictionary<string, object?>)info;
+        fields["attachment"] = PrivateFiles.Sign(PrivateFiles.Rooted(fields["attachment"] as string, "ClubDues"));
         return Ok(info);
     }
 

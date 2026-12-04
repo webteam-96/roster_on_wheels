@@ -83,7 +83,7 @@ export default function DistrictMassEmailsPage() {
     return <Chip variant="caption" color={color}>{status}</Chip>;
   };
 
-  const getRecipientTypeLabel = (type: number) => { switch (type) { case 1: return "All Members"; case 2: return "Subgroup"; case 3: return "Selected"; default: return "Unknown"; } };
+  const getRecipientTypeLabel = (type: number) => { switch (type) { case 1: return "All Members"; case 2: return "Subgroup"; case 3: return "Selected"; case 4: return "Contact groups"; default: return "Unknown"; } };
   const totalPages = Math.ceil(totalCount / pageSize);
 
   return (

@@ -87,8 +87,10 @@ export default function DashboardYearSelector() {
       typeof window !== "undefined" &&
       window.sessionStorage.getItem("dashboardYearPicked") === "1";
     if (existingId && userPicked) return;
+    // A sidebar link carries no ?yearId: restore the year picked this session, not the current one.
+    const pickedId = userPicked ? Number(window.sessionStorage.getItem("dashboardYearPickedId")) || null : null;
     const next = new URLSearchParams(searchParams.toString());
-    next.set("yearId", String(currentYearId));
+    next.set("yearId", String(pickedId ?? currentYearId));
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   }, [loading, currentYearId, searchParams, router, pathname]);
 
@@ -115,6 +117,7 @@ export default function DashboardYearSelector() {
     if (id === selectedYearId) return;
     if (typeof window !== "undefined") {
       window.sessionStorage.setItem("dashboardYearPicked", "1");
+      window.sessionStorage.setItem("dashboardYearPickedId", String(id));
     }
     const next = new URLSearchParams(searchParams.toString());
     next.set("yearId", String(id));

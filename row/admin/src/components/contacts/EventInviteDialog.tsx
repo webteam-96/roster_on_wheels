@@ -12,8 +12,9 @@ import {
 import { errorText } from "@/lib/contacts";
 import { fmtDate } from "@/components/dashboard/formatters";
 import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { FieldSelect } from "@/app/club-admin-dashboard/volunteers/boardFields";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2 } from "@/components/icons";
 
@@ -75,11 +76,8 @@ export default function EventInviteDialog({ open, onClose, scope, ownerId, group
               {events === null ? <Skeleton className="h-9 w-full" /> : events.length === 0 ? (
                 <p className="text-sm text-slate-500">No upcoming events. Add one under Communication, Upcoming Events.</p>
               ) : (
-                <select aria-label="Event" value={eventId} onChange={(e) => setEventId(Number(e.target.value))}
-                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
-                  <option value={0}>Pick an event</option>
-                  {events.map((e) => <option key={e.id} value={e.id}>{e.title} ({fmtDate(e.eventDate)})</option>)}
-                </select>
+                <FieldSelect aria-label="Event" value={eventId ? String(eventId) : ""} onChange={(v) => setEventId(Number(v) || 0)}
+                  options={[{ value: "", label: "Pick an event" }, ...events.map((e) => ({ value: String(e.id), label: `${e.title} (${fmtDate(e.eventDate)})` }))]} />
               )}
             </div>
             <div className="space-y-1">
@@ -87,11 +85,10 @@ export default function EventInviteDialog({ open, onClose, scope, ownerId, group
               {groups.length === 0 ? <p className="text-sm text-slate-500">Add a contact group first.</p> : (
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
                   {groups.map((g) => (
-                    <label key={g.id} className="flex items-center gap-2 text-sm">
-                      <Checkbox checked={picked.includes(g.id)}
-                        onCheckedChange={(on) => setPicked((p) => (on ? [...p, g.id] : p.filter((x) => x !== g.id)))} />
+                    <Checkbox key={g.id} isSelected={picked.includes(g.id)}
+                      onChange={(on) => setPicked((p) => (on ? [...p, g.id] : p.filter((x) => x !== g.id)))}>
                       {g.name} <span className="text-xs text-slate-400">({g.contactCount})</span>
-                    </label>
+                    </Checkbox>
                   ))}
                 </div>
               )}
@@ -101,11 +98,11 @@ export default function EventInviteDialog({ open, onClose, scope, ownerId, group
         )}
         <DialogFooter>
           {draftId ? (
-            <Button variant="outline" onClick={() => onDone("The invitation draft is in Mass Email.")}>Close</Button>
+            <Button variant="secondary" onClick={() => onDone("The invitation draft is in Mass Email.")}>Close</Button>
           ) : (
             <>
-              <Button variant="outline" onClick={onClose}>Cancel</Button>
-              <Button className="bg-azure text-white hover:bg-mint-ink" disabled={!eventId || picked.length === 0 || busy} onClick={create}>
+              <Button variant="secondary" onClick={onClose}>Cancel</Button>
+              <Button disabled={!eventId || picked.length === 0 || busy} onClick={create}>
                 {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Create invitation
               </Button>
             </>

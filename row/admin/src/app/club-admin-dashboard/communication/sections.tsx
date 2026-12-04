@@ -56,7 +56,7 @@ import type { NewsletterListItem } from "@/types/newsletter";
 import { appLocale } from "@/lib/appFormat";
 // Return to the SAME communication tab the user launched the add/edit from
 // (e.g. edit an announcement → come back to the Announcements tab, not the default).
-const returnQs = (tab: string) => `?returnTo=${encodeURIComponent(`/club-admin-dashboard/communication?tab=${tab}`)}`;
+const returnQs = (tab: string) => `?returnTo=${encodeURIComponent(`/club-admin-dashboard/communication?tab=${tab}&status=all`)}`;
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All" },
@@ -265,6 +265,20 @@ function DetailModal({
 
 // ── Debounce hook ────────────────────────────────────────────────────────
 
+/** A list request that failed is not an empty list: say so and offer a retry. */
+function LoadErrorList({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 px-5 py-10 text-center">
+      <p className="m-0 text-body-medium text-text-primary">This list could not be loaded.</p>
+      <button type="button" onClick={onRetry} className="rounded-md border border-separator-border px-3 py-1.5 text-body-medium text-text-primary hover:bg-background-tertiary-default">Try again</button>
+    </div>
+  );
+}
+
+/** "all" when the page was reached back from an add/edit form (returnQs), else "Published". */
+const initialStatus = (): string =>
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("status") === "all" ? "all" : "Published";
+
 function useDebounced<T>(value: T, ms = 300): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -304,7 +318,7 @@ export function UpcomingEventsSection({ clubId }: { clubId: number }) {
   const canDelete = canManage;
   const editableYears = heldYearLabels(yearRights, years.map((y) => ({ id: y.id, label: y.yearLabel })));
 
-  const [status, setStatus] = useState<string>("Published");
+  const [status, setStatus] = useState<string>(() => initialStatus());
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
@@ -320,8 +334,10 @@ export function UpcomingEventsSection({ clubId }: { clubId: number }) {
   const [deleteTarget, setDeleteTarget] = useState<UpcomingEventListItem | null>(null);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
   const fetchList = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await getUpcomingEvents(clubId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
@@ -330,6 +346,7 @@ export function UpcomingEventsSection({ clubId }: { clubId: number }) {
     } catch {
       setItems([]);
       setTotal(0);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -388,7 +405,9 @@ export function UpcomingEventsSection({ clubId }: { clubId: number }) {
             {banner.text}
           </div>
         )}
-        {items.length === 0 && loading ? (
+        {loadError && !loading ? (
+          <LoadErrorList onRetry={fetchList} />
+        ) : items.length === 0 && loading ? (
           <div className="flex flex-col gap-3 px-6 py-4" aria-busy="true" aria-label="Loading">
             {[0, 1, 2].map((n) => <Skeleton key={n} className="h-14 rounded-lg" />)}
           </div>
@@ -512,7 +531,7 @@ export function AnnouncementsSection({ clubId }: { clubId: number }) {
   const canDelete = canManage;
   const editableYears = heldYearLabels(yearRights, years.map((y) => ({ id: y.id, label: y.yearLabel })));
 
-  const [status, setStatus] = useState<string>("Published");
+  const [status, setStatus] = useState<string>(() => initialStatus());
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
@@ -525,8 +544,10 @@ export function AnnouncementsSection({ clubId }: { clubId: number }) {
   const [deleteTarget, setDeleteTarget] = useState<AnnouncementListItem | null>(null);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
   const fetchList = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await getAnnouncements(clubId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
@@ -535,6 +556,7 @@ export function AnnouncementsSection({ clubId }: { clubId: number }) {
     } catch {
       setItems([]);
       setTotal(0);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -579,7 +601,9 @@ export function AnnouncementsSection({ clubId }: { clubId: number }) {
             {banner.text}
           </div>
         )}
-        {items.length === 0 && loading ? (
+        {loadError && !loading ? (
+          <LoadErrorList onRetry={fetchList} />
+        ) : items.length === 0 && loading ? (
           <div className="flex flex-col gap-3 px-6 py-4" aria-busy="true" aria-label="Loading">
             {[0, 1, 2].map((n) => <Skeleton key={n} className="h-14 rounded-lg" />)}
           </div>
@@ -689,7 +713,7 @@ export function DocumentsSection({ clubId }: { clubId: number }) {
   const canDelete = canManage;
   const editableYears = heldYearLabels(yearRights, years.map((y) => ({ id: y.id, label: y.yearLabel })));
 
-  const [status, setStatus] = useState<string>("Published");
+  const [status, setStatus] = useState<string>(() => initialStatus());
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
@@ -702,8 +726,10 @@ export function DocumentsSection({ clubId }: { clubId: number }) {
   const [deleteTarget, setDeleteTarget] = useState<DocumentListItem | null>(null);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
   const fetchList = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await getDocuments(clubId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
@@ -712,6 +738,7 @@ export function DocumentsSection({ clubId }: { clubId: number }) {
     } catch {
       setItems([]);
       setTotal(0);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -756,7 +783,9 @@ export function DocumentsSection({ clubId }: { clubId: number }) {
             {banner.text}
           </div>
         )}
-        {items.length === 0 && loading ? (
+        {loadError && !loading ? (
+          <LoadErrorList onRetry={fetchList} />
+        ) : items.length === 0 && loading ? (
           <div className="flex flex-col gap-3 px-6 py-4" aria-busy="true" aria-label="Loading">
             {[0, 1, 2].map((n) => <Skeleton key={n} className="h-14 rounded-lg" />)}
           </div>
@@ -862,7 +891,7 @@ export function NewslettersSection({ clubId }: { clubId: number }) {
   const canEditRow = (publishDateTime: string | null | undefined) =>
     isClubAdmin && canEditYear(yearRights, yearIdForDate(publishDateTime, years), isSuperAdmin);
 
-  const [status, setStatus] = useState<string>("Published");
+  const [status, setStatus] = useState<string>(() => initialStatus());
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
@@ -875,11 +904,13 @@ export function NewslettersSection({ clubId }: { clubId: number }) {
   const [deleteTarget, setDeleteTarget] = useState<NewsletterListItem | null>(null);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
   const fetchList = useCallback(async () => {
     // Skip until yearId is resolved — sending 0 makes the backend do a slow
     // fallback scan across every year table.
     if (!yearId) return;
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await getNewsletters(clubId, yearId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
@@ -888,6 +919,7 @@ export function NewslettersSection({ clubId }: { clubId: number }) {
     } catch {
       setItems([]);
       setTotal(0);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -931,7 +963,9 @@ export function NewslettersSection({ clubId }: { clubId: number }) {
             {banner.text}
           </div>
         )}
-        {items.length === 0 && loading ? (
+        {loadError && !loading ? (
+          <LoadErrorList onRetry={fetchList} />
+        ) : items.length === 0 && loading ? (
           <div className="flex flex-col gap-3 px-6 py-4" aria-busy="true" aria-label="Loading">
             {[0, 1, 2].map((n) => <Skeleton key={n} className="h-14 rounded-lg" />)}
           </div>

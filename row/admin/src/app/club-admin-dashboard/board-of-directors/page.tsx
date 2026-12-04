@@ -146,7 +146,7 @@ export default function DashboardBodPage() {
 
   // The existing module page handles add/edit/delete — we link out there and
   // pass returnTo so a future enhancement can send users back here on save.
-  const returnTo = encodeURIComponent("/club-admin-dashboard/dashboard/board-of-directors");
+  const returnTo = encodeURIComponent("/club-admin-dashboard/board-of-directors");
   const addUrl = `/clubs/${clubId}/board-of-directors/v2/add?returnTo=${returnTo}`;
 
   const directors = [...data.directors].sort(
@@ -195,7 +195,7 @@ export default function DashboardBodPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <ButtonLink href="/club-admin-dashboard/dashboard/rollover" variant="secondary">Year-end Rollover</ButtonLink>
+            <ButtonLink href="/club-admin-dashboard/rollover" variant="secondary">Year-end Rollover</ButtonLink>
             {canManage && <ButtonLink href={addUrl} leadingIcon={RiAddLine}>Add board member</ButtonLink>}
           </div>
         </AgCard>

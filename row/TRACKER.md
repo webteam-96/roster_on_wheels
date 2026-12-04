@@ -210,9 +210,8 @@ Web = admin pages + public sites. All To do unless noted.
 |---|---|---|
 | Payments: Stripe, fees, refunds, webhooks; dues invoices; donations; wallet | 3.4-3.6, #4, #5, #14, #16, #21 | On hold: Stripe meeting not held yet. All five money flows already run through one gateway seam with a simulator (2026-11-04) |
 | Subscription prices, club website price in USD | KIS/ROW/SUB/01 | owner |
-| Brevo key on the server (real email sends) | | the person holding it is on leave |
-| Wildcard DNS for club sites | | owner |
-| District website design | | approval pending |
+| ~~Brevo key on the server~~ | | Done (owner 2026-12-04): mails are sent and received on the test server |
+| Club sites and district sites | | Done and live on the test server (owner 2026-12-04): wildcard DNS works, district themes live. SSL is not attached on purpose; it goes on at the production move |
 | Events inside ROW, form builder, QR check-in | 3.7, #15, #22 | 2026-12-01: built as ROW module over ROW's own Kaizen Events instance (plan `docs/plans/2026-12-01-events-qr-integration.md`); live-tested locally; waits: Events branch merge, browser/phone pass, Stripe for payments, server install |
 | RI outbound sync, reason codes, officer titles, reconciliation | 3.2, #2, #9 | Rotary.org live login works since 2026-11-13 (server `web.config`); these items still to review against it |
 | Roster snapshot and Foundation report imports | 3.2 | a real My Rotary export file |
@@ -220,7 +219,7 @@ Web = admin pages + public sites. All To do unless noted.
 | Zoom / Google meeting creation and attendance | 3.17 | Zoom and Google OAuth apps |
 | Push notifications | many | Firebase project `roww-54213` exists (config files outside git); real sends to check on devices |
 | Pen test, load test, CDN, support desk | 3.18, #13 | not started; IIS test host runs since 2026-10-30 |
-| Native-speaker check of the 7 languages | 3.3 | no reviewers; the glossary works with `Translation__Provider = none`, DeepL optional |
+| Translation check of the 7 languages | 3.3 | Owner 2026-12-04: there are no native speakers; Claude owns correctness of every translated string |
 
 ## 7. Launch items (build guide)
 
@@ -234,7 +233,7 @@ Web = admin pages + public sites. All To do unless noted.
 | Locale, time zone, currency | Done (N12, 2026-10-23) |
 | App build and store listings | To do: Android debug build works; iOS needs a Mac build (the `AppDelegate.swift` time-zone channel is not compiled yet); store listings `com.kaizen.roww` |
 | UTC window on production | To do, owner stops the site: backup (taken 2026-11-17), `database/maintenance/utc_migration.py --apply`, deploy the new build, re-run the UI label glossary SQL, smoke test |
-| Drop leftovers of removed modules on production | To do: `database/maintenance/2026-10-23-drop-removed-modules.sql`, owner's go-ahead (deletes data) |
+| Drop leftovers of removed modules on production | NOT RUN, owner 2026-12-04: leave the prod data alone; instead nothing in the project may use or show a removed module until the owner says so. Warning: the script's S5/S6 drop `goal_*` tables, which the goal module ported on 2026-11-20 now uses, so it must not run as it is |
 | Smoke suites for regression | Done 2026-10-26: `kb/tools/smoke_all.py` runs the 31 e2e scripts, 31/31 PASS on row_prod_copy |
 | Prod schema catch-up (tables the code has, prod lacks) | Script ready (`e451e4c`, 15 tables); run with the next deploy |
 | Secret scan, rotate committed demo passwords (repo is public) | Scan done 2026-10-26: no keys, tokens or private keys in history; old e2e scripts hold demo-account passwords (the dropped demo DB and the local SuperAdmin): change any such password on production before go-live (owner) |

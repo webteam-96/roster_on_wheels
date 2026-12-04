@@ -798,7 +798,7 @@ public class MembershipDuesService : IMembershipDuesService
             f.PendingGivenTo = latestPending?.OfflineGivenTo;
             f.PendingPaymentDate = latestPending?.PaymentDate;
             f.PendingRemark = latestPending?.OfflineRemark;
-            f.PendingAttachment = latestPending?.Attachment;
+            f.PendingAttachment = PrivateFiles.Sign((string?)latestPending?.Attachment);
             f.PendingAmount = latestPending?.Amount;
 
             for (int ft = 1; ft <= 3; ft++)
@@ -1066,7 +1066,7 @@ public class MembershipDuesService : IMembershipDuesService
         };
 
         var clubId = (int)fee.fk_club_id;
-        var attachPath = attachment != null ? await SaveFileAsync(attachment, clubId, env) : null;
+        var attachPath = attachment != null ? await PrivateFiles.SaveAsync(attachment, "membership-dues") : null;
 
         var paymentId = await conn.ExecuteScalarAsync<int>(@"
             INSERT INTO membership_dues_payments (fk_membership_dues_id, fk_member_fee_id, fk_member_profile_id,
@@ -1143,7 +1143,7 @@ public class MembershipDuesService : IMembershipDuesService
 
         var clubId = (int)existing.fk_club_id;
         string? attachPath = attachment != null
-            ? await SaveFileAsync(attachment, clubId, env)
+            ? await PrivateFiles.SaveAsync(attachment, "membership-dues")
             : (string?)existing.Attachment;
 
         await conn.ExecuteAsync(@"
@@ -1280,7 +1280,7 @@ public class MembershipDuesService : IMembershipDuesService
         };
 
         var clubId = (int)fee.fk_club_id;
-        var attachPath = attachment != null ? await SaveFileAsync(attachment, clubId, env) : null;
+        var attachPath = attachment != null ? await PrivateFiles.SaveAsync(attachment, "membership-dues") : null;
 
         // Insert as PENDING (not auto-approved like admin)
         var paymentId = await conn.ExecuteScalarAsync<int>(@"
@@ -2496,7 +2496,7 @@ public class MembershipDuesService : IMembershipDuesService
                 PrevGivenTo = (isRejected || isPending) && latestPayment != null ? (string?)latestPayment!.OfflineGivenTo : null,
                 PrevPaymentDate = (isRejected || isPending) && latestPayment != null ? ((DateTime?)latestPayment!.PaymentDate)?.ToString("yyyy-MM-dd") : null,
                 PrevRemark = (isRejected || isPending) && latestPayment != null ? (string?)latestPayment!.OfflineRemark : null,
-                PrevAttachment = (isRejected || isPending) && latestPayment != null ? (string?)latestPayment!.Attachment : null
+                PrevAttachment = (isRejected || isPending) && latestPayment != null ? PrivateFiles.Sign((string?)latestPayment!.Attachment) : null
             };
         }
 

@@ -340,8 +340,14 @@ public class AccountSecurityService
         else
             body = $"<p>Hello {safeName},</p><p>Your ROW app sign-in code is:</p><p style=\"font-size:22px;font-weight:bold;letter-spacing:2px\">{secret}</p>" +
                    $"<p>It works once and expires in {(int)MagicLife.TotalMinutes} minutes. If you did not ask for this, ignore this email.</p>";
-        try { await _email.SendGenericEmailAsync(to, "Your ROW sign-in link", body); }
-        catch (Exception ex) { _logger.LogWarning(ex, "Magic-link email failed for member {MemberId}", memberId); }
+        // In the background, so a known email answers as fast as an unknown one (pen test 4 Dec).
+        var mailer = _email;
+        var log = _logger;
+        BackgroundWork.Run("magic-link email", async () =>
+        {
+            try { await mailer.SendGenericEmailAsync(to, "Your ROW sign-in link", body); }
+            catch (Exception ex) { log.LogWarning(ex, "Magic-link email failed for member {MemberId}", memberId); }
+        });
     }
 
     /// <summary>Spends a web magic-link token; returns the member, or throws.</summary>

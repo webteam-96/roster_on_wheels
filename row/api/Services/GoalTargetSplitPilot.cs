@@ -1,29 +1,28 @@
 namespace RotaryApi.Services;
 
 /// <summary>
-/// Quarterly / month-wise TARGET SPLIT pilot (user 2026-09-25): while the split is tested live, only
-/// these clubs / districts get the Quarterly and Month-wise buttons on their Goal Setting screen, and
-/// only they may save a split. Everyone else sees Goal Setting exactly as before — the yearly target
-/// is untouched for every club and district either way.
-///
-/// The web page uses the same list (rotary-frontend/src/utils/goalSplitPilot.ts) — change BOTH.
-///
-/// To open it to everyone: set <see cref="Enabled"/> to false here and in the web helper. Nothing
-/// else needs to change, and splits already saved by the pilot stay exactly as they are.
+/// Quarterly / month-wise TARGET SPLIT pilot. ROW default: open to every club and district. Configure
+/// GoalSetting:SplitPilot:ClubIds / DistrictIds (pk ids) to narrow it to a pilot; the web helper
+/// (admin/src/utils/goalSplitPilot.ts, NEXT_PUBLIC_GOAL_SPLIT_PILOT_*_IDS) must carry the same lists.
+/// (RIZones hard-coded its own club 2765 / district 2, so ROW refused every split with a 400.)
 /// </summary>
 public static class GoalTargetSplitPilot
 {
-    public static readonly bool Enabled = true;
+    private static int[] _clubIds = Array.Empty<int>();
+    private static int[] _districtIds = Array.Empty<int>();
 
-    /// <summary>Thane City View (pk_club_id 2765).</summary>
-    public static readonly int[] ClubIds = { 2765 };
+    /// <summary>Called once at startup (Program.cs).</summary>
+    public static void Configure(IConfiguration config)
+    {
+        _clubIds = config.GetSection("GoalSetting:SplitPilot:ClubIds").Get<int[]>() ?? Array.Empty<int>();
+        _districtIds = config.GetSection("GoalSetting:SplitPilot:DistrictIds").Get<int[]>() ?? Array.Empty<int>();
+    }
 
-    /// <summary>District 5656 (pk_district_id 2).</summary>
-    public static readonly int[] DistrictIds = { 2 };
+    private static bool PilotOnly => _clubIds.Length > 0 || _districtIds.Length > 0;
 
-    public static bool AllowsClub(int clubId) => !Enabled || ClubIds.Contains(clubId);
+    public static bool AllowsClub(int clubId) => !PilotOnly || _clubIds.Contains(clubId);
 
-    public static bool AllowsDistrict(int districtId) => !Enabled || DistrictIds.Contains(districtId);
+    public static bool AllowsDistrict(int districtId) => !PilotOnly || _districtIds.Contains(districtId);
 
     /// <summary>Message shown when someone outside the pilot reaches a split endpoint.</summary>
     public const string NotInPilotMessage =

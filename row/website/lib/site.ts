@@ -11,6 +11,10 @@ export const NAV = [
   { href: "/contact-us", label: "Contact Us" },
 ] as const;
 
+// Public origin of this site (+ the IIS basePath), for canonical URLs, Open Graph and the sitemap.
+export const SITE_URL =
+  (process.env.NEXT_PUBLIC_SITE_URL || "https://rosteronwheels.com").replace(/\/+$/, "") + (process.env.SITE_BASE_PATH || "");
+
 // Every demo button opens the Contact Us demo form.
 export const DEMO_HREF = "/contact-us#book-a-free-demo";
 export const DEMO_LABEL = "Book a free demo";

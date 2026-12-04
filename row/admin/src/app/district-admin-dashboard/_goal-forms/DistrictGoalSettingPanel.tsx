@@ -9,7 +9,7 @@
 // club/district endpoint + id — this component has no opinion on entity type.
 
 import { Fragment, startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { RiSaveLine } from "@remixicon/react";
+import { RiLockLine, RiLockUnlockLine, RiSaveLine } from "@remixicon/react";
 import { AgCard, AgPill, AgProgress } from "@/components/ag/AgUi";
 import { Button } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
@@ -160,6 +160,7 @@ export default function DistrictGoalSettingPanel({
   onCategoryChange,
   reloadKey,
   belowCategories,
+  lockToggle,
 }: {
   fetchForm: (categoryId: number) => Promise<GoalCategoryFormDto>;
   saveForm?: (categoryId: number, body: SaveGoalEntriesRequest) => Promise<GoalCategoryFormDto>;
@@ -177,6 +178,8 @@ export default function DistrictGoalSettingPanel({
   // Rendered directly UNDER the category tabs (user 2026-09-25) — the Quarterly / Month-wise
   // target-split buttons live here so they sit with the category they belong to.
   belowCategories?: ReactNode;
+  // Lock / Unlock the category for its year; shown only when the API says this user may (form.canLock).
+  lockToggle?: (categoryId: number, yearId: number, locked: boolean) => Promise<unknown>;
 }) {
   const [categories, setCategories] = useState<GoalCategoryDto[] | null>(null);
   const [activeCategoryId, setActiveCategoryId] = useState<number | null>(initialCategoryId ?? null);
@@ -187,6 +190,25 @@ export default function DistrictGoalSettingPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [locking, setLocking] = useState(false);
+
+  async function handleLockToggle(f: GoalCategoryFormDto) {
+    if (!lockToggle) return;
+    setLocking(true); setError(null); setSuccess(null);
+    try {
+      await lockToggle(f.categoryId, f.yearId, !f.isLocked);
+      const fresh = await fetchForm(f.categoryId);
+      setForm(fresh);
+      setBuffers(fromFields(fresh.fields));
+      onFormLoaded?.(fresh);
+      setSuccess(fresh.isLocked ? "Goals locked." : "Goals unlocked.");
+    } catch (e) {
+      const err = e as { response?: { data?: { message?: string } } };
+      setError(err?.response?.data?.message || "Failed to update lock.");
+    } finally {
+      setLocking(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -381,7 +403,16 @@ export default function DistrictGoalSettingPanel({
               {subtitle || (form ? `${form.entityName} · RY ${form.yearLabel}` : "")}
             </p>
           </div>
-          {form && !form.isEditable && <AgPill>{readOnly ? "Read only" : "Past year, read only"}</AgPill>}
+          <div className="flex flex-wrap items-center gap-2">
+            {form?.isLocked && <AgPill>Locked</AgPill>}
+            {form && !form.isEditable && !form.isLocked && <AgPill>{readOnly ? "Read only" : "Past year, read only"}</AgPill>}
+            {lockToggle && form?.canLock && (
+              <Button variant="secondary" size="small" leadingIcon={form.isLocked ? RiLockUnlockLine : RiLockLine}
+                disabled={locking} onClick={() => handleLockToggle(form)}>
+                {locking ? "..." : form.isLocked ? "Unlock" : "Lock"}
+              </Button>
+            )}
+          </div>
         </div>
         {/* Phones get a Select: the category segments do not fit 375 px and scrolled sideways. */}
         <Select aria-label="Goal category" className="w-full sm:hidden" selectedKey={activeCategoryId != null ? String(activeCategoryId) : null}

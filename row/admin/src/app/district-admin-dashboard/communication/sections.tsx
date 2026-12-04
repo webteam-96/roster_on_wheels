@@ -59,7 +59,7 @@ import type { NewsletterListItem } from "@/types/newsletter";
 import { appLocale } from "@/lib/appFormat";
 // Back to the same tab and Rotary year after add / edit / view all (ROW-69: GML returned to Upcoming Events).
 const returnQs = (tab: string, yearId?: string | null) =>
-  `?returnTo=${encodeURIComponent(`/district-admin-dashboard/communication?${yearId ? `yearId=${yearId}&` : ""}tab=${tab}`)}`;
+  `?returnTo=${encodeURIComponent(`/district-admin-dashboard/communication?${yearId ? `yearId=${yearId}&` : ""}tab=${tab}&status=all`)}`;
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All" },
@@ -319,6 +319,20 @@ function DetailModal({
 
 // ── Debounce hook ────────────────────────────────────────────────────────
 
+/** A list request that failed is not an empty list: say so and offer a retry. */
+function LoadErrorList({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 px-5 py-10 text-center">
+      <p className="m-0 text-body-medium text-text-primary">This list could not be loaded.</p>
+      <button type="button" onClick={onRetry} className="rounded-md border border-separator-border px-3 py-1.5 text-body-medium text-text-primary hover:bg-background-tertiary-default">Try again</button>
+    </div>
+  );
+}
+
+/** "all" when the page was reached back from an add/edit form (returnQs), else "Published". */
+const initialStatus = (): string =>
+  typeof window !== "undefined" && new URLSearchParams(window.location.search).get("status") === "all" ? "all" : "Published";
+
 function useDebounced<T>(value: T, ms = 300): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -356,7 +370,7 @@ export function UpcomingEventsSection({ districtId }: { districtId: number }) {
   const editableYears = heldYearLabels(commsRights, rotaryYears.map((y) => ({ id: y.id, label: y.yearLabel })));
   const canDelete = canManage;
 
-  const [status, setStatus] = useState<string>("Published");
+  const [status, setStatus] = useState<string>(() => initialStatus());
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
@@ -371,8 +385,10 @@ export function UpcomingEventsSection({ districtId }: { districtId: number }) {
   const [deleteTarget, setDeleteTarget] = useState<UpcomingEventListItem | null>(null);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
   const fetchList = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await getDistrictUpcomingEvents(districtId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
@@ -380,6 +396,7 @@ export function UpcomingEventsSection({ districtId }: { districtId: number }) {
     } catch {
       setItems([]);
       setTotal(0);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -439,7 +456,9 @@ export function UpcomingEventsSection({ districtId }: { districtId: number }) {
             {banner.text}
           </div>
         )}
-        {items.length === 0 ? (
+        {loadError && !loading ? (
+          <LoadErrorList onRetry={fetchList} />
+        ) : items.length === 0 ? (
           <div className="px-5 py-10 text-center flex-1 flex flex-col items-center justify-center gap-2">
             <CalendarDays className="h-10 w-10 text-slate-300" />
             <p className="text-xs text-slate-400">No events for this filter.</p>
@@ -564,7 +583,7 @@ export function AnnouncementsSection({ districtId }: { districtId: number }) {
   const editableYears = heldYearLabels(commsRights, rotaryYears.map((y) => ({ id: y.id, label: y.yearLabel })));
   const canDelete = canManage;
 
-  const [status, setStatus] = useState<string>("Published");
+  const [status, setStatus] = useState<string>(() => initialStatus());
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
@@ -576,8 +595,10 @@ export function AnnouncementsSection({ districtId }: { districtId: number }) {
   const [deleteTarget, setDeleteTarget] = useState<AnnouncementListItem | null>(null);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
   const fetchList = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await getDistrictAnnouncements(districtId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
@@ -585,6 +606,7 @@ export function AnnouncementsSection({ districtId }: { districtId: number }) {
     } catch {
       setItems([]);
       setTotal(0);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -630,7 +652,9 @@ export function AnnouncementsSection({ districtId }: { districtId: number }) {
             {banner.text}
           </div>
         )}
-        {items.length === 0 ? (
+        {loadError && !loading ? (
+          <LoadErrorList onRetry={fetchList} />
+        ) : items.length === 0 ? (
           <div className="px-5 py-10 text-center flex-1 flex flex-col items-center justify-center gap-2">
             <Megaphone className="h-10 w-10 text-slate-300" />
             <p className="text-xs text-slate-400">No announcements.</p>
@@ -751,7 +775,7 @@ export function DocumentsSection({ districtId }: { districtId: number }) {
   const editableYears = heldYearLabels(commsRights, rotaryYears.map((y) => ({ id: y.id, label: y.yearLabel })));
   const canDelete = canManage;
 
-  const [status, setStatus] = useState<string>("Published");
+  const [status, setStatus] = useState<string>(() => initialStatus());
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
@@ -763,8 +787,10 @@ export function DocumentsSection({ districtId }: { districtId: number }) {
   const [deleteTarget, setDeleteTarget] = useState<DocumentListItem | null>(null);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
   const fetchList = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await getDistrictDocuments(districtId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
@@ -772,6 +798,7 @@ export function DocumentsSection({ districtId }: { districtId: number }) {
     } catch {
       setItems([]);
       setTotal(0);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -817,7 +844,9 @@ export function DocumentsSection({ districtId }: { districtId: number }) {
             {banner.text}
           </div>
         )}
-        {items.length === 0 ? (
+        {loadError && !loading ? (
+          <LoadErrorList onRetry={fetchList} />
+        ) : items.length === 0 ? (
           <div className="px-5 py-10 text-center flex-1 flex flex-col items-center justify-center gap-2">
             <Folder className="h-10 w-10 text-slate-300" />
             <p className="text-xs text-slate-400">No documents.</p>
@@ -921,7 +950,7 @@ export function NewslettersSection({ districtId }: { districtId: number }) {
   const urlYearId = urlYearStr ? parseInt(urlYearStr, 10) || 0 : 0;
   const yearId = urlYearId || cache.yearId || 0;
 
-  const [status, setStatus] = useState<string>("Published");
+  const [status, setStatus] = useState<string>(() => initialStatus());
   const [search, setSearch] = useState("");
   const debSearch = useDebounced(search);
 
@@ -933,9 +962,11 @@ export function NewslettersSection({ districtId }: { districtId: number }) {
   const [deleteTarget, setDeleteTarget] = useState<NewsletterListItem | null>(null);
   const [banner, setBanner] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
+  const [loadError, setLoadError] = useState(false);
   const fetchList = useCallback(async () => {
     if (!yearId) return;
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await getDistrictNewsletters(districtId, yearId, 1, PAGE_SIZE_FETCH, status === "all" ? undefined : status, debSearch || undefined);
       setItems(res.items || []);
@@ -943,6 +974,7 @@ export function NewslettersSection({ districtId }: { districtId: number }) {
     } catch {
       setItems([]);
       setTotal(0);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -987,7 +1019,9 @@ export function NewslettersSection({ districtId }: { districtId: number }) {
             {banner.text}
           </div>
         )}
-        {items.length === 0 ? (
+        {loadError && !loading ? (
+          <LoadErrorList onRetry={fetchList} />
+        ) : items.length === 0 ? (
           <div className="px-5 py-10 text-center flex-1 flex flex-col items-center justify-center gap-2">
             <FileText className="h-10 w-10 text-slate-300" />
             <p className="text-xs text-slate-400">No newsletters.</p>

@@ -21,6 +21,8 @@ public class MemberAppQaFixesTests
         Assert.Equal((false, false), MemberPrivacyHelper.Contact(Viewer, Other, true, true, true, true, true, false));
         // NULL flag = never set = visible (DB default); anonymous viewer is never "own row".
         Assert.Equal((true, true), MemberPrivacyHelper.Contact(null, Other, false, null, null, null, null, null));
+        // Public club-site directory / project officers (anonymous, AllClubs flags on): personal details off hides both.
+        Assert.Equal((false, false), MemberPrivacyHelper.Contact(null, Other, false, null, true, null, true, false));
     }
 
     [Fact]

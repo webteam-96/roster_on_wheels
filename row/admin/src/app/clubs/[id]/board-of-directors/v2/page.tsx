@@ -243,7 +243,7 @@ export default function BoardOfDirectorsV2Page() {
       <ClubAdminShell
         pageTitle="Board of Directors"
         pageSubtitle="Year-wise executive board roster"
-        activeNavHref="/club-admin-dashboard/dashboard"
+        activeNavHref="/club-admin-dashboard/board-of-directors"
       >
       <div className="space-y-5">
         {/* Header */}

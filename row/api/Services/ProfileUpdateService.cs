@@ -27,9 +27,11 @@ public class ProfileUpdateService
     private readonly string _connectionString;
     private readonly IEmailService _email;
     private readonly IConfiguration _config;
+    private readonly ILogger<ProfileUpdateService>? _log;
 
-    public ProfileUpdateService(IConfiguration config, IEmailService email)
+    public ProfileUpdateService(IConfiguration config, IEmailService email, ILogger<ProfileUpdateService>? log = null)
     {
+        _log = log;
         _connectionString = config.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("DefaultConnection missing");
         _email = email;
@@ -239,8 +241,17 @@ public class ProfileUpdateService
                 new { ClubId = clubId, m.MemberId, Hash = hash, Message = message, By = callerId, Now = now,
                       Expires = now.AddDays(LinkDays), Status = hasEmail ? "emailed" : "no_email" });
             if (!hasEmail) { noEmail++; continue; }
-            await SendEmailAsync(conn, m, club.ClubName, clubId, club.DistrictId, message, $"{frontend}/public/profile-update/{token}");
-            emailed++;
+            try
+            {
+                await SendEmailAsync(conn, m, club.ClubName, clubId, club.DistrictId, message, $"{frontend}/public/profile-update/{token}");
+                emailed++;
+            }
+            catch (Exception ex)
+            {
+                // The request stands (the member can still answer in the app); it just was not emailed.
+                _log?.LogWarning(ex, "Profile update email to member {MemberId} failed", m.MemberId);
+                await conn.ExecuteAsync("UPDATE profile_update_requests SET email_status = 'failed' WHERE token_hash = @Hash", new { Hash = hash });
+            }
         }
         return new SendResult(chosen.Count, emailed, noEmail, skipped);
     }
@@ -260,7 +271,7 @@ public class ProfileUpdateService
                         <p><a href=""{H(link)}"" style='display:inline-block;background:#17458F;color:#ffffff;padding:10px 18px;text-decoration:none;'>{H(L["Review my profile"])}</a></p>
                         <p style='font-size:12px;color:#555;'>{H(L["This link is personal to you and works for {0} days. You can also update your profile in the app.", LinkDays])}</p>
             {EmailService.EMAIL_FOOTER}";
-        await _email.SendScopedEmailAsync(m.EmailId!, L["Please check your member profile"], html, clubId, districtId);
+        await _email.SendScopedEmailAsync(m.EmailId!, L["Please check your member profile"], html, clubId, districtId, throwOnFailure: true);
     }
 
     public sealed class RequestRow

@@ -20,6 +20,7 @@ import DashboardModuleGrid from "@/components/DashboardModuleGrid";
 import { useRouter } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
+import { safeReturnPath } from "@/lib/returnUrl";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 export default function ClubDashboardPage() {
@@ -28,7 +29,7 @@ export default function ClubDashboardPage() {
   // ?returnTo=/some/path overrides the default back URL — used by Settings →
   // Global Search and any other entry point that wants the back button to
   // return to its own page.
-  const returnTo = searchParams.get("returnTo");
+  const returnTo = safeReturnPath(searchParams.get("returnTo"));
   const clubId = Number(params.id);
   const districtId = searchParams.get("districtId");
   const router = useRouter();
@@ -316,7 +317,7 @@ export default function ClubDashboardPage() {
         {isSuperAdmin && (
           <div>
             <ButtonLink
-              href={returnTo ?? (districtId ? `/districts/${districtId}/clubs` : "/")}
+              href={returnTo ?? (districtId ? `/districts/${districtId}/clubs` : "/clubs")}
               variant="secondary"
               size="small"
               leadingIcon={RiArrowLeftLine}

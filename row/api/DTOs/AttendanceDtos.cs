@@ -88,6 +88,7 @@ public class CreateAttendanceDto
     public string EventName { get; set; } = "";
     [StringLength(10000, ErrorMessage = "Description must be 10000 characters or less.")]
     public string Description { get; set; } = "";
+    [System.Text.Json.Serialization.JsonConverter(typeof(RotaryApi.Services.ClubWallClockConverter))]
     public DateTime EventDateTime { get; set; }
     /// in_person | online | hybrid (ROW Wave 1). Online and hybrid may carry an https join link.
     public string MeetingMode { get; set; } = "in_person";
@@ -106,6 +107,7 @@ public class UpdateAttendanceDto
     public string EventName { get; set; } = "";
     [StringLength(10000, ErrorMessage = "Description must be 10000 characters or less.")]
     public string Description { get; set; } = "";
+    [System.Text.Json.Serialization.JsonConverter(typeof(RotaryApi.Services.ClubWallClockConverter))]
     public DateTime EventDateTime { get; set; }
     /// in_person | online | hybrid (ROW Wave 1). Online and hybrid may carry an https join link.
     public string MeetingMode { get; set; } = "in_person";

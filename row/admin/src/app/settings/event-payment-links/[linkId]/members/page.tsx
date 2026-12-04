@@ -241,7 +241,7 @@ export default function EventMembersPage() {
                 </TableCell>}
                 {isPaidTab && <TableCell className="text-center">
                   {m.attachment ? (
-                    <button aria-label="View attachment" onClick={() => setPreviewAttachment(`${API_BASE_URL}/${m.attachment}`)} className="text-blue-600 hover:text-blue-800">
+                    <button aria-label="View attachment" onClick={() => setPreviewAttachment(`${API_BASE_URL}${m.attachment?.startsWith("/") ? "" : "/"}${m.attachment}`)} className="text-blue-600 hover:text-blue-800">
                       <Paperclip className="h-4 w-4" />
                     </button>
                   ) : "-"}

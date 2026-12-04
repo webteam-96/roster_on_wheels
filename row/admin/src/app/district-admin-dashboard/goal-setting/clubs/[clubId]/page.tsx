@@ -5,7 +5,7 @@ import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { ArrowLeft } from "@/components/icons";
 import GoalSettingPanel from "../../../_goal-forms/DistrictGoalSettingPanel";
 import GoalTargetSplitPanel from "@/components/dashboard/GoalTargetSplitPanel";
-import { getClubGoalForm, saveClubGoalForm,
+import { getClubGoalForm, saveClubGoalForm, setGoalLock,
          getClubMonthlyGoals, saveClubTargetSplit } from "@/services/api";
 import type { GoalMonthlyForm, SaveGoalTargetSplitRequest } from "@/services/api";
 import type { GoalCategoryFormDto, SaveGoalEntriesRequest } from "@/types/goalSetting";
@@ -72,6 +72,7 @@ export default function DistrictAdminGoalClubDetailPage() {
         initialCategoryId={categoryId}
         reloadKey={yearId ?? "current"}
         onFormLoaded={setForm}
+        lockToggle={(cat, year, locked) => setGoalLock("clubs", cat, year, clubId, locked)}
         belowCategories={<GoalTargetSplitPanel form={monthly} onSave={saveSplit} reloadKey={`${catId}-${yearId ?? "cur"}`} />}
       />
     </div>

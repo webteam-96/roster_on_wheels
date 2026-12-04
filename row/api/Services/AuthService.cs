@@ -42,32 +42,52 @@ public class AuthService : IAuthService
 
 
         // ROW signs in by email only (2026-11-25: sign-in and reset by mobile number removed).
-        int memberId;
-        string memberName;
-        string email;
-
-        if (!string.IsNullOrWhiteSpace(request.Email))
-        {
-            var member = await connection.QueryFirstOrDefaultAsync<dynamic>(
-                "sp_auth_get_member_by_email",
-                new { p_Email = request.Email },
-                commandType: CommandType.StoredProcedure);
-            if (member == null)
-            {
-                await LogLoginAudit(connection, null, null, request.Email, ipAddress, userAgent, "failed", "Member not found");
-                throw new UnauthorizedAccessException("Invalid credentials.");
-            }
-
-            memberId = (int)member.Id;
-            memberName = (string)member.MemberName;
-            email = (string)member.EmailId;
-        }
-        else
-        {
+        if (string.IsNullOrWhiteSpace(request.Email))
             throw new ArgumentException("Email is required.");
+
+        // Pen test 4 Dec: an unknown email, a missing password, a lock and a wrong password all get the same reply after
+        // the same BCrypt work, and the password is checked before anything about the account (roles, lock) is said.
+        const string invalid = "Invalid credentials.";
+        var member = await connection.QueryFirstOrDefaultAsync<dynamic>(
+            "sp_auth_get_member_by_email",
+            new { p_Email = request.Email },
+            commandType: CommandType.StoredProcedure);
+        var cred = member == null ? null : await connection.QueryFirstOrDefaultAsync<dynamic>(
+            "sp_auth_get_credentials",
+            new { p_MemberId = (int)member.Id },
+            commandType: CommandType.StoredProcedure);
+
+        if (LoginLockout.IsLocked(request.Email, ipAddress))
+        {
+            LoginLockout.DummyVerify(request.Password);
+            await LogLoginAudit(connection, (int?)member?.Id, (string?)member?.MemberName, request.Email, ipAddress, userAgent, "failed", "Locked (email + IP)");
+            throw new UnauthorizedAccessException(LoginLockout.LockedMessage);
+        }
+        if (cred == null)
+        {
+            LoginLockout.DummyVerify(request.Password);
+            LoginLockout.Fail(request.Email, ipAddress);
+            await LogLoginAudit(connection, (int?)member?.Id, (string?)member?.MemberName, request.Email, ipAddress, userAgent, "failed",
+                member == null ? "Member not found" : "No credentials");
+            throw new UnauthorizedAccessException(invalid);
         }
 
-        // Check member has an active admin role
+        int memberId = (int)member!.Id;
+        string memberName = (string)member.MemberName;
+        string email = (string)member.EmailId;
+        int credId = (int)cred.Id;
+        string passwordHash = (string)cred.PasswordHash;
+        bool isTemporary = cred.IsTemporaryPassword != null && Convert.ToBoolean(cred.IsTemporaryPassword);
+
+        if (BannedPasswords.Refused(_environment, request.Password) || !BCrypt.Net.BCrypt.Verify(request.Password, passwordHash))
+        {
+            LoginLockout.Fail(request.Email, ipAddress);
+            await LogLoginAudit(connection, memberId, memberName, request.Email, ipAddress, userAgent, "failed", "Wrong password");
+            throw new UnauthorizedAccessException(invalid);
+        }
+        LoginLockout.Succeed(request.Email, ipAddress);
+
+        // Check member has an active admin role (only after the right password, so it says nothing to a guesser)
         // Using inline SQL instead of SP to avoid stale SP issue (SYSTEM_USER privilege prevents SP update)
         var roles = (await connection.QueryAsync<string>(
             @"SELECT r.RoleName FROM member_roles mr
@@ -82,45 +102,6 @@ public class AuthService : IAuthService
         {
             await LogLoginAudit(connection, memberId, memberName, request.Email, ipAddress, userAgent, "failed", "No admin role");
             throw new UnauthorizedAccessException("You do not have permission to access the admin panel.");
-        }
-
-        // Get credentials
-        var cred = await connection.QueryFirstOrDefaultAsync<dynamic>(
-            "sp_auth_get_credentials",
-            new { p_MemberId = memberId },
-            commandType: CommandType.StoredProcedure);
-        if (cred == null)
-        {
-            await LogLoginAudit(connection, memberId, memberName, request.Email, ipAddress, userAgent, "failed", "No credentials");
-            throw new UnauthorizedAccessException("No credentials found. Please contact administrator.");
-        }
-
-        int credId = (int)cred.Id;
-        string passwordHash = (string)cred.PasswordHash;
-        bool isTemporary = cred.IsTemporaryPassword != null && Convert.ToBoolean(cred.IsTemporaryPassword);
-        int failedAttempts = cred.FailedLoginAttempts != null ? Convert.ToInt32(cred.FailedLoginAttempts) : 0;
-        DateTime? lockoutEnd = cred.LockoutEndTime as DateTime?;
-
-        // Check lockout
-        if (failedAttempts >= 5 && lockoutEnd != null && lockoutEnd > DateTime.UtcNow)
-        {
-            await LogLoginAudit(connection, memberId, memberName, request.Email, ipAddress, userAgent, "failed", "Account locked");
-            throw new UnauthorizedAccessException("Account is locked due to multiple failed login attempts. Please try again later.");
-        }
-
-        // Verify password
-        if (BannedPasswords.Refused(_environment, request.Password) || !BCrypt.Net.BCrypt.Verify(request.Password, passwordHash))
-        {
-            // Increment failed attempts
-            failedAttempts++;
-            var lockoutTime = failedAttempts >= 5 ? DateTime.UtcNow.AddMinutes(15) : (DateTime?)null;
-            await connection.ExecuteAsync(
-                "sp_auth_update_failed_login",
-                new { p_CredId = credId, p_Attempts = failedAttempts, p_Lockout = lockoutTime },
-                commandType: CommandType.StoredProcedure);
-
-            await LogLoginAudit(connection, memberId, memberName, request.Email, ipAddress, userAgent, "failed", "Wrong password");
-            throw new UnauthorizedAccessException("Invalid credentials.");
         }
 
         // Kill-switch: block login if user's entire club→district→zone chain is inactive.
@@ -346,15 +327,17 @@ public class AuthService : IAuthService
         // Insert into password_reset_tokens
         await connection.ExecuteAsync(
             "sp_auth_create_reset_token",
-            new { p_MemberId = memberId, p_Token = token, p_Expiry = expiry },
+            // Only the SHA-256 of the token is stored (like magic links): a read of the table cannot reset passwords.
+            new { p_MemberId = memberId, p_Token = AccountSecurityService.Hash(token), p_Expiry = expiry },
             commandType: CommandType.StoredProcedure);
 
         // Build reset link
         var frontendUrl = _configuration["FrontendUrl"] ?? "http://localhost:3000";
         var resetLink = $"{frontendUrl}/reset-password?token={Uri.EscapeDataString(token)}";
 
-        // Send email (fire and forget - don't throw on failure)
-        await _emailService.SendPasswordResetEmailAsync(memberEmail, memberName, resetLink);
+        // Sent in the background: the reply then takes the same time whether or not the account exists (pen test 4 Dec).
+        var emailService = _emailService;
+        BackgroundWork.Run("password reset email", () => emailService.SendPasswordResetEmailAsync(memberEmail, memberName, resetLink));
     }
 
     public async Task<object> ResetPasswordAsync(ResetPasswordRequestDto request)
@@ -370,7 +353,7 @@ public class AuthService : IAuthService
         // Find token
         var tokenRecord = await connection.QueryFirstOrDefaultAsync<dynamic>(
             "sp_auth_get_valid_reset_token",
-            new { p_Token = request.Token },
+            new { p_Token = AccountSecurityService.Hash(request.Token ?? "") },
             commandType: CommandType.StoredProcedure);
         if (tokenRecord == null)
             throw new ArgumentException("Invalid or expired reset token.");

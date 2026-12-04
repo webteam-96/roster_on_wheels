@@ -7,7 +7,7 @@ import { fmtInt, fmtUsd } from "@/components/dashboard/formatters";
 export const TARGETS_FEATURE = "target_dashboard";
 
 export const METRICS: { key: TargetMetricKey; label: string; hint: string }[] = [
-  { key: "members", label: "Members", hint: "Active members now, honorary members left out" },
+  { key: "members", label: "Club memberships", hint: "Active members now, honorary members left out. Added up over clubs, so a member of two clubs counts in each" },
   { key: "growth", label: "Net growth", hint: "Members who joined minus members who left this Rotary year, against the club's growth target" },
   { key: "newMembers", label: "New members", hint: "Members who joined this Rotary year, against the new member target in Goal Setting" },
   { key: "dues", label: "District dues paid", hint: "Members paid on the District Dues roster, against the members on it" },

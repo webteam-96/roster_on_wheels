@@ -150,7 +150,7 @@ export default function ProjectDetailModal({
             {detail.description && (
               <div>
                 <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">Description</div>
-                <p className="text-sm text-slate-700 whitespace-pre-line">{detail.description}</p>
+                <p className="text-sm text-slate-700 whitespace-pre-line [overflow-wrap:anywhere]">{detail.description}</p>
               </div>
             )}
 

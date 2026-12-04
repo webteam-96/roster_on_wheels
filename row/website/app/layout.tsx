@@ -4,6 +4,7 @@ import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Loader from "@/components/Loader";
+import { SITE_URL } from "@/lib/site";
 
 // Brand typography: Bricolage Grotesque for display (opsz axis tightens it at headline sizes), Figtree for body.
 const display = Bricolage_Grotesque({
@@ -18,10 +19,17 @@ const body = Figtree({
   display: "swap",
 });
 
+const TITLE = "Roster On Wheels | Rotary Club and District Management Tool";
+const DESCRIPTION =
+  "Roster On Wheels (ROW) is a simple club and district management tool for Rotary: member app, club website, dues and events. USD 10 per member a year.";
+
 export const metadata: Metadata = {
-  title: "Roster On Wheels | Rotary Club and District Management Tool",
-  description:
-    "Roster On Wheels (ROW) is a simple club and district management tool for Rotary: member app, club website, dues and events. USD 10 per member a year.",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  // "./" resolves to each page's own path, so every page is its own canonical.
+  alternates: { canonical: "./" },
+  openGraph: { type: "website", siteName: "Roster On Wheels", title: TITLE, description: DESCRIPTION, url: "./" },
 };
 
 export const viewport: Viewport = {

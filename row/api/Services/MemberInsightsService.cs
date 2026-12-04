@@ -31,10 +31,12 @@ public class MemberInsightsService
         _ => "Over 60",
     };
 
+    // The club dashboard's Active Members rule (ClubAdminDashboardService overview): live member records, honorary not
+    // counted, so both pages show the same number (side menu fix, 4 Dec: 24 on the dashboard, 26 here).
     private const string ActiveMembers = @"
         FROM club_members cm
-        JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
-        WHERE cm.fk_club_id = @clubId AND cm.IsActive = 1 AND IFNULL(cm.isdeleted, 0) = 0";
+        JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
+        WHERE cm.fk_club_id = @clubId AND cm.IsActive = 1 AND cm.isdeleted = 0 AND IFNULL(cm.IsHonoraryMember, 0) <> 1";
 
     public async Task<AgeDistribution> AgesAsync(int clubId)
     {

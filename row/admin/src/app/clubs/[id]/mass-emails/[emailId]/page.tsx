@@ -133,6 +133,7 @@ export default function MassEmailViewPage() {
       case 1: return "All Members";
       case 2: return "Subgroup";
       case 3: return "Selected Members";
+      case 4: return "Contact groups";
       default: return "Unknown";
     }
   };

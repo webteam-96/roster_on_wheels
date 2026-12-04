@@ -19,6 +19,18 @@ const apiOrigin = (() => { try { return new URL(process.env.NEXT_PUBLIC_API_URL 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  poweredByHeader: false,
+  // Side menu change (4 Dec): former Club Dashboard and E-Governance tabs are menu pages with their own URLs. Old
+  // links and bookmarks land on the new page (the query, e.g. ?yearId=, is kept). Not permanent: the menu may move again.
+  async redirects() {
+    const c = "/club-admin-dashboard";
+    return [
+      { source: `${c}/dashboard/directory`, destination: `${c}/membership`, permanent: false },
+      ...["board-of-directors", "past-presidents", "anniversaries", "profile-updates", "rollover"].map((p) => (
+        { source: `${c}/dashboard/${p}`, destination: `${c}/${p}`, permanent: false })),
+      { source: `${c}/e-governance`, has: [{ type: "query", key: "tab", value: "attendance" }], destination: `${c}/attendance`, permanent: false },
+    ];
+  },
   async headers() {
     if (process.env.NODE_ENV !== "production") return []; // the dev server needs eval and plain http
     return [{

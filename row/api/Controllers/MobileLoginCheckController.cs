@@ -52,9 +52,7 @@ public class MobileLoginCheckController : ControllerBase
             "sp_auth_get_credentials", new { p_MemberId = memberId }, commandType: CommandType.StoredProcedure);
         if (cred == null)
             return Refuse("No password yet. The member can set one with \"Forgot password?\" in the app.");
-        int failed = cred.FailedLoginAttempts != null ? Convert.ToInt32(cred.FailedLoginAttempts) : 0;
-        if (failed >= 5 && cred.LockoutEndTime is DateTime lockedUntil && lockedUntil > DateTime.UtcNow)
-            return Refuse("Locked after 5 wrong passwords. It opens again within 15 minutes.");
+        // Wrong-password lockout is per email + IP (LoginLockout), so it never blocks the member's own device.
         try
         {
             await TrialLock.RefuseIfLockedAsync(conn, memberId);

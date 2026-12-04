@@ -189,7 +189,7 @@ export default function PastPresidentsV2ListingPage() {
       <ClubAdminShell
         pageTitle="Past Presidents"
         pageSubtitle="Year-wise past presidents"
-        activeNavHref="/club-admin-dashboard/dashboard"
+        activeNavHref="/club-admin-dashboard/past-presidents"
       >
       <div className="space-y-5">
         {/* Header */}

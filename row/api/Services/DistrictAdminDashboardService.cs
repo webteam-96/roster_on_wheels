@@ -821,20 +821,14 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
               AND (@YStart IS NULL OR e.EventDate BETWEEN @YStart AND @YEnd)",
             new { DistrictId = districtId, YStart = yStart, YEnd = yEnd });
 
-        // Documents: defensive — the club_documents table may be absent on
-        // legacy installs. Also handles the case where the column set differs.
-        int documentTotal = 0;
-        try
-        {
-            documentTotal = await conn.ExecuteScalarAsync<int>(@"
+        // Documents: no catch, a failed query is an error, not "0 documents" (#13).
+        int documentTotal = await conn.ExecuteScalarAsync<int>(@"
                 SELECT COUNT(*) FROM club_documents d
                 WHERE d.fk_district_id = @DistrictId AND d.isdeleted = 0
                   AND NOW() >= d.PublishDateTime
                   AND (d.ExpiryDateTime IS NULL OR NOW() <= d.ExpiryDateTime)
                   AND (@YStart IS NULL OR d.PublishDateTime BETWEEN @YStart AND @YEnd)",
                 new { DistrictId = districtId, YStart = yStart, YEnd = yEnd });
-        }
-        catch { /* table missing — leave 0 */ }
 
         int greetingsToday = greetings.Count(g => g.Bucket == "today");
 

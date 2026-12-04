@@ -633,8 +633,8 @@ public class EmailService : IEmailService
     // Club/District-tagged send for the scheduled communication emails (announcements, events,
     // newsletters, projects). Stamps email_log.fk_club_id/fk_district_id so Club/District admins
     // can see their own email log. Everything else uses the untagged SendEmailAsync.
-    public async Task SendScopedEmailAsync(string toEmail, string subject, string htmlBody, int? clubId, int? districtId)
-        => await SendEmailAsync(toEmail, subject, htmlBody, ccEmail: null, throwOnFailure: false, clubId: clubId, districtId: districtId);
+    public async Task SendScopedEmailAsync(string toEmail, string subject, string htmlBody, int? clubId, int? districtId, bool throwOnFailure = false)
+        => await SendEmailAsync(toEmail, subject, htmlBody, ccEmail: null, throwOnFailure: throwOnFailure, clubId: clubId, districtId: districtId);
 
     // emailType: the email_log type; null = guessed from the subject. Translated senders pass the guess from their
     // English subject, since the guess only knows English wording.

@@ -119,7 +119,7 @@ export default function MassEmailSection({ clubId }: { clubId: number }) {
     const map: Record<string, ChipColor> = { Draft: "neutral", Sending: "blue", Sent: "lime", Failed: "rose" };
     return <Chip variant="bold" color={map[status] || map.Draft}>{status}</Chip>;
   };
-  const recipientLabel = (t: number) => (t === 1 ? "All Members" : t === 2 ? "Subgroup" : t === 3 ? "Selected" : "–");
+  const recipientLabel = (t: number) => (t === 1 ? "All Members" : t === 2 ? "Subgroup" : t === 3 ? "Selected" : t === 4 ? "Contact groups" : "–");
   const totalPages = Math.ceil(totalCount / pageSize);
 
   return (

@@ -19,5 +19,8 @@ describe("Events menu visibility (plan E12)", () => {
     expect(keepNavItem(EVENTS_MENU_PATH, false)).toBe(false);
     expect(keepNavItem(EVENTS_MENU_PATH, true)).toBe(true);
     expect(keepNavItem("/club-admin-dashboard/grants", false)).toBe(true);
+    expect(keepNavItem("/club-admin-dashboard/events", false)).toBe(false);
+    expect(keepNavItem("/district-admin-dashboard/events", false)).toBe(false);
+    expect(keepNavItem("/district-admin-dashboard/events", true)).toBe(true);
   });
 });

@@ -68,7 +68,9 @@ public class SaveVolunteerSlotDto
 {
     public int? Id { get; set; }                      // null: a new slot
     public string Task { get; set; } = "";
+    [System.Text.Json.Serialization.JsonConverter(typeof(RotaryApi.Services.ClubWallClockConverter))]
     public DateTime StartsAt { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(RotaryApi.Services.ClubWallClockConverter))]
     public DateTime? EndsAt { get; set; }
     public int Capacity { get; set; }
 }

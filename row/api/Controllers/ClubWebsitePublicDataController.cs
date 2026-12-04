@@ -383,16 +383,15 @@ public class ClubWebsitePublicDataController : ControllerBase
 
     // ── Directory (all active members of the club) ─────────────────────────
 
+    // No member id or gender: the public site does not use them.
     public class DirectoryMemberDto
     {
-        public int MemberId { get; set; }
         public string MemberName { get; set; } = "";
         public string? ProfilePhotoPath { get; set; }
         public string? Email { get; set; }
         public string? Mobile { get; set; }
         public string? Profession { get; set; }
         public string? Designation { get; set; }
-        public string? Gender { get; set; }
         public string? MemberIntroduction { get; set; }
         public bool IsPersonalDetailsVisible { get; set; }
         // true = honorary member; false = active/full member. Lets the public site's
@@ -403,7 +402,8 @@ public class ClubWebsitePublicDataController : ControllerBase
     // Phone/email are gated by the member's own visibility toggles at the API layer
     // rather than relying on the frontend to filter — defence-in-depth for a public
     // site. This is an anonymous endpoint, so no caller ever shares a club with a
-    // member here: the *AllClubs flags always decide, and there is no self-bypass.
+    // member here: the *AllClubs flags decide, there is no self-bypass, and nothing shows when the
+    // member turned personal details off (MemberPrivacyHelper.Contact).
     [HttpGet("{clubId:int}/directory")]
     public async Task<ActionResult<IEnumerable<DirectoryMemberDto>>> GetDirectory(int clubId)
     {
@@ -423,10 +423,10 @@ public class ClubWebsitePublicDataController : ControllerBase
                    m.PrimaryMobileNumber AS mobile,
                    cm.ClassificationProfession AS profession,
                    cm.Designation AS designation,
-                   m.Gender AS gender,
                    m.MemberIntroduction AS memberIntroduction,
                    m.ShowPhoneInAllClubs AS showPhoneInAllClubs,
                    m.ShowEmailInAllClubs AS showEmailInAllClubs,
+                   m.IsPersonalDetailsVisible AS isPersonalDetailsVisible,
                    COALESCE(cm.IsHonoraryMember, 0) AS isHonorary
             FROM club_members cm
             JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
@@ -439,18 +439,16 @@ public class ClubWebsitePublicDataController : ControllerBase
         var list = rows.Select(r =>
         {
             int rowMemberId = (int)r.memberId;
-            bool showPhone = MemberPrivacyHelper.ShouldShowPhone(null, rowMemberId, false, null, (object?)r.showPhoneInAllClubs);
-            bool showEmail = MemberPrivacyHelper.ShouldShowEmail(null, rowMemberId, false, null, (object?)r.showEmailInAllClubs);
+            var (showPhone, showEmail) = MemberPrivacyHelper.Contact(null, rowMemberId, false,
+                null, (object?)r.showPhoneInAllClubs, null, (object?)r.showEmailInAllClubs, (object?)r.isPersonalDetailsVisible);
             return new DirectoryMemberDto
             {
-                MemberId                  = rowMemberId,
                 MemberName                = (string?)r.memberName ?? "",
                 ProfilePhotoPath          = (string?)r.profilePhotoPath,
                 Email                     = showEmail ? (string?)r.email  : null,
                 Mobile                    = showPhone ? (string?)r.mobile : null,
                 Profession                = (string?)r.profession,
                 Designation               = (string?)r.designation,
-                Gender                    = (string?)r.gender,
                 MemberIntroduction        = (string?)r.memberIntroduction,
                 // Kept for the club-website theme, which uses it to decide whether to
                 // render a contact block at all — now true when either field survived.
@@ -788,7 +786,9 @@ public class ClubWebsitePublicDataController : ControllerBase
             JOIN club_master c ON c.pk_club_id = p.fk_club_id
             WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND c.IsActive = 1
               AND p.isdeleted = 0 AND p.is_active = 1
-              AND mm.ModuleKey IN @Keys",
+              AND mm.ModuleKey IN @Keys
+              -- same rows as the Club Projects list (QueryProjectsAsync): repeat sessions show under their parent
+              AND NOT (mm.ModuleKey IN ('community_service','public_image_initiative') AND p.project_type = 'ongoing_repeat')",
             new { DistrictId = districtId, Keys = ProjectModuleKeys });
         var people = await conn.QueryFirstAsync<dynamic>(@"
             SELECT COUNT(DISTINCT c.pk_club_id) AS clubs, COUNT(DISTINCT cm.fk_member_master_profile_id) AS members

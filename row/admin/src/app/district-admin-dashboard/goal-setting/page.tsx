@@ -17,7 +17,7 @@ import ViewOnlyBadge from "@/components/ViewOnlyBadge";
 import GoalSettingPanel from "../_goal-forms/DistrictGoalSettingPanel";
 import GoalTargetSplitPanel from "../_goal-forms/DistrictGoalTargetSplitPanel";
 import DistrictGoalMessages from "@/components/goal-messages/DistrictGoalMessages";
-import { getDistrictGoalForm, saveDistrictGoalForm,
+import { getDistrictGoalForm, saveDistrictGoalForm, setGoalLock,
          getDistrictMonthlyGoals, saveDistrictTargetSplit } from "@/services/api";
 import type { GoalMonthlyForm, SaveGoalTargetSplitRequest } from "@/services/api";
 import type { GoalCategoryFormDto, SaveGoalEntriesRequest } from "@/types/goalSetting";
@@ -141,6 +141,7 @@ export default function DistrictAdminGoalSettingPage() {
         fetchForm={fetchForm}
         saveForm={saveForm}
         onFormLoaded={onFormLoaded}
+        lockToggle={(cat, year, locked) => setGoalLock("districts", cat, year, form?.districtId ?? selectedDistrictId ?? 0, locked)}
         belowCategories={
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {/* Messages for the category selected above (user 2026-10-09): opens that category's box. Same size as the split buttons. */}

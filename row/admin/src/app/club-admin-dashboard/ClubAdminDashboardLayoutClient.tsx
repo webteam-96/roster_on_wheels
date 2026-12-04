@@ -25,7 +25,10 @@ import SubscriptionLock, { isLockedPath, useSubscriptionLevel } from "@/componen
 // Matched exactly, never by prefix: sibling routes must opt in on their own.
 // District Dues: each dues has its own fixed year and the page lists them all, so a year picked here
 // would change nothing (user 2026-11-10, same as the Club Dues member list).
-const HIDE_YEAR_SELECTOR_PATHS = new Set(["/club-admin-dashboard/dashboard/past-presidents", "/club-admin-dashboard/club-dues"]);
+// Pages with their own Rotary-year picker hide the global one, so the page never shows two year controls that disagree.
+const HIDE_YEAR_SELECTOR_PATHS = new Set(["/club-admin-dashboard/past-presidents", "/club-admin-dashboard/club-dues",
+  "/club-admin-dashboard/service-hours", "/club-admin-dashboard/ri-data", "/club-admin-dashboard/grants",
+  "/club-admin-dashboard/committees", "/club-admin-dashboard/youth-programs"]);
 
 export default function ClubAdminDashboardLayoutClient({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/club-admin-dashboard";
@@ -100,7 +103,6 @@ function ClubAdminShell({ title, showYearSelector, officerClubIds, selectedClubI
     // Same shell as the AG dashboard (owner 2 Dec): logo, search and account in the header, navy sidebar.
     <AgShell
       kind="club-admin"
-      tabbedSections={["/club-admin-dashboard/dashboard"]}
       roleLabel="Club Admin"
       nav={nav}
       pageTitle={title}

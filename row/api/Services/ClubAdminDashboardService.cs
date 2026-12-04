@@ -820,26 +820,22 @@ public class ClubAdminDashboardService : IClubAdminDashboardService
               )",
             new { ClubId = clubId, YStart = yStart, YEnd = yEnd });
 
-        // Shared Documents — read-only list. Defensive: documents table may not
-        // exist on every DB; degrade gracefully to empty.
-        var documents = new List<dynamic>();
-        var documentTotal = 0;
-        try
-        {
-            documents = (await conn.QueryAsync<dynamic>(@"
-                SELECT Title AS title, PublishDateTime AS publishDate
-                FROM documents
-                WHERE fk_club_id = @ClubId AND isdeleted = 0
-                  AND (@YStart IS NULL OR PublishDateTime BETWEEN @YStart AND @YEnd)
-                ORDER BY PublishDateTime DESC LIMIT 15",
-                new { ClubId = clubId, YStart = yStart, YEnd = yEnd })).ToList();
-            documentTotal = await conn.ExecuteScalarAsync<int>(@"
-                SELECT COUNT(*) FROM documents
-                WHERE fk_club_id = @ClubId AND isdeleted = 0
-                  AND (@YStart IS NULL OR PublishDateTime BETWEEN @YStart AND @YEnd)",
-                new { ClubId = clubId, YStart = yStart, YEnd = yEnd });
-        }
-        catch { /* table missing — ignore */ }
+        // Shared Documents: the club's published ones (club_documents, as DocumentService), counted like the district hub.
+        // No catch: a failed query is an error, not "0 documents" (#13).
+        var documents = (await conn.QueryAsync<dynamic>(@"
+            SELECT d.Title AS title, d.PublishDateTime AS publishDate
+            FROM club_documents d
+            WHERE d.fk_club_id = @ClubId AND d.isdeleted = 0
+              AND NOW() >= d.PublishDateTime AND (d.ExpiryDateTime IS NULL OR NOW() <= d.ExpiryDateTime)
+              AND (@YStart IS NULL OR d.PublishDateTime BETWEEN @YStart AND @YEnd)
+            ORDER BY d.PublishDateTime DESC LIMIT 15",
+            new { ClubId = clubId, YStart = yStart, YEnd = yEnd })).ToList();
+        var documentTotal = await conn.ExecuteScalarAsync<int>(@"
+            SELECT COUNT(*) FROM club_documents d
+            WHERE d.fk_club_id = @ClubId AND d.isdeleted = 0
+              AND NOW() >= d.PublishDateTime AND (d.ExpiryDateTime IS NULL OR NOW() <= d.ExpiryDateTime)
+              AND (@YStart IS NULL OR d.PublishDateTime BETWEEN @YStart AND @YEnd)",
+            new { ClubId = clubId, YStart = yStart, YEnd = yEnd });
 
         // Greetings — birthdays + anniversaries for THIS month. Frontend filters
         // for Today / Week / Month from this same list. Read-only.

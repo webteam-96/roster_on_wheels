@@ -48,6 +48,7 @@ export default function AuditLogPage() {
 
   const [items, setItems] = useState<any[]>([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [exporting, setExporting] = useState(false);
   const [page, setPage] = useState(1);
   const pageSize = 20;
 
@@ -62,18 +63,23 @@ export default function AuditLogPage() {
   const [fromDate, setFromDate] = useState(todayStr());
   const [toDate, setToDate] = useState(todayStr());
 
-  const fetchLogs = useCallback(async (pg: number = 1, ov?: { search?: string; action?: string; entityType?: string; fromDate?: string; toDate?: string }) => {
+  type Overrides = { search?: string; action?: string; entityType?: string; fromDate?: string; toDate?: string };
+  const buildFilter = (pg: number, size: number, ov?: Overrides): AuditLogFilter => {
+    const s = ov?.search ?? search, a = ov?.action ?? action, et = ov?.entityType ?? entityType;
+    const fd = ov?.fromDate ?? fromDate, td = ov?.toDate ?? toDate;
+    const filter: AuditLogFilter = { page: pg, pageSize: size };
+    if (s.trim()) filter.search = s.trim();
+    if (a && a !== "all") filter.action = a;
+    if (et && et !== "all") filter.entityType = et;
+    if (fd) filter.fromDate = fd;
+    if (td) filter.toDate = td;
+    return filter;
+  };
+
+  const fetchLogs = useCallback(async (pg: number = 1, ov?: Overrides) => {
     setLoading(true);
     try {
-      const s = ov?.search ?? search, a = ov?.action ?? action, et = ov?.entityType ?? entityType;
-      const fd = ov?.fromDate ?? fromDate, td = ov?.toDate ?? toDate;
-      const filter: AuditLogFilter = { page: pg, pageSize };
-      if (s.trim()) filter.search = s.trim();
-      if (a && a !== "all") filter.action = a;
-      if (et && et !== "all") filter.entityType = et;
-      if (fd) filter.fromDate = fd;
-      if (td) filter.toDate = td;
-      const result = await getAuditLog(filter);
+      const result = await getAuditLog(buildFilter(pg, pageSize, ov));
       setItems(result.items || []);
       setTotalCount(result.totalCount || 0);
       setPage(pg);
@@ -107,7 +113,25 @@ export default function AuditLogPage() {
     );
   }
 
-  const exportCsv = () => exportToCSV(items, "audit_log", [
+  // Every row that matches the filters, not just the page on screen (capped so one click cannot pull the whole table).
+  const EXPORT_CAP = 20000;
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const rows: any[] = [];
+      for (let pg = 1; rows.length < EXPORT_CAP; pg++) {
+        const r = await getAuditLog(buildFilter(pg, 1000));
+        rows.push(...(r.items || []));
+        if ((r.items || []).length < 1000 || rows.length >= (r.totalCount || 0)) break;
+      }
+      writeCsv(rows.slice(0, EXPORT_CAP));
+    } catch (err: any) {
+      setErrorMessage(err?.response?.data?.message || "Failed to export audit logs.");
+    } finally {
+      setExporting(false);
+    }
+  };
+  const writeCsv = (rows: any[]) => exportToCSV(rows, "audit_log", [
     { key: "districtNumber", label: "District" }, { key: "clubName", label: "Club" },
     { key: "entityType", label: "Module" }, { key: "memberName", label: "User" },
     { key: "roleName", label: "Role" }, { key: "action", label: "Action" },
@@ -157,7 +181,7 @@ export default function AuditLogPage() {
               </div>
             </div>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="secondary" size="small" leadingIcon={RiDownload2Line} onClick={exportCsv} disabled={items.length === 0}>Export CSV</Button>
+              <Button type="button" variant="secondary" size="small" leadingIcon={RiDownload2Line} onClick={exportCsv} disabled={items.length === 0 || exporting}>{exporting ? "Exporting..." : "Export CSV"}</Button>
               <Button type="button" variant="secondary" size="small" leadingIcon={RiResetLeftLine} onClick={resetFilters} disabled={loading}>Reset</Button>
               <Button type="submit" size="small" leadingIcon={RiSearchLine} disabled={loading} aria-label="Apply filters">Apply</Button>
             </div>

@@ -27,7 +27,7 @@ import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { AgCard, AgError, AgPageSkeleton, AgSectionHead } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 
-const RETURN_TO = "/club-admin-dashboard/dashboard/past-presidents";
+const RETURN_TO = "/club-admin-dashboard/past-presidents";
 
 export default function DashboardPastPresidentsPage() {
   // yearId is the GLOBAL dashboard rotary year (driven by the shared top-bar year

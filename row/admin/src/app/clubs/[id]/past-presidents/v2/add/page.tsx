@@ -261,7 +261,7 @@ export default function PastPresidentsV2AddPage() {
     <ProtectedRoute>
       <ClubAdminShell
         pageTitle="Add Past President"
-        activeNavHref="/club-admin-dashboard/dashboard"
+        activeNavHref="/club-admin-dashboard/past-presidents"
       >
       <V2FormShell
         title="Add Past President"

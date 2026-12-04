@@ -27,7 +27,7 @@ type MetricKey = "trfTotalInr" | "totalProjects" | "members" | "clubService";
 const METRICS: Array<{ key: MetricKey; title: string; total: string; leader: string; unit: string; unitOne: string; icon: IconType; fmt: (v: number) => string }> = [
   { key: "trfTotalInr", title: "TRF giving", total: "Total TRF giving", leader: "Top TRF giving", unit: "", unitOne: "", icon: RiHandHeartLine, fmt: fmtUsd },
   { key: "totalProjects", title: "Projects", total: "Total projects", leader: "Most projects", unit: "projects", unitOne: "project", icon: RiBriefcase4Line, fmt: fmtInt },
-  { key: "members", title: "Members", total: "Total members", leader: "Largest club", unit: "members", unitOne: "member", icon: RiGroupLine, fmt: fmtInt },
+  { key: "members", title: "Members", total: "Members (people)", leader: "Largest club", unit: "members", unitOne: "member", icon: RiGroupLine, fmt: fmtInt },
   { key: "clubService", title: "Club service", total: "Total club service", leader: "Most active", unit: "club service", unitOne: "club service", icon: RiCalendarCheckLine, fmt: fmtInt },
 ];
 
@@ -113,9 +113,13 @@ export default function AgDistrictPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {METRICS.map((m) => (
             <AgCard key={m.key}>
-              <AgSectionHead title={m.title} hint="Each club's share of the group" />
+              {/* A person in two clubs is one person in the total but a membership in each club, so the
+                  members slices add up to club memberships, not to the people in the centre. */}
+              <AgSectionHead title={m.title} hint={m.key === "members"
+                ? `Each club's share of ${fmtInt(clubs.reduce((s, c) => s + c.members, 0))} club memberships`
+                : "Each club's share of the group"} />
               <AgDonut
-                metric={m.title}
+                metric={m.key === "members" ? "people" : m.title}
                 total={m.fmt(totals[m.key])}
                 items={clubs.map((c) => ({ id: c.clubId, name: c.clubName, value: c[m.key], display: m.fmt(c[m.key]) }))}
               />

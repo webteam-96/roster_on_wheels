@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { holdPage, isBlocked, offPatterns } from "./FeatureGate";
+import { blockedHome, holdPage, isBlocked, offPatterns } from "./FeatureGate";
 import type { PlatformFeature } from "@/services/api";
 
 const f = (key: string, kind: "skipped" | "flagged", enabled: boolean, adminPaths: string[]): PlatformFeature =>
@@ -31,5 +31,13 @@ describe("feature gate", () => {
     expect(holdPage(false, true, false, "/clubs/3/club-monthly-report", "/login")).toBe(true);
     expect(holdPage(false, true, false, "/clubs/3/club-monthly-report", null)).toBe(true);
     expect(holdPage(false, true, true, "/clubs/3/club-monthly-report", null)).toBe(false);
+  });
+});
+
+describe("blockedHome", () => {
+  it("keeps a club or district page inside its dashboard, anything else goes to the role home", () => {
+    expect(blockedHome("/club-admin-dashboard/participation-points")).toBe("/club-admin-dashboard");
+    expect(blockedHome("/district-admin-dashboard/job-board")).toBe("/district-admin-dashboard");
+    expect(blockedHome("/clubs/1/ocv-gov")).toBe("/admin");
   });
 });

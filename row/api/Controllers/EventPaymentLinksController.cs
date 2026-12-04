@@ -370,7 +370,8 @@ public class EventPaymentLinksController : ControllerBase
     public async Task<ActionResult> GetMembers(int linkId, [FromQuery] bool isPaid = false, [FromQuery] string? search = null)
     {
         if (!IsSuperAdminOrAdmin() || !await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
-        var result = await _service.GetMembersAsync(linkId, isPaid, search);
+        var result = (await _service.GetMembersAsync(linkId, isPaid, search)).ToList();
+        foreach (var m in result) m.Attachment = PrivateFiles.Sign(m.Attachment);
         return Ok(result);
     }
 
@@ -414,6 +415,8 @@ public class EventPaymentLinksController : ControllerBase
         var result = await _service.GetMemberPaymentAsync(memberPaymentId);
         if (result == null) return NotFound(new { message = "Payment not found." });
         if (!await CanReadLinkAsync((int)result.LinkId)) return StatusCode(403, new { message = "Access denied." });
+        var fields = (IDictionary<string, object?>)result;
+        fields["Attachment"] = PrivateFiles.Sign(fields["Attachment"] as string);
         return Ok(result);
     }
 

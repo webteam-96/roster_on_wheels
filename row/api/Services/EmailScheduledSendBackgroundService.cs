@@ -8,7 +8,7 @@ namespace RotaryApi.Services;
 /// Scans Announcement /
 /// UpcomingEvent / Newsletter records (+ reminders) where IsSendEmail = 1 AND EmailSentDate IS NULL
 /// AND the publish datetime has passed, then emails recipients via Brevo (IEmailService) using a
-/// branded HTML body per content type. Deducts 'Email' credits after sending and marks EmailSentDate.
+/// branded HTML body per content type. Reserves 'Email' credits before sending (refunds failures) and marks EmailSentDate.
 ///
 /// Recipient resolution: club / district, with the club→district→zone kill-switch; selects EmailId.
 /// Projects live in year-wise tables and are handled by ProcessProjectsAsync (UNION across year tables).
@@ -107,10 +107,15 @@ public class EmailScheduledSendBackgroundService : BackgroundService
             var imgUrl = BuildAbsoluteUrl(BuildMediaPath("announcement", Nz(rec.ClubId), Nz(rec.DistrictId), (string?)rec.ImagePath));
             var subject = $"Announcement from {sourceName}: {(string)rec.Title}";
             string html =BuildAnnouncementHtml(sourceName, (string)rec.Title, (string?)rec.Description, imgUrl);
+            if (!await ReserveCreditsAsync(rec.ClubId, rec.DistrictId, recipients.Count, "Announcement", id, (string)rec.Title))
+            {
+                await MarkSentAsync("announcements", "pk_announcement_id", id, 0, recipients.Count);
+                continue;
+            }
             await SendBatchAsync(recipients, subject, html, async (sent, failed) =>
             {
                 await MarkSentAsync("announcements", "pk_announcement_id", id, sent, failed);
-                await DeductAfterSendAsync(rec.ClubId, rec.DistrictId, sent, "Announcement", id, (string)rec.Title);
+                await RefundUnsentAsync(rec.ClubId, rec.DistrictId, failed, "Announcement", id, (string)rec.Title);
             }, ct, (int?)Nz(rec.ClubId), (int?)Nz(rec.DistrictId));
         }
     }
@@ -146,10 +151,15 @@ public class EmailScheduledSendBackgroundService : BackgroundService
             var subject = $"Upcoming Event from {sourceName}: {(string)rec.Title}";
             string html =BuildEventHtml(sourceName, (string)rec.Title, eventDate, (string?)rec.Description,
                 (string?)rec.EventVenue, link, imgUrl);
+            if (!await ReserveCreditsAsync(rec.ClubId, rec.DistrictId, recipients.Count, "UpcomingEvent", id, (string)rec.Title))
+            {
+                await MarkSentAsync("upcoming_events", "pk_upcoming_event_id", id, 0, recipients.Count);
+                continue;
+            }
             await SendBatchAsync(recipients, subject, html, async (sent, failed) =>
             {
                 await MarkSentAsync("upcoming_events", "pk_upcoming_event_id", id, sent, failed);
-                await DeductAfterSendAsync(rec.ClubId, rec.DistrictId, sent, "UpcomingEvent", id, (string)rec.Title);
+                await RefundUnsentAsync(rec.ClubId, rec.DistrictId, failed, "UpcomingEvent", id, (string)rec.Title);
             }, ct, (int?)Nz(rec.ClubId), (int?)Nz(rec.DistrictId));
         }
     }
@@ -185,10 +195,15 @@ public class EmailScheduledSendBackgroundService : BackgroundService
             var subject = $"Newsletter from {sourceName}: {(string)rec.Title}";
             var speakers = scope == "club" ? await UpcomingSpeakersAsync(conn, (int?)Nz(rec.ClubId) ?? 0) : new List<SpeakerLine>();
             string html =BuildNewsletterHtml(sourceName, (string)rec.Title, link, speakers);
+            if (!await ReserveCreditsAsync(rec.ClubId, rec.DistrictId, recipients.Count, "Newsletter", id, (string)rec.Title))
+            {
+                await MarkSentAsync("newsletters", "pk_newsletter_id", id, 0, recipients.Count);
+                continue;
+            }
             await SendBatchAsync(recipients, subject, html, async (sent, failed) =>
             {
                 await MarkSentAsync("newsletters", "pk_newsletter_id", id, sent, failed);
-                await DeductAfterSendAsync(rec.ClubId, rec.DistrictId, sent, "Newsletter", id, (string)rec.Title);
+                await RefundUnsentAsync(rec.ClubId, rec.DistrictId, failed, "Newsletter", id, (string)rec.Title);
             }, ct, (int?)Nz(rec.ClubId), (int?)Nz(rec.DistrictId));
         }
     }
@@ -251,10 +266,15 @@ public class EmailScheduledSendBackgroundService : BackgroundService
                     meeting?.MeetingType, meeting?.Description, meeting?.Attendance,
                     BuildAbsoluteUrl(meeting?.AgendaDocument), BuildAbsoluteUrl(meeting?.MinutesDocument),
                     BuildAbsoluteUrl(meeting?.PrimaryPhotoPath), publicLink);
+                if (!await ReserveCreditsAsync(rec.ClubId, rec.DistrictId, recipients.Count, "Project", id, (string)rec.Title))
+                {
+                    await MarkSentAsync(yearTable, "pk_project_id", id, 0, recipients.Count);
+                    continue;
+                }
                 await SendBatchAsync(recipients, csSubject, csHtml, async (sent, failed) =>
                 {
                     await MarkSentAsync(yearTable, "pk_project_id", id, sent, failed);
-                    await DeductAfterSendAsync(rec.ClubId, rec.DistrictId, sent, "Project", id, (string)rec.Title);
+                    await RefundUnsentAsync(rec.ClubId, rec.DistrictId, failed, "Project", id, (string)rec.Title);
                 }, ct, (int?)Nz(rec.ClubId), (int?)Nz(rec.DistrictId));
                 continue;
             }
@@ -265,10 +285,15 @@ public class EmailScheduledSendBackgroundService : BackgroundService
             string? mh = rec.ManHours != null ? rec.ManHours.ToString() : null;
             var subject = $"Project from {sourceName}: {(string)rec.Title}";
             string html = BuildProjectHtml(sourceName, (string)rec.Title, projectDate, (string?)rec.AreaOfFocus, cost, ben, mh, publicLink);
+            if (!await ReserveCreditsAsync(rec.ClubId, rec.DistrictId, recipients.Count, "Project", id, (string)rec.Title))
+            {
+                await MarkSentAsync(yearTable, "pk_project_id", id, 0, recipients.Count);
+                continue;
+            }
             await SendBatchAsync(recipients, subject, html, async (sent, failed) =>
             {
                 await MarkSentAsync(yearTable, "pk_project_id", id, sent, failed);
-                await DeductAfterSendAsync(rec.ClubId, rec.DistrictId, sent, "Project", id, (string)rec.Title);
+                await RefundUnsentAsync(rec.ClubId, rec.DistrictId, failed, "Project", id, (string)rec.Title);
             }, ct, (int?)Nz(rec.ClubId), (int?)Nz(rec.DistrictId));
         }
     }
@@ -306,10 +331,15 @@ public class EmailScheduledSendBackgroundService : BackgroundService
             var subject = $"Reminder — Upcoming Event from {sourceName}: {(string)rec.Title}";
             string html =BuildEventHtml(sourceName, (string)rec.Title, eventDate, (string?)rec.Description,
                 (string?)rec.EventVenue, link, imgUrl, isReminder: true);
+            if (!await ReserveCreditsAsync(rec.ClubId, rec.DistrictId, recipients.Count, "UpcomingEventReminder", reminderId, $"Reminder for {(string)rec.Title}"))
+            {
+                await MarkSentAsync("upcoming_event_reminders", "pk_reminder_id", reminderId, 0, recipients.Count);
+                continue;
+            }
             await SendBatchAsync(recipients, subject, html, async (sent, failed) =>
             {
                 await MarkSentAsync("upcoming_event_reminders", "pk_reminder_id", reminderId, sent, failed);
-                await DeductAfterSendAsync(rec.ClubId, rec.DistrictId, sent, "UpcomingEventReminder", reminderId, $"Reminder for {(string)rec.Title}");
+                await RefundUnsentAsync(rec.ClubId, rec.DistrictId, failed, "UpcomingEventReminder", reminderId, $"Reminder for {(string)rec.Title}");
             }, ct, (int?)Nz(rec.ClubId), (int?)Nz(rec.DistrictId));
         }
     }
@@ -344,10 +374,15 @@ public class EmailScheduledSendBackgroundService : BackgroundService
             var imgUrl = BuildAbsoluteUrl(BuildMediaPath("announcement", Nz(rec.ClubId), Nz(rec.DistrictId), (string?)rec.ImagePath));
             var subject = $"Reminder — Announcement from {sourceName}: {(string)rec.Title}";
             string html =BuildAnnouncementHtml(sourceName, (string)rec.Title, (string?)rec.Description, imgUrl, isReminder: true);
+            if (!await ReserveCreditsAsync(rec.ClubId, rec.DistrictId, recipients.Count, "AnnouncementReminder", reminderId, $"Reminder for {(string)rec.Title}"))
+            {
+                await MarkSentAsync("announcement_reminders", "pk_reminder_id", reminderId, 0, recipients.Count);
+                continue;
+            }
             await SendBatchAsync(recipients, subject, html, async (sent, failed) =>
             {
                 await MarkSentAsync("announcement_reminders", "pk_reminder_id", reminderId, sent, failed);
-                await DeductAfterSendAsync(rec.ClubId, rec.DistrictId, sent, "AnnouncementReminder", reminderId, $"Reminder for {(string)rec.Title}");
+                await RefundUnsentAsync(rec.ClubId, rec.DistrictId, failed, "AnnouncementReminder", reminderId, $"Reminder for {(string)rec.Title}");
             }, ct, (int?)Nz(rec.ClubId), (int?)Nz(rec.DistrictId));
         }
     }
@@ -497,20 +532,37 @@ public class EmailScheduledSendBackgroundService : BackgroundService
     private static string PersonalizeGreeting(string html, string memberName)
         => html.Replace("{{NAME}}", WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(memberName) ? "Rotarian" : memberName));
 
-    private async Task DeductAfterSendAsync(dynamic? clubId, dynamic? districtId, int sent, string source, int sourceId, string title)
+    private static int WalletId(dynamic? clubId, dynamic? districtId)
+        => districtId != null ? (int)districtId : (clubId != null ? (int)clubId : 0);
+
+    // Credits are reserved for every recipient BEFORE sending (atomic check + deduct), so a short wallet blocks the
+    // send instead of going negative. False = not enough credits: the caller marks the record failed, nothing is sent.
+    // A DB error propagates: the tick fails and retries, rather than sending unpaid.
+    private async Task<bool> ReserveCreditsAsync(dynamic? clubId, dynamic? districtId, int count, string source, int sourceId, string title)
     {
-        if (sent <= 0) return;
+        int walletId = WalletId(clubId, districtId);
+        if (count <= 0 || walletId <= 0) return true;
+        using var scopeS = _scopeFactory.CreateScope();
+        var creditSvc = scopeS.ServiceProvider.GetRequiredService<ICreditManagementService>();
+        bool ok = await creditSvc.TryDeductWithHistoryAsync(walletId, "Email", count, source, sourceId, $"Email sent for {title}", 0, districtId != null);
+        if (!ok) _logger.LogWarning("Email {Source} {Id} not sent: not enough Email credits for {Count} recipients", source, sourceId, count);
+        return ok;
+    }
+
+    // Gives back the credits reserved for recipients whose send failed.
+    private async Task RefundUnsentAsync(dynamic? clubId, dynamic? districtId, int failed, string source, int sourceId, string title)
+    {
+        int walletId = WalletId(clubId, districtId);
+        if (failed <= 0 || walletId <= 0) return;
         try
         {
             using var scopeS = _scopeFactory.CreateScope();
-            int entityId = districtId != null ? (int)districtId : (clubId != null ? (int)clubId : 0);
-            if (entityId <= 0) return;
             var creditSvc = scopeS.ServiceProvider.GetRequiredService<ICreditManagementService>();
-            await creditSvc.DeductWithHistoryAsync(entityId, "Email", sent, source, sourceId, $"Email sent for {title}", 0, districtId != null);
+            await creditSvc.RefundWithHistoryAsync(walletId, "Email", failed, source, sourceId, $"Email not delivered for {title}", 0, districtId != null);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to deduct {Sent} Email credits for {Source} {Id}", sent, source, sourceId);
+            _logger.LogError(ex, "Failed to refund {Failed} Email credits for {Source} {Id}", failed, source, sourceId);
         }
     }
 

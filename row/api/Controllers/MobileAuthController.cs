@@ -35,7 +35,7 @@ public class MobileAuthController : ControllerBase
     {
         try
         {
-            return Ok(await _mobileAuthService.LoginWithPasswordAsync(dto));
+            return Ok(await _mobileAuthService.LoginWithPasswordAsync(dto, HttpContext.Connection.RemoteIpAddress?.ToString()));
         }
         catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
         catch (UnauthorizedAccessException ex) { return Unauthorized(new { message = ex.Message }); }

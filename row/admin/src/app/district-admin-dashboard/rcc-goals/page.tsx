@@ -30,7 +30,7 @@ import DistrictAwardsModule, { type AwardsStats } from "../_goal-forms/DistrictA
 import GroupMessages from "@/components/goal-messages/GroupMessages";
 import { rccTransformForm, RCC_SECTIONS } from "@/lib/rccGoals";
 import { getDistrictGoalForm, saveDistrictGoalForm,
-         getDistrictMonthlyGoals, saveDistrictTargetSplit, getGoalDirectHasUnread, downloadRccDistrictReport } from "@/services/api";
+         getDistrictMonthlyGoals, setGoalLock, saveDistrictTargetSplit, getGoalDirectHasUnread, downloadRccDistrictReport } from "@/services/api";
 import type { GoalMonthlyForm, SaveGoalTargetSplitRequest } from "@/services/api";
 import type { GoalCategoryFormDto, SaveGoalEntriesRequest } from "@/types/goalSetting";
 
@@ -183,6 +183,7 @@ export default function DistrictRccGoalsPage() {
                 fetchForm={fetchForm}
                 saveForm={saveForm}
                 transformForm={rccTransformForm}
+                lockToggle={(cat, year, locked) => setGoalLock("districts", cat, year, districtId ?? 0, locked)}
                 onFormsLoaded={setForms}
                 onTabChange={(_, ids) => setTabCats(ids)}
                 categoryExtras={(f) => monthly[f.categoryId]

@@ -19,7 +19,6 @@ public sealed class WebsiteMemberSession
     public static readonly TimeSpan SessionLife = TimeSpan.FromHours(8);
     public static readonly TimeSpan FileLinkLife = TimeSpan.FromHours(1);
 
-    private static readonly Lazy<string> DummyHash = new(() => BCrypt.Net.BCrypt.HashPassword("row-website-dummy-password"));
     private readonly byte[] _key;
     private readonly string _cs;
     private readonly IWebHostEnvironment _env;
@@ -91,7 +90,7 @@ public sealed class WebsiteMemberSession
     /// passwords, banned passwords, trial lock), limited to active members of this club.
     /// Throws UnauthorizedAccessException with a message for the visitor.
     /// </summary>
-    public async Task<(string Token, string Name, DateTimeOffset Expires)> SignInAsync(int clubId, string? email, string? password)
+    public async Task<(string Token, string Name, DateTimeOffset Expires)> SignInAsync(int clubId, string? email, string? password, string? ipAddress = null)
     {
         const string invalid = "Invalid email or password.";
         email = (email ?? "").Trim();
@@ -104,25 +103,25 @@ public sealed class WebsiteMemberSession
             "sp_auth_get_member_by_email", new { p_Email = email }, commandType: CommandType.StoredProcedure);
         var cred = member == null ? null : await conn.QueryFirstOrDefaultAsync<dynamic>(
             "sp_auth_get_credentials", new { p_MemberId = (int)member.Id }, commandType: CommandType.StoredProcedure);
+        if (LoginLockout.IsLocked(email, ipAddress))
+        {
+            LoginLockout.DummyVerify(password); // same time and reply whether or not the email exists
+            throw new UnauthorizedAccessException(LoginLockout.LockedMessage);
+        }
         if (cred == null)
         {
-            BCrypt.Net.BCrypt.Verify(password, DummyHash.Value); // same time as a real check, so emails cannot be probed
+            LoginLockout.DummyVerify(password);
+            LoginLockout.Fail(email, ipAddress);
             throw new UnauthorizedAccessException(invalid);
         }
         int memberId = (int)member!.Id;
         int credId = (int)cred.Id;
-        int failed = cred.FailedLoginAttempts != null ? Convert.ToInt32(cred.FailedLoginAttempts) : 0;
-        DateTime? lockoutEnd = cred.LockoutEndTime as DateTime?;
-        if (failed >= 5 && lockoutEnd != null && lockoutEnd > DateTime.UtcNow)
-            throw new UnauthorizedAccessException("Account is locked due to multiple failed login attempts. Please try again later.");
         if (BannedPasswords.Refused(_env, password) || !BCrypt.Net.BCrypt.Verify(password, (string)cred.PasswordHash))
         {
-            failed++;
-            await conn.ExecuteAsync("sp_auth_update_failed_login",
-                new { p_CredId = credId, p_Attempts = failed, p_Lockout = failed >= 5 ? DateTime.UtcNow.AddMinutes(15) : (DateTime?)null },
-                commandType: CommandType.StoredProcedure);
+            LoginLockout.Fail(email, ipAddress);
             throw new UnauthorizedAccessException(invalid);
         }
+        LoginLockout.Succeed(email, ipAddress);
         if (await IsActiveMemberAsync(conn, clubId, memberId) == 0)
             throw new UnauthorizedAccessException("This sign-in is for members of this club.");
         await TrialLock.RefuseIfLockedAsync(conn, memberId);

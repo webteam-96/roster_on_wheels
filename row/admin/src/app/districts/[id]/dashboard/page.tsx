@@ -266,12 +266,12 @@ function RankedBars({ rows }: { rows: { id: number; name: string; value: number 
   return (
     <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
       {rows.map((r, i) => (
-        <li key={r.id} className="grid grid-cols-[1fr_3rem] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,16rem)_1fr_3.5rem]">
+        <li key={r.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,16rem)_1fr_auto]">
           <span className="truncate text-body-medium text-text-primary" title={r.name}>{r.name}</span>
           <span className="order-last col-span-2 h-3 rounded-full bg-background-tertiary-default sm:order-none sm:col-span-1">
             <span className="block h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: i === 0 ? AG.navy : AG.blue }} />
           </span>
-          <span className="text-end text-body-semibold tabular-nums text-text-primary">{fmt(r.value)}</span>
+          <span className="text-end text-body-semibold tabular-nums text-text-primary">{fmt(r.value)} <span className="text-body-regular text-text-secondary">{r.value === 1 ? "member" : "members"}</span></span>
         </li>
       ))}
     </ol>

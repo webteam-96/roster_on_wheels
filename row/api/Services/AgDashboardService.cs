@@ -223,6 +223,7 @@ public class AgDashboardService : IAgDashboardService
             LEFT JOIN module_master md         ON md.pk_module_id = p.fk_module_id
             LEFT JOIN area_of_focus_master aof ON aof.pk_area_of_focus_id = p.fk_area_of_focus_id
             LEFT JOIN funding_master f         ON f.pk_funding_id = p.fk_funding_id
+            {ProjectAvenueOnly}
             WHERE p.pk_project_id = @ProjectId AND p.fk_club_id IN @ClubIds AND p.isdeleted = 0
             LIMIT 1";
 
@@ -925,7 +926,7 @@ public class AgDashboardService : IAgDashboardService
         if (start == null) return new List<AgMonthlyPointDto>();
 
         var points = new List<AgMonthlyPointDto>();
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < 12; i++)
         {
             var monthStart = start.Value.AddMonths(i);
             var monthEnd = monthStart.AddMonths(1);
@@ -1206,7 +1207,7 @@ public class AgDashboardService : IAgDashboardService
         var (start, _) = await ResolveYearRangeAsync(conn, resolvedYearId);
         if (start != null)
         {
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 12; i++)
             {
                 var monthStart = start.Value.AddMonths(i);
                 var monthEnd = monthStart.AddMonths(1);

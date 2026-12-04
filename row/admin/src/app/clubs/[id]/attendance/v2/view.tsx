@@ -157,9 +157,9 @@ export function AttendanceV2View({ clubId: propClubId, embedded = false }: { clu
   // Child Add/Edit pages get returnTo = the listing URL (with the listing's own
   // returnTo nested inside). Save → back to listing. Back on listing → dashboard.
   const parentReturnTo = searchParams.get("returnTo") || "";
-  // ROW-59: the way back is the E-Governance tab in the year being viewed, never the old /clubs/[id]/dashboard.
+  // ROW-59: the way back is the club Attendance page in the year being viewed (its own menu page since 4 Dec).
   const yearParam = searchParams.get("yearId");
-  const eGovTabUrl = `/club-admin-dashboard/e-governance?${yearParam ? `yearId=${yearParam}&` : ""}tab=attendance`;
+  const eGovTabUrl = `/club-admin-dashboard/attendance${yearParam ? `?yearId=${yearParam}` : ""}`;
   const myListingUrl = embedded
     ? eGovTabUrl
     : `/clubs/${clubId}/attendance/v2${parentReturnTo ? `?returnTo=${encodeURIComponent(parentReturnTo)}` : ""}`;

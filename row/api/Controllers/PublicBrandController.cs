@@ -28,15 +28,13 @@ public class PublicBrandController : ControllerBase
 }
 
 /// <summary>
-/// GET api/health (master plan WS0-01): status, version, commit, instance and whether the database answers.
-/// Version and commit come from the deploy (BUILD_VERSION, BUILD_COMMIT). 503 when the database does not answer.
+/// GET api/health (master plan WS0-01): status and whether the database answers. 503 when the database does not answer.
 /// </summary>
 [ApiController]
 [Route("api/health")]
 [AllowAnonymous]
 public class HealthController : ControllerBase
 {
-    private static readonly string StartedAtUtc = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'");
     private readonly string _connectionString;
 
     public HealthController(IConfiguration config) => _connectionString = config.GetConnectionString("DefaultConnection") ?? "";
@@ -51,16 +49,8 @@ public class HealthController : ControllerBase
             dbOk = await conn.ExecuteScalarAsync<int>("SELECT 1") == 1;
         }
         catch { dbOk = false; }
-        var body = new
-        {
-            status = dbOk ? "ok" : "degraded",
-            version = Environment.GetEnvironmentVariable("BUILD_VERSION")
-                      ?? Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "dev",
-            commit = Environment.GetEnvironmentVariable("BUILD_COMMIT") ?? "",
-            instance = Brand.InstanceCode,
-            dbOk,
-            startedAtUtc = StartedAtUtc,
-        };
+        // Anonymous callers learn only whether it works (pen test 4 Dec: no version, commit or start time).
+        var body = new { status = dbOk ? "ok" : "degraded", dbOk };
         return dbOk ? Ok(body) : StatusCode(503, body);
     }
 }

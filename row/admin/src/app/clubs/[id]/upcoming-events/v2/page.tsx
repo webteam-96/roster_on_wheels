@@ -89,7 +89,8 @@ export default function UpcomingEventsV2Page() {
   // searchInput = what the user is typing; search = committed query that fires the API.
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("Published");
+  // "All" like Announcements, so an event saved unpublished is not hidden after saving (#15).
+  const [statusFilter, setStatusFilter] = useState("all");
   const pageSize = 20;
 
   // Debounce search input → committed search (400ms after last keystroke).

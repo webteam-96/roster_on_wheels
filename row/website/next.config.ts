@@ -5,6 +5,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // .next/standalone: a self-contained server (server.js + only the node_modules it needs) for the IIS deploy
   output: "standalone",
+  poweredByHeader: false,
   async headers() {
     if (process.env.NODE_ENV !== "production") return []; // the dev server needs eval and plain http
     return [{

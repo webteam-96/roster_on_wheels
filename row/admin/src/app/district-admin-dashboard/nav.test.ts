@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { DISTRICT_ADMIN_PAGE_TITLES, districtPageTitle } from "./nav";
+import type { NavItem } from "@/components/dashboard/DashboardShell";
+import { buildMenu } from "@/components/ag/navSections";
+import { CLUB_ADMIN_NAV } from "../club-admin-dashboard/nav";
+import { DISTRICT_ADMIN_NAV, DISTRICT_ADMIN_PAGE_TITLES, districtPageTitle } from "./nav";
 
 describe("districtPageTitle", () => {
   it("uses the exact route, else the nearest mapped parent", () => {
@@ -23,5 +26,36 @@ describe("districtPageTitle", () => {
     };
     walk(dir, "/district-admin-dashboard");
     expect(routes.filter((r) => !DISTRICT_ADMIN_PAGE_TITLES[r])).toEqual([]);
+  });
+});
+
+describe("side menus (owner's change document, 4 Dec)", () => {
+  const sections = (nav: NavItem[]) => [...new Set(nav.map((n) => n.section))];
+  const pageExists = (to: string) => existsSync(join(__dirname, "..", to.replace(/^\//, ""), "page.tsx"));
+
+  it("district: 11 menu items in the document's order, every page in one of them and on disk", () => {
+    expect(sections(DISTRICT_ADMIN_NAV)).toEqual(["Overview", "Members & Clubs", "Goals & Awards", "Club Reporting",
+      "Projects & Events", "Foundation & Giving", "Communication", "Engagement & Network", "Dues & Payments",
+      "District Website", "Settings"]);
+    expect(DISTRICT_ADMIN_NAV.filter((n) => !n.section || !pageExists(n.to))).toEqual([]);
+    expect(DISTRICT_ADMIN_NAV.filter((n) => n.section === "Members & Clubs").map((n) => n.label))
+      .toEqual(["Member Directory", "Clubs", "District Team", "Committees", "Contacts"]);
+  });
+
+  it("club: 12 menu items in the document's order, every page in one of them and on disk", () => {
+    expect(sections(CLUB_ADMIN_NAV)).toEqual(["Dashboard", "Members", "Leadership", "Meetings & Events",
+      "Service Projects", "Foundation & Giving", "Goals", "District Reporting", "Communication", "Engagement", "Money",
+      "Website & Settings"]);
+    expect(CLUB_ADMIN_NAV.filter((n) => !n.section || !pageExists(n.to))).toEqual([]);
+    expect(CLUB_ADMIN_NAV.filter((n) => n.section === "Meetings & Events").map((n) => n.label))
+      .toEqual(["Attendance", "Speakers & Duties", "Speaker Bureau", "Events"]);
+    // One member list: the old Dashboard > Directory is not a menu page any more.
+    expect(CLUB_ADMIN_NAV.some((n) => /directory$/.test(n.to) && !/business-directory$/.test(n.to))).toBe(false);
+  });
+
+  it("menu search finds a page inside a section", () => {
+    const hit = buildMenu(CLUB_ADMIN_NAV, "Attendance");
+    expect(hit).toHaveLength(1);
+    expect(hit[0].kind === "section" && [hit[0].name, hit[0].items.map((i) => i.label)]).toEqual(["Meetings & Events", ["Attendance"]]);
   });
 });

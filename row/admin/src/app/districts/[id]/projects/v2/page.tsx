@@ -42,7 +42,7 @@ import { cx } from "@/utils/cx";
 const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 import { formatMoney } from "@/lib/currency";
 
-import { appLocale, currencySymbol } from "@/lib/appFormat";
+import { appLocale } from "@/lib/appFormat";
 // Inline mirror of useSyncClubIdFromUrl for district scope. Kept here (not a
 // shared hook) until a second v2 district page needs it.
 function useSyncDistrictIdFromUrl(): void {
@@ -226,7 +226,7 @@ export default function DistrictProjectsV2Page() {
                   <thead>
                     <tr>
                       <th scope="col" className={agTh}>Project</th>
-                      <th scope="col" className={cx(agTh, "text-end")}>Cost ({currencySymbol()})</th>
+                      <th scope="col" className={cx(agTh, "text-end")}>Cost</th>
                       <th scope="col" className={cx(agTh, "text-end")}>Beneficiaries</th>
                       <th scope="col" className={cx(agTh, "text-end")}><span className="sr-only">Actions</span></th>
                     </tr>

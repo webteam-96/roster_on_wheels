@@ -1,78 +1,71 @@
 import type { NavItem } from "@/components/dashboard/DashboardShell";
 
-// moduleKey values map to module_master.ModuleKey. Hidden when the module is
-// flagged Coming Soon (non-SuperAdmin). Overview is always visible — it's an
-// internal district-wide rollup, not a single module.
+// Side menu (owner's change document, 4 Dec): 11 menu items, each expanding to its pages in this order. Every page
+// keeps its own URL. moduleKey: hidden while module_master flags the module Coming Soon (non-SuperAdmin); platform
+// switches (FeatureGate) and `feature` flags hide pages in AgShell. A section with every page hidden is hidden; with
+// one page left it is a direct link under the section's name (components/ag/navSections.ts).
+const B = "/district-admin-dashboard";
 export const DISTRICT_ADMIN_NAV: NavItem[] = [
-  { to: "/district-admin-dashboard/overview",      label: "Overview" },
-  { to: "/district-admin-dashboard/membership",    label: "Membership",     moduleKey: "directory" },
-  // Flag membership_fields: FeatureGate hides the link while the module is off.
-  { to: "/district-admin-dashboard/foundation-designations", label: "Foundation Designations", moduleKey: "directory" },
-  // Flag engagement: FeatureGate hides the link while the module is off.
-  { to: "/district-admin-dashboard/engagement",    label: "Engagement" },
-  // Contacts, groups, imports, event invites. Hidden while the contacts_growth feature is off.
-  { to: "/district-admin-dashboard/contacts",      label: "Contacts" },
-  // Rotary Network moved into the E-Governance tab strip (after District Awards).
-  { to: "/district-admin-dashboard/foundation",    label: "Projects / Events",     moduleKey: "trf_contribution" },
-  { to: "/district-admin-dashboard/communication", label: "Communication",  moduleKey: "announcements" },
-  // Enhanced committees (gap agent): platform switch "committees" (FeatureGate hides the link while it is off).
-  { to: "/district-admin-dashboard/committees",    label: "Committees" },
-  // N5 Communication: allowance, templates, sender, bounces, Governor note (hidden while "communication" is off).
-  { to: "/district-admin-dashboard/comms-settings", label: "Email Settings", moduleKey: "announcements" },
-  // Reported messages in district groups (flag chat: FeatureGate hides the link while it is off).
-  { to: "/district-admin-dashboard/chat-moderation", label: "Chat Moderation" },
-  // Job postings and B2B offers to approve or check (flag job_board: FeatureGate hides the link while it is off).
-  { to: "/district-admin-dashboard/job-board",     label: "Job Board" },
-  { to: "/district-admin-dashboard/egovernance",   label: "E-Governance",   moduleKey: "reports" },
-  { to: "/district-admin-dashboard/rcc-goals", label: "RCC & District Goals", moduleKey: "goal_setting" },
-  // New goal flow (RIZones 2026-11-17..23, ported 2026-11-27).
-  { to: "/district-admin-dashboard/rcc", label: "RCC Goals", moduleKey: "goal_setting" },
-  { to: "/district-admin-dashboard/district-set-goals", label: "District Set Goals", moduleKey: "goal_setting" },
-  { to: "/district-admin-dashboard/goal-setting",  label: "Goal Setting",   moduleKey: "goal_setting" },
-  // Rotary.org figures + DG Sync. Hidden while the goal_setting_rotary module is off (Settings > Features).
-  { to: "/district-admin-dashboard/goal-setting-rotary", label: "Rotary.org Goals" },
-  // Grants: platform switch "grants" (FeatureGate hides the link while it is off).
-  { to: "/district-admin-dashboard/grants",        label: "Grants" },
-  { to: "/district-admin-dashboard/surveys", label: "Surveys" },
-  // Kaizen Events (registered and ticketed events) lives in its own workspace, app/events.
-  { to: "/events/manage", label: "Events" },
-  // Donation campaigns (gap agent): giving page, QR code, receipt letters.
-  { to: "/district-admin-dashboard/donations", label: "Donations" },
-  // Speaker bureau: platform switch "volunteers" (FeatureGate hides the link while it is off).
-  { to: "/district-admin-dashboard/speaker-bureau", label: "Speaker Bureau" },
-  // Youth programs: platform switch "youth_programs" (FeatureGate hides the link while it is off).
-  { to: "/district-admin-dashboard/youth-programs",        label: "Youth Programs" },
-  { to: "/district-admin-dashboard/custom-reports", label: "Report Builder" },
-  // Member map + business directory (gap agent)
-  { to: "/district-admin-dashboard/member-map", label: "Member Map" },
-  { to: "/district-admin-dashboard/business-directory", label: "Business Directory" },
-  // Live target against actual per club. Hidden while the target_dashboard feature is off.
-  { to: "/district-admin-dashboard/targets",       label: "Targets" },
-  // Year-end rollover (gap agent): committees and team into the next Rotary year, with undo.
-  { to: "/district-admin-dashboard/rollover",      label: "Year-end Rollover" },
-  // Service hours per club. Hidden while the service_hours feature is off.
-  { to: "/district-admin-dashboard/service-hours", label: "Service Hours" },
-  // Alerts from club president to AG to DG, rules and log. Hidden while the escalation feature is off.
-  { to: "/district-admin-dashboard/escalation",    label: "Escalation Alerts" },
-  // Website Data → 6 tab pages (banners / advertisements / social media /
-  // contact / menu list / about). No moduleKey — website data is core, always
-  // visible for district admins.
-  { to: "/district-admin-dashboard/my-district-website", label: "My District Website" },
-  // Quick Links → 3 tab pages (web-links / sub-groups / mass-email). No moduleKey
-  // => always visible for district admins. Landing at /quick-links; sub-pages
-  // under /quick-links/{web-links,sub-groups,mass-email}/*.
-  { to: "/district-admin-dashboard/quick-links",   label: "Quick Links" },
-  // District Dues — district admins may edit their campaign's branding + email copy
-  // (logos, email subject/body). Amounts, dates, clubs and splits stay SuperAdmin-only.
-  { to: "/district-admin-dashboard/club-dues",     label: "District Dues" },
-  // Wallet — self-service credit top-up (Razorpay). No moduleKey => always visible.
-  { to: "/district-admin-dashboard/wallet",        label: "Wallet",         feature: "modules.wallet" },
+  { section: "Overview", to: `${B}/overview`, label: "Overview" },
+
+  { section: "Members & Clubs", to: `${B}/membership`, label: "Member Directory", moduleKey: "directory" },
+  { section: "Members & Clubs", to: `${B}/clubs`, label: "Clubs" },
+  // The District Committee and Assistant Governors pages (their tab bar links the two).
+  { section: "Members & Clubs", to: `${B}/district-committee`, label: "District Team", alsoActiveOn: [`${B}/ag`] },
+  { section: "Members & Clubs", to: `${B}/committees`, label: "Committees" },
+  // Hidden while the contacts_growth feature is off.
+  { section: "Members & Clubs", to: `${B}/contacts`, label: "Contacts" },
+
+  { section: "Goals & Awards", to: `${B}/goal-setting`, label: "Goal Setting", moduleKey: "goal_setting" },
+  { section: "Goals & Awards", to: `${B}/targets`, label: "Targets" },
+  { section: "Goals & Awards", to: `${B}/rcc-goals`, label: "RCC & District Goals", moduleKey: "goal_setting" },
+  { section: "Goals & Awards", to: `${B}/rcc`, label: "RCC Goals", moduleKey: "goal_setting" },
+  // Rotary.org figures + DG Sync. Hidden while the goal_setting_rotary module is off.
+  { section: "Goals & Awards", to: `${B}/goal-setting-rotary`, label: "Rotary.org Goals" },
+  { section: "Goals & Awards", to: `${B}/district-set-goals`, label: "District Set Goals", moduleKey: "goal_setting" },
+  // Alerts from club president to AG to DG. Hidden while the escalation feature is off.
+  { section: "Goals & Awards", to: `${B}/escalation`, label: "Escalation Alerts" },
+
+  { section: "Club Reporting", to: `${B}/egovernance`, label: "E-Governance", moduleKey: "reports" },
+  { section: "Club Reporting", to: `${B}/custom-reports`, label: "Report Builder" },
+
+  { section: "Projects & Events", to: `${B}/foundation`, label: "Projects / Events", moduleKey: "trf_contribution" },
+  // Kaizen Events hub inside the district layout (also at /events/manage); shown per lib/events/menu.ts.
+  { section: "Projects & Events", to: `${B}/events`, label: "Events" },
+  { section: "Projects & Events", to: `${B}/youth-programs`, label: "Youth Programs" },
+  { section: "Projects & Events", to: `${B}/service-hours`, label: "Service Hours" },
+
+  { section: "Foundation & Giving", to: `${B}/foundation-designations`, label: "Foundation Designations", moduleKey: "directory" },
+  { section: "Foundation & Giving", to: `${B}/donations`, label: "Donations" },
+  { section: "Foundation & Giving", to: `${B}/grants`, label: "Grants" },
+
+  { section: "Communication", to: `${B}/communication`, label: "Communication", moduleKey: "announcements" },
+  // Web links, sub groups, mass email.
+  { section: "Communication", to: `${B}/quick-links`, label: "Quick Links" },
+  { section: "Communication", to: `${B}/surveys`, label: "Surveys" },
+
+  { section: "Engagement & Network", to: `${B}/engagement`, label: "Engagement" },
+  { section: "Engagement & Network", to: `${B}/member-map`, label: "Member Map" },
+  { section: "Engagement & Network", to: `${B}/business-directory`, label: "Business Directory" },
+  { section: "Engagement & Network", to: `${B}/job-board`, label: "Job Board" },
+  { section: "Engagement & Network", to: `${B}/speaker-bureau`, label: "Speaker Bureau" },
+  { section: "Engagement & Network", to: `${B}/chat-moderation`, label: "Chat Moderation" },
+
+  // District admins edit their campaign's branding + email copy; amounts, dates, clubs and splits stay SuperAdmin-only.
+  { section: "Dues & Payments", to: `${B}/club-dues`, label: "District Dues" },
   // Connect the district's own Stripe / PayPal account (instances without split payments).
-  { to: "/district-admin-dashboard/payment-accounts", label: "Payments",    feature: "payments.connect" },
-  // Export or erase a member's data on request.
-  { to: "/district-admin-dashboard/privacy",        label: "Privacy Requests", feature: "privacy.enabled" },
-  // KIS/ROW/SUB/01: status, buy and renew. Always visible, and always open (the way out of a locked district).
-  { to: "/district-admin-dashboard/subscription",   label: "Subscription" },
+  { section: "Dues & Payments", to: `${B}/payment-accounts`, label: "Payments", feature: "payments.connect" },
+  // Not in the change document's list; kept (no page is removed). Self-service credit top-up.
+  { section: "Dues & Payments", to: `${B}/wallet`, label: "Wallet", feature: "modules.wallet" },
+
+  { section: "District Website", to: `${B}/my-district-website`, label: "My District Website" },
+
+  { section: "Settings", to: `${B}/comms-settings`, label: "Email Settings", moduleKey: "announcements" },
+  // KIS/ROW/SUB/01: always visible, and always open (the way out of a locked district).
+  { section: "Settings", to: `${B}/subscription`, label: "Subscription" },
+  { section: "Settings", to: `${B}/privacy`, label: "Privacy Requests", feature: "privacy.enabled" },
+  // Committees and team into the next Rotary year, with undo.
+  { section: "Settings", to: `${B}/rollover`, label: "Year-end Rollover" },
 ];
 
 export const DISTRICT_ADMIN_PAGE_TITLES: Record<string, string> = {
@@ -97,6 +90,7 @@ export const DISTRICT_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/district-admin-dashboard/grants":        "Grants",
   "/district-admin-dashboard/surveys": "Surveys and Polls",
   "/district-admin-dashboard/donations": "Donations",
+  "/district-admin-dashboard/events": "Events",
   "/district-admin-dashboard/speaker-bureau": "Speaker Bureau",
   "/district-admin-dashboard/youth-programs":        "Youth Programs",
   "/district-admin-dashboard/custom-reports": "Report Builder",

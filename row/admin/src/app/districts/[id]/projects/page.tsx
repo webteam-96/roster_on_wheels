@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { formatMoney } from "@/lib/currency";
 
-import { appLocale, currencySymbol } from "@/lib/appFormat";
+import { appLocale } from "@/lib/appFormat";
 import { AgPage, AgTable, agTh, agTd } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
@@ -87,7 +87,7 @@ export default function DistrictProjectsPage() {
           chips={<><HeroChip>{districtName || "District"}</HeroChip>{years.find((y) => String(y.id) === yearId) && <HeroChip>RY {years.find((y) => String(y.id) === yearId)?.yearLabel}</HeroChip>}</>}
           title="District projects"
           lead="Every project the district itself carried out this Rotary year, with its cost, people served and area of focus."
-          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink><AgButtonLink href={`/districts/${districtId}/projects/add`} size="small">Add project</AgButtonLink></div>}
+          action={<div className="flex flex-wrap gap-2"><AgButtonLink href={`/districts/${districtId}/dashboard`} variant="secondary" size="small">Back</AgButtonLink><AgButtonLink href={`/districts/${districtId}/projects/v2/add`} size="small">Add project</AgButtonLink></div>}
         >
           <HeroTile label="Projects" value={loading ? "..." : totalCount.toLocaleString()} sub={search ? "match the search" : "in this year"} />
           <HeroTile label="Beneficiaries" value={loading ? "..." : items.reduce((t, i) => t + (Number(i.directBeneficiaries) || 0), 0).toLocaleString()} sub={totalPages > 1 ? "on this page" : "people served"} />
@@ -106,7 +106,7 @@ export default function DistrictProjectsPage() {
         </div>
 
         {loading ? <ListSkeleton /> : items.length === 0 ? (
-          <EmptyCard title={search ? "No project matches the search" : "No district projects this year"} text={search ? "Clear the search to see every project in this year." : "Post each project the district carries out: its date, cost, beneficiaries and area of focus. Club projects are reported by the clubs themselves."} action={search ? undefined : <AgButtonLink href={`/districts/${districtId}/projects/add`} size="small">Add project</AgButtonLink>} />
+          <EmptyCard title={search ? "No project matches the search" : "No district projects this year"} text={search ? "Clear the search to see every project in this year." : "Post each project the district carries out: its date, cost, beneficiaries and area of focus. Club projects are reported by the clubs themselves."} action={search ? undefined : <AgButtonLink href={`/districts/${districtId}/projects/v2/add`} size="small">Add project</AgButtonLink>} />
         ) : (
           <>
             <AgTable label="District projects">
@@ -114,7 +114,7 @@ export default function DistrictProjectsPage() {
                 <th className={`${agTh} w-12`}>Sr.</th>
                 <th className={agTh}>Title</th>
                 <th className={agTh}>Date</th>
-                <th className={`${agTh} text-end`}>Cost ({currencySymbol()})</th>
+                <th className={`${agTh} text-end`}>Cost</th>
                 <th className={`${agTh} text-end`}>Beneficiaries</th>
                 <th className={agTh}>Area of focus</th>
                 <th className={`${agTh} w-12`}><span className="sr-only">Actions</span></th>
@@ -132,7 +132,7 @@ export default function DistrictProjectsPage() {
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/projects/${item.id}/edit?yearId=${yearId}`)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => router.push(`/districts/${districtId}/projects/v2/${item.id}/edit?yearId=${yearId}`)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
                           <DropdownMenuItem onClick={() => setDeleteId(item.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>

@@ -43,10 +43,7 @@ public class MobileAuthService : IMobileAuthService
     // Password login (email + password, every member; ROW 2026-10-19)
     // ══════════════════════════════════════════════════════════════
 
-    // Compared against when no account matches, so a wrong email costs the same BCrypt time as a wrong password.
-    private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("row-timing-equaliser");
-
-    public async Task<MobileVerifyOtpResponse> LoginWithPasswordAsync(MobilePasswordLoginDto dto)
+    public async Task<MobileVerifyOtpResponse> LoginWithPasswordAsync(MobilePasswordLoginDto dto, string? ipAddress = null)
     {
         const string invalid = "Invalid email or password.";
         var email = (dto.Email ?? "").Trim();
@@ -60,28 +57,27 @@ public class MobileAuthService : IMobileAuthService
             "sp_auth_get_member_by_email", new { p_Email = email }, commandType: CommandType.StoredProcedure);
         var cred = member == null ? null : await conn.QueryFirstOrDefaultAsync<dynamic>(
             "sp_auth_get_credentials", new { p_MemberId = (int)member.Id }, commandType: CommandType.StoredProcedure);
+        // Same lockout as the web login (LoginLockout: per email + IP), same reply and BCrypt time for every failure.
+        if (LoginLockout.IsLocked(email, ipAddress))
+        {
+            LoginLockout.DummyVerify(dto.Password);
+            throw new UnauthorizedAccessException(LoginLockout.LockedMessage);
+        }
         if (cred == null)
         {
-            BCrypt.Net.BCrypt.Verify(dto.Password, DummyHash);
+            LoginLockout.DummyVerify(dto.Password);
+            LoginLockout.Fail(email, ipAddress);
             throw new UnauthorizedAccessException(invalid);
         }
 
         int memberId = (int)member!.Id;
         int credId = (int)cred.Id;
-        int failed = cred.FailedLoginAttempts != null ? Convert.ToInt32(cred.FailedLoginAttempts) : 0;
-        DateTime? lockoutEnd = cred.LockoutEndTime as DateTime?;
-        // Same lockout as the web login: 5 wrong passwords lock the account for 15 minutes.
-        if (failed >= 5 && lockoutEnd != null && lockoutEnd > DateTime.UtcNow)
-            throw new UnauthorizedAccessException("Account is locked due to multiple failed login attempts. Please try again later.");
-
         if (BannedPasswords.Refused(_environment, dto.Password) || !BCrypt.Net.BCrypt.Verify(dto.Password, (string)cred.PasswordHash))
         {
-            failed++;
-            await conn.ExecuteAsync("sp_auth_update_failed_login",
-                new { p_CredId = credId, p_Attempts = failed, p_Lockout = failed >= 5 ? DateTime.UtcNow.AddMinutes(15) : (DateTime?)null },
-                commandType: CommandType.StoredProcedure);
+            LoginLockout.Fail(email, ipAddress);
             throw new UnauthorizedAccessException(invalid);
         }
+        LoginLockout.Succeed(email, ipAddress);
 
         await TrialLock.RefuseIfLockedAsync(conn, memberId); // build spec 3.5: an ended trial locks the district out
         await conn.ExecuteAsync("sp_auth_update_success_login", new { p_CredId = credId }, commandType: CommandType.StoredProcedure);

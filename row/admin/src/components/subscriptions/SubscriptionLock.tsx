@@ -21,6 +21,9 @@ const REPORTING_PATHS = [
   "/club-admin-dashboard/dashboard", "/club-admin-dashboard/membership", "/club-admin-dashboard/service-projects-and-public-image",
   "/club-admin-dashboard/e-governance", "/club-admin-dashboard/goal-setting", "/club-admin-dashboard/targets",
   "/club-admin-dashboard/club-dues",
+  // Former Dashboard and E-Governance tabs, own menu pages since the 4 Dec side menu change.
+  "/club-admin-dashboard/board-of-directors", "/club-admin-dashboard/past-presidents", "/club-admin-dashboard/anniversaries",
+  "/club-admin-dashboard/profile-updates", "/club-admin-dashboard/rollover", "/club-admin-dashboard/attendance",
 ];
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);

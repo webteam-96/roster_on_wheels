@@ -102,6 +102,7 @@ public class CreditManagementService : ICreditManagementService
             PageSize = pageSize,
             Offset = (page - 1) * pageSize
         })).ToList();
+        foreach (var item in items) item.ProofDocumentPath = PrivateFiles.Sign(item.ProofDocumentPath);
 
         var totalCount = await connection.ExecuteScalarAsync<int>(countSql, new
         {
@@ -122,14 +123,8 @@ public class CreditManagementService : ICreditManagementService
         string? proofPath = null;
         if (proofDocument != null)
         {
-            var uploadsDir = Path.Combine(env.WebRootPath, "Documents", "CreditProofs");
-            Directory.CreateDirectory(uploadsDir);
-            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(proofDocument.FileName)}";
-            var filePath = Path.Combine(uploadsDir, fileName);
-            using var stream = new FileStream(filePath, FileMode.Create);
-            await proofDocument.CopyToAsync(stream);
-            // Store filename only — full URL reconstructed on SELECT via CONCAT('/Documents/CreditProofs/', ProofDocumentPath)
-            proofPath = fileName;
+            // Private (outside wwwroot); read back through a signed /api/private-files URL.
+            proofPath = await PrivateFiles.SaveAsync(proofDocument, "credit-proofs");
         }
 
         // Get current balance for previous count. fk_district_id must be part of the match —
@@ -279,13 +274,8 @@ public class CreditManagementService : ICreditManagementService
         string? proofPath = null;
         if (proofDocument != null)
         {
-            var uploadsDir = Path.Combine(env.WebRootPath, "Documents", "CreditProofs");
-            Directory.CreateDirectory(uploadsDir);
-            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(proofDocument.FileName)}";
-            using var stream = new FileStream(Path.Combine(uploadsDir, fileName), FileMode.Create);
-            await proofDocument.CopyToAsync(stream);
-            // Store filename only — full URL reconstructed on SELECT via CONCAT('/Documents/CreditProofs/', ProofDocumentPath)
-            proofPath = fileName;
+            // Private (outside wwwroot); read back through a signed /api/private-files URL.
+            proofPath = await PrivateFiles.SaveAsync(proofDocument, "credit-proofs");
         }
 
         await connection.ExecuteAsync(
@@ -618,71 +608,58 @@ public class CreditManagementService : ICreditManagementService
 
     public async Task DeductWithHistoryAsync(int clubId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false)
     {
-        if (isDistrict) { await DeductDistrictWithHistoryAsync(clubId, creditType, count, source, sourceId, sourceDetail, userId); return; }
+        if (!await TryDeductWithHistoryAsync(clubId, creditType, count, source, sourceId, sourceDetail, userId, isDistrict))
+            throw new InvalidOperationException($"Insufficient {creditType} credits. Need {count}, check your credit balance.");
+    }
+
+    // District-scoped deduction: targets ONLY the district wallet (club_credits with fk_club_id = 0 AND
+    // fk_district_id = @DistrictId), never a club whose pk happens to equal the districtId.
+    public Task DeductDistrictWithHistoryAsync(int districtId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId)
+        => DeductWithHistoryAsync(districtId, creditType, count, source, sourceId, sourceDetail, userId, isDistrict: true);
+
+    /// <summary>
+    /// Checks and deducts in one transaction. The wallet rows are locked (SELECT ... FOR UPDATE) until commit, so two
+    /// senders cannot both pass the check on the same credits, and the balance never goes below zero. Returns false and
+    /// deducts nothing when the balance is short. walletId is the club id, or the district id when isDistrict.
+    /// </summary>
+    public async Task<bool> TryDeductWithHistoryAsync(int walletId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false)
+    {
+        if (count <= 0) return true;
         using var connection = CreateConnection();
         await connection.OpenAsync();
+        await using var tx = await connection.BeginTransactionAsync();
 
-        // Get balance before
-        var balanceBefore = await connection.ExecuteScalarAsync<int?>(
-            $@"SELECT SUM(CreditCount - UsedCount) FROM club_credits
+        var rows = (await connection.QueryAsync<dynamic>(
+            $@"SELECT pk_credit_id AS Id, CreditCount, UsedCount FROM club_credits
               WHERE {WalletWhere(isDistrict)}
                 AND CreditType = @CreditType
-                AND IsActive = 1 AND isdeleted = 0 AND NOW() <= ToDate",
-            new { ClubId = clubId, CreditType = creditType }) ?? 0;
+                AND IsActive = 1 AND isdeleted = 0 AND NOW() <= ToDate
+              ORDER BY ToDate ASC, pk_credit_id ASC
+              FOR UPDATE",
+            new { ClubId = walletId, CreditType = creditType }, tx))
+            .Select(r => (Id: (int)r.Id, Available: (int)(Convert.ToInt32(r.CreditCount) - Convert.ToInt32(r.UsedCount))))
+            .ToList();
 
-        // Deduct
-        await DeductCreditAsync(clubId, creditType, count, isDistrict);
+        var plan = CreditAllocation.Allocate(rows, count);
+        if (plan == null)
+        {
+            await tx.RollbackAsync();
+            return false;
+        }
+        foreach (var (id, take) in plan)
+            await connection.ExecuteAsync("UPDATE club_credits SET UsedCount = UsedCount + @Take WHERE pk_credit_id = @Id",
+                new { Take = take, Id = id }, tx);
 
-        // Get district id for the club
-        var districtId = await connection.ExecuteScalarAsync<int?>(
-            "SELECT fk_district_id FROM club_master WHERE pk_club_id = @Id", new { Id = clubId });
-
-        // Record history
+        var balanceBefore = CreditAllocation.Available(rows);
+        int? districtId = isDistrict
+            ? walletId
+            : await connection.ExecuteScalarAsync<int?>("SELECT fk_district_id FROM club_master WHERE pk_club_id = @Id", new { Id = walletId }, tx);
         await connection.ExecuteAsync(
             @"INSERT INTO club_credit_usage_history (fk_club_id, fk_district_id, CreditType, DeductedCount, Source, SourceId, SourceDetail, BalanceBefore, BalanceAfter, created_by, created_date)
               VALUES (@ClubId, @DistrictId, @CreditType, @Count, @Source, @SourceId, @SourceDetail, @BalanceBefore, @BalanceAfter, @UserId, NOW())",
-            new { ClubId = clubId, DistrictId = districtId, CreditType = creditType, Count = count, Source = source, SourceId = sourceId, SourceDetail = sourceDetail, BalanceBefore = balanceBefore, BalanceAfter = balanceBefore - count, UserId = userId });
-    }
-
-    // District-scoped deduction — targets ONLY the district wallet
-    // (club_credits with fk_club_id = 0 AND fk_district_id = @DistrictId), never a
-    // club whose pk happens to equal the districtId. Used by district reminders.
-    public async Task DeductDistrictWithHistoryAsync(int districtId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId)
-    {
-        if (count <= 0) return;
-        using var connection = CreateConnection();
-        await connection.OpenAsync();
-
-        var balanceBefore = await connection.ExecuteScalarAsync<int?>(
-            @"SELECT SUM(CreditCount - UsedCount) FROM club_credits
-              WHERE fk_club_id = 0 AND fk_district_id = @DistrictId
-                AND CreditType = @CreditType AND IsActive = 1 AND isdeleted = 0 AND NOW() <= ToDate",
-            new { DistrictId = districtId, CreditType = creditType }) ?? 0;
-
-        var credits = (await connection.QueryAsync<dynamic>(
-            @"SELECT pk_credit_id AS Id, CreditCount, UsedCount FROM club_credits
-              WHERE fk_club_id = 0 AND fk_district_id = @DistrictId
-                AND CreditType = @CreditType AND IsActive = 1 AND isdeleted = 0
-                AND NOW() <= ToDate AND (CreditCount - UsedCount) > 0
-              ORDER BY ToDate ASC",
-            new { DistrictId = districtId, CreditType = creditType })).ToList();
-
-        var remaining = count;
-        foreach (var c in credits)
-        {
-            if (remaining <= 0) break;
-            var available = (int)c.CreditCount - (int)c.UsedCount;
-            var deduct = Math.Min(available, remaining);
-            await connection.ExecuteAsync(
-                "UPDATE club_credits SET UsedCount = UsedCount + @Deduct WHERE pk_credit_id = @Id",
-                new { Deduct = deduct, Id = (int)c.Id });
-            remaining -= deduct;
-        }
-
-        await connection.ExecuteAsync(
-            @"INSERT INTO club_credit_usage_history (fk_club_id, fk_district_id, CreditType, DeductedCount, Source, SourceId, SourceDetail, BalanceBefore, BalanceAfter, created_by, created_date)
-              VALUES (0, @DistrictId, @CreditType, @Count, @Source, @SourceId, @SourceDetail, @BalanceBefore, @BalanceAfter, @UserId, NOW())",
-            new { DistrictId = districtId, CreditType = creditType, Count = count, Source = source, SourceId = sourceId, SourceDetail = sourceDetail, BalanceBefore = balanceBefore, BalanceAfter = balanceBefore - count, UserId = userId });
+            new { ClubId = isDistrict ? 0 : walletId, DistrictId = districtId, CreditType = creditType, Count = count, Source = source, SourceId = sourceId, SourceDetail = sourceDetail, BalanceBefore = balanceBefore, BalanceAfter = balanceBefore - count, UserId = userId }, tx);
+        await tx.CommitAsync();
+        return true;
     }
 
     public async Task<int> GetDeductedAmountAsync(int clubId, string creditType, string source, int sourceId, bool isDistrict = false)
@@ -734,13 +711,13 @@ public class CreditManagementService : ICreditManagementService
 
         if (totalRefunded == 0) return;
 
-        var districtId = await connection.ExecuteScalarAsync<int?>(
+        var districtId = isDistrict ? clubId : await connection.ExecuteScalarAsync<int?>(
             "SELECT fk_district_id FROM club_master WHERE pk_club_id = @Id", new { Id = clubId });
 
         await connection.ExecuteAsync(
             @"INSERT INTO club_credit_usage_history (fk_club_id, fk_district_id, CreditType, DeductedCount, Source, SourceId, SourceDetail, BalanceBefore, BalanceAfter, created_by, created_date)
               VALUES (@ClubId, @DistrictId, @CreditType, @Count, @Source, @SourceId, @SourceDetail, @BalanceBefore, @BalanceAfter, @UserId, NOW())",
-            new { ClubId = clubId, DistrictId = districtId, CreditType = creditType, Count = -totalRefunded, Source = source, SourceId = sourceId, SourceDetail = "[Refund] " + (sourceDetail ?? ""), BalanceBefore = balanceBefore, BalanceAfter = balanceBefore + totalRefunded, UserId = userId });
+            new { ClubId = isDistrict ? 0 : clubId, DistrictId = districtId, CreditType = creditType, Count = -totalRefunded, Source = source, SourceId = sourceId, SourceDetail = "[Refund] " + (sourceDetail ?? ""), BalanceBefore = balanceBefore, BalanceAfter = balanceBefore + totalRefunded, UserId = userId });
     }
 
     public async Task<CreditBalanceDto> GetDistrictCreditBalanceAsync(int districtId)
@@ -785,5 +762,27 @@ public class CreditManagementService : ICreditManagementService
                ORDER BY h.created_date DESC
                LIMIT @PageSize OFFSET @Offset",
             new { ClubId = clubId ?? 0, DistrictId = districtId ?? 0, CreditType = creditType ?? "", PageSize = pageSize, Offset = (page - 1) * pageSize })).ToList();
+    }
+}
+
+/// <summary>Which wallet rows pay for a send: oldest expiry first, never more than a row has left.</summary>
+public static class CreditAllocation
+{
+    public static int Available(IEnumerable<(int Id, int Available)> rows) => rows.Sum(r => Math.Max(0, r.Available));
+
+    /// <summary>The (row id, amount) takes that cover count, or null when the rows hold less than count.</summary>
+    public static List<(int Id, int Take)>? Allocate(IEnumerable<(int Id, int Available)> rows, int count)
+    {
+        var plan = new List<(int Id, int Take)>();
+        var remaining = count;
+        foreach (var (id, available) in rows)
+        {
+            if (remaining <= 0) break;
+            if (available <= 0) continue;
+            var take = Math.Min(available, remaining);
+            plan.Add((id, take));
+            remaining -= take;
+        }
+        return remaining > 0 ? null : plan;
     }
 }

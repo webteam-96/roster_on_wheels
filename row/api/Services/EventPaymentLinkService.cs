@@ -848,7 +848,7 @@ public class EventPaymentLinkService : IEventPaymentLinkService
         var link = await conn.QueryFirstAsync<dynamic>("SELECT fk_club_id FROM event_payment_links WHERE pk_id=@Id", new { Id = linkId });
         int clubIdForPath = 0;
         try { clubIdForPath = (int)(link.fk_club_id ?? 0); } catch { }
-        var attachPath = attachment != null ? await SaveFileAsync(attachment, clubIdForPath, env) : null;
+        var attachPath = attachment != null ? await PrivateFiles.SaveAsync(attachment, "event-payments") : null;
         var regAmount = await conn.ExecuteScalarAsync<decimal>(
             "SELECT Amount FROM event_payment_registrations WHERE pk_id=@Id", new { Id = dto.FkRegistrationId });
 
@@ -923,7 +923,7 @@ public class EventPaymentLinkService : IEventPaymentLinkService
 
         int clubIdForPath = 0;
         try { var link = await conn.QueryFirstAsync<dynamic>("SELECT fk_club_id FROM event_payment_links WHERE pk_id=@Id", new { Id = (int)existing.fk_payment_link_id }); clubIdForPath = (int)(link.fk_club_id ?? 0); } catch { }
-        var attachPath = attachment != null ? await SaveFileAsync(attachment, clubIdForPath, env) : (string?)existing.Attachment;
+        var attachPath = attachment != null ? await PrivateFiles.SaveAsync(attachment, "event-payments") : (string?)existing.Attachment;
 
         var regAmount = await conn.ExecuteScalarAsync<decimal>(
             "SELECT Amount FROM event_payment_registrations WHERE pk_id=@Id", new { Id = dto.FkRegistrationId });

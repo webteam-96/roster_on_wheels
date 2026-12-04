@@ -3,15 +3,16 @@
 // Contact import from a CSV or Excel file. The browser reads the sheet; the API classifies every row (new,
 // duplicate by email and then by name and phone, or not valid) for the preview, and checks again on import.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   previewContactImport, importContacts,
   type ContactGroup, type ContactImportPreviewRow, type ContactScope,
 } from "@/services/api";
 import { errorText, label, mapSheetRows, type ContactImportRow } from "@/lib/contacts";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { FieldSelect } from "@/app/club-admin-dashboard/volunteers/boardFields";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2 } from "@/components/icons";
 
@@ -38,9 +39,11 @@ export default function ContactImportDialog({ open, onClose, scope, ownerId, gro
   const [groupId, setGroupId] = useState(0);
   const [updateExisting, setUpdateExisting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const close = () => {
-    setRows(null); setPreview(null); setError(null); setGroupId(0); setUpdateExisting(false);
+    setRows(null); setPreview(null); setError(null); setGroupId(0); setUpdateExisting(false); setFileName(null);
     onClose();
   };
 
@@ -85,13 +88,17 @@ export default function ContactImportDialog({ open, onClose, scope, ownerId, gro
     <Dialog open={open} onOpenChange={(o) => { if (!o) close(); }}>
       <DialogContent className="max-w-3xl">
         <DialogHeader><DialogTitle>Import contacts</DialogTitle></DialogHeader>
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <p className="text-sm text-slate-600">
             A CSV or Excel file with a header row: Name, Email, Phone, Type, Organisation, Notes. A row is a duplicate
             when its email, or its name and phone, match a contact you already have or an earlier row.
           </p>
-          <input type="file" accept=".csv,.xlsx,.xls" aria-label="Contacts file" className="text-sm"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f); e.target.value = ""; }} />
+          <div className="flex min-w-0 items-center gap-3">
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => fileInput.current?.click()}>Choose file</Button>
+            <span className="min-w-0 truncate text-body-regular text-text-secondary" data-no-translate>{fileName ?? "No file chosen"}</span>
+          </div>
+          <input ref={fileInput} type="file" accept=".csv,.xlsx,.xls" aria-label="Contacts file" className="sr-only"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFileName(f.name); readFile(f); } e.target.value = ""; }} />
           {busy && !preview && <TableSkeleton rows={4} />}
           {error && <p className="text-sm text-rose-700">{error}</p>}
           {preview && (
@@ -122,25 +129,20 @@ export default function ContactImportDialog({ open, onClose, scope, ownerId, gro
                 </table>
               </div>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-                <label className="flex flex-wrap items-center gap-2">
-                  Add to group
-                  <select value={groupId} onChange={(e) => setGroupId(Number(e.target.value))}
-                    className="h-8 rounded-md border border-input bg-background px-2 text-sm">
-                    <option value={0}>No group</option>
-                    {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                  </select>
-                </label>
-                <label className="flex flex-wrap items-center gap-2">
-                  <Checkbox checked={updateExisting} onCheckedChange={(v) => setUpdateExisting(v === true)} />
-                  Fill in missing details of duplicates
-                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span id="import-group-label">Add to group</span>
+                  <FieldSelect aria-labelledby="import-group-label" className="w-48" value={groupId ? String(groupId) : ""}
+                    onChange={(v) => setGroupId(Number(v) || 0)}
+                    options={[{ value: "", label: "No group" }, ...groups.map((g) => ({ value: String(g.id), label: g.name }))]} />
+                </div>
+                <Checkbox isSelected={updateExisting} onChange={setUpdateExisting}>Fill in missing details of duplicates</Checkbox>
               </div>
             </>
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={close}>Cancel</Button>
-          <Button className="bg-azure text-white hover:bg-mint-ink" disabled={!preview || busy || count("new") + count("duplicate") === 0} onClick={run}>
+          <Button variant="secondary" onClick={close}>Cancel</Button>
+          <Button disabled={!preview || busy || count("new") + count("duplicate") === 0} onClick={run}>
             {busy && preview && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Import
           </Button>
         </DialogFooter>

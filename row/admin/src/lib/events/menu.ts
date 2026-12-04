@@ -10,9 +10,12 @@ export function eventsMenuVisible(featureOn: boolean, isSuperAdmin: boolean, sco
   return isSuperAdmin || (scopeCount ?? 0) > 0;
 }
 
+/** The Events entry: the workspace itself, or its page inside the club and district layouts (side menu, 4 Dec). */
+const EVENTS_ENTRY = /^\/(?:events\/manage|(?:club|district)-admin-dashboard\/events)$/;
+
 /** Nav filter: every other entry passes. */
 export function keepNavItem(to: string, eventsVisible: boolean): boolean {
-  return to !== EVENTS_MENU_PATH || eventsVisible;
+  return eventsVisible || !EVENTS_ENTRY.test(to);
 }
 
 const cacheKey = (memberId: number) => `events_menu_scopes:${memberId}`;
