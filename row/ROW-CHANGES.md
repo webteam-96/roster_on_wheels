@@ -1725,3 +1725,8 @@ Menu search lists pages found inside a section as "Section › Page".
   are not shown on one record's pages (an id next in the URL, e.g. /districts/12/members).
 - District Admin Overview: the "Membership growth by club" table is removed (owner 6 Dec). The component
   (components/growth/DistrictGrowthCard.tsx) is no longer used anywhere.
+- Districts & Clubs (owner 6 Dec, follow-up): one design for both (the Clubs hero, toolbar and list). The tabs sit in a
+  notch cut into the hero's top-left corner (components/ag/HeroTabs.tsx); no separate tab header (NavItem.ownTabs).
+  Switching tabs keeps the page: the navy pill moves like a water droplet and sends out a ripple, and the hero text and
+  list crossfade (HeroTabs starts the view transition itself; styles/page-transitions.css). Both lists load on open;
+  the "Search to list" step is gone.

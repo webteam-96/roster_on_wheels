@@ -176,7 +176,7 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
     if (g) g.items.push(item); else groups.push({ name, items: [item] });
   }
   // The open page's section pages, shown as tabs above the content (none outside a section or for a one-page section).
-  const tabs = sectionTabs(visibleNav, activeTo, pathname);
+  const tabs = currentItem?.ownTabs ? [] : sectionTabs(visibleNav, activeTo, pathname);
 
   // Smooth scroll (owner 3 Dec: Lenis). The shell scrolls inside its own fixed container, not the window.
   // allowNestedScroll keeps the sidebar, wide tables and listboxes scrolling on their own; Lenis turns itself off
@@ -205,7 +205,10 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
   useEffect(() => { lenisRef.current?.scrollTo(0, { immediate: true, force: true }); }, [pathname]);
 
   // The page transition runs when the section changes, not between tabs of one section.
-  const pageKey = tabbedSections.find((s) => pathname === s || pathname.startsWith(s + "/")) ?? pathname;
+  // Pages that draw their own section tabs share one key, so switching tabs keeps the page and only their content
+  // crossfades (AgHero swapKey / AgTabSwap); their sub-pages change as usual.
+  const ownTabsKey = currentItem?.ownTabs && pathname === currentItem.to ? `section:${currentItem.section}` : undefined;
+  const pageKey = ownTabsKey ?? tabbedSections.find((s) => pathname === s || pathname.startsWith(s + "/")) ?? pathname;
 
   const name = user?.name ?? "Assistant Governor";
   const role = fromSuperAdminSearch ? "Super Admin" : roleLabel;

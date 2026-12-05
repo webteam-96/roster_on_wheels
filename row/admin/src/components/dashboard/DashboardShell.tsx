@@ -31,6 +31,9 @@ export interface NavItem {
   group?: string;
   /** Club and district menus (AgShell): the collapsible menu item this page sits under (components/ag/navSections.ts). */
   section?: string;
+  /** The section's pages draw their tabs themselves (e.g. in their hero), so AgShell shows no tab header and no
+   *  page fade between them. */
+  ownTabs?: boolean;
   /** Other paths that belong to this menu page (highlight it there too), e.g. District Team covers /ag. */
   alsoActiveOn?: string[];
   /** Optional module_master.moduleKey — when set and the module is Coming Soon

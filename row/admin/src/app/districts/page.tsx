@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { DistrictListItem } from "@/types/district";
 import { PagedResult } from "@/types/member";
 import { getDistricts, deleteDistrict } from "@/services/api";
@@ -14,11 +14,13 @@ import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { RiAddLine, RiSearchLine } from "@remixicon/react";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import AgTabSwap from "@/components/ag/AgTabSwap";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { DISTRICTS_CLUBS_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard, AgError, AgPage, AgSectionHead } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile, FilterInput } from "@/app/ag-dashboard/membership/agPageParts";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
-import { SearchField } from "@/components/base/search-field/search-field";
 import { EmptyCard } from "@/app/districts/agAdminParts";
 
 export default function DistrictsPage() {
@@ -51,6 +53,9 @@ export default function DistrictsPage() {
       setLoading(false);
     }
   }, [page, search, status]);
+
+  // The list loads on open (owner 6 Dec: no "search to list" step); filters then narrow it.
+  useEffect(() => { fetchDistricts(1); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSearch = () => {
     setPage(1);
@@ -93,6 +98,8 @@ export default function DistrictsPage() {
       <AgPage>
         {/* Same layout as the Clubs tab next to it: navy hero with tiles, one filter toolbar, search-first list. */}
         <AgHero
+          tabs={<HeroTabs tabs={DISTRICTS_CLUBS_TABS} label="Districts and clubs" />}
+          swapKey="districts"
           chips={
             <>
               <HeroChip>Super Admin</HeroChip>
@@ -103,80 +110,73 @@ export default function DistrictsPage() {
           lead="Find a district by its number, then open its dashboard, clubs or settings."
           action={isSuperAdmin ? <ButtonLink href="/districts/new" variant="secondary" leadingIcon={RiAddLine}>Add district</ButtonLink> : undefined}
         >
-          <HeroTile label="Districts found" value={data ? data.totalCount.toLocaleString() : "-"} sub={data ? `page ${data.page} of ${Math.max(1, data.totalPages)}` : "run a search"} />
+          <HeroTile label="Districts found" value={data ? data.totalCount.toLocaleString() : "-"} sub={data ? `page ${data.page} of ${Math.max(1, data.totalPages)}` : "loading"} />
           <HeroTile label="Clubs" value={data ? pageClubs.toLocaleString() : "-"} sub="in the districts on this page" />
           <HeroTile label="Members" value={data ? pageMembers.toLocaleString() : "-"} sub="in the districts on this page" />
           <HeroTile label="Active" value={data ? `${pageActive} of ${pageItems.length}` : "-"} sub="districts on this page" />
         </AgHero>
 
-        <DistrictFilters search={search} onSearchChange={setSearch} status={status} onStatusChange={setStatus} viewMode={viewMode} onViewModeChange={setViewMode} onSearch={handleSearch} />
+        {/* The list below the hero crossfades on a tab switch (the hero and its tabs stay still). */}
+        <AgTabSwap id="districts" className="flex flex-col gap-6">
 
-        {!hasSearched && !loading && (
-          <AgCard className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h2 className="m-0 text-headline-semibold text-text-primary">Search to list districts</h2>
-              <p className="m-0 mt-1 max-w-[620px] text-body-regular text-text-secondary">
-                Districts are listed after a search. Press Search with an empty box to list all districts, or type a district number first.
-              </p>
-            </div>
-            <Button variant="secondary" leadingIcon={RiSearchLine} onClick={handleSearch}>List all districts</Button>
-          </AgCard>
-        )}
+          <DistrictFilters search={search} onSearchChange={setSearch} status={status} onStatusChange={setStatus} viewMode={viewMode} onViewModeChange={setViewMode} onSearch={handleSearch} />
 
-        {loading && (
-          <AgCard ariaLabel="Loading districts">
-            <div className="flex flex-col gap-3" aria-busy="true">
-              <Skeleton className="h-6 w-48 rounded-lg" />
-              {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
-            </div>
-          </AgCard>
-        )}
 
-        {error && !loading && (
-          <div className="flex flex-col gap-3">
-            <AgError message={error} />
-            <div><Button variant="secondary" onClick={() => fetchDistricts()}>Try again</Button></div>
-          </div>
-        )}
-
-        {hasSearched && !loading && !error && data && data.items.length === 0 && (
-          <EmptyCard title="No districts found" text="Try a different district number or status." />
-        )}
-
-        {hasSearched && !loading && !error && data && data.items.length > 0 && (() => {
-          const q = searchQuery.toLowerCase();
-          const filteredItems = q
-            ? data.items.filter((district) =>
-                [district.districtNumber, district.zoneName, String(district.totalClubs), String(district.totalMembers)]
-                  .some((val) => val && String(val).toLowerCase().includes(q))
-              )
-            : data.items;
-          return (
-            <AgCard>
-              <AgSectionHead
-                title={`${data.totalCount.toLocaleString()} district${data.totalCount === 1 ? "" : "s"}`}
-                hint={search || status ? "Matching your search and filters" : "Open a district for its dashboard. Inactive districts open read-only."}
-                action={<FilterInput label="Filter this page" value={searchQuery} onChange={setSearchQuery} />}
-              />
-              {filteredItems.length === 0 && searchQuery ? (
-                <p className="m-0 py-8 text-center text-body-regular text-text-secondary">No districts match your filter. Try a different term.</p>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {viewMode === "grid" ? (
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      {filteredItems.map((district) => (
-                        <DistrictCard key={district.id} district={district} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} />
-                      ))}
-                    </div>
-                  ) : (
-                    <DistrictTable districts={filteredItems} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} />
-                  )}
-                  <Pagination page={data.page} totalPages={data.totalPages} totalCount={data.totalCount} pageSize={data.pageSize} onPageChange={handlePageChange} />
-                </div>
-              )}
+          {loading && (
+            <AgCard ariaLabel="Loading districts">
+              <div className="flex flex-col gap-3" aria-busy="true">
+                <Skeleton className="h-6 w-48 rounded-lg" />
+                {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
+              </div>
             </AgCard>
-          );
-        })()}
+          )}
+
+          {error && !loading && (
+            <div className="flex flex-col gap-3">
+              <AgError message={error} />
+              <div><Button variant="secondary" onClick={() => fetchDistricts()}>Try again</Button></div>
+            </div>
+          )}
+
+          {hasSearched && !loading && !error && data && data.items.length === 0 && (
+            <EmptyCard title="No districts found" text="Try a different district number or status." />
+          )}
+
+          {hasSearched && !loading && !error && data && data.items.length > 0 && (() => {
+            const q = searchQuery.toLowerCase();
+            const filteredItems = q
+              ? data.items.filter((district) =>
+                  [district.districtNumber, district.zoneName, String(district.totalClubs), String(district.totalMembers)]
+                    .some((val) => val && String(val).toLowerCase().includes(q))
+                )
+              : data.items;
+            return (
+              <AgCard>
+                <AgSectionHead
+                  title={`${data.totalCount.toLocaleString()} district${data.totalCount === 1 ? "" : "s"}`}
+                  hint={search || status ? "Matching your search and filters" : "Open a district for its dashboard. Inactive districts open read-only."}
+                  action={<FilterInput label="Filter this page" value={searchQuery} onChange={setSearchQuery} />}
+                />
+                {filteredItems.length === 0 && searchQuery ? (
+                  <p className="m-0 py-8 text-center text-body-regular text-text-secondary">No districts match your filter. Try a different term.</p>
+                ) : (
+                  <div className="flex flex-col gap-4">
+                    {viewMode === "grid" ? (
+                      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        {filteredItems.map((district) => (
+                          <DistrictCard key={district.id} district={district} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} />
+                        ))}
+                      </div>
+                    ) : (
+                      <DistrictTable districts={filteredItems} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} />
+                    )}
+                    <Pagination page={data.page} totalPages={data.totalPages} totalCount={data.totalCount} pageSize={data.pageSize} onPageChange={handlePageChange} />
+                  </div>
+                )}
+              </AgCard>
+            );
+          })()}
+        </AgTabSwap>
 
         <DeleteDialog open={!!deleteTarget} memberName={deleteTarget ? `District ${deleteTarget.districtNumber}` : ""} onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!deleteSuccess} title="District Deleted" description={`${deleteSuccess} has been deleted successfully.`} onOk={() => setDeleteSuccess(null)} />

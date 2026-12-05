@@ -10,9 +10,9 @@ import type { IconComponent } from "@/components/ag/AgShell";
 export const SUPER_ADMIN_NAV: NavItem[] = [
   { to: "/settings/global-search", label: "Global Search", group: "Find" },
   { to: "/settings/global-member-search", label: "Member Search", group: "Find" },
-  // One menu item; the two lists are its tabs (owner 6 Dec: no separate menu items for the district and club lists).
-  { section: "Districts & Clubs", to: "/districts", label: "Districts", group: "Organisation" },
-  { section: "Districts & Clubs", to: "/clubs", label: "Clubs", group: "Organisation" },
+  // One menu item; the two lists are tabs in the top-left corner of their hero (owner 6 Dec), see DISTRICTS_CLUBS_TABS.
+  { section: "Districts & Clubs", ownTabs: true, to: "/districts", label: "Districts", group: "Organisation" },
+  { section: "Districts & Clubs", ownTabs: true, to: "/clubs", label: "Clubs", group: "Organisation" },
   { to: "/admin/modules", label: "Modules", group: "Modules" },
   { to: "/admin/club-modules", label: "Club Modules", group: "Modules" },
   { to: "/admin/district-modules", label: "District Modules", group: "Modules" },
@@ -40,3 +40,9 @@ export const SUPER_ADMIN_ICONS: Record<string, IconComponent> = {
   "/settings/audit-log": RiFileList3Line,
   "/settings": RiSettings3Line,
 };
+
+/** The Districts & Clubs tabs, drawn in the pages' hero (HeroTabs). */
+export const DISTRICTS_CLUBS_TABS = [
+  { href: "/districts", label: "Districts" },
+  { href: "/clubs", label: "Clubs" },
+];

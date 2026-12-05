@@ -51,3 +51,49 @@
   ::view-transition-new(.ag-tab-swap),
   ::view-transition-group(.ag-tab-swap) { animation: none; }
 }
+
+/* Hero tabs (components/ag/HeroTabs, owner 6 Dec: "like a water droplet / ripple"). The navy pill carries the
+   view-transition-name hero-tab-pill, so on a tab switch the browser carries it from the old tab to the new one.
+   It travels with a little overshoot and squashes like a droplet, then a ring spreads from it once it lands. The
+   labels have their own names so they stay above the pill while it moves. */
+::view-transition-group(hero-tab-pill) {
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+::view-transition-image-pair(hero-tab-pill) {
+  animation: hero-tab-droplet 520ms cubic-bezier(0.34, 1.2, 0.64, 1) both;
+}
+::view-transition-old(hero-tab-pill),
+::view-transition-new(hero-tab-pill) {
+  animation: none;
+  height: 100%;
+}
+@keyframes hero-tab-droplet {
+  0%   { transform: scale(1, 1); }
+  30%  { transform: scale(1.18, 0.82); }
+  60%  { transform: scale(0.94, 1.06); }
+  80%  { transform: scale(1.02, 0.98); }
+  100% { transform: scale(1, 1); }
+}
+::view-transition-group(.hero-tab-label) {
+  animation-duration: 320ms;
+}
+/* The ring the pill sends out when it lands. */
+.hero-tab-ripple::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: hero-tab-ripple 700ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
+}
+@keyframes hero-tab-ripple {
+  from { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-accent-950) 45%, transparent); }
+  to   { box-shadow: 0 0 0 12px color-mix(in oklab, var(--color-accent-950) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(hero-tab-pill),
+  ::view-transition-image-pair(hero-tab-pill),
+  ::view-transition-group(.hero-tab-label) { animation: none; }
+  .hero-tab-ripple::after { animation: none; }
+}

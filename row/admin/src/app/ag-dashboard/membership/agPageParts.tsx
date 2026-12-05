@@ -10,6 +10,7 @@ import { Select, SelectItem } from "@/components/base/select/select";
 import { ChevronSortDown } from "@/components/foundations/icons/chevrons";
 import { Chip } from "@/components/base/badges/chip";
 import { cx } from "@/utils/cx";
+import AgTabSwap from "@/components/ag/AgTabSwap";
 
 /** Club colours in a fixed order, for chart series that need one colour per club. */
 // Validated with the dataviz palette checks (2 Dec): lightness band, chroma, CVD and normal-vision separation all pass.
@@ -47,9 +48,15 @@ export function HeroTile({ label, value, sub }: { label: string; value: ReactNod
 }
 
 /** Navy lead card: chips, title, one line, and a grid of figure tiles. */
-export function AgHero({ chips, title, lead, action, children }: { chips: ReactNode; title: string; lead: ReactNode; action?: ReactNode; children: ReactNode }) {
-  return (
-    <AgCard dark className="p-7">
+export function AgHero({ chips, title, lead, action, children, tabs, swapKey }: {
+  chips: ReactNode; title: string; lead: ReactNode; action?: ReactNode; children: ReactNode;
+  /** Tabs cut into the top-left corner (components/ag/HeroTabs). */
+  tabs?: ReactNode;
+  /** With tabs: the hero's text and tiles crossfade when this changes; the box and the tabs stay still. */
+  swapKey?: string;
+}) {
+  const body = (
+    <>
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="min-w-0">
           <div className="flex flex-wrap gap-2">{chips}</div>
@@ -60,6 +67,12 @@ export function AgHero({ chips, title, lead, action, children }: { chips: ReactN
       </div>
       {/* Two tiles a row on phones (one a row made heroes very long), auto-fit from sm up. */}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">{children}</div>
+    </>
+  );
+  return (
+    <AgCard dark className={cx("p-7", tabs && "relative pt-[68px]")}>
+      {tabs}
+      {swapKey !== undefined ? <AgTabSwap id={swapKey}>{body}</AgTabSwap> : body}
     </AgCard>
   );
 }
