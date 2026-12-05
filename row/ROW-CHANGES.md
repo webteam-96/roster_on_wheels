@@ -1687,3 +1687,16 @@ Tested on the real sandbox: ROW's Connect created the account, the test onboardi
 shows a CAPTCHA to scripted browsers), `account.updated` marked the club verified, dues of 120.00 paid with 4242 charged
 123.90 and transferred exactly 120.00 to the club (`kb/tools/payments_stripe_connect_sandbox.py`). stripe-mock has no
 v2, so `payments_stripe_connect_e2e.py` now seeds the account row (11/11). `dotnet test` 1043.
+
+## 2026-12-05: pen test fixes (sign-in email length, email_log secrets, reset cooldown) and club header
+
+- Sign-in emails capped at 200 chars on every DTO that reaches `sp_auth_get_member_by_email` (VARCHAR(200)): an
+  oversized email was a 500, now [ApiController] answers 400.
+- `email_log` keeps a copy of every email body for Super Admins; it held temporary passwords, one-time codes (incl. the
+  Super Admin approval OTP) and live reset / magic links. Templates wrap secrets with `EmailSecret.Wrap`; the log insert
+  runs `EmailSecret.Redact` (wrapped values + reset/magic link tokens become `[hidden]`). The inbox gets the real value.
+  Old rows: `database/maintenance/2026-12-05-email-log-hide-secrets.sql` (one way, back up first).
+- Forgot Password: one reset link per member per 2 minutes (same generic reply), matching the magic-link limit. Checked
+  by the link expiry the API writes, not `created_date`, whose default differs between databases.
+- `ClubScope` (club admin header on `/clubs/{id}` pages) names the selected club when it is not one the user holds,
+  instead of the picker's fallback to their own first club.

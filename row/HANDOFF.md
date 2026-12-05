@@ -4,6 +4,19 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-05, live QA pass + load + pen test (branch `fix/auth-email-length`, 4 commits, NOT pushed or deployed):**
+24 OMS QA bugs (ROW-48..69, 93..97) retested local + live: pass (ROW-56 category list needs a live check with more than
+one category). Super Admin crawl of 414 live admin pages: 1 bug, club pages named the admin's own club in the header
+(`ClubScope`; the 23 Nov fix sat in `DashboardShell`, which club pages do not use). Pen test (full, incl. lockout
+floods): 42 pass; fixed: 201+ char sign-in email gave 500 (now 400), email_log stored temporary passwords / OTPs /
+reset + magic links (now masked by `EmailSecret`; old rows: `database/maintenance/2026-12-05-email-log-hide-secrets.sql`,
+run at deploy after a backup), no per-member reset cooldown (now 1 per 2 min). Owner/server: CSP nonces, drop
+x-powered-by / Server headers, HSTS includeSubDomains only after the wildcard cert. Load test (live, public GETs,
+`kb/tools/live_load_test.py`): fine to 50 users, 100 users 2% errors, 250 users 3.8% errors p95 14 s (stopped);
+server tops out near 97 req/s, /api/health slow too, so server-level. Not done: Club Admin / DA / AG live passes and
+authenticated IDOR checks (need those sessions), 500/1000-user steps. Events pages 404 on live because the Events
+module flag is off (by design). Local: `row_local` member 2-5 remapped to the 4 test logins (see this session).
+
 **2026-12-04, test campaign fixes + grouped side menus (committed):** live role tests (SA, DA 5656, CA ROW Test Club,
 AG) and live pen test done; bugs fixed: negative email credits (atomic reserve), private payment proofs
 (`/api/private-files` signed URLs), login enumeration + per-IP lockout, reset tokens hashed, safe errors, public
