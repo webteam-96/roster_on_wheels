@@ -41,6 +41,7 @@ import { useAuth, useAgDistricts, useSelectedDistrict, decodeJwt } from "@/conte
 import { useComingSoonModules } from "@/hooks/useComingSoonModules";
 import { useIsPathOff } from "@/components/FeatureGate";
 import { activeMenuPath, buildMenu, sectionTabs } from "./navSections";
+import Glide from "@/components/motion/Glide";
 import { useBrand } from "@/contexts/BrandContext";
 import { isFeatureOn } from "@/lib/brand";
 import { withBase } from "@/lib/basePath";
@@ -342,30 +343,46 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
 
         <main className="min-w-0 flex-1 pt-6 pb-14">
           <div className="px-[clamp(16px,2.6vw,36px)]">
-            {tabs.length > 0 && (
-              // Section tabs stay still while the page under them changes. Each tab is its own URL.
-              <nav aria-label={`${currentItem?.section} pages`} className="mb-5 overflow-x-auto border-b border-separator-border [scrollbar-width:none]">
-                <ul className="m-0 flex list-none gap-1 p-0">
-                  {tabs.map((t) => {
-                    const selected = isActive(t.to);
-                    return (
-                      <li key={t.to} className="shrink-0">
-                        <Link
-                          href={t.to}
-                          aria-current={selected ? "page" : undefined}
-                          className={cx(
-                            "-mb-px block whitespace-nowrap border-b-2 px-3 py-2.5 text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
-                            selected ? "border-accent-700 text-text-primary" : "border-transparent text-text-secondary hover:text-text-primary",
-                          )}
-                        >
-                          {t.label}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </nav>
-            )}
+            {tabs.length > 0 && currentItem?.section && (() => {
+              const SectionIcon = icons[currentItem.section] ?? RiDashboardLine;
+              return (
+                // Section header: which menu item you are in, and its pages as tabs. The navy pill glides to the open
+                // page; the header stays still while the page under it changes. Each tab is its own URL.
+                <nav aria-label={`${currentItem.section} pages`} className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2lg border border-border-button-default bg-background-primary-default p-2 ps-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-950 text-accent-50">
+                      <SectionIcon className="size-5" aria-hidden />
+                    </span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-headline-semibold leading-tight text-text-primary">{currentItem.section}</span>
+                      <span className="text-caption-1-medium text-text-tertiary">{tabs.length} pages</span>
+                    </span>
+                  </div>
+                  <div className="min-w-0 max-w-full flex-1 overflow-x-auto [scrollbar-width:none]">
+                    <ul className="relative m-0 inline-flex list-none items-center gap-0.5 rounded-full bg-background-secondary-default p-1">
+                      <Glide className="rounded-full bg-accent-950" />
+                      {tabs.map((t) => {
+                        const selected = isActive(t.to);
+                        return (
+                          <li key={t.to} className="relative shrink-0">
+                            <Link
+                              href={t.to}
+                              aria-current={selected ? "page" : undefined}
+                              className={cx(
+                                "block whitespace-nowrap rounded-full px-3.5 py-1.5 text-body-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                                selected ? "text-accent-50" : "text-text-secondary hover:bg-background-primary-hover hover:text-text-primary",
+                              )}
+                            >
+                              {t.label}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </nav>
+              );
+            })()}
             {currentItem?.feature && !isFeatureOn(brandInfo, currentItem.feature) ? (
               <div className="flex flex-col gap-5">
                 <AgHero chips={<HeroChip>Not switched on</HeroChip>} title={currentItem.label}
