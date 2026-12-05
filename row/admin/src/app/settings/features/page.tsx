@@ -1,17 +1,21 @@
 "use client";
 
-
-import { AgCard } from "@/components/ag/AgUi";
 import { useEffect, useState } from "react";
 import { getFeatures, setFeature, type PlatformFeature } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Checkbox } from "@/app/settings/_ag/agUiCompat";
-import { CardContent } from "@/app/settings/_ag/agUiCompat";
+import { Switch } from "@/components/base/switch/switch";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { cx } from "@/utils/cx";
+import { splitLabel } from "@/lib/featureLabel";
 
 // Super Admin > Features: platform-wide module switches (api/Services/FeatureGate.cs). Flagged modules are built
 // but off until switched on here. Skipped modules (not part of ROW) stay closed in the API and are not listed.
+// Owner 6 Dec: one card per feature with a switch; a switched-on card is tinted a light green, a switched-off one a
+// light red (low opacity, not the dark shades).
+
 export default function FeaturesPage() {
   const { isSuperAdmin } = useAuth();
   const [features, setFeatures] = useState<PlatformFeature[] | null>(null);
@@ -29,8 +33,9 @@ export default function FeaturesPage() {
       await setFeature(f.key, enabled);
       setFeatures((list) => (list ?? []).map((x) => (x.key === f.key ? { ...x, enabled } : x)));
       window.dispatchEvent(new Event("row:features-changed"));
-    } catch (err: any) {
-      setErrorMessage(err?.response?.data?.message || "Could not change the feature.");
+    } catch (err: unknown) {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setErrorMessage(message || "Could not change the feature.");
     } finally {
       setBusyKey(null);
     }
@@ -48,38 +53,57 @@ export default function FeaturesPage() {
   }
 
   const flagged = (features ?? []).filter((f) => f.kind === "flagged");
+  const on = flagged.filter((f) => f.enabled).length;
 
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">Features</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Turn a module on for everyone. Club and district module settings still apply.</p>
-          </div>
-        </div>
+        <AgHero
+          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Platform-wide</HeroChip></>}
+          title="Features"
+          lead="Turn a module on for everyone. Club and district module settings still apply."
+        >
+          <HeroTile label="Switched on" value={features ? on.toLocaleString() : "-"} sub="available to every club and district" />
+          <HeroTile label="Switched off" value={features ? (flagged.length - on).toLocaleString() : "-"} sub="hidden everywhere" />
+          <HeroTile label="Features" value={features ? flagged.length.toLocaleString() : "-"} sub="that can be switched" />
+        </AgHero>
 
         {features == null ? (
-          <div className="space-y-2" aria-busy="true">
-            {[0, 1, 2, 3].map((i) => <div key={i} className="h-14 w-full animate-pulse rounded-md bg-muted" />)}
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading features">
+            {Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-[92px] rounded-2lg" />)}
           </div>
         ) : (
-          <>
-            <section className="space-y-2">
-              <h3 className="m-0 text-headline-medium text-text-primary">Off until switched on</h3>
-              <AgCard padded={false}>
-                <CardContent className="divide-y p-0">
-                  {flagged.map((f) => (
-                    <label key={f.key} className="flex items-center gap-3 p-4 text-sm">
-                      <Checkbox checked={f.enabled} disabled={busyKey === f.key} onCheckedChange={(v) => toggle(f, v === true)} />
-                      <span className="font-medium">{f.label}</span>
-                      <span className="ml-auto text-text-secondary">{f.enabled ? "On" : "Off"}</span>
-                    </label>
-                  ))}
-                </CardContent>
-              </AgCard>
-            </section>
-          </>
+          <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
+            {flagged.map((f) => {
+              const { name, detail } = splitLabel(f.label);
+              const busy = busyKey === f.key;
+              return (
+                <li
+                  key={f.key}
+                  className={cx(
+                    "flex items-start gap-4 rounded-2lg border p-4 transition-colors duration-200",
+                    f.enabled ? "border-green-500/25 bg-green-500/[0.07]" : "border-red-500/25 bg-red-500/[0.07]",
+                    busy && "opacity-60",
+                  )}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 text-headline-semibold text-text-primary">{name}</p>
+                    {detail && <p className="m-0 mt-1 text-body-regular text-text-secondary">{detail}</p>}
+                    <p className={cx("m-0 mt-2 text-caption-1-medium", f.enabled ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400")}>
+                      {busy ? "Saving" : f.enabled ? "Active" : "Inactive"}
+                    </p>
+                  </div>
+                  <Switch
+                    aria-label={`${name}: ${f.enabled ? "on" : "off"}`}
+                    isSelected={f.enabled}
+                    isDisabled={busy}
+                    onChange={(v) => toggle(f, v)}
+                    className="mt-0.5 shrink-0"
+                  />
+                </li>
+              );
+            })}
+          </ul>
         )}
 
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
