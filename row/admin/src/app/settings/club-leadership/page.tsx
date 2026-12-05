@@ -2,6 +2,7 @@
 
 
 import { AgCard, AgProgress } from "@/components/ag/AgUi";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
 import DateField from "@/components/DateField";
@@ -278,17 +279,15 @@ export default function ClubLeadershipPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="m-0 text-title-1-medium text-text-primary">Club Leadership</h1>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">Bulk setup of club Presidents &amp; Secretaries across districts</p>
-            </div>
-          </div>
-          <Button variant="outline" onClick={openAllSchedules}>
-            <ListTree className="mr-2 h-4 w-4" />View All Schedules
-          </Button>
-        </div>
+        <AgHero
+          title="Club Leadership"
+          lead="Bulk setup of club Presidents & Secretaries across districts"
+          action={
+            <Button variant="onDark" onClick={openAllSchedules}>
+              <ListTree className="mr-2 h-4 w-4" />View All Schedules
+            </Button>
+          }
+        />
 
         {/* Filter row */}
         <AgCard padded={false}>

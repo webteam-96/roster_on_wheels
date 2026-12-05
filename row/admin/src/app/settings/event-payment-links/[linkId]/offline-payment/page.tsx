@@ -1,5 +1,6 @@
 "use client";
 
+import { SaBack } from "@/app/settings/_ag/SaParts";
 import { useState, useEffect, Suspense } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -20,13 +21,14 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Save, Paperclip, Eye } from "@/components/icons";
+import { Save, Paperclip, Eye } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import RotaryLoader from "@/components/RotaryLoader";
 
 import { currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 interface Registration { id: number; registrationName: string; amount: number; }
@@ -345,18 +347,16 @@ function OfflinePaymentContent() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/settings/event-payment-links/${linkId}/members`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">{isEditMode ? "Update Offline Payment" : "Record Offline Payment"}</h2>
-            <p className="text-muted-foreground text-base">
+        <SaBack href={`/settings/event-payment-links/${linkId}/members`} label="Members" />
+        <AgHero
+          title={isEditMode ? "Update Offline Payment" : "Record Offline Payment"}
+          lead={
+            <>
               {linkDetail?.title ? linkDetail.title : `Link #${linkId}`}
               {memberId && qMemberName ? ` - ${qMemberName}` : ""}
-            </p>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         {/* A) Member Info — Standard form only */}
         {!isDynamic && memberId && (

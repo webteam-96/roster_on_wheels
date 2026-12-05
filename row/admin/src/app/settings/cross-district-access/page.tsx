@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
 import { Label } from "@/app/settings/_ag/agUiCompat";
@@ -97,14 +98,10 @@ export default function CrossDistrictAccessPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">Cross-district access</h1>
-            <p className="text-base text-text-secondary">
-              Let a member see another district for a set time, for PETS, RLI or zone work. Access ends by itself at the expiry. Every grant, use and revoke is in the audit log.
-            </p>
-          </div>
-        </div>
+        <AgHero
+          title="Cross-district access"
+          lead="Let a member see another district for a set time, for PETS, RLI or zone work. Access ends by itself at the expiry. Every grant, use and revoke is in the audit log."
+        />
 
         {expiring > 0 && (
           <p role="status" className="rounded-md border border-amber-600/40 bg-status-orange-background p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">

@@ -1,7 +1,9 @@
 "use client";
 
 
+import { SaBack } from "@/app/settings/_ag/SaParts";
 import { AgCard } from "@/components/ag/AgUi";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { CreateModuleRequest, ModuleCategory } from "@/types/module";
@@ -20,9 +22,8 @@ import {
 } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Upload, X } from "@/components/icons";
+import { Upload, X } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
@@ -165,24 +166,18 @@ export default function NewModulePage() {
   return (
     <ProtectedRoute>
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/admin/modules" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h1 className="m-0 text-title-1-medium text-text-primary">New Module</h1>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">Create a new system module</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => router.push("/admin/modules")}>Cancel</Button>
+        <SaBack href="/admin/modules" label="Modules" />
+        <AgHero
+          title="New Module"
+          lead="Create a new system module"
+          action={<>
+            <Button type="button" variant="onDark" onClick={() => router.push("/admin/modules")}>Cancel</Button>
             <Button type="submit" disabled={loading}>
               {loading && <RotaryLoader size="sm" />}
               Create Module
             </Button>
-          </div>
-        </div>
+          </>}
+        />
 
         <AgCard padded={false}>
           <CardHeader><CardTitle>Module Details</CardTitle></CardHeader>

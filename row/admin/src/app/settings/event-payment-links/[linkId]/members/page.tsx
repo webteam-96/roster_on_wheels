@@ -1,5 +1,6 @@
 "use client";
 
+import { SaBack } from "@/app/settings/_ag/SaParts";
 import { useState, useCallback, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { getEventMembers, sendEventReceipt, sendEventReminderEmail, bulkReminderEmail, exportEventMembers, getEventPaymentLinkDetail } from "@/services/api";
@@ -20,15 +21,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Download, Mail, MoreHorizontal, Receipt, CreditCard, Pencil, Paperclip, Send } from "@/components/icons";
+import { Download, Mail, MoreHorizontal, Receipt, CreditCard, Pencil, Paperclip, Send } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 
 import { currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 interface EventMember {
   id: number;
   memberName?: string;
@@ -279,13 +280,11 @@ export default function EventMembersPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings/event-payment-links"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Event Members</h2>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <SaBack href="/settings/event-payment-links" label="Payment links" />
+        <AgHero
+          title="Event Members"
+          lead={
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span><strong>Form Type:</strong> {linkDetail?.formType === 1 ? "Standard" : "Dynamic"}</span>
               {!isDynamic && linkDetail?.fkDistrictMasterId && (
                 <span><strong>District:</strong> {linkDetail.districtNumber || linkDetail.fkDistrictMasterId}</span>
@@ -294,10 +293,10 @@ export default function EventMembersPage() {
                 <span><strong>Club:</strong> {linkDetail.clubName || linkDetail.fkClubId}</span>
               )}
               <span><strong>Purpose:</strong> {linkDetail?.title || "-"}</span>
-            </div>
-          </div>
-          {isDynamic && <Button onClick={() => router.push(`/settings/event-payment-links/${linkId}/offline-payment`)}><CreditCard className="h-4 w-4 mr-2" />Add Offline Payment</Button>}
-        </div>
+            </span>
+          }
+          action={isDynamic ? <Button onClick={() => router.push(`/settings/event-payment-links/${linkId}/offline-payment`)}><CreditCard className="h-4 w-4 mr-2" />Add Offline Payment</Button> : undefined}
+        />
 
         <SearchBox value={search} onChange={setSearch} placeholder="Search by name, mobile, email..." />
 

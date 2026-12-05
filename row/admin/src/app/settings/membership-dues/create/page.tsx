@@ -46,6 +46,7 @@ import { getDuesDraft, saveDuesDraft, deleteDuesDraft, newDuesDraftId, formatDra
 
 import { appLocale, currencySymbol, defaultCurrency } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgHero, HeroChip } from "@/app/ag-dashboard/membership/agPageParts";
 import Pagination from "@/components/Pagination";
 interface KycItem {
   id: number;
@@ -2612,21 +2613,21 @@ function CreateEditMembershipDuesPage() {
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
         {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="m-0 text-body-medium text-text-secondary">Club dues · Step {currentStep + 1} of {totalSteps}</p>
-            <h1 className="m-0 mt-1 text-title-1-medium text-text-primary">
-              {isEdit ? "Edit Club Dues" : "Create Club Dues"}
-            </h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Bill every member of one club, online, offline or both, and track who has paid.</p>
-            {!isEdit && draftSavedAt && (
-              <p className="m-0 mt-1 text-caption-1-regular text-status-orange-text">
-                Draft kept in this browser · {formatDraftTime(draftSavedAt)} · images must be picked again if you continue later
-              </p>
-            )}
-          </div>
-          <BButtonLink href={isAdminEdit && selectedClubId ? `/clubs/${selectedClubId}/membership-dues` : "/settings/membership-dues"} variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>All club dues</BButtonLink>
-        </div>
+        <AgHero
+          chips={<HeroChip>Club dues · Step {currentStep + 1} of {totalSteps}</HeroChip>}
+          title={isEdit ? "Edit Club Dues" : "Create Club Dues"}
+          lead={
+            <>
+              Bill every member of one club, online, offline or both, and track who has paid.
+              {!isEdit && draftSavedAt && (
+                <span className="mt-1 block text-caption-1-regular">
+                  Draft kept in this browser · {formatDraftTime(draftSavedAt)} · images must be picked again if you continue later
+                </span>
+              )}
+            </>
+          }
+          action={<BButtonLink href={isAdminEdit && selectedClubId ? `/clubs/${selectedClubId}/membership-dues` : "/settings/membership-dues"} variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>All club dues</BButtonLink>}
+        />
 
         <div className="grid items-start gap-6 lg:grid-cols-3">
           {/* Step Content */}

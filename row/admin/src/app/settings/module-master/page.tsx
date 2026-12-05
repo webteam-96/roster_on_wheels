@@ -7,6 +7,7 @@ import { CardContent } from "@/app/settings/_ag/agUiCompat";
 import { FolderOpen, LayoutGrid, Building2 } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 const moduleCards = [
   {
@@ -52,12 +53,7 @@ export default function ModuleMasterPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">Module Master</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Manage modules, categories & assignments</p>
-          </div>
-        </div>
+        <AgHero title="Module Master" lead="Manage modules, categories & assignments" />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {moduleCards.map((card) => (

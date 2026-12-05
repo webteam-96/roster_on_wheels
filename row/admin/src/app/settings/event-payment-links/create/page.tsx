@@ -1,5 +1,6 @@
 "use client";
 
+import { SaBack } from "@/app/settings/_ag/SaParts";
 import DOMPurify from "dompurify";
 
 import { useState, useEffect, Suspense } from "react";
@@ -31,11 +32,11 @@ import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { ArrowLeft, ArrowRight, Plus, Trash2, Save, Loader2, Check, Pencil, ChevronsUpDown, Eye } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 interface Registration { tempId: number; id?: number; registrationName: string; amount: number; }
 interface VendorSplit { fkRegistrationTempId: number; fkRegistrationId?: number; fkKycId: number; vendorId?: string; vendorName?: string; splitAmount: number; }
 interface Designation { id?: number; designationName: string; }
@@ -1229,17 +1230,11 @@ function CreateEditPaymentLinkPage() {
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
         {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings/event-payment-links"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">
-              {isEdit ? "Edit Payment Link" : "Create Payment Link"}
-            </h2>
-            <p className="text-muted-foreground text-base">Step {!SPLITS_ON && currentStep > SPLIT_STEP ? currentStep : currentStep + 1} of {SPLITS_ON ? totalSteps : totalSteps - 1}</p>
-          </div>
-        </div>
+        <SaBack href="/settings/event-payment-links" label="Payment links" />
+        <AgHero
+          title={isEdit ? "Edit Payment Link" : "Create Payment Link"}
+          lead={<>Step {!SPLITS_ON && currentStep > SPLIT_STEP ? currentStep : currentStep + 1} of {SPLITS_ON ? totalSteps : totalSteps - 1}</>}
+        />
 
         {/* Step Indicator */}
         <div className="flex items-center gap-2 mb-6 flex-wrap">

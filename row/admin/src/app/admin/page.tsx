@@ -21,6 +21,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import RoleBasedHome from "@/components/RoleBasedHome";
 import PublicLanding from "@/components/public/PublicLanding";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 export default function Home() {
   const { isSuperAdmin, isAdmin, isAG, isAuthenticated, loading: authLoading } = useAuth();
@@ -143,17 +144,15 @@ export default function Home() {
         <RoleBasedHome />
       ) : (
       <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Zones</h2>
-            <p className="text-muted-foreground text-base">Manage Rotary zones</p>
-          </div>
-          {isSuperAdmin && (
+        <AgHero
+          title="Zones"
+          lead="Manage Rotary zones"
+          action={isSuperAdmin ? (
             <Button asChild>
               <Link href="/zones/new"><Plus className="mr-2 h-4 w-4" />Add Zone</Link>
             </Button>
-          )}
-        </div>
+          ) : undefined}
+        />
 
         <ZoneFilters search={search} onSearchChange={setSearch} status={status} onStatusChange={setStatus} viewMode={viewMode} onViewModeChange={setViewMode} onSearch={handleSearch} />
 

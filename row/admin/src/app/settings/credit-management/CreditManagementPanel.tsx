@@ -1,7 +1,9 @@
 "use client";
 
 
+import { SaBack } from "@/app/settings/_ag/SaParts";
 import { AgCard } from "@/components/ag/AgUi";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { useState, useEffect, useCallback } from "react";
 import DateField from "@/components/DateField";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,10 +27,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Plus, Loader2, Download } from "@/components/icons";
+import { Plus, Loader2, Download } from "@/components/icons";
 import { exportToCSV } from "@/utils/csvExport";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 import { appLocale } from "@/lib/appFormat";
@@ -305,15 +306,10 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
         {!embedded && (
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/settings/email-credits" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">Credit Management</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Manage email credits for clubs</p>
-          </div>
-        </div>
+        <>
+          <SaBack href="/settings/email-credits" label="Email credits" />
+          <AgHero title="Credit Management" lead="Manage email credits for clubs" />
+        </>
         )}
 
         {/* Add Credit Form */}

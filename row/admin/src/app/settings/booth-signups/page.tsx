@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
@@ -41,14 +42,10 @@ export default function BoothSignupsPage() {
   return (
     <ProtectedRoute>
       <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">Booth sign-ups</h1>
-            <p className="text-base text-muted-foreground">
-              Governors-elect who signed up at <Link className="underline" href="/public/booth">/public/booth</Link>. Mark a sign-up paid once the payment is taken.
-            </p>
-          </div>
-        </div>
+        <AgHero
+          title="Booth sign-ups"
+          lead={<>Governors-elect who signed up at <Link className="underline" href="/public/booth">/public/booth</Link>. Mark a sign-up paid once the payment is taken.</>}
+        />
         {rows === null ? <TableSkeleton rows={4} /> : rows.length === 0 ? <p className="text-muted-foreground">No sign-ups yet.</p> : (
           <ul className="divide-y rounded-lg border">
             {rows.map((r) => (

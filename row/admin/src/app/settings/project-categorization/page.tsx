@@ -13,6 +13,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { getModules, getAreasOfFocus } from "@/services/api";
 import { exportToCSV } from "@/utils/csvExport";
 import RotaryLoader from "@/components/RotaryLoader";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 const cards = [
   {
@@ -72,17 +73,15 @@ export default function ProjectCategorizationPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="m-0 text-title-1-medium text-text-primary">Project Categorization</h1>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">Manage areas of focus</p>
-            </div>
-          </div>
-          <Button variant="outline" onClick={handleExportFullReport} disabled={exporting}>
-            {exporting ? <RotaryLoader size="sm" /> : <><Download className="mr-2 h-4 w-4" />Export Full Report</>}
-          </Button>
-        </div>
+        <AgHero
+          title="Project Categorization"
+          lead="Manage areas of focus"
+          action={
+            <Button variant="outline" onClick={handleExportFullReport} disabled={exporting}>
+              {exporting ? <RotaryLoader size="sm" /> : <><Download className="mr-2 h-4 w-4" />Export Full Report</>}
+            </Button>
+          }
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {cards.map((card) => (

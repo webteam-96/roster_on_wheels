@@ -38,6 +38,7 @@ import {
   type RouteAccountOnboardingPayload,
 } from "@/services/api";
 import { SkeletonRows } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 // Razorpay v2 linked-account business types. The PAN below must match the chosen type
 // (e.g. a company PAN for private/public limited, an individual PAN for proprietorship/individual).
@@ -236,22 +237,22 @@ export default function RazorpayRouteAccountsPage() {
         <SuccessAlert open={!!successMessage} title="Done" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-2xl font-bold text-azure">Razorpay Route Accounts</h1>
-            <p className="text-sm text-slate-500">Linked accounts (acc_…) that club-website payments can be routed to. Adding one creates it on Razorpay.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={load} disabled={loading}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            </Button>
-            <Button variant="outline" onClick={refreshAll} disabled={refreshingAll || rows.length === 0}>
-              {refreshingAll ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <RotateCw className="h-4 w-4 mr-1.5" />}
-              Refresh statuses
-            </Button>
-            <Button onClick={() => { setForm(emptyOnboard); setAddOpen(true); }}><Plus className="h-4 w-4 mr-1.5" /> Add account</Button>
-          </div>
-        </div>
+        <AgHero
+          title="Razorpay Route Accounts"
+          lead="Linked accounts (acc_…) that club-website payments can be routed to. Adding one creates it on Razorpay."
+          action={
+            <>
+              <Button variant="outline" onClick={load} disabled={loading}>
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              </Button>
+              <Button variant="outline" onClick={refreshAll} disabled={refreshingAll || rows.length === 0}>
+                {refreshingAll ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <RotateCw className="h-4 w-4 mr-1.5" />}
+                Refresh statuses
+              </Button>
+              <Button onClick={() => { setForm(emptyOnboard); setAddOpen(true); }}><Plus className="h-4 w-4 mr-1.5" /> Add account</Button>
+            </>
+          }
+        />
 
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-card">
           <table className="w-full text-sm">

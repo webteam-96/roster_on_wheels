@@ -2,6 +2,7 @@
 
 
 import { AgCard } from "@/components/ag/AgUi";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { useEffect, useMemo, useState } from "react";
 import { getEditions, getModules, updateEdition, type Edition } from "@/services/api";
 import type { Module } from "@/types/module";
@@ -89,12 +90,7 @@ export default function EditionsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">Editions</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Choose which modules each edition switches on</p>
-          </div>
-        </div>
+        <AgHero title="Editions" lead="Choose which modules each edition switches on" />
 
         {loading ? (
           <div className="space-y-3" aria-busy="true">

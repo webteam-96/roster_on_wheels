@@ -1,5 +1,6 @@
 "use client";
 
+import { SaBack } from "@/app/settings/_ag/SaParts";
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { getZone, updateZone } from "@/services/api";
@@ -12,7 +13,7 @@ import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
 import { Button as BUIButton } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
-import { PageHead } from "@/app/districts/agAdminParts";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
 export default function EditZonePage() {
@@ -91,7 +92,8 @@ export default function EditZonePage() {
     <ProtectedRoute>
       <form onSubmit={handleSubmit}>
         <AgPage>
-          <PageHead title="Edit zone" lead="Update zone details" back="/admin" />
+          <SaBack href="/admin" label="Zones" />
+          <AgHero title="Edit zone" lead="Update zone details" />
           <AgCard className="max-w-[720px]">
             <AgSectionHead title="Zone details" hint="Fields marked * are required." />
             <div className="grid gap-4 sm:grid-cols-2">

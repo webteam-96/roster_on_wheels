@@ -24,6 +24,7 @@ import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { Chip } from "@/components/base/badges/chip";
 import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
 import { Pagination } from "@/components/base/pagination/pagination";
@@ -196,22 +197,18 @@ export default function ModulesPage() {
   return (
     <ProtectedRoute>
       <div className="flex flex-col gap-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0">
-              <h1 className="m-0 text-title-1-medium text-text-primary">Modules</h1>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">Every module, its level, defaults and Coming Soon state.</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <AgHero
+          title="Modules"
+          lead="Every module, its level, defaults and Coming Soon state."
+          action={<>
             <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(modules, "modules", [
               { key: "moduleName", label: "Module Name" }, { key: "moduleKey", label: "Key" },
               { key: "categoryName", label: "Category" }, { key: "moduleLevel", label: "Level" },
               { key: "sortOrder", label: "Sort Order", numeric: true }, { key: "isActive", label: "Active" },
             ])}>Export CSV</BButton>
-            <ButtonLink href="/admin/modules/new" leadingIcon={RiAddLine}>Add Module</ButtonLink>
-          </div>
-        </header>
+            <ButtonLink href="/admin/modules/new" variant="secondary" leadingIcon={RiAddLine}>Add Module</ButtonLink>
+          </>}
+        />
 
         <AgCard>
           <AgSectionHead

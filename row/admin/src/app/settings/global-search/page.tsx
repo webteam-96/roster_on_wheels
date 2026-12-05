@@ -16,6 +16,7 @@ import { Spinner } from "@/components/base/spinner/spinner";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { cx } from "@/utils/cx";
 import { withBase } from "@/lib/basePath";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 type ResultRow = GlobalSearchRow & { type: "zone" | "district" | "club" };
 
@@ -213,14 +214,7 @@ export default function GlobalSearchPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="m-0 text-title-1-medium text-text-primary">Global Search</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">
-              Find any zone, district or club, then open its dashboard.
-            </p>
-          </div>
-        </header>
+        <AgHero title="Global Search" lead="Find any zone, district or club, then open its dashboard." />
 
         <AgCard>
           <SearchField

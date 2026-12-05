@@ -13,6 +13,7 @@ import ErrorAlert from "@/components/ErrorAlert";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { Plus, Trash2 } from "@/components/icons";
 import { deleteRiCode, getRiCodes, saveRiCode, type RiCode, type RiCodeKind } from "@/services/api";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 // RI fields for the outbound sync (build spec 3.12): the lists a membership's codes come from. Enter RI's own codes.
 const LISTS: { kind: RiCodeKind; title: string; help: string }[] = [
@@ -80,14 +81,7 @@ export default function RiCodesPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">RI codes</h1>
-            <p className="text-base text-text-secondary">
-              Member types and join / termination reasons for the Rotary.org sync. RI officer titles are set on each designation.
-            </p>
-          </div>
-        </div>
+        <AgHero title="RI codes" lead="Member types and join / termination reasons for the Rotary.org sync. RI officer titles are set on each designation." />
 
         {codes === null ? <TableSkeleton rows={6} /> : LISTS.map(({ kind, title, help }) => {
           const rows = codes.filter((c) => c.kind === kind);

@@ -21,6 +21,7 @@ import { formatBirthAnniversary } from "@/lib/dateUtils";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 // Field keys (case-insensitive) that should display DD-MM only — project rule.
 const BIRTH_ANNIV_KEYS = new Set(["birthdate", "anniversarydate"]);
 
@@ -195,12 +196,7 @@ export default function GlobalMemberSearchPage() {
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">Global Member Search</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Search members across all zones, districts and clubs</p>
-          </div>
-        </div>
+        <AgHero title="Global Member Search" lead="Search members across all zones, districts and clubs" />
 
         {/* Search Bar */}
         <AgCard>

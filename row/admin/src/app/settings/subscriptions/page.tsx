@@ -18,6 +18,7 @@ import { Button as BButton } from "@/components/base/buttons/button";
 import { Select as BSelect, SelectItem as BSelectItem } from "@/components/base/select/select";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
 import { cx } from "@/utils/cx";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 type Kind = "district" | "club";
 const KINDS: { kind: Kind; label: string }[] = [
@@ -92,12 +93,7 @@ export default function SubscriptionSettingsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <header className="flex min-w-0 items-center gap-3">
-          <div className="min-w-0">
-            <h1 className="m-0 text-title-1-medium text-text-primary">Subscriptions</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Yearly prices, and activating a payment made offline.</p>
-          </div>
-        </header>
+        <AgHero title="Subscriptions" lead="Yearly prices, and activating a payment made offline." />
 
         <SuccessAlert open={!!success} title="Done" description={success || ""} onOk={() => setSuccess(null)} />
         <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />

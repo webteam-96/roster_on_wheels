@@ -2,6 +2,7 @@
 
 
 import { AgCard } from "@/components/ag/AgUi";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { useAuth } from "@/contexts/AuthContext";
 import { CardContent } from "@/app/settings/_ag/agUiCompat";
 import { Coins } from "@/components/icons";
@@ -34,12 +35,7 @@ export default function EmailCreditsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">Email Credits</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Manage email credits across clubs and districts</p>
-          </div>
-        </div>
+        <AgHero title="Email Credits" lead="Manage email credits across clubs and districts" />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {cards.map((card) => (

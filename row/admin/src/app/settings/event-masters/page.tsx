@@ -1,5 +1,6 @@
 "use client";
 
+import { SaBack } from "@/app/settings/_ag/SaParts";
 import { useState, useCallback, useEffect } from "react";
 import {
   getEventTshirtSizes, createEventTshirtSize, updateEventTshirtSize, deleteEventTshirtSize,
@@ -23,10 +24,10 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle } from "@/components/icons";
+import { Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import SearchBox from "@/components/SearchBox";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
@@ -192,15 +193,8 @@ export default function EventMastersPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings/payments-and-dues"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Event Masters</h2>
-            <p className="text-muted-foreground text-base">Manage t-shirt sizes and food preferences</p>
-          </div>
-        </div>
+        <SaBack href="/settings/payments-and-dues" label="Payments and dues" />
+        <AgHero title="Event Masters" lead="Manage t-shirt sizes and food preferences" />
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <div className="flex flex-wrap items-center justify-between gap-3">

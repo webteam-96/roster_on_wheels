@@ -48,8 +48,13 @@ export function HeroTile({ label, value, sub }: { label: string; value: ReactNod
 }
 
 /** Navy lead card: chips, title, one line, and a grid of figure tiles. */
+/**
+ * The page header for every Super Admin, AG, club and district page (owner 6 Dec: one header design everywhere):
+ * the navy box with the title, a lead line, optional chips above the title, an action on the right and optional
+ * figure tiles below. Pages with nothing to count leave out chips and tiles.
+ */
 export function AgHero({ chips, title, lead, action, children, tabs, swapKey }: {
-  chips: ReactNode; title: string; lead: ReactNode; action?: ReactNode; children: ReactNode;
+  chips?: ReactNode; title: string; lead?: ReactNode; action?: ReactNode; children?: ReactNode;
   /** Tabs cut into the top-left corner (components/ag/HeroTabs). */
   tabs?: ReactNode;
   /** With tabs: the hero's text and tiles crossfade when this changes; the box and the tabs stay still. */
@@ -59,14 +64,14 @@ export function AgHero({ chips, title, lead, action, children, tabs, swapKey }: 
     <>
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="min-w-0">
-          <div className="flex flex-wrap gap-2">{chips}</div>
-          <h1 className="m-0 mt-5 wrap-break-word text-title-1-medium text-white sm:text-display-3-medium">{title}</h1>
-          <p className="m-0 mt-2 max-w-[620px] text-body-regular text-accent-200">{lead}</p>
+          {chips && <div className="mb-5 flex flex-wrap gap-2">{chips}</div>}
+          <h1 className="m-0 wrap-break-word text-title-1-medium text-white sm:text-display-3-medium">{title}</h1>
+          {lead && <p className="m-0 mt-2 max-w-[620px] text-body-regular text-accent-200">{lead}</p>}
         </div>
-        {action}
+        {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
       </div>
       {/* Two tiles a row on phones (one a row made heroes very long), auto-fit from sm up. */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">{children}</div>
+      {children && <div className="mt-6 grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">{children}</div>}
     </>
   );
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { SaBack } from "@/app/settings/_ag/SaParts";
 import { useState } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useRouter } from "next/navigation";
@@ -16,9 +17,10 @@ import {
 } from "@/components/ui/select";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Save } from "@/components/icons";
+import { Save } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 export default function OfflinePaymentPage() {
   const { isSuperAdmin, isAdmin } = useAuth();
@@ -72,15 +74,8 @@ export default function OfflinePaymentPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href={`/settings/event-payment-links/${linkId}/members`}><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Record Offline Payment</h2>
-            <p className="text-muted-foreground text-base">Member #{memberId} - Link #{linkId}</p>
-          </div>
-        </div>
+        <SaBack href={`/settings/event-payment-links/${linkId}/members`} label="Members" />
+        <AgHero title="Record Offline Payment" lead={`Member #${memberId} - Link #${linkId}`} />
 
         <Card>
           <CardHeader><CardTitle>Payment Details</CardTitle></CardHeader>

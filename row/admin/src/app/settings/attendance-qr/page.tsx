@@ -18,7 +18,8 @@ import SearchableCombo from "@/components/SearchableCombo";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { PageHeader, Panel, SkeletonRows } from "@/components/row/AppKit";
+import { Panel, SkeletonRows } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Plus, Trash2, AlertTriangle } from "@/components/icons";
 import {
@@ -134,10 +135,9 @@ export default function AttendanceQrSettingsPage() {
   return (
     <ProtectedRoute requireSuperAdmin>
       <div className="space-y-6">
-        <PageHeader
-          back="/settings"
+        <AgHero
           title="QR Attendance"
-          description="Mobile app only. Members show a live QR and club admins scan it to mark attendance. Switch it on for a few test clubs first, then for all clubs. A club that is off does not see the feature in the app."
+          lead="Mobile app only. Members show a live QR and club admins scan it to mark attendance. Switch it on for a few test clubs first, then for all clubs. A club that is off does not see the feature in the app."
         />
 
         <SuccessAlert open={!!success} title="Saved" description={success ?? ""} onOk={() => setSuccess(null)} />

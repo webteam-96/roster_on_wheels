@@ -14,6 +14,7 @@ import { getRotaryOrgSyncSummary, downloadClubSyncReport, getDuplicateCount, get
 
 import { appLocale } from "@/lib/appFormat";
 import { SkeletonRows } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 export default function RotaryOrgPage() {
   const { isSuperAdmin } = useAuth();
   const [summary, setSummary] = useState<{
@@ -75,12 +76,7 @@ export default function RotaryOrgPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">Rotary.org Manual Sync</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Side-by-side comparison and manual sync: auto sync runs daily, this is for one-off corrections</p>
-          </div>
-        </div>
+        <AgHero title="Rotary.org Manual Sync" lead="Side-by-side comparison and manual sync: auto sync runs daily, this is for one-off corrections" />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-5xl">
           {/* Club Sync */}

@@ -23,6 +23,7 @@ import {
   SuperAdminRow,
   SuperAdminSearchRow,
 } from "@/services/api";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 type DialogStep = "search" | "send-otp" | "enter-otp";
 
@@ -156,15 +157,11 @@ export default function SuperAdminRoleConfigPage() {
   return (
     <ProtectedRoute>
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-[14rem] flex-1">
-            <h1 className="m-0 text-title-1-medium text-text-primary">
-              Super Admin Role Config
-            </h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Add or remove SuperAdmin access: OTP-gated by the approver on record.</p>
-          </div>
-          <Button onClick={openAdd}><Plus className="h-4 w-4 mr-2" /> Add SuperAdmin</Button>
-        </div>
+        <AgHero
+          title="Super Admin Role Config"
+          lead="Add or remove SuperAdmin access: OTP-gated by the approver on record."
+          action={<Button onClick={openAdd}><Plus className="h-4 w-4 mr-2" /> Add SuperAdmin</Button>}
+        />
 
         <SuccessAlert open={!!success} title="Done" description={success ?? ""} onOk={() => setSuccess(null)} />
         <ErrorAlert open={!!error} title="Error" description={error ?? ""} onOk={() => setError(null)} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { SaBack } from "@/app/settings/_ag/SaParts";
 import { confirmDialog } from "@/lib/confirm";
 import { useState, useCallback, useEffect } from "react";
 import { eventPayPath, getEventPaymentLinks, deleteEventPaymentLink, toggleEventPaymentLinkActive, exportEventMembers, createGoogleSheetForLink, deleteGoogleSheetForLink, refreshEventSettlements, getEventSettlementReport } from "@/services/api";
@@ -12,7 +13,7 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, Users, AlertTriangle, FileSpreadsheet, Download, RefreshCw, BarChart3 } from "@/components/icons";
+import { Plus, Pencil, Trash2, Users, AlertTriangle, FileSpreadsheet, Download, RefreshCw, BarChart3 } from "@/components/icons";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -24,6 +25,7 @@ import SearchBox from "@/components/SearchBox";
 
 import { appLocale, currencySymbol } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { withBase, BASE_PATH } from "@/lib/basePath";
 interface PaymentLink {
   id: number;
@@ -154,13 +156,17 @@ export default function EventPaymentLinksPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
+        <SaBack href="/settings/payments-and-dues" label="Payments and dues" />
+        <AgHero
+          title="Event Payment Links"
+          action={
+            <Button asChild>
+              <Link href="/settings/event-payment-links/create"><Plus className="h-4 w-4 mr-2" />Add</Link>
+            </Button>
+          }
+        />
+
         <div className="flex items-center gap-3 flex-wrap">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings/payments-and-dues"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold tracking-tight text-primary">Event Payment Links</h2>
-          </div>
           <select
             value={districtNumberFilter}
             onChange={(e) => setDistrictNumberFilter(e.target.value)}
@@ -173,9 +179,6 @@ export default function EventPaymentLinksPage() {
             ))}
           </select>
           <SearchBox value={search} onChange={setSearch} placeholder="Search..." className="w-64" />
-          <Button asChild>
-            <Link href="/settings/event-payment-links/create"><Plus className="h-4 w-4 mr-2" />Add</Link>
-          </Button>
         </div>
 
         {loading ? (

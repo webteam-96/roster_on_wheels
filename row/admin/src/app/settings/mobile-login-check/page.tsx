@@ -6,9 +6,10 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
 import { Label } from "@/app/settings/_ag/agUiCompat";
-import { ErrorState, PageHeader, Panel, SkeletonRows, rowTable } from "@/components/row/AppKit";
+import { ErrorState, Panel, SkeletonRows, rowTable } from "@/components/row/AppKit";
 import { CheckCircle2, Loader2, Search, XCircle } from "@/components/icons";
 import { checkMobileLogin, type MobileLoginCheckResult } from "@/services/api";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 export default function AppSignInCheckPage() {
   return (
@@ -43,10 +44,9 @@ function AppSignInCheck() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <PageHeader
-        back="/settings"
+      <AgHero
         title="App Sign-in Check"
-        description="Enter a member's email to see if they can sign in to the app, and why not. Nothing is sent to them."
+        lead="Enter a member's email to see if they can sign in to the app, and why not. Nothing is sent to them."
       />
 
       <Panel title="Member">

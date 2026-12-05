@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
@@ -55,15 +56,13 @@ export default function ClubAdminLimitPage() {
   return (
     <ProtectedRoute>
       <div className="space-y-8">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="m-0 text-title-1-medium text-text-primary">Club admin limit</h1>
-            <p className="text-base text-text-secondary">
-              The most active Club Admins one club may have. Super Admins and district roles are not counted.
-              A grant past the limit is refused on every screen, the Rotary.org sync and executive sign-in.
-            </p>
-          </div>
-        </div>
+        <AgHero
+          title="Club admin limit"
+          lead={<>
+            The most active Club Admins one club may have. Super Admins and district roles are not counted.
+            A grant past the limit is refused on every screen, the Rotary.org sync and executive sign-in.
+          </>}
+        />
 
         <section aria-labelledby="limit-heading" className="space-y-3 rounded-lg border p-4">
           <h3 id="limit-heading" className="text-lg font-semibold">Limit per club</h3>

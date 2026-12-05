@@ -18,6 +18,7 @@ import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 export default function RotaryYearsPage() {
   const { isSuperAdmin } = useAuth();
@@ -83,19 +84,16 @@ export default function RotaryYearsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="m-0 text-title-1-medium text-text-primary">Rotary Years</h1>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">Auto-generated from 1980 to current year</p>
-            </div>
-          </div>
-          <Button onClick={() => setConfirmOpen(true)} disabled={adding}>
-            <Plus className="mr-2 h-4 w-4" />
-            {adding ? "Adding..." : "Add Next Year"}
-          </Button>
-        </div>
+        <AgHero
+          title="Rotary Years"
+          lead="Auto-generated from 1980 to current year"
+          action={
+            <Button onClick={() => setConfirmOpen(true)} disabled={adding}>
+              <Plus className="mr-2 h-4 w-4" />
+              {adding ? "Adding..." : "Add Next Year"}
+            </Button>
+          }
+        />
 
         {loading && (
           <div className="flex items-center justify-center py-20">

@@ -27,6 +27,7 @@ import { Pencil, Trash2, MoreHorizontal, AlertTriangle, GripVertical } from "@/c
 import { exportToCSV } from "@/utils/csvExport";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { Chip } from "@/components/base/badges/chip";
 import { Button as BButton } from "@/components/base/buttons/button";
@@ -146,14 +147,10 @@ export default function DesignationsPage() {
   return (
     <ProtectedRoute>
       <div className="flex flex-col gap-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0">
-              <h1 className="m-0 text-title-1-medium text-text-primary">Designations</h1>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">Board of directors designations, in the order clubs see them.</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        <AgHero
+          title="Designations"
+          lead="Board of directors designations, in the order clubs see them."
+          action={<>
             <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(
               designations.map((d, i) => ({ ...d, srNo: i + 1 })),
               "designations",
@@ -162,9 +159,9 @@ export default function DesignationsPage() {
                 { key: "designationName", label: "Designation Name" },
               ]
             )}>Export CSV</BButton>
-            <BButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add Designation</BButton>
-          </div>
-        </header>
+            <BButton variant="secondary" leadingIcon={RiAddLine} onClick={openAddDialog}>Add Designation</BButton>
+          </>}
+        />
 
         <AgCard>
           <AgSectionHead

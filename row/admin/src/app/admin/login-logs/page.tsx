@@ -11,6 +11,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { appLocale } from "@/lib/appFormat";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
@@ -19,7 +20,7 @@ import { Label } from "@/components/base/input/label";
 import { Pagination } from "@/components/base/pagination/pagination";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
-import { RiArrowLeftLine, RiFileSearchLine, RiResetLeftLine, RiSearchLine } from "@remixicon/react";
+import { RiFileSearchLine, RiResetLeftLine, RiSearchLine } from "@remixicon/react";
 import { cx } from "@/utils/cx";
 
 const toCal = (s: string): CalendarDate | null => { try { return s ? parseDate(s) : null; } catch { return null; } };
@@ -84,15 +85,7 @@ export default function LoginLogsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <Button variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} onClick={() => router.back()} aria-label="Back" title="Back" />
-            <div className="min-w-0">
-              <h1 className="m-0 text-title-1-medium text-text-primary">Login Audit Logs</h1>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">Every sign-in attempt, successful or failed.</p>
-            </div>
-          </div>
-        </header>
+        <AgHero title="Login Audit Logs" lead="Every sign-in attempt, successful or failed." />
 
         <AgCard>
           <AgSectionHead title="Find login attempts" hint="Apply at least one filter and click Search. Records are not loaded automatically." />

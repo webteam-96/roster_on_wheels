@@ -5,6 +5,7 @@ import { AgCard } from "@/components/ag/AgUi";
 import { RiArrowRightSLine } from "@remixicon/react";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 // Cashfree KYC is not offered on ROW (India-only payment provider).
 const cards = [
@@ -47,12 +48,7 @@ export default function PaymentsAndDuesPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <header className="flex min-w-0 items-center gap-3">
-          <div className="min-w-0">
-            <h1 className="m-0 text-title-1-medium text-text-primary">Payments & Dues</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Event payment masters, club dues and district dues.</p>
-          </div>
-        </header>
+        <AgHero title="Payments & Dues" lead="Event payment masters, club dues and district dues." />
 
         <AgCard padded={false}>
           <ul className="m-0 list-none p-0">

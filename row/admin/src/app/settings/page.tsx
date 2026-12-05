@@ -13,6 +13,7 @@ import { Chip } from "@/components/base/badges/chip";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Spinner } from "@/components/base/spinner/spinner";
 import { cx } from "@/utils/cx";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 interface SettingsCard {
   title: string;
@@ -406,20 +407,20 @@ export default function SettingsPage() {
   return (
     <ProtectedRoute>
       <div className="flex flex-col gap-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="m-0 text-title-1-medium text-text-primary">Settings</h1>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">System configuration and master data</p>
-          </div>
-          <SearchField
-            aria-label="Search settings"
-            placeholder="Search settings by name"
-            value={query}
-            onChange={setQuery}
-            autoFocus
-            className="w-full sm:w-[320px]"
-          />
-        </header>
+        <AgHero
+          title="Settings"
+          lead="System configuration and master data"
+          action={
+            <SearchField
+              aria-label="Search settings"
+              placeholder="Search settings by name"
+              value={query}
+              onChange={setQuery}
+              autoFocus
+              className="w-full sm:w-[320px]"
+            />
+          }
+        />
 
         {/* Pinned quick-access modules, always visible and left out of the listing below. */}
         {pinnedCards.length > 0 && (

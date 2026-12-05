@@ -20,6 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Plus, Loader2 } from "@/components/icons";
 import { getMobileVersions, createMobileVersion } from "@/services/api";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 const DEFAULT_URL = process.env.NEXT_PUBLIC_IOS_APP_URL ?? "";
 // Default store URLs — pre-filled but fully editable in the Add dialog.
@@ -75,20 +76,16 @@ export default function MobileVersionPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="m-0 text-title-1-medium text-text-primary flex items-center gap-2">
-              Mobile App Version
-              </h1>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">
-                Add a new version to make it the live version. The newest row is automatically active and all previous rows are deactivated.
-                To correct a mistake, simply add a new version. No edit or delete option is provided by design.
-              </p>
-            </div>
-          </div>
-          <Button onClick={openAdd}><Plus className="h-4 w-4 mr-2" />Add Version</Button>
-        </div>
+        <AgHero
+          title="Mobile App Version"
+          lead={
+            <>
+              Add a new version to make it the live version. The newest row is automatically active and all previous rows are deactivated.
+              To correct a mistake, simply add a new version. No edit or delete option is provided by design.
+            </>
+          }
+          action={<Button onClick={openAdd}><Plus className="h-4 w-4 mr-2" />Add Version</Button>}
+        />
 
         {loading && <div className="flex justify-center py-12"><ListPageSkeleton /></div>}
 

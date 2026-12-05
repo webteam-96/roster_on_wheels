@@ -1,5 +1,6 @@
 "use client";
 
+import { SaBack } from "@/app/settings/_ag/SaParts";
 import { useState, useCallback, useEffect } from "react";
 import { CashfreeKyc, CashfreeVendorDetail } from "@/types/cashfreeKyc";
 import {
@@ -30,10 +31,10 @@ import {
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, Eye, RefreshCw, CreditCard, MoreHorizontal, AlertTriangle } from "@/components/icons";
+import { Plus, Pencil, Trash2, Eye, RefreshCw, CreditCard, MoreHorizontal, AlertTriangle } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import SearchBox from "@/components/SearchBox";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
@@ -298,26 +299,20 @@ export default function CashfreeKycPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" asChild>
-              <Link href="/settings/payments-and-dues"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
-            <div>
-              <h1 className="m-0 text-title-1-medium text-text-primary">Cashfree KYC Management</h1>
-              <p className="text-muted-foreground text-base">Manage vendor KYC records for Cashfree</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" onClick={handleRefreshAll} disabled={refreshingAll}>
+        <SaBack href="/settings/payments-and-dues" label="Payments and dues" />
+        <AgHero
+          title="Cashfree KYC Management"
+          lead="Manage vendor KYC records for Cashfree"
+          action={<>
+            <Button variant="onDark" onClick={handleRefreshAll} disabled={refreshingAll}>
               <RefreshCw className={`mr-2 h-4 w-4 ${refreshingAll ? "animate-spin" : ""}`} />
               {refreshingAll ? "Refreshing..." : "Refresh All"}
             </Button>
             <Button onClick={openAddDialog}>
               <Plus className="mr-2 h-4 w-4" />Add Vendor
             </Button>
-          </div>
-        </div>
+          </>}
+        />
 
         {/* Loading */}
         {loading && (

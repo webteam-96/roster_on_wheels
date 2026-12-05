@@ -10,6 +10,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { appLocale } from "@/lib/appFormat";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { Chip, type ChipColor } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
@@ -144,14 +145,7 @@ export default function AuditLogPage() {
       <div className="flex flex-col gap-6">
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="min-w-0">
-              <h1 className="m-0 text-title-1-medium text-text-primary">Audit Log</h1>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">Every create, update and delete across the system.</p>
-            </div>
-          </div>
-        </header>
+        <AgHero title="Audit Log" lead="Every create, update and delete across the system." />
 
         <AgCard>
           <AgSectionHead title="Filters" hint="Shows today by default. Change the dates to see more." />

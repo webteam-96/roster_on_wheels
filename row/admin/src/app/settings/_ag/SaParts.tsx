@@ -8,19 +8,16 @@ import { RiArrowLeftLine, type RemixiconComponentType } from "@remixicon/react";
 import { ButtonLink } from "@/components/base/buttons/button";
 import { cx } from "@/utils/cx";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
+/** Super Admin page header: the shared navy AgHero (owner 6 Dec: the same header on every page). A `back` link to a
+ *  parent page sits above it. */
 export function SaHeader({ title, lead, back = null, actions }: { title: string; lead: ReactNode; back?: string | null; actions?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex min-w-0 items-start gap-3">
-        {back && <ButtonLink href={back} variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back" title="Back" className="mt-1" />}
-        <div className="min-w-0">
-          <h1 className="m-0 wrap-break-word text-title-1-medium text-text-primary">{title}</h1>
-          <p className="m-0 mt-1 max-w-[70ch] text-body-regular text-text-secondary">{lead}</p>
-        </div>
-      </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </header>
+    <>
+      {back && <ButtonLink href={back} variant="ghost" size="small" leadingIcon={RiArrowLeftLine} className="self-start">Back</ButtonLink>}
+      <AgHero title={title} lead={lead} action={actions} />
+    </>
   );
 }
 
