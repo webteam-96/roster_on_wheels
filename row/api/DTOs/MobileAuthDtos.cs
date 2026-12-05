@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace RotaryApi.DTOs;
 
 public class MobileRequestOtpDto
@@ -22,7 +24,7 @@ public class MobileVerifyOtpDto
 /// Email + password sign-in for every member (ROW, 2026-10-19). Device fields as in verify-otp.
 public class MobilePasswordLoginDto
 {
-    public string Email { get; set; } = "";
+    [MaxLength(200)] public string Email { get; set; } = "";
     public string Password { get; set; } = "";
     public string? Imei { get; set; }
     public string? DeviceToken { get; set; }
@@ -32,7 +34,7 @@ public class MobilePasswordLoginDto
 
 public class MobileForgotPasswordDto
 {
-    public string Email { get; set; } = "";
+    [MaxLength(200)] public string Email { get; set; } = "";
 }
 
 public class MobileLogoutDto

@@ -33,6 +33,8 @@ public class MobileLoginCheckController : ControllerBase
         var trimmed = (email ?? "").Trim();
         if (trimmed.Length == 0)
             return BadRequest(new { message = "Email is required." });
+        if (trimmed.Length > 200) // sp_auth_get_member_by_email takes VARCHAR(200)
+            return BadRequest(new { message = "Email is too long." });
 
         using var conn = RowDb.Connect(_connectionString);
         await conn.OpenAsync();

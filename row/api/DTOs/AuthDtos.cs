@@ -1,8 +1,11 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace RotaryApi.DTOs;
 
 public class LoginRequestDto
 {
-    public string? Email { get; set; }
+    // Same limit as sp_auth_get_member_by_email (VARCHAR(200)): a longer email was a 500 (pen test 5 Dec).
+    [MaxLength(200)] public string? Email { get; set; }
     public string Password { get; set; } = "";
 }
 
@@ -51,7 +54,7 @@ public class LoginAuditLogDto
 
 public class ForgotPasswordRequestDto
 {
-    public string? Email { get; set; }
+    [MaxLength(200)] public string? Email { get; set; }
 }
 
 public class ResetPasswordRequestDto

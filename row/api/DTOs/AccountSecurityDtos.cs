@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace RotaryApi.DTOs;
 
 // Account security (gap agent 2026-11-19): MFA + magic link.
@@ -44,7 +46,7 @@ public class MfaTokenRequest { public string? MfaToken { get; set; } }
 public class MfaVerifyRequest { public string? MfaToken { get; set; } public string? Code { get; set; } }
 public class MfaCodeRequest { public string? Code { get; set; } }
 public class ClubSecurityPolicyRequest { public bool RequireMfa { get; set; } }
-public class MagicLinkRequest { public string? Email { get; set; } }
+public class MagicLinkRequest { [MaxLength(200)] public string? Email { get; set; } }
 public class MagicLinkConsumeRequest { public string? Token { get; set; } }
 
 /// <summary>App: second step of sign-in, with the same device fields as the password login.</summary>
@@ -60,7 +62,7 @@ public class MobileMfaVerifyRequest
 
 public class MobileMagicCodeRequest
 {
-    public string? Email { get; set; }
+    [MaxLength(200)] public string? Email { get; set; }
     public string? Code { get; set; }
     public string? Imei { get; set; }
     public string? DeviceToken { get; set; }
