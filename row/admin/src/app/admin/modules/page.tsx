@@ -34,6 +34,8 @@ import { SearchField } from "@/components/base/search-field/search-field";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { RiAddLine, RiDeleteBinLine, RiDownload2Line, RiPencilLine, RiTimeLine } from "@remixicon/react";
 import { cx } from "@/utils/cx";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import ScopeModules, { type ModuleScope } from "./ScopeModules";
 
 export default function ModulesPage() {
   const { isSuperAdmin } = useAuth();
@@ -42,6 +44,18 @@ export default function ModulesPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
+  // Owner 6 Dec: Club Modules and District Modules are this page, for one district or club (?for=district|club).
+  const [scope, setScope] = useState<"all" | ModuleScope>("all");
+  useEffect(() => {
+    const f = new URLSearchParams(window.location.search).get("for");
+    if (f === "club" || f === "district") setScope(f);
+  }, []);
+  const changeScope = (next: "all" | ModuleScope) => {
+    setScope(next);
+    const url = new URL(window.location.href);
+    if (next === "all") url.searchParams.delete("for"); else url.searchParams.set("for", next);
+    window.history.replaceState(null, "", url);
+  };
 
   // Delete state
   const [deleteTarget, setDeleteTarget] = useState<Module | null>(null);
@@ -52,6 +66,7 @@ export default function ModulesPage() {
   // Alerts
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const reportError = useCallback((m: string) => setErrorMessage(m), []);
 
   // Coming Soon state
   const [comingSoonMap, setComingSoonMap] = useState<Record<number, ModuleComingSoonInfo>>({});
@@ -219,7 +234,9 @@ export default function ModulesPage() {
           tabs={<HeroTabs tabs={MODULES_FEATURES_TABS} label="Modules and features" />}
           swapKey="modules"
           title="Modules"
-          lead="Every module, its level, defaults and Coming Soon state."
+          lead={scope === "all"
+            ? "Every module, its level, defaults and Coming Soon state. Switch a module off to hide it everywhere."
+            : `Pick a ${scope}, then switch its modules on or off. Each switch saves at once.`}
           action={<>
             <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(modules, "modules", [
               { key: "moduleName", label: "Module Name" }, { key: "moduleKey", label: "Key" },
@@ -229,17 +246,27 @@ export default function ModulesPage() {
             <ButtonLink href="/admin/modules/new" variant="secondary" leadingIcon={RiAddLine}>Add Module</ButtonLink>
           </>}
         >
+          {scope === "all" && <>
           <HeroTile label="Active" value={loading ? "-" : fmtInt(activeCount)} sub="open to districts and clubs" />
           <HeroTile label="Inactive" value={loading ? "-" : fmtInt(modules.length - activeCount)} sub="hidden everywhere" />
           <HeroTile label="Modules" value={loading ? "-" : fmtInt(modules.length)} sub={`${fmtInt(comingSoonCount)} marked Coming Soon`} />
+          </>}
         </AgHero>
 
         {/* Owner 6 Dec: the same cards as Features (switch on the right), without the green / red tint. */}
-        {!loading && !error && modules.length > 0 && (
-          <SearchField aria-label="Search modules" placeholder="Search modules" value={searchQuery} onChange={setSearchQuery} className="w-full sm:w-[320px]" />
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedControl aria-label="Show modules for" selectedKeys={[scope]}
+            onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) changeScope(k as "all" | ModuleScope); }}>
+            <SegmentedControlItem id="all">All modules</SegmentedControlItem>
+            <SegmentedControlItem id="district">One district</SegmentedControlItem>
+            <SegmentedControlItem id="club">One club</SegmentedControlItem>
+          </SegmentedControl>
+          <SearchField aria-label="Search modules" placeholder="Search modules" value={searchQuery} onChange={setSearchQuery} className="w-full sm:ms-auto sm:w-[320px]" />
+        </div>
 
-        {loading ? (
+        {scope !== "all" ? (
+          <ScopeModules scope={scope} query={searchQuery} onError={reportError} />
+        ) : loading ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading modules">
             {Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-[132px] rounded-2lg" />)}
           </div>
