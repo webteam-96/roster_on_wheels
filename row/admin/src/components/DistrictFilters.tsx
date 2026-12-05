@@ -25,36 +25,43 @@ export default function DistrictFilters({
   const hasFilters = search || status;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3">
+    // Same toolbar as the Clubs tab (AgCard p-4, search grows, filters fixed width, view switch on the right).
+    <form
+      aria-label="District filters"
+      className="flex flex-wrap items-end gap-3 rounded-2lg border border-border-button-default bg-background-primary-default p-4"
+      onSubmit={(e) => { e.preventDefault(); onSearch?.(); }}
+    >
       <SearchField
         aria-label="Search by district number"
         placeholder="Search by district number"
         value={search}
         onChange={onSearchChange}
         onSubmit={() => onSearch?.()}
-        className="min-w-[200px] flex-1 sm:max-w-[360px]"
+        className="min-w-[240px] flex-[1_1_320px]"
       />
       <Select
         aria-label="Status"
-        className="w-[160px]"
+        className="w-full sm:w-[160px]"
         selectedKey={status || "all"}
         onSelectionChange={(k) => onStatusChange(k == null || k === "all" ? "" : String(k))}
       >
         {STATUS.map((o) => <SelectItem key={o.id} id={o.id} textValue={o.label}>{o.label}</SelectItem>)}
       </Select>
-      <Button size="medium" leadingIcon={Search} onClick={onSearch}>Search</Button>
-      {hasFilters && (
-        <Button variant="ghost" onClick={() => { onSearchChange(""); onStatusChange(""); }}>Clear</Button>
-      )}
+      <div className="flex items-center gap-2">
+        <Button type="submit" leadingIcon={Search}>Search</Button>
+        {hasFilters && (
+          <Button type="button" variant="ghost" onClick={() => { onSearchChange(""); onStatusChange(""); }}>Clear</Button>
+        )}
+      </div>
       <SegmentedControl
         aria-label="View"
-        className="ms-auto"
+        className="sm:ml-auto"
         selectedKeys={[viewMode]}
         onSelectionChange={(keys) => { const k = [...keys][0]; if (k === "grid" || k === "table") onViewModeChange(k); }}
       >
-        <SegmentedControlItem id="grid" aria-label="Grid view"><LayoutGrid className="size-4" /></SegmentedControlItem>
         <SegmentedControlItem id="table" aria-label="Table view"><List className="size-4" /></SegmentedControlItem>
+        <SegmentedControlItem id="grid" aria-label="Card view"><LayoutGrid className="size-4" /></SegmentedControlItem>
       </SegmentedControl>
-    </div>
+    </form>
   );
 }

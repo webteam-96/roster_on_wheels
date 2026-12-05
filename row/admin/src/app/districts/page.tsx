@@ -12,12 +12,14 @@ import Pagination from "@/components/Pagination";
 import DeleteDialog from "@/components/DeleteDialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Plus } from "@/components/icons";
+import { RiAddLine, RiSearchLine } from "@remixicon/react";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { AgCard, AgError, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile, FilterInput } from "@/app/ag-dashboard/membership/agPageParts";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
-import { PageHead, EmptyCard, ListSkeleton } from "@/app/districts/agAdminParts";
+import { EmptyCard } from "@/app/districts/agAdminParts";
 
 export default function DistrictsPage() {
   const { isSuperAdmin } = useAuth();
@@ -27,7 +29,7 @@ export default function DistrictsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
-  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "table">("table");
   const [deleteTarget, setDeleteTarget] = useState<DistrictListItem | null>(null);
   const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
@@ -81,28 +83,60 @@ export default function DistrictsPage() {
     }
   };
 
+  const pageItems = data?.items ?? [];
+  const pageClubs = pageItems.reduce((n, d) => n + (d.totalClubs || 0), 0);
+  const pageMembers = pageItems.reduce((n, d) => n + (d.totalMembers || 0), 0);
+  const pageActive = pageItems.filter((d) => d.isActive).length;
+
   return (
     <ProtectedRoute>
       <AgPage>
-        <PageHead
+        {/* Same layout as the Clubs tab next to it: navy hero with tiles, one filter toolbar, search-first list. */}
+        <AgHero
+          chips={
+            <>
+              <HeroChip>Super Admin</HeroChip>
+              <HeroChip>{status === "1" ? "Active districts" : status === "0" ? "Inactive districts" : "All districts"}</HeroChip>
+            </>
+          }
           title="Districts"
           lead="Find a district by its number, then open its dashboard, clubs or settings."
-          action={isSuperAdmin && <ButtonLink href="/districts/new" leadingIcon={Plus}>Add district</ButtonLink>}
-        />
+          action={isSuperAdmin ? <ButtonLink href="/districts/new" variant="secondary" leadingIcon={RiAddLine}>Add district</ButtonLink> : undefined}
+        >
+          <HeroTile label="Districts found" value={data ? data.totalCount.toLocaleString() : "-"} sub={data ? `page ${data.page} of ${Math.max(1, data.totalPages)}` : "run a search"} />
+          <HeroTile label="Clubs" value={data ? pageClubs.toLocaleString() : "-"} sub="in the districts on this page" />
+          <HeroTile label="Members" value={data ? pageMembers.toLocaleString() : "-"} sub="in the districts on this page" />
+          <HeroTile label="Active" value={data ? `${pageActive} of ${pageItems.length}` : "-"} sub="districts on this page" />
+        </AgHero>
 
         <DistrictFilters search={search} onSearchChange={setSearch} status={status} onStatusChange={setStatus} viewMode={viewMode} onViewModeChange={setViewMode} onSearch={handleSearch} />
 
         {!hasSearched && !loading && (
-          <EmptyCard title="Search districts" text="Type a district number (or leave it empty for all) and press Search." />
+          <AgCard className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="m-0 text-headline-semibold text-text-primary">Search to list districts</h2>
+              <p className="m-0 mt-1 max-w-[620px] text-body-regular text-text-secondary">
+                Districts are listed after a search. Press Search with an empty box to list all districts, or type a district number first.
+              </p>
+            </div>
+            <Button variant="secondary" leadingIcon={RiSearchLine} onClick={handleSearch}>List all districts</Button>
+          </AgCard>
         )}
 
-        {loading && <ListSkeleton />}
-
-        {error && (
-          <AgCard className="flex flex-wrap items-center justify-between gap-3">
-            <p role="alert" className="m-0 text-body-medium text-text-primary">{error}</p>
-            <Button variant="secondary" onClick={() => fetchDistricts()}>Try again</Button>
+        {loading && (
+          <AgCard ariaLabel="Loading districts">
+            <div className="flex flex-col gap-3" aria-busy="true">
+              <Skeleton className="h-6 w-48 rounded-lg" />
+              {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
+            </div>
           </AgCard>
+        )}
+
+        {error && !loading && (
+          <div className="flex flex-col gap-3">
+            <AgError message={error} />
+            <div><Button variant="secondary" onClick={() => fetchDistricts()}>Try again</Button></div>
+          </div>
         )}
 
         {hasSearched && !loading && !error && data && data.items.length === 0 && (
@@ -121,8 +155,8 @@ export default function DistrictsPage() {
             <AgCard>
               <AgSectionHead
                 title={`${data.totalCount.toLocaleString()} district${data.totalCount === 1 ? "" : "s"}`}
-                hint="Open a district for its dashboard. Inactive districts open read-only."
-                action={<SearchField aria-label="Filter results" placeholder="Filter results" value={searchQuery} onChange={setSearchQuery} className="w-full sm:w-[260px]" />}
+                hint={search || status ? "Matching your search and filters" : "Open a district for its dashboard. Inactive districts open read-only."}
+                action={<FilterInput label="Filter this page" value={searchQuery} onChange={setSearchQuery} />}
               />
               {filteredItems.length === 0 && searchQuery ? (
                 <p className="m-0 py-8 text-center text-body-regular text-text-secondary">No districts match your filter. Try a different term.</p>

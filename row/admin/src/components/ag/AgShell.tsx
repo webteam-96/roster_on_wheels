@@ -347,7 +347,8 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
               const SectionIcon = icons[currentItem.section] ?? RiDashboardLine;
               return (
                 // Section header: which menu item you are in, and its pages as tabs. The navy pill glides to the open
-                // page; the header stays still while the page under it changes. Each tab is its own URL.
+                // page; the header stays still while the page under it changes. Each tab is its own URL. The links (not the
+                // <li>s) are `relative`: Glide measures offsetLeft from the list, and the text must sit above the pill.
                 <nav aria-label={`${currentItem.section} pages`} className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2lg border border-border-button-default bg-background-primary-default p-2 ps-3">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-950 text-accent-50">
@@ -364,12 +365,12 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
                       {tabs.map((t) => {
                         const selected = isActive(t.to);
                         return (
-                          <li key={t.to} className="relative shrink-0">
+                          <li key={t.to} className="shrink-0">
                             <Link
                               href={t.to}
                               aria-current={selected ? "page" : undefined}
                               className={cx(
-                                "block whitespace-nowrap rounded-full px-3.5 py-1.5 text-body-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                                "relative block whitespace-nowrap rounded-full px-3.5 py-1.5 text-body-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring",
                                 selected ? "text-accent-50" : "text-text-secondary hover:bg-background-primary-hover hover:text-text-primary",
                               )}
                             >
