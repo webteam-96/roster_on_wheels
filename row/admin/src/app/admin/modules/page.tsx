@@ -258,8 +258,8 @@ export default function ModulesPage() {
           <SegmentedControl aria-label="Show modules for" selectedKeys={[scope]}
             onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) changeScope(k as "all" | ModuleScope); }}>
             <SegmentedControlItem id="all">All modules</SegmentedControlItem>
-            <SegmentedControlItem id="district">One district</SegmentedControlItem>
-            <SegmentedControlItem id="club">One club</SegmentedControlItem>
+            <SegmentedControlItem id="district">District</SegmentedControlItem>
+            <SegmentedControlItem id="club">Club</SegmentedControlItem>
           </SegmentedControl>
           <SearchField aria-label="Search modules" placeholder="Search modules" value={searchQuery} onChange={setSearchQuery} className="w-full sm:ms-auto sm:w-[320px]" />
         </div>
