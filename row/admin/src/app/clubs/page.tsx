@@ -20,8 +20,8 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AgTabSwap from "@/components/ag/AgTabSwap";
 import HeroTabs from "@/components/ag/HeroTabs";
 import { DISTRICTS_CLUBS_TABS } from "@/components/superadmin/superAdminNav";
-import { AgCard, AgPage, AgSectionHead, AgTable, AgError, AgPill, agTd, agTh } from "@/components/ag/AgUi";
-import { AgHero, HeroChip, HeroTile, ClubAvatar, FilterInput } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgCard, AgPage, AgTable, AgError, AgPill, agTd, agTh } from "@/components/ag/AgUi";
+import { AgHero, HeroChip, HeroTile, ClubAvatar } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { IconButton } from "@/components/base/buttons/icon-button";
 import { Input } from "@/components/base/input/input";
@@ -53,7 +53,6 @@ export default function ClubsPage() {
   const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
   const [navigatingId, setNavigatingId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -144,14 +143,7 @@ export default function ClubsPage() {
   const hasFilters = !!(search || districtId || city || meetingDay);
   const clearFilters = () => { setSearch(""); setDistrictId(""); setCity(""); setMeetingDay(""); };
 
-  const q = searchQuery.toLowerCase();
   const items = data?.items ?? [];
-  const filteredItems = q
-    ? items.filter((club) =>
-        [club.clubName, club.clubRotaryId, club.districtNumber, club.city, club.state, club.meetingDay, String(club.totalMembers)]
-          .some((val) => val && String(val).toLowerCase().includes(q))
-      )
-    : items;
   const pageMembers = items.reduce((s, c) => s + (c.totalMembers || 0), 0);
   const pageActive = items.filter((c) => c.isActive).length;
   const districtNumber = districtId ? districts.find((d) => String(d.id) === districtId)?.districtNumber : null;
@@ -251,23 +243,18 @@ export default function ClubsPage() {
 
           {hasSearched && !loading && !error && data && (
             <AgCard>
-              <AgSectionHead
-                title={`${data.totalCount.toLocaleString()} club${data.totalCount === 1 ? "" : "s"}`}
-                hint={hasFilters ? "Matching your search and filters" : "All clubs"}
-                action={items.length > 0 ? <FilterInput label="Filter this page" value={searchQuery} onChange={setSearchQuery} /> : undefined}
-              />
-
-              {items.length === 0 || filteredItems.length === 0 ? (
+              {/* No list header (owner 6 Dec): the hero tiles carry the count. */}
+              {items.length === 0 ? (
                 <div className="rounded-2lg border border-dashed border-border-button-default px-6 py-12 text-center">
-                  <h3 className="m-0 text-headline-semibold text-text-primary">{items.length === 0 ? "No clubs found" : "No results on this page"}</h3>
+                  <h3 className="m-0 text-headline-semibold text-text-primary">No clubs found</h3>
                   <p className="m-0 mt-1 text-body-regular text-text-secondary">
-                    {items.length === 0 ? "Try a different name, Rotary ID or district, or clear the filters." : "No club on this page matches your filter. Try a different term."}
+                    Try a different name, Rotary ID or district, or clear the filters.
                   </p>
-                  {hasFilters && items.length === 0 && <Button className="mt-4" variant="secondary" onClick={clearFilters}>Clear filters</Button>}
+                  {hasFilters && <Button className="mt-4" variant="secondary" onClick={clearFilters}>Clear filters</Button>}
                 </div>
               ) : viewMode === "grid" ? (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {filteredItems.map((club) => <ClubCard key={club.id} club={club} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} />)}
+                  {items.map((club) => <ClubCard key={club.id} club={club} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} />)}
                 </div>
               ) : (
                 <AgTable label="Clubs">
@@ -283,7 +270,7 @@ export default function ClubsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredItems.map((club, i) => {
+                    {items.map((club, i) => {
                       const logo = getPhotoUrl(club.clubLogoPath);
                       const clickable = club.isActive || isSuperAdmin;
                       return (
