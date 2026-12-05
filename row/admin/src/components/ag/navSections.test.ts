@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NavItem } from "@/components/dashboard/DashboardShell";
-import { activeMenuPath, buildMenu } from "./navSections";
+import { activeMenuPath, buildMenu, sectionTabs } from "./navSections";
 
 const nav: NavItem[] = [
   { section: "Dashboard", to: "/c/overview", label: "Overview" },
@@ -26,7 +26,7 @@ describe("buildMenu", () => {
   });
 
   it("search finds a page inside a section and keeps the section around it", () => {
-    expect(buildMenu(nav, "attend")).toEqual([{ kind: "section", name: "Meetings & Events", items: [nav[1]] }]);
+    expect(buildMenu(nav, "attend")).toEqual([{ kind: "section", name: "Meetings & Events", items: [nav[1]], found: true }]);
   });
 
   it("search by section name keeps all its pages; a direct link matches its page label too", () => {
@@ -48,5 +48,17 @@ describe("activeMenuPath", () => {
     expect(activeMenuPath(items, "/d/ag")).toBe("/d/district-committee");
     expect(activeMenuPath(items, "/d/agenda")).toBeUndefined();
     expect(activeMenuPath(items, "/d/ag", "/d/goal-setting")).toBe("/d/goal-setting");
+  });
+});
+
+describe("sectionTabs", () => {
+  it("lists the open page's section pages in menu order", () => {
+    expect(sectionTabs(nav, "/c/speakers").map((n) => n.to)).toEqual(["/c/attendance", "/c/speakers"]);
+  });
+  it("shows no tabs for a page outside a section, a one-page section, or no open page", () => {
+    expect(sectionTabs(nav, "/c/loose")).toEqual([]);
+    expect(sectionTabs(nav, "/c/accounts")).toEqual([]);
+    expect(sectionTabs(nav.filter((n) => n.to !== "/c/speakers"), "/c/attendance")).toEqual([]);
+    expect(sectionTabs(nav, undefined)).toEqual([]);
   });
 });

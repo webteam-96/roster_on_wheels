@@ -40,7 +40,7 @@ import { Kbd } from "@/components/base/kbd/kbd";
 import { useAuth, useAgDistricts, useSelectedDistrict, decodeJwt } from "@/contexts/AuthContext";
 import { useComingSoonModules } from "@/hooks/useComingSoonModules";
 import { useIsPathOff } from "@/components/FeatureGate";
-import { activeMenuPath, buildMenu } from "./navSections";
+import { activeMenuPath, buildMenu, sectionTabs } from "./navSections";
 import { useBrand } from "@/contexts/BrandContext";
 import { isFeatureOn } from "@/lib/brand";
 import { withBase } from "@/lib/basePath";
@@ -174,8 +174,8 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
     const g = groups.find((x) => x.name === name);
     if (g) g.items.push(item); else groups.push({ name, items: [item] });
   }
-  // Sections the user opened or closed by hand; otherwise the section of the open page is the one expanded.
-  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  // The open page's section pages, shown as tabs above the content (none outside a section or for a one-page section).
+  const tabs = sectionTabs(visibleNav, activeTo);
 
   // Smooth scroll (owner 3 Dec: Lenis). The shell scrolls inside its own fixed container, not the window.
   // allowNestedScroll keeps the sidebar, wide tables and listboxes scrolling on their own; Lenis turns itself off
@@ -311,50 +311,16 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
                         />
                       );
                     }
-                    const holdsActive = e.items.some((i) => isActive(i.to));
-                    const open = !!q || (toggled[e.name] ?? holdsActive);
                     const Icon = icons[e.name] ?? RiDashboardLine;
-                    const id = `ag-menu-${e.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
+                    // A search that matched pages inside the section lists them by name ("Meetings & Events › Attendance").
+                    if (e.found) {
+                      return e.items.map((item) => (
+                        <NavItem key={item.to} href={item.to} label={`${e.name} › ${item.label}`} icon={Icon} isSelected={isActive(item.to)} />
+                      ));
+                    }
+                    // One link per section: it opens the section's first page; its pages are the tabs above the content.
                     return (
-                      <div key={e.name} className="flex flex-col gap-0.5">
-                        <button
-                          type="button"
-                          aria-expanded={open}
-                          aria-controls={id}
-                          onClick={() => setToggled((t) => ({ ...t, [e.name]: !open }))}
-                          className={cx(
-                            "flex w-full cursor-pointer items-center justify-between gap-2 rounded-2lg p-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
-                            holdsActive ? "bg-white/15" : "hover:bg-white/10",
-                          )}
-                        >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <Icon className={cx("size-5 shrink-0", holdsActive ? "text-accent-50" : "text-accent-300")} aria-hidden />
-                            <span className={cx("text-headline-medium leading-tight", holdsActive ? "text-accent-50" : "text-accent-100")}>{e.name}</span>
-                          </span>
-                          <RiArrowDownSLine className={cx("size-4 shrink-0 text-accent-300", open && "rotate-180")} aria-hidden />
-                        </button>
-                        {open && (
-                          <ul id={id} className="m-0 flex list-none flex-col gap-0.5 p-0 ps-7">
-                            {e.items.map((item) => {
-                              const selected = isActive(item.to);
-                              return (
-                                <li key={item.to}>
-                                  <Link
-                                    href={item.to}
-                                    aria-current={selected ? "page" : undefined}
-                                    className={cx(
-                                      "block rounded-2lg px-2 py-1.5 text-body-medium leading-tight outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
-                                      selected ? "bg-accent-300 text-accent-950" : "text-accent-100 hover:bg-white/10",
-                                    )}
-                                  >
-                                    {item.label}
-                                  </Link>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
+                      <NavItem key={e.name} href={e.items[0].to} label={e.name} icon={Icon} isSelected={e.items.some((i) => isActive(i.to))} />
                     );
                   })}
                 </div>
@@ -376,6 +342,30 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
 
         <main className="min-w-0 flex-1 pt-6 pb-14">
           <div className="px-[clamp(16px,2.6vw,36px)]">
+            {tabs.length > 0 && (
+              // Section tabs stay still while the page under them changes. Each tab is its own URL.
+              <nav aria-label={`${currentItem?.section} pages`} className="mb-5 overflow-x-auto border-b border-separator-border [scrollbar-width:none]">
+                <ul className="m-0 flex list-none gap-1 p-0">
+                  {tabs.map((t) => {
+                    const selected = isActive(t.to);
+                    return (
+                      <li key={t.to} className="shrink-0">
+                        <Link
+                          href={t.to}
+                          aria-current={selected ? "page" : undefined}
+                          className={cx(
+                            "-mb-px block whitespace-nowrap border-b-2 px-3 py-2.5 text-body-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                            selected ? "border-accent-700 text-text-primary" : "border-transparent text-text-secondary hover:text-text-primary",
+                          )}
+                        >
+                          {t.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            )}
             {currentItem?.feature && !isFeatureOn(brandInfo, currentItem.feature) ? (
               <div className="flex flex-col gap-5">
                 <AgHero chips={<HeroChip>Not switched on</HeroChip>} title={currentItem.label}

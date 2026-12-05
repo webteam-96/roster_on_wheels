@@ -1705,3 +1705,11 @@ v2, so `payments_stripe_connect_e2e.py` now seeds the account row (11/11). `dotn
   event date (`DTOs/PublishWindow.cs`). "Not in the past" stays a form rule so old records can still be edited.
 - `useSyncClubIdFromUrl` follows a `/clubs/{id}` URL into the selected club only for a club the user can act on
   (SuperAdmin, AG, District Admin with all-clubs access, the club's own admin), as AuthContext's reconcile does.
+
+## 2026-12-05: side menu sections open as tabs
+
+Owner's side menu change (4 Dec), follow-up: the combined menu items were dropdowns; each is now one link that opens
+the section's first page, and the section's pages are a tab bar above the content (components/ag/AgShell.tsx,
+`sectionTabs` in components/ag/navSections.ts). Every page keeps its own URL, so old links, bookmarks and notification
+links still work. Module switches still hide pages; a section with one page left is a plain link with no tab bar.
+Menu search lists pages found inside a section as "Section › Page".
