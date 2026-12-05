@@ -210,7 +210,7 @@ public class SuperAdminController : ControllerBase
 <p>An existing SuperAdmin requested to <strong>{actionVerb}</strong> <strong>{System.Net.WebUtility.HtmlEncode(targetName)}</strong>.</p>
 <p>Please share this OTP with them only if you approve the action:</p>
 <div style='background-color:#F7F9FC;border:2px solid #17458F;border-radius:8px;padding:20px;margin:16px 0;text-align:center;'>
-  <p style='font-size:32px;font-weight:bold;color:#17458F;letter-spacing:8px;margin:0;'>{otp}</p>
+  <p style='font-size:32px;font-weight:bold;color:#17458F;letter-spacing:8px;margin:0;'>{EmailSecret.Wrap(otp)}</p>
 </div>
 <p style='color:#e53e3e;'><strong>This OTP expires in {OTP_EXPIRY_MINUTES} minutes.</strong></p>
 <p>If you did not expect this request, please contact the ROW team immediately.</p>

@@ -338,7 +338,7 @@ public class AccountSecurityService
                    $"<p><a href=\"{safeLink}\">Sign in to ROW</a></p><p>If you did not ask for this, ignore this email. Your password has not changed.</p>";
         }
         else
-            body = $"<p>Hello {safeName},</p><p>Your ROW app sign-in code is:</p><p style=\"font-size:22px;font-weight:bold;letter-spacing:2px\">{secret}</p>" +
+            body = $"<p>Hello {safeName},</p><p>Your ROW app sign-in code is:</p><p style=\"font-size:22px;font-weight:bold;letter-spacing:2px\">{EmailSecret.Wrap(secret)}</p>" +
                    $"<p>It works once and expires in {(int)MagicLife.TotalMinutes} minutes. If you did not ask for this, ignore this email.</p>";
         // In the background, so a known email answers as fast as an unknown one (pen test 4 Dec).
         var mailer = _email;

@@ -1457,7 +1457,7 @@ public class ClubWebsitesController : ControllerBase
 </table>
 <p style='font-size:12px;color:#64748b;margin-top:0;'>Amounts are shown as base + GST% = total payable. Highlighted rows are changing.</p>
 <div style='background-color:#F7F9FC;border:2px solid #17458F;border-radius:8px;padding:20px;margin:16px 0;text-align:center;'>
-  <p style='font-size:32px;font-weight:bold;color:#17458F;letter-spacing:8px;margin:0;'>{otp}</p>
+  <p style='font-size:32px;font-weight:bold;color:#17458F;letter-spacing:8px;margin:0;'>{EmailSecret.Wrap(otp)}</p>
 </div>
 <p style='color:#e53e3e;'><strong>This OTP expires in {CW_PRICE_OTP_EXPIRY_MIN} minutes.</strong></p>
 <p>If you did not expect this, ignore this email — nothing changes without the OTP.</p>

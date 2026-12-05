@@ -1273,7 +1273,7 @@ public class EventPaymentLinkService : IEventPaymentLinkService
                         <h2 style='color: #17458F; margin-top: 0;'>OTP Verification</h2>
                         <p>Your OTP for event payment verification is:</p>
                         <div style='text-align:center;margin:20px 0;'>
-                            <span style='font-size:32px;font-weight:bold;letter-spacing:8px;color:#17458F;'>{otp}</span>
+                            <span style='font-size:32px;font-weight:bold;letter-spacing:8px;color:#17458F;'>{EmailSecret.Wrap(otp)}</span>
                         </div>
                         <p style='color:#64748B;'>Valid for 5 minutes.</p>
                     {EmailService.EMAIL_FOOTER}");

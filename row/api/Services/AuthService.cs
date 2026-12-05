@@ -299,6 +299,11 @@ public class AuthService : IAuthService
             || string.IsNullOrWhiteSpace(memberEmail))
             return new { message = "If the account exists, a reset link has been sent to the registered email." };
 
+        // Pen test 5 Dec: the per-IP limit still let 10 reset emails a minute reach one inbox. One email per member per
+        // ResetCooldownMinutes; the reply stays the same, so it says nothing about the account.
+        if (await ResetSentRecentlyAsync(connection, memberId))
+            return new { message = "If the account exists, a reset link has been sent to the registered email." };
+
         await SendResetLinkAsync(connection, memberId, memberName, memberEmail);
 
         return new { message = "If the account exists, a reset link has been sent to the registered email." };
@@ -318,11 +323,22 @@ public class AuthService : IAuthService
         return member.Email.Trim();
     }
 
+    private const int ResetLinkMinutes = 480;
+    internal const int ResetCooldownMinutes = 2;
+
+    // A link made in the last ResetCooldownMinutes expires later than now + (ResetLinkMinutes - cooldown). Uses the
+    // expiry the API writes itself, not created_date, whose default differs between databases.
+    private static Task<bool> ResetSentRecentlyAsync(MySqlConnection connection, int memberId) =>
+        connection.ExecuteScalarAsync<bool>(
+            @"SELECT EXISTS(SELECT 1 FROM password_reset_tokens
+                            WHERE fk_member_master_profile_id = @Id AND ExpiryDate > @Since)",
+            new { Id = memberId, Since = DateTime.UtcNow.AddMinutes(ResetLinkMinutes - ResetCooldownMinutes) });
+
     private async Task SendResetLinkAsync(MySqlConnection connection, int memberId, string memberName, string memberEmail)
     {
         // Generate token
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
-        var expiry = DateTime.UtcNow.AddMinutes(480);
+        var expiry = DateTime.UtcNow.AddMinutes(ResetLinkMinutes);
 
         // Insert into password_reset_tokens
         await connection.ExecuteAsync(

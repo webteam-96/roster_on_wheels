@@ -163,7 +163,7 @@ public class RazorpayRouteAccountsController : ControllerBase
                     <h2 style='color:#1a365d;margin-top:0;'>OTP Verification</h2>
                     <p>Your OTP to confirm creating this Razorpay Route linked account is:</p>
                     <div style='text-align:center;margin:20px 0;'>
-                        <span style='font-size:32px;font-weight:bold;letter-spacing:8px;color:#1a365d;'>{otp}</span>
+                        <span style='font-size:32px;font-weight:bold;letter-spacing:8px;color:#1a365d;'>{EmailSecret.Wrap(otp)}</span>
                     </div>
                     <p style='color:#718096;'>Valid for 10 minutes.</p>
                 {EmailService.EMAIL_FOOTER}");

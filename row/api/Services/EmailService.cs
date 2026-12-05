@@ -71,7 +71,7 @@ public class EmailService : IEmailService
                         <p>{L["Your admin account has been created. Here are your login credentials:"]}</p>
                         <div style='background-color: #F7F9FC; border: 1px solid #D5DEE8; border-radius: 8px; padding: 16px; margin: 16px 0;'>
                             <p><strong>{L["Email:"]}</strong> {email}</p>
-                            <p><strong>{L["Temporary Password:"]}</strong> {tempPassword}</p>
+                            <p><strong>{L["Temporary Password:"]}</strong> {EmailSecret.Wrap(tempPassword)}</p>
                         </div>
                         <p style='color: #e53e3e;'><strong>{L["Important:"]}</strong> {L["Please change your password after your first login."]}</p>
             {EMAIL_FOOTER}";
@@ -282,7 +282,7 @@ public class EmailService : IEmailService
         var loginUrl = _configuration["FrontendUrl"]?.TrimEnd('/') + "/login";
         var subject = "ROW - You are now a SuperAdmin";
         var passwordLine = tempPassword != null
-            ? $"<p><strong>Temporary Password:</strong> {tempPassword}</p><p style='color:#e53e3e;'><strong>Important:</strong> Please change your password after your first login.</p>"
+            ? $"<p><strong>Temporary Password:</strong> {EmailSecret.Wrap(tempPassword)}</p><p style='color:#e53e3e;'><strong>Important:</strong> Please change your password after your first login.</p>"
             : "<p><strong>Password:</strong> use your existing password.</p>";
         var body = $@"
             {EMAIL_HEADER}
@@ -381,7 +381,7 @@ public class EmailService : IEmailService
                     <p><strong>{L["Login URL:"]}</strong> <a href='{loginUrl}' style='color: #17458F;'>{loginUrl}</a></p>
                     {(!string.IsNullOrWhiteSpace(mobile) ? $"<p><strong>{L["Username (Mobile):"]}</strong> {mobile}</p>" : "")}
                     <p><strong>{L["Username (Email):"]}</strong> {email}</p>
-                    <p><strong>{L["Temporary Password:"]}</strong> {tempPassword}</p>
+                    <p><strong>{L["Temporary Password:"]}</strong> {EmailSecret.Wrap(tempPassword)}</p>
                 </div>
                 <p style='color: #e53e3e;'><strong>{L["Important:"]}</strong> {L["Please change your password after your first login."]}</p>"
             : $@"<div style='background-color: #F7F9FC; border: 1px solid #D5DEE8; border-radius: 8px; padding: 16px; margin: 16px 0;'>
@@ -410,7 +410,7 @@ public class EmailService : IEmailService
         using var culture = MessageCulture.Use(await LanguageForAsync(email));
         var clubListHtml = string.Join("", clubNames.Select(c => $"<li style='padding:4px 0;'>{c}</li>"));
         var credentialHtml = tempPassword != null
-            ? $@"<div style='background-color:#F7F9FC;border:1px solid #D5DEE8;border-radius:8px;padding:16px;margin:16px 0;'><p><strong>{L["Username:"]}</strong> {username}</p><p><strong>{L["Temporary Password:"]}</strong> {tempPassword}</p></div><p style='color:#e53e3e;'><strong>{L["Important:"]}</strong> {L["Please change your password after your first login."]}</p>"
+            ? $@"<div style='background-color:#F7F9FC;border:1px solid #D5DEE8;border-radius:8px;padding:16px;margin:16px 0;'><p><strong>{L["Username:"]}</strong> {username}</p><p><strong>{L["Temporary Password:"]}</strong> {EmailSecret.Wrap(tempPassword)}</p></div><p style='color:#e53e3e;'><strong>{L["Important:"]}</strong> {L["Please change your password after your first login."]}</p>"
             : $@"<div style='background-color:#F7F9FC;border:1px solid #D5DEE8;border-radius:8px;padding:16px;margin:16px 0;'><p><strong>{L["Username:"]}</strong> {username}</p><p>{L["Use your existing password to login."]}</p></div>";
         var body = $@"<div style='font-family:Figtree, Arial,sans-serif;max-width:600px;margin:0 auto;'>
                 <div style='background:#17458F;color:white;padding:20px;text-align:center;border-radius:8px 8px 0 0;'><h2 style='margin:0;'>{L["Assistant Governor (AG) Assignment"]}</h2></div>
@@ -484,7 +484,7 @@ public class EmailService : IEmailService
                     <p style='margin:0 0 6px 0;'><strong>{L["Login URL:"]}</strong> <a href='{loginUrl}' style='color: #17458F;'>{loginUrl}</a></p>
                     {(!string.IsNullOrWhiteSpace(mobile) ? $"<p style='margin:0 0 6px 0;'><strong>{L["Username (Mobile):"]}</strong> {mobile}</p>" : "")}
                     <p style='margin:0 0 6px 0;'><strong>{L["Username (Email):"]}</strong> {email}</p>
-                    <p style='margin:0;'><strong>{L["Temporary Password:"]}</strong> {tempPassword}</p>
+                    <p style='margin:0;'><strong>{L["Temporary Password:"]}</strong> {EmailSecret.Wrap(tempPassword)}</p>
                 </div>
                 <p style='color: #e53e3e;'><strong>{L["Important:"]}</strong> {L["Please change your password after your first login."]}</p>"
             : $@"<div style='background-color: #F7F9FC; border: 1px solid #D5DEE8; border-radius: 8px; padding: 16px; margin: 16px 0;'>
@@ -730,6 +730,26 @@ public class EmailService : IEmailService
     }
 }
 
+/// <summary>Secrets in email bodies (temporary passwords, sign-in codes, reset and magic links) go to the inbox but
+/// never into email_log, which Super Admins can read (pen test 5 Dec). Wrap a secret value with <see cref="Wrap"/>;
+/// reset and magic-link tokens are found by their URL shape.</summary>
+public static class EmailSecret
+{
+    private const string Open = "<span data-row-secret=\"1\">";
+    public const string Mask = "[hidden]";
+
+    public static string Wrap(string? value) => Open + (value ?? "") + "</span>";
+
+    private static readonly System.Text.RegularExpressions.Regex Marked = new(
+        "(<span data-row-secret=\"1\">)[^<]*(</span>)", System.Text.RegularExpressions.RegexOptions.Compiled);
+    private static readonly System.Text.RegularExpressions.Regex Links = new(
+        "((?:reset-password\\?token|login\\?magic)=)[^\"'&<\\s]+",
+        System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    public static string Redact(string? html) =>
+        html == null ? "" : Links.Replace(Marked.Replace(html, "$1" + Mask + "$2"), "$1" + Mask);
+}
+
 internal static class BrevoEmailLog
 {
     // Best-effort classification by subject text. Order matters — more specific patterns first.
@@ -802,7 +822,7 @@ internal static class BrevoEmailLog
                 To = toEmail,
                 Cc = ccEmail,
                 Subject = subject,
-                Body = htmlBody,
+                Body = EmailSecret.Redact(htmlBody),
                 Type = emailType,
                 ClubId = clubId,
                 DistrictId = districtId

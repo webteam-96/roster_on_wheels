@@ -68,7 +68,7 @@ public class CashfreeKycService : ICashfreeKycService
                         <h2 style='color: #1a365d; margin-top: 0;'>Cashfree KYC Verification</h2>
                         <p>Your OTP for Cashfree KYC verification is:</p>
                         <div style='background-color: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 16px 0; text-align: center;'>
-                            <p style='font-size: 32px; font-weight: bold; color: #1a365d; letter-spacing: 8px; margin: 0;'>{otp}</p>
+                            <p style='font-size: 32px; font-weight: bold; color: #1a365d; letter-spacing: 8px; margin: 0;'>{EmailSecret.Wrap(otp)}</p>
                         </div>
                         <p style='color: #718096;'>Valid for 5 minutes. Do not share this OTP with anyone.</p>
             {EmailService.EMAIL_FOOTER}";
