@@ -749,18 +749,8 @@ export default function ReportsPage() {
         {loading ? (
           <AgCard><SkeletonText lines={10} /></AgCard>
         ) : (
-          <div className="grid items-start gap-6 lg:grid-cols-4">
-            <nav aria-label="Report groups" className="hidden lg:sticky lg:top-4 lg:block">
-              <AgCard>
-                <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-                  <li><a href="#rep-club-analytics" className="flex justify-between rounded-2lg px-3 py-2 text-body-medium text-text-secondary hover:bg-background-primary-hover hover:text-text-primary">Club Analytics<span className="tabular-nums text-text-tertiary">1</span></a></li>
-                  {visibleSections(showBloodGroup, showFamily).map((section) => (
-                    <li key={section.id}><a href={`#rep-${section.id}`} className="flex justify-between gap-2 rounded-2lg px-3 py-2 text-body-medium text-text-secondary hover:bg-background-primary-hover hover:text-text-primary"><span className="truncate">{section.title}</span><span className="tabular-nums text-text-tertiary">{section.items.length}</span></a></li>
-                  ))}
-                </ul>
-              </AgCard>
-            </nav>
-            <div className="flex flex-col gap-6 lg:col-span-3">
+          // No group list beside the reports (owner 6 Dec): the groups follow one another at full width.
+          <div className="flex flex-col gap-6">
             {/* Club Analytics — per-club counts .xlsx (uses the District + Year pickers above). */}
             <div id="rep-club-analytics" className="scroll-mt-4">
             <AgCard ariaLabel="Club Analytics">
@@ -815,7 +805,6 @@ export default function ReportsPage() {
                 </AgCard>
                 </div>
             ))}
-            </div>
           </div>
         )}
 
