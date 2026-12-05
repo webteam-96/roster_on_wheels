@@ -14,7 +14,7 @@ run at deploy after a backup), no per-member reset cooldown (now 1 per 2 min). O
 x-powered-by / Server headers, HSTS includeSubDomains only after the wildcard cert. Load test (live, public GETs,
 `kb/tools/live_load_test.py`): fine to 50 users, 100 users 2% errors, 250 users 3.8% errors p95 14 s (stopped);
 server tops out near 97 req/s, /api/health slow too, so server-level. Not done: Club Admin / DA / AG live passes and
-authenticated IDOR checks (need those sessions), 500/1000-user steps. Events pages 404 on live because the Events
+authenticated IDOR checks for Club Admin and AG (need those sessions), 500/1000-user steps. District Admin pass (live, DA 5656): 125 pages clean; 16 Super Admin / AG / other-district pages refused (redirect to own overview, no API calls); API reads on another district (2) and its clubs: all 403 (members, accounts, invoices, documents, profile updates, credits, tenants, email log, global search, dues, payments); only `/api/tenants/{id}/state` answers (signed-in, says "live", harmless). No cross-scope writes tried on live (would touch real data). Events pages 404 on live because the Events
 module flag is off (by design). Local: `row_local` member 2-5 remapped to the 4 test logins (see this session).
 
 **2026-12-04, test campaign fixes + grouped side menus (committed):** live role tests (SA, DA 5656, CA ROW Test Club,
