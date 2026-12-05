@@ -2,10 +2,11 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { Module, ModuleUsageCount, ModuleComingSoonInfo } from "@/types/module";
-import { getModules, deleteModule, getModuleUsageCount, getModulesComingSoon, updateModuleComingSoon } from "@/services/api";
+import { getModules, deleteModule, updateModule, getModuleUsageCount, getModulesComingSoon, updateModuleComingSoon } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/app/settings/_ag/agUiCompat";
+import { Switch as AgCompatSwitch } from "@/app/settings/_ag/agUiCompat";
+import { Switch } from "@/components/base/switch/switch";
 import { Input } from "@/app/settings/_ag/agUiCompat";
 import { Label } from "@/app/settings/_ag/agUiCompat";
 import {
@@ -23,17 +24,16 @@ import { exportToCSV } from "@/utils/csvExport";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { fmtInt } from "@/components/dashboard/formatters";
-import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
-import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgCard } from "@/components/ag/AgUi";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { MODULES_FEATURES_TABS } from "@/components/superadmin/superAdminNav";
 import { Chip } from "@/components/base/badges/chip";
 import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
-import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
-import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { RiAddLine, RiDeleteBinLine, RiDownload2Line, RiPencilLine, RiTimeLine } from "@remixicon/react";
 import { cx } from "@/utils/cx";
-
-const MODULES_PAGE_SIZE = 25;
 
 export default function ModulesPage() {
   const { isSuperAdmin } = useAuth();
@@ -41,7 +41,7 @@ export default function ModulesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [listPage, setListPage] = useState(1);
+  const [busyId, setBusyId] = useState<number | null>(null);
 
   // Delete state
   const [deleteTarget, setDeleteTarget] = useState<Module | null>(null);
@@ -130,6 +130,25 @@ export default function ModulesPage() {
     return d.toLocaleString(undefined, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   };
 
+  // The card switch sends the module back unchanged except IsActive; AssignToAll stays off, so no district or club
+  // assignment changes (api ModuleService.UpdateModuleAsync).
+  const toggleActive = async (mod: Module, isActive: boolean) => {
+    setBusyId(mod.id);
+    try {
+      await updateModule(mod.id, {
+        moduleName: mod.moduleName, moduleKey: mod.moduleKey, categoryId: mod.categoryId, moduleLevel: mod.moduleLevel,
+        iconClass: mod.iconClass ?? undefined, iconPath: mod.iconPath ?? undefined, description: mod.description ?? undefined,
+        routeUrl: mod.routeUrl ?? undefined, isDefaultForDistrict: mod.isDefaultForDistrict, isDefaultForClub: mod.isDefaultForClub,
+        isDefaultForMember: mod.isDefaultForMember, sortOrder: mod.sortOrder, isActive, assignToAll: false,
+      });
+      setModules((list) => list.map((m) => (m.id === mod.id ? { ...m, isActive } : m)));
+    } catch {
+      setErrorMessage(`Could not ${isActive ? "activate" : "deactivate"} ${mod.moduleName}.`);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleDeleteClick = async (mod: Module) => {
     setDeleteTarget(mod);
     setLoadingUsage(true);
@@ -190,14 +209,15 @@ export default function ModulesPage() {
     );
   }
 
-  const modPages = Math.max(1, Math.ceil(filteredModules.length / MODULES_PAGE_SIZE));
-  const modPage = Math.min(listPage, modPages);
-  const pagedModules = filteredModules.slice((modPage - 1) * MODULES_PAGE_SIZE, modPage * MODULES_PAGE_SIZE);
+  const activeCount = modules.filter((m) => m.isActive).length;
+  const comingSoonCount = modules.filter((m) => comingSoonMap[m.id]?.isComingSoon).length;
 
   return (
     <ProtectedRoute>
       <div className="flex flex-col gap-6">
         <AgHero
+          tabs={<HeroTabs tabs={MODULES_FEATURES_TABS} label="Modules and features" />}
+          swapKey="modules"
           title="Modules"
           lead="Every module, its level, defaults and Coming Soon state."
           action={<>
@@ -208,87 +228,78 @@ export default function ModulesPage() {
             ])}>Export CSV</BButton>
             <ButtonLink href="/admin/modules/new" variant="secondary" leadingIcon={RiAddLine}>Add Module</ButtonLink>
           </>}
-        />
+        >
+          <HeroTile label="Active" value={loading ? "-" : fmtInt(activeCount)} sub="open to districts and clubs" />
+          <HeroTile label="Inactive" value={loading ? "-" : fmtInt(modules.length - activeCount)} sub="hidden everywhere" />
+          <HeroTile label="Modules" value={loading ? "-" : fmtInt(modules.length)} sub={`${fmtInt(comingSoonCount)} marked Coming Soon`} />
+        </AgHero>
 
-        <AgCard>
-          <AgSectionHead
-            title="All modules"
-            hint={loading ? "Loading" : `${fmtInt(filteredModules.length)} of ${fmtInt(modules.length)}`}
-            action={!loading && !error && modules.length > 0
-              ? <SearchField aria-label="Search modules" placeholder="Search modules" value={searchQuery} onChange={(v) => { setSearchQuery(v); setListPage(1); }} className="w-full sm:w-[300px]" />
-              : undefined}
-          />
+        {/* Owner 6 Dec: the same cards as Features (switch on the right), without the green / red tint. */}
+        {!loading && !error && modules.length > 0 && (
+          <SearchField aria-label="Search modules" placeholder="Search modules" value={searchQuery} onChange={setSearchQuery} className="w-full sm:w-[320px]" />
+        )}
 
-          {loading ? (
-            <SkeletonText lines={8} />
-          ) : error ? (
+        {loading ? (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading modules">
+            {Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-[132px] rounded-2lg" />)}
+          </div>
+        ) : error ? (
+          <AgCard>
             <div className="flex flex-col items-center py-12 text-center">
               <AlertCircle className="mb-3 size-8 text-status-rose-text" />
               <p className="m-0 text-headline-semibold text-text-primary">Could not load modules</p>
               <p className="m-0 mt-1 max-w-md text-body-regular text-text-secondary">{error}</p>
               <BButton variant="secondary" className="mt-4" onClick={() => fetchModules()}>Try again</BButton>
             </div>
-          ) : modules.length === 0 ? (
+          </AgCard>
+        ) : modules.length === 0 ? (
+          <AgCard>
             <div className="flex flex-col items-center py-12 text-center">
               <p className="m-0 text-headline-semibold text-text-primary">No modules found</p>
               <p className="m-0 mt-1 text-body-regular text-text-secondary">Create your first module.</p>
             </div>
-          ) : filteredModules.length === 0 ? (
-            <p className="m-0 py-10 text-center text-body-regular text-text-secondary">No results found for &quot;{searchQuery}&quot;</p>
-          ) : (
-            <>
-              <AgTable label="Modules">
-                <thead>
-                  <tr>
-                    <th scope="col" className={cx(agTh, "text-end")}>#</th>
-                    <th scope="col" className={agTh}>Module</th>
-                    <th scope="col" className={agTh}>Category</th>
-                    <th scope="col" className={agTh}>Level</th>
-                    <th scope="col" className={agTh}>Default district</th>
-                    <th scope="col" className={agTh}>Default club</th>
-                    <th scope="col" className={agTh}>Status</th>
-                    <th scope="col" className={agTh}>Coming Soon</th>
-                    <th scope="col" className={agTh}><span className="sr-only">Actions</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pagedModules.map((mod, i) => {
-                    const cs = comingSoonMap[mod.id];
-                    return (
-                      <tr key={mod.id}>
-                        <td className={cx(agTd, "w-px text-end tabular-nums text-text-tertiary")}>{(modPage - 1) * MODULES_PAGE_SIZE + i + 1}</td>
-                        <td className={agTd}>
-                          <div className="whitespace-nowrap">{mod.moduleName}</div>
-                          <div className="font-mono text-caption-1-medium text-text-secondary">{mod.moduleKey}</div>
-                        </td>
-                        <td className={cx(agTd, "whitespace-nowrap")}>{mod.categoryName || "–"}</td>
-                        <td className={agTd}><Chip variant="caption" color="neutral">{mod.moduleLevel}</Chip></td>
-                        <td className={agTd}>{mod.isDefaultForDistrict ? <Chip variant="caption" color="blue">Yes</Chip> : <span className="text-text-tertiary">No</span>}</td>
-                        <td className={agTd}>{mod.isDefaultForClub ? <Chip variant="caption" color="blue">Yes</Chip> : <span className="text-text-tertiary">No</span>}</td>
-                        <td className={agTd}>{mod.isActive ? <Chip variant="caption" color="lime">Active</Chip> : <Chip variant="caption" color="neutral">Inactive</Chip>}</td>
-                        <td className={cx(agTd, "whitespace-nowrap")}>
-                          <span className="inline-flex items-center gap-2">
-                            {cs?.isComingSoon
-                              ? <Chip variant="caption" color="yellow">{formatCsDate(cs.comingSoonDate) || "Coming Soon"}</Chip>
-                              : <span className="text-text-tertiary">Off</span>}
-                            <BButton variant="ghost" size="small" iconOnly leadingIcon={RiTimeLine} onClick={() => openCsDialog(mod)} title="Edit Coming Soon" aria-label={`Edit Coming Soon for ${mod.moduleName}`} />
-                          </span>
-                        </td>
-                        <td className={cx(agTd, "w-px whitespace-nowrap text-end")}>
-                          <span className="inline-flex gap-1">
-                            <ButtonLink href={`/admin/modules/edit/${mod.id}`} variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} title="Edit" aria-label={`Edit ${mod.moduleName}`} />
-                            <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} onClick={() => handleDeleteClick(mod)} title="Delete" aria-label={`Delete ${mod.moduleName}`} />
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </AgTable>
-              {modPages > 1 && <div className="mt-4"><Pagination page={modPage} totalPages={modPages} onChange={setListPage} /></div>}
-            </>
-          )}
-        </AgCard>
+          </AgCard>
+        ) : filteredModules.length === 0 ? (
+          <p className="m-0 py-10 text-center text-body-regular text-text-secondary">No results found for &quot;{searchQuery}&quot;</p>
+        ) : (
+          <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
+            {filteredModules.map((mod) => {
+              const cs = comingSoonMap[mod.id];
+              const busy = busyId === mod.id;
+              return (
+                <li key={mod.id} className={cx("flex flex-col gap-3 rounded-2lg border border-border-secondary-default bg-background-primary-default p-4", busy && "opacity-60")}>
+                  <div className="flex items-start gap-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="m-0 text-headline-semibold text-text-primary">{mod.moduleName}</p>
+                      <p className="m-0 mt-1 text-body-regular text-text-secondary">
+                        {mod.categoryName || "No category"} <span className="font-mono text-caption-1-medium text-text-tertiary">{mod.moduleKey}</span>
+                      </p>
+                      <p className="m-0 mt-2 text-caption-1-medium text-text-secondary">{busy ? "Saving" : mod.isActive ? "Active" : "Inactive"}</p>
+                    </div>
+                    <Switch
+                      aria-label={`${mod.moduleName}: ${mod.isActive ? "active" : "inactive"}`}
+                      isSelected={mod.isActive}
+                      isDisabled={busy}
+                      onChange={(v) => toggleActive(mod, v)}
+                      className="mt-0.5 shrink-0"
+                    />
+                  </div>
+                  <div className="mt-auto flex flex-wrap items-center gap-1.5">
+                    <Chip variant="caption" color="neutral">{mod.moduleLevel}</Chip>
+                    {mod.isDefaultForDistrict && <Chip variant="caption" color="neutral">District default</Chip>}
+                    {mod.isDefaultForClub && <Chip variant="caption" color="neutral">Club default</Chip>}
+                    {cs?.isComingSoon && <Chip variant="caption" color="neutral">Coming Soon{cs.comingSoonDate ? `: ${formatCsDate(cs.comingSoonDate)}` : ""}</Chip>}
+                    <span className="ms-auto inline-flex gap-1">
+                      <BButton variant="ghost" size="small" iconOnly leadingIcon={RiTimeLine} onClick={() => openCsDialog(mod)} title="Edit Coming Soon" aria-label={`Edit Coming Soon for ${mod.moduleName}`} />
+                      <ButtonLink href={`/admin/modules/edit/${mod.id}`} variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} title="Edit" aria-label={`Edit ${mod.moduleName}`} />
+                      <BButton variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} onClick={() => handleDeleteClick(mod)} title="Delete" aria-label={`Delete ${mod.moduleName}`} />
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
         {/* Usage Count + Delete Confirmation Dialog */}
         <Dialog open={usageDialogOpen} onOpenChange={(open) => { if (!open) handleDeleteCancel(); }}>
@@ -345,7 +356,7 @@ export default function ModulesPage() {
                   <Label className="font-semibold">Coming Soon enabled</Label>
                   <p className="text-xs text-muted-foreground">If OFF, this module is fully accessible to all roles.</p>
                 </div>
-                <Switch checked={csIsComingSoon} onCheckedChange={setCsIsComingSoon} />
+                <AgCompatSwitch checked={csIsComingSoon} onCheckedChange={setCsIsComingSoon} />
               </div>
               <div>
                 <Label>Available on (date &amp; time) {csIsComingSoon && <span className="text-destructive">*</span>}</Label>

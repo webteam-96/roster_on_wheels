@@ -1,7 +1,10 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { MODULES_FEATURES_TABS } from "@/components/superadmin/superAdminNav";
+import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { AgProgress, AgSectionHead } from "@/components/ag/AgUi";
-import { SaEmpty, SaHeader, SaSaveBar } from "@/app/settings/_ag/SaParts";
+import { SaEmpty, SaSaveBar } from "@/app/settings/_ag/SaParts";
 import { Button as BButton } from "@/components/base/buttons/button";
 import { Checkbox as BCheckbox } from "@/components/base/checkbox/checkbox";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
@@ -176,7 +179,7 @@ export default function DistrictModulesPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <SaHeader title="District Module Assignment" back="/settings/module-master" lead="Pick a district, then switch its modules on or off. Changes apply when you save." />
+        <AgHero tabs={<HeroTabs tabs={MODULES_FEATURES_TABS} label="Modules and features" />} swapKey="district-modules" title="District Module Assignment" lead="Pick a district, then switch its modules on or off. Changes apply when you save." />
 
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <AgCard ariaLabel="District" className="lg:sticky lg:top-4">

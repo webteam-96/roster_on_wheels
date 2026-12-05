@@ -1,11 +1,13 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { MODULES_FEATURES_TABS } from "@/components/superadmin/superAdminNav";
 import { useEffect, useState } from "react";
 import { getFeatures, setFeature, type PlatformFeature } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Switch } from "@/components/base/switch/switch";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
-import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { cx } from "@/utils/cx";
@@ -59,7 +61,8 @@ export default function FeaturesPage() {
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
         <AgHero
-          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Platform-wide</HeroChip></>}
+          tabs={<HeroTabs tabs={MODULES_FEATURES_TABS} label="Modules and features" />}
+          swapKey="features"
           title="Features"
           lead="Turn a module on for everyone. Club and district module settings still apply."
         >
