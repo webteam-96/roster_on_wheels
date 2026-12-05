@@ -33,22 +33,30 @@
 
 import { useEffect } from "react";
 import { useParams } from "next/navigation";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth, useClubAdminClubs } from "@/contexts/AuthContext";
 
 export function useSyncClubIdFromUrl(enabled: boolean = true): void {
   const params = useParams();
   const rawId = params?.id;
   const urlClubId = typeof rawId === "string" ? Number(rawId) : NaN;
-  const { selectedClubId, selectScope } = useAuth();
+  const { selectedClubId, selectScope, isSuperAdmin, isAG, user } = useAuth();
+  const clubAdminClubs = useClubAdminClubs();
+  // Follow the URL only to a club this user can act on, by the same rule AuthContext uses when it reconciles the
+  // selection. Live 5 Dec: a club admin who opened another club's page (a link, or a club they are only a member of)
+  // had their selection switched to it, and their own dashboard then failed with 403s until they re-picked a club.
+  const mayFollow =
+    isSuperAdmin || isAG || (user?.districtClubAccess?.length ?? 0) > 0 ||
+    clubAdminClubs.some((c) => c.id === urlClubId);
 
   useEffect(() => {
     if (
       enabled &&
+      mayFollow &&
       Number.isFinite(urlClubId) &&
       urlClubId > 0 &&
       urlClubId !== selectedClubId
     ) {
       selectScope({ clubId: urlClubId });
     }
-  }, [enabled, urlClubId, selectedClubId, selectScope]);
+  }, [enabled, mayFollow, urlClubId, selectedClubId, selectScope]);
 }
