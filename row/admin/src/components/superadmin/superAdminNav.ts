@@ -10,8 +10,9 @@ import type { IconComponent } from "@/components/ag/AgShell";
 export const SUPER_ADMIN_NAV: NavItem[] = [
   { to: "/settings/global-search", label: "Global Search", group: "Find" },
   { to: "/settings/global-member-search", label: "Member Search", group: "Find" },
-  { to: "/districts", label: "Districts", group: "Organisation" },
-  { to: "/clubs", label: "Clubs", group: "Organisation" },
+  // One menu item; the two lists are its tabs (owner 6 Dec: no separate menu items for the district and club lists).
+  { section: "Districts & Clubs", to: "/districts", label: "Districts", group: "Organisation" },
+  { section: "Districts & Clubs", to: "/clubs", label: "Clubs", group: "Organisation" },
   { to: "/admin/modules", label: "Modules", group: "Modules" },
   { to: "/admin/club-modules", label: "Club Modules", group: "Modules" },
   { to: "/admin/district-modules", label: "District Modules", group: "Modules" },
@@ -28,6 +29,7 @@ export const SUPER_ADMIN_ICONS: Record<string, IconComponent> = {
   "/settings/global-member-search": RiUserSearchLine,
   "/districts": RiMapPin2Line,
   "/clubs": RiBuilding2Line,
+  "Districts & Clubs": RiMapPin2Line,
   "/admin/modules": RiLayoutGridLine,
   "/admin/club-modules": RiGroupLine,
   "/admin/district-modules": RiDashboardLine,

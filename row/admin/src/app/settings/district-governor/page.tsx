@@ -2,8 +2,6 @@
 
 
 import { AgCard } from "@/components/ag/AgUi";
-import { ButtonLink } from "@/components/base/buttons/button";
-import { RiArrowLeftLine } from "@remixicon/react";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { FontSizeSelect } from "@/app/settings/_ag/SaParts";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -25,11 +23,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Plus, Pencil, Trash2, AlertTriangle, Crown, Search, X, Camera } from "@/components/icons";
+import { Plus, Pencil, Trash2, AlertTriangle, Crown, Search, X, Camera } from "@/components/icons";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import SearchableCombo from "@/components/SearchableCombo";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -273,7 +270,7 @@ export default function DistrictGovernorPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
@@ -281,7 +278,7 @@ export default function DistrictGovernorPage() {
           chips={<><HeroChip>All districts</HeroChip><HeroChip>{items[0]?.yearLabel ? `RY ${items[0].yearLabel}` : "By rotary year"}</HeroChip></>}
           title="District Governor"
           lead="Manage district governors by rotary year."
-          action={<div className="flex flex-wrap gap-2"><ButtonLink href="/settings" variant="secondary" leadingIcon={RiArrowLeftLine}>Back to Settings</ButtonLink><Button onClick={openAdd}><Plus className="mr-2 h-4 w-4" />Add District Governor</Button></div>}
+          action={<Button onClick={openAdd}><Plus className="mr-2 h-4 w-4" />Add District Governor</Button>}
         >
           <HeroTile label="Governors listed" value={items.length} sub="For the filters below" />
           <HeroTile label="Districts covered" value={new Set(items.map((i: any) => i.districtId)).size} sub={`of ${districts.length} districts`} />

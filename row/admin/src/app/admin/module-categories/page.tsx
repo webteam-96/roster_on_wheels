@@ -154,7 +154,7 @@ export default function ModuleCategoriesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SaHeader title="Module Categories" back="/settings/module-master" lead="Categories that group modules on the module lists and switch grids."
           actions={<BButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add Category</BButton>} />
 

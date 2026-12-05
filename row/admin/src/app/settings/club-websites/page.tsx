@@ -4,7 +4,6 @@ import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPage
 import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
 import DateField from "@/components/DateField";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
 import { Label } from "@/app/settings/_ag/agUiCompat";
@@ -24,7 +23,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/app/settings/_ag/agU
 import WebsiteTrainingAppointmentsTab from "./WebsiteTrainingAppointmentsTab";
 import TrainingAvailabilityTab from "./TrainingAvailabilityTab";
 import {
-  ArrowLeft, Plus, Pencil, Trash2, Power, PowerOff, Send, FileText, Download,
+  Plus, Pencil, Trash2, Power, PowerOff, Send, FileText, Download,
   AlertTriangle, XCircle, Globe, Settings as SettingsIcon,
   RotateCw, Server, Loader2, Lock, Wrench, ChevronDown, Zap, MoreHorizontal, Search,
 } from "@/components/icons";
@@ -811,7 +810,6 @@ export default function ClubWebsitesPage() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>}
-              <Link href="/settings" className="inline-flex items-center gap-1.5 self-center px-2 text-body-medium text-accent-200"><ArrowLeft className="h-3.5 w-3.5" />Back to Settings</Link>
               <Button variant="outline" className="bg-background-primary-default" onClick={openSettings}>
                 <SettingsIcon className="mr-2 h-4 w-4" />Settings
               </Button>

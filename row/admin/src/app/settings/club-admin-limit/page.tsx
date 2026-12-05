@@ -5,14 +5,12 @@
 // add another admin until they are under the limit. SuperAdmins and district roles are not counted.
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft } from "@/components/icons";
 import {
   getClubAdminLimit, setClubAdminLimit, getClubAdminLimitReport,
   type ClubAdminLimitSetting, type ClubOverAdminLimit,
@@ -58,7 +56,6 @@ export default function ClubAdminLimitPage() {
     <ProtectedRoute>
       <div className="space-y-8">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild aria-label="Back to settings"><Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link></Button>
           <div>
             <h1 className="m-0 text-title-1-medium text-text-primary">Club admin limit</h1>
             <p className="text-base text-text-secondary">

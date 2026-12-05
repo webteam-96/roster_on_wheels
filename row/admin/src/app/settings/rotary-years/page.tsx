@@ -13,9 +13,8 @@ import {
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
 import AlertModal from "@/components/AlertModal";
-import { ArrowLeft, Calendar, Plus } from "@/components/icons";
+import { Calendar, Plus } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import SearchBox from "@/components/SearchBox";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -83,13 +82,10 @@ export default function RotaryYearsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
             <div>
               <h1 className="m-0 text-title-1-medium text-text-primary">Rotary Years</h1>
               <p className="m-0 mt-1 text-body-regular text-text-secondary">Auto-generated from 1980 to current year</p>

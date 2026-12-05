@@ -2,8 +2,7 @@
 
 import { useAuth } from "@/contexts/AuthContext";
 import { AgCard } from "@/components/ag/AgUi";
-import { ButtonLink } from "@/components/base/buttons/button";
-import { RiArrowLeftLine, RiArrowRightSLine } from "@remixicon/react";
+import { RiArrowRightSLine } from "@remixicon/react";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
@@ -47,9 +46,8 @@ export default function PaymentsAndDuesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <header className="flex min-w-0 items-center gap-3">
-          <ButtonLink href="/settings" variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to settings" />
           <div className="min-w-0">
             <h1 className="m-0 text-title-1-medium text-text-primary">Payments & Dues</h1>
             <p className="m-0 mt-1 text-body-regular text-text-secondary">Event payment masters, club dues and district dues.</p>

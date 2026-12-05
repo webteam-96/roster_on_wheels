@@ -709,7 +709,7 @@ export default function ReportsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SaHeader title="Reports" lead="Excel exports for every module and settings master. Pick the year and district once; each report uses what applies to it." />
 
         <AgCard ariaLabel="Report scope">

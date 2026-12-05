@@ -3,7 +3,6 @@
 
 import { AgCard } from "@/components/ag/AgUi";
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
 import { Input } from "@/app/settings/_ag/agUiCompat";
@@ -14,7 +13,7 @@ import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ArrowLeft, Plus, Trash2, Search, Loader2, Phone, Mail, Building2 } from "@/components/icons";
+import { Plus, Trash2, Search, Loader2, Phone, Mail, Building2 } from "@/components/icons";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   listSuperAdmins,
@@ -158,9 +157,6 @@ export default function SuperAdminRoleConfigPage() {
     <ProtectedRoute>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
           <div className="min-w-[14rem] flex-1">
             <h1 className="m-0 text-title-1-medium text-text-primary">
               Super Admin Role Config

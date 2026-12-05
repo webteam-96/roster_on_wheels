@@ -29,7 +29,7 @@ import { Button as BButton, ButtonLink } from "@/components/base/buttons/button"
 import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
-import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine, RiDownload2Line, RiPencilLine, RiTimeLine } from "@remixicon/react";
+import { RiAddLine, RiDeleteBinLine, RiDownload2Line, RiPencilLine, RiTimeLine } from "@remixicon/react";
 import { cx } from "@/utils/cx";
 
 const MODULES_PAGE_SIZE = 25;
@@ -198,7 +198,6 @@ export default function ModulesPage() {
       <div className="flex flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <ButtonLink href="/settings/module-master" variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to Module Master" title="Back to Module Master" />
             <div className="min-w-0">
               <h1 className="m-0 text-title-1-medium text-text-primary">Modules</h1>
               <p className="m-0 mt-1 text-body-regular text-text-secondary">Every module, its level, defaults and Coming Soon state.</p>

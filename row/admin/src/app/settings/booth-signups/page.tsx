@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft } from "@/components/icons";
 import { getBoothSignups, provisionBoothSignup, rejectBoothSignup, type BoothSignup } from "@/services/api";
 import { useFormat } from "@/hooks/useFormat";
 
@@ -43,7 +42,6 @@ export default function BoothSignupsPage() {
     <ProtectedRoute>
       <div className="space-y-6">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild aria-label="Back to settings"><Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link></Button>
           <div>
             <h1 className="m-0 text-title-1-medium text-text-primary">Booth sign-ups</h1>
             <p className="text-base text-muted-foreground">

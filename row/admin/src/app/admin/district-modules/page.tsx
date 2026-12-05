@@ -175,7 +175,7 @@ export default function DistrictModulesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SaHeader title="District Module Assignment" back="/settings/module-master" lead="Pick a district, then switch its modules on or off. Changes apply when you save." />
 
         <div className="grid items-start gap-6 lg:grid-cols-3">

@@ -83,7 +83,7 @@ export default function LoginLogsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <Button variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} onClick={() => router.back()} aria-label="Back" title="Back" />

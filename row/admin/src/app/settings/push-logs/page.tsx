@@ -12,12 +12,12 @@ import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi
 import AgTabSwap from "@/components/ag/AgTabSwap";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Chip } from "@/components/base/badges/chip";
-import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Button } from "@/components/base/buttons/button";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
 import { Spinner } from "@/components/base/spinner/spinner";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
-import { RiArrowLeftLine, RiEyeLine, RiRefreshLine, RiSendPlaneLine } from "@remixicon/react";
+import { RiEyeLine, RiRefreshLine, RiSendPlaneLine } from "@remixicon/react";
 import { cx } from "@/utils/cx";
 
 const scopeOf = (row: any) => (row.districtId ? `District ${row.districtId}` : `Club ${row.clubId}`);
@@ -98,7 +98,6 @@ export default function PushLogsPage() {
           chips={<><HeroChip>Last 5 days</HeroChip><HeroChip>Older logs deleted daily at 04:00</HeroChip></>}
           title="Push Notification Logs"
           lead="Announcements, events and documents pushed to the app, and who received them."
-          action={<ButtonLink href="/settings" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Back to Settings</ButtonLink>}
         >
           <HeroTile label="Pushes" value={loading ? "–" : fmtInt(recent.length)} sub="In the last 5 days" />
           <HeroTile label="Delivered" value={loading ? "–" : fmtInt(sentAll)} sub="Recipient devices" />

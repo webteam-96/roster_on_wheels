@@ -3,7 +3,6 @@
 
 import { AgCard } from "@/components/ag/AgUi";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,7 @@ import { Label } from "@/app/settings/_ag/agUiCompat";
 import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
-import { ArrowLeft, Plus, Trash2 } from "@/components/icons";
+import { Plus, Trash2 } from "@/components/icons";
 import { deleteRiCode, getRiCodes, saveRiCode, type RiCode, type RiCodeKind } from "@/services/api";
 
 // RI fields for the outbound sync (build spec 3.12): the lists a membership's codes come from. Enter RI's own codes.
@@ -80,11 +79,8 @@ export default function RiCodesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild aria-label="Back to settings">
-            <Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
           <div>
             <h1 className="m-0 text-title-1-medium text-text-primary">RI codes</h1>
             <p className="text-base text-text-secondary">

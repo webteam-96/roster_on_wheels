@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { CardContent } from "@/app/settings/_ag/agUiCompat";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Target, Download } from "@/components/icons";
+import { Target, Download } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { getModules, getAreasOfFocus } from "@/services/api";
@@ -71,12 +71,9 @@ export default function ProjectCategorizationPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
             <div>
               <h1 className="m-0 text-title-1-medium text-text-primary">Project Categorization</h1>
               <p className="m-0 mt-1 text-body-regular text-text-secondary">Manage areas of focus</p>

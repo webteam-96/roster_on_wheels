@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
-import { SaBack, SaEmpty, SaMobileList } from "@/app/settings/_ag/SaParts";
+import { SaEmpty, SaMobileList } from "@/app/settings/_ag/SaParts";
 import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
 import { Select, SelectItem } from "@/components/base/select/select";
@@ -76,8 +76,7 @@ export default function HelpCentreSettingsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-        <SaBack />
+      <div className="flex w-full flex-col gap-6">
         <AgHero
           chips={<><HeroChip>Super admin</HeroChip><HeroChip>Website, app and admin help</HeroChip></>}
           title="Help centre"

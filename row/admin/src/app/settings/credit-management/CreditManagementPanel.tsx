@@ -303,7 +303,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         {!embedded && (
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" asChild>

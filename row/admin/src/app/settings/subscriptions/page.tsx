@@ -14,11 +14,10 @@ import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
-import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
+import { Button as BButton } from "@/components/base/buttons/button";
 import { Select as BSelect, SelectItem as BSelectItem } from "@/components/base/select/select";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
 import { cx } from "@/utils/cx";
-import { RiArrowLeftLine } from "@remixicon/react";
 
 type Kind = "district" | "club";
 const KINDS: { kind: Kind; label: string }[] = [
@@ -92,9 +91,8 @@ export default function SubscriptionSettingsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <header className="flex min-w-0 items-center gap-3">
-          <ButtonLink href="/settings" variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to settings" />
           <div className="min-w-0">
             <h1 className="m-0 text-title-1-medium text-text-primary">Subscriptions</h1>
             <p className="m-0 mt-1 text-body-regular text-text-secondary">Yearly prices, and activating a payment made offline.</p>

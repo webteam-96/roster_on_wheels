@@ -36,7 +36,7 @@ function WalletContent() {
   const toggle = (v: Exclude<View, "">) => setView((cur) => (cur === v ? "" : v));
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <SaHeader title="Wallet" lead="Email credits given offline or bought online, and club website pricing."
         actions={<>
           <BButton variant={view === "offline" ? "primary" : "secondary"} leadingIcon={RiHandCoinLine} aria-pressed={view === "offline"} onClick={() => toggle("offline")}>Offline</BButton>

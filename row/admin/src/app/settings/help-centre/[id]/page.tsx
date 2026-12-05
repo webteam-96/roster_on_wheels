@@ -72,7 +72,7 @@ export default function HelpArticleEditorPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SaHeader back="/settings/help-centre" title={id ? "Edit help article" : "New help article"}
           lead={form ? <>Status: {form.status === "published" ? "published" : "draft (not shown to anyone)"}.{form.status === "published" && form.slug && (
             <> <a className="text-text-primary underline" href={helpArticleUrl(form.slug)} target="_blank" rel="noopener noreferrer">View on the website</a></>

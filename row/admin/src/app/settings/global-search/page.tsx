@@ -3,13 +3,13 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { RiArrowLeftLine, RiArrowRightSLine, RiDashboardLine, RiErrorWarningLine, RiSearchLine } from "@remixicon/react";
+import { RiArrowRightSLine, RiDashboardLine, RiErrorWarningLine, RiSearchLine } from "@remixicon/react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { globalSearchAll, type GlobalSearchResult, type GlobalSearchRow } from "@/services/api";
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { AgClubMark } from "@/components/ag/AgClubMark";
 import { Chip } from "@/components/base/badges/chip";
-import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Button } from "@/components/base/buttons/button";
 import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Spinner } from "@/components/base/spinner/spinner";
@@ -178,7 +178,7 @@ export default function GlobalSearchPage() {
   if (!isSuperAdmin) {
     return (
       <ProtectedRoute>
-        <div className="mx-auto w-full max-w-[1200px]">
+        <div className="w-full">
           <AgCard className="flex flex-col items-center py-14 text-center">
             <RiErrorWarningLine className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
             <h2 className="m-0 text-headline-semibold text-text-primary">Access denied</h2>
@@ -212,7 +212,7 @@ export default function GlobalSearchPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <h1 className="m-0 text-title-1-medium text-text-primary">Global Search</h1>
@@ -220,7 +220,6 @@ export default function GlobalSearchPage() {
               Find any zone, district or club, then open its dashboard.
             </p>
           </div>
-          <ButtonLink href="/settings" variant="secondary" leadingIcon={RiArrowLeftLine}>Settings</ButtonLink>
         </header>
 
         <AgCard>

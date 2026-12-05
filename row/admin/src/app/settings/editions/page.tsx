@@ -3,7 +3,6 @@
 
 import { AgCard } from "@/components/ag/AgUi";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { getEditions, getModules, updateEdition, type Edition } from "@/services/api";
 import type { Module } from "@/types/module";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,7 +13,7 @@ import { Checkbox } from "@/app/settings/_ag/agUiCompat";
 import { CardContent } from "@/app/settings/_ag/agUiCompat";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft, Loader2, Save } from "@/components/icons";
+import { Loader2, Save } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 // Super Admin > Editions (ROW Wave 1, build spec item 5): an edition is the set of modules a tenant gets.
@@ -89,11 +88,8 @@ export default function EditionsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings" aria-label="Back to settings"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
           <div>
             <h1 className="m-0 text-title-1-medium text-text-primary">Editions</h1>
             <p className="m-0 mt-1 text-body-regular text-text-secondary">Choose which modules each edition switches on</p>

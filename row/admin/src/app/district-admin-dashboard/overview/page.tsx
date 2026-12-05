@@ -14,7 +14,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getDistrictAwardsConfig } from "@/services/api";
 import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
 import { fmtInt, fmtUsd, fmtUsdShort } from "@/components/dashboard/formatters";
-import DistrictGrowthCard from "@/components/growth/DistrictGrowthCard";
 import { AG, AgCard, AgError, AgPageSkeleton, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
 import { AgDonut, AgHeatmap, AgShareBar } from "@/components/ag/AgCharts";
 import { AgClubMark } from "@/components/ag/AgClubMark";
@@ -153,7 +152,6 @@ export default function DistrictAdminOverviewPage() {
         <HeroTile label="Service Projects" value={fmtInt(totalProjects)} sub={`5 avenues · plus ${fmtInt(clubServicesCount)} club services`} />
       </AgHero>
 
-      {selectedDistrictId && <DistrictGrowthCard districtId={selectedDistrictId} yearId={awardsYearId} />}
 
       <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12">
         <AgCard className="xl:col-span-5">

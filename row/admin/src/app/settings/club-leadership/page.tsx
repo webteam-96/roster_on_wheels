@@ -5,7 +5,6 @@ import { AgCard, AgProgress } from "@/components/ag/AgUi";
 import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
 import DateField from "@/components/DateField";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
 import { Input } from "@/app/settings/_ag/agUiCompat";
@@ -17,7 +16,7 @@ import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { ArrowLeft, Pencil, Download, Send, Clock, CheckCircle2, XCircle, User, ShieldCheck, Loader2, ListTree, ChevronDown, ChevronRight, Trash2 } from "@/components/icons";
+import { Pencil, Download, Send, Clock, CheckCircle2, XCircle, User, ShieldCheck, Loader2, ListTree, ChevronDown, ChevronRight, Trash2 } from "@/components/icons";
 import {
   getDistricts, getRotaryYears,
   getClubLeadership, getClubLeadershipMembers, upsertClubLeadership,
@@ -275,15 +274,12 @@ export default function ClubLeadershipPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
             <div>
               <h1 className="m-0 text-title-1-medium text-text-primary">Club Leadership</h1>
               <p className="m-0 mt-1 text-body-regular text-text-secondary">Bulk setup of club Presidents &amp; Secretaries across districts</p>

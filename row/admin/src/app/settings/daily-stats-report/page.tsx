@@ -107,7 +107,7 @@ function DailyStatsReport() {
 
   const busyIcon = (Icon: typeof RiRefreshLine) => (on: boolean) => (on ? Busy : Icon);
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <AgHero
         chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Daily at 6:00 AM ({appTimeZone()})</HeroChip>{report && <HeroChip>Updated {report.at.toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" })}</HeroChip>}</>}
         title="Daily Statistics Report"

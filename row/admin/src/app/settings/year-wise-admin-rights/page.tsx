@@ -1,6 +1,6 @@
 "use client";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
-import { SaBack, SaPanel as Panel } from "@/app/settings/_ag/SaParts";
+import { SaPanel as Panel } from "@/app/settings/_ag/SaParts";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/app/settings/_ag/agUiCompat";
 
@@ -325,8 +325,7 @@ export default function YearWiseAdminRightsSettingsPage() {
 
   return (
     <ProtectedRoute requireSuperAdmin>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-        <SaBack />
+      <div className="flex w-full flex-col gap-6">
         <AgHero
           chips={<><HeroChip>Super admin</HeroChip><HeroChip dot={globalOn ? "#4ADE80" : undefined}>Year rule {globalOn ? "on" : "off"} for the platform</HeroChip></>}
           title="Year-wise Admin Rights"

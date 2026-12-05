@@ -167,7 +167,7 @@ export default function AreaOfFocusPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SaHeader title="Area of Focus" back="/settings/project-categorization" lead="Areas of focus for each service module, in the order clubs see them on a project."
           actions={<>
             <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(items, "area_of_focus", [

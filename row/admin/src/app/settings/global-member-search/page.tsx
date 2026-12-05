@@ -14,9 +14,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
 import SuccessAlert from "@/components/SuccessAlert";
-import { ArrowLeft, Search, User, Building, Shield, Award, Crown, Users, Briefcase, X, Pencil, Trash2, Calendar, CreditCard, ClipboardList } from "@/components/icons";
+import { Search, User, Building, Shield, Award, Crown, Users, Briefcase, X, Pencil, Trash2, Calendar, CreditCard, ClipboardList } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { formatBirthAnniversary } from "@/lib/dateUtils";
 
@@ -192,14 +191,11 @@ export default function GlobalMemberSearchPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
 
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
           <div>
             <h1 className="m-0 text-title-1-medium text-text-primary">Global Member Search</h1>
             <p className="m-0 mt-1 text-body-regular text-text-secondary">Search members across all zones, districts and clubs</p>

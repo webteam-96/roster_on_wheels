@@ -61,4 +61,10 @@ describe("sectionTabs", () => {
     expect(sectionTabs(nav.filter((n) => n.to !== "/c/speakers"), "/c/attendance")).toEqual([]);
     expect(sectionTabs(nav, undefined)).toEqual([]);
   });
+  it("keeps the tabs on a sub-page but not on one record's pages", () => {
+    expect(sectionTabs(nav, "/c/attendance", "/c/attendance/standing")).toHaveLength(2);
+    expect(sectionTabs(nav, "/c/attendance", "/c/attendance")).toHaveLength(2);
+    expect(sectionTabs(nav, "/c/attendance", "/c/attendance/12/edit")).toEqual([]);
+    expect(sectionTabs(nav, "/c/attendance", "/c/attendance/12")).toEqual([]);
+  });
 });

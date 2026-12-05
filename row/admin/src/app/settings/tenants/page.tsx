@@ -128,7 +128,7 @@ export default function TenantsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SaHeader title="Tenants" lead={<>District subscriptions, planning state and editions. Before a district goes live, share the{" "}
           <Link href="/data-processing-agreement" target="_blank" className="text-text-primary underline underline-offset-2">data processing agreement</Link>{" "}
           with it (a draft that still needs legal review).</>}

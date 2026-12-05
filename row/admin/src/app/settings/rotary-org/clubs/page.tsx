@@ -477,7 +477,7 @@ export default function RotaryOrgClubsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <AgHero
           chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Rotary.org sync</HeroChip>{districtName && <HeroChip>District {districtName}</HeroChip>}</>}
           title="Club Sync"

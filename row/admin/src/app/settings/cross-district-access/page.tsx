@@ -5,7 +5,6 @@
 // enforces expiry on every request; this page lists, creates and revokes, and flags grants about to expire.
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
@@ -16,7 +15,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import ErrorAlert from "@/components/ErrorAlert";
 import SearchableCombo from "@/components/SearchableCombo";
-import { ArrowLeft } from "@/components/icons";
 import { useFormat } from "@/hooks/useFormat";
 import {
   createDistrictAccessGrant, getDistrictAccessDistricts, getDistrictAccessGrants, revokeDistrictAccessGrant,
@@ -98,9 +96,8 @@ export default function CrossDistrictAccessPage() {
   const expiring = list?.counts.expiring ?? 0;
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild aria-label="Back to settings"><Link href="/settings"><ArrowLeft className="h-4 w-4" /></Link></Button>
           <div>
             <h1 className="m-0 text-title-1-medium text-text-primary">Cross-district access</h1>
             <p className="text-base text-text-secondary">

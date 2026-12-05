@@ -11,14 +11,14 @@ import { appLocale } from "@/lib/appFormat";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { Chip, type ChipColor } from "@/components/base/badges/chip";
-import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Button } from "@/components/base/buttons/button";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
 import { Input } from "@/components/base/input/input";
 import { Label } from "@/components/base/input/label";
 import { Pagination } from "@/components/base/pagination/pagination";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
-import { RiArrowLeftLine, RiDownload2Line, RiResetLeftLine, RiSearchLine } from "@remixicon/react";
+import { RiDownload2Line, RiResetLeftLine, RiSearchLine } from "@remixicon/react";
 import { cx } from "@/utils/cx";
 
 const actionColors: Record<string, ChipColor> = {
@@ -146,7 +146,6 @@ export default function AuditLogPage() {
 
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <ButtonLink href="/settings" variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to settings" title="Back to settings" />
             <div className="min-w-0">
               <h1 className="m-0 text-title-1-medium text-text-primary">Audit Log</h1>
               <p className="m-0 mt-1 text-body-regular text-text-secondary">Every create, update and delete across the system.</p>

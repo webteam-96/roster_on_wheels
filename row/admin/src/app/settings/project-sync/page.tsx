@@ -1,7 +1,7 @@
 "use client";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
-import { SaBack, SaEmpty, SaHeader } from "@/app/settings/_ag/SaParts";
+import { SaEmpty, SaHeader } from "@/app/settings/_ag/SaParts";
 import { Button as BButton } from "@/components/base/buttons/button";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { RiCloseLine, RiRefreshLine } from "@remixicon/react";
@@ -131,12 +131,11 @@ export default function ProjectSyncPage() {
 
   return (
     <ProtectedRoute requireSuperAdmin>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <ErrorAlert open={!!errorMessage} title="Project Sync" description={errorMessage ?? ""} onOk={() => setErrorMessage(null)} />
 
         {club ? (
           <>
-            <SaBack />
             <AgHero
               chips={<><HeroChip>Rotary.org sync</HeroChip>{club.districtNumber && <HeroChip>District {club.districtNumber}</HeroChip>}</>}
               title={club.name}

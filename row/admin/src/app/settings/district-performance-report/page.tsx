@@ -318,7 +318,7 @@ export default function DistrictPerformanceReportPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <AgHero
           chips={<><HeroChip>Super Admin</HeroChip>{settings && <HeroChip>Schedule: {!settings.scheduleEnabled ? "Off" : live ? "Live" : "Test"}</HeroChip>}</>}
           title="Performance Report"

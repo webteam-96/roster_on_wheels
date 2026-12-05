@@ -110,7 +110,7 @@ export default function TranslationsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SaHeader title="Translations" lead="Override any interface string for one language. Strings without an override show English." />
 
         <AgCard>

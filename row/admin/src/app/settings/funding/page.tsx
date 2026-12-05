@@ -127,7 +127,7 @@ export default function FundingPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SaHeader title="Funding" lead="Funding sources clubs pick when they add a project."
           actions={<>
             <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(items, "funding", [

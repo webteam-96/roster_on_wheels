@@ -1228,7 +1228,7 @@ function CreateClubDuesInner() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SuccessAlert open={!!success} title="Saved" description={success || ""} onOk={() => router.push("/settings/club-dues")} />
         <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />
 

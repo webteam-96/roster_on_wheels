@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { CardContent } from "@/app/settings/_ag/agUiCompat";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, Download, Loader2 } from "@/components/icons";
+import { Download, Loader2 } from "@/components/icons";
 import { getRotaryOrgSyncSummary, downloadClubSyncReport, getDuplicateCount, getClubSyncDistricts } from "@/services/api";
 
 import { appLocale } from "@/lib/appFormat";
@@ -74,11 +74,8 @@ export default function RotaryOrgPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
           <div>
             <h1 className="m-0 text-title-1-medium text-text-primary">Rotary.org Manual Sync</h1>
             <p className="m-0 mt-1 text-body-regular text-text-secondary">Side-by-side comparison and manual sync: auto sync runs daily, this is for one-off corrections</p>

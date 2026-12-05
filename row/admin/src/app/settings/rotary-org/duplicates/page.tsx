@@ -171,7 +171,7 @@ export default function DuplicatesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <AgHero
           chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Rotary.org sync</HeroChip><HeroChip>{merged ? "Merged (Undo)" : `Filter: ${filters.find((f) => f.key === filter)?.label}`}</HeroChip></>}
           title="Duplicate Mobile / Email"

@@ -1713,3 +1713,15 @@ the section's first page, and the section's pages are a tab bar above the conten
 `sectionTabs` in components/ag/navSections.ts). Every page keeps its own URL, so old links, bookmarks and notification
 links still work. Module switches still hide pages; a section with one page left is a plain link with no tab bar.
 Menu search lists pages found inside a section as "Section › Page".
+
+## 2026-12-06: Super Admin pages full width, no back-to-Settings buttons; Districts & Clubs tabs; district growth table removed
+
+- 51 Super Admin pages dropped their centred `max-w-7xl` (Global Search `max-w-[1200px]`) wrapper and use the full
+  content width, like Settings and Audit Log.
+- Back-to-Settings buttons removed (~30 pages, the Districts list and Modules): the side menu has every main page and
+  All Settings. SaHeader no longer defaults to a back link. Kept: back links that return to a parent record or list
+  (forms, drill-downs), and app-maintenance's Access Denied button (non-Super Admins have no Super Admin menu).
+- Super Admin menu: Districts and Clubs are one item, "Districts & Clubs", with the two lists as tabs. Section tabs
+  are not shown on one record's pages (an id next in the URL, e.g. /districts/12/members).
+- District Admin Overview: the "Membership growth by club" table is removed (owner 6 Dec). The component
+  (components/growth/DistrictGrowthCard.tsx) is no longer used anywhere.

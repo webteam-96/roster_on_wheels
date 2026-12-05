@@ -4,8 +4,7 @@
 import { AgCard } from "@/components/ag/AgUi";
 import { useAuth } from "@/contexts/AuthContext";
 import { CardContent } from "@/app/settings/_ag/agUiCompat";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, Coins } from "@/components/icons";
+import { Coins } from "@/components/icons";
 import Link from "next/link";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
@@ -34,11 +33,8 @@ export default function EmailCreditsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
           <div>
             <h1 className="m-0 text-title-1-medium text-text-primary">Email Credits</h1>
             <p className="m-0 mt-1 text-body-regular text-text-secondary">Manage email credits across clubs and districts</p>

@@ -2,7 +2,7 @@
 
 import { AG, AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
-import { SaBack, SaEmpty } from "@/app/settings/_ag/SaParts";
+import { SaEmpty } from "@/app/settings/_ag/SaParts";
 import { Button as BButton } from "@/components/base/buttons/button";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { SearchField } from "@/components/base/search-field/search-field";
@@ -120,8 +120,7 @@ export default function CurrencySettingsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-        <SaBack />
+      <div className="flex w-full flex-col gap-6">
         <AgHero
           chips={<><HeroChip>Super admin</HeroChip><HeroChip>Base currency {base}</HeroChip>{rates && <HeroChip dot={rates.isLive ? "#4ADE80" : AG.gold}>{rates.isLive ? "Live rates" : "Rates not reachable"}</HeroChip>}</>}
           title="Currency"

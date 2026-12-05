@@ -2,8 +2,6 @@
 
 
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
-import { ButtonLink } from "@/components/base/buttons/button";
-import { RiArrowLeftLine } from "@remixicon/react";
 import { AgCard } from "@/components/ag/AgUi";
 /**
  * App Route Maintenance — SuperAdmin switchboard.
@@ -603,7 +601,7 @@ export default function AppMaintenancePage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <ErrorAlert
           open={!!errorMessage}
           title="Error"
@@ -615,7 +613,6 @@ export default function AppMaintenancePage() {
           chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Mobile app</HeroChip></>}
           title="App Route Maintenance"
           lead={<>Mark mobile app routes as &quot;under maintenance&quot;. The mobile app respects these flags in real time.</>}
-          action={<ButtonLink href="/settings" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Settings</ButtonLink>}
         >
           <HeroTile label="Total routes" value={stats.total} />
           <HeroTile label="Under maintenance" value={stats.active} sub={stats.active > 0 ? "Mobile users will see blocks" : "All routes open"} />

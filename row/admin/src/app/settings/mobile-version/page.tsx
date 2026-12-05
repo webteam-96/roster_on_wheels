@@ -3,7 +3,6 @@
 
 import { AgCard } from "@/components/ag/AgUi";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CardContent } from "@/app/settings/_ag/agUiCompat";
 import { Badge } from "@/app/settings/_ag/agUiCompat";
@@ -18,7 +17,7 @@ import ErrorAlert from "@/components/ErrorAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
-import { ArrowLeft, Plus, Loader2 } from "@/components/icons";
+import { Plus, Loader2 } from "@/components/icons";
 import { getMobileVersions, createMobileVersion } from "@/services/api";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 
@@ -75,12 +74,9 @@ export default function MobileVersionPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/settings" aria-label="Back" title="Back"><ArrowLeft className="h-4 w-4" /></Link>
-            </Button>
             <div>
               <h1 className="m-0 text-title-1-medium text-text-primary flex items-center gap-2">
               Mobile App Version

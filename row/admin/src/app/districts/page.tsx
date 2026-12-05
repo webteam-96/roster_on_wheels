@@ -87,7 +87,6 @@ export default function DistrictsPage() {
         <PageHead
           title="Districts"
           lead="Find a district by its number, then open its dashboard, clubs or settings."
-          back="/"
           action={isSuperAdmin && <ButtonLink href="/districts/new" leadingIcon={Plus}>Add district</ButtonLink>}
         />
 

@@ -9,7 +9,7 @@ import { ButtonLink } from "@/components/base/buttons/button";
 import { cx } from "@/utils/cx";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 
-export function SaHeader({ title, lead, back = "/settings", actions }: { title: string; lead: ReactNode; back?: string | null; actions?: ReactNode }) {
+export function SaHeader({ title, lead, back = null, actions }: { title: string; lead: ReactNode; back?: string | null; actions?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 items-start gap-3">

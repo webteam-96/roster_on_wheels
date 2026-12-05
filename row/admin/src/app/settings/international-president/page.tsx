@@ -209,7 +209,7 @@ export default function InternationalPresidentPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SaHeader title="International President" lead="The RI President's profile for each Rotary year, shown on club and district websites."
           actions={!loading && <div className="w-56"><Select value={selectedYearId} onValueChange={setSelectedYearId}>
                     <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>

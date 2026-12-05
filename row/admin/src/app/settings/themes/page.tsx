@@ -151,7 +151,7 @@ export default function ThemesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SaHeader title="Themes" lead="Website themes clubs and districts can pick, with their preview image."
           actions={<BButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add Theme</BButton>} />
 

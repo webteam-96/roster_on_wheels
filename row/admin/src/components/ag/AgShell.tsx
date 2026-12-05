@@ -176,7 +176,7 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
     if (g) g.items.push(item); else groups.push({ name, items: [item] });
   }
   // The open page's section pages, shown as tabs above the content (none outside a section or for a one-page section).
-  const tabs = sectionTabs(visibleNav, activeTo);
+  const tabs = sectionTabs(visibleNav, activeTo, pathname);
 
   // Smooth scroll (owner 3 Dec: Lenis). The shell scrolls inside its own fixed container, not the window.
   // allowNestedScroll keeps the sidebar, wide tables and listboxes scrolling on their own; Lenis turns itself off

@@ -5,7 +5,6 @@ import { AgCard } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader, CardTitle } from "@/app/settings/_ag/agUiCompat";
 import { Input } from "@/app/settings/_ag/agUiCompat";
@@ -21,7 +20,7 @@ import SuccessAlert from "@/components/SuccessAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import {
-  ArrowLeft, Plus, Pencil, Trash2, Power, PowerOff, FileText, Download,
+  Plus, Pencil, Trash2, Power, PowerOff, FileText, Download,
   CheckCircle2, Clock, AlertTriangle, XCircle, Globe,
   RotateCw, Server, Loader2, Lock, Wrench, ChevronDown,
 } from "@/components/icons";
@@ -366,14 +365,13 @@ export default function DistrictWebsitesPage() {
         </div>
       )}
 
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <AgHero
           chips={<><HeroChip>All districts</HeroChip><HeroChip>No subscription or expiry</HeroChip></>}
           title="District Websites"
           lead="Manage district website subdomains."
           action={
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/settings" className="inline-flex items-center gap-1.5 px-2 text-body-medium text-accent-200"><ArrowLeft className="h-3.5 w-3.5" />Back to Settings</Link>
             {hasPlesk && <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="bg-background-primary-default" title="Advanced Plesk tools">

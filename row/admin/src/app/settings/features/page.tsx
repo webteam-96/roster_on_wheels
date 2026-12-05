@@ -3,14 +3,11 @@
 
 import { AgCard } from "@/components/ag/AgUi";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { getFeatures, setFeature, type PlatformFeature } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/app/settings/_ag/agUiCompat";
 import { CardContent } from "@/app/settings/_ag/agUiCompat";
 import ErrorAlert from "@/components/ErrorAlert";
-import { ArrowLeft } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 // Super Admin > Features: platform-wide module switches (api/Services/FeatureGate.cs). Flagged modules are built
@@ -54,11 +51,8 @@ export default function FeaturesPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" asChild>
-            <Link href="/settings" aria-label="Back to settings"><ArrowLeft className="h-4 w-4" /></Link>
-          </Button>
           <div>
             <h1 className="m-0 text-title-1-medium text-text-primary">Features</h1>
             <p className="m-0 mt-1 text-body-regular text-text-secondary">Turn a module on for everyone. Club and district module settings still apply.</p>

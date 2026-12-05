@@ -14,8 +14,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Plus, Pencil, Trash2, Loader2, RefreshCw, RotateCw } from "@/components/icons";
+import { Plus, Pencil, Trash2, Loader2, RefreshCw, RotateCw } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
 import { Label } from "@/app/settings/_ag/agUiCompat";
@@ -239,9 +238,6 @@ export default function RazorpayRouteAccountsPage() {
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <Link href="/settings" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700 mb-1">
-              <ArrowLeft className="h-4 w-4" /> Settings
-            </Link>
             <h1 className="text-2xl font-bold text-azure">Razorpay Route Accounts</h1>
             <p className="text-sm text-slate-500">Linked accounts (acc_…) that club-website payments can be routed to. Adding one creates it on Razorpay.</p>
           </div>

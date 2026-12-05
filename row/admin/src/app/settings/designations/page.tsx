@@ -29,10 +29,10 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { Chip } from "@/components/base/badges/chip";
-import { Button as BButton, ButtonLink } from "@/components/base/buttons/button";
+import { Button as BButton } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
-import { RiAddLine, RiArrowLeftLine, RiDownload2Line } from "@remixicon/react";
+import { RiAddLine, RiDownload2Line } from "@remixicon/react";
 import { cx } from "@/utils/cx";
 
 export default function DesignationsPage() {
@@ -148,7 +148,6 @@ export default function DesignationsPage() {
       <div className="flex flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <ButtonLink href="/settings" variant="ghost" size="small" iconOnly leadingIcon={RiArrowLeftLine} aria-label="Back to settings" title="Back to settings" />
             <div className="min-w-0">
               <h1 className="m-0 text-title-1-medium text-text-primary">Designations</h1>
               <p className="m-0 mt-1 text-body-regular text-text-secondary">Board of directors designations, in the order clubs see them.</p>

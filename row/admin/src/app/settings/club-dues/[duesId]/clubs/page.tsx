@@ -192,7 +192,7 @@ export default function ClubDuesClubsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <AgHero
           chips={<><HeroChip>Super Admin</HeroChip><HeroChip>District dues</HeroChip><HeroChip>Campaign {duesId}</HeroChip></>}
           title="District Dues: Clubs"

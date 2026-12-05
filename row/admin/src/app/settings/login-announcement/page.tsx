@@ -1,7 +1,7 @@
 "use client";
 
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
-import { SaBack, SaEmpty, FontSizeSelect } from "@/app/settings/_ag/SaParts";
+import { SaEmpty, FontSizeSelect } from "@/app/settings/_ag/SaParts";
 import { Button as BButton } from "@/components/base/buttons/button";
 import { Chip } from "@/components/base/badges/chip";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
@@ -524,11 +524,10 @@ export default function LoginAnnouncementPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <SaBack />
         <AgHero
           chips={<><HeroChip>Super admin</HeroChip><HeroChip>Popup after sign-in</HeroChip></>}
           title="Login Announcement"

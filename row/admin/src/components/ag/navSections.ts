@@ -45,11 +45,14 @@ export function activeMenuPath(items: NavItem[], pathname: string | null, active
 
 /**
  * The tabs above the content: the pages of the section the open page belongs to, in menu order. `items` are the
- * pages the user may see. Empty when the page is in no section or its section has only one page left.
+ * pages the user may see. Empty when the page is in no section or its section has only one page left, and on a
+ * page for one record under a tab (an id next in the URL, e.g. /districts/12/members): the section's tabs would
+ * switch away from that record, not between its views.
  */
-export function sectionTabs(items: NavItem[], activeTo: string | undefined): NavItem[] {
+export function sectionTabs(items: NavItem[], activeTo: string | undefined, pathname?: string | null): NavItem[] {
   const section = items.find((n) => n.to === activeTo)?.section;
-  if (!section) return [];
+  if (!section || !activeTo) return [];
+  if (pathname && /^\/\d+(\/|$)/.test(pathname.slice(activeTo.length))) return [];
   const pages = items.filter((n) => n.section === section);
   return pages.length > 1 ? pages : [];
 }

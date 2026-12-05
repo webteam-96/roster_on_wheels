@@ -14,14 +14,14 @@ import { AgBento, AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/component
 import { AgDonut } from "@/components/ag/AgCharts";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Chip } from "@/components/base/badges/chip";
-import { Button, ButtonLink } from "@/components/base/buttons/button";
+import { Button } from "@/components/base/buttons/button";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
 import { Input } from "@/components/base/input/input";
 import { Label } from "@/components/base/input/label";
 import { Pagination } from "@/components/base/pagination/pagination";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
-import { RiArrowLeftLine, RiDownload2Line, RiEyeLine, RiResetLeftLine, RiSearchLine } from "@remixicon/react";
+import { RiDownload2Line, RiEyeLine, RiResetLeftLine, RiSearchLine } from "@remixicon/react";
 import { cx } from "@/utils/cx";
 
 const toCal = (s: string): CalendarDate | null => { try { return s ? parseDate(s) : null; } catch { return null; } };
@@ -150,12 +150,11 @@ export default function EmailLogPage() {
 
   return (
     <ProtectedRoute requireSuperAdmin>
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <div className="flex w-full flex-col gap-6">
         <AgHero
           chips={<><HeroChip>All districts and clubs</HeroChip><HeroChip>{fmtInt(all)} emails on record</HeroChip></>}
           title="Email Log"
           lead="Every email sent via Brevo. Click a row to view the full HTML body."
-          action={<ButtonLink href="/settings" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Back to Settings</ButtonLink>}
         >
           <HeroTile label="Last 24 hours" value={fmtInt(summary?.last24h ?? 0)} sub="Emails sent" />
           <HeroTile label="Last 7 days" value={fmtInt(summary?.last7d ?? 0)} sub="Emails sent" />
