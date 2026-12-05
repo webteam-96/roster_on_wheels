@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class NewsletterListDto
@@ -31,8 +32,9 @@ public class NewsletterDetailDto
     public string Status { get; set; } = "";
 }
 
-public class CreateNewsletterDto
+public class CreateNewsletterDto : IValidatableObject
 {
+    [Required(AllowEmptyStrings = false), MaxLength(50)] // Title column is varchar(50)
     public string Title { get; set; } = "";
     public DateTime PublishDateTime { get; set; }
     public DateTime ExpiryDateTime { get; set; }
@@ -40,10 +42,14 @@ public class CreateNewsletterDto
     public string? LinkUrl { get; set; }
     public string? FilePath { get; set; }
     public bool IsSendEmail { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext _) =>
+        PublishWindow.Check(PublishDateTime, ExpiryDateTime);
 }
 
-public class UpdateNewsletterDto
+public class UpdateNewsletterDto : IValidatableObject
 {
+    [Required(AllowEmptyStrings = false), MaxLength(50)] // Title column is varchar(50)
     public string Title { get; set; } = "";
     public DateTime PublishDateTime { get; set; }
     public DateTime ExpiryDateTime { get; set; }
@@ -51,4 +57,7 @@ public class UpdateNewsletterDto
     public string? LinkUrl { get; set; }
     public string? FilePath { get; set; }
     public bool IsSendEmail { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext _) =>
+        PublishWindow.Check(PublishDateTime, ExpiryDateTime);
 }

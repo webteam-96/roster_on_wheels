@@ -59,7 +59,7 @@ public class CreateAnnouncementDto : IValidatableObject
     public List<DateTime>? Reminders { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext _) =>
-        AnnouncementDates.Check(PublishDateTime, ExpiryDateTime);
+        PublishWindow.Check(PublishDateTime, ExpiryDateTime);
 }
 
 // Live test 5 Dec: the API saved an announcement with no title and no dates; only the form checked them.
@@ -78,18 +78,5 @@ public class UpdateAnnouncementDto : IValidatableObject
     public List<DateTime>? Reminders { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext _) =>
-        AnnouncementDates.Check(PublishDateTime, ExpiryDateTime);
-}
-
-internal static class AnnouncementDates
-{
-    public static IEnumerable<ValidationResult> Check(DateTime publish, DateTime expiry)
-    {
-        if (publish == default)
-            yield return new ValidationResult("Publish date and time are required.", new[] { "PublishDateTime" });
-        if (expiry == default)
-            yield return new ValidationResult("Expiry date and time are required.", new[] { "ExpiryDateTime" });
-        else if (publish != default && expiry < publish)
-            yield return new ValidationResult("Expiry date and time must be on or after the publish date and time.", new[] { "ExpiryDateTime" });
-    }
+        PublishWindow.Check(PublishDateTime, ExpiryDateTime);
 }

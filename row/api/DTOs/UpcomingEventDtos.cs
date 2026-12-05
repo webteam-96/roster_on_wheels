@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class UpcomingEventListDto
@@ -51,8 +52,9 @@ public class EventReminderDto
     public DateTime ReminderDateTime { get; set; }
 }
 
-public class CreateUpcomingEventDto
+public class CreateUpcomingEventDto : IValidatableObject
 {
+    [Required(AllowEmptyStrings = false), MaxLength(50)] // Title column is varchar(50)
     public string Title { get; set; } = "";
     public string? Description { get; set; }
     public string? ImagePath { get; set; }
@@ -68,10 +70,16 @@ public class CreateUpcomingEventDto
     /// <summary>null: one event. "weekly", "fortnightly" or "monthly": RepeatCount events, linked by series_id.</summary>
     public string? Repeat { get; set; }
     public int RepeatCount { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext _) =>
+        EventDate == default
+            ? new[] { new ValidationResult("Event date is required.", new[] { nameof(EventDate) }) }
+            : PublishWindow.Check(PublishDate, ExpiryDate, nameof(PublishDate), nameof(ExpiryDate));
 }
 
-public class UpdateUpcomingEventDto
+public class UpdateUpcomingEventDto : IValidatableObject
 {
+    [Required(AllowEmptyStrings = false), MaxLength(50)] // Title column is varchar(50)
     public string Title { get; set; } = "";
     public string? Description { get; set; }
     public string? ImagePath { get; set; }
@@ -85,4 +93,9 @@ public class UpdateUpcomingEventDto
     public List<DateTime>? Reminders { get; set; }
     /// <summary>Not sent: the event keeps its type. Sent: the new type, or 0 for none.</summary>
     public int? EventTypeId { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext _) =>
+        EventDate == default
+            ? new[] { new ValidationResult("Event date is required.", new[] { nameof(EventDate) }) }
+            : PublishWindow.Check(PublishDate, ExpiryDate, nameof(PublishDate), nameof(ExpiryDate));
 }
