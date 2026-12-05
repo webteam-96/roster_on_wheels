@@ -1700,3 +1700,8 @@ v2, so `payments_stripe_connect_e2e.py` now seeds the account row (11/11). `dotn
   by the link expiry the API writes, not `created_date`, whose default differs between databases.
 - `ClubScope` (club admin header on `/clubs/{id}` pages) names the selected club when it is not one the user holds,
   instead of the picker's fallback to their own first club.
+- Server-side checks on announcements, documents, newsletters and upcoming events (club + district DTOs): title
+  required, max 50 (column size), publish and expiry dates required, expiry not before publish, events need the
+  event date (`DTOs/PublishWindow.cs`). "Not in the past" stays a form rule so old records can still be edited.
+- `useSyncClubIdFromUrl` follows a `/clubs/{id}` URL into the selected club only for a club the user can act on
+  (SuperAdmin, AG, District Admin with all-clubs access, the club's own admin), as AuthContext's reconcile does.
