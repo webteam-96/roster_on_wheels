@@ -285,6 +285,9 @@ public class YearRolloverService
             SELECT id, group_name FROM district_committee_group
             WHERE fk_district_id = @districtId AND fk_year_id = @fromYearId AND COALESCE(isdeleted,0) = 0 ORDER BY sort_order, group_name", a, tx))
         {
+            // Club Presidents / Secretaries fill themselves from each club's board in the new year;
+            // copying them made a second "Club Presidents" group there (owner 9 Dec).
+            if (DcAutoGroupService.IsAutoGroupName(g.Name)) continue;
             var c = new CommitteeRow { SourceId = g.Id, Name = g.Name };
             if (targets.TryGetValue(NormName(g.Name), out var t)) { c.TargetId = t; c.Action = "exists"; }
 

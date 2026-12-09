@@ -39,8 +39,8 @@ export default function DistrictEgovernanceKpis({ districtId, yearId }: { distri
       <KpiCard title="Monthly Reports" value={String(monthlyReports)} subtitle="Submitted on time" icon={FileSpreadsheet} color="blue" />
       <KpiCard
         title="Avg Awards Score"
-        value={avgCitationScore == null ? "–" : `${Math.round(avgCitationScore)}/1000`}
-        subtitle={avgCitationScore == null ? "Pending" : "All clubs"}
+        value={avgCitationScore == null ? "–" : String(Math.round(avgCitationScore))} // points + bonus have no 1000 cap (showed 1570/1000)
+        subtitle={avgCitationScore == null ? "Pending" : "Points, clubs with a score"}
         icon={Award}
         color="gold"
       />

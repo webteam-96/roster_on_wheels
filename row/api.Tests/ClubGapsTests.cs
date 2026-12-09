@@ -84,17 +84,4 @@ public class ClubGapsTests
     {
         Assert.Throws<InvalidOperationException>(() => UpcomingEventService.RepeatOffsets(repeat, count));
     }
-
-    [Theory]
-    [InlineData(null, "Not given")]
-    [InlineData(17, "Under 18")]
-    [InlineData(18, "18-30")]
-    [InlineData(30, "18-30")]
-    [InlineData(31, "31-45")]
-    [InlineData(60, "46-60")]
-    [InlineData(61, "Over 60")]
-    public void BandOf_uses_the_district_dashboard_bands(int? age, string band)
-    {
-        Assert.Equal(band, MemberInsightsService.BandOf(age));
-    }
 }

@@ -11,7 +11,7 @@ import { SearchField } from "@/components/base/search-field/search-field";
 
 const ini = (n?: string) => (n ?? "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
 
-interface Result { memberId: number; name?: string; mobile?: string; clubName?: string; profilePhoto?: string }
+interface Result { memberId: number; name?: string; mobile?: string; email?: string; clubName?: string; profilePhoto?: string }
 
 export function MemberSearch({ value, onChange, results, loading, show, onFocus, onSelect, selectedName, selectedPhoto, onClear }: {
   value: string;
@@ -39,7 +39,7 @@ export function MemberSearch({ value, onChange, results, loading, show, onFocus,
                 <Avatar size="sm" src={r.profilePhoto ? getPhotoUrl(r.profilePhoto) : undefined} initials={ini(r.name)} alt="" />
                 <span className="min-w-0">
                   <span className="block truncate text-body-medium text-text-primary">{r.name}</span>
-                  <span className="block truncate text-caption-1-regular text-text-secondary">{[r.mobile, r.clubName].filter(Boolean).join(" | ") || "-"}</span>
+                  <span className="block truncate text-caption-1-regular text-text-secondary">{[r.mobile, r.email, r.clubName].filter(Boolean).join(" | ") || "-"}</span>
                 </span>
               </button>
             </li>

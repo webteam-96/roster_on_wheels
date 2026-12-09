@@ -163,6 +163,8 @@ public sealed class PaymentCheckoutService
         if (_gateway == null) throw new InvalidOperationException("Online payments are not switched on.");
         if (IsSimulated && !await IsSimulationAllowedAsync(r.Flow, r.FlowRef))
             throw new InvalidOperationException(LegacyGateways.NoGatewayMessage);
+        if (!await CollectsOnlineAsync(r.Flow, r.FlowRef))
+            throw new InvalidOperationException(OfflineOnlyMessage);
         // Owner, 2026-12-03: on every payment the payer covers the gateway's fee, so the receiver gets the full price.
         r = r with { Fee = FeeFor(r.Amount, r.Currency) };
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
@@ -178,6 +180,30 @@ public sealed class PaymentCheckoutService
             new { Token = token, Gateway = _gateway.Code, r.Flow, r.FlowRef, r.MerchantOrderId, r.Total, r.Fee, r.Currency,
                   r.Description, r.ReturnUrl, r.CancelUrl });
         return new CheckoutSessionDto("Redirect", redirectUrl, r.MerchantOrderId, _gateway.Code, token);
+    }
+
+    public const string OfflineOnlyMessage =
+        "This district or club takes payments offline only. Please pay them directly; they will record your payment.";
+
+    /// <summary>
+    /// The Online / Offline switch on the admin Payments page (payment_collection_settings, no row = online).
+    /// Applies to money owed to a district or club; a club's payments also stop when its district is set to offline.
+    /// ROW's own sales (wallet, website, subscription) are never affected.
+    /// </summary>
+    public async Task<bool> CollectsOnlineAsync(string flow, long flowRef)
+    {
+        if (!StripePaymentGateway.PayeeSql.TryGetValue(flow, out var sql)) return true;
+        await using var conn = Conn();
+        var payee = await conn.QueryFirstOrDefaultAsync<Payee>(sql, new { Id = flowRef });
+        if (payee is not { OwnerId: > 0 }) return true; // the gateway refuses an order with no payee
+        return !await conn.ExecuteScalarAsync<bool>(@"
+            SELECT EXISTS (
+                SELECT 1 FROM payment_collection_settings s
+                WHERE s.collect_online = 0
+                  AND ((s.owner_type = @OwnerType AND s.owner_id = @OwnerId)
+                    OR (@OwnerType = 'club' AND s.owner_type = 'district'
+                        AND s.owner_id = (SELECT c.fk_district_id FROM club_master c WHERE c.pk_club_id = @OwnerId))))",
+            new { payee.OwnerType, payee.OwnerId });
     }
 
     private static string GatewayConfigName(string code) => code == StripePaymentGateway.GatewayCode ? "Stripe" : code;

@@ -14,6 +14,7 @@ import {
 } from "@remixicon/react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AgBento, AgCard, AgPage, AgPill, AgSectionHead, type AgTone } from "@/components/ag/AgUi";
+import CollectionModeCard from "@/components/payments/CollectionModeCard";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { Input } from "@/components/base/input/input";
@@ -348,6 +349,8 @@ export default function ClubPaymentAccounts({ ownerId }: { ownerId: number | nul
         <HeroTile label="Live and verified" value={accounts === null ? "-" : live} sub="Can take payments now" />
         <HeroTile label="Gateways available" value={coverage ? gateways.length : "-"} sub={gatewayList || "None switched on"} />
       </AgHero>
+
+      {ownerId && <CollectionModeCard ownerType="club" ownerId={ownerId} />}
 
       {error && <AgCard className="flex items-center gap-3"><AgPill tone="bad">Error</AgPill><p role="alert" className="m-0 text-body-medium">{error}</p></AgCard>}
       {notice && <p className="m-0 text-body-medium text-text-primary" role="status"><AgPill tone="good">Done</AgPill> <span className="ms-2">{notice}</span></p>}

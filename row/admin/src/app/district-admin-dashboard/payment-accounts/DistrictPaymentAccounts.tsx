@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Copy, Loader2, Plus, PowerOff, Power, RefreshCw } from "@/components/icons";
 import { AgCard, AgPill, AgSectionHead, AgError } from "@/components/ag/AgUi";
+import CollectionModeCard from "@/components/payments/CollectionModeCard";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Button } from "@/components/ui/button";
@@ -368,6 +369,8 @@ export default function DistrictPaymentAccounts({ ownerType, ownerId }: { ownerT
         <HeroTile label="Verified" value={accounts === null ? "\u2026" : verified} sub="active and checked with the gateway" />
         <HeroTile label="Gateways available" value={coverage ? gateways.length : "\u2026"} sub={gateways.length ? gatewayList : "none switched on yet"} />
       </AgHero>
+
+      <CollectionModeCard ownerType={ownerType} ownerId={ownerId} />
 
       {coverageLine && (
         <AgCard className="flex flex-wrap items-center gap-3" ariaLabel="Gateway coverage">

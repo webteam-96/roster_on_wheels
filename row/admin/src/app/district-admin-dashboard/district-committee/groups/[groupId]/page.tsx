@@ -137,6 +137,8 @@ export default function DistrictAdminDashboardGroupDetailPage() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const searchTimeout = useRef<any>(null);
+  // Latest search text: a slower answer to an older search must not overwrite the newer one ("kal" showing for "kalpesh").
+  const searchQuery = useRef("");
   const [showSearchResults, setShowSearchResults] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -201,16 +203,19 @@ export default function DistrictAdminDashboardGroupDetailPage() {
   // Smart search
   const handleMemberSearch = (val: string) => {
     setMemberSearch(val);
+    searchQuery.current = val;
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
     if (val.length < 2) { setSearchResults([]); setShowSearchResults(false); return; }
     setSearchLoading(true);
+    setSearchResults([]);
     searchTimeout.current = setTimeout(async () => {
       try {
         const results = await searchDistrictCommitteeMembers(districtId, val);
+        if (searchQuery.current !== val) return;
         setSearchResults(results);
         setShowSearchResults(true);
       } catch { setSearchResults([]); }
-      finally { setSearchLoading(false); }
+      finally { if (searchQuery.current === val) setSearchLoading(false); }
     }, 400);
   };
 

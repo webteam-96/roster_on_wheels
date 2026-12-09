@@ -33,12 +33,6 @@ export interface PointAward {
   awardDate: string;
 }
 
-export interface AgeDistribution {
-  members: number;
-  averageAge: number | null;
-  bands: { label: string; count: number }[];
-}
-
 export interface LoginActivityRow {
   memberId: number;
   memberName: string;

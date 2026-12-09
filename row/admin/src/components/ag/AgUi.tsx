@@ -141,10 +141,11 @@ export function AgBento({ children }: { children: ReactNode }) {
 }
 
 /** BoardUI table frame: hairline box that scrolls sideways on narrow screens. */
-export function AgTable({ children, label }: { children: ReactNode; label: string }) {
+/** flush: no frame of its own, for a table inside a card that already has one (search bar + table as one card). */
+export function AgTable({ children, label, flush = false }: { children: ReactNode; label: string; flush?: boolean }) {
   return (
     <div
-      className={cx("relative overflow-x-auto rounded-2lg border border-separator-border outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring", m.rows)}
+      className={cx("relative overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring", !flush && "rounded-2lg border border-separator-border", m.rows)}
       role="region"
       aria-label={label}
       tabIndex={0}

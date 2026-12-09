@@ -197,7 +197,6 @@ public class DistrictAdminMembershipResponse
     public int NewMembersThisYear { get; set; }
     public int TerminatedThisYear { get; set; }
     public List<DistrictAdminClubStat> ClubBreakdown { get; set; } = new();
-    public List<DistrictAdminMemberStat> AgeGroups { get; set; } = new();
     public List<ClubAdminMemberGrowthPoint> MonthlyTrend { get; set; } = new();
 
     // ── new Wave 13A2 fields (additive) ─────────────────────────────────

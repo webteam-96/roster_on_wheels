@@ -82,7 +82,6 @@ export interface DistrictAdminMembershipResponse {
   newMembersThisYear: number;
   terminatedThisYear: number;
   clubBreakdown: DistrictAdminClubStat[];
-  ageGroups: DistrictAdminMemberStat[];
   monthlyTrend: ClubAdminMemberGrowthPoint[];
 }
 

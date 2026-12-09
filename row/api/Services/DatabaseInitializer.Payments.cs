@@ -67,6 +67,17 @@ public partial class DatabaseInitializer
                 UNIQUE KEY uq_payment_account_owner (owner_type, owner_id, gateway)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
+        // Online / offline collection switch per district or club (2026-12-09-payment-collection.sql). No row = online.
+        await connection.ExecuteAsync(@"
+            CREATE TABLE IF NOT EXISTS payment_collection_settings (
+                owner_type VARCHAR(10) NOT NULL,
+                owner_id INT NOT NULL,
+                collect_online TINYINT(1) NOT NULL DEFAULT 1,
+                modified_by INT NOT NULL,
+                modified_date DATETIME NOT NULL,
+                PRIMARY KEY (owner_type, owner_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
         await connection.ExecuteAsync(@"
             CREATE TABLE IF NOT EXISTS club_dues_member_account_payments (
                 pk_id BIGINT NOT NULL AUTO_INCREMENT,

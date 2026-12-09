@@ -9,23 +9,15 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { section: "Overview", to: `${B}/overview`, label: "Overview" },
 
   // Tab names and order as on RIZones (owner 7 Dec): Directory, District Committee, Assistant Governors, Clubs.
+  // Owner 9 Dec: no separate Committees tab (District Committee already shows them).
   { section: "Members & Clubs", to: `${B}/membership`, label: "Directory", moduleKey: "directory" },
   { section: "Members & Clubs", to: `${B}/district-committee`, label: "District Committee" },
   { section: "Members & Clubs", to: `${B}/ag`, label: "Assistant Governors" },
   { section: "Members & Clubs", to: `${B}/clubs`, label: "Clubs" },
-  { section: "Members & Clubs", to: `${B}/committees`, label: "Committees" },
-  // Hidden while the contacts_growth feature is off.
-  { section: "Members & Clubs", to: `${B}/contacts`, label: "Contacts" },
+  // Owner 9 Dec: Contacts hidden from the menu (page stays reachable by URL).
 
-  { section: "Goals & Awards", to: `${B}/goal-setting`, label: "Goal Setting", moduleKey: "goal_setting" },
-  { section: "Goals & Awards", to: `${B}/targets`, label: "Targets" },
-  { section: "Goals & Awards", to: `${B}/rcc-goals`, label: "RCC & District Goals", moduleKey: "goal_setting" },
+  // Owner 9 Dec: Goals & Awards keeps only RCC Goals (other pages stay reachable by URL, not in the menu).
   { section: "Goals & Awards", to: `${B}/rcc`, label: "RCC Goals", moduleKey: "goal_setting" },
-  // Rotary.org figures + DG Sync. Hidden while the goal_setting_rotary module is off.
-  { section: "Goals & Awards", to: `${B}/goal-setting-rotary`, label: "Rotary.org Goals" },
-  { section: "Goals & Awards", to: `${B}/district-set-goals`, label: "District Set Goals", moduleKey: "goal_setting" },
-  // Alerts from club president to AG to DG. Hidden while the escalation feature is off.
-  { section: "Goals & Awards", to: `${B}/escalation`, label: "Escalation Alerts" },
 
   { section: "Club Reporting", to: `${B}/egovernance`, label: "E-Governance", moduleKey: "reports" },
   { section: "Club Reporting", to: `${B}/custom-reports`, label: "Report Builder" },
@@ -33,8 +25,6 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { section: "Projects & Events", to: `${B}/foundation`, label: "Projects / Events", moduleKey: "trf_contribution" },
   // Kaizen Events hub inside the district layout (also at /events/manage); shown per lib/events/menu.ts.
   { section: "Projects & Events", to: `${B}/events`, label: "Events" },
-  { section: "Projects & Events", to: `${B}/youth-programs`, label: "Youth Programs" },
-  { section: "Projects & Events", to: `${B}/service-hours`, label: "Service Hours" },
 
   { section: "Foundation & Giving", to: `${B}/foundation-designations`, label: "Foundation Designations", moduleKey: "directory" },
   { section: "Foundation & Giving", to: `${B}/donations`, label: "Donations" },
@@ -45,12 +35,6 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { section: "Communication", to: `${B}/quick-links`, label: "Quick Links" },
   { section: "Communication", to: `${B}/surveys`, label: "Surveys" },
 
-  { section: "Engagement & Network", to: `${B}/engagement`, label: "Engagement" },
-  { section: "Engagement & Network", to: `${B}/member-map`, label: "Member Map" },
-  { section: "Engagement & Network", to: `${B}/business-directory`, label: "Business Directory" },
-  { section: "Engagement & Network", to: `${B}/job-board`, label: "Job Board" },
-  { section: "Engagement & Network", to: `${B}/speaker-bureau`, label: "Speaker Bureau" },
-  { section: "Engagement & Network", to: `${B}/chat-moderation`, label: "Chat Moderation" },
 
   // District admins edit their campaign's branding + email copy; amounts, dates, clubs and splits stay SuperAdmin-only.
   { section: "Dues & Payments", to: `${B}/club-dues`, label: "District Dues" },
@@ -83,7 +67,6 @@ export const DISTRICT_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/district-admin-dashboard/committees":    "Committees",
   "/district-admin-dashboard/comms-settings": "Email Settings",
   "/district-admin-dashboard/chat-moderation": "Chat Moderation",
-  "/district-admin-dashboard/job-board":     "Job Board",
   "/district-admin-dashboard/egovernance":   "E-Governance & Reporting",
   "/district-admin-dashboard/rcc-goals": "RCC & District Goals",
   "/district-admin-dashboard/goal-setting":  "Goal Setting",
@@ -93,13 +76,9 @@ export const DISTRICT_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/district-admin-dashboard/donations": "Donations",
   "/district-admin-dashboard/events": "Events",
   "/district-admin-dashboard/speaker-bureau": "Speaker Bureau",
-  "/district-admin-dashboard/youth-programs":        "Youth Programs",
   "/district-admin-dashboard/custom-reports": "Report Builder",
-  "/district-admin-dashboard/member-map": "Member Map",
-  "/district-admin-dashboard/business-directory": "Business Directory",
   "/district-admin-dashboard/targets":       "Targets",
   "/district-admin-dashboard/rollover":      "Year-end Rollover",
-  "/district-admin-dashboard/service-hours": "Service Hours",
   "/district-admin-dashboard/escalation":    "Escalation Alerts",
   "/district-admin-dashboard/meeting-compliance": "Meeting Compliance",
   "/district-admin-dashboard/my-district-website": "My District Website",

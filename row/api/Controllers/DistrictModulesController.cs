@@ -5542,7 +5542,52 @@ public class DistrictModulesController : ControllerBase
         var items = await conn.QueryAsync<dynamic>(pageSql, parameters);
 
         var totalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize);
-        return Ok(new { items, totalCount, page, pageSize, totalPages });
+
+        // Owner 9 Dec: the list also shows the year's Club Presidents / Secretaries (Board of Directors) and the
+        // Club / District Admins (admin roles carry no year, so only on the current year). Read-only, one row per
+        // person, people already on the committee left out. Sent with page 1 only.
+        IEnumerable<dynamic> officers = Array.Empty<dynamic>();
+        if (page == 1 && yearId.HasValue)
+        {
+            var currentYearId = await AdminYearService.GetCurrentYearIdAsync(conn);
+            parameters.Add("IsCurrent", currentYearId == yearId ? 1 : 0);
+            officers = await conn.QueryAsync<dynamic>(@"
+                SELECT m.pk_member_master_profile_id AS memberId, m.MemberName AS name,
+                       m.PrimaryMobileNumber AS mobile, m.EmailId AS email,
+                       GROUP_CONCAT(DISTINCT x.role ORDER BY x.ord SEPARATOR ', ') AS districtDesignation,
+                       GROUP_CONCAT(DISTINCT c.ClubName ORDER BY c.ClubName SEPARATOR ', ') AS clubName,
+                       CASE WHEN m.ProfilePhotoPath IS NULL OR m.ProfilePhotoPath = '' THEN NULL
+                            WHEN m.ProfilePhotoPath LIKE '/%' OR m.ProfilePhotoPath LIKE 'http%' THEN m.ProfilePhotoPath
+                            ELSE CONCAT('/Documents/directory/', SUBSTRING_INDEX(m.ProfilePhotoPath, '/', -1)) END AS profilePhoto
+                FROM (
+                    -- By name, as DcAutoGroupService does: Club Secretary's id is 4 on live, not 2.
+                    SELECT b.fk_member_master_profile_id AS mid, dm.designation_name AS role,
+                           IF(dm.designation_name = 'Club President', 1, 2) AS ord, b.fk_club_id AS clubId
+                    FROM board_of_directors b JOIN club_master bc ON bc.pk_club_id = b.fk_club_id
+                    JOIN designation_master dm ON dm.pk_designation_id = b.fk_designation_id
+                    WHERE COALESCE(b.isdeleted,0) = 0 AND b.fk_year_id = @YearId AND bc.fk_district_id = @DistrictId
+                      AND dm.designation_name IN ('Club President', 'Club Secretary')
+                    UNION ALL
+                    SELECT mr.fk_member_master_profile_id, 'Club Admin', 3, mr.fk_club_id
+                    FROM member_roles mr JOIN club_master rc ON rc.pk_club_id = mr.fk_club_id
+                    WHERE @IsCurrent = 1 AND mr.fk_role_id = 2 AND rc.fk_district_id = @DistrictId
+                      AND COALESCE(mr.isdeleted,0) = 0 AND COALESCE(mr.IsActive,1) = 1
+                    UNION ALL
+                    SELECT mr.fk_member_master_profile_id, 'District Admin', 0, NULL
+                    FROM member_roles mr
+                    WHERE @IsCurrent = 1 AND mr.fk_role_id = 2 AND mr.fk_district_id = @DistrictId
+                      AND COALESCE(mr.isdeleted,0) = 0 AND COALESCE(mr.IsActive,1) = 1
+                ) x
+                JOIN member_master_profile m ON m.pk_member_master_profile_id = x.mid AND m.isdeleted = 0
+                LEFT JOIN club_master c ON c.pk_club_id = x.clubId
+                WHERE NOT EXISTS (SELECT 1 FROM district_committee_member d
+                                  WHERE d.fk_district_id = @DistrictId AND d.fk_year_id = @YearId AND d.isdeleted = 0
+                                    AND d.fk_member_id = x.mid)
+                GROUP BY m.pk_member_master_profile_id, m.MemberName, m.PrimaryMobileNumber, m.EmailId, m.ProfilePhotoPath
+                HAVING @Search IS NULL OR name LIKE @Search OR mobile LIKE @Search OR email LIKE @Search OR clubName LIKE @Search
+                ORDER BY MIN(x.ord), name", parameters);
+        }
+        return Ok(new { items, totalCount, page, pageSize, totalPages, officers });
     }
 
     [HttpGet("api/districts/{districtId}/committee/members/available-years")]
@@ -5561,6 +5606,26 @@ public class DistrictModulesController : ControllerBase
         return Ok(years);
     }
 
+    // Owner 9 Dec: a person is on the district committee once per year. Same member record, or (non-member) the same
+    // name with the same email or mobile, already listed this year = refused (name too: families share an email).
+    // exceptId skips the row being edited.
+    private static async Task<bool> CommitteeDuplicateAsync(System.Data.Common.DbConnection conn, int districtId, int yearId,
+        DistrictCommitteeMemberDto dto, int? exceptId = null)
+    {
+        var email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim();
+        var mobile = string.IsNullOrWhiteSpace(dto.Mobile) ? null : dto.Mobile.Trim();
+        var memberId = dto.MemberId is > 0 ? dto.MemberId : null;
+        var name = string.IsNullOrWhiteSpace(dto.Name) ? null : dto.Name.Trim();
+        if (memberId == null && (name == null || (email == null && mobile == null))) return false;
+        return await conn.ExecuteScalarAsync<int>(@"
+            SELECT COUNT(*) FROM district_committee_member
+            WHERE fk_district_id=@DistrictId AND fk_year_id=@YearId AND isdeleted=0 AND (@ExceptId IS NULL OR id<>@ExceptId)
+              AND ((@MemberId IS NOT NULL AND fk_member_id=@MemberId)
+                OR (@Name IS NOT NULL AND LOWER(TRIM(name))=LOWER(@Name)
+                    AND ((@Email IS NOT NULL AND LOWER(TRIM(email))=LOWER(@Email)) OR (@Mobile IS NOT NULL AND TRIM(mobile)=@Mobile))))",
+            new { DistrictId = districtId, YearId = yearId, ExceptId = exceptId, MemberId = memberId, Name = name, Email = email, Mobile = mobile }) > 0;
+    }
+
     [HttpPost("api/districts/{districtId}/committee/members")]
     public async Task<ActionResult> CreateCommitteeMember(int districtId, [FromBody] DistrictCommitteeMemberDto dto)
     {
@@ -5570,6 +5635,8 @@ public class DistrictModulesController : ControllerBase
 
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if (await CommitteeDuplicateAsync(conn, districtId, dto.YearId, dto))
+            return Conflict(new { message = "This person is already on the district committee for this year." });
         // Append to the END of the manually-sorted list (per district + year) so a
         // new member never disturbs the existing order.
         var nextSort = await conn.ExecuteScalarAsync<int>(
@@ -5596,6 +5663,8 @@ public class DistrictModulesController : ControllerBase
 
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if (await CommitteeDuplicateAsync(conn, districtId, dto.YearId, dto, id))
+            return Conflict(new { message = "This person is already on the district committee for this year." });
         await conn.ExecuteAsync(@"
             UPDATE district_committee_member SET fk_year_id=@YearId, fk_member_id=@MemberId, is_member=@IsMember,
                 name=@Name, mobile=@Mobile, email=@Email, district_designation=@DistrictDesignation,

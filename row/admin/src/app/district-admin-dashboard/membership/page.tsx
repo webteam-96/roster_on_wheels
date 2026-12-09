@@ -325,7 +325,9 @@ export default function DistrictAdminMembershipPage() {
               />
             )}
 
-            <div className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3" onKeyDown={handleDirKeyDown}>
+            {/* Owner 9 Dec: search bar, table and paging are one card. */}
+            <div className="flex flex-col overflow-hidden rounded-2lg border border-border-button-default bg-background-primary-default">
+            <div className="flex flex-wrap items-center gap-2 border-b border-separator-border p-3" onKeyDown={handleDirKeyDown}>
               <SearchField
                 aria-label="Search members"
                 placeholder="Search by member name, email, or Rotary ID"
@@ -341,10 +343,10 @@ export default function DistrictAdminMembershipPage() {
               )}
             </div>
 
-            {dirLoading && <SkeletonRows />}
+            {dirLoading && <div className="p-3"><SkeletonRows /></div>}
 
             {!dirLoading && dirData && dirData.items.length === 0 && (
-              <div className="flex flex-col gap-1 rounded-2lg bg-background-secondary-default p-8 text-center">
+              <div className="flex flex-col gap-1 p-8 text-center">
                 <p className="m-0 text-headline-semibold text-text-primary">No members found</p>
                 <p className="m-0 text-body-regular text-text-secondary">Try a different name, email or Rotary ID.</p>
               </div>
@@ -352,7 +354,7 @@ export default function DistrictAdminMembershipPage() {
 
             {!dirLoading && dirData && dirFiltered.length > 0 && (
               <>
-                <AgTable label="District member directory">
+                <AgTable label="District member directory" flush>
                   <thead>
                     <tr>
                       <th scope="col" className={agTh}>Member</th>
@@ -436,7 +438,7 @@ export default function DistrictAdminMembershipPage() {
                     })}
                   </tbody>
                 </AgTable>
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator-border p-3">
                   <span className="text-body-2-medium tabular-nums text-text-secondary">
                     Showing {(dirData.page - 1) * dirData.pageSize + 1} to {Math.min(dirData.page * dirData.pageSize, dirData.totalCount)} of {fmtInt(dirData.totalCount)}
                   </span>
@@ -444,6 +446,7 @@ export default function DistrictAdminMembershipPage() {
                 </div>
               </>
             )}
+            </div>
           </TabsContent>
 
           <AgTabSwap>

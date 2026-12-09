@@ -41,6 +41,7 @@ import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine, RiPencilLine } from "@remi
 import { AgCard, AgPage, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Avatar } from "@/components/base/avatar/avatar";
+import { initials } from "@/app/district-admin-dashboard/district-committee/PersonAvatar";
 import { Button } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
@@ -243,7 +244,7 @@ export default function DistrictAdminSubGroupsPage() {
                       <tr key={m.memberId}>
                         <td className={agTd}>
                           <span className="flex items-center gap-2.5">
-                            <Avatar size="sm" src={getPhotoUrl(m.profilePhotoPath) || undefined} initials={m.memberName} alt="" />
+                            <Avatar size="sm" src={getPhotoUrl(m.profilePhotoPath) || undefined} initials={initials(m.memberName)} alt="" />
                             <span className="text-body-semibold">{m.memberName}</span>
                           </span>
                         </td>

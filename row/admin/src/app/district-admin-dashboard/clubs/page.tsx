@@ -22,11 +22,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { ClubListItem } from "@/types/club";
 import { PagedResult } from "@/types/member";
-import { getDistrict, getClubs, deleteClub, getPhotoUrl, getDistrictMeetingCompliance, type MeetingComplianceClub } from "@/services/api";
+import { getDistrict, getClubs, deleteClub, getPhotoUrl } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { useFeatureLoadedOn } from "@/components/FeatureGate";
-import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
-import { MEETING_STATUS, monthLabel } from "@/lib/meetingCompliance";
 import { clubWebsiteUrl } from "@/lib/clubWebsite";
 import DeleteDialog from "@/components/DeleteDialog";
 import SuccessAlert from "@/components/SuccessAlert";
@@ -36,7 +33,7 @@ import { AgTable, AgTag, agTd, agTh } from "@/components/ag/AgUi";
 import { Avatar } from "@/components/base/avatar/avatar";
 import { Spinner } from "@/components/base/spinner/spinner";
 import { SearchField } from "@/components/base/search-field/search-field";
-import { Button as BoardButton, ButtonLink } from "@/components/base/buttons/button";
+import { Button as BoardButton } from "@/components/base/buttons/button";
 import { Pagination as BoardPagination } from "@/components/base/pagination/pagination";
 import { SkeletonRows } from "@/components/row/AppKit";
 import { cx } from "@/utils/cx";
@@ -47,16 +44,13 @@ import DistrictMembershipTabBar from "@/components/dashboard/DistrictMembershipT
 // DA-dashboard table (list-only view; V2 grid toggle removed).
 // -----------------------------------------------------------------------------
 function ClubTableDA({
-  clubs, onDelete, isSuperAdmin, districtId, buildDetailHref, meetings, meetingsMonth,
+  clubs, onDelete, isSuperAdmin, districtId, buildDetailHref,
 }: {
   clubs: ClubListItem[];
   onDelete: (club: ClubListItem) => void;
   isSuperAdmin: boolean;
   districtId: number;
   buildDetailHref: (clubId: number) => string;
-  // Meeting compliance (N8 Meetings): undefined = feature off (no column), null = still loading.
-  meetings: Record<number, MeetingComplianceClub> | null | undefined;
-  meetingsMonth: string;
 }) {
   const router = useRouter();
   const [navigatingId, setNavigatingId] = useState<number | null>(null);
@@ -67,9 +61,8 @@ function ClubTableDA({
     router.push(buildDetailHref(club.id));
   };
 
-  const tone = { met: "green", due: "amber", missed: "red" } as const;
   return (
-    <AgTable label="Clubs of the district">
+    <AgTable label="Clubs of the district" flush>
       <thead>
         <tr>
           <th scope="col" className={agTh}>Club</th>
@@ -77,9 +70,6 @@ function ClubTableDA({
           <th scope="col" className={cx(agTh, "hidden lg:table-cell")}>Meeting Day</th>
           <th scope="col" className={cx(agTh, "hidden md:table-cell")}>City</th>
           <th scope="col" className={cx(agTh, "text-end!")}>Members</th>
-          {meetings !== undefined && (
-            <th scope="col" className={cx(agTh, "hidden 2xl:table-cell")}>Meetings{meetingsMonth ? ` ${monthLabel(meetingsMonth)}` : ""}</th>
-          )}
           <th scope="col" className={agTh}>Sync</th>
           <th scope="col" className={agTh}>Website</th>
           <th scope="col" className={agTh}>Status</th>
@@ -112,18 +102,6 @@ function ClubTableDA({
                   <span className="ms-1 text-body-2-medium text-text-secondary" title="Honorary members">+{club.honoraryMembers} hon.</span>
                 )}
               </td>
-              {meetings !== undefined && (
-                <td className={cx(agTd, "hidden 2xl:table-cell")}>
-                  {meetings === null ? (
-                    <Skeleton className="h-4 w-20" />
-                  ) : meetings[club.id] ? (
-                    <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                      <span className="tabular-nums" title="Meetings held of required">{meetings[club.id].held}/{meetings[club.id].required}</span>
-                      <AgTag tone={tone[meetings[club.id].status]}>{MEETING_STATUS[meetings[club.id].status].label}</AgTag>
-                    </span>
-                  ) : <span className="text-text-tertiary">–</span>}
-                </td>
-              )}
               <td className={agTd}>
                 {/* Reflects club_master.IsSyncedFromRotaryOrg */}
                 <AgTag tone={club.isSyncedFromRotaryOrg ? "blue" : "neutral"}>{club.isSyncedFromRotaryOrg ? "Sync" : "Not Sync"}</AgTag>
@@ -189,23 +167,6 @@ export default function DistrictAdminClubsPage() {
   const [deleteTarget, setDeleteTarget] = useState<ClubListItem | null>(null);
   const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // Meeting compliance column (N8 Meetings): last complete month, every club of the district in one call.
-  const meetingsOn = useFeatureLoadedOn("meetings");
-  const [meetings, setMeetings] = useState<Record<number, MeetingComplianceClub> | null>(null);
-  const [meetingsMonth, setMeetingsMonth] = useState("");
-  useEffect(() => {
-    if (!districtId || !meetingsOn) return;
-    let cancelled = false;
-    getDistrictMeetingCompliance(districtId)
-      .then((d) => {
-        if (cancelled) return;
-        setMeetings(Object.fromEntries(d.clubs.map((c) => [c.clubId, c])));
-        setMeetingsMonth(d.month);
-      })
-      .catch(() => { if (!cancelled) setMeetings({}); });
-    return () => { cancelled = true; };
-  }, [districtId, meetingsOn]);
 
   useEffect(() => {
     if (!districtId) return;
@@ -297,8 +258,9 @@ export default function DistrictAdminClubsPage() {
         <DistrictMembershipTabBar />
 
 
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3" onKeyDown={handleKeyDown}>
+        {/* Owner 9 Dec: search bar, table and paging are one card. */}
+        <div className="flex flex-col overflow-hidden rounded-2lg border border-border-button-default bg-background-primary-default">
+          <div className="flex flex-wrap items-center gap-2 border-b border-separator-border p-3" onKeyDown={handleKeyDown}>
             <SearchField
               aria-label="Search clubs"
               placeholder="Search by club name or Club ID"
@@ -312,13 +274,12 @@ export default function DistrictAdminClubsPage() {
                 <span className="font-bold tabular-nums">{fmtInt(data.totalCount)}</span> Total Clubs
               </span>
             )}
-            {meetingsOn && <ButtonLink href="/district-admin-dashboard/meeting-compliance" variant="secondary" size="medium">Meeting rule</ButtonLink>}
           </div>
 
-          {loading && <SkeletonRows />}
+          {loading && <div className="p-3"><SkeletonRows /></div>}
 
           {error && !loading && (
-            <div className="flex flex-col items-start gap-3 rounded-2lg bg-background-secondary-default p-6">
+            <div className="flex flex-col items-start gap-3 p-6">
               <p role="alert" className="m-0 text-headline-semibold text-text-primary">Could not load clubs</p>
               <p className="m-0 text-body-regular text-text-secondary">{error}</p>
               <BoardButton variant="secondary" size="medium" onClick={() => fetchClubs()}>Try again</BoardButton>
@@ -326,7 +287,7 @@ export default function DistrictAdminClubsPage() {
           )}
 
           {!loading && !error && data && data.items.length === 0 && (
-            <div className="flex flex-col gap-1 rounded-2lg bg-background-secondary-default p-8 text-center">
+            <div className="flex flex-col gap-1 p-8 text-center">
               <p className="m-0 text-headline-semibold text-text-primary">No clubs found</p>
               <p className="m-0 text-body-regular text-text-secondary">{search ? "No club matches that search." : "No clubs in this district yet."}</p>
             </div>
@@ -340,10 +301,8 @@ export default function DistrictAdminClubsPage() {
                 isSuperAdmin={isSuperAdmin}
                 districtId={districtId}
                 buildDetailHref={buildDetailHref}
-                meetings={meetingsOn ? meetings : undefined}
-                meetingsMonth={meetingsMonth}
               />
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator-border p-3">
                 <span className="text-body-2-medium tabular-nums text-text-secondary">
                   Showing {(data.page - 1) * data.pageSize + 1}-{Math.min(data.page * data.pageSize, data.totalCount)} out of {fmtInt(data.totalCount)} records
                 </span>

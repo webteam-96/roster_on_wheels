@@ -207,12 +207,12 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
           </div>
         )}
 
-        {/* RIZones layout and names (owner 7 Dec): "Group District Committee", search card, then the table. */}
-        <div className="flex flex-col gap-4">
-          <h2 className="m-0 mt-2 text-title-3-semibold text-accent-950">Group District Committee</h2>
+        {/* RIZones names (owner 7 Dec): "Group District Committee"; search bar and table are one card (owner 9 Dec). */}
+        <div className="flex flex-col overflow-hidden rounded-2lg border border-border-button-default bg-background-primary-default">
           {!loading && allYears.length > 0 && (
-            <form className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
-              {/* Year comes from the top bar (?yearId=); this box only searches. */}
+            <form className="flex flex-wrap items-center gap-2 border-b border-separator-border p-3" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
+              {/* Owner 9 Dec: the title sits in the toolbar line, before the search. Year comes from the top bar (?yearId=). */}
+              <h2 className="m-0 me-2 whitespace-nowrap text-title-3-semibold text-accent-950">Group District Committee</h2>
               <SearchField className="min-w-[220px] flex-[1_1_360px]" aria-label="Search groups by name" placeholder="Search by group name"
                 value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} />
               <Button type="submit">Search</Button>
@@ -224,11 +224,11 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
           )}
 
           {(loading || loadingGroups) && (
-            <div className="flex flex-col gap-3" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+            <div className="flex flex-col gap-3 p-3" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
           )}
 
           {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
-            <div className="rounded-lg border border-dashed border-separator-border p-8">
+            <div className="p-8">
               <h3 className="m-0 text-headline-semibold text-text-primary">{searchTerm ? `No group matches "${searchTerm}"` : "No group committees for this year yet"}</h3>
               <p className="m-0 mt-2 max-w-xl text-body-regular text-text-secondary">
                 {searchTerm ? "Try another name, or clear the search."
@@ -241,7 +241,7 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
           )}
 
           {!loading && !loadingGroups && groups.length > 0 && (
-            <AgTable label="Group committees">
+            <AgTable label="Group committees" flush>
               <thead>
                 <tr>
                   <th className={`${agTh} w-12`}>#</th>

@@ -3,10 +3,10 @@
 import {
   RiAwardLine, RiBriefcase4Line, RiCalendarEventLine, RiChatDeleteLine, RiContactsBook3Line,
   RiDashboardLine, RiFileChartLine, RiFlagLine, RiFocus3Line, RiGiftLine, RiGlobalLine, RiGovernmentLine,
-  RiGraduationCapLine, RiGroup2Line, RiHandHeartLine, RiLinksLine, RiMailSettingsLine, RiMapPinLine, RiMegaphoneLine,
+  RiGroup2Line, RiHandHeartLine, RiLinksLine, RiMailSettingsLine, RiMegaphoneLine,
   RiMicLine, RiPieChartLine, RiPulseLine, RiReceiptLine, RiRefreshLine, RiSecurePaymentLine, RiShieldUserLine,
-  RiStore2Line, RiSurveyLine, RiTeamLine, RiTimeLine, RiVipCrownLine, RiWallet3Line, RiAlarmWarningLine,
-  RiBuilding2Line, RiCompass3Line,
+  RiSurveyLine, RiTeamLine, RiVipCrownLine, RiWallet3Line, RiAlarmWarningLine,
+  RiCompass3Line,
 } from "@remixicon/react";
 import type { IconComponent } from "@/components/ag/AgShell";
 
@@ -23,7 +23,6 @@ export const DISTRICT_ADMIN_ICONS: Record<string, IconComponent> = {
   [`${B}/committees`]: RiGroup2Line,
   [`${B}/comms-settings`]: RiMailSettingsLine,
   [`${B}/chat-moderation`]: RiChatDeleteLine,
-  [`${B}/job-board`]: RiBuilding2Line,
   [`${B}/egovernance`]: RiGovernmentLine,
   [`${B}/rcc-goals`]: RiFocus3Line,
   [`${B}/rcc`]: RiFlagLine,
@@ -36,13 +35,9 @@ export const DISTRICT_ADMIN_ICONS: Record<string, IconComponent> = {
   "/events/manage": RiCalendarEventLine,
   [`${B}/donations`]: RiHandHeartLine,
   [`${B}/speaker-bureau`]: RiMicLine,
-  [`${B}/youth-programs`]: RiGraduationCapLine,
   [`${B}/custom-reports`]: RiFileChartLine,
-  [`${B}/member-map`]: RiMapPinLine,
-  [`${B}/business-directory`]: RiStore2Line,
   [`${B}/targets`]: RiPieChartLine,
   [`${B}/rollover`]: RiRefreshLine,
-  [`${B}/service-hours`]: RiTimeLine,
   [`${B}/escalation`]: RiAlarmWarningLine,
   [`${B}/my-district-website`]: RiGlobalLine,
   [`${B}/quick-links`]: RiLinksLine,

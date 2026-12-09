@@ -68,6 +68,40 @@ public class PaymentAccountsController : ControllerBase
             new { MemberId, District = ownerId }) > 0;
     }
 
+    public sealed record CollectionRequest(string? OwnerType, int OwnerId, bool CollectOnline);
+
+    /// <summary>Online / Offline switch for a district's or club's collections (PaymentCheckoutService.CollectsOnlineAsync).</summary>
+    [HttpGet("collection")]
+    public async Task<ActionResult> GetCollection([FromQuery] string? ownerType, [FromQuery] int ownerId)
+    {
+        await using var conn = RowDb.Connect(_conn);
+        if (!await CanManageAsync(conn, ownerType, ownerId)) return Forbid();
+        var online = await conn.ExecuteScalarAsync<bool?>(
+            "SELECT collect_online FROM payment_collection_settings WHERE owner_type = @ownerType AND owner_id = @ownerId",
+            new { ownerType, ownerId });
+        // A club also stops when its district takes payments offline; the page says so.
+        var districtOffline = ownerType == "club" && await conn.ExecuteScalarAsync<bool>(@"
+            SELECT EXISTS (SELECT 1 FROM payment_collection_settings s JOIN club_master c ON c.fk_district_id = s.owner_id
+                           WHERE s.owner_type = 'district' AND s.collect_online = 0 AND c.pk_club_id = @ownerId)",
+            new { ownerId });
+        return Ok(new { CollectOnline = online ?? true, DistrictOffline = districtOffline });
+    }
+
+    [HttpPut("collection")]
+    public async Task<ActionResult> SetCollection([FromBody] CollectionRequest req)
+    {
+        if (req.OwnerType is not ("district" or "club")) return BadRequest(new { message = "Owner type must be district or club." });
+        await using var conn = RowDb.Connect(_conn);
+        if (!await CanManageAsync(conn, req.OwnerType, req.OwnerId)) return Forbid();
+        await conn.ExecuteAsync(@"
+            INSERT INTO payment_collection_settings (owner_type, owner_id, collect_online, modified_by, modified_date)
+            VALUES (@OwnerType, @OwnerId, @CollectOnline, @MemberId, UTC_TIMESTAMP())
+            ON DUPLICATE KEY UPDATE collect_online = VALUES(collect_online), modified_by = VALUES(modified_by),
+                                    modified_date = VALUES(modified_date)",
+            new { req.OwnerType, req.OwnerId, req.CollectOnline, MemberId });
+        return Ok(new { req.CollectOnline });
+    }
+
     [HttpGet("accounts")]
     public async Task<ActionResult> List([FromQuery] string? ownerType, [FromQuery] int ownerId)
     {

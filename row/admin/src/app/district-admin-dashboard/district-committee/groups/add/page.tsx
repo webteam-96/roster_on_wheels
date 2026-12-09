@@ -26,6 +26,7 @@ import { Input as BInput } from "@/components/base/input/input";
 import { RiAddLine, RiArrowLeftLine, RiDeleteBinLine, RiPencilLine } from "@remixicon/react";
 import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { Avatar } from "@/components/base/avatar/avatar";
+import { initials } from "@/app/district-admin-dashboard/district-committee/PersonAvatar";
 import { Button as BButton } from "@/components/base/buttons/button";
 import { Chip } from "@/components/base/badges/chip";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
@@ -129,6 +130,8 @@ export default function DistrictAdminDashboardGroupAddPage() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const searchTimeout = useRef<any>(null);
+  // Latest search text: a slower answer to an older search must not overwrite the newer one ("kal" showing for "kalpesh").
+  const searchQuery = useRef("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const photoCrop = useImageCropUpload();
@@ -157,15 +160,18 @@ export default function DistrictAdminDashboardGroupAddPage() {
   // ---- Member dialog helpers ----
   const handleMemberSearch = (val: string) => {
     setMemberSearch(val);
+    searchQuery.current = val;
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
     if (val.length < 2) { setSearchResults([]); setShowSearchResults(false); return; }
     setSearchLoading(true);
+    setSearchResults([]);
     searchTimeout.current = setTimeout(async () => {
       try {
         const results = await searchDistrictCommitteeMembers(districtId, val);
+        if (searchQuery.current !== val) return;
         setSearchResults(results); setShowSearchResults(true);
       } catch { setSearchResults([]); }
-      finally { setSearchLoading(false); }
+      finally { if (searchQuery.current === val) setSearchLoading(false); }
     }, 400);
   };
 
@@ -311,7 +317,7 @@ export default function DistrictAdminDashboardGroupAddPage() {
                       <tr key={m.key}>
                         <td className={agTd}>
                           <span className="flex items-center gap-2.5">
-                            <Avatar size="sm" src={m.profilePhoto ? getPhotoUrl(m.profilePhoto) : undefined} initials={m.name} alt="" />
+                            <Avatar size="sm" src={m.profilePhoto ? getPhotoUrl(m.profilePhoto) : undefined} initials={initials(m.name)} alt="" />
                             <span className="min-w-0">
                               <span className="block text-body-semibold">{m.name}</span>
                               <span className="mt-0.5 block">{m.isMember ? <MemberChip /> : <NonMemberChip />}</span>

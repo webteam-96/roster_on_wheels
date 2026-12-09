@@ -84,6 +84,8 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+  // Club Presidents / Secretaries / Club & District Admins the API adds (read-only, owner 9 Dec).
+  const [officers, setOfficers] = useState<any[]>([]);
   const [allYears, setAllYears] = useState<RotaryYear[]>([]);
   const [allRotaryYears, setAllRotaryYears] = useState<RotaryYear[]>([]);
   const [selectedYearId, setSelectedYearId] = useState<string>("");
@@ -132,6 +134,8 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const searchTimeout = useRef<any>(null);
+  // Latest search text: a slower answer to an older search must not overwrite the newer one ("kal" showing for "kalpesh").
+  const searchQuery = useRef("");
   const [showSearchResults, setShowSearchResults] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -183,10 +187,12 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
       // Backwards-compat in case any callsite still returns a bare array.
       if (Array.isArray(data)) {
         setMembers(data);
+        setOfficers([]);
         setTotalCount(data.length);
         setTotalPages(1);
       } else {
         setMembers(Array.isArray(data?.items) ? data.items : []);
+        setOfficers(Array.isArray(data?.officers) ? data.officers : []);
         setTotalCount(Number(data?.totalCount || 0));
         setTotalPages(Number(data?.totalPages || 0));
       }
@@ -196,7 +202,7 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
 
   useEffect(() => {
     if (selectedYearId) fetchMembers(Number(selectedYearId), page, searchTerm);
-    else { setMembers([]); setTotalCount(0); setTotalPages(0); }
+    else { setMembers([]); setOfficers([]); setTotalCount(0); setTotalPages(0); }
   }, [selectedYearId, page, searchTerm, fetchMembers]);
 
   // Reset to page 1 whenever the year changes (avoid stuck "page 4 of 1").
@@ -223,16 +229,19 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
   // Smart search
   const handleMemberSearch = (val: string) => {
     setMemberSearch(val);
+    searchQuery.current = val;
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
     if (val.length < 2) { setSearchResults([]); setShowSearchResults(false); return; }
     setSearchLoading(true);
+    setSearchResults([]);
     searchTimeout.current = setTimeout(async () => {
       try {
         const results = await searchDistrictCommitteeMembers(districtId, val);
+        if (searchQuery.current !== val) return;
         setSearchResults(results);
         setShowSearchResults(true);
       } catch { setSearchResults([]); }
-      finally { setSearchLoading(false); }
+      finally { if (searchQuery.current === val) setSearchLoading(false); }
     }, 400);
   };
 
@@ -336,7 +345,7 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
       setDialogOpen(false);
       fetchMembers(Number(selectedYearId), page, searchTerm);
       refreshYears();
-    } catch { setErrorMessage("Failed to save."); }
+    } catch (err) { setErrorMessage((err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to save."); }
     finally { setSaving(false); }
   };
 
@@ -379,10 +388,10 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
           </div>
         )}
 
-        {/* RIZones layout (owner 7 Dec): search card, then the table; RIZones names. */}
-        <div className="flex flex-col gap-4">
+        {/* RIZones names (owner 7 Dec); search bar and table are one card (owner 9 Dec). */}
+        <div className="flex flex-col overflow-hidden rounded-2lg border border-border-button-default bg-background-primary-default">
           {!loading && allYears.length > 0 && (
-            <form className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
+            <form className="flex flex-wrap items-center gap-2 border-b border-separator-border p-3" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
               {/* Year comes from the top bar (?yearId=); this box only searches. */}
               <SearchField className="min-w-[220px] flex-[1_1_360px]" aria-label="Search the district committee" placeholder="Search by name, mobile, email, club"
                 value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} />
@@ -392,11 +401,11 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
           )}
 
           {(loading || loadingMembers) && (
-            <div className="flex flex-col gap-3" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-11 w-full" />)}</div>
+            <div className="flex flex-col gap-3 p-3" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-11 w-full" />)}</div>
           )}
 
-          {!loading && !loadingMembers && selectedYearId && members.length === 0 && (
-            <div className="rounded-lg border border-dashed border-separator-border p-8">
+          {!loading && !loadingMembers && selectedYearId && members.length === 0 && officers.length === 0 && (
+            <div className="p-8">
               <h3 className="m-0 text-headline-semibold text-text-primary">{searchTerm ? `Nobody matches "${searchTerm}"` : "No committee members for this year yet"}</h3>
               <p className="m-0 mt-2 max-w-xl text-body-regular text-text-secondary">
                 {searchTerm ? "Try a name, mobile number, email or club, or clear the search."
@@ -407,8 +416,8 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
             </div>
           )}
 
-          {!loading && !loadingMembers && members.length > 0 && (
-            <AgTable label="District committee members">
+          {!loading && !loadingMembers && (members.length > 0 || officers.length > 0) && (
+            <AgTable label="District committee members" flush>
               <thead>
                 <tr>
                   <th className={`${cth} w-12`}>#</th>
@@ -429,14 +438,11 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
                     <td className={`${ctd} tabular-nums text-text-tertiary`}>{(page - 1) * PAGE_SIZE + idx + 1}</td>
                     <td className={`${ctd} w-14`}><PersonAvatar key={m.profilePhoto || "none"} name={m.name} photo={m.profilePhoto} /></td>
                     <td className={ctd}>
-                      <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                        <span className="text-body-semibold text-text-primary">{m.name}</span>
-                        <AgTag tone={m.isMember ? "green" : "neutral"}>{m.isMember ? "Member" : "Non-Member"}</AgTag>
-                      </span>
+                      <span className="whitespace-nowrap text-body-semibold text-text-primary">{m.name}</span>
                     </td>
                     <td className={`${ctd} whitespace-nowrap tabular-nums text-text-secondary`}>{m.mobile || "-"}</td>
                     <td className={`${ctd} max-w-40 truncate text-text-secondary`} title={m.email || undefined}>{m.email || "-"}</td>
-                    <td className={`${ctd} max-w-32 truncate text-text-secondary`} title={m.districtDesignation || undefined}>{m.districtDesignation || "-"}</td>
+                    <td className={ctd}><DesignationTags value={m.districtDesignation} /></td>
                     <td className={`${ctd} max-w-28 truncate text-text-secondary`} title={m.clubName || undefined}>{m.clubName || "-"}</td>
                     <td className={`${ctd} max-w-28 truncate text-text-secondary`} title={m.districtRemark || undefined}>{m.districtRemark || "-"}</td>
                     {canManage && (
@@ -452,6 +458,21 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
                         <RiDraggable className="inline-block size-4 cursor-grab text-foreground-icon-tertiary" aria-label="Drag to reorder" />
                       </td>
                     )}
+                  </tr>
+                ))}
+                {officers.map((o: any, idx: number) => (
+                  <tr key={`officer-${o.memberId}`}>
+                    <td className={`${ctd} tabular-nums text-text-tertiary`}>{members.length + idx + 1}</td>
+                    <td className={`${ctd} w-14`}><PersonAvatar key={o.profilePhoto || "none"} name={o.name} photo={o.profilePhoto} /></td>
+                    <td className={ctd}><span className="whitespace-nowrap text-body-semibold text-text-primary">{o.name}</span></td>
+                    <td className={`${ctd} whitespace-nowrap tabular-nums text-text-secondary`}>{o.mobile || "-"}</td>
+                    <td className={`${ctd} max-w-40 truncate text-text-secondary`} title={o.email || undefined}>{o.email || "-"}</td>
+                    <td className={ctd}><DesignationTags value={o.districtDesignation} split /></td>
+                    <td className={`${ctd} max-w-28 truncate text-text-secondary`} title={o.clubName || undefined}>{o.clubName || "-"}</td>
+                    {/* Comes from the club board and admin roles: change it there, not here. */}
+                    <td className={`${ctd} whitespace-nowrap text-text-tertiary`} title="Comes from the club board and admin roles">Automatic</td>
+                    {canManage && <td className={ctd} />}
+                    {canManage && <td className={ctd} />}
                   </tr>
                 ))}
               </tbody>
@@ -676,4 +697,11 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
       </div>
   );
   return embedded ? body : <ProtectedRoute>{body}</ProtectedRoute>;
+}
+
+/** Designation as tags (owner 9 Dec); automatic rows join several roles with ", ". */
+function DesignationTags({ value, split = false }: { value?: string | null; split?: boolean }) {
+  const parts = (split ? (value || "").split(", ") : [value || ""]).map((p) => p.trim()).filter(Boolean);
+  if (parts.length === 0) return <span className="text-text-secondary">-</span>;
+  return <div className="flex flex-wrap gap-1">{parts.map((p) => <AgTag key={p} title={p}>{p}</AgTag>)}</div>;
 }

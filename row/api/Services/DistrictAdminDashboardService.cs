@@ -556,27 +556,6 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             ORDER BY members DESC",
             new { DistrictId = districtId })).ToList();
 
-        // Age groups (rough buckets from BirthDate)
-        var ageGroups = new List<DistrictAdminMemberStat>();
-        var ageRow = await conn.QueryFirstOrDefaultAsync<dynamic>(@"
-            SELECT
-                SUM(CASE WHEN YEAR(m.BirthDate) > 1900 AND TIMESTAMPDIFF(YEAR, m.BirthDate, CURDATE()) BETWEEN 18 AND 30 THEN 1 ELSE 0 END) AS g18_30,
-                SUM(CASE WHEN YEAR(m.BirthDate) > 1900 AND TIMESTAMPDIFF(YEAR, m.BirthDate, CURDATE()) BETWEEN 31 AND 45 THEN 1 ELSE 0 END) AS g31_45,
-                SUM(CASE WHEN YEAR(m.BirthDate) > 1900 AND TIMESTAMPDIFF(YEAR, m.BirthDate, CURDATE()) BETWEEN 46 AND 60 THEN 1 ELSE 0 END) AS g46_60,
-                SUM(CASE WHEN YEAR(m.BirthDate) > 1900 AND TIMESTAMPDIFF(YEAR, m.BirthDate, CURDATE()) > 60 THEN 1 ELSE 0 END) AS g60_plus
-            FROM club_members cm
-            JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
-            WHERE c.fk_district_id = @DistrictId AND cm.IsActive = 1 AND cm.isdeleted = 0",
-            new { DistrictId = districtId });
-        if (ageRow != null)
-        {
-            ageGroups.Add(new DistrictAdminMemberStat { Label = "18-30", Count = (int)(long)(ageRow.g18_30 ?? 0L) });
-            ageGroups.Add(new DistrictAdminMemberStat { Label = "31-45", Count = (int)(long)(ageRow.g31_45 ?? 0L) });
-            ageGroups.Add(new DistrictAdminMemberStat { Label = "46-60", Count = (int)(long)(ageRow.g46_60 ?? 0L) });
-            ageGroups.Add(new DistrictAdminMemberStat { Label = "60+",   Count = (int)(long)(ageRow.g60_plus ?? 0L) });
-        }
-
         var trend = new List<ClubAdminMemberGrowthPoint>();
         if (start != null)
         {
@@ -620,7 +599,6 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             NewMembersThisYear = newMembers,
             TerminatedThisYear = terminated,
             ClubBreakdown = clubBreakdown,
-            AgeGroups = ageGroups,
             MonthlyTrend = trend,
 
             // ── new Wave 13A2 fields ───────────────────────────────────

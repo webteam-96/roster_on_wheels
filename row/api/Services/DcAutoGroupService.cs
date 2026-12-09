@@ -102,7 +102,10 @@ public class DcAutoGroupService : IDcAutoGroupService
     // Returns true if the name is reserved for the auto-managed CP/CS system —
     // either the canonical form or any near-variation (case, plural, year format).
     // Used by DC admin endpoints to block manual create/edit/delete of these groups.
-    public bool IsAutoManagedGroup(string? groupName)
+    public bool IsAutoManagedGroup(string? groupName) => IsAutoGroupName(groupName);
+
+    /// <summary>Static form of IsAutoManagedGroup, for code without the service (year rollover).</summary>
+    public static bool IsAutoGroupName(string? groupName)
     {
         if (string.IsNullOrWhiteSpace(groupName)) return false;
         var trimmed = groupName.Trim();

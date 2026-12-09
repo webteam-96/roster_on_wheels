@@ -220,12 +220,13 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
     if (!data) return [];
     const counts = new Map<number, number>();
     for (const r of data.terminatedMembers) counts.set(r.clubId, (counts.get(r.clubId) ?? 0) + 1);
-    const q = search.trim().toLowerCase();
+    // Owner 9 Dec: one search box. In the club summary, typing in "Filter by club" narrows this table.
+    const q = clubQuery.trim().toLowerCase();
     return data.clubs
       .map((c) => ({ clubId: c.clubId, clubName: c.clubName, count: counts.get(c.clubId) ?? 0 }))
       .filter((c) => !q || c.clubName.toLowerCase().includes(q))
       .sort((a, b) => b.count - a.count || a.clubName.localeCompare(b.clubName));
-  }, [data, search]);
+  }, [data, clubQuery]);
 
   function exportTerminatedExcel(members: DistrictAdminRotaryNetworkRow[], filename: string) {
     const sheetRows = members.map((m, i) => ({
@@ -421,16 +422,16 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
               )}
             </div>
 
-            <div className="relative w-full sm:w-auto">
+            {!showClubSummary && <div className="relative w-full sm:w-auto">
               <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder={showClubSummary ? "Search club…" : "Search…"}
+                placeholder="Search members…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-7 pr-3 h-10 py-0 text-sm border border-slate-200 rounded-[12px] w-full sm:w-48 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
               />
-            </div>
+            </div>}
           </div>
         </div>
 

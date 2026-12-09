@@ -33,13 +33,13 @@ describe("side menus (owner's change document, 4 Dec)", () => {
   const sections = (nav: NavItem[]) => [...new Set(nav.map((n) => n.section))];
   const pageExists = (to: string) => existsSync(join(__dirname, "..", to.replace(/^\//, ""), "page.tsx"));
 
-  it("district: 11 menu items in the document's order, every page in one of them and on disk", () => {
+  it("district: 10 menu items in the document's order, every page in one of them and on disk", () => {
     expect(sections(DISTRICT_ADMIN_NAV)).toEqual(["Overview", "Members & Clubs", "Goals & Awards", "Club Reporting",
-      "Projects & Events", "Foundation & Giving", "Communication", "Engagement & Network", "Dues & Payments",
+      "Projects & Events", "Foundation & Giving", "Communication", "Dues & Payments",
       "District Website", "Settings"]);
     expect(DISTRICT_ADMIN_NAV.filter((n) => !n.section || !pageExists(n.to))).toEqual([]);
     expect(DISTRICT_ADMIN_NAV.filter((n) => n.section === "Members & Clubs").map((n) => n.label))
-      .toEqual(["Directory", "District Committee", "Assistant Governors", "Clubs", "Committees", "Contacts"]);
+      .toEqual(["Directory", "District Committee", "Assistant Governors", "Clubs"]);
   });
 
   it("club: 12 menu items in the document's order, every page in one of them and on disk", () => {

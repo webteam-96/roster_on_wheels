@@ -201,13 +201,13 @@ public class AdminYearService : IAdminYearService
         _cs = config.GetConnectionString("DefaultConnection") ?? "";
     }
 
-    // Matched by ID, never by name. The designation table holds near-misses that
-    // text matching gets wrong — "President Elect" (id 5) is not the President,
-    // and "Club Executive Secretary/Director" (id 6) is not the Secretary. It
-    // also holds soft-deleted duplicates of several names.
+    // Matched by ID, never by name: the designation table holds near-misses ("Joint Secretary",
+    // "Club Executive Secretary/Director") and soft-deleted duplicates. IDs as in row_production
+    // (checked 2026-12-09): 1 Club President, 4 Club Secretary, 9 Club Executive Secretary/Director.
+    // The old 2 / 6 were Immediate Past President / Club Treasurer, so secretaries got no year rights.
     public const int DesignationClubPresident = 1;
-    public const int DesignationClubSecretary = 2;
-    public const int DesignationClubExecutiveSecretary = 6;
+    public const int DesignationClubSecretary = 4;
+    public const int DesignationClubExecutiveSecretary = 9;
 
     private const string CurrentYearIdSql =
         "(SELECT pk_year_id FROM rotary_year_master WHERE IsCurrent = 1 AND COALESCE(isdeleted,0) = 0 LIMIT 1)";

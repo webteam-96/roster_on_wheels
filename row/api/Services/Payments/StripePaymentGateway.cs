@@ -139,7 +139,7 @@ public sealed class StripePaymentGateway : IPaymentGateway
     }
 
     // Who is owed the money, per flow. Flows not listed (wallet, website, subscription) are ROW's own sales.
-    private static readonly Dictionary<string, string> PayeeSql = new()
+    internal static readonly Dictionary<string, string> PayeeSql = new()
     {
         // A club pays district dues to its district.
         [PaymentSettlementService.FlowClubDues] =

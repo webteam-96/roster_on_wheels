@@ -6980,6 +6980,14 @@ export async function getGatewayCoverage(ownerType: AccountOwnerType, ownerId: n
   const res = await api.get("/api/payments/coverage", { params: { ownerType, ownerId } });
   return res.data;
 }
+// Online / Offline switch for a district's or club's collections. districtOffline: a club's district has switched it off.
+export async function getPaymentCollection(ownerType: AccountOwnerType, ownerId: number): Promise<{ collectOnline: boolean; districtOffline: boolean }> {
+  const res = await api.get("/api/payments/collection", { params: { ownerType, ownerId } });
+  return res.data;
+}
+export async function setPaymentCollection(ownerType: AccountOwnerType, ownerId: number, collectOnline: boolean): Promise<void> {
+  await api.put("/api/payments/collection", { ownerType, ownerId, collectOnline });
+}
 // The API verifies the keys with a harmless call (Stripe: retrieve account; PayPal: token) before storing.
 export async function connectPaymentAccount(body: ConnectAccountRequest): Promise<PaymentAccount> {
   const res = await api.post("/api/payments/accounts", body);
@@ -9407,7 +9415,7 @@ export async function removeAttendanceQrClub(clubId: number): Promise<{ message:
 // ===== ClubRunner gaps (2026-12-03) =====
 // Participation points (flagged "participation_points"), member insights, club event types and templates.
 import type {
-  AgeDistribution, EventTemplate, EventType, LoginActivityRow, MemberPoints, PointAward, PointRules,
+  EventTemplate, EventType, LoginActivityRow, MemberPoints, PointAward, PointRules,
 } from "@/types/clubGaps";
 
 const pointsBase = (clubId: number) => `/api/clubs/${clubId}/participation-points`;
@@ -9430,9 +9438,6 @@ export async function deletePointAward(clubId: number, id: number): Promise<void
   await api.delete(`${pointsBase(clubId)}/awards/${id}`);
 }
 
-export async function getMemberAges(clubId: number): Promise<AgeDistribution> {
-  return (await api.get(`/api/clubs/${clubId}/member-insights/ages`)).data;
-}
 export async function getMemberLogins(clubId: number): Promise<LoginActivityRow[]> {
   return (await api.get(`/api/clubs/${clubId}/member-insights/logins`)).data;
 }

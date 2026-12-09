@@ -1,5 +1,6 @@
+"use client";
 /* eslint-disable @next/next/no-img-element */
-import type { HTMLAttributes, Ref } from "react";
+import { useState, type HTMLAttributes, type Ref } from "react";
 import { cx, sortCx } from "@/utils/cx";
 
 /**
@@ -12,7 +13,7 @@ import { cx, sortCx } from "@/utils/cx";
  *   md = 32   sidebar workspace / team card  (initials 16/22 semibold)
  *   lg = 36   people cards                   (initials 18/24 semibold)
  *
- * Renders a photo when `src` is given, otherwise centered initials on a
+ * Renders a photo when `src` is given and loads (a missing file falls back to the initials), otherwise centered initials on a
  * tinted disc. Initial tints from Figma:
  *   neutral → bg avatar/neutral/background, text text/secondary
  *   blue    → bg color/blue/300,    text color/blue/900
@@ -60,15 +61,18 @@ export function Avatar({
   ref,
   ...props
 }: AvatarProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showPhoto = !!src && failedSrc !== src;
   return (
     <span
       ref={ref}
       className={cx(styles.base, styles.size[size], styles.color[color], className)}
       {...props}
     >
-      {src ? (
+      {showPhoto ? (
         <img
           src={src}
+          onError={() => setFailedSrc(src)}
           alt={alt ?? ""}
           loading="lazy"
           decoding="async"

@@ -20,7 +20,7 @@ import { Plus, Pencil, Trash2, AlertTriangle, Lock, Search, ChevronRight } from 
 import Link from "next/link";
 import Pagination from "@/components/Pagination";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { AgPage, AgCard, AgSectionHead, AgTable, agTh, agTd } from "@/components/ag/AgUi";
+import { AgPage, AgTable, agTh, agTd } from "@/components/ag/AgUi";
 import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
 import { Button as BUIButton, ButtonLink } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
@@ -185,19 +185,19 @@ export default function GroupCommitteePage() {
 
         {loading && <ListSkeleton />}
 
+        {/* Owner 9 Dec: one card: title and search on one line, then the table (as on the District Admin page). */}
         {!loading && allYears.length > 0 && (
-          <AgCard>
-            <div className="flex flex-wrap items-end gap-2">
+          <div className="overflow-hidden rounded-2lg border border-border-button-default bg-background-primary-default">
+            <div className="flex flex-wrap items-center gap-2 border-b border-separator-border p-3">
+              <h2 className="m-0 me-2 whitespace-nowrap text-title-3-semibold text-accent-950">Groups</h2>
               <BSelect aria-label="Rotary year" className="w-full sm:w-48" selectedKey={selectedYearId || null} onSelectionChange={(k) => { if (k != null) setSelectedYearId(String(k)); }}>
                 {allYears.map((y) => <BSelectItem key={y.id} id={String(y.id)}>{`${y.yearLabel}${y.isCurrent ? " (Current)" : ""}`}</BSelectItem>)}
               </BSelect>
               <SearchField aria-label="Search groups" placeholder="Search by group name" value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} className="min-w-[200px] flex-1 sm:max-w-[420px]" />
               <BUIButton variant="secondary" leadingIcon={Search} onClick={handleSearch}>Search</BUIButton>
             </div>
-          </AgCard>
-        )}
 
-        {loadingGroups && <ListSkeleton />}
+        {loadingGroups && <div className="p-3"><ListSkeleton /></div>}
 
         {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
           <EmptyCard
@@ -208,10 +208,7 @@ export default function GroupCommitteePage() {
         )}
 
         {!loading && !loadingGroups && groups.length > 0 && (
-          <>
-            <AgCard>
-              <AgSectionHead title="Groups" hint={`${totalCount} ${totalCount === 1 ? "group" : "groups"} in this Rotary year`} />
-              <AgTable label="Groups">
+              <AgTable label="Groups" flush>
                 <thead>
                   <tr>
                     {canManage && <th className={`${agTh} w-10`}><span className="sr-only">Sort</span></th>}
@@ -253,7 +250,12 @@ export default function GroupCommitteePage() {
                   })}
                 </tbody>
               </AgTable>
-            </AgCard>
+        )}
+          </div>
+        )}
+
+        {!loading && !loadingGroups && groups.length > 0 && (
+          <>
             <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={handlePageChange} />
           </>
         )}

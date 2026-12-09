@@ -26,10 +26,6 @@ public class MemberInsightsController : ControllerBase
 
     private ObjectResult NotManager() => StatusCode(403, new { message = "Only the club's admins can see member reports." });
 
-    [HttpGet(Club + "/ages")]
-    public async Task<IActionResult> Ages(int clubId) =>
-        await ManagesAsync(clubId) ? Ok(await _insights.AgesAsync(clubId)) : NotManager();
-
     [HttpGet(Club + "/logins")]
     public async Task<IActionResult> Logins(int clubId) =>
         await ManagesAsync(clubId) ? Ok(await _insights.LoginsAsync(clubId)) : NotManager();

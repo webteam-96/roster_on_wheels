@@ -61,5 +61,14 @@
       "webhookId": "Webhook ID",
       "webhookIdHint": "The ID PayPal assigns when you add the webhook URL to the app."
     }
+  },
+  "collection": {
+    "title": "Collect payments online",
+    "online": "Online",
+    "offline": "Offline",
+    "saving": "Saving",
+    "onlineHelp": "Members and clubs can pay online into your connected account, where a campaign allows it.",
+    "offlineHelp": "No online payments are taken. Payments are made to you directly and you record them by hand.",
+    "districtOffline": "Your district has switched online payments off, so this club takes payments offline too."
   }
 }

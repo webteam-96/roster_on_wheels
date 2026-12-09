@@ -23,12 +23,12 @@ import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { AgPage, AgCard } from "@/components/ag/AgUi";
+import { AgPage } from "@/components/ag/AgUi";
 import { EmptyCard, ListSkeleton, PageHead } from "@/app/districts/agAdminParts";
 import { Button as BUIButton } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Select as BSelect, SelectItem as BSelectItem } from "@/components/base/select/select";
-import { CommitteeMembersTable } from "../groups/committeeParts";
+import { CommitteeMembersTable, type CommitteeOfficerRow } from "../groups/committeeParts";
 
 const PAGE_SIZE = 20;
 
@@ -45,6 +45,7 @@ export default function DistrictCommitteeMembersPage() {
 
   const [districtName, setDistrictName] = useState("");
   const [members, setMembers] = useState<any[]>([]);
+  const [officers, setOfficers] = useState<CommitteeOfficerRow[]>([]);
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -88,6 +89,8 @@ export default function DistrictCommitteeMembersPage() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const searchTimeout = useRef<any>(null);
+  // Latest search text: a slower answer to an older search must not overwrite the newer one ("kal" showing for "kalpesh").
+  const searchQuery = useRef("");
   const [showSearchResults, setShowSearchResults] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -124,10 +127,12 @@ export default function DistrictCommitteeMembersPage() {
       // Backwards-compat in case any callsite still returns a bare array.
       if (Array.isArray(data)) {
         setMembers(data);
+        setOfficers([]);
         setTotalCount(data.length);
         setTotalPages(1);
       } else {
         setMembers(Array.isArray(data?.items) ? data.items : []);
+        setOfficers(Array.isArray(data?.officers) ? data.officers : []);
         setTotalCount(Number(data?.totalCount || 0));
         setTotalPages(Number(data?.totalPages || 0));
       }
@@ -137,7 +142,7 @@ export default function DistrictCommitteeMembersPage() {
 
   useEffect(() => {
     if (selectedYearId) fetchMembers(Number(selectedYearId), page, searchTerm);
-    else { setMembers([]); setTotalCount(0); setTotalPages(0); }
+    else { setMembers([]); setOfficers([]); setTotalCount(0); setTotalPages(0); }
   }, [selectedYearId, page, searchTerm, fetchMembers]);
 
   // Reset to page 1 whenever the year changes (avoid stuck "page 4 of 1").
@@ -162,16 +167,19 @@ export default function DistrictCommitteeMembersPage() {
   // Smart search
   const handleMemberSearch = (val: string) => {
     setMemberSearch(val);
+    searchQuery.current = val;
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
     if (val.length < 2) { setSearchResults([]); setShowSearchResults(false); return; }
     setSearchLoading(true);
+    setSearchResults([]);
     searchTimeout.current = setTimeout(async () => {
       try {
         const results = await searchDistrictCommitteeMembers(districtId, val);
+        if (searchQuery.current !== val) return;
         setSearchResults(results);
         setShowSearchResults(true);
       } catch { setSearchResults([]); }
-      finally { setSearchLoading(false); }
+      finally { if (searchQuery.current === val) setSearchLoading(false); }
     }, 400);
   };
 
@@ -302,21 +310,20 @@ export default function DistrictCommitteeMembersPage() {
 
         {loading && <ListSkeleton />}
 
+        {/* Owner 9 Dec: search bar and table are one card, as on the District Admin page. */}
         {!loading && allYears.length > 0 && (
-          <AgCard>
-            <div className="flex flex-wrap items-end gap-2">
+          <div className="overflow-hidden rounded-2lg border border-border-button-default bg-background-primary-default">
+            <div className="flex flex-wrap items-end gap-2 border-b border-separator-border p-3">
               <BSelect aria-label="Rotary year" className="w-full sm:w-48" selectedKey={selectedYearId || null} onSelectionChange={(k) => { if (k != null) setSelectedYearId(String(k)); }}>
                 {allYears.map((y) => <BSelectItem key={y.id} id={String(y.id)}>{`${y.yearLabel}${y.isCurrent ? " (Current)" : ""}`}</BSelectItem>)}
               </BSelect>
               <SearchField aria-label="Search committee members" placeholder="Search by name, mobile, email, club" value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} className="min-w-[200px] flex-1 sm:max-w-[420px]" />
               <BUIButton variant="secondary" leadingIcon={Search} onClick={handleSearch}>Search</BUIButton>
             </div>
-          </AgCard>
-        )}
 
-        {loadingMembers && <ListSkeleton />}
+        {loadingMembers && <div className="p-3"><ListSkeleton /></div>}
 
-        {!loading && !loadingMembers && selectedYearId && members.length === 0 && (
+        {!loading && !loadingMembers && selectedYearId && members.length === 0 && officers.length === 0 && (
           <EmptyCard
             title={searchTerm ? "No matches found" : "No committee members yet"}
             text={searchTerm ? `No members match "${searchTerm}". Try a different search.` : (canManage ? "Committee members for this Rotary year show here with their designation and club. Add the first one to start the list." : "No committee members added yet.")}
@@ -324,9 +331,14 @@ export default function DistrictCommitteeMembersPage() {
           />
         )}
 
+        {!loading && !loadingMembers && (members.length > 0 || officers.length > 0) && (
+            <CommitteeMembersTable members={members} officers={officers} flush start={(page - 1) * PAGE_SIZE} canManage={canManage} onEdit={openEditDialog} onDelete={setDeleteTarget} dragProps={dragProps} />
+        )}
+          </div>
+        )}
+
         {!loading && !loadingMembers && members.length > 0 && (
           <>
-            <CommitteeMembersTable members={members} start={(page - 1) * PAGE_SIZE} canManage={canManage} onEdit={openEditDialog} onDelete={setDeleteTarget} dragProps={dragProps} />
             <Pagination page={page} totalPages={totalPages} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={handlePageChange} />
             {canManage && (
               <NonSyncRemovedCommitteeMembers districtId={districtId} level="committee" yearId={selectedYearId ? Number(selectedYearId) : undefined} onAdded={() => fetchMembers(Number(selectedYearId), page)} />

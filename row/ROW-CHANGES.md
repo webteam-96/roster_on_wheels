@@ -4,6 +4,51 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-09: District Committee list also shows club officers and admins
+
+- District admin > Members & Clubs > District Committee now also lists, read-only, the year's Club Presidents and Club Secretaries (from each club's Board of Directors) and, on the current year only, every Club Admin and District Admin of the district (admin roles carry no year). One row per person with the roles joined; anyone already on the committee is left out. Remark says "Automatic"; no edit, delete or sort. API: `GET committee/members` returns them as `officers` with page 1.
+- Designations show as tags (automatic rows: one tag per role).
+- Double "Club Presidents" / "Club Secretaries" groups: the year rollover copied the automatic groups into the new year, which already fills its own from club boards. Rollover now skips them (as the club side already did). Live: empty copies 177, 178 soft-deleted (undo: `UPDATE district_committee_group SET isdeleted=0 WHERE id IN (177,178)`).
+- Monthly report page "Avg Awards Score" showed `1570/1000`: points + bonus have no 1000 cap, so the "/1000" is gone.
+- Super Admin District Committee and Groups pages match the District Admin ones (automatic officer rows, designation tags, no Member / Non-Member tag, search and table in one card).
+- Designation IDs corrected to row_production: Club Secretary 4 (was 2 = Immediate Past President), Club Executive Secretary/Director 9 (was 6 = Club Treasurer). Secretaries now get their year rights.
+- Live: Club Tester (president) and Poonam (secretary) of ROW Test Club added to the 2026-27 Club Presidents / Club Secretaries groups (rows 2133, 2134).
+- Same day: member search ignores late answers to older text (9 pages), search results show email, search + table + paging are one card (Directory, District Committee, Group District Committee, Clubs), Contacts hidden from the menu, Avatar falls back to initials when a photo fails.
+
+## 2026-12-09: Online / Offline payment switch; district Engagement & Network, Youth Programs, Service Hours gone (owner; uncommitted, done)
+
+- Payments page (district and club, shared `components/payments/CollectionModeCard.tsx`): one switch, "Collect payments
+  online". Owner chose a master switch: Offline = `PaymentCheckoutService.CreateAsync` refuses every online payment owed
+  to that district or club (dues, event links, donations; payee from `StripePaymentGateway.PayeeSql`), and a district
+  set to Offline also covers its clubs. ROW's own sales (wallet, website, subscription) are never blocked. No row = Online,
+  so nothing changes until someone switches. Table `payment_collection_settings` (created on API start;
+  `database/maintenance/2026-12-09-payment-collection{,-down}.sql`); endpoints `GET/PUT /api/payments/collection`, same
+  permission as payment accounts. Pay buttons are not hidden yet: a payer sees the refusal message.
+- District dashboard: Member Map, Business Directory (business details live on the member profile), Job Board,
+  Youth Programs and Service Hours pages removed; the rest of Engagement & Network (Engagement, Speaker Bureau, Chat
+  Moderation) hidden from the menu, pages kept. Club dashboard unchanged.
+
+## 2026-12-09: District admin Members & Clubs and Goals & Awards trimmed to the RIZones shape (owner; uncommitted, done)
+
+Checked against RIZones `district-admin-dashboard/membership`: tabs are Directory, District Committee, Assistant
+Governors, Clubs (+ Contacts, ROW only; Club Moderators stays removed per 2026-10-22). Done:
+- District Committee: no Member / Non-Member tag. API refuses a second entry for the same person in the same year
+  (409): same member record, or for a non-member the same name with the same email or mobile (name too, families share
+  an email). Live clean-up (owner, same day): Pooja Gerela 2026-27 rows 175 + 177 soft-deleted
+  (isdeleted=1; 179 kept, the only one with a photo). Undo: UPDATE district_committee_member SET isdeleted=0 WHERE id IN
+  (175,177). Older years left: Mukesh holds two designations in 2024-25 / 2026-27 test years; "Non Member1" 2025-26 is
+  two different people.
+- Clubs list: Meetings column (Met / Due / Missed) and the Meeting rule button removed, as on RIZones. The Meeting
+  compliance page itself stays (URL only).
+- Committees tab removed from the menu (District Committee already shows them). Page stays reachable by URL.
+- Goals & Awards menu: RCC Goals only. Other goal pages stay reachable by URL.
+- No age groups anywhere: district dashboard `AgeGroups` dropped from the API; Club Admin Member Insights loses the age
+  distribution and Average age (login activity stays); `/member-insights/ages` endpoint removed. NOT changed: the
+  attendance rule-of-85 Age column (the exemption is age + years of membership).
+- E-Governance > Rotary Network: one search box ("Filter by club" also narrows the club summary); a member search shows
+  only inside a club's member list.
+Open: contacts individual invite + year-wise tag (design question to owner).
+
 ## 2026-12-08: Settings hub: Clubs and Districts each one item with tabs (owner; uncommitted)
 
 Clubs = Clubs, Club Leadership, Club Websites, Club admin limit (`CLUBS_TABS`). Districts = Districts, District
