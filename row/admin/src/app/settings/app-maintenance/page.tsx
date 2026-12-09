@@ -642,6 +642,8 @@ export default function AppMaintenancePage() {
           <>
             {/* Per-group sections */}
             {GROUPS.map((group) => {
+              // Owner 9 Dec: the locked group (sign-in, home, app lock) is not shown; its screens stay unblockable.
+              if (group.locked) return null;
               const visibleRouteKeys = visibleByGroup.get(group.key) ?? [];
               if (visibleRouteKeys.length === 0 && search.trim()) return null;
               return (

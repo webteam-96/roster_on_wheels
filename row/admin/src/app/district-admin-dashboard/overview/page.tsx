@@ -9,7 +9,6 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ResponsiveContainer, Treemap } from "recharts";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDistrictAwardsConfig } from "@/services/api";
 import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
@@ -17,7 +16,7 @@ import { fmtInt, fmtUsd, fmtUsdShort } from "@/components/dashboard/formatters";
 import { AG, AgCard, AgError, AgPageSkeleton, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
 import { AgDonut, AgShareBar } from "@/components/ag/AgCharts";
 import { AgClubMark } from "@/components/ag/AgClubMark";
-import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgHero, HeroChip, HeroTile, clubColor } from "@/app/ag-dashboard/membership/agPageParts";
 
 /* Wave 13A4 additive fields, read through a local view-model so this file compiles even when shared types lag. */
 interface AvenueRow { avenueKey?: string; avenueName?: string; name?: string; completed?: number; current?: number }
@@ -42,26 +41,6 @@ interface OverviewVM {
 }
 
 const LB_TOP = 3; // owner 7 Dec: top 3 clubs on a podium, no search or pages
-
-const BLOCK_COLORS = [AG.navy, AG.blue, AG.gold, "#2F6FD6", AG.blueDark, "#8FB0E0", "#C98A0F"];
-/** One treemap block: the avenue's name and project count, printed when the block has room. */
-function ProjectBlock(props: { x?: number; y?: number; width?: number; height?: number; index?: number; name?: string; value?: number }) {
-  const { x = 0, y = 0, width = 0, height = 0, index = 0, name = "", value = 0 } = props;
-  const fill = BLOCK_COLORS[index % BLOCK_COLORS.length];
-  const ink = fill === AG.gold || fill === "#8FB0E0" ? AG.navy : "#fff";
-  return (
-    <g>
-      <rect x={x} y={y} width={width} height={height} rx={6} fill={fill} stroke="#fff" strokeWidth={3} />
-      {width > 70 && height > 44 && (
-        <>
-          <text x={x + 12} y={y + 26} fill={ink} stroke="none" fontSize={20} fontWeight={600}>{fmtInt(value)}</text>
-          <text x={x + 12} y={y + 46} fill={ink} stroke="none" fontSize={12}>{name.length * 7 > width - 20 ? `${name.slice(0, Math.max(3, Math.floor((width - 20) / 7) - 1))}…` : name}</text>
-        </>
-      )}
-      <title>{`${name}: ${fmtInt(value)} projects`}</title>
-    </g>
-  );
-}
 
 export default function DistrictAdminOverviewPage() {
   const { overview, status } = useDistrictAdminCache();
@@ -95,7 +74,6 @@ export default function DistrictAdminOverviewPage() {
   const trfRaised = data.trfGoal?.raisedInr ?? data.trfTotalInr ?? 0;
   const trfTarget = data.trfGoal?.totalTargetInr ?? null;
   const trfPct = data.trfGoal?.percentAchieved ?? 0;
-  const citationPoints = data.citation?.totalPoints ?? Math.round(data.districtCitationScore ?? 0);
   const qualifiedClubs = data.citation?.qualifiedClubs ?? data.qualifiedCitationClubs ?? 0;
   const male = data.maleMembers ?? 0;
   const female = data.femaleMembers ?? 0;
@@ -233,50 +211,30 @@ export default function DistrictAdminOverviewPage() {
           {avenueBars.length === 0 ? (
             <p className="m-0 text-body-regular text-text-secondary">No project data yet. Projects appear here as clubs record them.</p>
           ) : (
-            <>{/* Treemap (owner 7 Dec: a chart type not used elsewhere on the page): each block sized by its project count. */}
-            <ResponsiveContainer width="100%" height={300}>
-              <Treemap data={avenueBars.filter((a) => a.count > 0)} dataKey="count" nameKey="name" stroke="#fff" isAnimationActive={false} content={<ProjectBlock />} />
-            </ResponsiveContainer>
-            </>
-          )}
-        </AgCard>
-      </div>
-
-      <AgCard>
-          <AgSectionHead
-            title="District Awards"
-            hint="Points by category, highest first"
-            action={awardsOff ? undefined : <span className="text-headline-semibold tabular-nums text-accent-950">{fmtInt(citationPoints)} pts</span>}
-          />
-          {awardsOff ? (
-            <div className="flex flex-col gap-2 rounded-2lg bg-background-secondary-default p-6">
-              <p className="m-0 text-headline-semibold text-text-primary">District Awards is not activated{yearLabel ? ` for RY ${yearLabel}` : ""}</p>
-              <p className="m-0 text-body-regular text-text-secondary">
-                Once the district turns on District Awards and sets its categories, each category shows here with the points clubs
-                have earned against its maximum, and the leaderboard ranks clubs by those points.
-              </p>
-            </div>
-          ) : (
-            <ul className="m-0 grid list-none gap-x-10 gap-y-4 p-0 md:grid-cols-2">
-              {categories.map((c, i) => {
-                const name = c.categoryName ?? c.category ?? "–";
-                const pts = c.pointsEarned ?? c.points ?? 0;
-                const done = c.completeClubs ?? 0;
+            // Owner 9 Dec: columns instead of the treemap; one per avenue, figure and share printed, nothing moves on hover.
+            <ul role="img" aria-label={avenueBars.map((a) => `${a.name} ${a.count}`).join(", ")}
+              className="m-0 grid list-none gap-2 p-0" style={{ gridTemplateColumns: `repeat(${avenueBars.length}, minmax(0, 1fr))` }}>
+              {avenueBars.map((a, i) => {
+                const max = Math.max(1, ...avenueBars.map((x) => x.count));
                 return (
-                  <li key={c.categoryId ?? i} className="flex flex-col gap-1.5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                      <span className="min-w-0 max-w-full truncate text-body-medium text-text-primary" title={name}>{name}</span>
-                      <span className="shrink-0 text-body-2-medium tabular-nums text-text-secondary">
-                        <span className="text-body-semibold text-text-primary">{fmtInt(pts)}</span> pts · {fmtInt(done)} of {fmtInt(totalClubs)} clubs complete
-                      </span>
+                  <li key={a.name} className="flex min-w-0 flex-col">
+                    <div className="flex h-[200px] items-end justify-center border-b border-separator-border">
+                      <span className="w-full max-w-[56px] rounded-t-md" style={{ height: `${(a.count / max) * 100}%`, minHeight: a.count > 0 ? 4 : 0, background: clubColor(i) }} />
                     </div>
-                    {totalClubs > 0 && <AgProgress value={(done / totalClubs) * 100} label={`${name}: ${done} of ${totalClubs} clubs complete`} />}
+                    <span className="pt-2 text-center text-title-3-medium tabular-nums text-text-primary">{fmtInt(a.count)}</span>
+                    {/* Club Services are not in the total, so they get no share. */}
+                    <span className="text-center text-body-2-medium tabular-nums text-text-secondary">
+                      {a.name === "Club Services" ? "Not in total" : `${totalProjects > 0 ? Math.round((a.count / totalProjects) * 100) : 0}%`}
+                    </span>
+                    <span className="line-clamp-2 text-center text-body-2-medium text-text-secondary" title={a.name}>{a.name}</span>
                   </li>
                 );
               })}
             </ul>
           )}
-      </AgCard>
+        </AgCard>
+      </div>
+
     </div>
   );
 }
