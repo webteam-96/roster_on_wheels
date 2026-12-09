@@ -12,7 +12,6 @@ import AlertModal from "@/components/AlertModal";
 import { getClubPendingOfflineApprovals } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import SyncProjectsToRotaryOrgCard from "@/components/dashboard/SyncProjectsToRotaryOrgCard";
-import GrowthCard from "@/components/growth/GrowthCard";
 import { Chip } from "@/components/base/badges/chip";
 import { AG, AgCard, AgError, AgPageSkeleton, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
@@ -123,6 +122,10 @@ export default function ClubAdminDashboardOverviewPage() {
         lead={<>Members, attendance, The Rotary Foundation and district awards for RY {data.club.yearLabel}.</>}
       >
         <HeroTile label="Active Members" value={fmtInt(data.totalMembers)} sub={`+${data.newMembersThisYear} this RY · honorary not counted`} />
+        <HeroTile label="Male" value={fmtInt(data.maleMembers)} sub="Members" />
+        <HeroTile label="Female" value={fmtInt(data.femaleMembers)} sub="Members" />
+        <HeroTile label="Honorary" value={fmtInt(data.honoraryMembers)} sub="Members" />
+        <HeroTile label="Total Members" value={fmtInt(data.totalMembers + data.honoraryMembers)} sub="Active plus honorary" />
         <HeroTile label="Avg Attendance" value={`${data.avgAttendance.toFixed(1)}%`} sub="From meeting records" />
         <HeroTile
           label="TRF Contribution"
@@ -138,8 +141,6 @@ export default function ClubAdminDashboardOverviewPage() {
       </AgHero>
 
       {adminsThisClub && <SyncProjectsToRotaryOrgCard clubId={data.club.clubId} />}
-
-      <GrowthCard clubId={data.club.clubId} yearId={yearId} canManage={canManage} />
 
       <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
         <AgCard>

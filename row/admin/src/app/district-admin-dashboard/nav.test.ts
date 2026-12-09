@@ -42,20 +42,24 @@ describe("side menus (owner's change document, 4 Dec)", () => {
       .toEqual(["Directory", "District Committee", "Assistant Governors", "Clubs"]);
   });
 
-  it("club: 12 menu items in the document's order, every page in one of them and on disk", () => {
-    expect(sections(CLUB_ADMIN_NAV)).toEqual(["Dashboard", "Members", "Leadership", "Meetings & Events",
-      "Service Projects", "Foundation & Giving", "Goals", "District Reporting", "Communication", "Engagement", "Money",
-      "Website & Settings"]);
+  it("club: menu items in the document's order, every page in one of them and on disk", () => {
+    expect(sections(CLUB_ADMIN_NAV)).toEqual(["Dashboard", "Meetings & Events",
+      "Projects", "Foundation & Giving", "Goals", "Club Reporting", "Communication", "Club Dues",
+      "Club Website", "Settings"]);
+    expect(CLUB_ADMIN_NAV.filter((n) => n.section === "Dashboard").map((n) => n.label))
+      .toEqual(["Overview", "Directory", "Board of Directors", "Past Presidents"]);
+    expect(CLUB_ADMIN_NAV.filter((n) => n.section === "Goals" || n.section === "Club Reporting").map((n) => n.label))
+      .toEqual(["RCC Goals", "E-Governance"]);
     expect(CLUB_ADMIN_NAV.filter((n) => !n.section || !pageExists(n.to))).toEqual([]);
     expect(CLUB_ADMIN_NAV.filter((n) => n.section === "Meetings & Events").map((n) => n.label))
-      .toEqual(["Attendance", "Speakers & Duties", "Speaker Bureau", "Events"]);
+      .toEqual(["Events"]);
     // One member list: the old Dashboard > Directory is not a menu page any more.
     expect(CLUB_ADMIN_NAV.some((n) => /directory$/.test(n.to) && !/business-directory$/.test(n.to))).toBe(false);
   });
 
   it("menu search finds a page inside a section", () => {
-    const hit = buildMenu(CLUB_ADMIN_NAV, "Attendance");
+    const hit = buildMenu(CLUB_ADMIN_NAV, "Past Presidents");
     expect(hit).toHaveLength(1);
-    expect(hit[0].kind === "section" && [hit[0].name, hit[0].items.map((i) => i.label)]).toEqual(["Meetings & Events", ["Attendance"]]);
+    expect(hit[0].kind === "section" && [hit[0].name, hit[0].items.map((i) => i.label)]).toEqual(["Dashboard", ["Past Presidents"]]);
   });
 });

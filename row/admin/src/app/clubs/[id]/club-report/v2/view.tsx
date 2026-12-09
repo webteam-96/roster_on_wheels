@@ -462,6 +462,9 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                   <p className="text-xs text-text-secondary mt-0.5">Delivery status of email sent to your club&apos;s members</p>
                 </div>
                 <div className="p-4 flex flex-wrap gap-3">
+                  <Link href="/club-admin-dashboard/custom-reports" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text hover:border-blue-200">
+                    <FileSpreadsheet size={14} /> Report Builder
+                  </Link>
                   <Link href="/club-admin-dashboard/email-log" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text hover:border-blue-200">
                     <Mail size={14} /> Email Log
                   </Link>
