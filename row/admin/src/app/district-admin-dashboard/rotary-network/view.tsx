@@ -19,7 +19,7 @@ import type {
   DistrictAdminRotaryNetworkClubOption,
   DistrictAdminRotaryNetworkRow,
 } from "@/types/districtAdminDashboard";
-import { AgCard, AgError, AgKpi } from "@/components/ag/AgUi";
+import { AgError } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { fmtInt, fmtDate } from "@/components/dashboard/formatters";
 
@@ -272,12 +272,8 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
 
   return (
     <div className="flex flex-col gap-5">
-      {embedded ? (
-        <div className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
-          <AgCard><AgKpi label="Total terminated" value={fmtInt(view === "terminated" && liveTerminated ? liveTerminated.length : data.totalTerminated)} sub={view === "terminated" && liveTerminated ? "Live from Rotary.org" : "All clubs"} /></AgCard>
-          <AgCard><AgKpi label="Total prospective" value={fmtInt(data.totalPotential)} sub="All clubs" /></AgCard>
-        </div>
-      ) : (
+      {/* Owner 9 Dec: no terminated / prospective cards when shown inside E-Governance. */}
+      {!embedded && (
         <AgHero
           chips={<>
             <HeroChip>District {data.district.districtNumber}</HeroChip>

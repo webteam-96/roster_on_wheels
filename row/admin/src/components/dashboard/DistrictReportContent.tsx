@@ -1380,7 +1380,7 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
         <>
           {showCommunicationLogs && (
             <AgCard>
-              <AgSectionHead title="Communication logs" hint="Delivery status of email sent to your district's members." action={<ButtonLink href="/district-admin-dashboard/email-log" variant="secondary" size="small" leadingIcon={Mail}>Email log</ButtonLink>} />
+              <AgSectionHead title="Communication logs" hint="Delivery status of email sent to your district's members." action={<div className="flex flex-wrap gap-2"><ButtonLink href="/district-admin-dashboard/custom-reports" variant="secondary" size="small" leadingIcon={FileSpreadsheet}>Report Builder</ButtonLink><ButtonLink href="/district-admin-dashboard/email-log" variant="secondary" size="small" leadingIcon={Mail}>Email log</ButtonLink></div>} />
             </AgCard>
           )}
 

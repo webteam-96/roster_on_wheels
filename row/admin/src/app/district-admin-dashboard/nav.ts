@@ -20,7 +20,7 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { section: "Goals & Awards", to: `${B}/rcc`, label: "RCC Goals", moduleKey: "goal_setting" },
 
   { section: "Club Reporting", to: `${B}/egovernance`, label: "E-Governance", moduleKey: "reports" },
-  { section: "Club Reporting", to: `${B}/custom-reports`, label: "Report Builder" },
+  // Owner 9 Dec: Report Builder opens from a button on E-Governance > Reports, not a tab (URL still works).
 
   { section: "Projects & Events", to: `${B}/foundation`, label: "Projects / Events", moduleKey: "trf_contribution" },
   // Kaizen Events hub inside the district layout (also at /events/manage); shown per lib/events/menu.ts.
@@ -33,7 +33,7 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { section: "Communication", to: `${B}/communication`, label: "Communication", moduleKey: "announcements" },
   // Web links, sub groups, mass email.
   { section: "Communication", to: `${B}/quick-links`, label: "Quick Links" },
-  { section: "Communication", to: `${B}/surveys`, label: "Surveys" },
+  // Owner 9 Dec: Surveys hidden from the menu (page stays reachable by URL).
 
 
   // District admins edit their campaign's branding + email copy; amounts, dates, clubs and splits stay SuperAdmin-only.
