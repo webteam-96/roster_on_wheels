@@ -120,7 +120,7 @@ export function EventsExplorer() {
               </div>
             </div>
 
-            <p className="pb-2.5 text-[13px] text-muted lg:pl-2" aria-live="polite">
+            <p className="pb-2.5 text-[14px] text-muted lg:pl-2" aria-live="polite">
               <span className="figure text-navy-950">{filtered.length}</span>{" "}
               {filtered.length === 1 ? "event" : "events"}
             </p>
@@ -145,7 +145,7 @@ export function EventsExplorer() {
                   <h2 className="font-display text-heading font-[450] leading-none tracking-[-0.02em] text-navy-950">
                     {groupYear}
                   </h2>
-                  <p className="text-[12px] text-muted">
+                  <p className="text-[14px] text-muted">
                     <span className="figure">{items.length}</span>{" "}
                     {items.length === 1 ? "event" : "events"}
                   </p>

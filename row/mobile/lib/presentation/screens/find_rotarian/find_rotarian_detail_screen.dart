@@ -1,4 +1,5 @@
 
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
@@ -485,7 +486,7 @@ class _HeroAppBar extends StatelessWidget {
       actions: [
         if (onShare != null)
           IconButton(
-            tooltip: 'Share contact',
+            tooltip: TranslationScope.of(context, 'Share contact'),
             icon: const Icon(Icons.ios_share_rounded, color: Colors.white),
             onPressed: onShare,
           ),

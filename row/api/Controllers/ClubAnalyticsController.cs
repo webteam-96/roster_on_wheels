@@ -38,16 +38,20 @@ public class ClubAnalyticsController : ControllerBase
     // Three modes: clubId (single club) | districtId (all clubs of a district) | neither (ALL clubs,
     // all districts — SuperAdmin only). One row per club either way.
     [HttpGet("excel")]
-    public async Task<ActionResult> Excel([FromQuery] int? districtId = null, [FromQuery] int? clubId = null, [FromQuery] int? yearId = null)
+    public async Task<ActionResult> Excel([FromQuery] int? districtId = null, [FromQuery] int? clubId = null, [FromQuery] int? yearId = null,
+        [FromQuery] int? agMemberId = null)
     {
-        if (!IsAuthorised()) return Forbid();
+        // agMemberId = AG Reports (AG web test bug 11): the AG reads its own group clubs of districtId, checked below.
+        bool agMode = agMemberId is > 0;
+        if (!agMode && !IsAuthorised()) return Forbid();
         bool allClubs = !(clubId is > 0) && !(districtId is > 0);
         if (allClubs && !IsSuperAdmin())
             return Forbid();
         // One club or one district: the same readers as its club report or district report (officer contacts follow).
         var me = int.TryParse(User.FindFirst("memberId")?.Value, out var mid) ? mid : 0;
-        if (!allClubs && (me <= 0 || !await ScopeWriteGuardMiddleware.ReadAllowedAsync(_cs, me, clubId is > 0, clubId is > 0 ? clubId.Value : districtId.GetValueOrDefault())))
+        if (!agMode && !allClubs && (me <= 0 || !await ScopeWriteGuardMiddleware.ReadAllowedAsync(_cs, me, clubId is > 0, clubId is > 0 ? clubId.Value : districtId.GetValueOrDefault())))
             return Forbid();
+        if (agMode && !(districtId is > 0)) return Forbid();
 
         using var conn = Conn();
         await conn.OpenAsync();
@@ -55,6 +59,14 @@ public class ClubAnalyticsController : ControllerBase
         int yr = yearId ?? await conn.ExecuteScalarAsync<int?>(
             "SELECT pk_year_id FROM rotary_year_master WHERE IsCurrent = 1 AND isdeleted = 0 LIMIT 1") ?? 0;
         if (yr <= 0) return BadRequest(new { message = "No rotary year available." });
+
+        List<int>? agClubs = null;
+        if (agMode)
+        {
+            agClubs = AgReportScope.ClubsFor(me, agMemberId,
+                me > 0 ? await AgReportScope.GroupClubIdsAsync(conn, districtId!.Value, yr, me) : new List<int>(), clubId);
+            if (agClubs == null) return Forbid();
+        }
         string yearLabel = await conn.ExecuteScalarAsync<string?>(
             "SELECT YearLabel FROM rotary_year_master WHERE pk_year_id = @Y", new { Y = yr }) ?? "";
 
@@ -73,6 +85,7 @@ public class ClubAnalyticsController : ControllerBase
             $"(SELECT e.NumericValue FROM goal_entries e JOIN goal_fields f ON f.pk_field_id = e.fk_field_id WHERE e.EntityType = 'Club' AND e.fk_club_id = c.pk_club_id AND e.fk_year_id = @Y AND COALESCE(e.isdeleted, 0) = 0 AND f.FieldKey = '{key}' ORDER BY e.pk_id DESC LIMIT 1)";
 
         string clubFilter = clubId is > 0 ? "c.pk_club_id = @Club"
+            : agClubs != null ? "c.fk_district_id = @Dist AND c.pk_club_id IN @AgClubs"
             : districtId is > 0 ? "c.fk_district_id = @Dist"
             : "1 = 1";   // all clubs, all districts
 
@@ -111,7 +124,7 @@ public class ClubAnalyticsController : ControllerBase
             ORDER BY d.DistrictNumber, c.ClubName";   // user 2026-10-08: Rotaract only for SuperAdmin
 
         var rows = (await conn.QueryAsync<dynamic>(sql,
-            new { Y = yr, Club = clubId ?? 0, Dist = districtId ?? 0, YearLabel = yearLabel })).ToList();
+            new { Y = yr, Club = clubId ?? 0, Dist = districtId ?? 0, YearLabel = yearLabel, AgClubs = agClubs ?? new List<int> { 0 } })).ToList();
 
         // OCV Dues (single club only) — one row per dues type: Name · Amount · Paid-on. Every active dues
         // type is listed (LEFT JOIN → amount 0 / no paid-on when nothing was uploaded).

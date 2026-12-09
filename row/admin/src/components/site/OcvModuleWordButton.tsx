@@ -46,7 +46,7 @@ export function OcvModuleWordButton({ wordUrl, fileName }: { wordUrl: string; fi
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
         {loading ? "Generating…" : "Download in Word Document"}
       </button>
-      {error && <p className="mt-2 text-[13px] text-red-600" role="alert">{error}</p>}
+      {error && <p className="mt-2 text-[14px] text-red-600" role="alert">{error}</p>}
     </div>
   );
 }

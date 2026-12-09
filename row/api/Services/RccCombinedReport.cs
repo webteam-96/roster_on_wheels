@@ -26,17 +26,18 @@ public class RccCombinedReport
     // The 26 Rotary.org goals, in the RCC tab's order (section, Rotary.org item, Yes/No per club).
     internal static readonly (string Section, string Item, bool YesNo)[] RotaryGoals =
     {
-        (Reach, "Club membership", false), (Reach, "Rotaract clubs", false), (Reach, "Interact clubs", false),
-        (Reach, "Media stories about club projects", false), (Reach, "New member sponsorship", false), (Reach, "RYLA participation", false),
+        (Reach, "Club membership", false), (Reach, "New member sponsorship", false),
+        (Reach, "Leadership development participation", false), (Reach, "District conference attendance", false),
+        (Reach, "District training participation", false), (Reach, "Rotary Action Group participation", false),
+        (Reach, "Rotary Fellowship participation", false), (Reach, "Strategic plan", true),
+        (Reach, "Review and consider updating your club bylaws", true),
         (Impact, "Annual Fund contributions", false), (Impact, "PolioPlus Fund contributions", false), (Impact, "Major gifts", false),
-        (Impact, "Bequest Society members", false), (Impact, "Benefactors", false), (Impact, "Service projects", false),
-        (Impact, "Inbound Youth Exchange students", false), (Impact, "Outbound Youth Exchange students", false),
-        (Adapt, "Strategic plan", true), (Adapt, "Review and consider updating your club bylaws", true), (Adapt, "Online presence", true),
-        (Adapt, "Update website and social media", false),
-        (Engage, "Service participation", false), (Engage, "Social activities", false), (Engage, "Leadership development participation", false),
-        (Engage, "District conference attendance", false), (Engage, "District training participation", false),
-        (Engage, "Rotary Action Group participation", false), (Engage, "Rotary Fellowship participation", false),
-        (Engage, "Use of official Rotary promotional materials", true),
+        (Impact, "Bequest Society members", false), (Impact, "Benefactors", false),
+        (Adapt, "Media stories about club projects", false), (Adapt, "Service projects", false), (Adapt, "Service participation", false),
+        (Adapt, "Social activities", false), (Adapt, "Online presence", true), (Adapt, "Update website and social media", false),
+        (Adapt, "Use of official Rotary promotional materials", true),
+        (Engage, "Rotaract clubs", false), (Engage, "Interact clubs", false), (Engage, "RYLA participation", false),
+        (Engage, "Inbound Youth Exchange students", false), (Engage, "Outbound Youth Exchange students", false),
     };
 
     private sealed class Row
@@ -57,6 +58,8 @@ public class RccCombinedReport
 
         if (rccOnly)
             rows = RotaryGoals.Select(g => rows.FirstOrDefault(r => r.Source == "Rotary.org" && r.Goal == g.Item)).Where(r => r != null).Select(r => r!).ToList();
+        if (rccOnly)   // the heading each goal sits under, as on the RCC Goals screen
+            foreach (var r in rows) r.Section = RotaryGoals.First(g => g.Item == r.Goal).Section;
 
         using var wb = new XLWorkbook();
         WriteRcc(wb.Worksheets.Add("RCC"), rows, $"RCC — {who}", $"Rotary year {year.Label}");

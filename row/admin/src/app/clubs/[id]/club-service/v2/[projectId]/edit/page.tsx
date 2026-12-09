@@ -617,7 +617,7 @@ export default function ClubServiceV2EditPage() {
                       </button>
                     </div>
                     {photo.isPrimary && (
-                      <div className="absolute bottom-0 left-0 right-0 bg-amber-400/90 text-amber-900 text-[10px] font-bold text-center py-0.5">PRIMARY</div>
+                      <div className="absolute bottom-0 left-0 right-0 bg-amber-400/90 text-amber-900 text-[14px] font-bold text-center py-0.5">PRIMARY</div>
                     )}
                   </div>
                   {/* Optional per-photo caption (e.g. "Community Service"). Not mandatory. */}
@@ -629,7 +629,7 @@ export default function ClubServiceV2EditPage() {
                     maxLength={500}
                     className="w-full text-xs border border-separator-border rounded px-1.5 py-1 focus:outline-hidden focus:ring-1 focus:ring-blue-400"
                   />
-                  <p className="text-[10px] text-text-tertiary text-right">{photo.description.length}/500</p>
+                  <p className="text-[14px] text-text-tertiary text-right">{photo.description.length}/500</p>
                 </div>
               ))}
               {photos.length < 5 && (

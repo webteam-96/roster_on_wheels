@@ -120,7 +120,7 @@ function Leaderboard({ board }: { board: { rules: PointRules; members: MemberPoi
     <Card className="mt-3">
       <CardContent className="overflow-x-auto p-0">
         <table className="w-full min-w-[760px] text-sm">
-          <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+          <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
             <tr className="border-b text-left">
               <th className={`${TH} w-16`}>Rank</th>
               <th className={TH}>Member</th>
@@ -241,7 +241,7 @@ function Awards({ clubId, yearId, members, onChange, onError }: AwardsProps) {
         <Card>
           <CardContent className="overflow-x-auto p-0">
             <table className="w-full min-w-[640px] text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
                 <tr className="border-b text-left">
                   <th className={TH}>Date</th>
                   <th className={TH}>Member</th>

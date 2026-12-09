@@ -1,4 +1,5 @@
-﻿using ClosedXML.Excel;
+﻿using System.ComponentModel.DataAnnotations;
+using ClosedXML.Excel;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,6 +19,7 @@ public class AssignDistrictAdminYearsDto
 
 public class DistrictProjectDto
 {
+    [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = false)]
     public string Title { get; set; } = "";
     public string? Description { get; set; }
     public string? Location { get; set; }
@@ -47,6 +49,7 @@ public class DistrictProjectDto
 
 public class DistrictEventDto
 {
+    [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = false)]
     public string Title { get; set; } = "";
     public string? Description { get; set; }
     public string? EventDate { get; set; }
@@ -55,14 +58,14 @@ public class DistrictEventDto
 }
 
 public class DistrictPhotoDto { public string ImagePath { get; set; } = ""; public string? Description { get; set; } public bool IsPrimary { get; set; } public int SortOrder { get; set; } }
-public class DistrictBannerDto { public int? YearId { get; set; } public string BannerImagePath { get; set; } = ""; public string? DocumentPath { get; set; } public string? LinkUrl { get; set; } public string? Description { get; set; } public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
-public class DistrictAdvertisementDto { public int? YearId { get; set; } public string AdvertisementImagePath { get; set; } = ""; public string? DocumentPath { get; set; } public string? LinkUrl { get; set; } public string? Description { get; set; } public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
-public class DistrictSocialLinkDto { public string Platform { get; set; } = ""; public string LinkUrl { get; set; } = ""; public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
-public class DistrictMenuDto { public string MenuName { get; set; } = ""; public string LinkType { get; set; } = "page"; public string LinkValue { get; set; } = ""; public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
-public class DistrictSubMenuDto { public string SubMenuName { get; set; } = ""; public string LinkType { get; set; } = "page"; public string LinkValue { get; set; } = ""; public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
+public class DistrictBannerDto { public int? YearId { get; set; } [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = false), System.ComponentModel.DataAnnotations.MaxLength(500)] public string BannerImagePath { get; set; } = ""; [System.ComponentModel.DataAnnotations.MaxLength(500)] public string? DocumentPath { get; set; } [SafeLink] public string? LinkUrl { get; set; } [System.ComponentModel.DataAnnotations.MaxLength(500)] public string? Description { get; set; } public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
+public class DistrictAdvertisementDto { public int? YearId { get; set; } [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = false), System.ComponentModel.DataAnnotations.MaxLength(500)] public string AdvertisementImagePath { get; set; } = ""; [System.ComponentModel.DataAnnotations.MaxLength(500)] public string? DocumentPath { get; set; } [SafeLink] public string? LinkUrl { get; set; } [System.ComponentModel.DataAnnotations.MaxLength(500)] public string? Description { get; set; } public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
+public class DistrictSocialLinkDto { [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = false), System.ComponentModel.DataAnnotations.MaxLength(50)] public string Platform { get; set; } = ""; [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = false), System.ComponentModel.DataAnnotations.MaxLength(500), SafeLink] public string LinkUrl { get; set; } = ""; public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
+public class DistrictMenuDto { [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = false), System.ComponentModel.DataAnnotations.MaxLength(200)] public string MenuName { get; set; } = ""; [System.ComponentModel.DataAnnotations.MaxLength(20)] public string LinkType { get; set; } = "page"; [System.ComponentModel.DataAnnotations.MaxLength(500)] public string LinkValue { get; set; } = ""; public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
+public class DistrictSubMenuDto { [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = false), System.ComponentModel.DataAnnotations.MaxLength(200)] public string SubMenuName { get; set; } = ""; [System.ComponentModel.DataAnnotations.MaxLength(20)] public string LinkType { get; set; } = "page"; [System.ComponentModel.DataAnnotations.MaxLength(500)] public string LinkValue { get; set; } = ""; public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
 public class DistrictReorderDto { public int Id1 { get; set; } public int Id2 { get; set; } }
 public class DistrictAboutDto { public string Content { get; set; } = ""; public bool IsActive { get; set; } = true; }
-public class DistrictContactDetailDto { public int YearId { get; set; } public string Email { get; set; } = ""; public string Phone { get; set; } = ""; public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
+public class DistrictContactDetailDto { public int YearId { get; set; } [System.ComponentModel.DataAnnotations.MaxLength(200)] [OptionalEmail] public string Email { get; set; } = ""; [System.ComponentModel.DataAnnotations.MaxLength(20)] public string Phone { get; set; } = ""; public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
 
 // District Committee DTOs
 public class DistrictCommitteeMemberDto
@@ -70,22 +73,24 @@ public class DistrictCommitteeMemberDto
     public int YearId { get; set; }
     public int? MemberId { get; set; }
     public bool IsMember { get; set; } = true;
-    public string Name { get; set; } = "";
-    public string? Mobile { get; set; }
-    public string? Email { get; set; }
-    public string? DistrictDesignation { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(200)] public string Name { get; set; } = "";
+    [System.ComponentModel.DataAnnotations.MaxLength(20)] public string? Mobile { get; set; }
+    [OptionalEmail, System.ComponentModel.DataAnnotations.MaxLength(200)] public string? Email { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(300)] public string? DistrictDesignation { get; set; }
     public int? ClubId { get; set; }
-    public string? ClubName { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(300)] public string? ClubName { get; set; }
     public string? DistrictRemark { get; set; }
     public string? ProfilePhoto { get; set; }
 }
 public class DistrictCommitteeGroupDto
 {
     public int YearId { get; set; }
+    [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = false), System.ComponentModel.DataAnnotations.MaxLength(300)]
     public string GroupName { get; set; } = "";
 }
 public class DistrictCommitteeSubGroupDto
 {
+    [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = false), System.ComponentModel.DataAnnotations.MaxLength(300)]
     public string SubGroupName { get; set; } = "";
 }
 
@@ -4096,6 +4101,7 @@ public class DistrictModulesController : ControllerBase
     public class CitationCategoryDto
     {
         public int YearId { get; set; }
+        [Required(AllowEmptyStrings = false), MaxLength(300)]
         public string CategoryName { get; set; } = "";
         public int SortOrder { get; set; }
     }
@@ -4259,8 +4265,10 @@ public class DistrictModulesController : ControllerBase
     public class CitationAutoSubItemDto
     {
         public int Id { get; set; }
+        [MaxLength(50)]
         public string SubItemType { get; set; } = "";
         public int? SubItemId { get; set; }
+        [MaxLength(300)]
         public string? SubItemName { get; set; }
         public int? FilterAofId { get; set; }
         public int Points { get; set; }
@@ -4404,6 +4412,7 @@ public class DistrictModulesController : ControllerBase
     {
         public int YearId { get; set; }
         public int CategoryId { get; set; }
+        [Required(AllowEmptyStrings = false), MaxLength(500)]
         public string CriteriaName { get; set; } = "";
         public int SortOrder { get; set; }
         public List<CitationManualSubCriteriaDto> SubCriteria { get; set; } = new();
@@ -4412,7 +4421,9 @@ public class DistrictModulesController : ControllerBase
     public class CitationManualSubCriteriaDto
     {
         public int Id { get; set; }
+        [MaxLength(500)]
         public string? SubCriteriaTitle { get; set; }
+        [MaxLength(20)]
         public string AnswerType { get; set; } = "number";
         public int Points { get; set; }
         public bool IsBonus { get; set; }
@@ -4427,6 +4438,7 @@ public class DistrictModulesController : ControllerBase
     public class CitationSubCriteriaOptionDto
     {
         public int Id { get; set; }
+        [MaxLength(500)]
         public string OptionText { get; set; } = "";
         public int OptionPoints { get; set; }
         public int SortOrder { get; set; }
@@ -5242,6 +5254,7 @@ public class DistrictModulesController : ControllerBase
     {
         public int DistrictId { get; set; }
         public int SubCriteriaId { get; set; }
+        [MaxLength(500)]
         public string? AnswerValue { get; set; }
         public decimal PointsEarned { get; set; }
         public decimal BonusEarned { get; set; }

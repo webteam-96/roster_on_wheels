@@ -9,9 +9,9 @@ import AgTargets from "./AgTargets";
 
 export default function AgTargetsPage() {
   const district = useSelectedDistrict();
-  const yearId = useAgYearId();
+  const { yearId, ready } = useAgYearId();
   return (
-    <AgTargets districtId={district?.id ?? null} districtNumber={district?.number} yearId={yearId}
+    <AgTargets districtId={district?.id ?? null} districtNumber={district?.number} yearId={yearId} ready={ready}
       clubPageHref={(id) => `/ag-dashboard/clubs/${id}`} />
   );
 }

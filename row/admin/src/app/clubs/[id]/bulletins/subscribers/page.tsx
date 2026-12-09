@@ -67,7 +67,7 @@ export default function BulletinSubscribersPage() {
           : items === null ? <Panel title="Subscribers"><SkeletonRows rows={5} /></Panel>
           : items.length === 0 ? (
             <Panel title="No subscribers yet">
-              <p className="text-[15px] text-[#64748B]">Share the Bulletin page of the club website so people can sign up.</p>
+              <p className="text-[16px] text-[#64748B]">Share the Bulletin page of the club website so people can sign up.</p>
             </Panel>
           ) : (
             <Panel title="Subscribers" subtitle={`${confirmed} confirmed of ${items.length}`}>

@@ -33,8 +33,8 @@ export function PayCard({
             </span>
           )}
           <div className="min-w-0">
-            <h2 className="text-[15px] font-bold leading-tight text-slate-900">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-[13px] text-slate-500">{subtitle}</p>}
+            <h2 className="text-[16px] font-bold leading-tight text-slate-900">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-[14px] text-slate-500">{subtitle}</p>}
           </div>
         </div>
       )}
@@ -50,15 +50,15 @@ export function PayTrustRows({ activationNote }: { activationNote: string }) {
       <div className="flex items-start gap-3">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
         <div>
-          <div className="text-[13px] font-semibold text-slate-800">100% secure payments</div>
-          <p className="text-[12px] text-slate-500">Your payment is encrypted and handled by our payment provider.</p>
+          <div className="text-[14px] font-semibold text-slate-800">100% secure payments</div>
+          <p className="text-[14px] text-slate-500">Your payment is encrypted and handled by our payment provider.</p>
         </div>
       </div>
       <div className="flex items-start gap-3">
         <Zap className="mt-0.5 h-4 w-4 shrink-0 text-marigold" />
         <div>
-          <div className="text-[13px] font-semibold text-slate-800">Instant activation</div>
-          <p className="text-[12px] text-slate-500">{activationNote}</p>
+          <div className="text-[14px] font-semibold text-slate-800">Instant activation</div>
+          <p className="text-[14px] text-slate-500">{activationNote}</p>
         </div>
       </div>
     </div>
@@ -71,15 +71,15 @@ export function PayHelpCard() {
   const phone = phones[0] ?? "";
   return (
     <PayCard title="Need help?">
-      <p className="text-[13px] text-slate-500">Contact our support team for any assistance.</p>
+      <p className="text-[14px] text-slate-500">Contact our support team for any assistance.</p>
       <div className="mt-3.5 space-y-2.5">
-        {email && <a href={`mailto:${email}`} className="flex items-center gap-3 text-[13px] text-slate-700 hover:text-azure">
+        {email && <a href={`mailto:${email}`} className="flex items-center gap-3 text-[14px] text-slate-700 hover:text-azure">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-azure">
             <Mail className="h-3.5 w-3.5" />
           </span>
           <span className="min-w-0 truncate">{email}</span>
         </a>}
-        {phone && <a href={telHref(phone)} className="flex items-center gap-3 text-[13px] text-slate-700 hover:text-azure">
+        {phone && <a href={telHref(phone)} className="flex items-center gap-3 text-[14px] text-slate-700 hover:text-azure">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-azure">
             <Phone className="h-3.5 w-3.5" />
           </span>
@@ -99,7 +99,7 @@ export function PayBenefits({ items }: { items: readonly { icon: React.Component
           <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-azure">
             <Bi className="h-3.5 w-3.5" />
           </span>
-          <span className="text-[13px] leading-snug text-slate-600">{text}</span>
+          <span className="text-[14px] leading-snug text-slate-600">{text}</span>
         </li>
       ))}
     </ul>

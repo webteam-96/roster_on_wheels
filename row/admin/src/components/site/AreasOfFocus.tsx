@@ -94,7 +94,7 @@ export function AreasOfFocus() {
           <p
             data-animate="up"
             data-animate-delay="0.16"
-            className="max-w-md text-[15px] leading-relaxed text-muted"
+            className="max-w-md text-[16px] leading-relaxed text-muted"
           >
             The causes ROW champion to create lasting change , 
             locally and around the world.
@@ -122,7 +122,7 @@ export function AreasOfFocus() {
               </h3>
               <p className="mt-2 text-[13.5px] leading-relaxed text-ink/70">{a.desc}</p>
               <div className="mt-auto border-t divider-soft pt-4">
-                <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-navy-900">
+                <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-navy-900">
                   View projects
                   <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </span>

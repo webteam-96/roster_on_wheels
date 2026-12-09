@@ -1,3 +1,5 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import '../../../../../core/constants/feature_flags.dart';
@@ -106,7 +108,7 @@ class _DuesManagementScreenState extends State<DuesManagementScreen> {
               for (final y in _years)
                 PopupMenuItem<int>(
                   value: y.id,
-                  child: Text(y.isCurrent ? '${y.label} (Current)' : y.label,
+                  child: Text(currentYearLabel(context, y.label, y.isCurrent),
                       style: AppTextStyles.body.copyWith(
                           fontWeight: y.id == selId
                               ? FontWeight.w800
@@ -616,7 +618,7 @@ class _DuesManagementViewState extends State<DuesManagementView> {
   Widget _searchField() {
     return TextField(
       decoration: InputDecoration(
-        hintText: 'Search member…',
+        hintText: TranslationScope.of(context, 'Search member…'),
         prefixIcon: const Icon(Icons.search, size: 20),
         isDense: true,
         contentPadding:

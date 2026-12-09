@@ -238,7 +238,7 @@ export default function DateField({
               <>
                 <div className="mb-1 grid grid-cols-7 gap-0.5">
                   {WEEKDAY_LABELS.map((w, i) => (
-                    <div key={i} className="text-center text-[11px] font-medium text-muted-foreground">{w}</div>
+                    <div key={i} className="text-center text-[14px] font-medium text-muted-foreground">{w}</div>
                   ))}
                 </div>
                 <div className="grid grid-cols-7 gap-0.5">

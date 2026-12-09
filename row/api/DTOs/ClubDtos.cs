@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class ClubListDto
@@ -78,21 +79,33 @@ public class ClubDetailDto
 public class CreateClubDto
 {
     public int FkDistrictId { get; set; }
+    [MaxLength(50)]
     public string ClubRotaryId { get; set; } = string.Empty;
+    [Required(AllowEmptyStrings = false), MaxLength(300)]
     public string ClubName { get; set; } = string.Empty;
+    [MaxLength(100)]
     public string Timezone { get; set; } = RotaryApi.Services.Brand.DefaultTimeZone;
     public DateTime? ClubCharterDate { get; set; }
+    [MaxLength(500)]
     public string? ClubLogoPath { get; set; }
+    [MaxLength(500), SafeLink]
     public string? ClubWebsite { get; set; }
+    [MaxLength(20)]
     public string? MeetingDay { get; set; }
     public TimeSpan? MeetingFromTime { get; set; }
     public TimeSpan? MeetingToTime { get; set; }
     public string? MeetingAddress { get; set; }
+    [MaxLength(100)]
     public string Country { get; set; } = "";
+    [MaxLength(100)]
     public string? State { get; set; }
+    [MaxLength(100)]
     public string? City { get; set; }
+    [MaxLength(20)]
     public string? Pincode { get; set; }
+    [Range(typeof(decimal), "-90", "90")]
     public decimal? Latitude { get; set; }
+    [Range(typeof(decimal), "-180", "180")]
     public decimal? Longitude { get; set; }
     public DateTime? ActiveFromDate { get; set; }
     public DateTime? ActiveToDate { get; set; }
@@ -104,21 +117,33 @@ public class CreateClubDto
 public class UpdateClubDto
 {
     public int FkDistrictId { get; set; }
+    [MaxLength(50)]
     public string ClubRotaryId { get; set; } = string.Empty;
+    [Required(AllowEmptyStrings = false), MaxLength(300)]
     public string ClubName { get; set; } = string.Empty;
+    [MaxLength(100)]
     public string Timezone { get; set; } = RotaryApi.Services.Brand.DefaultTimeZone;
     public DateTime? ClubCharterDate { get; set; }
+    [MaxLength(500)]
     public string? ClubLogoPath { get; set; }
+    [MaxLength(500), SafeLink]
     public string? ClubWebsite { get; set; }
+    [MaxLength(20)]
     public string? MeetingDay { get; set; }
     public TimeSpan? MeetingFromTime { get; set; }
     public TimeSpan? MeetingToTime { get; set; }
     public string? MeetingAddress { get; set; }
+    [MaxLength(100)]
     public string Country { get; set; } = "";
+    [MaxLength(100)]
     public string? State { get; set; }
+    [MaxLength(100)]
     public string? City { get; set; }
+    [MaxLength(20)]
     public string? Pincode { get; set; }
+    [Range(typeof(decimal), "-90", "90")]
     public decimal? Latitude { get; set; }
+    [Range(typeof(decimal), "-180", "180")]
     public decimal? Longitude { get; set; }
     public DateTime? ActiveFromDate { get; set; }
     public DateTime? ActiveToDate { get; set; }
@@ -173,6 +198,8 @@ public class DistrictMemberDto
     public string? RotaryId { get; set; }
     public string? ClubNames { get; set; }
     public string? ClubName { get; set; }
+    /// <summary>Every club of the district the member belongs to (one directory row per person).</summary>
+    public List<string> Clubs { get; set; } = new();
     public DateTime? JoinedDate { get; set; }
     public string? RoleNames { get; set; }
     public bool HasDistrictAdminRole { get; set; }

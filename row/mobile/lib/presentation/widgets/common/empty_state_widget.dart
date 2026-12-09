@@ -86,6 +86,7 @@ Widget _upperThird(Widget content) {
         return Center(child: content);
       }
       return SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(), // so a pull-to-refresh around a state message can be pulled
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Align(alignment: const Alignment(0, -0.45), child: content),

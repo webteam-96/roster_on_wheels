@@ -273,7 +273,7 @@ export default function PublicProjectPage() {
             {!isClubService && project.areaOfFocus && (
               <div className="flex flex-wrap gap-1.5 mb-5">
                 {project.areaOfFocus && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 ring-1 ring-blue-100">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[14px] font-medium bg-blue-50 text-blue-700 ring-1 ring-blue-100">
                     {project.areaOfFocus}
                   </span>
                 )}

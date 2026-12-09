@@ -13,6 +13,7 @@ import 'dashboard/dashboard_rotary_network_subtab.dart';
 import '../../../../widgets/common/dashboard_refresh.dart';
 import '../../../../widgets/common/website_renewal_dialog.dart';
 import '../../modules/website_purchase/website_purchase_screen.dart';
+import 'growth_card.dart';
 import 'membership_summary_card.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
@@ -242,6 +243,8 @@ class _OverviewSubTabState extends State<_OverviewSubTab>
                 _StatusAlerts(clubId: widget.clubId),
                 const SizedBox(height: 14),
                 const _KpiStrip(),
+                const SizedBox(height: 14),
+                GrowthCard(clubId: widget.clubId, yearId: widget.yearId),
                 const SizedBox(height: 14),
                 _AnalyticalCardsList(
                   active: _active,

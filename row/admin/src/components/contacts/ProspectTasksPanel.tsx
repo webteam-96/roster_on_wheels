@@ -133,7 +133,7 @@ export default function ProspectTasksPanel({ clubId, prospectId, canManage }: {
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+            <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
               <tr>
                 <th className="px-3 py-2 text-left">Task</th>
                 {!prospectId && <th className="px-3 py-2 text-left">Prospect</th>}

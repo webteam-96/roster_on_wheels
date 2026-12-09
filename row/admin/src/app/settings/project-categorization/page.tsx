@@ -1,6 +1,8 @@
 "use client";
 
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SETUP_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard } from "@/components/ag/AgUi";
 import { toast } from "@/hooks/use-toast";
 import { useState } from "react";
@@ -73,7 +75,7 @@ export default function ProjectCategorizationPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <AgHero
+        <AgHero tabs={<HeroTabs tabs={SETUP_TABS} label="Setup" />} swapKey="project-categories"
           title="Project Categorization"
           lead="Manage areas of focus"
           action={

@@ -35,8 +35,8 @@ function Ring({ value, label, sub, color, dp = 0 }: { value: number | null; labe
           {value == null ? "–" : `${value.toFixed(dp)}%`}
         </span>
       </div>
-      <span className="mt-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-700">{label}</span>
-      <span className="text-[10px] text-slate-500">{sub}</span>
+      <span className="mt-1.5 text-[14px] font-bold uppercase tracking-wider text-slate-700">{label}</span>
+      <span className="text-[14px] text-slate-500">{sub}</span>
     </div>
   );
 }
@@ -45,8 +45,8 @@ function Band({ tone, title, note, children }: { tone: Tone; title: string; note
   return (
     <section className="mt-6">
       <div data-pdf-block data-pdf-keep className="flex items-center justify-between rounded-t-xl px-5 py-2.5" style={{ background: tone.band, color: tone.text }}>
-        <h3 className="text-[15px] font-black uppercase tracking-[0.14em]">{title}</h3>
-        {note && <span className="text-[11px] font-semibold opacity-90">{note}</span>}
+        <h3 className="text-[16px] font-black uppercase tracking-[0.14em]">{title}</h3>
+        {note && <span className="text-[14px] font-semibold opacity-90">{note}</span>}
       </div>
       <div className="rounded-b-xl border border-t-0 px-5 py-4" style={{ borderColor: tone.line }}>{children}</div>
     </section>
@@ -56,8 +56,8 @@ function Band({ tone, title, note, children }: { tone: Tone; title: string; note
 function Table({ tone, head, rows, right = [], strong = [], foot }: { tone: Tone; head: string[]; rows: React.ReactNode[][]; right?: number[]; strong?: number[]; foot?: React.ReactNode[] }) {
   const al = (i: number) => (right.includes(i) ? "text-right tabular-nums" : "text-left");
   return (
-    <table className="w-full text-[12px]">
-      <thead><tr>{head.map((h, i) => <th key={h} className={`px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 ${al(i)}`}>{h}</th>)}</tr></thead>
+    <table className="w-full text-[14px]">
+      <thead><tr>{head.map((h, i) => <th key={h} className={`px-2 py-1.5 text-[14px] font-bold uppercase tracking-wider text-slate-500 ${al(i)}`}>{h}</th>)}</tr></thead>
       <tbody>{rows.map((r, ri) => (
         <tr key={ri} style={{ background: ri % 2 === 0 ? tone.tint : "#ffffff" }} className={strong.includes(ri) ? "font-bold" : ""}>
           {r.map((c, i) => <td key={i} className={`px-2 py-1.5 text-slate-800 ${al(i)}`}>{c}</td>)}
@@ -78,15 +78,15 @@ const CmrReportDesignD = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
       {/* Header */}
       <div data-pdf-block className="flex items-end justify-between gap-4 rounded-2xl bg-[#0B2A5E] px-7 py-6 text-white">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#F7A81B]">Club Monthly Report</p>
+          <p className="text-[14px] font-bold uppercase tracking-[0.3em] text-[#F7A81B]">Club Monthly Report</p>
           <h1 className="mt-1 text-[34px] font-black leading-tight">{monthName} {calendarYear ?? ""}</h1>
-          <p className="text-[13px] text-[#C9D6EE]">{report.clubName} · RY {report.yearLabel} · AG {report.assistantGovernor || "N/A"}</p>
+          <p className="text-[14px] text-[#C9D6EE]">{report.clubName} · RY {report.yearLabel} · AG {report.assistantGovernor || "N/A"}</p>
         </div>
         <div className="text-right">
-          <span className={`inline-block rounded-lg px-3 py-1.5 text-[11px] font-bold ${uploadedLabel ? "bg-emerald-400 text-emerald-950" : "bg-[#F7A81B] text-[#0B2A5E]"}`}>
+          <span className={`inline-block rounded-lg px-3 py-1.5 text-[14px] font-bold ${uploadedLabel ? "bg-emerald-400 text-emerald-950" : "bg-[#F7A81B] text-[#0B2A5E]"}`}>
             {uploadedLabel ? "UPLOADED TO DISTRICT" : "PREVIEW"}
           </span>
-          {uploadedLabel && <p className="mt-1 text-[10px] text-[#C9D6EE]">{uploadedLabel}</p>}
+          {uploadedLabel && <p className="mt-1 text-[14px] text-[#C9D6EE]">{uploadedLabel}</p>}
         </div>
       </div>
 
@@ -106,16 +106,16 @@ const CmrReportDesignD = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         ].map(([v, l]) => (
           <div key={l} className="rounded-xl bg-slate-50 py-2.5">
             <div className="text-[18px] font-black tabular-nums text-[#0B2A5E]">{v}</div>
-            <div className="text-[10px] text-slate-500">{l}</div>
+            <div className="text-[14px] text-slate-500">{l}</div>
           </div>
         ))}
       </div>
 
       <Band tone={T.blue} title="Meetings" note={`${report.meetings.length} this month`}>
-        {f.groups.length === 0 ? <p data-pdf-block className="text-[12px] italic text-slate-500">No meetings this month.</p> : f.groups.map((g) => (
+        {f.groups.length === 0 ? <p data-pdf-block className="text-[14px] italic text-slate-500">No meetings this month.</p> : f.groups.map((g) => (
           <div key={g.type} className="mb-3">
-            <p data-pdf-block data-pdf-keep className="mb-1 text-[12px]">
-              <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style={{ background: T.blue.band }}>{g.label}</span>
+            <p data-pdf-block data-pdf-keep className="mb-1 text-[14px]">
+              <span className="rounded-full px-2.5 py-0.5 text-[14px] font-bold text-white" style={{ background: T.blue.band }}>{g.label}</span>
               <span className="ml-2 text-slate-600">{g.items.length} meeting(s){g.avgAttendance != null ? ` · avg attendance ${g.avgAttendance}%` : ""}</span>
             </p>
             <Table tone={T.blue} head={["Date", "Title", "Attendance", "%"]} right={[2, 3]}
@@ -125,7 +125,7 @@ const CmrReportDesignD = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
       </Band>
 
       <Band tone={T.gold} title="Foundation" note={foundation.synced ? "From Club Goals (Rotary.org)" : "Not synced - CMR entries"}>
-        {foundation.rows.length === 0 ? <p data-pdf-block className="text-[12px] italic text-slate-500">No Foundation figures for this month.</p> : foundation.synced ? (
+        {foundation.rows.length === 0 ? <p data-pdf-block className="text-[14px] italic text-slate-500">No Foundation figures for this month.</p> : foundation.synced ? (
           <Table tone={T.gold} head={["Fund", "This month", "Month target", "Year till date", "Year target"]} right={[1, 2, 3, 4]}
             rows={foundation.rows.map((r) => [r.name, usd(r.month), usd(r.monthTarget), usd(r.ytd), usd(r.yearTarget)])}
             foot={["Total", usd(foundation.total.month), usd(foundation.total.monthTarget), usd(foundation.total.ytd), usd(foundation.total.yearTarget)]} />
@@ -144,7 +144,7 @@ const CmrReportDesignD = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
           ].map(([v, l, c]) => (
             <div key={l} className="rounded-xl py-2" style={{ background: T.green.tint }}>
               <div className="text-[20px] font-black tabular-nums" style={{ color: c }}>{v}</div>
-              <div className="text-[10px] text-slate-600">{l}</div>
+              <div className="text-[14px] text-slate-600">{l}</div>
             </div>
           ))}
         </div>
@@ -154,10 +154,10 @@ const CmrReportDesignD = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
       </Band>
 
       <Band tone={T.purple} title="Projects" note={`${f.projectCount} this month`}>
-        {f.projectTypes.length === 0 ? <p data-pdf-block className="text-[12px] italic text-slate-500">No projects this month.</p> : f.projectTypes.map((k) => (
+        {f.projectTypes.length === 0 ? <p data-pdf-block className="text-[14px] italic text-slate-500">No projects this month.</p> : f.projectTypes.map((k) => (
           <div key={k} className="mb-3">
-            <p data-pdf-block data-pdf-keep className="mb-1 text-[12px]">
-              <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style={{ background: T.purple.band }}>{CMR_PROJECT_LABELS[k]}</span>
+            <p data-pdf-block data-pdf-keep className="mb-1 text-[14px]">
+              <span className="rounded-full px-2.5 py-0.5 text-[14px] font-bold text-white" style={{ background: T.purple.band }}>{CMR_PROJECT_LABELS[k]}</span>
               <span className="ml-2 text-slate-600">{report.projects[k].length} project(s)</span>
             </p>
             <Table tone={T.purple} head={["Date", "Title", "Area of focus"]}
@@ -167,11 +167,11 @@ const CmrReportDesignD = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
       </Band>
 
       <Band tone={T.slate} title="Above club level">
-        <p data-pdf-block className="whitespace-pre-wrap text-[12px] leading-relaxed text-slate-800">{remarks?.trim() || "None."}</p>
-        {report.preparedBy && <p data-pdf-block className="mt-3 text-[11px] text-slate-500">Prepared by {report.preparedBy}{report.designation ? `, ${report.designation}` : ""}</p>}
+        <p data-pdf-block className="whitespace-pre-wrap text-[14px] leading-relaxed text-slate-800">{remarks?.trim() || "None."}</p>
+        {report.preparedBy && <p data-pdf-block className="mt-3 text-[14px] text-slate-500">Prepared by {report.preparedBy}{report.designation ? `, ${report.designation}` : ""}</p>}
       </Band>
-      <div data-pdf-block className="mt-5 flex items-start gap-3 rounded-xl border-2 border-dashed border-[#F7A81B] bg-[#FFF7E6] px-4 py-3 text-[11px] leading-relaxed text-slate-800">
-        <span className="rounded-md bg-[#F7A81B] px-2 py-0.5 text-[10px] font-black text-[#0B2A5E]">NOTE</span>
+      <div data-pdf-block className="mt-5 flex items-start gap-3 rounded-xl border-2 border-dashed border-[#F7A81B] bg-[#FFF7E6] px-4 py-3 text-[14px] leading-relaxed text-slate-800">
+        <span className="rounded-md bg-[#F7A81B] px-2 py-0.5 text-[14px] font-black text-[#0B2A5E]">NOTE</span>
         <span>{CMR_DISTRICT_NOTE}</span>
       </div>
     </div>

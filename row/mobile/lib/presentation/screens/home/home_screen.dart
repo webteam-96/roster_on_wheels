@@ -459,7 +459,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     )
                   : null,
               leading: IconButton(
-                tooltip: 'Menu',
+                tooltip: TranslationScope.of(context, 'Menu'),
                 onPressed: () => _scaffoldKey.currentState?.openDrawer(),
                 icon: const Icon(Icons.menu_rounded,
                     color: AppColors.textPrimary, size: 26),
@@ -584,7 +584,7 @@ class _NotificationBell extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             IconButton(
-              tooltip: 'Notifications',
+              tooltip: TranslationScope.of(context, 'Notifications'),
               onPressed: onPressed,
               icon: const Icon(Icons.notifications_none_rounded,
                   color: AppColors.textPrimary, size: 26),
@@ -756,7 +756,7 @@ class _QrTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Share contact',
+      label: TranslationScope.of(context, 'Share contact'),
       child: RowPressable(
         child: Material(
           color: AppColors.primaryPrime,

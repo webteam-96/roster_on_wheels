@@ -254,7 +254,7 @@ function SubMenuEditor({
                 </div>
               </label>
             )}
-            <p className="text-[11px] text-text-secondary mt-1.5">
+            <p className="text-[14px] text-text-secondary mt-1.5">
               Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX (max 10 MB)
             </p>
           </div>
@@ -271,7 +271,7 @@ function SubMenuEditor({
                 <option key={p.value} value={p.value}>{p.label}</option>
               ))}
             </V2Select>
-            <p className="text-[11px] text-text-secondary mt-1.5">Links this sub-menu to an existing website page.</p>
+            <p className="text-[14px] text-text-secondary mt-1.5">Links this sub-menu to an existing website page.</p>
           </div>
         ) : (
           <div>
@@ -284,7 +284,7 @@ function SubMenuEditor({
               onChange={(e) => setLinkValue(e.target.value)}
               className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring bg-background-primary-default"
             />
-            <p className="text-[11px] text-text-secondary mt-1.5">Must be a full URL starting with <code>http://</code> or <code>https://</code>.</p>
+            <p className="text-[14px] text-text-secondary mt-1.5">Must be a full URL starting with <code>http://</code> or <code>https://</code>.</p>
           </div>
         )}
         <div className="grid grid-cols-2 gap-3">
@@ -611,7 +611,7 @@ export default function MenuListV2EditPage() {
                 {menu.isActive ? "Active" : "Inactive"}
               </span>
             </div>
-            <p className="text-[11px] text-text-secondary mt-2">System-managed default menu: manage its sub-menus below.</p>
+            <p className="text-[14px] text-text-secondary mt-2">System-managed default menu: manage its sub-menus below.</p>
           </SectionCard>
         )}
 
@@ -661,7 +661,7 @@ export default function MenuListV2EditPage() {
                     placeholder="Write the page content…"
                     modules={quillModules}
                   />
-                  <p className="text-[11px] text-text-secondary mt-1.5">
+                  <p className="text-[14px] text-text-secondary mt-1.5">
                     This content will render as a standalone page on the public site.
                   </p>
                 </>
@@ -707,7 +707,7 @@ export default function MenuListV2EditPage() {
                 <p className="text-sm text-text-tertiary">No document uploaded.</p>
               )}
               {!isDefault && (
-                <p className="text-[11px] text-text-secondary mt-1.5">
+                <p className="text-[14px] text-text-secondary mt-1.5">
                   Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX (max 10 MB)
                 </p>
               )}
@@ -728,7 +728,7 @@ export default function MenuListV2EditPage() {
                   <option key={p.value} value={p.value}>{p.label}</option>
                 ))}
               </V2Select>
-              <p className="text-[11px] text-text-secondary mt-1.5">Links this menu to one of your website&apos;s existing pages.</p>
+              <p className="text-[14px] text-text-secondary mt-1.5">Links this menu to one of your website&apos;s existing pages.</p>
             </div>
           )}
 
@@ -744,7 +744,7 @@ export default function MenuListV2EditPage() {
                 disabled={isDefault}
                 className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:bg-background-secondary-default disabled:text-text-secondary"
               />
-              <p className="text-[11px] text-text-secondary mt-1.5">Must be a full URL starting with <code>http://</code> or <code>https://</code>.</p>
+              <p className="text-[14px] text-text-secondary mt-1.5">Must be a full URL starting with <code>http://</code> or <code>https://</code>.</p>
             </div>
           )}
         </SectionCard>
@@ -846,7 +846,7 @@ export default function MenuListV2EditPage() {
                       <td className={cx(agTd, "text-text-primary")}>
                         {sub.subMenuName}
                         {sub.isSystemManaged && (
-                          <span className="ml-2 inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-secondary-default text-text-primary border-separator-border">
+                          <span className="ml-2 inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-secondary-default text-text-primary border-separator-border">
                             System
                           </span>
                         )}

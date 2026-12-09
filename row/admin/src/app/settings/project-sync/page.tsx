@@ -1,5 +1,7 @@
 "use client";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { CLUBS_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { SaEmpty, SaHeader } from "@/app/settings/_ag/SaParts";
 import { Button as BButton } from "@/components/base/buttons/button";
@@ -12,7 +14,6 @@ import { searchProjectSyncClubs, getProjectSyncRows, getProjectSyncHistory, type
 import { useAuth } from "@/contexts/AuthContext";
 
 import { Input } from "@/app/settings/_ag/agUiCompat";
-import { Label } from "@/app/settings/_ag/agUiCompat";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/app/settings/_ag/agUiCompat";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ErrorAlert from "@/components/ErrorAlert";
@@ -42,7 +43,7 @@ function statusBadge(status: string) {
     status === "Reset" ? "bg-slate-200 text-text-primary border-separator-border" :
     "bg-amber-100 text-status-orange-text border-amber-200";
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[12px] font-medium whitespace-nowrap ${cls}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[14px] font-medium whitespace-nowrap ${cls}`}>
       {status}
     </span>
   );
@@ -137,6 +138,7 @@ export default function ProjectSyncPage() {
         {club ? (
           <>
             <AgHero
+              tabs={<HeroTabs tabs={CLUBS_TABS} label="Clubs" />} swapKey="project-sync"
               chips={<><HeroChip>Rotary.org sync</HeroChip>{club.districtNumber && <HeroChip>District {club.districtNumber}</HeroChip>}</>}
               title={club.name}
               lead="Projects this club has sent to Rotary.org, and where each one stands."
@@ -149,22 +151,22 @@ export default function ProjectSyncPage() {
             </AgHero>
           </>
         ) : (
-          <SaHeader title="Project Sync" lead="Which projects a club has sent to Rotary.org, and where each one stands." />
+          <SaHeader tabs={<HeroTabs tabs={CLUBS_TABS} label="Clubs" />} swapKey="project-sync" title="Project Sync" lead="Which projects a club has sent to Rotary.org, and where each one stands." />
         )}
 
-        <AgCard ariaLabel="Club">
-          <AgSectionHead title={club ? "Another club" : "Pick a club"} hint="Search by club name." />
-          <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
-            <div className="sm:col-span-8 lg:col-span-6">
-              <div className="relative min-w-0 space-y-1">
-                <Label htmlFor="sync-club">Club name</Label>
+        {/* One card (owner 8 Dec): the club picker sits in the heading row, the projects below. */}
+        <AgCard ariaLabel="Projects sent to Rotary.org">
+          <AgSectionHead title={club ? "Projects sent to Rotary.org" : "Pick a club"} action={
+            <div className="flex w-full items-center gap-2 sm:w-[32rem]">
+              <div className="relative min-w-0 flex-1">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" aria-hidden />
                   <Input
                     id="sync-club"
+                    aria-label="Club name"
                     className="pl-9"
                     autoComplete="off"
-                    placeholder="Type at least 2 letters"
+                    placeholder="Club name, at least 2 letters"
                     value={query}
                     onChange={(e) => { setQuery(e.target.value); setShowSuggestions(true); }}
                     onFocus={() => setShowSuggestions(true)}
@@ -184,24 +186,19 @@ export default function ProjectSyncPage() {
                         }}
                       >
                         <div className="font-medium">{s.clubName}</div>
-                        <div className="text-[13px] text-text-secondary">District {s.districtNumber ?? "–"}</div>
+                        <div className="text-[14px] text-text-secondary">District {s.districtNumber ?? "–"}</div>
                       </MenuItemButton>
                     ))}
                   </div>
                 )}
               </div>
-            </div>
-            <div className="sm:col-span-4 lg:col-span-6">
               <BButton variant="secondary" leadingIcon={RiCloseLine} onClick={clearAll} disabled={!query && !club}>Clear</BButton>
             </div>
-          </div>
-        </AgCard>
-
-        {!club ? (
-          <AgCard><SaEmpty icon={RiRefreshLine} title="Pick a club" text="Its projects that were sent to Rotary.org show here, with each sync click and when Rotary.org published it." /></AgCard>
-        ) : (
-          <AgCard ariaLabel="Projects sent">
-            <AgSectionHead title="Projects sent to Rotary.org" hint="Click a row to see its sync history." />
+          } />
+          {!club ? (
+            <SaEmpty icon={RiRefreshLine} title="Pick a club" text="Its projects that were sent to Rotary.org show here, with each sync click and when Rotary.org published it." />
+          ) : (
+            <>
             {rowsLoading ? (
               <SkeletonRows rows={5} />
             ) : rows.length === 0 ? (
@@ -243,8 +240,9 @@ export default function ProjectSyncPage() {
                   </Table>
                 </div>
             )}
-          </AgCard>
-        )}
+            </>
+          )}
+        </AgCard>
 
         <Dialog open={!!historyFor} onOpenChange={(o) => { if (!o) setHistoryFor(null); }}>
           <DialogContent className="max-w-2xl">

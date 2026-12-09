@@ -142,7 +142,7 @@ export function Lightbox({
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
-              <p className="figure absolute bottom-4 text-[12px] text-cream/60">
+              <p className="figure absolute bottom-4 text-[14px] text-cream/60">
                 {(index ?? 0) + 1} / {images.length}
               </p>
             </>

@@ -79,7 +79,7 @@ export default function InvitePromptsPanel({ clubId }: { clubId: number }) {
         ) : (
           <div className="overflow-x-auto rounded-lg border border-slate-200">
             <table className="min-w-full text-sm">
-              <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
                 <tr><th className="px-3 py-2 text-left">Meeting</th><th className="px-3 py-2 text-left">Sends on</th>
                   <th className="px-3 py-2 text-left">Status</th><th className="px-3 py-2 text-left">Note</th>
                   <th className="px-3 py-2 text-right"><span className="sr-only">Actions</span></th></tr>

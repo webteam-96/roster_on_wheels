@@ -574,7 +574,7 @@ export default function DistrictProjectsV2AddPage() {
                       maxLength={500}
                       className="w-full px-2 h-10 py-0 text-xs border border-border-button-default rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-accent-950 resize-none"
                     />
-                    <p className="text-[10px] text-text-tertiary text-right">{photo.description.length}/500</p>
+                    <p className="text-[14px] text-text-tertiary text-right">{photo.description.length}/500</p>
                   </div>
                 </div>
               ))}

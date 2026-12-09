@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class CreateMassEmailDto
@@ -8,9 +9,13 @@ public class CreateMassEmailDto
     public List<int>? ClubIds { get; set; }
     public List<int>? MemberIds { get; set; }
     public List<int>? ContactGroupIds { get; set; }
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string FromName { get; set; } = "";
+    [MaxLength(200)]
     public string? ReplyName { get; set; }
+    [OptionalEmail, MaxLength(200)]
     public string? ReplyEmail { get; set; }
+    [Required(AllowEmptyStrings = false), MaxLength(500)]
     public string Subject { get; set; } = "";
     public string? EmailBody { get; set; }
     public bool SaveAsDraft { get; set; }
@@ -60,6 +65,7 @@ public class MassEmailDetailDto
 
 public class ResendNonOpenersDto
 {
+    [MaxLength(500)]
     public string? Subject { get; set; }
 }
 

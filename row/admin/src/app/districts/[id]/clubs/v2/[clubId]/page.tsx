@@ -467,7 +467,7 @@ export default function ClubDetailViewV2Page() {
                         <p className="font-semibold text-sm text-text-primary">{b.memberName}</p>
                         <Badge
                           variant="outline"
-                          className="text-[10px] mt-0.5 border-border-button-default bg-background-secondary-default text-text-primary"
+                          className="text-[14px] mt-0.5 border-border-button-default bg-background-secondary-default text-text-primary"
                         >
                           {b.designationName}
                         </Badge>
@@ -521,7 +521,7 @@ export default function ClubDetailViewV2Page() {
                                 )}
                                 <Badge
                                   variant="outline"
-                                  className={`text-[10px] mt-1.5 font-medium ${
+                                  className={`text-[14px] mt-1.5 font-medium ${
                                     ev.status === "Published"
                                       ? "border-status-lime-background bg-status-lime-background text-status-lime-text"
                                       : ev.status === "Expired"
@@ -565,7 +565,7 @@ export default function ClubDetailViewV2Page() {
                                 <p className="text-xs text-text-secondary mt-0.5">{formatDate(nl.publishDateTime)}</p>
                                 <Badge
                                   variant="outline"
-                                  className={`text-[10px] mt-1.5 font-medium ${
+                                  className={`text-[14px] mt-1.5 font-medium ${
                                     nl.status === "Published"
                                       ? "border-status-lime-background bg-status-lime-background text-status-lime-text"
                                       : nl.status === "Expired"
@@ -670,7 +670,7 @@ export default function ClubDetailViewV2Page() {
                           {p.moduleName && (
                             <Badge
                               variant="outline"
-                              className="text-[10px] border-border-button-default bg-background-secondary-default text-text-primary"
+                              className="text-[14px] border-border-button-default bg-background-secondary-default text-text-primary"
                             >
                               {p.moduleName}
                             </Badge>
@@ -678,7 +678,7 @@ export default function ClubDetailViewV2Page() {
                           {(p.areaOfFocusName || p.otherAreaOfFocus) && (
                             <Badge
                               variant="outline"
-                              className="text-[10px] border-azure/20 bg-azure/5 text-ink"
+                              className="text-[14px] border-azure/20 bg-azure/5 text-ink"
                             >
                               {p.areaOfFocusName || p.otherAreaOfFocus}
                             </Badge>

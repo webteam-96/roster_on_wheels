@@ -216,7 +216,9 @@ export function Checkbox({ checked, defaultChecked, onCheckedChange, disabled, i
   );
 }
 
-export function Switch({ checked, defaultChecked, onCheckedChange, disabled, id, className, ...rest }: {
+export function Switch({ checked, defaultChecked, onCheckedChange, disabled, id, className, status, ...rest }: {
+  /** Green when on, red when off (base Switch `status`). */
+  status?: boolean;
   checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (c: boolean) => void; disabled?: boolean; id?: string; className?: string;
   "aria-label"?: string; "aria-labelledby"?: string; name?: string; title?: string;
 }) {
@@ -231,6 +233,7 @@ export function Switch({ checked, defaultChecked, onCheckedChange, disabled, id,
       isDisabled={disabled}
       onChange={(v) => onCheckedChange?.(v)}
       size="sm"
+      status={status}
       className={clean(className, /^(h-|w-|data-|bg-)/)}
     />
   );

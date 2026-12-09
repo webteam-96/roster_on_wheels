@@ -53,7 +53,7 @@ function MergeCard({ group, scope, ownerId, onMerged, onError }: {
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-[13px] text-slate-500">
+            <tr className="text-left text-[14px] text-slate-500">
               <th className="w-28 px-2 py-1.5 font-medium">Keep</th>
               {group.contacts.map((c) => (
                 <th key={c.id} className="px-2 py-1.5 font-medium">
@@ -68,7 +68,7 @@ function MergeCard({ group, scope, ownerId, onMerged, onError }: {
           <tbody className="divide-y divide-slate-100">
             {FIELDS.map(({ key, title }) => (
               <tr key={key}>
-                <th scope="row" className="px-2 py-1.5 text-left text-[13px] font-medium text-slate-500">{title}</th>
+                <th scope="row" className="px-2 py-1.5 text-left text-[14px] font-medium text-slate-500">{title}</th>
                 {group.contacts.map((c) => (
                   <td key={c.id} className="px-2 py-1.5 align-top">
                     <label className="flex items-start gap-2">

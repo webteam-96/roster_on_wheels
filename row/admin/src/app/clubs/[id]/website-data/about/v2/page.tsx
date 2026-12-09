@@ -415,7 +415,7 @@ export default function AboutV2Page() {
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-text-primary">
                   Content *{" "}
-                  <span className="text-[10px] text-text-tertiary font-normal">
+                  <span className="text-[14px] text-text-tertiary font-normal">
                     (max {ABOUT_MAX_CHARS.toLocaleString()} characters)
                   </span>
                 </label>
@@ -509,9 +509,9 @@ function KpiTile({
         <Icon size={18} />
       </div>
       <div className="min-w-0">
-        <p className="text-[11px] uppercase tracking-wide text-text-secondary font-medium">{label}</p>
+        <p className="text-[14px] uppercase tracking-wide text-text-secondary font-medium">{label}</p>
         <p className="text-headline-semibold text-text-primary truncate">{value}</p>
-        {sublabel && <p className="text-[11px] text-text-tertiary truncate">{sublabel}</p>}
+        {sublabel && <p className="text-[14px] text-text-tertiary truncate">{sublabel}</p>}
       </div>
     </div>
   );

@@ -1099,6 +1099,60 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
 
         var like = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
 
+        // Potential members: table may not exist on every DB; treat as empty on failure.
+        var potentialRows = new List<dynamic>();
+        try
+        {
+            potentialRows = (await conn.QueryAsync<dynamic>(@"
+                SELECT pm.pk_potential_member_id AS id,
+                       c.pk_club_id AS clubId, c.ClubName AS clubName,
+                       pm.name AS fullName,
+                       pm.email AS email,
+                       pm.mobile_number AS mobile,
+                       pm.reference_details AS referenceDetails,
+                       DATE_FORMAT(pm.created_date, '%Y-%m-%d') AS admissionDate
+                FROM potential_members pm
+                JOIN club_master c ON c.pk_club_id = pm.fk_club_id AND c.fk_district_id = @DistrictId AND c.isdeleted = 0
+                WHERE COALESCE(pm.isdeleted, 0) = 0
+                  AND (@ClubId IS NULL OR c.pk_club_id = @ClubId)
+                  AND (@Like IS NULL OR pm.name LIKE @Like OR pm.email LIKE @Like
+                       OR pm.mobile_number LIKE @Like OR pm.reference_details LIKE @Like OR c.ClubName LIKE @Like)
+                ORDER BY pm.pk_potential_member_id DESC",
+                new { DistrictId = districtId, ClubId = clubId, Like = like })).ToList();
+        }
+        catch { /* table may not exist on every DB */ }
+
+        var terminated = await TerminatedMembersAsync(conn, districtId, clubId, like);
+
+        var potential = potentialRows.Select(r => SplitDistrictRotaryNetworkRow(
+            (r.fullName as string) ?? "", "Potential", null,
+            r.admissionDate as string, null, "",
+            (long)r.id, "Potential", (int)r.clubId, (r.clubName as string) ?? "",
+            r.mobile as string, r.email as string, r.referenceDetails as string)).ToList();
+
+        var clubs = (await conn.QueryAsync<DistrictAdminRotaryNetworkClubOption>(@"
+            SELECT pk_club_id AS ClubId, ClubName AS ClubName
+            FROM club_master
+            WHERE fk_district_id = @DistrictId AND isdeleted = 0 AND IsActive = 1 AND COALESCE(ClubType,'') <> 'Rotaract Club'
+            ORDER BY ClubName",
+            new { DistrictId = districtId })).ToList();
+
+        return new DistrictAdminRotaryNetworkResponse
+        {
+            District = identity,
+            TotalTerminated = terminated.Count,
+            TotalPotential = potential.Count,
+            TerminatedMembers = terminated,
+            PotentialMembers = potential,
+            Clubs = clubs,
+        };
+    }
+
+    // Terminated members of a district (our own rows plus the Rotary.org cache), newest first. onlyClubs = null reads
+    // every club (District Admin); a list narrows to those clubs (AG Reports, DistrictReportController).
+    internal static async Task<List<DistrictAdminRotaryNetworkRow>> TerminatedMembersAsync(
+        MySqlConnection conn, int districtId, int? clubId, string? like, IReadOnlyCollection<int>? onlyClubs = null)
+    {
         // A terminated row must carry a real termination date + reason — an
         // inactive/deleted club_members row with neither is some other kind of
         // removal (data cleanup, transfer, etc.), not an actual termination.
@@ -1125,13 +1179,14 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
               AND cm.TerminationDate IS NOT NULL
               AND cm.TerminationReason IS NOT NULL AND cm.TerminationReason <> ''
               AND (@ClubId IS NULL OR c.pk_club_id = @ClubId)
+              AND (@AllClubs OR c.pk_club_id IN @Only)
               AND (@Like IS NULL OR m.MemberName LIKE @Like OR m.EmailId LIKE @Like
                    OR m.PrimaryMobileNumber LIKE @Like OR cm.TerminationReason LIKE @Like OR c.ClubName LIKE @Like)
               AND NOT EXISTS (
                     SELECT 1 FROM rotary_org_terminated_cache t
                     WHERE c.ClubRotaryId REGEXP '^[0-9]+$' AND t.fk_rotary_club_id = CAST(c.ClubRotaryId AS UNSIGNED))
             ORDER BY cm.TerminationDate DESC, m.MemberName",
-            new { DistrictId = districtId, ClubId = clubId, Like = like })).ToList();
+            new { DistrictId = districtId, ClubId = clubId, Like = like, AllClubs = onlyClubs == null, Only = onlyClubs ?? new[] { 0 } })).ToList();
 
         // Cached Rotary.org terminated members — fast (no live calls), populated by the
         // club-level live fetch and the district-wide batched refresh. This is now the
@@ -1152,10 +1207,11 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             JOIN club_master c ON c.ClubRotaryId REGEXP '^[0-9]+$' AND CAST(c.ClubRotaryId AS UNSIGNED) = t.fk_rotary_club_id
                               AND c.fk_district_id = @DistrictId AND c.isdeleted = 0
             WHERE (@ClubId IS NULL OR c.pk_club_id = @ClubId)
+              AND (@AllClubs OR c.pk_club_id IN @Only)
               AND (@Like IS NULL OR t.FirstName LIKE @Like OR t.LastName LIKE @Like OR t.LocalizedName LIKE @Like
                    OR t.TerminationReason LIKE @Like OR c.ClubName LIKE @Like)
             ORDER BY t.TerminationDate DESC",
-            new { DistrictId = districtId, ClubId = clubId, Like = like })).ToList();
+            new { DistrictId = districtId, ClubId = clubId, Like = like, AllClubs = onlyClubs == null, Only = onlyClubs ?? new[] { 0 } })).ToList();
 
         // Display-only enrichment: mobile/email for cache-sourced rows from our own
         // already-stored member_master_profile by RotaryId (the cache table carries no
@@ -1167,29 +1223,6 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                 SELECT RotaryId, PrimaryMobileNumber AS Mobile, EmailId AS Email
                 FROM member_master_profile WHERE isdeleted = 0 AND RotaryId IN @Ids",
                 new { Ids = cacheRotaryIds })).ToDictionary(x => x.RotaryId, x => (x.Mobile, x.Email));
-
-        // Potential members: table may not exist on every DB; treat as empty on failure.
-        var potentialRows = new List<dynamic>();
-        try
-        {
-            potentialRows = (await conn.QueryAsync<dynamic>(@"
-                SELECT pm.pk_potential_member_id AS id,
-                       c.pk_club_id AS clubId, c.ClubName AS clubName,
-                       pm.name AS fullName,
-                       pm.email AS email,
-                       pm.mobile_number AS mobile,
-                       pm.reference_details AS referenceDetails,
-                       DATE_FORMAT(pm.created_date, '%Y-%m-%d') AS admissionDate
-                FROM potential_members pm
-                JOIN club_master c ON c.pk_club_id = pm.fk_club_id AND c.fk_district_id = @DistrictId AND c.isdeleted = 0
-                WHERE COALESCE(pm.isdeleted, 0) = 0
-                  AND (@ClubId IS NULL OR c.pk_club_id = @ClubId)
-                  AND (@Like IS NULL OR pm.name LIKE @Like OR pm.email LIKE @Like
-                       OR pm.mobile_number LIKE @Like OR pm.reference_details LIKE @Like OR c.ClubName LIKE @Like)
-                ORDER BY pm.pk_potential_member_id DESC",
-                new { DistrictId = districtId, ClubId = clubId, Like = like })).ToList();
-        }
-        catch { /* table may not exist on every DB */ }
 
         var terminated = terminatedRows.Select(r => SplitDistrictRotaryNetworkRow(
             (r.fullName as string) ?? "", (r.memberType as string) ?? "Active", r.rotaryId as string,
@@ -1207,30 +1240,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                 (long)r.id, "Terminated", (int)r.clubId, (r.clubName as string) ?? "",
                 contact.Mobile, contact.Email));
         }
-        terminated = terminated.OrderByDescending(r => r.TerminationDate).ThenBy(r => r.ClubName).ToList();
-
-        var potential = potentialRows.Select(r => SplitDistrictRotaryNetworkRow(
-            (r.fullName as string) ?? "", "Potential", null,
-            r.admissionDate as string, null, "",
-            (long)r.id, "Potential", (int)r.clubId, (r.clubName as string) ?? "",
-            r.mobile as string, r.email as string, r.referenceDetails as string)).ToList();
-
-        var clubs = (await conn.QueryAsync<DistrictAdminRotaryNetworkClubOption>(@"
-            SELECT pk_club_id AS ClubId, ClubName AS ClubName
-            FROM club_master
-            WHERE fk_district_id = @DistrictId AND isdeleted = 0 AND IsActive = 1 AND COALESCE(ClubType,'') <> 'Rotaract Club'
-            ORDER BY ClubName",
-            new { DistrictId = districtId })).ToList();
-
-        return new DistrictAdminRotaryNetworkResponse
-        {
-            District = identity,
-            TotalTerminated = terminated.Count,
-            TotalPotential = potential.Count,
-            TerminatedMembers = terminated,
-            PotentialMembers = potential,
-            Clubs = clubs,
-        };
+        return terminated.OrderByDescending(r => r.TerminationDate).ThenBy(r => r.ClubName).ToList();
     }
 
     private static DistrictAdminRotaryNetworkRow SplitDistrictRotaryNetworkRow(
@@ -2243,6 +2253,14 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
               AND (@YearId = 0 OR r.fk_year_id = @YearId)",
             new { DistrictId = districtId, YearId = yearId })).ToList();
 
+        return CmrGridRows(clubs, reports);
+    }
+
+    /// <summary>One row per club with its 12 Rotary-year months (Jul..Jun) of monthly-report status.
+    /// Shared with the AG E-Governance tab (AgDashboardService.GetEGovernanceAsync).</summary>
+    public static List<DistrictAdminCmrPerClubRow> CmrGridRows(
+        List<(int clubId, string clubName)> clubs, List<(int clubId, int month, int uploaded, DateTime? uploadedDate)> reports)
+    {
         int[] calMonths = { 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6 };
         var rows = new List<DistrictAdminCmrPerClubRow>();
         foreach (var c in clubs)

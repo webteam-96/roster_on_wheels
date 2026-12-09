@@ -247,7 +247,7 @@ export default function PublicWalletPayPage() {
 
       {isCredit && entity && quote && !quote.error && (
         <Card title="Payment summary">
-          <dl className="space-y-2.5 text-[13px]">
+          <dl className="space-y-2.5 text-[14px]">
             <div className="flex justify-between gap-3">
               <dt className="text-slate-500">{entityWord === "district" ? "District" : "Club"}</dt>
               <dd className="min-w-0 truncate text-right font-semibold text-slate-900">{entity.entityName}</dd>
@@ -313,7 +313,7 @@ export default function PublicWalletPayPage() {
               ["Email credits", result.newBalance.emailRemaining],
             ].map(([label, val]) => (
               <div key={String(label)} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                <div className="text-[11px] uppercase tracking-wide text-slate-500">{label as string}</div>
+                <div className="text-[14px] uppercase tracking-wide text-slate-500">{label as string}</div>
                 <div className="mt-0.5 text-2xl font-bold tabular-nums text-slate-900">{num(val as number)}</div>
               </div>
             ))}
@@ -383,15 +383,15 @@ export default function PublicWalletPayPage() {
               {entity && (
                 <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-azure/25 bg-blue-50/70 px-4 py-3">
                   <div className="min-w-0">
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-azure/70">
+                    <div className="text-[14px] font-semibold uppercase tracking-wide text-azure/70">
                       Selected {entityWord}
                     </div>
-                    <div className="truncate text-[15px] font-bold text-azure">{entity.entityName}</div>
+                    <div className="truncate text-[16px] font-bold text-azure">{entity.entityName}</div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <CheckCircle2 className="h-5 w-5 text-emerald-600" />
                     <button type="button" onClick={clearEntity}
-                      className="text-[13px] font-semibold text-azure hover:underline">
+                      className="text-[14px] font-semibold text-azure hover:underline">
                       Change
                     </button>
                   </div>
@@ -475,7 +475,7 @@ export default function PublicWalletPayPage() {
                           <div className={`text-sm font-bold ${selected ? "text-azure" : "text-slate-900"}`}>
                             {inr(amt)}
                           </div>
-                          <div className="mt-0.5 text-[11px] text-slate-500">
+                          <div className="mt-0.5 text-[14px] text-slate-500">
                             {presetCredits[amt] != null ? `${num(presetCredits[amt])} credits` : "…"}
                           </div>
                           <span className={`mx-auto mt-2 block h-4 w-4 rounded-full border-2 ${
@@ -536,7 +536,7 @@ export default function PublicWalletPayPage() {
                     {busy ? "Processing…" : `Pay ${quote && !quote.error ? inr(quote.totalAmount) : ""}`}
                   </button>
 
-                  <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">
+                  <p className="mt-3 text-center text-[14px] leading-relaxed text-slate-400">
                     <ShieldCheck className="mr-1 inline-block h-3.5 w-3.5 align-[-3px]" />
                     Secure payment. Credits are added automatically once payment succeeds.
                   </p>

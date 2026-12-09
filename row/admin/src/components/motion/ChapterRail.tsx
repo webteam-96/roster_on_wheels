@@ -130,7 +130,7 @@ export function ChapterRail({
                   onClick={(e) => jumpTo(e, it.id)}
                   aria-current={isActive ? "true" : undefined}
                   className={cn(
-                    "group flex items-center gap-2.5 rounded-md px-2 py-2 text-[13px] font-medium transition-all duration-300 motion-reduce:transition-none",
+                    "group flex items-center gap-2.5 rounded-md px-2 py-2 text-[14px] font-medium transition-all duration-300 motion-reduce:transition-none",
                     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark",
                     isActive
                       ? "translate-x-1 font-semibold text-gold-deep"

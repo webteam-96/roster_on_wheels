@@ -108,7 +108,6 @@ public class TargetDashboardService
             SELECT pk_club_id, ClubName FROM club_master WHERE pk_club_id IN @C ORDER BY ClubName;
             SELECT fk_club_id,
                    COUNT(DISTINCT CASE WHEN IsActive = 1 AND isdeleted = 0 THEN fk_member_master_profile_id END),
-                   COUNT(DISTINCT CASE WHEN JoinedDate BETWEEN @S AND @E THEN fk_member_master_profile_id END),
                    COUNT(DISTINCT CASE WHEN TerminationDate BETWEEN @S AND @E THEN fk_member_master_profile_id END)
             FROM club_members WHERE fk_club_id IN @C AND IsHonoraryMember = 0 GROUP BY fk_club_id;
             SELECT fk_club_id, target_net_growth FROM club_growth_targets WHERE fk_year_id = @Y AND fk_club_id IN @C;
@@ -137,7 +136,7 @@ public class TargetDashboardService
             new { C = clubIds, D = districtId, Y = y.Id, YL = y.Label, S = y.Start, E = y.End, K = ClubGoalKeys, W = whole });
 
         var clubs = (await multi.ReadAsync<(int Id, string Name)>()).ToList();
-        var people = (await multi.ReadAsync<(int Club, int Members, int Joined, int Left)>()).ToDictionary(r => r.Club);
+        var people = (await multi.ReadAsync<(int Club, int Members, int Left)>()).ToDictionary(r => r.Club);
         var growth = (await multi.ReadAsync<(int Club, int Target)>()).ToDictionary(r => r.Club, r => r.Target);
         var goals = (await multi.ReadAsync<(int Club, string Key, decimal Value)>()).ToLookup(r => r.Club);
         var dues = (await multi.ReadAsync<(int Club, int Roster, int Paid)>()).ToDictionary(r => r.Club);
@@ -147,11 +146,10 @@ public class TargetDashboardService
         var ags = (await multi.ReadAsync<(int Club, int Member, string? Name)>()).GroupBy(r => r.Club).ToDictionary(g => g.Key, g => g.First());
         var districtGoals = (await multi.ReadAsync<(string Key, decimal Value)>()).Where(r => r.Value > 0).ToDictionary(r => r.Key, r => r.Value);
         var districtProjects = await multi.ReadSingleAsync<decimal?>();
+        // New members and attendance: one calculation with the AG Goals page (ClubYearFigures, AG web test bug 13).
+        var joined = await ClubYearFigures.NewMembersAsync(conn, clubIds, y.Start, y.End);
+        var standings = await ClubYearFigures.AttendanceAsync(conn, clubs.Select(c => c.Id), y.Start, y.End);
 
-        // Attendance over all visible clubs: members present / (meetings x members).
-        // shortcut: divides by today's member count, not the count on each meeting date (as the club dashboard does);
-        // keep the roll size per meeting when the meeting record of spec 3.17 lands.
-        long slots = 0, present = 0;
         foreach (var (id, name) in clubs)
         {
             people.TryGetValue(id, out var p);
@@ -159,7 +157,6 @@ public class TargetDashboardService
             attendance.TryGetValue(id, out var a);
             var goal = goals[id].ToDictionary(g => g.Key, g => g.Value);
             var fund = ClubFundTargets.Where(goal.ContainsKey).Select(k => goal[k]).ToList();
-            if (p.Members > 0) { slots += (long)a.Meetings * p.Members; present += a.Present; }
             // Attendance, meetings and projects carry no club target: per-club target entry is #29, not built.
             // shortcut: dues means the District Dues roster (club_dues), not a club's own member dues (membership_dues);
             // add those if districts want club collection tracked too.
@@ -172,10 +169,10 @@ public class TargetDashboardService
                 Metrics = new()
                 {
                     ["members"] = Metric(p.Members, null, elapsed),
-                    ["growth"] = Metric(p.Joined - p.Left, growth.TryGetValue(id, out var gt) ? gt : null, elapsed),
-                    ["newMembers"] = Metric(p.Joined, goal.TryGetValue("new_members", out var nm) ? nm : null, elapsed),
+                    ["growth"] = Metric(joined.GetValueOrDefault(id) - p.Left, growth.TryGetValue(id, out var gt) ? gt : null, elapsed),
+                    ["newMembers"] = Metric(joined.GetValueOrDefault(id), goal.TryGetValue("new_members", out var nm) ? nm : null, elapsed),
                     ["dues"] = Metric(d.Paid, d.Roster > 0 ? d.Roster : null, elapsed),
-                    ["attendance"] = Metric(Percent(a.Present, (long)a.Meetings * p.Members), null, elapsed),
+                    ["attendance"] = Metric(standings.TryGetValue(id, out var st) ? st.ClubPercent ?? 0 : 0, null, elapsed),
                     ["meetings"] = Metric(a.Meetings, null, elapsed),
                     ["projects"] = Metric(projects.GetValueOrDefault(id), null, elapsed),
                     ["foundation"] = Metric(trf.GetValueOrDefault(id), fund.Count > 0 ? fund.Sum() : null, elapsed),
@@ -194,7 +191,7 @@ public class TargetDashboardService
             ["growth"] = Metric(Sum("growth"), Targets("growth"), elapsed),
             ["newMembers"] = Metric(Sum("newMembers"), DistrictGoal("new_members") ?? Targets("newMembers"), elapsed),
             ["dues"] = Metric(Sum("dues"), Targets("dues"), elapsed),
-            ["attendance"] = Metric(Percent(present, slots), null, elapsed),
+            ["attendance"] = Metric(ClubYearFigures.TotalPercent(standings.Values.Select(v => (v.Counted, v.Credited))), null, elapsed),
             ["meetings"] = Metric(Sum("meetings"), null, elapsed),
             ["projects"] = Metric(Sum("projects"), districtProjects > 0 ? districtProjects : null, elapsed),
             ["foundation"] = Metric(Sum("foundation"), DistrictGoal("total_contributions_target") ?? Targets("foundation"), elapsed),
@@ -210,7 +207,6 @@ public class TargetDashboardService
         new[] { "members", "growth", "newMembers", "dues", "attendance", "meetings", "projects", "foundation" }
             .ToDictionary(k => k, _ => Metric(0, null, elapsed));
 
-    private static decimal Percent(long part, long whole) => whole > 0 ? Math.Min(100m, Math.Round(100m * part / whole, 1)) : 0m;
 
     internal static TargetMetricDto Metric(decimal actual, decimal? target, double elapsed) => new()
     {

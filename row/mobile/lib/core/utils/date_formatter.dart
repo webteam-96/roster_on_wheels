@@ -2,23 +2,30 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import '../i18n/live_translator.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 /// Dates for display in the device's locale and time zone (N12): the API sends stored UTC times with "Z", so a
 /// time is shown in device time. API values ([toApiFormat]) stay ISO, whatever the locale.
-/// shortcut: screens that build their own DateFormat('...') keep fixed English patterns; move them here when the
-/// app gets more languages.
+/// shortcut: screens that build their own DateFormat('...') keep fixed English patterns; move them here when a
+/// screen with one is reported in another language.
 class DateFormatter {
   static final DateFormat _api = DateFormat('yyyy-MM-dd', 'en_US');
 
   /// Loads the date names of every locale intl ships; call once before runApp.
   static Future<void> init() => initializeDateFormatting();
 
-  /// The device's locale (or its language) when intl has date names for it, else English.
-  static String get _locale => Intl.verifiedLocale(
-      PlatformDispatcher.instance.locale.toLanguageTag(), DateFormat.localeExists,
-      onFailure: (_) => 'en_US')!;
+  /// The locale dates are written in: the app's chosen language (QA 7 Dec: French screens showed "25 Nov 2026,
+  /// 2:20 PM"); in English the device's English variant (its clock style), else US English.
+  static String get _locale =>
+      localeFor(LiveTranslator.instance.language, PlatformDispatcher.instance.locale.toLanguageTag());
+
+  /// [_locale] for an app language code and a device language tag; a locale intl has no date names for is English.
+  static String localeFor(String appLanguage, String deviceTag) {
+    final wanted = appLanguage != 'en' ? appLanguage : (deviceTag.startsWith('en') ? deviceTag : 'en_US');
+    return Intl.verifiedLocale(wanted, DateFormat.localeExists, onFailure: (_) => 'en_US')!;
+  }
 
   /// MySQL "zero" dates now deserialize to `0001-01-01` on the backend (after
   /// the `ConvertZeroDateTime=true` connection-string change) instead of
@@ -65,7 +72,8 @@ class DateFormatter {
         : DateTime.fromMillisecondsSinceEpoch(at.millisecondsSinceEpoch);
     if (mine.timeZoneOffset == at.timeZoneOffset) return shown;
     final sameDay = mine.year == at.year && mine.month == at.month && mine.day == at.day;
-    return '$shown (${sameDay ? DateFormat.jm(l).format(mine) : _dateTime(mine, l)} your time)';
+    final yours = sameDay ? DateFormat.jm(l).format(mine) : _dateTime(mine, l);
+    return '$shown (${LiveTranslator.instance.lookup('{time} your time').replaceAll('{time}', yours)})';
   }
 
   /// [parsed] as a moment in [zone] (see [eventDateTime] for how [raw] values read); null without a known zone.

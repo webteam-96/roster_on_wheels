@@ -175,7 +175,7 @@ export default function PublicLanding() {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             <div className="text-white">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full" style={{ background: "rgba(247,168,27,0.2)", color: BRAND_GOLD, border: "1px solid rgba(247,168,27,0.5)" }}>
+              <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full" style={{ background: "rgba(247,168,27,0.2)", color: BRAND_GOLD, border: "1px solid rgba(247,168,27,0.5)" }}>
                 <Award size={11} /> Official Administration Portal
               </span>
               <h1 id="hero-title" className="mt-4 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
@@ -323,7 +323,7 @@ export default function PublicLanding() {
                   </div>
                   <div className="md:col-span-3">
                     <p className="font-bold tabular-nums" style={{ color: BRAND_NAVY }}>{p.range}</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">{p.unit}</p>
+                    <p className="text-[14px] text-slate-500 mt-0.5">{p.unit}</p>
                   </div>
                   <div className="md:col-span-5">
                     <p className="text-sm text-slate-600">{p.description}</p>

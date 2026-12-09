@@ -2,6 +2,8 @@
 
 
 import { AgCard } from "@/components/ag/AgUi";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { DISTRICTS_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { FontSizeSelect } from "@/app/settings/_ag/SaParts";
 import { useState, useEffect, useCallback, useRef } from "react";
@@ -23,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, AlertTriangle, Crown, Search, X, Camera } from "@/components/icons";
+import { Plus, Pencil, Trash2, AlertTriangle, Crown, X, Camera } from "@/components/icons";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import { useImageCropUpload } from "@/hooks/useImageCropUpload";
 import RotaryLoader from "@/components/RotaryLoader";
@@ -275,10 +277,38 @@ export default function DistrictGovernorPage() {
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
         <AgHero
+          tabs={<HeroTabs tabs={DISTRICTS_TABS} label="Districts" />}
+          swapKey="district-governor"
           chips={<><HeroChip>All districts</HeroChip><HeroChip>{items[0]?.yearLabel ? `RY ${items[0].yearLabel}` : "By rotary year"}</HeroChip></>}
           title="District Governor"
           lead="Manage district governors by rotary year."
-          action={<Button onClick={openAdd}><Plus className="mr-2 h-4 w-4" />Add District Governor</Button>}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              {/* The list reloads when either filter changes, so there is no Apply button. */}
+              <div className="w-40 rounded-lg bg-background-primary-default text-text-primary">
+                <SearchableCombo
+                  value={filterDistrictId === "all" ? "" : filterDistrictId}
+                  onChange={(v) => setFilterDistrictId(v || "all")}
+                  options={districts.map((d: any) => ({ value: String(d.id), label: String(d.districtNumber) }))}
+                  placeholder="All districts" className="h-10 !bg-background-primary-default !text-text-primary"
+                  searchPlaceholder="District number"
+                  emptyText="No district matches."
+                  allowClear
+                />
+              </div>
+              <div className="w-56 rounded-lg bg-background-primary-default text-text-primary">
+                <SearchableCombo
+                  value={filterYearId}
+                  onChange={(v) => { if (v) setFilterYearId(v); }}
+                  options={years.map((y: any) => ({ value: String(y.id), label: `${y.yearLabel}${y.isCurrent ? " (Current)" : ""}` }))}
+                  placeholder="Select year" className="h-10 !bg-background-primary-default !text-text-primary"
+                  searchPlaceholder="Rotary year"
+                  emptyText="No year matches."
+                />
+              </div>
+              <Button onClick={openAdd}><Plus className="mr-2 h-4 w-4" />Add District Governor</Button>
+            </div>
+          }
         >
           <HeroTile label="Governors listed" value={items.length} sub="For the filters below" />
           <HeroTile label="Districts covered" value={new Set(items.map((i: any) => i.districtId)).size} sub={`of ${districts.length} districts`} />
@@ -286,41 +316,8 @@ export default function DistrictGovernorPage() {
           <HeroTile label="Active" value={items.filter((i: any) => !(i.isActive === 0 || i.isActive === false)).length} sub="Marked active" />
         </AgHero>
 
-        {/* Filters */}
+        {/* Filters sit in the header next to Add (owner 8 Dec). */}
         <AgCard padded={false}>
-          <CardContent className="pt-6">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <Label className="text-xs">District</Label>
-                <SearchableCombo
-                  value={filterDistrictId === "all" ? "" : filterDistrictId}
-                  onChange={(v) => setFilterDistrictId(v || "all")}
-                  options={districts.map((d: any) => ({ value: String(d.id), label: String(d.districtNumber) }))}
-                  placeholder="All Districts"
-                  searchPlaceholder="District number"
-                  emptyText="No district matches."
-                  allowClear
-                />
-              </div>
-              <div>
-                <Label className="text-xs">Rotary Year</Label>
-                <SearchableCombo
-                  value={filterYearId}
-                  onChange={(v) => { if (v) setFilterYearId(v); }}
-                  options={years.map((y: any) => ({ value: String(y.id), label: `${y.yearLabel}${y.isCurrent ? " (Current)" : ""}` }))}
-                  placeholder="Select year"
-                  searchPlaceholder="Rotary year"
-                  emptyText="No year matches."
-                />
-              </div>
-              <div className="flex items-end">
-                <Button onClick={() => fetchItems()} variant="outline" className="w-full">
-                  <Search className="mr-2 h-4 w-4" />Apply
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </AgCard>
 
         {/* List */}
         {loading ? (
@@ -332,8 +329,7 @@ export default function DistrictGovernorPage() {
             <p className="text-text-secondary mt-2">Click &quot;Add District Governor&quot; to assign one.</p>
           </div>
         ) : (
-          <AgCard padded={false}>
-            <CardContent className="p-0">
+            <CardContent className="border-t border-separator-border p-0">
               <Table>
                 <TableHeader className="bg-background-secondary-default">
                   <TableRow>
@@ -393,8 +389,8 @@ export default function DistrictGovernorPage() {
                 </TableBody>
               </Table>
             </CardContent>
-          </AgCard>
         )}
+        </AgCard>
 
         {/* Add/Edit Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

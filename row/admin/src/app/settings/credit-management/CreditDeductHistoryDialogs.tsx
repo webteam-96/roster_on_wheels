@@ -130,7 +130,7 @@ export function CreditHistoryDialog({ creditId, onClose }: { creditId: number | 
 
   const box = (label: string, value: string, cls = "text-text-primary") => (
     <div className="rounded-lg border px-3 py-2 min-w-0">
-      <div className="text-[11px] text-text-secondary leading-tight">{label}</div>
+      <div className="text-[14px] text-text-secondary leading-tight">{label}</div>
       <div className={`text-base font-bold tabular-nums ${cls}`}>{value}</div>
     </div>
   );

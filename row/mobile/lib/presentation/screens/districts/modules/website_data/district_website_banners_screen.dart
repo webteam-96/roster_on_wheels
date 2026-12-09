@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import '../../../../../core/constants/api_constants.dart';
@@ -312,7 +313,7 @@ class _DistrictWebsiteBannersScreenState extends State<DistrictWebsiteBannersScr
                     ),
                     items: _years.map((y) => DropdownMenuItem(
                       value: y.id,
-                      child: Text('${y.yearLabel}${y.isCurrent ? " (Current)" : ""}'),
+                      child: Text(currentYearLabel(context, y.yearLabel, y.isCurrent)),
                     )).toList(),
                     onChanged: (v) {
                       setState(() => _selectedYearId = v);

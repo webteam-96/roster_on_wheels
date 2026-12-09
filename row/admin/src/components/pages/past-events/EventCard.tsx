@@ -32,15 +32,15 @@ export function EventCard({ event }: { event: EventItem }) {
           />
         </div>
         <div className="flex flex-1 flex-col p-5">
-          <p className="figure text-[12px] text-muted">{event.date}</p>
+          <p className="figure text-[14px] text-muted">{event.date}</p>
           <h3 className="mt-2 font-display text-lg font-[450] leading-snug tracking-[-0.01em] text-navy-950">
             {event.title}
           </h3>
-          <p className="mt-2.5 flex items-start gap-1.5 text-[13px] leading-snug text-muted">
+          <p className="mt-2.5 flex items-start gap-1.5 text-[14px] leading-snug text-muted">
             <MapPin className="mt-px h-4 w-4 shrink-0 text-gold-deep" />
             <span>{event.venue}</span>
           </p>
-          <p className="mt-auto flex items-center gap-2 pt-5 text-[13px] font-semibold text-gold-deep">
+          <p className="mt-auto flex items-center gap-2 pt-5 text-[14px] font-semibold text-gold-deep">
             View highlights
             <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
           </p>
@@ -91,8 +91,8 @@ export function FlagshipCard({ event }: { event: EventItem }) {
             </p>
           </div>
           <div className="flex flex-none flex-col items-start gap-2 sm:items-end">
-            <p className="figure text-[15px] text-navy-950">{event.date}</p>
-            <p className="flex items-center gap-2 text-[13px] font-semibold text-gold-deep">
+            <p className="figure text-[16px] text-navy-950">{event.date}</p>
+            <p className="flex items-center gap-2 text-[14px] font-semibold text-gold-deep">
               View highlights
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </p>

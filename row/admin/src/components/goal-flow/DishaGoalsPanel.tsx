@@ -137,7 +137,7 @@ export default function DishaGoalsPanel({ districtId, yearId, districtLabel, hea
               : groupBy(list, (l) => l.categoryName).map(([cat, rows]) => (
                 <div key={cat}>
                   <CategoryStrip name={cat} />
-                  <div className={`hidden sm:grid ${hidePoints ? "grid-cols-[1fr_7rem_12rem_6rem]" : "grid-cols-[1fr_7rem_12rem_5rem_6rem]"} gap-3 border-b border-slate-100 px-5 py-2 text-[11px] font-semibold uppercase text-slate-400`}>
+                  <div className={`hidden sm:grid ${hidePoints ? "grid-cols-[1fr_7rem_12rem_6rem]" : "grid-cols-[1fr_7rem_12rem_5rem_6rem]"} gap-3 border-b border-slate-100 px-5 py-2 text-[14px] font-semibold uppercase text-slate-400`}>
                     <span>Question</span><span className="text-right">Goal</span><span className="text-right">Achieved</span>{!hidePoints && <span className="text-right">Points</span>}<span className="text-center">Achieved %</span>
                   </div>
                   <ul className="divide-y divide-slate-100">
@@ -145,7 +145,7 @@ export default function DishaGoalsPanel({ districtId, yearId, districtLabel, hea
                       <li key={`${l.lineType}:${l.lineId}`} className={`grid gap-2 px-5 py-3.5 transition hover:bg-slate-50/50 ${hidePoints ? "sm:grid-cols-[1fr_7rem_12rem_6rem]" : "sm:grid-cols-[1fr_7rem_12rem_5rem_6rem]"} sm:items-center sm:gap-3`}>
                         <div className="min-w-0">
                           <div className="font-semibold text-slate-800">{l.title}</div>
-                          <div className="mt-1 flex flex-wrap items-center gap-2"><SourceBadge source={l.source} /><span className="text-[11px] text-slate-500">{TYPE_LABEL[l.answerType]}</span>
+                          <div className="mt-1 flex flex-wrap items-center gap-2"><SourceBadge source={l.source} /><span className="text-[14px] text-slate-500">{TYPE_LABEL[l.answerType]}</span>
                             {l.isRisao && <RisaoNote asOn={data.risaoAsOn} />}</div>
                         </div>
                         <div className="text-sm sm:text-right"><span className="sm:hidden text-xs text-slate-500">Goal: </span>
@@ -154,13 +154,13 @@ export default function DishaGoalsPanel({ districtId, yearId, districtLabel, hea
                           {l.source !== "manual"
                             ? <>
                                 <div className="text-right text-base font-bold tabular-nums text-slate-900">{l.answerValue != null && l.answerValue !== "" && !Number.isNaN(Number(l.answerValue)) ? Number(l.answerValue).toLocaleString("en-IN") : (l.answerValue ?? "—")}</div>
-                                {!hidePoints && autoPointsHint(l) && <div className="mt-0.5 text-right text-[11px] text-slate-500">{autoPointsHint(l)}</div>}
+                                {!hidePoints && autoPointsHint(l) && <div className="mt-0.5 text-right text-[14px] text-slate-500">{autoPointsHint(l)}</div>}
                               </>
                             : <>
                                 <AnswerInput type={l.answerType} value={answers[l.lineId] ?? ""} disabled={!canAnswer}
                                   options={l.options.map((o) => ({ value: String(o.id), label: hidePoints ? o.optionText : `${o.optionText} (${fmtPoints(Number(o.optionPoints || 0))} points)` }))}
                                   onChange={(v) => setAnswers((a) => ({ ...a, [l.lineId]: v }))} />
-                                {!hidePoints && pointsHint(l) && <div className="mt-1 text-right text-[11px] text-slate-500">{pointsHint(l)}</div>}
+                                {!hidePoints && pointsHint(l) && <div className="mt-1 text-right text-[14px] text-slate-500">{pointsHint(l)}</div>}
                               </>}
                         </div>
                         {!hidePoints && <div className="text-sm sm:text-right tabular-nums"><span className="sm:hidden text-xs text-slate-500">Points: </span>

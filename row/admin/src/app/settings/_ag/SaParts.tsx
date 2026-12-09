@@ -12,11 +12,11 @@ import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 /** Super Admin page header: the shared navy AgHero (owner 6 Dec: the same header on every page). A `back` link to a
  *  parent page sits above it. */
-export function SaHeader({ title, lead, back = null, actions }: { title: string; lead: ReactNode; back?: string | null; actions?: ReactNode }) {
+export function SaHeader({ title, lead, back = null, actions, tabs, swapKey }: { title: string; lead: ReactNode; back?: string | null; actions?: ReactNode; tabs?: ReactNode; swapKey?: string }) {
   return (
     <>
       {back && <ButtonLink href={back} variant="ghost" size="small" leadingIcon={RiArrowLeftLine} className="self-start">Back</ButtonLink>}
-      <AgHero title={title} lead={lead} action={actions} />
+      <AgHero title={title} lead={lead} action={actions} tabs={tabs} swapKey={swapKey} />
     </>
   );
 }

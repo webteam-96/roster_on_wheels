@@ -248,7 +248,7 @@ export default function ClubGoalSettingPanel(
       {view === "goals" && !loading && !error && matrix && matrix.clubs.length > 0 && (
         <div className="flex-1 min-h-0 flex flex-col bg-card rounded-2xl border border-slate-200 overflow-hidden">
           {isMembership && (
-            <div className="shrink-0 px-4 py-2 border-b border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+            <div className="shrink-0 px-4 py-2 border-b border-slate-100 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-slate-500">
               <span className="font-semibold text-slate-600">RAG (active members):</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-500" /> Red 10–25</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Amber 26–40</span>
@@ -265,14 +265,14 @@ export default function ClubGoalSettingPanel(
                     <th rowSpan={2} className="sticky top-0 z-30 bg-azure px-3 py-2 text-white text-xs font-semibold uppercase tracking-wide border-r border-white/20 text-left">RAG</th>
                   )}
                   {groups.map((g, gi) => (
-                    <th key={gi} colSpan={g.cols.length} className="sticky top-0 z-30 bg-azure px-3 py-2 text-white text-[11px] font-semibold uppercase tracking-wide text-center border-l border-white/20">
+                    <th key={gi} colSpan={g.cols.length} className="sticky top-0 z-30 bg-azure px-3 py-2 text-white text-[14px] font-semibold uppercase tracking-wide text-center border-l border-white/20">
                       {g.name}
                     </th>
                   ))}
                 </tr>
                 <tr style={{ backgroundColor: "#17458f" }}>
                   {columns.map((col) => (
-                    <th key={col.fieldKey} className="sticky top-[37px] z-30 bg-azure px-3 py-1.5 text-white text-[11px] font-medium text-right whitespace-nowrap border-l border-white/10">
+                    <th key={col.fieldKey} className="sticky top-[37px] z-30 bg-azure px-3 py-1.5 text-white text-[14px] font-medium text-right whitespace-nowrap border-l border-white/10">
                       {col.fieldLabel}{col.unit ? ` (${col.unit})` : ""}
                     </th>
                   ))}
@@ -315,7 +315,7 @@ export default function ClubGoalSettingPanel(
 
       {view === "monthly" && !loading && !error && monthly && monthly.clubs.length > 0 && selectedMetric && (
         <div className="flex-1 min-h-0 flex flex-col bg-card rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="shrink-0 px-4 py-2 border-b border-slate-100 text-[11px] text-slate-500">
+          <div className="shrink-0 px-4 py-2 border-b border-slate-100 text-[14px] text-slate-500">
             <span className="font-semibold text-slate-600">{selectedMetric.groupName ? `${selectedMetric.groupName}: ${selectedMetric.fieldLabel}` : selectedMetric.fieldLabel}</span> collected per month{monthly.yearLabel ? ` · RY ${monthly.yearLabel}` : ""}: future months of the current year show &ldquo;, &rdquo;.
           </div>
           <ScrollBox>
@@ -324,11 +324,11 @@ export default function ClubGoalSettingPanel(
                 <tr className="border-b border-marigold" style={{ backgroundColor: "#17458f" }}>
                   <th className="sticky left-0 top-0 z-40 bg-azure text-left px-4 py-2 text-white text-xs font-semibold uppercase tracking-wide border-r border-white/20">Club</th>
                   {monthly.months.map((m) => (
-                    <th key={m.month} className={`sticky top-0 z-30 bg-azure px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-right border-l border-white/10 whitespace-nowrap ${m.isAvailable ? "text-white" : "text-white/40"}`}>
+                    <th key={m.month} className={`sticky top-0 z-30 bg-azure px-3 py-2 text-[14px] font-semibold uppercase tracking-wide text-right border-l border-white/10 whitespace-nowrap ${m.isAvailable ? "text-white" : "text-white/40"}`}>
                       {m.label}
                     </th>
                   ))}
-                  <th className="sticky top-0 z-30 bg-azure px-3 py-2 text-white text-[11px] font-semibold uppercase tracking-wide text-right border-l border-white/20">Total</th>
+                  <th className="sticky top-0 z-30 bg-azure px-3 py-2 text-white text-[14px] font-semibold uppercase tracking-wide text-right border-l border-white/20">Total</th>
                 </tr>
               </thead>
               <tbody>

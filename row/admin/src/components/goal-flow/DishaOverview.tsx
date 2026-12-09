@@ -19,7 +19,7 @@ import {
 } from "@/services/dishaApi";
 import type { GoalSourceDates } from "@/services/api";
 import {
-  SECTION_TABS, sectionHeading, categoryShortName, cardSourceNote, isRotaryOnlyCard, dayLabel, overviewLabel, RAG_BANDS, asOnWording,
+  SECTION_TABS, sectionHeading, categoryShortName, cardSourceNote, isRotaryOnlyCard, rotaryOrgDateOf, dayLabel, overviewLabel, RAG_BANDS, asOnWording,
   type SectionKey, type SectionCard,
 } from "@/lib/goalRotaryLayout";
 import { goalFieldOf, existingGoalOf, withDishaGoal, orderSection, sectionOfCategory, type DishaSection } from "@/lib/dishaRccGoals";
@@ -116,10 +116,16 @@ export default function DishaOverview({ yearId, yearLabel, zoneId, districtFilte
   // One district's cards of a section, with its Disha goals.
   const cardsOf = (id: number, section?: SectionKey): SectionCard[] =>
     !section ? [] : (rcc[id]?.cards[section] ?? []).map((c) => { const gf = goalFieldOf(c); return gf ? withDishaGoal(c, goalsOf(id)[gf.fieldKey]) : c; });
+  // Rotaract clubs + Rotaractors: the monthly Excel RISAO sends (user 2026-12-01), so never a Rotary.org sync's date.
+  const racNote = (dt: GoalSourceDates | null) => {
+    const d = dayLabel(dt?.imports?.["Youth"]);
+    return d ? `Updated from RISAO as on ${d}` : "Updated from RISAO";
+  };
   const noteOf = (g: SectionCard, dt: GoalSourceDates | null, total = false) => {
+    if (g.name === "Rotaract clubs") return racNote(dt);
     const n = cardSourceNote(g, dt, total);
     if (n || !isRotaryOnlyCard(g)) return asOnWording(n);
-    const d = dayLabel(g.form.rotaryOrgUpdatedAt);
+    const d = dayLabel(rotaryOrgDateOf(g));
     return d ? `Updated from Rotary.org as on ${d}` : "Updated from Rotary.org";
   };
   // Total card of the districts in view: every figure added up (not "Highest"), the Disha goals added up, % again.
@@ -245,7 +251,8 @@ export default function DishaOverview({ yearId, yearLabel, zoneId, districtFilte
                     if (it.kind === "line") {
                       const l = it.line, cell = one ? one.cells[l.key] : data.totals[l.key];
                       const dp = l.isRisao ? 2 : 0, num = l.answerType === "number";
-                      const note = it.card ? noteOf(it.card, dates, !one) : l.isRisao && data.risaoAsOn ? `Updated from RISAO as on ${data.risaoAsOn}` : null;
+                      const note = it.card ? noteOf(it.card, dates, !one) : l.title === "Rotaractors" ? racNote(dates)
+                        : l.isRisao && data.risaoAsOn ? `Updated from RISAO as on ${data.risaoAsOn}` : null;
                       const ach = num ? fmtNum(cell?.achieved, dp)
                         : l.answerType === "choose_one" && !one ? "—"
                         : l.answerType === "yesno" && !one ? `${cell?.achieved || "0"} with Yes` : cell?.achieved || "—";

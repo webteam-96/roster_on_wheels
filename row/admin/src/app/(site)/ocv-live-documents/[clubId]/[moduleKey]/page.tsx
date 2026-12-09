@@ -72,7 +72,7 @@ export default async function OcvLiveDocumentsPage(
           <h1 className="mt-4 max-w-4xl font-display text-display-2 font-[450] tracking-[-0.02em] text-navy-950">
             {header.moduleLabel}
           </h1>
-          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-muted">
+          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[16px] text-muted">
             <span className="font-semibold text-navy-900">{header.clubDisplayName}</span>
             {header.yearLabel && (
               <span>
@@ -86,7 +86,7 @@ export default async function OcvLiveDocumentsPage(
             {details.map((d) => (
               <div key={d.label}>
                 <p className="microlabel">{d.label}</p>
-                <p className="mt-1 text-[15px] font-medium text-ink">{d.value}</p>
+                <p className="mt-1 text-[16px] font-medium text-ink">{d.value}</p>
               </div>
             ))}
           </div>
@@ -130,7 +130,7 @@ export default async function OcvLiveDocumentsPage(
                           {p.fields.map((f) => (
                             <div key={f.label} className="border-t divider-soft pt-3">
                               <dt className="microlabel">{f.label}</dt>
-                              <dd className="mt-1 text-[15px] font-medium text-ink">{f.value}</dd>
+                              <dd className="mt-1 text-[16px] font-medium text-ink">{f.value}</dd>
                             </div>
                           ))}
                         </dl>
@@ -146,7 +146,7 @@ export default async function OcvLiveDocumentsPage(
                                 className="aspect-4/3 overflow-hidden rounded-lg bg-paper-200"
                               />
                               {im.caption && (
-                                <figcaption className="mt-2 text-[13px] text-muted">{im.caption}</figcaption>
+                                <figcaption className="mt-2 text-[14px] text-muted">{im.caption}</figcaption>
                               )}
                             </figure>
                           ))}
@@ -171,7 +171,7 @@ export default async function OcvLiveDocumentsPage(
               ) : (
                 <div className="mt-8 overflow-x-auto rounded-lg border divider-soft">
                   <table className="w-full border-collapse text-left text-[14px]">
-                    <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                    <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
                       <tr className="bg-navy-950/5">
                         {data.table.headers.map((h, i) => (
                           <th key={i} className="whitespace-nowrap px-4 py-3 font-semibold text-navy-900">
@@ -212,7 +212,7 @@ export default async function OcvLiveDocumentsPage(
                     <li key={i} className="flex flex-wrap items-center justify-between gap-4 py-5">
                       <div>
                         <p className="text-[16px] font-medium text-navy-950">{n.title || "(untitled)"}</p>
-                        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted">
+                        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[14px] text-muted">
                           {n.publishDate && <span className="figure">{n.publishDate}</span>}
                           {n.attachmentType && <span>{n.attachmentType}</span>}
                           {n.status && <span>{n.status}</span>}

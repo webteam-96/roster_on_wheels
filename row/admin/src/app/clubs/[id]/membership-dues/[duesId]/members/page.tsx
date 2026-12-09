@@ -242,14 +242,14 @@ export default function ClubMembershipDuesMembersPage() {
     if (mode === "Payment Gateway") {
       return (
         <span title={`Online${dateStr ? " · " + dateStr : ""}`}
-              className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-status-blue-text">
+              className="mt-0.5 inline-flex items-center gap-0.5 text-[14px] text-status-blue-text">
           <Globe className="h-3 w-3" />Online
         </span>
       );
     }
     return (
       <span title={`Offline · ${mode}${dateStr ? " · " + dateStr : ""}`}
-            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-text-secondary">
+            className="mt-0.5 inline-flex items-center gap-0.5 text-[14px] text-text-secondary">
         <Banknote className="h-3 w-3" />Offline
       </span>
     );

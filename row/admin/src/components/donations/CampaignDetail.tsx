@@ -176,7 +176,7 @@ export default function CampaignDetail({ scope, scopeId, campaignId, basePath }:
                 <p className="p-5 text-sm text-muted-foreground">No donations yet. Share the giving page or its QR code.</p>
               ) : (
                 <table className="w-full min-w-[760px] text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                  <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
                     <tr className="border-b text-left">
                       <th className="p-3 font-medium">Date</th>
                       <th className="p-3 font-medium">Donor</th>

@@ -211,7 +211,7 @@ export default function ClubMembershipDuesEditPage() {
               {/* Display-only hint of the receipt-email template */}
               <div className="mb-3 rounded-md border border-border-button-default bg-background-secondary-default p-3 text-xs text-text-secondary">
                 <p className="font-semibold mb-2 text-text-primary">Default template (auto-included):</p>
-                <pre className="font-mono whitespace-pre-wrap text-[11px] leading-relaxed m-0">{`Dear *****,
+                <pre className="font-mono whitespace-pre-wrap text-[14px] leading-relaxed m-0">{`Dear *****,
 District Number : ****
 Club Name : **** **** **** ****
 Purpose of the payment : ****
@@ -237,7 +237,7 @@ Transaction ID : ****`}</pre>
               {/* Display-only hint of the auto-included template — sits ABOVE the editor */}
               <div className="mb-3 rounded-md border border-border-button-default bg-background-secondary-default p-3 text-xs text-text-secondary">
                 <p className="font-semibold mb-2 text-text-primary">Default template (auto-included):</p>
-                <pre className="font-mono whitespace-pre-wrap text-[11px] leading-relaxed m-0">{`Dear *****,
+                <pre className="font-mono whitespace-pre-wrap text-[14px] leading-relaxed m-0">{`Dear *****,
 District Number : ****
 Club Name : **** **** **** ****
 Purpose of the payment : ****

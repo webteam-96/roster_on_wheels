@@ -359,14 +359,10 @@ public class DistrictService : IDistrictService
 
         // Use inline SQL instead of SP (SYSTEM_USER privilege prevents SP update).
         //
-        // Count PER-MEMBERSHIP, not per distinct member: a member in 10
-        // clubs of the district must count 10 times so pagination total
-        // matches the KPI totals on the Membership + Overview cards
-        // (locked by user 2026-07-03). The data query GROUPs BY
-        // (member_id, ClubName) — each (member, club) pair renders as
-        // its own row — so this count now matches the row count returned.
+        // One row per person (owner 2026-12-07, replaces the 2026-07-03 per-membership rows): a member of several
+        // clubs gets one row with every club listed, so the count is distinct people.
         var countSql = @"
-            SELECT COUNT(*)
+            SELECT COUNT(DISTINCT m.pk_member_master_profile_id)
             FROM member_master_profile m
             JOIN club_members cm ON cm.fk_member_master_profile_id = m.pk_member_master_profile_id
             JOIN club_master c ON c.pk_club_id = cm.fk_club_id
@@ -387,10 +383,11 @@ public class DistrictService : IDistrictService
                        WHEN m.ProfilePhotoPath LIKE '/Documents/directory/%' THEN m.ProfilePhotoPath
                        ELSE CONCAT('/Documents/directory/', SUBSTRING_INDEX(m.ProfilePhotoPath, '/', -1))
                    END AS ProfilePhotoPath,
-                   m.EmailId, m.PrimaryMobileNumber, m.RotaryId, cm.JoinedDate,
+                   m.EmailId, m.PrimaryMobileNumber, m.RotaryId, MIN(cm.JoinedDate) AS JoinedDate,
                    m.ShowPhoneInMyClub, m.ShowPhoneInAllClubs, m.ShowEmailInMyClub, m.ShowEmailInAllClubs,
                    m.IsPersonalDetailsVisible,
-                   c.ClubName,
+                   MIN(c.ClubName) AS ClubName,
+                   GROUP_CONCAT(DISTINCT c.ClubName ORDER BY c.ClubName SEPARATOR '||') AS ClubList,
                    GROUP_CONCAT(DISTINCT
                      CASE
                        WHEN r.RoleName = 'Admin' AND mr.fk_district_id > 0 AND (mr.fk_club_id IS NULL OR mr.fk_club_id = 0) THEN 'District Admin'
@@ -423,7 +420,7 @@ public class DistrictService : IDistrictService
                    OR m.PrimaryMobileNumber LIKE CONCAT('%', @Search, '%')
                    OR m.RotaryId LIKE CONCAT('%', @Search, '%'))
             GROUP BY m.pk_member_master_profile_id, m.MemberName, m.ProfilePhotoPath,
-                     m.EmailId, m.PrimaryMobileNumber, m.RotaryId, cm.JoinedDate, c.ClubName,
+                     m.EmailId, m.PrimaryMobileNumber, m.RotaryId,
                      m.ShowPhoneInMyClub, m.ShowPhoneInAllClubs, m.ShowEmailInMyClub, m.ShowEmailInAllClubs,
                      m.IsPersonalDetailsVisible
             -- 4-tier sort so the district-admin dashboard Directory tab
@@ -465,7 +462,8 @@ public class DistrictService : IDistrictService
             RotaryId = (string)(row.RotaryId ?? ""),
             JoinedDate = row.JoinedDate as DateTime?,
             ClubName = (string)(row.ClubName ?? ""),
-            ClubNames = (string)(row.ClubName ?? ""),
+            Clubs = ((string?)row.ClubList ?? "").Split("||", StringSplitOptions.RemoveEmptyEntries).ToList(),
+            ClubNames = string.Join(", ", ((string?)row.ClubList ?? "").Split("||", StringSplitOptions.RemoveEmptyEntries)),
             RoleNames = (string?)(row.RoleNames),
             HasDistrictAdminRole = ((long?)row.HasDistrictAdminRole ?? 0) == 1,
             AllClubsAccess = ((long?)row.AllClubsAccess ?? 0) == 1,
@@ -473,8 +471,7 @@ public class DistrictService : IDistrictService
             IsSuperAdmin = ((long?)row.IsSuperAdmin ?? 0) == 1
         };
         }).ToList();
-        // Header counts (N08): distinct people of the whole district, same as the Home card. TotalCount stays the
-        // row count (one row per membership) because it drives paging.
+        // Header counts (N08): distinct people of the whole district, same as the Home card.
         var totals = (await DistrictMemberCounts.LoadAsync(connection, new[] { districtId }))[districtId];
 
         var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);

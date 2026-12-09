@@ -26,8 +26,8 @@ const day = (iso: string | null) => {
   return isNaN(d.getTime()) ? iso : d.toLocaleDateString(appLocale(), { day: "2-digit", month: "short", year: "numeric" });
 };
 
-const TH = "border border-[#0B2A5E] bg-[#0B2A5E] px-2 py-1.5 text-[11px] font-bold text-white";
-const TD = "border border-slate-200 px-2 py-1.5 text-[12px] text-slate-800";
+const TH = "border border-[#0B2A5E] bg-[#0B2A5E] px-2 py-1.5 text-[14px] font-bold text-white";
+const TD = "border border-slate-200 px-2 py-1.5 text-[14px] text-slate-800";
 
 function Heading({ title, note }: { title: string; note?: string }) {
   return (
@@ -36,7 +36,7 @@ function Heading({ title, note }: { title: string; note?: string }) {
         <span className="inline-block h-5 w-[5px] bg-[#F7A81B]" />
         <h3 className="text-[17px] font-bold text-[#0B2A5E]">{title}</h3>
       </div>
-      {note && <span className="text-[11px] text-slate-500">{note}</span>}
+      {note && <span className="text-[14px] text-slate-500">{note}</span>}
     </div>
   );
 }
@@ -60,7 +60,7 @@ function Grid({ head, rows, right = [], bold = [], foot }: {
   );
 }
 
-const None = ({ text }: { text: string }) => <p data-pdf-block className="py-1 text-[12px] text-slate-500">{text}</p>;
+const None = ({ text }: { text: string }) => <p data-pdf-block className="py-1 text-[14px] text-slate-500">{text}</p>;
 
 const CmrReportDesignA = forwardRef<HTMLDivElement, CmrReportProps>(function CmrReportDesignA(
   { report, monthName, calendarYear, foundation, membership, counts, remarks, uploadedLabel }, ref,
@@ -80,8 +80,8 @@ const CmrReportDesignA = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         <h1 className="text-[24px] font-bold leading-tight">Club Monthly Report - {title}</h1>
         <p className="mt-1.5 text-[14px]">{report.clubName}   |   Rotary Year {report.yearLabel}</p>
         <p className="mt-1 text-[14px]">Assistant Governor: {report.assistantGovernor || "N/A"}</p>
-        <span className="absolute right-[45px] top-6 rounded-md bg-[#F7A81B] px-4 py-1 text-[11px] font-bold text-[#0B2A5E]">PREVIEW</span>
-        <span className="absolute bottom-5 right-[45px] text-[13px]">{uploadedLabel ? `Uploaded to District: ${uploadedLabel}` : "Not uploaded to District yet"}</span>
+        <span className="absolute right-[45px] top-6 rounded-md bg-[#F7A81B] px-4 py-1 text-[14px] font-bold text-[#0B2A5E]">PREVIEW</span>
+        <span className="absolute bottom-5 right-[45px] text-[14px]">{uploadedLabel ? `Uploaded to District: ${uploadedLabel}` : "Not uploaded to District yet"}</span>
       </div>
 
       <div className="px-[45px]">
@@ -94,9 +94,9 @@ const CmrReportDesignA = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
             ["MEMBERS NOW", String(now), "From member records"],
           ].map(([l, v, h]) => (
             <div key={l} className="rounded-lg border border-slate-200 px-3 py-2.5">
-              <div className="text-[10px] font-bold text-slate-500">{l}</div>
+              <div className="text-[14px] font-bold text-slate-500">{l}</div>
               <div className="mt-1 text-[20px] font-bold tabular-nums">{v}</div>
-              <div className="text-[10px] text-slate-500">{h}</div>
+              <div className="text-[14px] text-slate-500">{h}</div>
             </div>
           ))}
         </div>
@@ -105,7 +105,7 @@ const CmrReportDesignA = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         <Heading title="Meetings" note={`${report.meetings.length} this month`} />
         {groups.length === 0 ? <None text="No meetings this month." /> : groups.map((g) => (
           <div key={g.type} className="mb-3">
-            <p data-pdf-block data-pdf-keep className="mb-1 text-[13px] font-bold">{g.label} ({g.items.length}){g.avgAttendance != null ? `  -  avg attendance ${g.avgAttendance}%` : ""}</p>
+            <p data-pdf-block data-pdf-keep className="mb-1 text-[14px] font-bold">{g.label} ({g.items.length}){g.avgAttendance != null ? `  -  avg attendance ${g.avgAttendance}%` : ""}</p>
             <Grid head={["#", "Date", "Title", "Attendance", "Attendance %"]} right={[3, 4]}
               rows={g.items.map((m, i) => [i + 1, day(m.projectDate), m.title, m.attendance ?? "-", m.attendancePercentage != null ? `${m.attendancePercentage}%` : "-"])} />
           </div>
@@ -132,7 +132,7 @@ const CmrReportDesignA = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         <Heading title="Projects" note={`${projectCount} this month`} />
         {types.length === 0 ? <None text="No projects this month." /> : types.map((k) => (
           <div key={k} className="mb-3">
-            <p data-pdf-block data-pdf-keep className="mb-1 text-[13px] font-bold">{CMR_PROJECT_LABELS[k]} ({report.projects[k].length})</p>
+            <p data-pdf-block data-pdf-keep className="mb-1 text-[14px] font-bold">{CMR_PROJECT_LABELS[k]} ({report.projects[k].length})</p>
             <Grid head={["#", "Date", "Title", "Area of focus"]}
               rows={report.projects[k].map((p, i) => [i + 1, day(p.projectDate), p.title, p.areaOfFocusName || "-"])} />
           </div>
@@ -140,11 +140,11 @@ const CmrReportDesignA = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
 
         {/* Remarks */}
         <Heading title="Additional achievement / participation above club level" />
-        <p data-pdf-block className="whitespace-pre-wrap text-[12px] leading-relaxed text-slate-800">{remarks?.trim() || "None."}</p>
+        <p data-pdf-block className="whitespace-pre-wrap text-[14px] leading-relaxed text-slate-800">{remarks?.trim() || "None."}</p>
         {report.preparedBy && (
-          <p data-pdf-block className="mt-4 text-[11px] text-slate-500">Prepared by: {report.preparedBy}{report.designation ? ` (${report.designation})` : ""}</p>
+          <p data-pdf-block className="mt-4 text-[14px] text-slate-500">Prepared by: {report.preparedBy}{report.designation ? ` (${report.designation})` : ""}</p>
         )}
-        <p data-pdf-block className="mt-5 border-l-[5px] border-[#F7A81B] bg-[#FFF7E6] px-3 py-2 text-[11px] leading-relaxed text-slate-800">
+        <p data-pdf-block className="mt-5 border-l-[5px] border-[#F7A81B] bg-[#FFF7E6] px-3 py-2 text-[14px] leading-relaxed text-slate-800">
           <b>Note:</b> {CMR_DISTRICT_NOTE}
         </p>
       </div>

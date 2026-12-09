@@ -1,5 +1,7 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SYSTEM_TABS } from "@/components/superadmin/superAdminNav";
 import { toast } from "@/hooks/use-toast";
 import { useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -85,7 +87,7 @@ export default function LoginLogsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <AgHero title="Login Audit Logs" lead="Every sign-in attempt, successful or failed." />
+        <AgHero tabs={<HeroTabs tabs={SYSTEM_TABS} label="System" />} swapKey="login-logs" title="Login Audit Logs" lead="Every sign-in attempt, successful or failed." />
 
         <AgCard>
           <AgSectionHead title="Find login attempts" hint="Apply at least one filter and click Search. Records are not loaded automatically." />
@@ -115,9 +117,8 @@ export default function LoginLogsPage() {
               <Button type="submit" size="small" leadingIcon={RiSearchLine}>Search</Button>
             </div>
           </form>
-        </AgCard>
-
-        <AgCard>
+          {/* One card (owner 8 Dec): the filters, then the results. */}
+          <div className="mt-6 border-t border-separator-border pt-6">
           <AgSectionHead title="Login attempts" hint={loading ? "Loading" : hasSearched ? `${fmtInt(totalCount)} match the filters` : "Run a search to load records"} />
           {loading ? (
             <SkeletonText lines={8} />
@@ -173,6 +174,7 @@ export default function LoginLogsPage() {
               )}
             </>
           )}
+          </div>
         </AgCard>
       </div>
     </ProtectedRoute>

@@ -97,11 +97,11 @@ public class GoalSettingRotaryController : ControllerBase
             "SELECT IsCurrent FROM rotary_year_master WHERE pk_year_id = @Y", new { Y = yearId }) == 1;
         var rows = (clubId ?? 0) > 0
             ? await conn.QueryAsync<RotaryOrgValueDto>(@"
-                SELECT ItemName, Kind, NumericValue AS Value, Source, COALESCE(modified_date, created_date) AS UpdatedAt
+                SELECT ItemName, Kind, NumericValue AS Value, Source, " + FiguresDateSql + @" AS UpdatedAt
                 FROM goal_rotary_org_values
                 WHERE fk_year_id = @Y AND EntityType = 'Club' AND fk_club_id = @C AND isdeleted = 0", new { Y = yearId, C = clubId })
             : await conn.QueryAsync<RotaryOrgValueDto>(@"
-                SELECT ItemName, Kind, NumericValue AS Value, Source, COALESCE(modified_date, created_date) AS UpdatedAt
+                SELECT ItemName, Kind, NumericValue AS Value, Source, " + FiguresDateSql + @" AS UpdatedAt
                 FROM goal_rotary_org_values
                 WHERE fk_year_id = @Y AND EntityType = 'District' AND fk_district_id = @D AND fk_club_id = 0 AND isdeleted = 0", new { Y = yearId, D = districtId });
         var list = rows.ToList();
@@ -111,7 +111,7 @@ public class GoalSettingRotaryController : ControllerBase
         {
             var lastSync = await conn.ExecuteScalarAsync<DateTime?>(@"
                 SELECT MAX(r.FinishedAt) FROM rotary_org_sync_requests r
-                WHERE r.fk_year_id = @Y AND r.Status = 'DONE'
+                WHERE r.fk_year_id = @Y AND r.Status = 'DONE' AND (r.fk_club_id = 0 OR r.fk_club_id = @C)
                   AND r.fk_district_id = COALESCE(NULLIF(@D, 0), (SELECT c.fk_district_id FROM club_master c WHERE c.pk_club_id = @C))",
                 new { Y = yearId, D = districtId ?? 0, C = clubId ?? 0 });
             if (lastSync != null) foreach (var r in list) if (r.UpdatedAt < lastSync.Value) r.UpdatedAt = lastSync.Value;
@@ -310,12 +310,13 @@ public class GoalSettingRotaryController : ControllerBase
             .ToDictionary(x => x.FieldId, x => x.At);
         // DG "Sync from Rotary.org" (user 2026-11-06): once this district (a club = its district) has a
         // finished DG sync this year, every "Updated from Rotary.org" card shows that sync's date.
+        // A club's own sync dates only that club, never its district (user 2026-12-01).
         DateTime? dgSync = null;
         try
         {
             dgSync = await conn.ExecuteScalarAsync<DateTime?>(@"
                 SELECT MAX(r.FinishedAt) FROM rotary_org_sync_requests r
-                WHERE r.fk_year_id = @Y AND r.Status = 'DONE'
+                WHERE r.fk_year_id = @Y AND r.Status = 'DONE' AND (r.fk_club_id = 0 OR r.fk_club_id = @C)
                   AND r.fk_district_id = COALESCE(NULLIF(@D, 0), (SELECT c.fk_district_id FROM club_master c WHERE c.pk_club_id = @C))",
                 new { Y = yearId, D = districtId ?? 0, C = clubId ?? 0 });
         }
@@ -339,6 +340,11 @@ public class GoalSettingRotaryController : ControllerBase
             ORDER BY y.StartDate DESC, y.pk_year_id DESC");
         return Ok(rows);
     }
+
+    // The day the figure was read from Rotary.org. A figure put back from an earlier fetch ("RCC fetch 2026-10-28
+    // (restored 2026-11-12)") keeps that fetch's date, not the day it was put back (user 2026-12-01).
+    private const string FiguresDateSql = @"CASE WHEN Source LIKE 'RCC fetch ____-__-__ (restored%'
+                       THEN CAST(SUBSTRING(Source, 11, 10) AS DATETIME) ELSE COALESCE(modified_date, created_date) END";
 
     public sealed class RotaryOrgValueDto
     {

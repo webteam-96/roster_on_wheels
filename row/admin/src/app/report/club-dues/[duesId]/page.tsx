@@ -248,7 +248,7 @@ export default function ClubDuesReportPage() {
       <div className="max-w-7xl mx-auto px-4 pb-8">
         <div className="bg-card rounded-lg shadow overflow-x-auto">
           <table className="w-full min-w-[640px] md:min-w-full text-sm">
-            <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+            <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
               <tr className="bg-azure text-white">
                 <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Sr.No</th>
                 <th className="px-3 py-3 text-left font-medium whitespace-nowrap">Club</th>

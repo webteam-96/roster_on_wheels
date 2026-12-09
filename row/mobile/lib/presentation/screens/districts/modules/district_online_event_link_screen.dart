@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -184,7 +185,7 @@ class _DistrictOnlineEventLinkScreenState
               controller: _searchCtrl,
               onChanged: (_) => _applyFilter(),
               decoration: InputDecoration(
-                hintText: 'Search by title',
+                hintText: TranslationScope.of(context, 'Search by title'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _searchCtrl.text.isEmpty
                     ? null

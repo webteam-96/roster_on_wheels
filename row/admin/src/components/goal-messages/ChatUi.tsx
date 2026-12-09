@@ -106,16 +106,16 @@ export function ChatRow({
       <Avatar name={avatarName ?? name} />
       <span className="flex-1 min-w-0">
         <span className="flex items-baseline gap-2">
-          <span className={`flex-1 truncate text-[15px] ${unread > 0 ? "font-semibold text-slate-900" : "text-slate-900"}`}>{name}</span>
-          <span className={`text-[11px] shrink-0 ${unread > 0 ? "text-emerald-600 font-semibold" : "text-slate-500"}`}>{listTime(date)}</span>
+          <span className={`flex-1 truncate text-[16px] ${unread > 0 ? "font-semibold text-slate-900" : "text-slate-900"}`}>{name}</span>
+          <span className={`text-[14px] shrink-0 ${unread > 0 ? "text-emerald-600 font-semibold" : "text-slate-500"}`}>{listTime(date)}</span>
         </span>
-        {sub && <span className="block text-[11px] text-slate-500 truncate mt-0.5">{sub}</span>}
+        {sub && <span className="block text-[14px] text-slate-500 truncate mt-0.5">{sub}</span>}
         <span className="flex items-center gap-2 mt-0.5">
-          <span className={`flex-1 truncate text-[13px] ${unread > 0 ? "text-slate-800 font-medium" : "text-slate-500"}`}>
+          <span className={`flex-1 truncate text-[14px] ${unread > 0 ? "text-slate-800 font-medium" : "text-slate-500"}`}>
             {preview || "No messages yet"}
           </span>
           {unread > 0 && (
-            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
+            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[14px] font-semibold flex items-center justify-center shrink-0">
               {unread}
             </span>
           )}
@@ -135,7 +135,7 @@ export function ChatPaneHeader({
       )}
       <Avatar name={name} size={38} />
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-medium text-slate-900 truncate">{name}</p>
+        <p className="text-[16px] font-medium text-slate-900 truncate">{name}</p>
         {sub && <p className="text-xs text-slate-500 truncate">{sub}</p>}
       </div>
       {right}

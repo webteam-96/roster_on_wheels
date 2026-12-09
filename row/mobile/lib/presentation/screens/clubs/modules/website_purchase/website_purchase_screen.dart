@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
@@ -533,7 +534,7 @@ class _SubdomainField extends StatelessWidget {
         suffixText: parentDomain.isEmpty ? null : '.$parentDomain',
         suffixStyle: AppFonts.body(
             fontSize: 13, color: AppColors.textSecondary),
-        hintText: 'yourclub',
+        hintText: TranslationScope.of(context, 'yourclub'),
         hintStyle: AppFonts.body(
             fontSize: 14, color: AppColors.textMuted),
         filled: true,

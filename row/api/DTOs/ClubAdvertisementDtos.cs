@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class ClubAdvertisementDto
@@ -17,9 +18,12 @@ public class ClubAdvertisementDto
 public class CreateClubAdvertisementDto
 {
     public int YearId { get; set; }
+    [Required(AllowEmptyStrings = false), MaxLength(500)]
     public string AdvertisementImagePath { get; set; } = "";
+    [MaxLength(500)]
     public string? DocumentPath { get; set; }
     public string? LinkUrl { get; set; }   // external URL alternative to an uploaded document (mutually exclusive)
+    [MaxLength(500)]
     public string? Description { get; set; }
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
@@ -27,9 +31,12 @@ public class CreateClubAdvertisementDto
 
 public class UpdateClubAdvertisementDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(500)]
     public string AdvertisementImagePath { get; set; } = "";
+    [MaxLength(500)]
     public string? DocumentPath { get; set; }
     public string? LinkUrl { get; set; }   // external URL alternative to an uploaded document (mutually exclusive)
+    [MaxLength(500)]
     public string? Description { get; set; }
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;

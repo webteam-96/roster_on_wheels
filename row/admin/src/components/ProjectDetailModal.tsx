@@ -132,9 +132,9 @@ export default function ProjectDetailModal({
           <div className="space-y-4">
             {/* Meta chips */}
             <div className="flex flex-wrap gap-2">
-              {detail.yearLabel && <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">RY {detail.yearLabel}</span>}
-              {detail.projectType && <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{detail.projectType === "one_time" ? "One-time" : "Ongoing / Repeat"}</span>}
-              {areaOfFocus && <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-azure/5 text-ink border border-azure/15">{areaOfFocus}</span>}
+              {detail.yearLabel && <span className="text-[14px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">RY {detail.yearLabel}</span>}
+              {detail.projectType && <span className="text-[14px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{detail.projectType === "one_time" ? "One-time" : "Ongoing / Repeat"}</span>}
+              {areaOfFocus && <span className="text-[14px] font-medium px-2 py-0.5 rounded-full bg-azure/5 text-ink border border-azure/15">{areaOfFocus}</span>}
             </div>
 
             {/* Key info */}
@@ -229,7 +229,7 @@ export default function ProjectDetailModal({
                         <span className="absolute top-1 left-1 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-black/60 text-white">Primary</span>
                       )}
                       {ph.description && (
-                        <div className="px-2 py-1 text-[11px] text-slate-600 truncate">{ph.description}</div>
+                        <div className="px-2 py-1 text-[14px] text-slate-600 truncate">{ph.description}</div>
                       )}
                     </div>
                   ))}

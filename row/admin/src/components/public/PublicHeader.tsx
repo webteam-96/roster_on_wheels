@@ -40,7 +40,7 @@ export default function PublicHeader() {
           page. Carries help-line numbers, working hours, and support email
           per the merchant's published policy. */}
       <div className="border-b" style={{ background: BRAND_NAVY, borderColor: "rgba(247,168,27,0.25)" }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 text-[11px] sm:text-xs text-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 text-[14px] sm:text-xs text-slate-200">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="flex items-center gap-1.5">
               <Phone size={12} style={{ color: BRAND_GOLD }} />

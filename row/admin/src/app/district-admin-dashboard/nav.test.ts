@@ -39,7 +39,7 @@ describe("side menus (owner's change document, 4 Dec)", () => {
       "District Website", "Settings"]);
     expect(DISTRICT_ADMIN_NAV.filter((n) => !n.section || !pageExists(n.to))).toEqual([]);
     expect(DISTRICT_ADMIN_NAV.filter((n) => n.section === "Members & Clubs").map((n) => n.label))
-      .toEqual(["Member Directory", "Clubs", "District Team", "Committees", "Contacts"]);
+      .toEqual(["Directory", "District Committee", "Assistant Governors", "Clubs", "Committees", "Contacts"]);
   });
 
   it("club: 12 menu items in the document's order, every page in one of them and on disk", () => {

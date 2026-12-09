@@ -41,7 +41,7 @@ public class RotaryOrgManualSyncController : ControllerBase
 
     // Free `mobile` from any SOFT-DELETED profile (other than excludeId) that still owns it, so a
     // reused number doesn't trip UNIQUE(PrimaryMobileNumber) on INSERT / re-activation. Moves that
-    // deleted row's Primary -> Secondary (only when Secondary is empty) and nulls its Primary.
+    // deleted row's Primary -> Secondary (replacing what is there) and nulls its Primary.
     // ACTIVE rows are never touched — a live duplicate still fails, as it should.
     private static Task ReleaseSoftDeletedMobileAsync(MySqlConnection conn, string? mobile, int excludeId = 0) =>
         RiMemberImport.ReleaseSoftDeletedMobileAsync(conn, mobile, excludeId);
@@ -1034,6 +1034,7 @@ public class RotaryOrgManualSyncController : ControllerBase
 
         // Free the number from any soft-deleted row so the update doesn't hit UNIQUE(PrimaryMobileNumber).
         await ReleaseSoftDeletedMobileAsync(conn, req.Mobile, excludeId: memberId);
+        await RotaryApi.Services.MemberService.ReleaseSoftDeletedEmailAsync(conn, req.Email, memberId);
 
         await conn.ExecuteAsync(@"
             UPDATE member_master_profile

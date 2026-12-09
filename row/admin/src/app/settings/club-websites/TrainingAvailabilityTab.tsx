@@ -262,8 +262,8 @@ export default function TrainingAvailabilityTab() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Select the dates to block</p>
                   {blockDates.length > 0 && (
                     <>
-                      <span className="text-[11px] font-semibold text-ink">{blockDates.length} selected</span>
-                      <button type="button" onClick={() => setBlockDates([])} className="text-[11px] text-slate-500 hover:text-rose-600 underline">
+                      <span className="text-[14px] font-semibold text-ink">{blockDates.length} selected</span>
+                      <button type="button" onClick={() => setBlockDates([])} className="text-[14px] text-slate-500 hover:text-rose-600 underline">
                         clear
                       </button>
                     </>
@@ -330,7 +330,7 @@ export default function TrainingAvailabilityTab() {
                     })}
                   </div>
                 </div>
-                <p className="mt-2 text-[11px] text-slate-400">
+                <p className="mt-2 text-[14px] text-slate-400">
                   Click any number of dates. Click again to unselect.
                   <span className="inline-block h-2 w-2 rounded-full bg-amber-500 align-middle mx-1" />
                   already blocked · past dates cannot be picked
@@ -344,7 +344,7 @@ export default function TrainingAvailabilityTab() {
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {[...blockDates].sort().map((d) => (
-                      <span key={d} className="inline-flex items-center gap-1 rounded-full bg-azure text-white text-[11px] px-2 py-0.5">
+                      <span key={d} className="inline-flex items-center gap-1 rounded-full bg-azure text-white text-[14px] px-2 py-0.5">
                         {new Date(d + "T00:00:00").toLocaleDateString(appLocale(), { weekday: "short", day: "2-digit", month: "short" })}
                         <button type="button" onClick={() => setBlockDates((p) => p.filter((x) => x !== d))} className="hover:text-rose-300" aria-label="Remove">
                           <X size={11} />
@@ -353,7 +353,7 @@ export default function TrainingAvailabilityTab() {
                     ))}
                   </div>
                 )}
-                <p className="text-[11px] text-slate-400">The same rule below is applied to every date selected.</p>
+                <p className="text-[14px] text-slate-400">The same rule below is applied to every date selected.</p>
                 <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer select-none">
                   <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="h-4 w-4 accent-amber-600 cursor-pointer" />
                   Not available all day
@@ -432,7 +432,7 @@ export default function TrainingAvailabilityTab() {
                 </span>
                 {o.bookedCount > 0 && (
                   <span
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5"
+                    className="inline-flex items-center gap-1 text-[14px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5"
                     title="These were booked before the block. They are NOT cancelled: move them by hand if they clash."
                   >
                     <AlertTriangle size={12} /> {o.bookedCount} already booked

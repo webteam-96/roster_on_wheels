@@ -110,7 +110,7 @@ export default function DistrictGoalMessages({
             className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42] disabled:bg-slate-50"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-slate-400">{text.length}/4000</span>
+            <span className="text-[14px] text-slate-400">{text.length}/4000</span>
             <button onClick={send} disabled={sending || !text.trim()}
               className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full bg-[#17458F] text-white hover:bg-[#17458F] disabled:opacity-50">
               {sending ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />} Send

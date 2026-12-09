@@ -1,5 +1,7 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SYSTEM_TABS } from "@/components/superadmin/superAdminNav";
 import { AG, AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { SaEmpty } from "@/app/settings/_ag/SaParts";
@@ -121,7 +123,7 @@ export default function CurrencySettingsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <AgHero
+        <AgHero tabs={<HeroTabs tabs={SYSTEM_TABS} label="System" />} swapKey="currency"
           chips={<><HeroChip>Super admin</HeroChip><HeroChip>Base currency {base}</HeroChip>{rates && <HeroChip dot={rates.isLive ? "#4ADE80" : AG.gold}>{rates.isLive ? "Live rates" : "Rates not reachable"}</HeroChip>}</>}
           title="Currency"
           lead="Each district's default currency for project-add forms. Totals are shown in it, converted at the day's rate."
@@ -156,7 +158,6 @@ export default function CurrencySettingsPage() {
                     <th scope="col" className={agTh}>Country</th>
                     <th scope="col" className={cx(agTh, "w-72")}>Default currency</th>
                     <th scope="col" className={cx(agTh, "text-end!")}>1 {base} is</th>
-                    <th scope="col" className={cx(agTh, "w-10")}><span className="sr-only">Status</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -166,6 +167,9 @@ export default function CurrencySettingsPage() {
                       <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{d.zoneName || "–"}</td>
                       <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{d.country || "–"}</td>
                       <td className={agTd}>
+                        {/* Save state sits beside the picker (owner 8 Dec: an empty last column read as cut off). */}
+                        <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1">
                         <Select
                           aria-label={`Currency of district ${d.districtNumber}`}
                           selectedKey={currencyOf(d)}
@@ -178,16 +182,18 @@ export default function CurrencySettingsPage() {
                             ...options.map((c) => <SelectItem key={c.code} id={c.code} textValue={c.label}>{c.label}</SelectItem>),
                           ]}
                         </Select>
+                        </div>
+                        <span className="inline-flex w-4 shrink-0" aria-live="polite">
+                          {savingId === d.id && <Loader2 className="h-4 w-4 animate-spin text-text-tertiary" aria-label="Saving" />}
+                          {savedId === d.id && <Check className="h-4 w-4 text-status-lime-text" aria-label="Saved" />}
+                        </span>
+                        </div>
                         {d.countryCurrency && d.countryCurrency !== currencyOf(d) && (
                           <p className="m-0 mt-1 text-caption-regular text-text-secondary">{d.country} uses {d.countryCurrency}</p>
                         )}
                       </td>
                       <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums text-text-secondary")}>
                         {rates?.rates[currencyOf(d)] ? `${(1 / rates.rates[currencyOf(d)]).toLocaleString(appFormat().locale, { maximumSignificantDigits: 6 })} ${currencyOf(d)}` : "–"}
-                      </td>
-                      <td className={cx(agTd, "text-end")}>
-                        {savingId === d.id && <Loader2 className="h-4 w-4 animate-spin text-text-tertiary" />}
-                        {savedId === d.id && <Check className="h-4 w-4 text-status-lime-text" />}
                       </td>
                     </tr>
                   ))}

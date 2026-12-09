@@ -4,6 +4,102 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-08: Settings hub: Clubs and Districts each one item with tabs (owner; uncommitted)
+
+Clubs = Clubs, Club Leadership, Club Websites, Club admin limit (`CLUBS_TABS`). Districts = Districts, District
+Governor, District Websites, Cross-district access (`DISTRICTS_TABS`, `components/superadmin/superAdminNav.ts`). The
+six folded items left the Settings list; their URLs are unchanged and every page draws the tabs in its hero (HeroTabs).
+The old Districts/Clubs pair of tabs is replaced. Later the same day: Club themes (`/settings/themes`) is a Clubs tab; new District themes tab
+(`/settings/district-themes`: the 7 built-in themes, districts per theme, a theme picker per district, same PUT as the
+District Admin page; `GET api/admin/district-websites` now returns `themeKey`; theme list shared in
+`lib/districtThemes.ts`). Subscriptions, Project Sync and Performance Report are one Settings item (`SUBSCRIPTIONS_TABS`).
+Club Websites' Training appointments / Training availability moved from a tab strip above the hero to a view switch
+beside the filter dropdowns. The page keeps one layout for all three views (owner: "the whole design changes on page
+change"): same hero with figures and buttons, same card with the view switch first; filters and export show only on
+Websites. Training appointments table restyled to the navy AgTable. Club admin limit and Club Leadership: one card each, figures in the navy hero (limit / clubs
+over / admins above the limit; clubs / president set / secretary set), the limit input on the list's heading line,
+filters on top of the clubs list. Then: one card per page on Clubs, Districts, District Governor, District Websites (no list header) and
+Cross-district access (hero figures from the grant counts; New grant opens the form on top of the list); the admin-limit
+hint text removed. Tab groups now: Clubs (+ Project Sync, Club subscription), Districts (+ Performance Report, District
+subscription), Mobile app (+ Push notifications, App version), Modules and Features (+ Editions, Module Master).
+Subscriptions split by kind: `settings/subscriptions/SubscriptionSettings.tsx` used by `/settings/club-subscription` and
+`/settings/district-subscription`; `/settings/subscriptions` redirects to the club one. `SUBSCRIPTIONS_TABS` removed.
+Then a System item (`SYSTEM_TABS`): Audit Log, Login Logs (`/admin/login-logs`, still also in the top bar), Help
+centre, Currency, Super Admin roles, Translations; Login Logs and Translations filters merged into their list card.
+Then Setup (`SETUP_TABS`): Zones (`/admin`, now one card with Zones / Districts / Clubs / Members in the hero),
+Year-wise admin rights, Rotary years, RI codes, Project categories, Designations. Reports (`REPORTS_TABS`): Reports, Daily
+statistics. Login announcement added to the Mobile app tabs. Then: Email credits is a tab under Clubs (`/settings/club-email-credits`) and Districts
+(`/settings/district-email-credits`), the same CreditManagementPanel with `scope`; the API list and usage-history
+endpoints take `level=club|district` (club packs `fk_club_id > 0`, district packs `fk_club_id = 0`);
+`/settings/email-credits` redirects to the club tab. Funding and Tenants joined Setup; QR attendance joined the Mobile
+app tabs (one card, hero figures). Highlight fix: `bg-accent`/`text-accent-foreground` are now `@theme inline` in
+globals.css, because the Astryx theme sets `--color-accent` to navy at runtime and every highlighted dropdown option
+and table row showed dark text on navy. Settings list: 10 items. Audit Log crash fix: its "All" filter choice is `__any__`, not `all`, because the QR all-clubs
+switch (PUT /api/settings/attendance-qr/all) is logged with module "all" and the module list then had two "all" keys. Currency table: the empty save-status column is gone; the spinner and tick sit beside each currency picker. Settings list: columns filled 4, 4, 2 with every row the same height (descriptions shortened, clamped
+only as a guard). Push notifications: tabs, type filter and Refresh on one row. Login announcement: the empty state's
+extra Add button removed (the header one stays). QR attendance: the all-clubs switch is in the header; district, club
+and the add button sit on one line without labels (`SearchableCombo` gained `ariaLabel`). The test-club table shows only the switch, green on and red off (compat `Switch` passes `status`). Email Log: heading, filters (no labels) and Search / Reset / Export on one line. Themes page text no longer says districts pick those themes:
+`theme_master` is club websites only; district themes are the 7 built-in keys in `DistrictWebsiteThemes.cs`, picked in
+District Admin > My District Website > Website Theme.
+
+## 2026-12-08: AG tabs: one job each, no repeated figures (owner; uncommitted)
+
+Owner: "you are displaying similar data everywhere, show unique and important data". Before, members / club service /
+projects / TRF per club appeared on up to 7 places across My Clubs, Membership, Projects and Targets; DCK was 0 for
+every club. Now: My Clubs = club health only (officer seats filled, Rotary.org sync, websites, follow-ups naming the
+clubs, table sorted by open gaps; no activity figures). Membership = joined, left, net growth, attendance per club and
+for the group (API: `AgMembershipClubRowDto.Joined/Left/NetGrowth/AttendancePercent` + totals, same rule as Targets:
+`ClubYearFigures`, `GrowthService.YearAsync`). Targets = only figures that have a target (the "No target set" block and
+the untargeted table columns are gone; the Assistant Governor column and AG-group filter dropped, it is the same AG on
+every row). Projects, E-Governance, Reports unchanged (already unique). The District View columns added earlier today
+(DCK, Vocational, International, NewGen) are removed again: the avenues are on Projects, DCK has no data.
+
+## 2026-12-08: AG dashboard: top tabs, My Clubs + District View merged, E-Governance (owner; uncommitted)
+
+Owner: no sidebar for the AG, a top bar of tabs; merge My Clubs and District View ("it is only the district, just
+multiple clubs"); add E-Governance; Targets shows what was set and where each club is. `AgShell` got a `topNav` mode
+(menu as one navy tab row under the header, role switcher in the header); only the AG layout uses it. Tabs: My Clubs,
+Membership, E-Governance, Service Projects & Public Image, Reports, Targets. District View is gone as a page
+(`/ag-dashboard/district` redirects to My Clubs): its extra figures (DCK, Vocational, International, NewGen) are
+columns of the My Clubs table, and its export is the Export button there; the head-to-head and share charts were
+dropped because they repeated the table. E-Governance = each club's monthly report status per month (Sent / Draft /
+None), new `GET api/ag-dashboard/egovernance` (+ mobile twin), the District Admin CMR grid limited to the AG's clubs
+(`DistrictAdminDashboardService.CmrGridRows` shared). Targets page unchanged (already target vs actual per club).
+No navy title box on AG tabs (owner: "if you have the tab section why the header"): AgShell topNav provides
+`HeroTitleHidden`, AgHero then keeps only its action and figure tiles (title stays as a screen-reader h1); Targets keeps
+its year bar, Reports has no header. Other roles unchanged. Deploy api + admin together.
+
+## 2026-12-08: Super Admin back to the RIZones layout (owner; uncommitted)
+
+Owner: "the super admin design the same as RIZones, a global search and all the modules below it". Super Admin no
+longer gets the AG side menu (3 Dec decision reversed): plain top bar (Login Logs, Settings) and the Settings page is
+the hub and the landing page. Settings page = RIZones layout: quick tiles (Global Search, Global Member Search,
+Rotary.org, Email Log, Payments & Dues), a search box, then every module numbered across three columns (icon, title,
+description). Districts and Clubs cards added (were only in the side menu). Landing `/settings/global-search` ->
+`/settings` in `DashboardResolverController`, login / sso fallbacks, header logo, dashboard "back" fallback.
+`SUPER_ADMIN_NAV` / `SUPER_ADMIN_ICONS` deleted. Deploy api + admin together.
+
+## 2026-12-08: RIZones pull ported (done, uncommitted)
+
+Source: RotaryIndia_Admin_API_Claude a53f383b..e8990fa2 (1af002cf, e8990fa2) + rotary_zones_45678_flutter 39c38dc.
+- Calendar: anniversary rows (club + district) return the spouse's own mobile / email / phone code (app spouse card).
+- Deleted member: mobile AND email move to Secondary (always replace); a soft-deleted row holding an email is released
+  before create / update / re-activate / RI import (`MemberService`, `RiMemberImport`, sync worker).
+- District Set Goals: no Lock / Unlock (old dsg_goal_lock rows kept, ignored on save; `GoalsToSave` test updated);
+  RCC goal copied into EMPTY DSG boxes on load (never overwrites); Club Admin page read only, tab "Manual Entry";
+  DA page Set Goals gets By Club (default, new `district-set-goals/DsgByClub.tsx`) / By Question.
+- CMR: club preview `?live=true` shows today's data with New / Updated tags (only for someone who may edit the club's
+  CMR); download buttons hidden there; list column "Last Uploaded to District". Change check compares Area of Focus,
+  cost, beneficiaries, man hours (ROW projects have no category / sub-category).
+- Word reports: Office links under /Documents/ go through the admin page `/doc` (new `app/doc/route.ts`), built on
+  `Brand:Domains:AdminOrigin` (must be the `/admin` origin on the server); test `WordKitLinkTests`.
+- "Target" -> "Goal" wording, $ on money in RCC popups / Excel, Rotary.org goal split for quarter / month, Disha
+  category grouping, RISAO note for Rotaract.
+- Android: screen_protector Kotlin JVM target pinned to 17 (release build fix).
+Skipped: RI Director report changes (ROW has no RI Director report or role); CMR summary PDF guard (ROW has no such
+endpoint); RIZones' light "clear selection" style in the grid editor (ROW's own design). The unused shared
+`components/goal-flow/DistrictSetGoalsPanel.tsx` was left as before (the DA page uses its fork).
+
 ## 2026-12-03: ClubRunner gaps (done)
 
 Plan `docs/plans/2026-12-03-clubrunner-gaps.md`. Owner answers: event features go on ROW's own club upcoming events

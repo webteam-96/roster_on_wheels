@@ -265,7 +265,7 @@ function ProjectDetailModal({
 
 export default function AgProjectsPage() {
   const { selectedDistrictId } = useAuth();
-  const yearId = useAgYearId();
+  const { yearId, ready } = useAgYearId();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [avenue, setAvenue] = useState<string>("all");
@@ -277,7 +277,7 @@ export default function AgProjectsPage() {
   const [detailRow, setDetailRow] = useState<AgProjectRow | null>(null);
 
   const { data, error, loading } = useAgData<AgProjectsResponse>(
-    `ag-projects:${yearId}:${selectedDistrictId}`,
+    ready ? `ag-projects:${yearId}:${selectedDistrictId}` : null,
     () => getAgDashboardProjects(yearId, null, selectedDistrictId),
   );
 
@@ -373,7 +373,7 @@ export default function AgProjectsPage() {
     setPage(1);
   };
 
-  if (loading) return <AgPageSkeleton />;
+  if (loading || !ready) return <AgPageSkeleton />;
   if (error) {
     return <AgPage><AgError message="Failed to load projects." /></AgPage>;
   }

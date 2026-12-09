@@ -45,14 +45,14 @@ function ArchiveEntry({ leader }: { leader: LeaderProfileData }) {
           <h3 className="font-display text-lg font-[560] leading-tight tracking-[-0.01em] text-navy-950">
             {name}
           </h3>
-          <p className="mt-1 text-[13px] font-medium leading-snug text-muted">
+          <p className="mt-1 text-[14px] font-medium leading-snug text-muted">
             {roles.join(" · ")}
           </p>
         </div>
       </div>
 
       <details className="group mt-4 border-t divider-soft pt-4">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm text-[13px] font-semibold text-gold-deep transition-colors duration-200 hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm text-[14px] font-semibold text-gold-deep transition-colors duration-200 hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark [&::-webkit-details-marker]:hidden">
           Read biography
           <ChevronDown
             aria-hidden
@@ -70,7 +70,7 @@ function ArchiveEntry({ leader }: { leader: LeaderProfileData }) {
             href={biodata}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
+            className="inline-flex items-center gap-2 rounded-sm text-[14px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
           >
             <FileDown aria-hidden className="h-4 w-4" />
             Biodata (PDF)
@@ -81,7 +81,7 @@ function ArchiveEntry({ leader }: { leader: LeaderProfileData }) {
             href={video}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
+            className="inline-flex items-center gap-2 rounded-sm text-[14px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
           >
             <Play aria-hidden className="h-3.5 w-3.5 fill-current" />
             Video introduction

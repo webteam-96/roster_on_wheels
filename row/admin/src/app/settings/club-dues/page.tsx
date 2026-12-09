@@ -14,7 +14,9 @@ import ErrorAlert from "@/components/ErrorAlert";
 import { appLocale } from "@/lib/appFormat";
 import { BASE_PATH } from "@/lib/basePath";
 import { AgCard, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
-import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { PAYMENTS_DUES_TABS } from "@/components/superadmin/superAdminNav";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Chip } from "@/components/base/badges/chip";
@@ -22,7 +24,7 @@ import { SkeletonText } from "@/components/base/skeleton/skeleton";
 import { RowMenu } from "@/app/club-admin-dashboard/communication/commsUi";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { cx } from "@/utils/cx";
-import { RiAddLine, RiArrowLeftLine, RiPencilLine, RiSearchLine } from "@remixicon/react";
+import { RiAddLine, RiPencilLine, RiSearchLine } from "@remixicon/react";
 interface ClubDuesRow {
   id: number;
   districtNumber?: string;
@@ -105,11 +107,11 @@ export default function ClubDuesListPage() {
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
         <AgHero
-          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Payments and dues</HeroChip></>}
+          tabs={<HeroTabs tabs={PAYMENTS_DUES_TABS} label="Payments and dues" />}
+          swapKey="district-dues"
           title="District Dues"
           lead="District-wise dues campaigns: what each district collects from its clubs."
           action={<div className="flex gap-2">
-            <BButtonLink href="/settings/payments-and-dues" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Payments</BButtonLink>
             {isSuperAdmin && <BButtonLink href="/settings/club-dues/create" size="small" leadingIcon={RiAddLine}>New district dues</BButtonLink>}
           </div>}
         >
@@ -122,11 +124,12 @@ export default function ClubDuesListPage() {
         {isSuperAdmin && <DuesDraftsCard kind="district" stepLabels={["Basic Info", "Payment & Split", "Club List", "Images & Email"]} />}
 
         <AgCard>
-          <AgSectionHead title="All district dues" hint={loading ? "Loading" : `${fmtInt(rows.length)} ${rows.length === 1 ? "campaign" : "campaigns"}`} />
-          <form className="mb-4 flex max-w-xl gap-2" onSubmit={(e) => { e.preventDefault(); load(); }}>
-            <div className="min-w-0 flex-1"><SearchField aria-label="Search district dues" placeholder="Search by district or purpose" value={search} onChange={setSearch} /></div>
-            <BButton type="submit" variant="secondary" size="medium" leadingIcon={RiSearchLine}>Search</BButton>
-          </form>
+          <AgSectionHead title="All district dues" action={
+            <form className="flex w-full gap-2 sm:w-[28rem]" onSubmit={(e) => { e.preventDefault(); load(); }}>
+              <div className="min-w-0 flex-1"><SearchField aria-label="Search district dues" placeholder="Search by district or purpose" value={search} onChange={setSearch} /></div>
+              <BButton type="submit" variant="secondary" size="medium" leadingIcon={RiSearchLine}>Search</BButton>
+            </form>
+          } />
 
           {loading ? (
             <SkeletonText lines={6} />

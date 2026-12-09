@@ -51,7 +51,7 @@ export function Hero() {
           <p
             data-animate="up"
             data-animate-delay="0.18"
-            className="mt-6 max-w-xl text-[15px] leading-relaxed text-cream/75 sm:text-base"
+            className="mt-6 max-w-xl text-[16px] leading-relaxed text-cream/75 sm:text-base"
           >
             180,000 people of action across the zones: building
             schools, clean water, health and peace where they&apos;re needed most.
@@ -82,11 +82,11 @@ export function Hero() {
           {STRIP.map((n, i) => (
             <span key={n} className="flex items-center gap-6">
               {i > 0 && (
-                <span aria-hidden className="text-[10px] text-gold">
+                <span aria-hidden className="text-[14px] text-gold">
                   ·
                 </span>
               )}
-              <span className="text-[12px] font-semibold uppercase tracking-[0.2em] text-cream/60">
+              <span className="text-[14px] font-semibold uppercase tracking-[0.2em] text-cream/60">
                 {n}
               </span>
             </span>

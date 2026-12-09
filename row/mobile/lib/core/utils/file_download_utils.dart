@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -69,6 +70,18 @@ Future<String> _saveTemp(Uint8List bytes, String filename) async {
   return file.path;
 }
 
+/// Opens a file on another host in the browser; says so when nothing opens it.
+Future<void> _launchOrNotify(ScaffoldMessengerState messenger, String url) async {
+  final uri = Uri.tryParse(url);
+  var opened = false;
+  try {
+    opened = uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } on PlatformException {
+    opened = false;
+  }
+  if (!opened) messenger.showSnackBar(const SnackBar(content: Text('This file could not be opened.')));
+}
+
 /// The share sheet's anchor: iPad presents it as a popover and needs a source rect.
 Rect _shareOrigin(BuildContext context) {
   final box = context.findRenderObject() as RenderBox?;
@@ -128,9 +141,12 @@ Future<void> downloadAndOpenServerFile(
   String? fileName,
 }) async {
   final raw = (filePath ?? '').trim();
-  if (raw.isEmpty) return;
-
   final messenger = ScaffoldMessenger.of(context);
+  // Never silent (QA 7 Dec #1): an item without a file says so.
+  if (raw.isEmpty) {
+    messenger.showSnackBar(const SnackBar(content: Text('No file is attached to this item.')));
+    return;
+  }
 
   // Resolve to a path our ApiClient can fetch (it prepends baseUrl). If the
   // value is an absolute URL on our own API host, strip the base back off; if
@@ -140,10 +156,7 @@ Future<void> downloadAndOpenServerFile(
     if (raw.startsWith(ApiConstants.baseUrl)) {
       relative = raw.substring(ApiConstants.baseUrl.length);
     } else {
-      final uri = Uri.tryParse(raw);
-      if (uri != null) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
+      await _launchOrNotify(messenger, raw);
       return;
     }
   }
@@ -202,9 +215,12 @@ Future<void> shareServerFile(
   String? fileName,
 }) async {
   final raw = (filePath ?? '').trim();
-  if (raw.isEmpty) return;
-
   final messenger = ScaffoldMessenger.of(context);
+  // Never silent (QA 7 Dec #1): an item without a file says so.
+  if (raw.isEmpty) {
+    messenger.showSnackBar(const SnackBar(content: Text('No file is attached to this item.')));
+    return;
+  }
 
   final origin = _shareOrigin(context);
 
@@ -213,10 +229,7 @@ Future<void> shareServerFile(
     if (raw.startsWith(ApiConstants.baseUrl)) {
       relative = raw.substring(ApiConstants.baseUrl.length);
     } else {
-      final uri = Uri.tryParse(raw);
-      if (uri != null) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
+      await _launchOrNotify(messenger, raw);
       return;
     }
   }

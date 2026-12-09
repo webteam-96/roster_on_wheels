@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/constants/api_constants.dart';
@@ -265,7 +266,7 @@ class _ClubPaymentLinksTabState extends State<ClubPaymentLinksTab>
               style: AppFonts.body(
                   fontSize: 13, color: AppColors.textPrimary),
               decoration: InputDecoration(
-                hintText: 'Search title…',
+                hintText: TranslationScope.of(context, 'Search title…'),
                 hintStyle: AppFonts.body(
                     fontSize: 13, color: AppColors.slate400),
                 isDense: true,

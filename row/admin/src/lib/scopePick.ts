@@ -18,11 +18,14 @@ export function adminClubId(roles: RoleScopeDto[] | undefined, clubs: { id: numb
 }
 
 // Same rule for districts: a district the user only reaches through club membership 403s the district dashboard.
+// Several administered districts: the lowest district number, the order /api/dashboard/resolve-landing lists them in
+// (ORDER BY CAST(DistrictNumber AS UNSIGNED), DistrictNumber); the login scopes come in no set order.
 export function adminDistrictId(roles: RoleScopeDto[] | undefined, districts: { id: number }[] | undefined): number | null {
+  const num = (r: RoleScopeDto) => Number.parseInt(r.districtNumber ?? "", 10) || 0;
   return (roles ?? [])
     .filter((r) => (r.roleName === "Admin" || r.roleName === "District Admin") && r.scope === "district" && !!r.districtId)
-    .map((r) => r.districtId as number)
-    .find((id) => (districts ?? []).some((d) => d.id === id)) ?? null;
+    .filter((r) => (districts ?? []).some((d) => d.id === r.districtId))
+    .sort((a, b) => num(a) - num(b) || (a.districtNumber ?? "").localeCompare(b.districtNumber ?? ""))[0]?.districtId ?? null;
 }
 
 // Keep the previous choice while it is still accessible; otherwise the preferred (administered) id, then the first.

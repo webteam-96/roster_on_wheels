@@ -2,6 +2,8 @@
 
 
 import { AgCard } from "@/components/ag/AgUi";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { DISTRICTS_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
@@ -31,7 +33,9 @@ import {
   activateDistrictWebsite, deactivateDistrictWebsite,
   retryDistrictWebsiteActivation, retryDistrictWebsiteSsl,
   getClubWebsiteSettings, testDistrictPleskConnection, listDistrictPleskSubdomains, forceDeleteDistrictPleskSubdomain,
+  updateDistrictWebsiteTheme,
 } from "@/services/api";
+import { DEFAULT_DISTRICT_THEME, DISTRICT_THEMES } from "@/lib/districtThemes";
 
 import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
@@ -44,6 +48,7 @@ type Row = {
   status: string;
   notes: string | null;
   createdDate: string;
+  themeKey?: string | null;
   // Phase 4 kill-switch: 1 when district + zone are both active; 0 when chain is broken.
   chainActive?: number;
 };
@@ -106,6 +111,7 @@ export default function DistrictWebsitesPage() {
     subdomainLabel: "",
     clientDomain: "",
     notes: "",
+    themeKey: DEFAULT_DISTRICT_THEME,
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -144,7 +150,7 @@ export default function DistrictWebsitesPage() {
 
   const openAdd = async () => {
     setEditingId(null);
-    setForm({ districtId: 0, subdomainLabel: "", clientDomain: "", notes: "" });
+    setForm({ districtId: 0, subdomainLabel: "", clientDomain: "", notes: "", themeKey: DEFAULT_DISTRICT_THEME });
     setFormErrors({});
     await loadAvailableDistricts();
     setEditOpen(true);
@@ -157,6 +163,7 @@ export default function DistrictWebsitesPage() {
       subdomainLabel: sanitizeLabelInput(splitSubdomain(r.subdomain, PARENT_DOMAIN)),
       clientDomain: sanitizeDomainInput(r.clientDomain || ""),
       notes: r.notes || "",
+      themeKey: DISTRICT_THEMES.some((t) => t.key === r.themeKey) ? r.themeKey! : DEFAULT_DISTRICT_THEME,
     });
     setFormErrors({});
     setEditOpen(true);
@@ -196,6 +203,10 @@ export default function DistrictWebsitesPage() {
         });
         setSuccessMessage("Updated.");
       }
+      // The theme has its own endpoint (it sets the district's newest website); only call it when it changed.
+      const was = rows.find((x) => x.id === editingId)?.themeKey || DEFAULT_DISTRICT_THEME;
+      if (editingId === null ? form.themeKey !== DEFAULT_DISTRICT_THEME : form.themeKey !== was)
+        await updateDistrictWebsiteTheme(form.districtId, form.themeKey);
       setEditOpen(false);
       await loadRows();
     } catch (err: any) {
@@ -367,6 +378,8 @@ export default function DistrictWebsitesPage() {
 
       <div className="flex w-full flex-col gap-6">
         <AgHero
+          tabs={<HeroTabs tabs={DISTRICTS_TABS} label="Districts" />}
+          swapKey="district-websites"
           chips={<><HeroChip>All districts</HeroChip><HeroChip>No subscription or expiry</HeroChip></>}
           title="District Websites"
           lead="Manage district website subdomains."
@@ -411,8 +424,8 @@ export default function DistrictWebsitesPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
 
         <AgCard padded={false}>
-          <CardHeader><CardTitle>Websites ({filtered.length})</CardTitle></CardHeader>
-          <CardContent>
+          {/* No list header: the hero tiles carry the counts. */}
+          <CardContent className="pt-6">
             <div className="flex gap-2 flex-wrap mb-4">
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
@@ -575,6 +588,16 @@ export default function DistrictWebsitesPage() {
                 <Input value={form.clientDomain} onChange={(e) => setForm({ ...form, clientDomain: sanitizeDomainInput(e.target.value) })} placeholder="e.g., rotary3131.org" />
                 {formErrors.clientDomain && <p className="text-xs text-status-rose-text mt-1">{formErrors.clientDomain}</p>}
                 <p className="text-xs text-text-secondary mt-1">If set, this will be added as a domain alias pointing to the subdomain.</p>
+              </div>
+
+              <div>
+                <Label>Theme</Label>
+                <Select value={form.themeKey} onValueChange={(v) => setForm({ ...form, themeKey: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {DISTRICT_THEMES.map((t) => <SelectItem key={t.key} value={t.key}>{t.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>

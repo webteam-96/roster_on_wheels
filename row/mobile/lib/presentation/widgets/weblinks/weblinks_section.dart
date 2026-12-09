@@ -66,12 +66,14 @@ Future<void> openWeblink(
   url ??= '';
   if (url.isNotEmpty && !url.contains('://')) url = 'https://$url'; // "www.example.org" typed without a scheme
   final uri = url.isEmpty ? null : Uri.tryParse(url); // a PDF link whose file was never uploaded
-  if (uri != null && await canLaunchUrl(uri)) {
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  } else if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Cannot open this link')),
-    );
+  // launchUrl's own result, not canLaunchUrl: Android 11+ without <queries> answers false for links that open.
+  final opened = uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(w.linkType == 'PDF' && url.isEmpty
+          ? 'No file is attached to this link.'
+          : 'Cannot open this link'),
+    ));
   }
 }
 

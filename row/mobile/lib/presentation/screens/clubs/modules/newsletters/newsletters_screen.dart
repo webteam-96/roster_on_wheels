@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
@@ -388,7 +389,7 @@ class _NewslettersScreenState extends State<NewslettersScreen> {
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                hintText: 'Search by title\u2026',
+                hintText: TranslationScope.of(context, 'Search by title\u2026'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

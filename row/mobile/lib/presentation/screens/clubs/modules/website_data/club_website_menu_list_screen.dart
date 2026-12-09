@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import '../../../../../core/network/api_client.dart';
@@ -399,7 +400,7 @@ class _ClubWebsiteMenuListScreenState extends State<ClubWebsiteMenuListScreen> {
           TextField(
             onChanged: (v) => setState(() => _search = v),
             decoration: InputDecoration(
-              hintText: 'Search menus...',
+              hintText: TranslationScope.of(context, 'Search menus...'),
               prefixIcon: const Icon(Icons.search, size: 20),
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

@@ -524,6 +524,7 @@ import type {
   AgProjectsResponse,
   AgProjectDetail,
   AgDistrictResponse,
+  AgEGovernanceResponse,
 } from "@/types/agDashboard";
 
 function agParams(yearId?: number | null, clubId?: number | null, districtId?: number | null) {
@@ -593,6 +594,11 @@ export async function getAgDashboardProjects(yearId?: number | null, clubId?: nu
 
 export async function getAgDashboardDistrict(yearId?: number | null, clubId?: number | null, districtId?: number | null): Promise<AgDistrictResponse> {
   const response = await api.get("/api/ag-dashboard/district", { params: agParams(yearId, clubId, districtId) });
+  return response.data;
+}
+
+export async function getAgDashboardEGovernance(yearId?: number | null, clubId?: number | null, districtId?: number | null): Promise<AgEGovernanceResponse> {
+  const response = await api.get("/api/ag-dashboard/egovernance", { params: agParams(yearId, clubId, districtId) });
   return response.data;
 }
 
@@ -1010,10 +1016,12 @@ export async function downloadAllClubsGoalExcel(yearId?: number | null, district
 }
 
 // Club Analytics — per-club counts report (one row per club for a district; one row for a single club).
-export async function downloadClubAnalyticsDistrict(yearId?: number | null, districtId?: number | null): Promise<Blob> {
+// agMemberId (AG Reports): the server narrows the export to that AG's own group clubs.
+export async function downloadClubAnalyticsDistrict(yearId?: number | null, districtId?: number | null, agMemberId?: number | null): Promise<Blob> {
   const params: Record<string, unknown> = {};
   if (yearId != null) params.yearId = yearId;
   if (districtId != null) params.districtId = districtId;
+  if (agMemberId != null && agMemberId > 0) params.agMemberId = agMemberId;
   const r = await api.get(`/api/club-analytics/excel`, { params, responseType: "blob" });
   return r.data;
 }
@@ -1228,6 +1236,18 @@ export async function getDistrictAdminRotaryNetwork(
   if (search) params.search = search;
   if (clubId != null && clubId > 0) params.clubId = clubId;
   const r = await api.get("/api/district-admin-dashboard/rotary-network", { params });
+  return r.data;
+}
+// AG Reports > Terminated Members: the AG's own group clubs only (same row shape as rotary-network).
+export async function getAgTerminatedMembers(
+  districtId: number,
+  yearId: number,
+  agMemberId: number,
+  clubId?: number | null,
+): Promise<Pick<DistrictAdminRotaryNetworkResponse, "terminatedMembers">> {
+  const params: Record<string, number> = { yearId, agMemberId };
+  if (clubId != null && clubId > 0) params.clubId = clubId;
+  const r = await api.get(`/api/districts/${districtId}/district-report/terminated-members`, { params });
   return r.data;
 }
 // Live from Rotary.org for ONE club (fast path when the club filter is active) — writes
@@ -3287,8 +3307,9 @@ export async function getMonthlyReportMemberStats(clubId: number, yearId: number
   return response.data;
 }
 
-export async function getMonthlyReportPreview(clubId: number, yearId: number, month: number): Promise<MonthlyReportPreview> {
-  const response = await api.get(`/api/clubs/${clubId}/monthly-reports/preview/${yearId}/${month}`);
+// live = TODAY's data (the club's own preview, user 2026-12-02); without it = the last uploaded copy (PDF / Word / district).
+export async function getMonthlyReportPreview(clubId: number, yearId: number, month: number, live = false): Promise<MonthlyReportPreview> {
+  const response = await api.get(`/api/clubs/${clubId}/monthly-reports/preview/${yearId}/${month}`, { params: live ? { live: true } : undefined });
   return response.data;
 }
 

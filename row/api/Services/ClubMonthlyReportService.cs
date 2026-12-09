@@ -62,7 +62,7 @@ public class ClubMonthlyReportService : IClubMonthlyReportService
         bool isCurrent = Convert.ToBoolean(year.IsCurrent);
 
         var reports = (await connection.QueryAsync<dynamic>(
-            $@"SELECT pk_report_id, ReportMonth, IsUploadedToDistrict, created_date, modified_date
+            $@"SELECT pk_report_id, ReportMonth, IsUploadedToDistrict, created_date, modified_date, uploaded_to_district_date
               FROM club_monthly_reports
               WHERE fk_club_id = @ClubId AND fk_year_id = @YearId AND isdeleted = 0 AND {HierarchyScopeSql.ClubIdLive("club_monthly_reports.fk_club_id")}",
             new { ClubId = clubId, YearId = yearId })).ToList();
@@ -86,7 +86,9 @@ public class ClubMonthlyReportService : IClubMonthlyReportService
                 IsCreated = existing != null,
                 CreatedDate = existing != null ? (DateTime?)existing.created_date : null,
                 ModifiedDate = existing != null ? (DateTime?)existing.modified_date : null,
-                IsUploadedToDistrict = existing != null && Convert.ToBoolean(existing.IsUploadedToDistrict)
+                IsUploadedToDistrict = existing != null && Convert.ToBoolean(existing.IsUploadedToDistrict),
+                UploadedToDistrictDate = existing != null && existing.uploaded_to_district_date != null
+                    ? (DateTime?)existing.uploaded_to_district_date : null,
             });
 
             current = current.AddMonths(1);
@@ -425,8 +427,12 @@ public class ClubMonthlyReportService : IClubMonthlyReportService
     // PDF/Word download (club/district/AG, web + mobile) shows the LAST-UPLOADED data — not live.
     // A draft (not yet uploaded) renders live. A report uploaded before this feature has no stored
     // snapshot, so it is captured lazily on first read and frozen from then on.
-    public async Task<MonthlyReportPreviewDto> GetPreviewAsync(int clubId, int yearId, int month, int requestedBy)
+    // live = the club's own CMR preview (user 2026-12-02): always TODAY's data, even for an uploaded month, so the club
+    // sees what a new upload would send. Every other caller (PDF, Word, district / AG views, the mailer) keeps the
+    // frozen copy.
+    public async Task<MonthlyReportPreviewDto> GetPreviewAsync(int clubId, int yearId, int month, int requestedBy, bool live = false)
     {
+        if (live) return await BuildPreviewLiveAsync(clubId, yearId, month, requestedBy);
         var (uploaded, snapshotJson, reportId) = await GetSnapshotStateAsync(clubId, yearId, month);
         if (uploaded)
         {

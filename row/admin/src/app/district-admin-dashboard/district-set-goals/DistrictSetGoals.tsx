@@ -1,25 +1,27 @@
 "use client";
 
 // District Set Goals in the AG design: a fork of components/goal-flow/DistrictSetGoalsPanel (same API calls, same
-// save of only the changed goals, same locks). The tab bodies are AG forks in this folder (DsgOverview, RankingTable,
+// save of only the changed goals). No Lock / Unlock (RIZones 2026-12-02): only the DG sets the goals. The tab bodies are AG forks in this folder (DsgOverview, RankingTable,
 // GoalGridEditor, RccPeriodView, ClubSetGoalsView) and _goal-forms/DistrictAwardsModule. The shared panel stays for its callers.
 
 import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { saveAs } from "file-saver";
-import { RiArrowLeftLine, RiCalendarLine, RiLockLine, RiLockUnlockLine, RiSaveLine } from "@remixicon/react";
+import { RiArrowLeftLine, RiCalendarLine, RiSaveLine } from "@remixicon/react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tab as TabItem, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
 import { Button } from "@/components/base/buttons/button";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import AgTabSwap from "@/components/ag/AgTabSwap";
 import { AgCard, AgPage, AgPill, AgSectionHead } from "@/components/ag/AgUi";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import RccPeriodView from "./RccPeriodView";
 import DsgOverview from "./DsgOverview";
 import RankingTable from "./RankingTable";
 import ClubSetGoalsView from "./ClubSetGoalsView";
 import GoalGridEditor, { type GridQuestion } from "./GoalGridEditor";
+import DsgByClub from "./DsgByClub";
 import type { RankItem } from "@/components/goal-flow/RankingList";
 import { RisaoNote, isRisaoTitle, ReportButton, monthEndLabel } from "@/components/goal-flow/common";
 import RotaryOrgSync from "@/components/goal-rotary/RotaryOrgSync";
@@ -27,15 +29,13 @@ import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import { fileTimestamp } from "@/lib/dateUtils";
 import { changedDsgGoals } from "@/lib/dsgGoalChanges";
-import { sectionOfCategory, type DishaSection } from "@/lib/dishaRccGoals";
 import { RCC_SECTIONS } from "@/lib/rccGoals";
-import { getDistrictSetGoals, saveDistrictSetGoals, getDistrictSetGoalClubs, getDsgLocks, setDsgLocks, type GoalFlowLine } from "@/services/goalFlowApi";
+import { getDistrictSetGoals, saveDistrictSetGoals, getDistrictSetGoalClubs, type GoalFlowLine } from "@/services/goalFlowApi";
 import { downloadDistrictSetGoalsAllClubsReport, downloadClubSetGoalsReport, getDistrictSetGoalsMonthly, getClubSetGoalsMonthly } from "@/services/dishaApi";
 
 const DistrictAwardsModule = dynamic(() => import("../_goal-forms/DistrictAwardsModule"), { ssr: false });
 const key = (l: GoalFlowLine) => `${l.lineType}:${l.lineId}`;
 type Tab = "overview" | "clubs" | "goals" | "questions";
-const SHORT: Record<DishaSection, string> = { reach: "Membership", impact: "Foundation", adapt: "Public Image", engage: "Youth Service", other: "Other" };
 
 function Loading() {
   return <div className="flex flex-col gap-3" aria-busy="true">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>;
@@ -54,19 +54,8 @@ export default function DistrictSetGoals({ districtId, yearId }: { districtId: n
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [locks, setLocks] = useState<{ canLock: boolean; clubs: Record<number, string[]> } | null>(null);
-  const [lockBusy, setLockBusy] = useState<string | null>(null);
-  const loadLocks = useCallback(async () => {
-    try { setLocks(await getDsgLocks(districtId, yearId)); } catch { setLocks(null); }
-  }, [districtId, yearId]);
-  const lockGoals = async (k: string, clubIds: number[] | null, sections: string[] | null, locked: boolean) => {
-    if (!goalsData) return;
-    setLockBusy(k);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    try { const r = await setDsgLocks(districtId, { yearId: goalsData.yearId, clubIds, sections, locked }); setOk(r.message); await loadLocks(); }
-    catch (e: any) { setErr(e?.response?.data?.message || "Failed to update the lock."); } // eslint-disable-line @typescript-eslint/no-explicit-any
-    finally { setLockBusy(null); }
-  };
+  // Set Goals: By Club (one club, all questions; first) or By Question (one question, all clubs). RIZones 2026-12-02.
+  const [goalMode, setGoalMode] = useState<"club" | "question">("club");
 
   const loadClubs = useCallback(async () => {
     try {
@@ -86,7 +75,6 @@ export default function DistrictSetGoals({ districtId, yearId }: { districtId: n
     } catch (e: any) { setErr(e?.response?.data?.message || "Failed to load goals."); } // eslint-disable-line @typescript-eslint/no-explicit-any
   }, [districtId, yearId]);
   useEffect(() => { setClubs(null); setGoalsData(null); loadClubs(); loadGoals(); }, [loadClubs, loadGoals]);
-  useEffect(() => { if (tab === "goals" || tab === "overview") loadLocks(); }, [tab, loadLocks]);
 
   const saveGoals = async () => {
     if (!goalsData) return;
@@ -102,8 +90,13 @@ export default function DistrictSetGoals({ districtId, yearId }: { districtId: n
   };
 
   const lines = useMemo(() => goalsData?.lines ?? [], [goalsData]);
+  // Achieved per question and club, choice answers as their text (By Club and By Question both read it).
+  const answers = useMemo(() => Object.fromEntries(lines.map((l) => {
+    const opt = new Map(l.options.map((o) => [String(o.id), o.optionText]));
+    const a = goalsData?.clubAnswers[key(l)] ?? {};
+    return [key(l), Object.fromEntries(Object.entries(a).map(([c, v]) => [Number(c), v != null && opt.has(v) ? opt.get(v)! : v]))];
+  })), [lines, goalsData]);
   const goalsSet = useMemo(() => Object.values(goals).reduce((s, byClub) => s + Object.values(byClub).filter((v) => v !== "").length, 0), [goals]);
-  const lockedClubs = locks ? Object.values(locks.clubs).filter((s) => s.length > 0).length : 0;
   const totalPoints = clubs?.reduce((s, c) => s + (c.points ?? 0), 0) ?? null;
 
   if (openClub)
@@ -116,13 +109,6 @@ export default function DistrictSetGoals({ districtId, yearId }: { districtId: n
     if (tab === "questions" && t !== "questions") { loadGoals(); loadClubs(); }
     setPicked(null); setRankClub(null); setTab(t);
   });
-  const lockAll = locks?.canLock && (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button size="small" leadingIcon={RiLockLine} disabled={!!lockBusy} onClick={() => lockGoals("all-on", null, null, true)}>{lockBusy === "all-on" ? "Locking..." : "Lock all"}</Button>
-      <Button size="small" variant="secondary" leadingIcon={RiLockUnlockLine} disabled={!!lockBusy} onClick={() => lockGoals("all-off", null, null, false)}>{lockBusy === "all-off" ? "Unlocking..." : "Unlock all"}</Button>
-    </div>
-  );
-
   return (
     <AgPage>
       <SuccessAlert open={!!ok} title="Done" description={ok ?? ""} onOk={() => setOk(null)} />
@@ -139,7 +125,7 @@ export default function DistrictSetGoals({ districtId, yearId }: { districtId: n
           </div>
         }
       >
-        <HeroTile label="Clubs" value={goalsData ? goalsData.clubs.length : "-"} sub={locks ? `${lockedClubs} with locked goals` : "In this district"} />
+        <HeroTile label="Clubs" value={goalsData ? goalsData.clubs.length : "-"} sub="In this district" />
         <HeroTile label="Questions" value={goalsData ? lines.length : "-"} sub={goalsData ? `${lines.filter((l) => l.isRcc).length} from Rotary.org (RCC)` : undefined} />
         <HeroTile label="Goals set" value={goalsData ? goalsSet : "-"} sub="Club and question pairs" />
         <HeroTile label="Award points" value={totalPoints != null ? totalPoints.toLocaleString() : "-"} sub="All clubs together" />
@@ -174,14 +160,12 @@ export default function DistrictSetGoals({ districtId, yearId }: { districtId: n
               <TabItem id="goals">Set Goals</TabItem>
             </TabList>
           </div>
-          {tab === "overview" && lockAll}
         </div>
 
         <TabPanel id="overview" className="pt-6">
           <AgTabSwap id="overview">
             {goalsData == null ? <AgCard><Loading /></AgCard> : (
-              <DsgOverview data={goalsData} locks={locks?.clubs ?? null} canLock={!!locks?.canLock} lockBusy={lockBusy}
-                onLock={(k, clubIds, sections, locked) => lockGoals(k, clubIds, sections, locked)}
+              <DsgOverview data={goalsData} locks={null} canLock={false} lockBusy={null} onLock={() => {}}
                 onOpenClub={(c) => setOpenClub(c)} onPick={setPicked} />
             )}
           </AgTabSwap>
@@ -192,14 +176,13 @@ export default function DistrictSetGoals({ districtId, yearId }: { districtId: n
             {rankClub ? (goalsData == null ? <AgCard><Loading /></AgCard> : (
               <div className="flex flex-col gap-4">
                 <div><Button variant="secondary" size="small" leadingIcon={RiArrowLeftLine} onClick={() => { setRankClub(null); setPicked(null); }}>Back to Club Ranking</Button></div>
-                <DsgOverview key={rankClub.id} data={goalsData} initialClubId={rankClub.id} fixedClub locks={locks?.clubs ?? null} canLock={!!locks?.canLock} lockBusy={lockBusy}
-                  onLock={(k, clubIds, sections, locked) => lockGoals(k, clubIds, sections, locked)} onPick={setPicked} />
+                <DsgOverview key={rankClub.id} data={goalsData} initialClubId={rankClub.id} fixedClub locks={null} canLock={false} lockBusy={null} onLock={() => {}} onPick={setPicked} />
               </div>
             )) : clubs == null ? <AgCard><Loading /></AgCard> : (
               <AgCard>
                 <AgSectionHead title="Club ranking" hint="Every club ranked by District Awards points. Open a club for its goals." />
                 <RankingTable items={clubs} emptyText="No clubs found in this district."
-                  onOpen={(id) => { const c = { id, name: clubs.find((x) => x.key === id)?.name ?? "" }; setRankClub(c); setPicked(c); loadLocks(); }} />
+                  onOpen={(id) => { const c = { id, name: clubs.find((x) => x.key === id)?.name ?? "" }; setRankClub(c); setPicked(c); }} />
               </AgCard>
             )}
           </AgTabSwap>
@@ -223,50 +206,22 @@ export default function DistrictSetGoals({ districtId, yearId }: { districtId: n
               </AgCard>
             ) : (
               <div className="flex flex-col gap-4">
-                {locks?.canLock && (
-                  <AgCard>
-                    <AgSectionHead title="Bulk lock" hint="Every club, every section. A locked section is read only until it is unlocked." action={lockAll} />
-                  </AgCard>
-                )}
+                <SegmentedControl aria-label="Set goals by" selectedKeys={[goalMode]} className="w-max"
+                  onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) startTransition(() => setGoalMode(k as "club" | "question")); }}>
+                  <SegmentedControlItem id="club">By Club</SegmentedControlItem>
+                  <SegmentedControlItem id="question">By Question</SegmentedControlItem>
+                </SegmentedControl>
+                {goalMode === "club" ? (
+                  <DsgByClub lines={lines} clubs={goalsData.clubs} goals={goals} answers={answers} canEdit={goalsData.canEdit} lineKey={key}
+                    onGoal={(k, id, v) => { setGoals((g) => ({ ...g, [k]: { ...(g[k] ?? {}), [id]: v } })); setDirty(true); }} />
+                ) : (
                 <GoalGridEditor
                   canEdit={goalsData.canEdit}
                   emptyText="No questions yet for this year."
                   entities={goalsData.clubs.map((c) => ({ id: c.id, name: c.name }))}
                   goals={goals}
-                  answers={Object.fromEntries(lines.map((l) => {
-                    const opt = new Map(l.options.map((o) => [String(o.id), o.optionText]));
-                    const a = goalsData.clubAnswers[key(l)] ?? {};
-                    return [key(l), Object.fromEntries(Object.entries(a).map(([c, v]) => [Number(c), v != null && opt.has(v) ? opt.get(v)! : v]))];
-                  }))}
+                  answers={answers}
                   onGoal={(k, id, v) => { setGoals((g) => ({ ...g, [k]: { ...(g[k] ?? {}), [id]: v } })); setDirty(true); }}
-                  isLocked={(k, id) => { const l = lines.find((x) => key(x) === k); return !!l && !!locks?.clubs[id]?.includes(sectionOfCategory(l.categoryName)); }}
-                  toolbar={(k, ids) => {
-                    const l = lines.find((x) => key(x) === k);
-                    if (!l || !locks) return null;
-                    const sct = sectionOfCategory(l.categoryName);
-                    const n = ids.filter((id) => locks.clubs[id]?.includes(sct)).length;
-                    return (
-                      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-background-secondary-default px-3 py-2">
-                        <span className="text-body-regular text-text-secondary">{SHORT[sct]} goals: <b className="text-text-primary">{n}</b> of {ids.length} clubs locked</span>
-                        {locks.canLock && <>
-                          <Button size="xs" leadingIcon={RiLockLine} disabled={!!lockBusy || n === ids.length} onClick={() => lockGoals(`s-on-${sct}`, ids, [sct], true)}>Lock all</Button>
-                          <Button size="xs" variant="secondary" leadingIcon={RiLockUnlockLine} disabled={!!lockBusy || n === 0} onClick={() => lockGoals(`s-off-${sct}`, ids, [sct], false)}>Unlock all</Button>
-                        </>}
-                      </div>
-                    );
-                  }}
-                  rowTag={(k, id) => {
-                    const l = lines.find((x) => key(x) === k);
-                    if (!l || !locks) return null;
-                    const sct = sectionOfCategory(l.categoryName);
-                    const on = !!locks.clubs[id]?.includes(sct), bk = `${id}-${sct}`;
-                    return locks.canLock ? (
-                      <Button size="xs" variant={on ? "primary" : "secondary"} className="ms-auto shrink-0" leadingIcon={on ? RiLockLine : RiLockUnlockLine}
-                        disabled={!!lockBusy} onClick={() => lockGoals(bk, [id], [sct], !on)} aria-pressed={on}>
-                        {lockBusy === bk ? "..." : on ? "Locked" : "Unlocked"}
-                      </Button>
-                    ) : on ? <span className="ms-auto shrink-0"><AgPill tone="warn">Locked</AgPill></span> : null;
-                  }}
                   questions={lines.map((l): GridQuestion => ({
                     key: key(l), title: l.title, category: l.categoryName, source: l.isRcc ? "auto" : l.source, answerType: l.answerType,
                     rccGoal: l.isRcc ? Object.fromEntries(Object.entries(l.clubRccGoals ?? {}).map(([c, v]) => [Number(c), v])) : undefined,
@@ -276,6 +231,7 @@ export default function DistrictSetGoals({ districtId, yearId }: { districtId: n
                       : undefined,
                   }))}
                 />
+                )}
                 {goalsData.canEdit && (
                   <div className="sticky bottom-3 flex items-center justify-end gap-3">
                     {dirty && <AgPill tone="warn">Unsaved changes</AgPill>}

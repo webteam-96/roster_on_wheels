@@ -372,7 +372,7 @@ function ClubMonthlyReportV2PreviewInner() {
                             <>
                               {project.projectType && (
                                 <span
-                                  className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${
+                                  className={`inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${
                                     project.projectType === "one_time"
                                       ? "bg-status-blue-background text-status-blue-text border-transparent"
                                       : "bg-background-secondary-default text-text-primary border-separator-border"
@@ -382,7 +382,7 @@ function ClubMonthlyReportV2PreviewInner() {
                                 </span>
                               )}
                               {project.parentProjectId && (
-                                <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap border-transparent bg-status-orange-background text-status-orange-text">
+                                <span className="inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap border-transparent bg-status-orange-background text-status-orange-text">
                                   Child Project
                                 </span>
                               )}

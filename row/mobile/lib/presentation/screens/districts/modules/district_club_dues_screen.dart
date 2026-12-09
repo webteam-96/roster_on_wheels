@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -2007,7 +2008,7 @@ class _ReviewPageState extends State<_ReviewPage> {
                     minLines: 2,
                     maxLines: 4,
                     decoration: InputDecoration(
-                      hintText: 'Why is this being rejected?',
+                      hintText: TranslationScope.of(context, 'Why is this being rejected?'),
                       isDense: true,
                       filled: true,
                       fillColor: AppColors.surface,

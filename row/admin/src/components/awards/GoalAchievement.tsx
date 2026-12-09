@@ -96,7 +96,7 @@ export function DistrictGoalAchievementCard({ districtId, yearId }: { districtId
                   <div key={c.categoryId} className="rounded-lg border border-slate-200">
                     <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
                       <span className="font-semibold text-slate-800 text-sm">{c.ourName}</span>
-                      {form.achievedAsOn && <span className="text-[11px] text-slate-500">Achieved as on {form.achievedAsOn}</span>}
+                      {form.achievedAsOn && <span className="text-[14px] text-slate-500">Achieved as on {form.achievedAsOn}</span>}
                     </div>
                     <table className="w-full text-sm">
                       <thead>

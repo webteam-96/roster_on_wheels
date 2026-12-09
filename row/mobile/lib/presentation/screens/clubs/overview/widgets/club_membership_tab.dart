@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../../../core/services/club_admin_dashboard_api.dart';
 import '../../../../../core/theme/app_colors.dart';
@@ -419,7 +420,7 @@ class _DirectoryCard extends StatelessWidget {
                     style: AppFonts.body(
                         fontSize: 13, color: AppColors.textPrimary),
                     decoration: InputDecoration(
-                      hintText: 'Search name, ID, email or mobile…',
+                      hintText: TranslationScope.of(context, 'Search name, ID, email or mobile…'),
                       hintStyle: AppFonts.body(
                           fontSize: 13, color: AppColors.slate400),
                       isDense: true,

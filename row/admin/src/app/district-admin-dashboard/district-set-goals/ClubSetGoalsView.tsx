@@ -6,7 +6,6 @@
 
 import { Fragment, startTransition, useCallback, useEffect, useState, type ReactNode } from "react";
 import { saveAs } from "file-saver";
-import { RiLockLine } from "@remixicon/react";
 import { Chip } from "@/components/base/badges/chip";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { AgCard, AgError, AgKpi, AgPage, AgPageSkeleton, AgProgress, AgTable, agTd, agTh } from "@/components/ag/AgUi";
@@ -128,7 +127,6 @@ export default function ClubSetGoalsView({ clubId, yearId, clubName, header }: {
                     const sct = sectionOfCategory(l.categoryName);
                     const pts = pointsOf(l), auto = l.source !== "manual", pct = pctOf(l);
                     const hint = auto ? autoPointsHint(l) : pointsHint(l);
-                    const locked = l.answerType === "number" && !!data.locks?.includes(sct);
                     const opt = l.answerType === "choose_one" ? l.options.find((o) => String(o.id) === l.answerValue)?.optionText : null;
                     const ans = l.answerType === "yesno" ? (l.answerValue === "yes" ? "Yes" : l.answerValue === "no" ? "No" : null) : opt ?? l.answerValue;
                     return (
@@ -147,7 +145,6 @@ export default function ClubSetGoalsView({ clubId, yearId, clubName, header }: {
                         <td className={`${agTd} whitespace-nowrap text-end tabular-nums text-text-secondary`}>{l.isRcc && l.rccGoal != null ? Number(l.rccGoal).toLocaleString("en-IN") : "-"}</td>
                         <td className={`${agTd} whitespace-nowrap text-end tabular-nums`}>
                           <span className="inline-flex items-center gap-1">
-                            {locked && <RiLockLine size={13} className="text-foreground-icon-secondary" aria-label="Locked by the District" />}
                             {l.answerType === "number" ? (l.goalValue != null ? Number(l.goalValue).toLocaleString("en-IN") : "-") : l.answerType === "yesno" ? <span className="text-text-tertiary">Not needed</span> : "-"}
                           </span>
                         </td>

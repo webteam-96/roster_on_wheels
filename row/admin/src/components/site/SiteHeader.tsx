@@ -114,7 +114,7 @@ export function SiteHeader() {
 
   const linkClass = (active: boolean | "" | undefined) =>
     cn(
-      "relative rounded-md px-3 py-2 text-[13px] font-medium transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark",
+      "relative rounded-md px-3 py-2 text-[14px] font-medium transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark",
       // 2px gold underline, offset ~6px below the label
       "after:absolute after:inset-x-3 after:bottom-0.5 after:h-[2px] after:rounded-full after:bg-gold after:opacity-0 after:transition-opacity after:duration-200",
       active ? "text-navy-950 after:opacity-100" : "text-ink/75 hover:text-navy-950 hover:after:opacity-50"
@@ -122,7 +122,7 @@ export function SiteHeader() {
 
   const dropdownItemClass = (active: boolean | "" | undefined) =>
     cn(
-      "block rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-gold",
+      "block rounded-xl px-3.5 py-2.5 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-gold",
       active ? "bg-cream/10 text-gold" : "text-cream/75 hover:bg-cream/10 hover:text-cream"
     );
 

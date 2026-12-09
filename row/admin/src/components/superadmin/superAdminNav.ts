@@ -1,52 +1,85 @@
-// Super admin menu for the AG shell (owner 3 Dec: super admin gets the AG design too). The Settings page keeps the
-// full list of settings; this menu holds the places a super admin goes to most.
-import {
-  RiBuilding2Line, RiFileChartLine, RiFileList3Line, RiHistoryLine, RiLayoutGridLine,
-  RiMapPin2Line, RiSearchLine, RiSettings3Line, RiToggleLine, RiUserSearchLine, RiVipCrownLine,
-} from "@remixicon/react";
-import type { NavItem } from "@/components/dashboard/DashboardShell";
-import type { IconComponent } from "@/components/ag/AgShell";
-
-export const SUPER_ADMIN_NAV: NavItem[] = [
-  { to: "/settings/global-search", label: "Global Search", group: "Find" },
-  { to: "/settings/global-member-search", label: "Member Search", group: "Find" },
-  // One menu item; the two lists are tabs in the top-left corner of their hero (owner 6 Dec), see DISTRICTS_CLUBS_TABS.
-  { section: "Districts & Clubs", ownTabs: true, to: "/districts", label: "Districts", group: "Organisation" },
-  { section: "Districts & Clubs", ownTabs: true, to: "/clubs", label: "Clubs", group: "Organisation" },
-  // One menu item; the two pages are tabs in their hero's corner (owner 6 Dec), see MODULES_FEATURES_TABS.
-  { section: "Modules & Features", ownTabs: true, to: "/admin/modules", label: "Modules", group: "Modules" },
-  { section: "Modules & Features", ownTabs: true, to: "/settings/features", label: "Features", group: "Modules" },
-  { to: "/settings/subscriptions", label: "Subscriptions", group: "Platform" },
-  { to: "/settings/reports", label: "Reports", group: "Platform" },
-  { to: "/admin/login-logs", label: "Login Logs", group: "Platform" },
-  { to: "/settings/audit-log", label: "Audit Log", group: "Platform" },
-  { to: "/settings", label: "All Settings", group: "Platform" },
-];
-
-export const SUPER_ADMIN_ICONS: Record<string, IconComponent> = {
-  "/settings/global-search": RiSearchLine,
-  "/settings/global-member-search": RiUserSearchLine,
-  "/districts": RiMapPin2Line,
-  "/clubs": RiBuilding2Line,
-  "Districts & Clubs": RiMapPin2Line,
-  "/admin/modules": RiLayoutGridLine,
-  "/settings/features": RiToggleLine,
-  "Modules & Features": RiLayoutGridLine,
-  "/settings/subscriptions": RiVipCrownLine,
-  "/settings/reports": RiFileChartLine,
-  "/admin/login-logs": RiHistoryLine,
-  "/settings/audit-log": RiFileList3Line,
-  "/settings": RiSettings3Line,
-};
-
-/** The Districts & Clubs tabs, drawn in the pages' hero (HeroTabs). */
-export const DISTRICTS_CLUBS_TABS = [
-  { href: "/districts", label: "Districts" },
+// Tabs drawn in the hero of the super admin list pages (HeroTabs).
+/** The Clubs tabs (owner 8 Dec: one Clubs item in Settings, its four pages as tabs), drawn in the pages' hero (HeroTabs). */
+export const CLUBS_TABS = [
   { href: "/clubs", label: "Clubs" },
+  { href: "/settings/club-leadership", label: "Club Leadership" },
+  { href: "/settings/club-websites", label: "Club Websites" },
+  { href: "/settings/themes", label: "Club themes" },
+  { href: "/settings/club-admin-limit", label: "Club admin limit" },
+  { href: "/settings/project-sync", label: "Project Sync" },
+  { href: "/settings/club-subscription", label: "Club subscription" },
+  { href: "/settings/club-email-credits", label: "Email credits" },
 ];
 
 /** The Modules & Features tabs, drawn in the pages' hero (HeroTabs). */
 export const MODULES_FEATURES_TABS = [
   { href: "/admin/modules", label: "Modules" },
   { href: "/settings/features", label: "Features" },
+  { href: "/settings/editions", label: "Editions" },
+  { href: "/settings/module-master", label: "Module Master" },
+];
+
+/** The Payments & Dues tabs, drawn in the pages' hero (HeroTabs); /settings/payments-and-dues forwards to the first. */
+export const PAYMENTS_DUES_TABS = [
+  { href: "/settings/event-masters", label: "Shirt & Food" },
+  { href: "/settings/membership-dues", label: "Club Dues" },
+  { href: "/settings/club-dues", label: "District Dues" },
+];
+
+/** The Rotary.org sync tabs, drawn in the pages' hero (HeroTabs). */
+export const ROTARY_ORG_TABS = [
+  { href: "/settings/rotary-org", label: "Overview" },
+  { href: "/settings/rotary-org/clubs", label: "Club Sync" },
+  { href: "/settings/rotary-org/members", label: "Member Sync" },
+  { href: "/settings/rotary-org/duplicates", label: "Duplicates" },
+];
+
+// Mobile app pages share one header with tabs (owner 8 Dec).
+export const APP_TABS = [
+  { href: "/settings/app-maintenance", label: "Maintenance" },
+  { href: "/settings/mobile-login-check", label: "Sign-in Check" },
+  { href: "/settings/push-logs", label: "Push notifications" },
+  { href: "/settings/mobile-version", label: "App version" },
+  { href: "/settings/login-announcement", label: "Login announcement" },
+  { href: "/settings/attendance-qr", label: "QR attendance" },
+];
+
+/** The Districts tabs (owner 8 Dec: one Districts item in Settings, its four pages as tabs). */
+export const DISTRICTS_TABS = [
+  { href: "/districts", label: "Districts" },
+  { href: "/settings/district-governor", label: "District Governor" },
+  { href: "/settings/district-websites", label: "District Websites" },
+  { href: "/settings/district-themes", label: "District themes" },
+  { href: "/settings/cross-district-access", label: "Cross-district access" },
+  { href: "/settings/district-performance-report", label: "Performance Report" },
+  { href: "/settings/district-subscription", label: "District subscription" },
+  { href: "/settings/district-email-credits", label: "Email credits" },
+];
+
+/** System (owner 8 Dec: one Settings item): logs, help centre, currency, Super Admin roles, translations. */
+export const SYSTEM_TABS = [
+  { href: "/settings/audit-log", label: "Audit Log" },
+  { href: "/admin/login-logs", label: "Login Logs" },
+  { href: "/settings/help-centre", label: "Help centre" },
+  { href: "/settings/currency", label: "Currency" },
+  { href: "/settings/super-admin-role-config", label: "Super Admin roles" },
+  { href: "/settings/translations", label: "Translations" },
+];
+
+/** Setup (owner 8 Dec: one Settings item): zones, year-wise rights, Rotary years, RI codes, project categories. */
+export const SETUP_TABS = [
+  { href: "/admin", label: "Zones" },
+  { href: "/settings/year-wise-admin-rights", label: "Year-wise admin rights" },
+  { href: "/settings/rotary-years", label: "Rotary years" },
+  { href: "/settings/ri-codes", label: "RI codes" },
+  { href: "/settings/project-categorization", label: "Project categories" },
+  { href: "/settings/designations", label: "Designations" },
+  { href: "/settings/funding", label: "Funding" },
+  { href: "/settings/tenants", label: "Tenants" },
+];
+
+/** Reports (owner 8 Dec: one Settings item): Excel reports and the daily statistics report. */
+export const REPORTS_TABS = [
+  { href: "/settings/reports", label: "Reports" },
+  { href: "/settings/daily-stats-report", label: "Daily statistics" },
 ];

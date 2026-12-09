@@ -73,7 +73,7 @@ export function ChoiceBrowser({
           >
             <span className="eyebrow">{heading}</span>
             <span className="inline-flex items-center gap-1.5 sm:hidden">
-              <span className="figure text-[12px] text-ink/45">{fmt(items.length)}</span>
+              <span className="figure text-[14px] text-ink/45">{fmt(items.length)}</span>
               <ChevronDown
                 aria-hidden
                 className={
@@ -96,7 +96,7 @@ export function ChoiceBrowser({
             aria-pressed={i.active}
             onClick={() => onPick(i.value, Boolean(i.active))}
             className={
-              "inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-porcelain " +
+              "inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 py-1.5 text-[14px] font-semibold transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-porcelain " +
               (i.active
                 ? "bg-navy-950 text-cream ring-1 ring-navy-950"
                 : "bg-card text-navy-950 ring-1 ring-navy-950/12 hover:ring-gold-dark")
@@ -105,7 +105,7 @@ export function ChoiceBrowser({
             <span className="max-w-[16rem] truncate">{i.label}</span>
             <span
               className={
-                "figure text-[11px] " + (i.active ? "text-cream/70" : "text-ink/45")
+                "figure text-[14px] " + (i.active ? "text-cream/70" : "text-ink/45")
               }
             >
               {fmt(i.count)}
@@ -117,7 +117,7 @@ export function ChoiceBrowser({
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="inline-flex min-h-9 items-center rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-gold-deep ring-1 ring-dashed ring-gold-deep/50 transition-colors hover:bg-gold/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
+            className="inline-flex min-h-9 items-center rounded-full px-3.5 py-1.5 text-[14px] font-semibold text-gold-deep ring-1 ring-dashed ring-gold-deep/50 transition-colors hover:bg-gold/10 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
           >
             Show all {fmt(sorted.length)}
           </button>

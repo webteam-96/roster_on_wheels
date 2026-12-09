@@ -301,7 +301,7 @@ export default function PublicDuesApprovalPage() {
               )}
               {dues.memberRemark && (
                 <div className="sm:col-span-2">
-                  <dt className="text-xs text-slate-500">Member's Remark</dt>
+                  <dt className="text-xs text-slate-500">Member&apos;s Remark</dt>
                   <dd className="text-sm">{dues.memberRemark}</dd>
                 </div>
               )}
@@ -378,7 +378,7 @@ export default function PublicDuesApprovalPage() {
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-sm text-slate-600">
-              You're about to approve {formatAmount(dues.amount, dues.currency)} from <strong>{member.name}</strong> for <strong>{dues.feeLabel}</strong>.
+              You&apos;re about to approve {formatAmount(dues.amount, dues.currency)} from <strong>{member.name}</strong> for <strong>{dues.feeLabel}</strong>.
             </p>
             <div>
               <Label>Approval Remark <span className="text-xs text-muted-foreground">(optional)</span></Label>
@@ -409,7 +409,7 @@ export default function PublicDuesApprovalPage() {
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-sm text-slate-600">
-              You're about to reject {formatAmount(dues.amount, dues.currency)} from <strong>{member.name}</strong> for <strong>{dues.feeLabel}</strong>.
+              You&apos;re about to reject {formatAmount(dues.amount, dues.currency)} from <strong>{member.name}</strong> for <strong>{dues.feeLabel}</strong>.
             </p>
             <div>
               <Label>Rejection Reason <span className="text-red-600">*</span></Label>

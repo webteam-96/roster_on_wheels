@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -1833,7 +1834,7 @@ class DuesRosterScreenState extends State<DuesRosterScreen> {
                 child: TextField(
                   controller: _searchCtrl,
                   decoration: InputDecoration(
-                    hintText: 'Search by name…',
+                    hintText: TranslationScope.of(context, 'Search by name…'),
                     prefixIcon: const Icon(Icons.search, size: 20),
                     isDense: true,
                     border: OutlineInputBorder(

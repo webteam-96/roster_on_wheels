@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
@@ -186,7 +187,7 @@ class _EventPaymentLinksScreenState extends State<EventPaymentLinksScreen> {
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                hintText: 'Search by title...',
+                hintText: TranslationScope.of(context, 'Search by title...'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _searchCtrl,

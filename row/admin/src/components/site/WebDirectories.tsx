@@ -63,7 +63,7 @@ export function WebDirectories() {
               </h3>
               <p className="mt-3 max-w-md text-[14px] leading-relaxed text-muted">{d.desc}</p>
               <div className="mt-8 border-t divider-soft pt-4">
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-gold-deep">
+                <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-gold-deep">
                   {d.cta}
                   <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </span>

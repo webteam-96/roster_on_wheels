@@ -289,7 +289,7 @@ export default function MenuListV2AddPage() {
                 placeholder="Write the page content…"
                 modules={quillModules}
               />
-              <p className="text-[11px] text-text-secondary mt-1.5">
+              <p className="text-[14px] text-text-secondary mt-1.5">
                 This content will render as a standalone page on the public site.
               </p>
             </div>
@@ -328,7 +328,7 @@ export default function MenuListV2AddPage() {
                       </span>
                     </div>
                   </label>
-                  <p className="text-[11px] text-text-secondary mt-1.5">
+                  <p className="text-[14px] text-text-secondary mt-1.5">
                     Allowed: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX (max 10 MB)
                   </p>
                 </div>
@@ -349,7 +349,7 @@ export default function MenuListV2AddPage() {
                   <option key={p.value} value={p.value}>{p.label}</option>
                 ))}
               </V2Select>
-              <p className="text-[11px] text-text-secondary mt-1.5">
+              <p className="text-[14px] text-text-secondary mt-1.5">
                 Links this menu to one of your website&apos;s existing pages.
               </p>
             </div>
@@ -366,7 +366,7 @@ export default function MenuListV2AddPage() {
                 onChange={(e) => setFormLinkValue(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
-              <p className="text-[11px] text-text-secondary mt-1.5">
+              <p className="text-[14px] text-text-secondary mt-1.5">
                 Must be a full URL starting with <code>http://</code> or <code>https://</code>.
               </p>
             </div>

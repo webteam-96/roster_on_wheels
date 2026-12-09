@@ -140,7 +140,7 @@ export function EntryTable({ list, empty, actions, showStatus }: {
     <Card>
       <CardContent className="overflow-x-auto p-0">
         <table className="w-full min-w-[760px] text-sm">
-          <thead className="bg-muted/50 text-[13px]">
+          <thead className="bg-muted/50 text-[14px]">
             <tr className="border-b text-left text-muted-foreground">
               <th className="p-3 font-medium">Speaker</th>
               <th className="p-3 font-medium">Topics</th>

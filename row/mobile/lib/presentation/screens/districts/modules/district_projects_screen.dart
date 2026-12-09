@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart' hide Text;
@@ -437,7 +438,7 @@ class _DistrictProjectsScreenState extends State<DistrictProjectsScreen> {
                 // Search-only row (add is handled by the FAB in this layout).
                 EmbeddedSearchAddBar(
                   controller: _searchCtrl,
-                  hintText: 'Search projects',
+                  hintText: TranslationScope.of(context, 'Search projects'),
                   addLabel: 'Add Project',
                   canAdd: false,
                   onSubmit: () {
@@ -471,7 +472,7 @@ class _DistrictProjectsScreenState extends State<DistrictProjectsScreen> {
           SliverToBoxAdapter(
             child: EmbeddedSearchAddBar(
               controller: _searchCtrl,
-              hintText: 'Search projects',
+              hintText: TranslationScope.of(context, 'Search projects'),
               addLabel: 'Add Project',
               canAdd: canManage,
               onSubmit: () {
@@ -1941,7 +1942,7 @@ class _DistrictPhotoCardState extends State<_DistrictPhotoCard> {
                   onChanged: (v) => widget.photo.description = v,
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'Description for this photo',
+                    hintText: TranslationScope.of(context, 'Description for this photo'),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   ),

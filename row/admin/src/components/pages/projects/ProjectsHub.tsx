@@ -134,7 +134,7 @@ function BrowseLink({
       <span>{label}</span>
       <span
         className={
-          "figure rounded-full px-1.5 py-0.5 text-[11px] transition-colors " +
+          "figure rounded-full px-1.5 py-0.5 text-[14px] transition-colors " +
           (active ? "bg-cream/15 text-cream" : "bg-navy-950/6 text-navy-950/70")
         }
       >
@@ -595,16 +595,16 @@ function SampleHub({
               <Select value={yearSel} onValueChange={pickYear}>
                 <SelectTrigger
                   aria-label="Filter by Rotary year"
-                  className="min-h-10 w-full gap-2 rounded-xl border-navy-950/15 bg-card px-4 text-[13px] font-semibold text-navy-950 shadow-none focus:ring-2 focus:ring-gold-dark sm:w-auto"
+                  className="min-h-10 w-full gap-2 rounded-xl border-navy-950/15 bg-card px-4 text-[14px] font-semibold text-navy-950 shadow-none focus:ring-2 focus:ring-gold-dark sm:w-auto"
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-md divider-soft">
-                  <SelectItem value="all" className="text-[13px] font-medium">
+                  <SelectItem value="all" className="text-[14px] font-medium">
                     All years
                   </SelectItem>
                   {years.map((y) => (
-                    <SelectItem key={y} value={y} className="text-[13px] font-medium">
+                    <SelectItem key={y} value={y} className="text-[14px] font-medium">
                       {y}
                     </SelectItem>
                   ))}
@@ -700,13 +700,13 @@ function SampleHub({
                 <button
                   type="button"
                   onClick={clearAll}
-                  className="text-[12px] font-medium text-ink/45 transition-colors hover:text-gold-deep"
+                  className="text-[14px] font-medium text-ink/45 transition-colors hover:text-gold-deep"
                 >
                   Clear all
                 </button>
               </div>
             ) : (
-              <p className="text-[13px] text-muted">
+              <p className="text-[14px] text-muted">
                 Every project across the zones. Pick one above to narrow it down.
               </p>
             )}
@@ -1574,7 +1574,7 @@ function LiveHub({
           className="hidden space-y-7 scrollbar-thin lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:pb-6 lg:pr-2 lg:pt-14"
         >
           {searching && scopedFacets && !scopedFacets.complete && (
-            <p className="text-[12px] text-muted">
+            <p className="text-[14px] text-muted">
               Counts from the first {fmt(scopedFacets.scanned)} of {fmt(scopedFacets.total)} matches.
             </p>
           )}
@@ -1598,7 +1598,7 @@ function LiveHub({
             <button
               type="button"
               onClick={clearAll}
-              className="text-[12px] font-semibold text-gold-deep hover:underline"
+              className="text-[14px] font-semibold text-gold-deep hover:underline"
             >
               Clear all filters
             </button>
@@ -1683,19 +1683,19 @@ function LiveHub({
               >
                 <SelectTrigger
                   aria-label="Filter by Rotary year"
-                  className="min-h-10 w-full gap-2 rounded-xl border-navy-950/15 bg-card px-4 text-[13px] font-semibold text-navy-950 shadow-none focus:ring-2 focus:ring-gold-dark sm:w-auto"
+                  className="min-h-10 w-full gap-2 rounded-xl border-navy-950/15 bg-card px-4 text-[14px] font-semibold text-navy-950 shadow-none focus:ring-2 focus:ring-gold-dark sm:w-auto"
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-md divider-soft">
-                  <SelectItem value="all" className="text-[13px] font-medium">
+                  <SelectItem value="all" className="text-[14px] font-medium">
                     All years
                   </SelectItem>
                   {years.map((y) => (
                     <SelectItem
                       key={y.yearId}
                       value={String(y.yearId)}
-                      className="text-[13px] font-medium"
+                      className="text-[14px] font-medium"
                     >
                       {y.yearLabel}
                     </SelectItem>
@@ -1712,7 +1712,7 @@ function LiveHub({
           {(!searchActive || (searching && searchSel === term)) && (browseTab !== "" || (hasSelection && !searching)) && (
             <div className="mt-4 rounded-xl border divider-soft bg-porcelain px-6 py-7 lg:hidden">
               {searching && (
-                <p className="mb-5 text-[13px] text-muted" aria-live="polite">
+                <p className="mb-5 text-[14px] text-muted" aria-live="polite">
                   {scopedFacets === null ? (
                     facetsKey === filterKey ? (
                       <>Couldn&rsquo;t count the filters for this search. The results below are unaffected.</>
@@ -1776,7 +1776,7 @@ function LiveHub({
                   />
                 ) : (
                   browseTab === "clubs" && !searching && (
-                    <p className="text-[13px] text-muted">
+                    <p className="text-[14px] text-muted">
                       There are thousands of clubs across the zones: type a club&rsquo;s name
                       into the search box above, or pick a district to list its clubs here.
                     </p>
@@ -1806,13 +1806,13 @@ function LiveHub({
                 <button
                   type="button"
                   onClick={clearAll}
-                  className="text-[12px] font-medium text-ink/45 transition-colors hover:text-gold-deep"
+                  className="text-[14px] font-medium text-ink/45 transition-colors hover:text-gold-deep"
                 >
                   Clear all
                 </button>
               </div>
             ) : (
-              <p className="text-[13px] text-muted">
+              <p className="text-[14px] text-muted">
                 Every project across the zones. Pick one above to narrow it down.
               </p>
             )}
@@ -1877,26 +1877,26 @@ function LiveHub({
           <Select value={sortSel || "default"} onValueChange={(v) => pickSort(v === "default" ? "" : v)}>
             <SelectTrigger
               aria-label="Sort projects"
-              className="min-h-9 w-auto gap-2 rounded-xl border-navy-950/15 bg-white px-3.5 text-[13px] font-semibold text-navy-950 shadow-none focus:ring-2 focus:ring-gold-dark"
+              className="min-h-9 w-auto gap-2 rounded-xl border-navy-950/15 bg-white px-3.5 text-[14px] font-semibold text-navy-950 shadow-none focus:ring-2 focus:ring-gold-dark"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-md divider-soft">
-              <SelectItem value="default" className="text-[13px] font-medium">
+              <SelectItem value="default" className="text-[14px] font-medium">
                 {searching ? "Best match" : "Newest first"}
               </SelectItem>
               {searching && (
-                <SelectItem value="newest" className="text-[13px] font-medium">
+                <SelectItem value="newest" className="text-[14px] font-medium">
                   Newest first
                 </SelectItem>
               )}
-              <SelectItem value="oldest" className="text-[13px] font-medium">
+              <SelectItem value="oldest" className="text-[14px] font-medium">
                 Oldest first
               </SelectItem>
-              <SelectItem value="cost" className="text-[13px] font-medium">
+              <SelectItem value="cost" className="text-[14px] font-medium">
                 Highest cost
               </SelectItem>
-              <SelectItem value="beneficiaries" className="text-[13px] font-medium">
+              <SelectItem value="beneficiaries" className="text-[14px] font-medium">
                 Most people served
               </SelectItem>
             </SelectContent>
@@ -1909,7 +1909,7 @@ function LiveHub({
                 aria-pressed={viewSel === v}
                 onClick={() => setViewSel(v)}
                 className={
-                  "min-h-8 rounded-[10px] px-3 text-[12px] font-semibold capitalize transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark " +
+                  "min-h-8 rounded-[10px] px-3 text-[14px] font-semibold capitalize transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark " +
                   (viewSel === v ? "bg-navy-950 text-cream" : "text-navy-950 hover:bg-navy-950/5")
                 }
               >
@@ -1922,13 +1922,13 @@ function LiveHub({
         {pageFailed && !loading && (
           <div role="alert" className="mt-5 rounded-xl border border-navy-950/15 bg-porcelain px-6 py-5">
             <p className="text-[14px] font-semibold text-navy-950">These projects couldn&rsquo;t be loaded.</p>
-            <p className="mt-1 text-[13px] text-muted">
+            <p className="mt-1 text-[14px] text-muted">
               The connection to the project records failed. Your filters are kept.
             </p>
             <button
               type="button"
               onClick={() => setRetryNonce((n) => n + 1)}
-              className="mt-3 rounded-lg border border-navy-950/25 px-4 py-2 text-[13px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
+              className="mt-3 rounded-lg border border-navy-950/25 px-4 py-2 text-[14px] font-semibold text-navy-950 transition-colors hover:border-gold-deep hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
             >
               Retry
             </button>

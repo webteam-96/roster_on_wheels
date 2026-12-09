@@ -7,7 +7,7 @@
 import { Table } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Save, Lock } from "@/components/icons";
+import { RefreshCw, Save } from "@/components/icons";
 import { refreshClubAutoPoints } from "@/services/api";
 import { getClubSetGoals, saveClubSetGoalAnswers, saveClubSetGoalsGoals, type GoalFlowLine } from "@/services/goalFlowApi";
 import { sectionOfCategory, type DishaSection } from "@/lib/dishaRccGoals";
@@ -78,8 +78,10 @@ export default function ClubSetGoalsPanel({ clubId, yearId, clubName, header, re
     catch (e: any) { setErr(e?.response?.data?.message || "Failed to save."); }
     finally { setBusy(null); }
   };
-  const lockedOf = (l: GoalFlowLine) => !!data?.locks?.includes(sectionOfCategory(l.categoryName));
-  const canGoal = (l: GoalFlowLine) => !readOnly && !!data?.canSetGoals && l.answerType === "number" && !lockedOf(l);
+  // No Lock / Unlock and no Club Admin goals any more (user 2026-12-02): the API allows goals only for the DG / SA.
+  // The club page never sets District Set Goals - only the DG, on the district page (user 2026-12-02), even for a Super
+  // Admin viewing a club. The goal shows read only here.
+  const canGoal = (_l: GoalFlowLine) => false;
   const saveGoals = async () => {
     if (!data) return;
     const list = lines.filter(canGoal).map((l) => ({ lineType: l.lineType, lineId: l.lineId, clubId, goalValue: goalOf(l) }));
@@ -214,7 +216,6 @@ export default function ClubSetGoalsPanel({ clubId, yearId, clubName, header, re
                             ? <input className={field} type="number" min={0} step="any" placeholder="No goal" aria-label={`Goal for ${l.title}`} value={goals[key(l)] ?? ""}
                                 onChange={(e) => { setGoals((x) => ({ ...x, [key(l)]: e.target.value.replace(/^-/, "") })); setGoalsDirty(true); }} />
                             : <span className="inline-flex items-center gap-1">
-                                {l.answerType === "number" && lockedOf(l) && <Lock size={11} className="text-go-text-secondary" aria-label="Locked by the District" />}
                                 {l.answerType === "number" ? (l.goalValue != null ? Number(l.goalValue).toLocaleString("en-IN") : "—") : l.answerType === "yesno" ? <span className="text-xs font-normal text-slate-400">Not needed</span> : "—"}
                               </span>}
                         </td>

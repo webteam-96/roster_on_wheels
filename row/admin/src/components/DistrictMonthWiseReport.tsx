@@ -102,7 +102,7 @@ export default function DistrictMonthWiseReport(
                       <th rowSpan={2} className="px-2 py-1.5 text-right border-l border-white/20">Achieved</th>
                       <th rowSpan={2} className="px-2 py-1.5 text-right">% Achievement</th>
                     </tr>
-                    <tr style={{ backgroundColor: "#17458f" }} className="text-white/90 text-[10px]">
+                    <tr style={{ backgroundColor: "#17458f" }} className="text-white/90 text-[14px]">
                       {months.map((mo) => [
                         <th key={`${mo.month}t`} className="px-2 py-1 text-right font-medium border-l border-white/20">Target</th>,
                         <th key={`${mo.month}a`} className="px-2 py-1 text-right font-medium">Achieved</th>,

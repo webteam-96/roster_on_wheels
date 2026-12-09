@@ -31,6 +31,12 @@ type Period = "quarter" | "month";
 
 // Achieved below the period's Target = red, equal = yellow, above = green (same rule as the old
 // month-wise popup and the Excel, whole numbers).
+// Money shows as on the main page ($30,000); counts with a comma (1,234) - user 2026-12-02.
+const isMoney = (f: { dataType: string; groupName: string; fieldLabel: string }) =>
+  f.dataType === "Currency" || /fund|contribution|giving|csr|endowment/i.test(`${f.groupName} ${f.fieldLabel}`);
+const show = (f: { dataType: string; groupName: string; fieldLabel: string }, v: number | null | undefined) =>
+  v == null ? "–" : `${isMoney(f) ? "$" : ""}${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
 function statusClass(target: number | null | undefined, achieved: number | null): string {
   if (achieved === null || target === null || target === undefined) return "text-go-text-primary";
   const t = Math.round(target), a = Math.round(achieved);
@@ -115,7 +121,7 @@ export default function GoalTargetSplitPanelRotary({
         period: open,
         fields: rows.map((f) => ({ fieldId: f.fieldId, values: draft[f.fieldId] ?? {} })),
       });
-      setSavedMsg(open === "quarter" ? "Quarterly targets saved successfully." : "Month-wise targets saved successfully.");
+      setSavedMsg(open === "quarter" ? "Quarterly goals saved successfully." : "Month-wise goals saved successfully.");
       setOpen(null);
     } catch (e) {
       const err = e as { response?: { data?: { message?: string } } };
@@ -135,7 +141,7 @@ export default function GoalTargetSplitPanelRotary({
     <>
       <SuccessAlert open={!!savedMsg} title="Saved" description={savedMsg ?? ""} onOk={() => setSavedMsg(null)} />
       <div className="flex flex-wrap items-center gap-2">
-        {!noLabel && <span className="text-go-label font-bold text-go-text-secondary">{catName} target split:</span>}
+        {!noLabel && <span className="text-go-label font-bold text-go-text-secondary">{catName} goal split:</span>}
         <button type="button" onClick={() => setOpen("quarter")} className={btn}><CalendarRange size={14} /> Quarterly</button>
         <button type="button" onClick={() => setOpen("month")} className={btn}><CalendarDays size={14} /> Month-wise</button>
       </div>
@@ -147,12 +153,9 @@ export default function GoalTargetSplitPanelRotary({
               {open === "quarter" ? <CalendarRange size={20} className="text-go-gold-500" /> : <CalendarDays size={20} className="text-go-gold-500" />}
               <div className="min-w-0">
                 <h3 className="text-go-heading font-bold">{open === "quarter" ? "Quarterly" : "Month-wise"}: {catName}
-                  <span className="ml-3 text-go-meta font-semibold text-go-navy-50">
-                    Auto-calculated by ROW
-                  </span>
                 </h3>
                 <p className="text-go-meta text-go-navy-50">
-                  {form.entityName} · RY {form.yearLabel}: the yearly target split{canEdit ? "; change any box, the row must still total the year" : " (read only)"}
+                  {form.entityName} · RY {form.yearLabel}: the yearly goal split{canEdit ? "; change any box, the row must still total the year" : " (read only)"}
                 </p>
               </div>
               <span className="flex-1" />
@@ -167,8 +170,8 @@ export default function GoalTargetSplitPanelRotary({
 
             {anySuggested && canEdit && (
               <div className="px-4 sm:px-6 py-2.5 text-go-meta text-go-warning-600 bg-go-warning-50 border-b border-go-border-strong">
-                These are a suggested even split of the yearly target: change them however you like
-                (0, 1, 10, 1 is fine) as long as each section still totals its yearly target. Nothing is
+                These are a suggested even split of the yearly goal: change them however you like
+                (0, 1, 10, 1 is fine) as long as each section still totals its yearly goal. Nothing is
                 stored until you press Save.
               </div>
             )}
@@ -184,23 +187,23 @@ export default function GoalTargetSplitPanelRotary({
                       <h4 className="text-go-title font-bold text-go-navy-700">{f.groupName || f.fieldLabel}</h4>
                       <span className="text-go-meta text-go-text-secondary">{f.fieldLabel}</span>
                       <span className="sm:ml-auto text-go-meta text-go-text-secondary">
-                        Target for the Current year
-                        <span className="ml-2 text-go-title font-bold text-go-navy-900 tabular-nums">{annual}</span>
+                        Goal for the Current year
+                        <span className="ml-2 text-go-title font-bold text-go-navy-900 tabular-nums">{show(f, annual)}</span>
                       </span>
                       {f.baseline != null && (
                         <span className="text-go-meta text-go-text-secondary">
                           To add this year
-                          <span className="ml-2 text-go-title font-bold text-go-navy-900 tabular-nums">{base}</span>
+                          <span className="ml-2 text-go-title font-bold text-go-navy-900 tabular-nums">{show(f, base)}</span>
                         </span>
                       )}
                       {st.ok ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-go-success-50 px-2.5 py-0.5 text-go-meta font-bold text-go-success-600">
-                          <Check size={13} /> {st.entered} of {base}
+                          <Check size={13} /> {show(f, st.entered)} of {show(f, base)}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-full bg-go-danger-50 px-2.5 py-0.5 text-go-meta font-bold text-go-danger-600">
-                          <AlertCircle size={13} /> {st.entered} of {base}
-                          <span className="font-medium">({st.negative ? "a target cannot be negative" : st.diff > 0 ? `${st.diff} too much` : `${-st.diff} short`})</span>
+                          <AlertCircle size={13} /> {show(f, st.entered)} of {show(f, base)}
+                          <span className="font-medium">({st.negative ? "a goal cannot be negative" : st.diff > 0 ? `${st.diff} too much` : `${-st.diff} short`})</span>
                         </span>
                       )}
                     </div>
@@ -219,11 +222,11 @@ export default function GoalTargetSplitPanelRotary({
                           {f.baseline != null && (
                             <tr className="border-t border-go-border">
                               <td className="px-4 sm:px-5 py-2.5 text-go-text-secondary sticky left-0 bg-go-surface border-r border-go-border whitespace-nowrap">As on July 1st</td>
-                              <td className="px-2 sm:px-3 py-2.5 text-right tabular-nums font-bold text-go-navy-900" colSpan={slots.length}>{f.baseline}</td>
+                              <td className="px-2 sm:px-3 py-2.5 text-right tabular-nums font-bold text-go-navy-900" colSpan={slots.length}>{show(f, f.baseline)}</td>
                             </tr>
                           )}
                           <tr className="border-t border-go-border">
-                            <td className="px-4 sm:px-5 py-2 font-bold text-go-navy-900 sticky left-0 bg-go-surface border-r border-go-border">Target</td>
+                            <td className="px-4 sm:px-5 py-2 font-bold text-go-navy-900 sticky left-0 bg-go-surface border-r border-go-border">Goal</td>
                             {slots.map((s) => (
                               <td key={s} className="px-2 py-1.5 text-right">
                                 {canEdit ? (
@@ -234,7 +237,7 @@ export default function GoalTargetSplitPanelRotary({
                                     className={`w-16 sm:w-20 h-9 text-right tabular-nums rounded-go-md border px-2 text-go-body font-bold text-go-navy-900 ${st.ok ? "border-go-border-strong" : "border-go-danger-600 bg-go-danger-50"}`}
                                   />
                                 ) : (
-                                  <span className="tabular-nums font-bold text-go-navy-900">{draft[f.fieldId]?.[s] ?? "–"}</span>
+                                  <span className="tabular-nums font-bold text-go-navy-900">{show(f, draft[f.fieldId]?.[s] ?? null)}</span>
                                 )}
                               </td>
                             ))}
@@ -243,7 +246,7 @@ export default function GoalTargetSplitPanelRotary({
                             <td className="px-4 sm:px-5 py-2.5 text-go-text-secondary sticky left-0 bg-go-surface border-r border-go-border">Achieved</td>
                             {slots.map((s) => {
                               const a = achievedAt(f.fieldId, s);
-                              return <td key={s} className={`px-2 sm:px-3 py-2.5 text-right tabular-nums ${statusClass(draft[f.fieldId]?.[s] ?? null, a)}`}>{a ?? "–"}</td>;
+                              return <td key={s} className={`px-2 sm:px-3 py-2.5 text-right tabular-nums ${statusClass(draft[f.fieldId]?.[s] ?? null, a)}`}>{show(f, a)}</td>;
                             })}
                           </tr>
                           <tr className="border-t border-go-border">
@@ -273,7 +276,7 @@ export default function GoalTargetSplitPanelRotary({
                 <>
                   <button
                     type="button" onClick={save} disabled={saving || !allMatch}
-                    title={allMatch ? undefined : "Every section must total its yearly target before this can be saved"}
+                    title={allMatch ? undefined : "Every section must total its yearly goal before this can be saved"}
                     className="inline-flex items-center gap-1.5 h-9 rounded-go-sm bg-go-navy-700 px-6 text-go-body font-bold text-white hover:bg-go-navy-900 disabled:opacity-40"
                   >
                     {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
@@ -286,7 +289,7 @@ export default function GoalTargetSplitPanelRotary({
                     <span className="w-full sm:w-auto order-last sm:order-0 text-go-meta text-go-danger-600">
                       {badRows.map((f) => {
                         const b = baseOf(f); const st = stateOf(f.fieldId, b);
-                        const why = st.negative ? "a target cannot be negative" : st.diff > 0 ? `${st.diff} too much` : `${-st.diff} short`;
+                        const why = st.negative ? "a goal cannot be negative" : st.diff > 0 ? `${st.diff} too much` : `${-st.diff} short`;
                         return `${f.groupName || f.fieldLabel}: ${st.entered} of ${b} (${why})`;
                       }).join(" · ")}
                     </span>

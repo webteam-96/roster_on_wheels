@@ -111,7 +111,7 @@ export default function TargetDashboard({ districtId, yearId, clubPageHref }: {
 
           <div className="mt-4 max-h-144 overflow-auto rounded-lg border border-slate-200">
             <table className="min-w-full text-sm">
-              <thead className="sticky top-0 bg-[#EDF4FB] text-[13px] text-[#64748B]">
+              <thead className="sticky top-0 bg-[#EDF4FB] text-[14px] text-[#64748B]">
                 <tr>
                   <th className="px-3 py-2 text-left">Club</th>
                   <th className="px-3 py-2 text-left">Status</th>

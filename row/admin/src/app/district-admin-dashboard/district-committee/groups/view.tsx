@@ -20,9 +20,8 @@ import {
 } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { RiAddLine, RiDeleteBinLine, RiDraggable, RiPencilLine } from "@remixicon/react";
-import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgTable, AgTag, agTd, agTh } from "@/components/ag/AgUi";
 import { Button } from "@/components/base/buttons/button";
-import { Chip } from "@/components/base/badges/chip";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
@@ -208,32 +207,28 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
           </div>
         )}
 
-        <AgCard padded={false} className="overflow-hidden">
-          <div className="flex flex-wrap items-start justify-between gap-3 px-6 pt-5">
-            <AgSectionHead
-              title="Group committees"
-              hint={loading || loadingGroups ? "Loading" : `${totalCount} group${totalCount === 1 ? "" : "s"}, ${memberTotal} member place${memberTotal === 1 ? "" : "s"}${searchTerm ? ` match "${searchTerm}"` : ""}. Open a group for its members and sub-groups`}
-            />
-            {!loading && allYears.length > 0 && (
-              <form className="mb-4 flex w-full flex-wrap items-center gap-2 sm:w-auto" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
-                {/* Year comes from the top bar (?yearId=); this box only searches. */}
-                <SearchField className="w-full sm:w-64" aria-label="Search groups by name" placeholder="Group name"
-                  value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} />
-                <Button type="submit" variant="secondary">Search</Button>
-                {/* Add Group opens the dedicated add page (name + mandatory members), no popup. */}
-                {canManage && selectedYearId && (
-                  <Button type="button" leadingIcon={RiAddLine} onClick={() => router.push(`/district-admin-dashboard/district-committee/groups/add${backQs ? `?${backQs}` : ""}`)}>Add group</Button>
-                )}
-              </form>
-            )}
-          </div>
+        {/* RIZones layout and names (owner 7 Dec): "Group District Committee", search card, then the table. */}
+        <div className="flex flex-col gap-4">
+          <h2 className="m-0 mt-2 text-title-3-semibold text-accent-950">Group District Committee</h2>
+          {!loading && allYears.length > 0 && (
+            <form className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
+              {/* Year comes from the top bar (?yearId=); this box only searches. */}
+              <SearchField className="min-w-[220px] flex-[1_1_360px]" aria-label="Search groups by name" placeholder="Search by group name"
+                value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} />
+              <Button type="submit">Search</Button>
+              {/* Add Group opens the dedicated add page (name + mandatory members), no popup. */}
+              {canManage && selectedYearId && (
+                <Button type="button" leadingIcon={RiAddLine} onClick={() => router.push(`/district-admin-dashboard/district-committee/groups/add${backQs ? `?${backQs}` : ""}`)}>Add Group</Button>
+              )}
+            </form>
+          )}
 
           {(loading || loadingGroups) && (
-            <div className="flex flex-col gap-3 p-6 pt-0" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
+            <div className="flex flex-col gap-3" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div>
           )}
 
           {!loading && !loadingGroups && selectedYearId && groups.length === 0 && (
-            <div className="m-6 mt-0 rounded-lg border border-dashed border-separator-border p-8">
+            <div className="rounded-lg border border-dashed border-separator-border p-8">
               <h3 className="m-0 text-headline-semibold text-text-primary">{searchTerm ? `No group matches "${searchTerm}"` : "No group committees for this year yet"}</h3>
               <p className="m-0 mt-2 max-w-xl text-body-regular text-text-secondary">
                 {searchTerm ? "Try another name, or clear the search."
@@ -249,13 +244,13 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
             <AgTable label="Group committees">
               <thead>
                 <tr>
-                  <th className={`${agTh} w-12 text-end`}>#</th>
-                  <th className={agTh}>Group</th>
+                  <th className={`${agTh} w-12`}>#</th>
+                  <th className={agTh}>Group Name</th>
                   <th className={agTh}>Type</th>
-                  <th className={`${agTh} text-end`}>Members</th>
-                  <th className={`${agTh} text-end`}>Sub-groups</th>
-                  <th className={agTh}><span className="sr-only">Actions</span></th>
-                  {canManage && <th className={`${agTh} w-12`}><span className="sr-only">Sort</span></th>}
+                  <th className={`${agTh} text-end!`}>Members</th>
+                  <th className={`${agTh} text-end!`}>Sub-Groups</th>
+                  <th className={`${agTh} text-end!`}>Actions</th>
+                  {canManage && <th className={`${agTh} w-12`}>Sort</th>}
                 </tr>
               </thead>
               <tbody>
@@ -263,14 +258,14 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
                   const auto = isAutoManagedGroup(g.groupName);
                   return (
                     <tr key={g.id} className={navigatingId === g.id ? "pointer-events-none opacity-70" : ""}>
-                      <td className={`${agTd} text-end tabular-nums text-text-tertiary`}>{idx + 1}</td>
+                      <td className={`${agTd} tabular-nums text-text-tertiary`}>{idx + 1}</td>
                       <td className={`${agTd} min-w-52`}>
                         {navigatingId === g.id ? <span aria-busy="true">{g.groupName}</span> : g.groupName}
                       </td>
                       <td className={agTd}>
                         {auto
-                          ? <span title="Auto-managed by BOD: edit via Board of Directors"><Chip variant="caption" color="blue">Auto from BOD</Chip></span>
-                          : <Chip variant="caption" color="neutral">Manual</Chip>}
+                          ? <AgTag title="Filled from each club's Board of Directors: edit it there">Auto</AgTag>
+                          : <span className="text-text-secondary">Manual</span>}
                       </td>
                       <td className={`${agTd} text-end tabular-nums`}>{g.memberCount || 0}</td>
                       <td className={`${agTd} text-end tabular-nums`}>{g.subGroupCount || 0}</td>
@@ -296,7 +291,7 @@ export function GroupCommitteeView({ embedded = false }: { embedded?: boolean } 
               </tbody>
             </AgTable>
           )}
-        </AgCard>
+        </div>
 
         <AlertModal open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)} icon={AlertTriangle} iconClassName="text-red-600" title="Delete Group" description="Are you sure? This will delete the group, all its members, sub-groups, and sub-group members." confirmLabel="Delete" confirmClassName="bg-red-600 text-white hover:bg-red-700" onConfirm={handleDelete} cancelLabel="Cancel" onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />

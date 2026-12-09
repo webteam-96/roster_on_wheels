@@ -29,6 +29,11 @@
 /* Separators sit *between* rows only: the trailing row's boundary is drawn by
  * whatever follows the table (the container's bottom edge, or the pagination
  * footer's own border-top), so a filtered-down table never doubles up lines. */
+/* Column dividers (owner 8 Dec): a line between cells, none before the first. */
+.bui-table th + th,
+.bui-table td + td {
+  border-left: 1px solid var(--color-separator-border);
+}
 .bui-table tbody tr:not(:last-child) {
   border-bottom: 1px solid var(--color-separator-border);
 }

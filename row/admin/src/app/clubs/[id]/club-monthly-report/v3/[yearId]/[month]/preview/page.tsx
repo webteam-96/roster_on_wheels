@@ -30,7 +30,7 @@ import {
 } from "@/components/cmr/CmrGoalPanels";
 import { cmrCalendarYear, cmrUploadDate } from "@/components/cmr/cmrLabels";
 import CmrReportDesignA from "@/components/cmr/CmrReportDesignA";
-import CmrReportDesignB from "@/components/cmr/CmrReportDesignB";
+import CmrReportDesignB, { type CmrChanges } from "@/components/cmr/CmrReportDesignB";
 import CmrReportDesignC from "@/components/cmr/CmrReportDesignC";
 import CmrReportDesignD from "@/components/cmr/CmrReportDesignD";
 
@@ -44,6 +44,31 @@ const SHOW_DESIGN_SWITCH = false;
 import { downloadReportPdf, reportPdfBase64 } from "@/components/cmr/cmrPdfFromPage";
 import { fileTimestamp } from "@/lib/dateUtils";
 import CmrDownloadProgress from "@/components/cmr/CmrDownloadProgress";
+
+// What changed since the last upload (user 2026-12-02): meetings / projects not in the uploaded copy = New, the same
+// one with other details = Updated; a section with a change (or a removed item) gets "Updated" on its heading.
+function cmrChanges(live: MonthlyReportPreview, base: MonthlyReportPreview): CmrChanges {
+  const newIds: number[] = [], updatedIds: number[] = [], sections = new Set<string>();
+  const cmp = <T extends { projectId: number }>(a: T[], b: T[], sec: string, same: (x: T, y: T) => boolean) => {
+    const old = new Map(b.map((x) => [x.projectId, x]));
+    for (const x of a) {
+      const y = old.get(x.projectId);
+      if (!y) { newIds.push(x.projectId); sections.add(sec); }
+      else if (!same(x, y)) { updatedIds.push(x.projectId); sections.add(sec); }
+    }
+    if (b.some((y) => !a.some((x) => x.projectId === y.projectId))) sections.add(sec);   // removed since the upload
+  };
+  cmp(live.meetings, base.meetings, "meetings", (x, y) => x.title === y.title && x.projectDate === y.projectDate
+    && x.meetingType === y.meetingType && x.attendance === y.attendance && x.attendancePercentage === y.attendancePercentage);
+  const all = (r: MonthlyReportPreview) => Object.values(r.projects ?? {}).flat();
+  cmp(all(live), all(base), "projects", (x, y) => x.title === y.title && x.projectDate === y.projectDate
+    && x.areaOfFocusName === y.areaOfFocusName && x.projectCost === y.projectCost && x.directBeneficiaries === y.directBeneficiaries
+    && x.manHours === y.manHours);   // ROW projects have no category / sub-category (Area of Focus only)
+  if (live.memberCountLastMonth !== base.memberCountLastMonth || live.membersAdded !== base.membersAdded || live.membersDeleted !== base.membersDeleted)
+    sections.add("membership");
+  if ((live.additionalRemarks ?? "").trim() !== (base.additionalRemarks ?? "").trim()) sections.add("remarks");
+  return { newIds, updatedIds, sections: Array.from(sections) };
+}
 
 const MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -77,6 +102,9 @@ function PreviewInner() {
   };
 
   const [report, setReport] = useState<MonthlyReportPreview | null>(null);
+  // The last uploaded copy (club preview of an uploaded month) - only to mark what is New / Updated since.
+  const [uploadedCopy, setUploadedCopy] = useState<MonthlyReportPreview | null>(null);
+  const [capturing, setCapturing] = useState(false);   // drawing the emailed PDF: no New / Updated tags in it
   const [counts, setCounts] = useState<CmrMemberCounts | null>(null);
   const [trf, setTrf] = useState<TrfContribution[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -92,16 +120,27 @@ function PreviewInner() {
   const foundationForm = useClubMonthlyGoals(FOUNDATION, clubId, yearId);
   const foundationDates = useFoundationSourceDates(clubId, yearId);   // "Updated from …" notes in the report
 
+  // The club's own preview shows TODAY's data (user 2026-12-02); the PDF / Word downloads (hidden frame) and the
+  // District view show ONLY the last uploaded copy, and refuse a month never uploaded.
+  const fileMode = searchParams.get("download") === "1" || searchParams.get("word") === "1" || searchParams.get("embed") === "1";
+  const districtView = searchParams.get("view") === "1";
+  const live = !fileMode && !districtView;
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        // SAVED data only (user 2026-11-13): the PDF / Word = what is saved in the CMR, never live or typed
-        // figures - if the screen differs, the club saves (and uploads) and the PDF follows.
         const [rep, trfRows] = await Promise.all([
-          getMonthlyReportPreview(clubId, yearId, month),
+          getMonthlyReportPreview(clubId, yearId, month, live),
           getTrfContributionsByMonth(clubId, yearId, month).catch(() => [] as TrfContribution[]),
         ]);
+        if (cancelled) return;
+        if (!live && !rep.isUploadedToDistrict) {
+          setError(districtView ? "This month's report is not uploaded to the District yet."
+            : "This month's report is not uploaded to the District yet. Upload to District first, then download.");
+          return;
+        }
+        if (live && rep.isUploadedToDistrict)
+          setUploadedCopy(await getMonthlyReportPreview(clubId, yearId, month).catch(() => null));
         if (cancelled) return;
         setReport(rep);
         setTrf(trfRows);
@@ -114,7 +153,7 @@ function PreviewInner() {
       }
     })();
     return () => { cancelled = true; };
-  }, [clubId, yearId, month]);
+  }, [clubId, yearId, month, live, districtView]);
 
   const monthName = MONTHS[month] || `Month ${month}`;
   const foundation = useMemo(() => foundationTable(foundationForm, month, trf), [foundationForm, month, trf]);
@@ -144,6 +183,8 @@ function PreviewInner() {
   const year = cmrCalendarYear(report.yearLabel, month);
   const uploadedLabel = stampUploaded ?? (report.isUploadedToDistrict ? cmrUploadDate(report.uploadedToDistrictDate) : null);
   const props = { report, monthName, calendarYear: year, foundation, membership, counts, remarks, uploadedLabel, foundationDates };
+  const changes = live && uploadedCopy && !capturing && !stampUploaded ? cmrChanges(report, uploadedCopy) : null;
+  const changeCount = changes ? changes.newIds.length + changes.updatedIds.length + changes.sections.filter((s) => s === "membership" || s === "remarks").length : 0;
 
   const download = async () => {
     if (!paperRef.current) return;
@@ -184,6 +225,7 @@ function PreviewInner() {
       let pdf: string | undefined;
       if (paperRef.current) {
         const today = cmrUploadDate(new Date().toISOString());
+        setCapturing(true);
         setStampUploaded(today);
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 80)));   // let the stamp paint
         try {
@@ -191,14 +233,16 @@ function PreviewInner() {
         } catch { pdf = undefined; }
       }
       await uploadMonthlyReportToDistrict(clubId, report.reportId, pdf);
-      setReport(await getMonthlyReportPreview(clubId, yearId, month));
+      const fresh = await getMonthlyReportPreview(clubId, yearId, month, true);
+      setReport(fresh);
+      setUploadedCopy(await getMonthlyReportPreview(clubId, yearId, month).catch(() => null));
       setSuccess("Report uploaded to district successfully. The report PDF is being emailed to the DG, AG, President and Secretary.");
       setTimeout(() => router.push(returnTo || `/clubs/${clubId}/club-monthly-report/v2`), 4000);
     } catch (e: unknown) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const d = (e as any)?.response?.data;
       setError(d?.message || d?.detail || d?.title || (e instanceof Error ? e.message : "Failed to upload report to district"));
-    } finally { setUploading(false); setStampUploaded(null); }
+    } finally { setUploading(false); setStampUploaded(null); setCapturing(false); }
   };
 
   return (
@@ -209,11 +253,13 @@ function PreviewInner() {
         </LoadingLink>
         <div className="flex flex-wrap items-center gap-2">
           {SHOW_DESIGN_SWITCH && <DesignSwitch value={design} onChange={setDesign} />}
-          <button id="cmr-download-pdf" type="button" onClick={download} disabled={!ready || downloading}
+          {/* Club preview: no PDF / Word here (RIZones 2026-12-02); they download the LAST UPLOADED copy from the CMR list.
+              The buttons stay (hidden) for the list's hidden download frame, and visible in the District view. */}
+          <button id="cmr-download-pdf" type="button" onClick={download} disabled={!ready || downloading} hidden={live}
             className="inline-flex min-h-10 items-center gap-2 rounded-2lg bg-marigold px-4 text-body-medium text-accent-950 disabled:opacity-60">
             {downloading ? <CmrDownloadProgress color="bg-navy-950" /> : <><Download size={15} /> Download PDF</>}
           </button>
-          <button id="cmr-download-word" type="button" onClick={downloadWord} disabled={!ready || downloadingWord}
+          <button id="cmr-download-word" type="button" onClick={downloadWord} disabled={!ready || downloadingWord} hidden={live}
             className="inline-flex min-h-10 items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default px-4 text-body-medium text-text-primary hover:bg-background-primary-hover disabled:opacity-60">
             {downloadingWord ? <CmrDownloadProgress /> : <><FileText size={15} /> Download Word</>}
           </button>
@@ -228,12 +274,20 @@ function PreviewInner() {
           <CheckCircle2 size={16} className="mt-px shrink-0" /> {success}
         </p>
       )}
+      {/* Club preview of an uploaded month: today's data; tags show what is not in the uploaded copy. */}
+      {live && report.isUploadedToDistrict && (
+        <p className={`rounded-2lg px-4 py-3 text-sm ring-1 ${changeCount > 0 ? "bg-amber-50 text-amber-900 ring-amber-200" : "bg-background-secondary-default text-text-secondary ring-separator-border"}`}>
+          {changeCount > 0
+            ? <>Showing today&apos;s data. Items marked <b>New</b> or <b>Updated</b> changed after the last upload ({uploadedLabel}). The District, the PDF and the Word keep the uploaded copy until you <b>Upload again</b>.</>
+            : <>Showing today&apos;s data. Nothing has changed since the last upload ({uploadedLabel}).</>}
+        </p>
+      )}
       {/* The amber "Agenda, MOM … not shared to the District" note is removed from the preview (user 2026-11-13). */}
 
       {/* The report page (A4 width) on a grey desk - this exact element becomes the PDF. */}
       <div className="overflow-x-auto rounded-2lg bg-background-tertiary-default p-4 sm:p-8">
         <div className="mx-auto w-[794px] ring-1 ring-border-button-default">
-          {design === "b" ? <CmrReportDesignB ref={paperRef} {...props} />
+          {design === "b" ? <CmrReportDesignB ref={paperRef} {...props} changes={changes} />
             : design === "c" ? <CmrReportDesignC ref={paperRef} {...props} />
             : design === "d" ? <CmrReportDesignD ref={paperRef} {...props} />
             : <CmrReportDesignA ref={paperRef} {...props} />}

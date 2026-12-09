@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
@@ -12,6 +13,7 @@ import '../../../../providers/auth_provider.dart';
 import '../../../../widgets/common/custom_app_bar.dart';
 import '../../../../widgets/common/empty_state_widget.dart';
 import 'committee_member_form_screen.dart';
+import 'committee_tools.dart';
 import 'district_committee_member_detail_screen.dart';
 import 'district_committee_sub_group_form_screen.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
@@ -345,7 +347,20 @@ class _DistrictCommitteeGroupDetailScreenState
         context.watch<AuthProvider>().canEditDistrict(widget.districtId);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: CustomAppBar(title: widget.groupName),
+      appBar: CustomAppBar(title: widget.groupName, actions: [
+        if (canManage)
+          CommitteeToolsMenu(
+            lists: [
+              // Only the full list can be reordered, not search results.
+              if (_query.trim().isEmpty)
+                (label: 'Reorder members', url: '$_groupBase/members/reorder', items: [for (final m in _members) (m.id, m.name)]),
+              (label: 'Reorder sub-groups', url: '$_groupBase/sub-groups/reorder', items: [for (final g in _subGroups) (g.id, g.subGroupName)]),
+            ],
+            removedUrl: '$_groupBase/members/non-sync-removed',
+            addBackUrl: (id) => '$_groupBase/members/$id/add-as-non-member',
+            onChanged: () { _fetchMembers(); _fetchSubGroups(); },
+          ),
+      ]),
       floatingActionButton: canManage
           ? FloatingActionButton(
               backgroundColor: AppColors.primary,
@@ -394,7 +409,7 @@ class _DistrictCommitteeGroupDetailScreenState
         onChanged: _onSearchChanged,
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
-          hintText: 'Search members & sub-groups',
+          hintText: TranslationScope.of(context, 'Search members & sub-groups'),
           prefixIcon: const Icon(Icons.search_rounded, size: 20),
           suffixIcon: _query.isEmpty
               ? null

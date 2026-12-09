@@ -99,7 +99,7 @@ export function DownloadApp() {
               <h2 className="mt-5 font-sans text-[clamp(2.1rem,4vw,3.4rem)] font-extrabold leading-[1.06] tracking-[-0.03em] text-navy-950">
                 Download the <span className="text-azure">app</span>
               </h2>
-              <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-ink/75 sm:text-base">
+              <p className="mt-6 max-w-xl text-[16px] leading-relaxed text-ink/75 sm:text-base">
                 Carry ROW in your pocket: the directory,
                 events and every club connection, wherever service takes you.
               </p>
@@ -232,7 +232,7 @@ export function DownloadApp() {
               data-animate="up"
               data-animate-duration="0.7"
               data-animate-delay="0.1"
-              className="mt-4 text-[15px] leading-relaxed text-ink/70 sm:text-base"
+              className="mt-4 text-[16px] leading-relaxed text-ink/70 sm:text-base"
             >
               Everything a member reaches for between meetings: searchable, secure and
               a tap away.

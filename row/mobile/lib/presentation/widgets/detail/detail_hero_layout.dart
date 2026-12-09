@@ -51,6 +51,8 @@ class _DetailHeroGalleryState extends State<DetailHeroGallery> {
   int _current = 0;
   // index → decoded image aspect ratio (width/height); drives the frame height.
   final Map<int, double> _ratios = {};
+  // Indexes whose image failed to load: a lone failed image hides the hero (QA 7 Dec #12: a big broken box).
+  final Set<int> _failed = {};
 
   @override
   void initState() {
@@ -63,6 +65,7 @@ class _DetailHeroGalleryState extends State<DetailHeroGallery> {
     super.didUpdateWidget(old);
     if (old.urls.join('|') != widget.urls.join('|')) {
       _ratios.clear();
+      _failed.clear();
       _current = 0;
       _resolveRatios();
     }
@@ -88,7 +91,10 @@ class _DetailHeroGalleryState extends State<DetailHeroGallery> {
           setState(() => _ratios[index] = info.image.width / h);
         }
         stream.removeListener(listener);
-      }, onError: (_, __) => stream.removeListener(listener));
+      }, onError: (_, __) {
+        if (mounted) setState(() => _failed.add(index));
+        stream.removeListener(listener);
+      });
       stream.addListener(listener);
     }
   }
@@ -122,7 +128,7 @@ class _DetailHeroGalleryState extends State<DetailHeroGallery> {
   @override
   Widget build(BuildContext context) {
     final urls = widget.urls;
-    if (urls.isEmpty) return const SizedBox.shrink();
+    if (urls.isEmpty || (urls.length == 1 && _failed.contains(0))) return const SizedBox.shrink();
     final size = MediaQuery.of(context).size;
     final maxHeight = size.height * DetailHeroGallery._maxHeightFraction;
 

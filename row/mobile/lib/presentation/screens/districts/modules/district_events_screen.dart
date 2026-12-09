@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:io';
 
 import 'package:rotary_flutter_app/core/utils/caption_repeat.dart';
@@ -351,7 +352,7 @@ class _DistrictEventsScreenState extends State<DistrictEventsScreen> {
           // Search-only row (add is handled by the FAB in this layout).
           EmbeddedSearchAddBar(
             controller: _searchCtrl,
-            hintText: 'Search events',
+            hintText: TranslationScope.of(context, 'Search events'),
             addLabel: 'Add Event',
             canAdd: false,
             onSubmit: () {
@@ -435,7 +436,7 @@ class _DistrictEventsScreenState extends State<DistrictEventsScreen> {
           SliverToBoxAdapter(
             child: EmbeddedSearchAddBar(
               controller: _searchCtrl,
-              hintText: 'Search events',
+              hintText: TranslationScope.of(context, 'Search events'),
               addLabel: 'Add Event',
               canAdd: canManage,
               onSubmit: () {
@@ -1204,7 +1205,7 @@ class _EventPhotoCardState extends State<_EventPhotoCard> {
                   onChanged: (v) => widget.photo.description = v,
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'Description for this photo',
+                    hintText: TranslationScope.of(context, 'Description for this photo'),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   ),

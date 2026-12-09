@@ -1,4 +1,6 @@
 "use client";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SETUP_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { SaEmpty, SaHeader, SaMobileList } from "@/app/settings/_ag/SaParts";
 import { Button as BButton } from "@/components/base/buttons/button";
@@ -128,7 +130,7 @@ export default function FundingPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <SaHeader title="Funding" lead="Funding sources clubs pick when they add a project."
+        <SaHeader tabs={<HeroTabs tabs={SETUP_TABS} label="Setup" />} swapKey="funding" title="Funding" lead="Funding sources clubs pick when they add a project."
           actions={<>
             <BButton variant="secondary" leadingIcon={RiDownload2Line} onClick={() => exportToCSV(items, "funding", [
               { key: "name", label: "Funding Name" }, { key: "sortOrder", label: "Sort Order", numeric: true }, { key: "isActive", label: "Active" },

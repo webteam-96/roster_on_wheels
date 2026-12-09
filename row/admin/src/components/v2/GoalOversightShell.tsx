@@ -84,12 +84,12 @@ export default function GoalOversightShell({
             <p className="text-muted-foreground text-xs truncate">{roleLabel || brand}</p>
           </div>
         </div>
-        <p className="text-[10px] text-muted-foreground mt-2 px-1 tracking-wide uppercase">Signed in</p>
+        <p className="text-[14px] text-muted-foreground mt-2 px-1 tracking-wide uppercase">Signed in</p>
       </div>
 
       {/* Nav — the categories this member oversees */}
       <ScrollArea className="flex-1 px-2 py-4">
-        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-3 pb-2">Categories</p>
+        <p className="text-[14px] font-bold text-muted-foreground uppercase tracking-widest px-3 pb-2">Categories</p>
         <nav className="flex flex-col gap-0.5">
           {nav.length === 0 && (
             <p className="text-muted-foreground text-xs px-3 py-2">No categories in your scope.</p>
@@ -124,7 +124,7 @@ export default function GoalOversightShell({
           <LogOut size={14} />
           <span>Sign Out</span>
         </button>
-        <p className="text-muted-foreground text-[11px] text-center tracking-widest uppercase">Rotary {brand}</p>
+        <p className="text-muted-foreground text-[14px] text-center tracking-widest uppercase">Rotary {brand}</p>
       </div>
     </div>
   );
@@ -159,7 +159,7 @@ export default function GoalOversightShell({
             <Target size={18} className="text-blue-600 hidden sm:block" />
             <div className="min-w-0">
               <p className="font-display text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[#1B2C42] truncate">{pageTitle}</p>
-              {pageSubtitle && <p className="text-[13px] text-[#64748B] mt-0.5 truncate">{pageSubtitle}</p>}
+              {pageSubtitle && <p className="text-[14px] text-[#64748B] mt-0.5 truncate">{pageSubtitle}</p>}
             </div>
           </div>
           {headerRight && <div className="flex items-center gap-2 shrink-0">{headerRight}</div>}

@@ -9,7 +9,7 @@ The workers are console programs run by Windows Task Scheduler. As of 2026-11-18
 powershell -ExecutionPolicy Bypass -File row\deploy\workers\build-workers.ps1
 ```
 
-Output: `E:\websites\row\_local\deploy\workers\` with `GreetingsWorker`, `AwardsAutoCalcWorker`,
+Output: `C:\row\_local\deploy\workers\` with `GreetingsWorker`, `AwardsAutoCalcWorker`,
 `RotaryOrgSyncWorker`, `RccGoalsFetcher`, `RotaryOrgReportsFetcher`, this README and `setup-workers.ps1`. It contains no secrets (the script
 removes secret files and stops if a secret value is found).
 

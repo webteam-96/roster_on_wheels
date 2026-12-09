@@ -1608,8 +1608,7 @@ public class ClubMemberSweepWorker
         if (string.IsNullOrWhiteSpace(mobile)) return;
         await conn.ExecuteAsync(@"
             UPDATE member_master_profile
-            SET SecondaryMobileNumber = CASE WHEN SecondaryMobileNumber IS NULL OR SecondaryMobileNumber = ''
-                                             THEN PrimaryMobileNumber ELSE SecondaryMobileNumber END,
+            SET SecondaryMobileNumber = PrimaryMobileNumber,   -- deleted profile: always moved, replacing (user 2026-12-02)
                 PrimaryMobileNumber = NULL,
                 modified_date = NOW()
             WHERE TRIM(PrimaryMobileNumber) = TRIM(@Mobile)
@@ -1627,8 +1626,7 @@ public class ClubMemberSweepWorker
         if (string.IsNullOrWhiteSpace(email)) return;
         await conn.ExecuteAsync(@"
             UPDATE member_master_profile
-            SET SecondaryEmailId = CASE WHEN SecondaryEmailId IS NULL OR SecondaryEmailId = ''
-                                        THEN EmailId ELSE SecondaryEmailId END,
+            SET SecondaryEmailId = EmailId,   -- deleted profile: always moved, replacing (user 2026-12-02)
                 EmailId = NULL,
                 modified_date = NOW()
             WHERE LOWER(TRIM(EmailId)) = LOWER(TRIM(@Email))

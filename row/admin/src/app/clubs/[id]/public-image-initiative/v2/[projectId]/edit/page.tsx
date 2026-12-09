@@ -107,7 +107,7 @@ function SectionCard({
         <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
         <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
         <h3 className="text-headline-semibold text-text-primary">{title}</h3>
-        {locked && <span className="ml-auto text-[10px] uppercase tracking-wide text-text-tertiary">read-only</span>}
+        {locked && <span className="ml-auto text-[14px] uppercase tracking-wide text-text-tertiary">read-only</span>}
       </div>
       <div className={`p-6 ${locked ? "opacity-60 pointer-events-none" : ""}`}>{children}</div>
     </div>
@@ -874,7 +874,7 @@ export default function PublicImageInitiativeV2EditPage() {
                       </button>
                     </div>
                     {photo.isPrimary && (
-                      <div className="absolute bottom-0 left-0 right-0 bg-amber-400/90 text-amber-900 text-[10px] font-bold text-center py-0.5">PRIMARY</div>
+                      <div className="absolute bottom-0 left-0 right-0 bg-amber-400/90 text-amber-900 text-[14px] font-bold text-center py-0.5">PRIMARY</div>
                     )}
                   </div>
                   <textarea

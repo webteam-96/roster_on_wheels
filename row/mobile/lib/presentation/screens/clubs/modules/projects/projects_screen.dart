@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'dart:async';
 import 'package:rotary_flutter_app/core/utils/caption_repeat.dart';
 import 'package:file_picker/file_picker.dart';
@@ -1110,7 +1111,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           DropdownMenuItem<int>(
                             value: y.id,
                             child: Text(
-                              '${y.yearLabel}${y.isCurrent ? " (Current)" : ""}',
+                              currentYearLabel(context, y.yearLabel, y.isCurrent),
                             ),
                           ),
                       ],
@@ -4487,7 +4488,7 @@ class _PhotoCardState extends State<_PhotoCard> {
                     isDense: true,
                     filled: true,
                     fillColor: AppColors.background,
-                    hintText: 'Add a description (optional)',
+                    hintText: TranslationScope.of(context, 'Add a description (optional)'),
                     hintStyle: AppFonts.body(
                       fontSize: 13,
                       color: AppColors.textMuted,
@@ -4684,10 +4685,10 @@ class _ParentProjectPickerState extends State<_ParentProjectPicker> {
           const SizedBox(height: 12),
           TextField(
             controller: _searchCtrl,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Search ongoing projects',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: TranslationScope.of(context, 'Search ongoing projects'),
+              border: const OutlineInputBorder(),
             ),
             onChanged: _search,
           ),

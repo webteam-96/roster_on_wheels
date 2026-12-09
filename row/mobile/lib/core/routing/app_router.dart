@@ -142,6 +142,7 @@ import '../../presentation/screens/member_map/business_directory_screen.dart';
 import '../../presentation/screens/member_map/member_map_screen.dart';
 import '../../presentation/screens/goal_setting/district_goal_messages_screen.dart';
 import '../../presentation/screens/planning/next_year_screen.dart';
+import '../../presentation/screens/moderation/admin_goals.dart';
 import '../../presentation/screens/settings/comms_preferences_screen.dart';
 import '../../presentation/screens/settings/language_screen.dart';
 import '../../presentation/screens/help/help_screen.dart';
@@ -165,6 +166,16 @@ import '../../presentation/screens/clubs/club_website_share_screen.dart';
 import '../../presentation/screens/service_hours/service_hours_screen.dart';
 import '../../presentation/screens/participation_points/participation_points_screen.dart';
 import '../../presentation/screens/job_board/job_board_screen.dart';
+import '../../presentation/screens/member_insights/member_insights_screen.dart';
+import '../../presentation/screens/moderation/review_queue_screen.dart';
+import '../../presentation/screens/moderation/admin_lists.dart';
+import '../../presentation/screens/moderation/admin_more.dart';
+import '../../presentation/screens/goal_setting/district_set_goals_club_screen.dart';
+import '../../presentation/screens/profile_updates/profile_updates_screen.dart';
+import '../../presentation/screens/password_resets/password_resets_screen.dart';
+import '../../presentation/screens/invite_prompts/invite_prompts_screen.dart';
+import '../../presentation/screens/engagement/spotlight_cards_screen.dart';
+import '../../presentation/screens/districts/modules/meeting_compliance_screen.dart';
 import 'package:rotary_flutter_app/presentation/widgets/common/empty_state_widget.dart';
 
 /// The live [GoRouter], exposed so non-widget code — specifically the push
@@ -304,6 +315,70 @@ class AppRouter {
         // Year-end rollover preview (gap agent)
         GoRoute(path: '/clubs/:id/rollover', builder: (_, state) => RolloverScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/rollover', builder: (_, state) => RolloverScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        // Web-to-app parity (2026-12-07): club and district admin pages
+        GoRoute(path: '/clubs/:id/member-insights', builder: (_, state) => MemberInsightsScreen(clubId: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/profile-updates', builder: (_, state) => ProfileUpdatesScreen(clubId: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/password-resets', builder: (_, state) => PasswordResetsScreen(clubId: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/invite-prompts', builder: (_, state) => InvitePromptsScreen(clubId: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/engagement', builder: (_, state) => SpotlightCardsScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/engagement', builder: (_, state) => SpotlightCardsScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/meeting-compliance', builder: (_, state) => MeetingComplianceScreen.club(clubId: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/meeting-compliance', builder: (_, state) => MeetingComplianceScreen.district(districtId: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/service-hours-review', builder: (_, state) => serviceHoursReviewScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/chat-moderation', builder: (_, state) => chatModerationScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/chat-moderation', builder: (_, state) => chatModerationScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/district-set-goals', builder: (_, state) => DistrictSetGoalsClubScreen(clubId: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/surveys-admin', builder: (_, state) => surveysAdminScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/surveys-admin', builder: (_, state) => surveysAdminScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/volunteer-sheets', builder: (_, state) => volunteerSheetsAdminScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/meeting-duties', builder: (_, state) => meetingDutiesScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/member-lists', builder: (_, state) => smartListsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/tags', builder: (_, state) => tagsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/profile-fields', builder: (_, state) => profileFieldsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/contacts', builder: (_, state) => contactsScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/contacts', builder: (_, state) => contactsScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/former-members', builder: (_, state) => formerMembersScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/service-hours-report', builder: (_, state) => serviceHoursReportScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/service-hours-report', builder: (_, state) => serviceHoursReportScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/service-contributions', builder: (_, state) => serviceContributionsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/foundation-recognition', builder: (_, state) => foundationDesignationsReportScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/foundation-recognition', builder: (_, state) => foundationDesignationsReportScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/grants-review', builder: (_, state) => districtGrantsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/escalation-settings', builder: (_, state) => escalationSettingsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/escalation-alerts', builder: (_, state) => escalationAlertsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/engagement-settings', builder: (_, state) => engagementSettingsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/privacy-requests', builder: (_, state) => privacyRequestsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/committees-admin', builder: (_, state) => committeesAdminScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/committees-admin', builder: (_, state) => committeesAdminScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/contact-groups', builder: (_, state) => contactGroupsScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/contact-groups', builder: (_, state) => contactGroupsScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/contact-duplicates', builder: (_, state) => contactDuplicatesScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/contact-duplicates', builder: (_, state) => contactDuplicatesScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/ri-transfer-in', builder: (_, state) => riTransferInScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/subscription', builder: (_, state) => subscriptionScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/subscription', builder: (_, state) => subscriptionScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/accounts-chart', builder: (_, state) => chartOfAccountsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/accounts-vendors', builder: (_, state) => vendorsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/accounts-reports', builder: (_, state) => accountsReportsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/cmr-email-settings', builder: (_, state) => cmrEmailSettingsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/district-admins', builder: (_, state) => districtAdminsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/goal-reports', builder: (_, state) => districtGoalReportsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/set-goals', builder: (_, state) => districtSetGoalsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/rcc-points', builder: (_, state) => rccPointsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/goal-reports', builder: (_, state) => clubGoalReportsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/rotary-sync', builder: (_, state) => rotarySyncScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/youth-admin', builder: (_, state) => youthAdminScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/youth-admin', builder: (_, state) => youthAdminScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/participation-rules', builder: (_, state) => participationRulesScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/participation-awards', builder: (_, state) => participationAwardsScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/speaker-bureau-admin', builder: (_, state) => districtSpeakerBureauScreen(int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/email-settings', builder: (_, state) => commsSettingsScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/email-settings', builder: (_, state) => commsSettingsScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/email-delivery', builder: (_, state) => commsDeliveryScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/email-delivery', builder: (_, state) => commsDeliveryScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/clubs/:id/donation-campaigns', builder: (_, state) => donationCampaignsScreen(isDistrict: false, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/donation-campaigns', builder: (_, state) => donationCampaignsScreen(isDistrict: true, id: int.parse(state.pathParameters['id']!))),
+        GoRoute(path: '/districts/:id/job-board-review', builder: (_, state) => jobBoardReviewScreen(int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/districts/:id/goal-messages', builder: (_, state) => DistrictGoalMessagesScreen(districtId: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/speakers', builder: (_, state) => ClubSpeakersScreen(clubId: int.parse(state.pathParameters['id']!))),
         GoRoute(path: '/clubs/:id/bulletins', builder: (_, state) => ClubBulletinsScreen(clubId: int.parse(state.pathParameters['id']!))),

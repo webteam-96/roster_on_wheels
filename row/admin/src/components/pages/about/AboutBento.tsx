@@ -42,7 +42,7 @@ export function AboutBento() {
               About Rotary Clubs in{" "}
               <span className="text-azure">Zones 4,&nbsp;5,&nbsp;6,&nbsp;7&nbsp;&amp;&nbsp;8</span>
             </h2>
-            <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-ink/75 sm:text-base">
+            <p className="mt-6 max-w-xl text-[16px] leading-relaxed text-ink/75 sm:text-base">
               Service, diversity and community spirit: uniting clubs, inspiring
               leaders, transforming lives.
             </p>
@@ -78,7 +78,7 @@ export function AboutBento() {
                   {s.count.toLocaleString(appLocale())}
                   {s.suffix}
                 </p>
-                <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/70">
+                <p className="mt-1.5 text-[14px] font-semibold uppercase tracking-[0.16em] text-white/70">
                   {s.label}
                 </p>
               </div>

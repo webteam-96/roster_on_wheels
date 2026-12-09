@@ -8,6 +8,7 @@ export interface GoalCategoryDto {
 
 export interface GoalFieldWithValueDto {
   fieldId: number;
+  rotaryOrgAt?: string | null;   // new goal screens only: when this Rotary.org (RCC) figure was read from Rotary.org
   groupName: string;
   fieldKey: string;
   fieldLabel: string;

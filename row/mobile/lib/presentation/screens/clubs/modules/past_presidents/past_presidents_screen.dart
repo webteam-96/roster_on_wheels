@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -145,7 +146,7 @@ class _PastPresidentsScreenState extends State<PastPresidentsScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                   child: TextField(
                     decoration: InputDecoration(
-                      hintText: 'Search by name or year...',
+                      hintText: TranslationScope.of(context, 'Search by name or year...'),
                       prefixIcon: const Icon(Icons.search, size: 20),
                       isDense: true,
                       border: OutlineInputBorder(
@@ -736,7 +737,7 @@ class _PresidentFormScreenState extends State<_PresidentFormScreen> {
                           TextField(
                             controller: _memberSearchCtrl,
                             decoration: InputDecoration(
-                              hintText: 'Search club members...',
+                              hintText: TranslationScope.of(context, 'Search club members...'),
                               prefixIcon: const Icon(Icons.search, size: 20),
                               isDense: true,
                               border: OutlineInputBorder(

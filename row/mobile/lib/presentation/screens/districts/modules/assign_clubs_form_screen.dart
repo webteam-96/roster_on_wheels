@@ -1,3 +1,5 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import '../../../../core/constants/api_constants.dart';
@@ -440,7 +442,7 @@ class _AssignClubsFormScreenState extends State<AssignClubsFormScreen> {
             .map((y) => DropdownMenuItem<int>(
                   value: y.id,
                   child: Text(
-                    '${y.yearLabel}${y.isCurrent ? " (Current)" : ""}',
+                    currentYearLabel(context, y.yearLabel, y.isCurrent),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -465,7 +467,7 @@ class _AssignClubsFormScreenState extends State<AssignClubsFormScreen> {
           isDense: true,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          hintText: 'Search by name, mobile, or email...',
+          hintText: TranslationScope.of(context, 'Search by name, mobile, or email...'),
           prefixIcon: const Icon(Icons.search, size: 20),
           suffixIcon: _searching
               ? const Padding(
@@ -629,7 +631,7 @@ class _AssignClubsFormScreenState extends State<AssignClubsFormScreen> {
           isDense: true,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          hintText: 'Filter clubs...',
+          hintText: TranslationScope.of(context, 'Filter clubs...'),
           prefixIcon: const Icon(Icons.filter_list, size: 20),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         ),

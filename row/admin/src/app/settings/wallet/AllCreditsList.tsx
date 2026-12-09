@@ -297,13 +297,13 @@ export default function AllCreditsList({ refreshKey = 0 }: { refreshKey?: number
                         {r.source}
                       </Badge>
                       {r.entryType !== "Added" && r.entryType !== "Purchased" && (
-                        <div className="text-[11px] text-text-tertiary mt-0.5">{r.entryType}</div>
+                        <div className="text-[14px] text-text-tertiary mt-0.5">{r.entryType}</div>
                       )}
                     </td>
                     <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{r.districtNumber || "–"}</td>
                     <td className={cx(agTd, "min-w-48  font-medium text-text-primary")}>
                       {r.clubName || "–"}
-                      {r.note && <div className="text-[11px] font-normal text-status-orange-text max-w-xs">{r.note}</div>}
+                      {r.note && <div className="text-[14px] font-normal text-status-orange-text max-w-xs">{r.note}</div>}
                     </td>
                     <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{r.creditType}</td>
                     <td className={cx(agTd, "text-end whitespace-nowrap tabular-nums", r.credits == null ? "text-text-tertiary italic" : "text-text-primary")}>{creditsText(r)}</td>

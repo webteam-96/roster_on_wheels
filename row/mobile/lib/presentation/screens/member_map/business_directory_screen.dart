@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart' hide Text;
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../providers/auth_provider.dart';
+import 'business_review_screen.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../../../core/utils/snackbar_utils.dart';
@@ -98,8 +101,23 @@ class _BusinessDirectoryScreenState extends State<BusinessDirectoryScreen> {
     final mine = _mine;
     final listing = mine?['listing'] as Map<String, dynamic>?;
     final results = _results;
+    // Admins review listings for the district they manage, else for a club they manage (same rule as the API).
+    final auth = context.watch<AuthProvider>();
+    final districtId = _clubs.isEmpty ? null : (_clubs.first['districtId'] as num?)?.toInt();
+    final adminClub = _clubs.where((c) => auth.isClubAdminOf((c['clubId'] as num).toInt())).firstOrNull;
+    final reviewScope = districtId != null && auth.isDistrictAdminOf(districtId)
+        ? (true, districtId)
+        : adminClub != null ? (false, (adminClub['clubId'] as num).toInt()) : null;
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Business directory'),
+      appBar: CustomAppBar(title: 'Business directory', actions: [
+        if (reviewScope != null)
+          IconButton(
+            tooltip: 'Review listings',
+            icon: const Icon(Icons.fact_check_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => BusinessReviewScreen(isDistrict: reviewScope.$1, id: reviewScope.$2))),
+          ),
+      ]),
       body: _error != null
           ? EmptyStateWidget(icon: Icons.error_outline, title: 'Could not load the directory', subtitle: _error!)
           : mine == null

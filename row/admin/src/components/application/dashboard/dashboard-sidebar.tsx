@@ -118,13 +118,13 @@ export function NavItem({
         "transition-[width,background-color] duration-300 ease-in-out",
         collapsed ? "w-9" : "w-full",
         isSelected
-          ? "bg-accent-300"
+          ? "bg-marigold"
           : "hover:bg-white/10",
       )}
     >
       <span className="flex min-w-0 items-center gap-2">
         <Icon
-          className={cx("size-5 shrink-0", isSelected ? "text-accent-950" : "text-accent-300")}
+          className={cx("size-5 shrink-0", isSelected ? "text-accent-950" : "text-accent-200")}
           aria-hidden
         />
         <Collapsible collapsed={collapsed}>
@@ -133,7 +133,7 @@ export function NavItem({
               // ROW: long labels ("Service Projects & Public Image") wrap when expanded instead of clipping.
               "text-headline-medium",
               collapsed ? "whitespace-nowrap" : "text-start leading-tight",
-              isSelected ? "text-accent-950" : "text-accent-100",
+              isSelected ? "font-semibold text-accent-950" : "text-accent-50",
             )}
           >
             {label}

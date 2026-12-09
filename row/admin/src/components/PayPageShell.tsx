@@ -23,7 +23,7 @@ export default function PayPageShell({ title, wide, children }: { title?: ReactN
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       {/* Helpline bar (full width) */}
-      <div className="w-full text-white/90 text-[11px] sm:text-xs py-1.5 px-4 text-center" style={{ backgroundColor: NAVY_DARK }}>
+      <div className="w-full text-white/90 text-[14px] sm:text-xs py-1.5 px-4 text-center" style={{ backgroundColor: NAVY_DARK }}>
         {phones.length > 0 && <>Help line: {phones.join(" / ")}</>}
         <span className="hidden sm:inline">{hours && <> &nbsp;·&nbsp; {hours}</>}{email && <> &nbsp;·&nbsp; {email}</>}</span>
       </div>

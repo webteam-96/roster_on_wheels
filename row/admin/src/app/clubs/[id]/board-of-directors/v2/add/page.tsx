@@ -279,7 +279,7 @@ export default function BoardOfDirectorsV2AddPage() {
             </button>
           </div>
           {!pastYearSelected && (
-            <div className="flex items-start gap-2 mb-3 text-[11px] text-text-secondary">
+            <div className="flex items-start gap-2 mb-3 text-[14px] text-text-secondary">
               <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-text-tertiary" />
               <span>Non-member entries are for past years only. Choose a past Rotary year below to enable them.</span>
             </div>
@@ -287,7 +287,7 @@ export default function BoardOfDirectorsV2AddPage() {
 
           {personType === "nonmember" ? (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[11px] font-medium text-text-secondary">
+              <div className="flex items-center gap-2 text-[14px] font-medium text-text-secondary">
                 <UserPlus className="h-3.5 w-3.5 text-text-tertiary" />
                 Enter the details of a person who is not in the system. All three fields are required.
               </div>

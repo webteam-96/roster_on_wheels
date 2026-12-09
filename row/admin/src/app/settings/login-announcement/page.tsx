@@ -1,5 +1,7 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { APP_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { SaEmpty, FontSizeSelect } from "@/app/settings/_ag/SaParts";
 import { Button as BButton } from "@/components/base/buttons/button";
@@ -528,7 +530,7 @@ export default function LoginAnnouncementPage() {
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <AgHero
+        <AgHero tabs={<HeroTabs tabs={APP_TABS} label="Mobile app" />} swapKey="login-announcement"
           chips={<><HeroChip>Super admin</HeroChip><HeroChip>Popup after sign-in</HeroChip></>}
           title="Login Announcement"
           lead="A popup shown to selected roles after they sign in, optionally limited by purchases and location."
@@ -544,8 +546,7 @@ export default function LoginAnnouncementPage() {
           <AgCard><SkeletonText lines={8} /></AgCard>
         ) : items.length === 0 ? (
           <AgCard>
-            <SaEmpty icon={RiMegaphoneLine} title="No announcements yet" text="Write a message, pick who sees it after sign-in, and switch it on."
-              action={<BButton size="small" leadingIcon={RiAddLine} onClick={openAdd}>Add Announcement</BButton>} />
+            <SaEmpty icon={RiMegaphoneLine} title="No announcements yet" text="Write a message, pick who sees it after sign-in, and switch it on." />
           </AgCard>
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">

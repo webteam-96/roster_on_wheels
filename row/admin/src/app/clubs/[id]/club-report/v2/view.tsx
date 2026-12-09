@@ -116,7 +116,7 @@ function ClubReportV2PageStub() {
                 {success && <span className="text-xs text-status-lime-text">{success}</span>}
                 {error && <span className="text-xs text-status-rose-text">{error}</span>}
               </div>
-              <p className="text-[11px] text-text-tertiary mt-2">
+              <p className="text-[14px] text-text-tertiary mt-2">
                 District Awards: Total Points per question only. Extended: Base · Achieved · Total per question.
               </p>
             </div>
@@ -1535,7 +1535,7 @@ function BodSectionRow({
 function SubsectionHeader({ title }: { title: string }) {
   return (
     <li className="bg-background-secondary-default px-5 py-2 border-b border-separator-border">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+      <p className="text-[14px] font-semibold uppercase tracking-wider text-text-secondary">
         {title}
       </p>
     </li>

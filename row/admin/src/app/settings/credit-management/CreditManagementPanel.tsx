@@ -62,7 +62,8 @@ interface UsageHistoryItem {
  * /settings/credit-management page, now shown inside Settings › Wallet under "Offline".
  * `embedded` hides the page header; `onChanged` lets Wallet refresh its combined list.
  */
-export default function CreditManagementPanel({ embedded = false, onChanged }: { embedded?: boolean; onChanged?: () => void } = {}) {
+// scope (owner 8 Dec): the Clubs tab gives and lists club credits only, the Districts tab district-level credits only.
+export default function CreditManagementPanel({ embedded = false, onChanged, scope }: { embedded?: boolean; onChanged?: () => void; scope?: "club" | "district" } = {}) {
   const { isSuperAdmin } = useAuth();
 
   // Form state
@@ -211,6 +212,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
     setLoading(true);
     try {
       const params: Record<string, any> = { page, pageSize };
+      if (scope) params.level = scope;
       if (filterDistrictId) params.districtId = Number(filterDistrictId);
       if (filterClubId) params.clubId = Number(filterClubId);
       if (filterType) params.creditType = filterType;
@@ -220,7 +222,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
       setTotalCount(res.totalCount);
     } catch { /* ignore */ }
     setLoading(false);
-  }, [page, filterDistrictId, filterClubId, filterType, filterStatus]);
+  }, [page, filterDistrictId, filterClubId, filterType, filterStatus, scope]);
 
   useEffect(() => { fetchCredits(); }, [fetchCredits]);
 
@@ -228,6 +230,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
     setHistoryLoading(true);
     try {
       const params: Record<string, any> = { page: historyPage, pageSize };
+      if (scope) params.level = scope;
       if (historyFilterDistrictId) params.districtId = Number(historyFilterDistrictId);
       if (historyFilterClubId) params.clubId = Number(historyFilterClubId);
       if (historyFilterType) params.creditType = historyFilterType;
@@ -235,7 +238,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
       setHistoryItems(res);
     } catch { /* ignore */ }
     setHistoryLoading(false);
-  }, [historyPage, historyFilterDistrictId, historyFilterClubId, historyFilterType]);
+  }, [historyPage, historyFilterDistrictId, historyFilterClubId, historyFilterType, scope]);
 
   useEffect(() => {
     if (activeTab === "history") fetchHistory();
@@ -244,7 +247,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
   const buildFormData = (creditType: string, count: string): FormData => {
     const fd = new FormData();
     fd.append("fkDistrictId", formDistrictId);
-    fd.append("fkClubId", formClubId || "0");
+    fd.append("fkClubId", scope === "district" ? "0" : formClubId || "0");
     fd.append("creditType", creditType);
     fd.append("creditCount", count);
     fd.append("toDate", formToDate);
@@ -257,6 +260,10 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
   const handleAddCredit = async () => {
     if (!formDistrictId || !formToDate) {
       setErrorMessage("District and Expiry Date are required.");
+      return;
+    }
+    if (scope === "club" && !(Number(formClubId) > 0)) {
+      setErrorMessage("Please choose a club.");
       return;
     }
     if (!formCreditCount) {
@@ -328,18 +335,20 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                   </SelectContent>
                 </Select>
               </div>
+              {scope !== "district" && (
               <div className="space-y-2">
-                <Label>Club <span className="text-text-secondary text-xs">(optional. Leave blank for district-level)</span></Label>
+                <Label>{scope === "club" ? "Club *" : <>Club <span className="text-text-secondary text-xs">(optional. Leave blank for district-level)</span></>}</Label>
                 <Select value={formClubId} onValueChange={setFormClubId} disabled={!formDistrictId}>
-                  <SelectTrigger><SelectValue placeholder="All Clubs (District Level)" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={scope === "club" ? "Select Club" : "All Clubs (District Level)"} /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="0">All Clubs (District Level)</SelectItem>
+                    {scope !== "club" && <SelectItem value="0">All Clubs (District Level)</SelectItem>}
                     {clubs.map((c) => (
                       <SelectItem key={c.id} value={String(c.id)}>{c.clubName}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
+              )}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="space-y-2">
@@ -394,7 +403,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Select value={filterClubId} onValueChange={(v) => { setFilterClubId(v === "all" ? "" : v); setPage(1); }}>
+                  {scope !== "district" && <Select value={filterClubId} onValueChange={(v) => { setFilterClubId(v === "all" ? "" : v); setPage(1); }}>
                     <SelectTrigger><SelectValue placeholder="All Clubs" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Clubs</SelectItem>
@@ -402,7 +411,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                         <SelectItem key={c.id} value={String(c.id)}>{c.clubName}</SelectItem>
                       ))}
                     </SelectContent>
-                  </Select>
+                  </Select>}
                   <Select value={filterType} onValueChange={(v) => { setFilterType(v === "all" ? "" : v); setPage(1); }}>
                     <SelectTrigger><SelectValue placeholder="All Types" /></SelectTrigger>
                     <SelectContent>
@@ -568,7 +577,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Select value={historyFilterClubId} onValueChange={(v) => { setHistoryFilterClubId(v === "all" ? "" : v); setHistoryPage(1); }}>
+                  {scope !== "district" && <Select value={historyFilterClubId} onValueChange={(v) => { setHistoryFilterClubId(v === "all" ? "" : v); setHistoryPage(1); }}>
                     <SelectTrigger><SelectValue placeholder="All Clubs" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Clubs</SelectItem>
@@ -576,7 +585,7 @@ export default function CreditManagementPanel({ embedded = false, onChanged }: {
                         <SelectItem key={c.id} value={String(c.id)}>{c.clubName}</SelectItem>
                       ))}
                     </SelectContent>
-                  </Select>
+                  </Select>}
                   <Select value={historyFilterType} onValueChange={(v) => { setHistoryFilterType(v === "all" ? "" : v); setHistoryPage(1); }}>
                     <SelectTrigger><SelectValue placeholder="All Types" /></SelectTrigger>
                     <SelectContent>

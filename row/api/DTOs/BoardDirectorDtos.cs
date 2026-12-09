@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 // Designation Master
@@ -13,12 +14,14 @@ public class DesignationDto
 
 public class CreateDesignationDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string DesignationName { get; set; } = "";
     public int SortOrder { get; set; }
 }
 
 public class UpdateDesignationDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string DesignationName { get; set; } = "";
     public int SortOrder { get; set; }
     /// <summary>Null keeps the current mapping; "" clears it.</summary>
@@ -59,22 +62,32 @@ public class BoardDirectorDto
 public class CreateBoardDirectorDto
 {
     public int? MemberId { get; set; }
+    [MaxLength(200)]
     public string? NonMemberName { get; set; }
+    [MaxLength(20)]
     public string? NonMemberMobile { get; set; }
+    [OptionalEmail, MaxLength(200)]
     public string? NonMemberEmail { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Designation is required.")]
     public int DesignationId { get; set; }
     public string? CustomDesignation { get; set; }   // required when the designation is "Other"
+    [Range(1, int.MaxValue, ErrorMessage = "Year is required.")]
     public int YearId { get; set; }
 }
 
 public class UpdateBoardDirectorDto
 {
     public int? MemberId { get; set; }
+    [MaxLength(200)]
     public string? NonMemberName { get; set; }
+    [MaxLength(20)]
     public string? NonMemberMobile { get; set; }
+    [OptionalEmail, MaxLength(200)]
     public string? NonMemberEmail { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Designation is required.")]
     public int DesignationId { get; set; }
     public string? CustomDesignation { get; set; }   // required when the designation is "Other"
+    [Range(1, int.MaxValue, ErrorMessage = "Year is required.")]
     public int YearId { get; set; }
 }
 

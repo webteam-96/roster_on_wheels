@@ -26,14 +26,9 @@ import AgTabSwap from "@/components/ag/AgTabSwap";
 import DistrictCommitteeTab from "../district-committee/page";
 import AgTab from "../ag/page";
 import ClubsTab from "../clubs/page";
-import { MoreHorizontal, ShieldCheck, ShieldOff, Eye, CalendarDays } from "@/components/icons";
-import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AG, AgCard, AgError, AgPageSkeleton, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
-import { AgDonut } from "@/components/ag/AgCharts";
-import { AgClubBars } from "@/components/ag/AgClubBars";
-import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { MoreHorizontal, ShieldCheck, ShieldOff, Eye, CalendarDays, Users, UserPlus, UserMinus } from "@/components/icons";
+import { AgError, AgPageSkeleton, AgStatRow, AgTable, AgTag, agTd, agTh } from "@/components/ag/AgUi";
 import { Avatar } from "@/components/base/avatar/avatar";
-import { Chip } from "@/components/base/badges/chip";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Button as BoardButton } from "@/components/base/buttons/button";
 import { Pagination as BoardPagination } from "@/components/base/pagination/pagination";
@@ -41,7 +36,7 @@ import { cx } from "@/utils/cx";
 import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { fmtInt } from "@/components/dashboard/formatters";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -95,24 +90,11 @@ interface ExtendedMembership {
 type RoleTabKey = "districtCommittee" | "assistantGovernors" | "clubs";
 type TabKey = "directory" | RoleTabKey;
 
-const TAB_LABELS: Record<TabKey, string> = {
-  directory: "Directory",
-  districtCommittee: "District Committee",
-  assistantGovernors: "Assistant Governors",
-  clubs: "Clubs",
-};
-
 const ROLE_TAB_KEYS: RoleTabKey[] = ["districtCommittee", "assistantGovernors", "clubs"];
-
-const TAB_HINTS: Record<RoleTabKey, string> = {
-  districtCommittee: "District committee and group committees, with officer progression",
-  assistantGovernors: "Who looks after which clubs this Rotary year",
-  clubs: "Every club in the district, with meetings, sync and websites",
-};
 
 function PendingChip({ label = "Pending" }: { label?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 ring-1 ring-amber-200">
+    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[14px] font-semibold uppercase tracking-wide text-amber-700 ring-1 ring-amber-200">
       <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
       {label}
     </span>
@@ -299,10 +281,6 @@ export default function DistrictAdminMembershipPage() {
     }
   };
 
-  const genderUnknown = Math.max(0, kpiTotal - (data.maleMembers ?? 0) - (data.femaleMembers ?? 0));
-  const clubRows = [...(data.clubBreakdown ?? [])].sort((a, b) => b.members - a.members);
-  const trend = data.monthlyTrend ?? [];
-  const ageGroups = data.ageGroups ?? [];
   const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
 
   return (
@@ -315,75 +293,13 @@ export default function DistrictAdminMembershipPage() {
         </div>
       )}
 
-      <AgHero
-        chips={<>
-          <HeroChip dot="#5EEAD4">RY {data.district.yearLabel || "–"}</HeroChip>
-          {data.district.districtNumber && <HeroChip>District {data.district.districtNumber}</HeroChip>}
-          <HeroChip>{fmtInt(data.district.totalClubs ?? clubRows.length)} clubs</HeroChip>
-        </>}
-        title="Membership"
-        lead="Every member across the district's clubs: who joined, who left, and the full directory with admin roles."
-      >
-        <HeroTile label="Total Members" value={kpisPending ? "–" : fmtInt(kpiTotal)} sub={kpisPending ? "Pending" : "District-wide"} />
-        <HeroTile label="New This Year" value={kpisPending ? "–" : fmtInt(kpiNewThisYear)} sub={`RY ${data.district.yearLabel}`} />
-        <HeroTile label="Terminated" value={kpisPending ? "–" : fmtInt(kpiTerminated)} sub={`RY ${data.district.yearLabel}`} />
-        <HeroTile label="Net Change" value={kpisPending ? "–" : `${kpiNewThisYear - kpiTerminated >= 0 ? "+" : ""}${fmtInt(kpiNewThisYear - kpiTerminated)}`} sub="Joined minus left" />
-      </AgHero>
+      {activeTab === "directory" && <AgStatRow items={[
+        { label: "Total Members", value: kpisPending ? "–" : fmtInt(kpiTotal), icon: Users },
+        { label: "New This Year", value: kpisPending ? "–" : fmtInt(kpiNewThisYear), icon: UserPlus, tone: "green" },
+        { label: "Terminated", value: kpisPending ? "–" : fmtInt(kpiTerminated), icon: UserMinus, tone: "red" },
+      ]} />}
 
-      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12">
-        <AgCard className="xl:col-span-5">
-          <AgSectionHead title="Who our members are" hint="Gender split and the size of each club" />
-          <AgDonut
-            metric="Members"
-            total={fmtInt(kpiTotal)}
-            items={[
-              { id: "male", name: "Male", value: data.maleMembers ?? 0, display: fmtInt(data.maleMembers ?? 0) },
-              { id: "female", name: "Female", value: data.femaleMembers ?? 0, display: fmtInt(data.femaleMembers ?? 0) },
-              { id: "unknown", name: "Not recorded", value: genderUnknown, display: fmtInt(genderUnknown) },
-            ]}
-          />
-          {clubRows.length > 0 && (
-            <div className="mt-5 border-t border-separator-border pt-5">
-              <p className="m-0 mb-3 text-body-medium text-text-secondary">Members by club</p>
-              <AgClubBars metric="members" items={clubRows.slice(0, 8).map((c) => ({ id: c.clubId, name: c.clubName, value: c.members, display: fmtInt(c.members) }))} />
-            </div>
-          )}
-        </AgCard>
-
-        <AgCard className="xl:col-span-7">
-          <AgSectionHead title="Joiners by month" hint={`New members by month · RY ${data.district.yearLabel}`} />
-          {trend.length === 0 ? (
-            <p className="m-0 text-body-regular text-text-secondary">No joiners recorded yet this year.</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={260}>
-              <AreaChart data={trend}>
-                <CartesianGrid vertical={false} stroke={AG.line} />
-                <XAxis dataKey="month" tick={{ fontSize: 12, fill: AG.muted }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 12, fill: AG.muted }} width={28} allowDecimals={false} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: `1px solid ${AG.line}`, boxShadow: "none" }} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Area type="monotone" dataKey="male" name="Male" stroke={AG.blueDark} fill={AG.blueDark} fillOpacity={0.12} strokeWidth={2} />
-                <Area type="monotone" dataKey="female" name="Female" stroke={AG.gold} fill={AG.gold} fillOpacity={0.12} strokeWidth={2} />
-                <Area type="monotone" dataKey="honorary" name="Honorary" stroke={AG.blue} fill="transparent" strokeWidth={2} />
-              </AreaChart>
-            </ResponsiveContainer>
-          )}
-          {ageGroups.length > 0 && (
-            <div className="mt-5 flex flex-col gap-2.5 border-t border-separator-border pt-5">
-              <p className="m-0 text-body-medium text-text-secondary">Age groups</p>
-              {ageGroups.map((g) => (
-                <div key={g.label} className="grid grid-cols-[4rem_1fr_2.5rem] items-center gap-3">
-                  <span className="text-body-2-medium text-text-secondary">{g.label}</span>
-                  <AgProgress value={(g.count / Math.max(1, ...ageGroups.map((x) => x.count))) * 100} tone="navy" label={`Age ${g.label}: ${g.count}`} />
-                  <span className="text-end text-body-2-medium tabular-nums text-text-primary">{fmtInt(g.count)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </AgCard>
-      </div>
-
-      <AgCard>
+      <div>
         {/* Role tabs are NAVIGATION LINKS to their module pages; only Directory renders inline below. */}
         <Tabs
           value={activeTab}
@@ -399,25 +315,8 @@ export default function DistrictAdminMembershipPage() {
             window.history.replaceState(null, "", `${window.location.pathname}${qs.size ? `?${qs}` : ""}`);
           }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="m-0 text-headline-semibold text-text-primary">{TAB_LABELS[activeTab]}</h2>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">
-                {activeTab !== "directory"
-                  ? TAB_HINTS[activeTab]
-                  : dirData ? `${fmtInt(dirData.totalCount)} records · click a row for details` : "Members of every club"}
-              </p>
-            </div>
-            <TabsList className="h-auto flex-wrap gap-1 rounded-2lg bg-background-secondary-default p-1">
-              {(Object.keys(TAB_LABELS) as TabKey[]).map((k) => (
-                <TabsTrigger key={k} value={k} className="rounded-lg px-3 py-1.5 text-body-medium">
-                  {TAB_LABELS[k]}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
 
-          <TabsContent value="directory" className="mt-5 flex flex-col gap-4">
+          <TabsContent value="directory" className="flex flex-col gap-4">
             {/* YWAR-DISTRICT-DIRECTORY-REMOVE-ADMIN: says why Remove Admin is gone, only to someone who would have had it. */}
             {(isSuperAdmin || isDistrictAdmin) && !canRemoveAdmin && (
               <ViewOnlyBadge
@@ -426,7 +325,7 @@ export default function DistrictAdminMembershipPage() {
               />
             )}
 
-            <div className="flex flex-wrap items-center gap-2" onKeyDown={handleDirKeyDown}>
+            <div className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3" onKeyDown={handleDirKeyDown}>
               <SearchField
                 aria-label="Search members"
                 placeholder="Search by member name, email, or Rotary ID"
@@ -458,7 +357,8 @@ export default function DistrictAdminMembershipPage() {
                     <tr>
                       <th scope="col" className={agTh}>Member</th>
                       <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Rotary ID</th>
-                      <th scope="col" className={cx(agTh, "hidden lg:table-cell")}>Phone</th>
+                      <th scope="col" className={cx(agTh, "hidden xl:table-cell")}>Email</th>
+                      <th scope="col" className={cx(agTh, "hidden 2xl:table-cell")}>Phone</th>
                       <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Club</th>
                       <th scope="col" className={agTh}>Roles</th>
                       <th scope="col" className={cx(agTh, "text-end!")}><span className="sr-only">Actions</span></th>
@@ -477,21 +377,23 @@ export default function DistrictAdminMembershipPage() {
                         >
                           <td className={agTd}>
                             <div className="flex min-w-0 items-center gap-3">
-                              <Avatar size="md" color="blue" src={photoUrl || undefined} alt="" initials={initials(member.memberName)} aria-hidden />
-                              <div className="min-w-0">
-                                <p className="m-0 truncate text-body-semibold text-text-primary">{member.memberName}</p>
-                                <p className="m-0 truncate text-body-2-medium text-text-secondary">{member.emailId || "No email"}</p>
-                              </div>
+                              <Avatar size="sm" color="blue" src={photoUrl || undefined} alt="" initials={initials(member.memberName)} aria-hidden />
+                              <p className="m-0 truncate whitespace-nowrap text-body-semibold text-text-primary">{member.memberName}</p>
                             </div>
                           </td>
                           <td className={cx(agTd, "hidden whitespace-nowrap tabular-nums text-text-secondary md:table-cell")}>{member.rotaryId || "–"}</td>
-                          <td className={cx(agTd, "hidden whitespace-nowrap tabular-nums text-text-secondary lg:table-cell")}>{member.primaryMobileNumber || "–"}</td>
-                          <td className={cx(agTd, "hidden text-text-secondary md:table-cell")}>{member.clubName || "–"}</td>
+                          <td className={cx(agTd, "hidden max-w-[200px] truncate text-text-secondary xl:table-cell")} title={member.emailId || undefined}>{member.emailId || "–"}</td>
+                          <td className={cx(agTd, "hidden whitespace-nowrap tabular-nums text-text-secondary 2xl:table-cell")}>{member.primaryMobileNumber || "–"}</td>
+                          <td className={cx(agTd, "hidden md:table-cell")}>
+                            {/* One row per person: every club as a tag, like the roles (owner 7 Dec). */}
+                            <div className="flex flex-wrap gap-1">
+                              {(member.clubs?.length ? member.clubs : member.clubName ? [member.clubName] : []).map((c) => <AgTag key={c} title={c}>{c}</AgTag>)}
+                              {!member.clubs?.length && !member.clubName && "–"}
+                            </div>
+                          </td>
                           <td className={agTd}>
                             <div className="flex flex-wrap gap-1">
-                              {(displayRoles && displayRoles.length > 0 ? displayRoles : ["Member"]).map((role) => (
-                                <Chip key={role} variant="subtle" color={role.includes("Admin") ? "blue" : "gray"}>{role}</Chip>
-                              ))}
+                              {(displayRoles && displayRoles.length > 0 ? displayRoles : ["Member"]).map((role) => <AgTag key={role}>{role}</AgTag>)}
                             </div>
                           </td>
                           <td className={cx(agTd, "text-end")} onClick={(e) => e.stopPropagation()}>
@@ -552,7 +454,7 @@ export default function DistrictAdminMembershipPage() {
             ))}
           </AgTabSwap>
         </Tabs>
-      </AgCard>
+      </div>
 
       <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />

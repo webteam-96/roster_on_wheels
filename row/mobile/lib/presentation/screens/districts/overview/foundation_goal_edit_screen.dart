@@ -1,3 +1,5 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import '../../../../core/services/district_admin_dashboard_api.dart';
@@ -402,7 +404,7 @@ class _FoundationGoalEditScreenState extends State<FoundationGoalEditScreen> {
                   DropdownMenuItem<int>(
                     value: y.id,
                     child: Text(
-                      '${y.yearLabel}${y.isCurrent ? '  (Current)' : ''}',
+                      currentYearLabel(context, y.yearLabel, y.isCurrent),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -680,7 +682,7 @@ class _FundField extends StatelessWidget {
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: AppColors.slate500),
-            hintText: '0',
+            hintText: TranslationScope.of(context, '0'),
             hintStyle: AppFonts.body(
                 fontSize: 14, color: AppColors.slate400),
             isDense: true,
@@ -759,7 +761,7 @@ class _AvenueTargetRow extends StatelessWidget {
             style: AppFonts.body(
                 fontSize: 14, color: AppColors.textPrimary),
             decoration: InputDecoration(
-              hintText: '0',
+              hintText: TranslationScope.of(context, '0'),
               hintStyle: AppFonts.body(
                   fontSize: 14, color: AppColors.slate400),
               isDense: true,

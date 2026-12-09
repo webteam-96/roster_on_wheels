@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 // ── Masters ──────────────────────────────────────────────────────
@@ -10,6 +11,7 @@ public class EventTshirtSizeDto
 }
 public class CreateEventTshirtSizeDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string SizeName { get; set; } = "";
     public int SortOrder { get; set; }
 }
@@ -22,6 +24,7 @@ public class EventFoodPreferenceDto
 }
 public class CreateEventFoodPreferenceDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string FoodType { get; set; } = "";
     public int SortOrder { get; set; }
 }
@@ -222,7 +225,9 @@ public class EventRegistrationDto
 }
 public class CreateEventRegistrationDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string RegistrationName { get; set; } = "";
+    [Range(typeof(decimal), "0", "9999999999.99")] // decimal(12,2), not negative
     public decimal Amount { get; set; }
 }
 
@@ -256,6 +261,7 @@ public class EventDesignationDto
 }
 public class CreateEventDesignationDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string DesignationName { get; set; } = "";
 }
 

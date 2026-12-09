@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import 'package:intl/intl.dart';
@@ -16,6 +17,8 @@ import '../../../widgets/common/pagination_widget.dart';
 import '../../../widgets/detail/detail_widgets.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import '../../clubs/modules/mass_emails/mass_email_library_screen.dart';
+import '../../clubs/modules/mass_emails/mass_email_extras.dart';
+import 'package:rotary_flutter_app/core/features/feature_controller.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/skeleton_list.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
@@ -72,6 +75,7 @@ class _MassEmail {
   final String emailBody;
   final List<int> selectedClubIds;
   final List<int> selectedSubgroupIds;
+  final String templateKey;
 
   const _MassEmail({
     required this.id,
@@ -88,6 +92,7 @@ class _MassEmail {
     this.emailBody = '',
     this.selectedClubIds = const [],
     this.selectedSubgroupIds = const [],
+    this.templateKey = '',
   });
 
   factory _MassEmail.fromJson(Map<String, dynamic> j) {
@@ -118,6 +123,7 @@ class _MassEmail {
       replyName: j['replyName']?.toString() ?? '',
       replyEmail: j['replyEmail']?.toString() ?? '',
       emailBody: j['emailBody']?.toString() ?? '',
+      templateKey: j['templateKey']?.toString() ?? '',
       // List endpoints expose clubIds/subgroupIds arrays; the detail endpoint
       // (MassEmailDetailDto) exposes single fkClubId/fkSubgroupId. Accept both
       // so the editor prefills from either shape.
@@ -589,7 +595,7 @@ class _DistrictMassEmailsScreenState extends State<DistrictMassEmailsScreen> {
             controller: _searchCtrl,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Search subject',
+              hintText: TranslationScope.of(context, 'Search subject'),
               isDense: true,
               prefixIcon: const Icon(Icons.search, size: 18),
               suffixIcon: _searchCtrl.text.isEmpty
@@ -958,8 +964,11 @@ class _MassEmailComposePageState extends State<_MassEmailComposePage> {
   Timer? _countDebounce;
 
   bool _saving = false;
+  final _attachmentsKey = GlobalKey<MassEmailAttachmentsState>();
+  String _templateKey = '';
 
   bool get _isEdit => widget.existing != null;
+  bool get _commsOn => context.read<FeatureController>().isOn('communication');
 
   @override
   void initState() {
@@ -971,6 +980,7 @@ class _MassEmailComposePageState extends State<_MassEmailComposePage> {
       _replyEmailCtrl.text = e.replyEmail;
       _subjectCtrl.text = e.subject;
       _bodyCtrl.text = e.emailBody;
+      _templateKey = e.templateKey;
       _recipientType = e.recipientType;
       _selectedClubIds.addAll(e.selectedClubIds);
       _selectedSubgroupIds.addAll(e.selectedSubgroupIds);
@@ -1096,6 +1106,7 @@ class _MassEmailComposePageState extends State<_MassEmailComposePage> {
       'subject': _subjectCtrl.text.trim(),
       'emailBody': _bodyCtrl.text,
       'saveAsDraft': true,
+      'templateKey': _templateKey.isEmpty ? null : _templateKey,
     };
     if (_recipientType == 2) {
       body['clubIds'] = _selectedClubIds.toList();
@@ -1113,10 +1124,24 @@ class _MassEmailComposePageState extends State<_MassEmailComposePage> {
           body: body,
         );
       } else {
-        await _api.post(
+        final created = await _api.post<Map<String, dynamic>>(
           '/api/districts/${widget.districtId}/mass-emails',
           body: body,
+          fromJson: (j) => j as Map<String, dynamic>,
         );
+        final id = (created.data?['id'] as num?)?.toInt();
+        if (id != null) {
+          try {
+            await _attachmentsKey.currentState?.uploadPending(id);
+          } catch (_) {
+            // The draft exists; close so it is not created twice (as on the web).
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text(
+                      'The draft was saved, but an attachment failed. Open the draft to attach it again.')));
+            }
+          }
+        }
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
@@ -1220,6 +1245,23 @@ class _MassEmailComposePageState extends State<_MassEmailComposePage> {
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Email body is required' : null,
               ),
+              const SizedBox(height: 16),
+              MassEmailAttachments(
+                key: _attachmentsKey,
+                scope: 'districts',
+                ownerId: widget.districtId,
+                emailId: widget.existing?.id,
+              ),
+              if (_commsOn) ...[
+                const SizedBox(height: 16),
+                MassEmailLanguagePicker(
+                  scope: 'districts',
+                  ownerId: widget.districtId,
+                  templateKey: _templateKey,
+                  needed: _recipientCount?.membersWithEmail,
+                  onChanged: (k) => setState(() => _templateKey = k),
+                ),
+              ],
               const SizedBox(height: 32),
             ],
           ),
@@ -1602,6 +1644,18 @@ class _MassEmailDetailScreenState extends State<_MassEmailDetailScreen> {
                   DetailRow(label: 'Sent Count', value: '${e.sentCount}'),
                   DetailRow(label: 'Failed Count', value: '${e.failedCount}'),
                 ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            DetailSectionCard(
+              icon: Icons.attach_file,
+              title: 'Attachments',
+              number: 0, // not rendered
+              child: MassEmailAttachments(
+                scope: 'districts',
+                ownerId: widget.districtId,
+                emailId: widget.emailId,
+                editable: false,
               ),
             ),
             const SizedBox(height: 12),

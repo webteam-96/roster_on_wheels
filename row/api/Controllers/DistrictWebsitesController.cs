@@ -87,7 +87,7 @@ public class DistrictWebsitesController : ControllerBase
             SELECT w.pk_id AS id, w.fk_district_id AS districtId,
                    d.DistrictNumber AS districtNumber,
                    w.Subdomain AS subdomain, w.ClientDomain AS clientDomain,
-                   w.Status AS status, w.Notes AS notes,
+                   w.Status AS status, w.Notes AS notes, w.theme_key AS themeKey,
                    w.created_date AS createdDate,
                    -- Phase 4 kill-switch: chainActive=1 only when district + zone are both active.
                    CASE WHEN d.IsActive = 1 AND d.isdeleted = 0 AND z.IsActive = 1 AND z.isdeleted = 0

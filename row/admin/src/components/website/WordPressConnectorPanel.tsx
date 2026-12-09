@@ -169,7 +169,7 @@ export default function WordPressConnectorPanel({ scope, scopeId }: Props) {
                 Copy this key now. It will not be shown again.
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <code className="flex-1 break-all rounded-[8px] bg-background px-3 py-2 text-[13px]">{newKey}</code>
+                <code className="flex-1 break-all rounded-[8px] bg-background px-3 py-2 text-[14px]">{newKey}</code>
                 <Button type="button" variant="outline" onClick={() => void copyKey()}>
                   {copied ? <Check className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
                   {copied ? "Copied" : "Copy"}
@@ -188,13 +188,13 @@ export default function WordPressConnectorPanel({ scope, scopeId }: Props) {
                 <li key={k.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground">{k.label}</p>
-                    <p className="text-[13px] text-muted-foreground">
+                    <p className="text-[14px] text-muted-foreground">
                       <code>{k.keyPrefix}...</code> | Created {fmt.dateTime(k.createdUtc)} |{" "}
                       {k.lastUsedUtc ? `Last used ${fmt.dateTime(k.lastUsedUtc)}` : "Never used"}
                     </p>
                   </div>
                   {k.revokedUtc ? (
-                    <span className="text-[13px] text-muted-foreground">Revoked {fmt.dateTime(k.revokedUtc)}</span>
+                    <span className="text-[14px] text-muted-foreground">Revoked {fmt.dateTime(k.revokedUtc)}</span>
                   ) : (
                     <Button type="button" variant="outline" disabled={busy} onClick={() => void revoke(k)}>
                       <Trash2 className="mr-2 h-4 w-4" />
@@ -222,12 +222,12 @@ export default function WordPressConnectorPanel({ scope, scopeId }: Props) {
               <li key={d.id} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-foreground">{d.title}</p>
-                  <p className="text-[13px] text-muted-foreground">
+                  <p className="text-[14px] text-muted-foreground">
                     {fmt.date(d.publishDateTime)} to {fmt.date(d.expiryDateTime)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Label htmlFor={`wp-doc-${d.id}`} className="text-[13px]">
+                  <Label htmlFor={`wp-doc-${d.id}`} className="text-[14px]">
                     Public on website
                   </Label>
                   <Switch

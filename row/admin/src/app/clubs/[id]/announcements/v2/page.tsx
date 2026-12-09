@@ -353,7 +353,7 @@ export default function AnnouncementsV2Page() {
                         <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{formatDateTime(a.publishDateTime)}</td>
                         <td className={cx(agTd, "text-text-secondary whitespace-nowrap")}>{formatDateTime(a.expiryDateTime)}</td>
                         <td className={cx(agTd, "text-center")}>
-                          <span className={`inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${yesNoChip(a.isDisplayOnBanner)}`}>
+                          <span className={`inline-flex items-center text-[14px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${yesNoChip(a.isDisplayOnBanner)}`}>
                             {a.isDisplayOnBanner ? "Yes" : "No"}
                           </span>
                         </td>

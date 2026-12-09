@@ -117,7 +117,7 @@ export function QualifiedClubs({ districtId, yearId, yearLabel, onError }: {
           <Card>
             <CardContent className="overflow-x-auto p-0">
               <table className="w-full min-w-[760px] text-sm">
-                <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
                   <tr className="border-b text-left text-muted-foreground">
                     <th className="p-3 font-medium">Club</th>
                     <th className="p-3 font-medium">Status</th>
@@ -318,7 +318,7 @@ export function MonthlyCashFlow({ districtId, cycleId, yearLabel, onError }: {
             <Card>
               <CardContent className="overflow-x-auto p-0">
                 <table className="w-full min-w-[620px] text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                  <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
                     <tr className="border-b text-left text-muted-foreground">
                       <th className="p-3 font-medium">Month</th>
                       <th className="p-3 text-right font-medium">Approved</th>

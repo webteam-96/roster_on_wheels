@@ -228,20 +228,20 @@ export function ProjectCard({ p }: { p: CardData }) {
             </span>
           )}
           {p.date && (
-            <span className="figure ml-auto text-[11px] tracking-normal text-ink/45">{p.date}</span>
+            <span className="figure ml-auto text-[14px] tracking-normal text-ink/45">{p.date}</span>
           )}
         </div>
         <h3 className="mt-3 line-clamp-3 font-display text-[1.15rem] font-[450] leading-snug tracking-[-0.01em] text-navy-950" title={titleCase(p.title)}>
           <Highlight text={titleCase(p.title)} words={p.highlight} />
         </h3>
-        <p className="mt-2 truncate text-[13px] text-muted">{p.where}</p>
+        <p className="mt-2 truncate text-[14px] text-muted">{p.where}</p>
         <div className="mt-auto flex items-center gap-5 border-t divider-soft pt-4">
           {p.cost != null && p.cost > 0 && (
-            <span className="figure text-[15px] text-navy-950">{moneyCompact(p.cost, p.currency)}</span>
+            <span className="figure text-[16px] text-navy-950">{moneyCompact(p.cost, p.currency)}</span>
           )}
           {p.beneficiaries != null && p.beneficiaries > 0 && (
-            <span className="text-[13px] text-muted">
-              <span className="figure text-[15px] text-navy-950">{fmt(p.beneficiaries)}</span> served
+            <span className="text-[14px] text-muted">
+              <span className="figure text-[16px] text-navy-950">{fmt(p.beneficiaries)}</span> served
             </span>
           )}
           <ArrowUpRight
@@ -486,7 +486,7 @@ export function AreaTabs({
             onClick={() => onSelect(t.key)}
             style={isActive ? { backgroundColor: t.color, borderColor: t.color } : undefined}
             className={
-              "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-1 " +
+              "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[14px] font-semibold transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-1 " +
               (isActive
                 ? "border-transparent text-white shadow-sm"
                 : "border-navy-950/15 bg-card text-muted hover:border-navy-950/40 hover:text-navy-950")
@@ -501,7 +501,7 @@ export function AreaTabs({
             )}
             {t.label}
             {count !== undefined && (
-              <span className={"figure text-[11px] " + (isActive ? "text-white/75" : "text-ink/40")}>
+              <span className={"figure text-[14px] " + (isActive ? "text-white/75" : "text-ink/40")}>
                 {fmt(count)}
               </span>
             )}
@@ -551,8 +551,8 @@ export function ChoiceCard({
         <span className="block truncate font-display text-[1.05rem] font-[450] leading-snug tracking-[-0.01em] text-navy-950">
           {label}
         </span>
-        <span className="mt-1 block text-[12px] text-muted">
-          <span className="figure text-[13px] text-navy-950">{fmt(count)}</span>{" "}
+        <span className="mt-1 block text-[14px] text-muted">
+          <span className="figure text-[14px] text-navy-950">{fmt(count)}</span>{" "}
           {count === 1 ? "project" : "projects"}
         </span>
       </span>
@@ -622,7 +622,7 @@ export function EmptyState({
       <p className="font-display text-xl font-[450] tracking-tight text-navy-950">
         No projects found
       </p>
-      <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-muted">{children}</p>
+      <p className="mx-auto mt-3 max-w-md text-[16px] leading-relaxed text-muted">{children}</p>
       {onClear && (
         <button type="button" onClick={onClear} className="btn-ghost mt-7">
           Clear all filters
@@ -677,7 +677,7 @@ export function Pagination({
             aria-label={`Page ${p}`}
             aria-current={p === page ? "page" : undefined}
             className={
-              "figure flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-[13px] transition-colors " +
+              "figure flex h-10 min-w-10 items-center justify-center rounded-full px-3 text-[14px] transition-colors " +
               (p === page
                 ? "bg-gold text-midnight"
                 : "text-navy-950 ring-1 ring-navy-950/20 hover:bg-navy-50")

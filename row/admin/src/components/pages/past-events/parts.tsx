@@ -58,7 +58,7 @@ export function EventButton({
           <Play className="ml-0.5 h-4 w-4" fill="currentColor" strokeWidth={0} />
         </span>
         <span className="flex-1 text-[14px] font-medium leading-snug">{label}</span>
-        <span className="microlabel text-[10px]! text-ink/35!">Coming soon</span>
+        <span className="microlabel text-[14px]! text-ink/35!">Coming soon</span>
       </span>
     );
   }
@@ -88,7 +88,7 @@ export function EventButton({
       <span className="flex-1 text-[14px] font-medium leading-snug text-ink transition-colors group-hover:text-navy-950">
         {label}
       </span>
-      <span className="microlabel hidden text-[10px]! sm:block">
+      <span className="microlabel hidden text-[14px]! sm:block">
         {kind === "photos" ? "Gallery" : "Video"}
       </span>
       <ArrowUpRight className="h-4 w-4 flex-none text-muted transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-gold-deep" />

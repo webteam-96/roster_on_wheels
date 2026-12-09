@@ -16,7 +16,7 @@ export default function HelplineBar() {
   if (!phones.length && !hours && !email) return null;
   return (
     <div className="w-full text-white" style={{ backgroundColor: "#0b1422" }}>
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-1.5 text-[11px] font-medium sm:text-xs">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-1.5 text-[14px] font-medium sm:text-xs">
         {[
           phones.length > 0 && (
             <a key="phone" href={telHref(phones[0])} className="inline-flex items-center gap-1.5 hover:text-amber-300 transition-colors">

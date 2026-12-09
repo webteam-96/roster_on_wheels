@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
@@ -446,7 +447,7 @@ class _MemberDirectoryState extends State<_MemberDirectory> {
             style: AppFonts.body(
                 fontSize: 13, color: AppColors.textPrimary),
             decoration: InputDecoration(
-              hintText: 'Search name, email or club…',
+              hintText: TranslationScope.of(context, 'Search name, email or club…'),
               hintStyle: AppFonts.body(
                   fontSize: 13, color: AppColors.slate400),
               prefixIcon:

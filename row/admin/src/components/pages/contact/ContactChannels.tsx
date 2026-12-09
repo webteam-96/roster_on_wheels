@@ -98,7 +98,7 @@ function ChannelRow({
         >
           {value}
         </p>
-        {note && <p className="mt-1 text-[13px] leading-relaxed text-muted">{note}</p>}
+        {note && <p className="mt-1 text-[14px] leading-relaxed text-muted">{note}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {chip}

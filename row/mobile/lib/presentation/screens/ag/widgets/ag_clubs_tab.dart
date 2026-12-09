@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -91,8 +92,7 @@ class _AgClubsTabState extends State<AgClubsTab>
               Text(
                 'AG: ${data.ag.name.isEmpty ? ": " : data.ag.name} · ${data.clubs.length} club${data.clubs.length == 1 ? "" : "s"}',
                 textAlign: TextAlign.center,
-                style: AppFonts.body(
-                    fontSize: 13, color: AppColors.slate500),
+                style: AppFonts.body(fontSize: 13, color: AppColors.slate500),
               ),
               const SizedBox(height: 14),
               Wrap(
@@ -138,8 +138,7 @@ class _AgClubsTabState extends State<AgClubsTab>
               const SizedBox(height: 8),
               Text(
                 'Data as of ${agToday()}',
-                style: AppFonts.body(
-                    fontSize: 13, color: AppColors.slate400),
+                style: AppFonts.body(fontSize: 13, color: AppColors.slate400),
                 textAlign: TextAlign.right,
               ),
             ],
@@ -177,8 +176,8 @@ class _EmptyState extends StatelessWidget {
             TextButton(
               onPressed: onClear,
               child: Text('Clear search',
-                  style: AppFonts.body(
-                      fontSize: 13, color: AppColors.rotaryBlue)),
+                  style:
+                      AppFonts.body(fontSize: 13, color: AppColors.rotaryBlue)),
             ),
           ],
         ],
@@ -250,12 +249,11 @@ class _SearchInput extends StatelessWidget {
               controller: TextEditingController(text: value)
                 ..selection = TextSelection.collapsed(offset: value.length),
               onChanged: onChanged,
-              style: AppFonts.body(
-                  fontSize: 13, color: AppColors.textPrimary),
+              style: AppFonts.body(fontSize: 13, color: AppColors.textPrimary),
               decoration: InputDecoration(
-                hintText: 'Search clubs…',
-                hintStyle: AppFonts.body(
-                    fontSize: 13, color: AppColors.slate400),
+                hintText: TranslationScope.of(context, 'Search clubs…'),
+                hintStyle:
+                    AppFonts.body(fontSize: 13, color: AppColors.slate400),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 border: InputBorder.none,
@@ -469,7 +467,9 @@ String? _clubWebsiteHost(String? subdomain) {
   s = s.replaceFirst(RegExp(r'^https?://'), '');
   s = s.split('/').first;
   if (s.isEmpty) return null;
-  if (!s.contains('.') && Brand.current.clubSiteParent.isNotEmpty) s = '$s.${Brand.current.clubSiteParent}';
+  if (!s.contains('.') && Brand.current.clubSiteParent.isNotEmpty) {
+    s = '$s.${Brand.current.clubSiteParent}';
+  }
   return s;
 }
 
@@ -568,29 +568,35 @@ class _StatCell extends StatelessWidget {
         children: [
           Icon(icon, size: 11, color: AppColors.slate400),
           const SizedBox(width: 4),
+          // The cell's height follows the grid's ratio, not the text size: scale the text down when it is larger.
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  label,
-                  style: AppFonts.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slate400,
-                    letterSpacing: 0.4,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    label,
+                    style: AppFonts.body(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.slate400,
+                      letterSpacing: 0.4,
+                    ),
                   ),
-                ),
-                RowCountUp(value,
-                  style: AppFonts.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                  RowCountUp(
+                    value,
+                    style: AppFonts.body(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],

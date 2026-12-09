@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 // Module Category DTOs
@@ -11,12 +12,14 @@ public class ModuleCategoryDto
 
 public class CreateModuleCategoryDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string CategoryName { get; set; } = "";
     public int SortOrder { get; set; }
 }
 
 public class UpdateModuleCategoryDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string CategoryName { get; set; } = "";
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
@@ -44,13 +47,20 @@ public class ModuleDto
 
 public class CreateModuleDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string ModuleName { get; set; } = "";
+    [Required(AllowEmptyStrings = false), MaxLength(50)]
     public string ModuleKey { get; set; } = "";
     public int CategoryId { get; set; }
+    [Required(AllowEmptyStrings = false), OneOf("District", "Club", "Both")] // module_master.ModuleLevel enum
     public string ModuleLevel { get; set; } = "Both";
+    [MaxLength(100)]
     public string? IconClass { get; set; }
+    [MaxLength(200)]
     public string? IconPath { get; set; }
+    [MaxLength(255)]
     public string? Description { get; set; }
+    [MaxLength(200)]
     public string? RouteUrl { get; set; }
     public bool IsDefaultForDistrict { get; set; }
     public bool IsDefaultForClub { get; set; }
@@ -64,13 +74,20 @@ public class CreateModuleDto
 
 public class UpdateModuleDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string ModuleName { get; set; } = "";
+    [Required(AllowEmptyStrings = false), MaxLength(50)]
     public string ModuleKey { get; set; } = "";
     public int CategoryId { get; set; }
+    [Required(AllowEmptyStrings = false), OneOf("District", "Club", "Both")] // module_master.ModuleLevel enum
     public string ModuleLevel { get; set; } = "Both";
+    [MaxLength(100)]
     public string? IconClass { get; set; }
+    [MaxLength(200)]
     public string? IconPath { get; set; }
+    [MaxLength(255)]
     public string? Description { get; set; }
+    [MaxLength(200)]
     public string? RouteUrl { get; set; }
     public bool IsDefaultForDistrict { get; set; }
     public bool IsDefaultForClub { get; set; }

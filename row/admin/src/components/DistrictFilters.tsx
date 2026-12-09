@@ -14,13 +14,15 @@ interface DistrictFiltersProps {
   viewMode: "grid" | "table";
   onViewModeChange: (mode: "grid" | "table") => void;
   onSearch?: () => void;
+  /** Inside a card that already has the border and padding (Districts page: one card for filters and list). */
+  bare?: boolean;
 }
 
 const STATUS = [{ id: "all", label: "All statuses" }, { id: "1", label: "Active" }, { id: "0", label: "Inactive" }];
 
 /** One aligned toolbar: search, status, Search, Clear, and the grid/table switch on the right. */
 export default function DistrictFilters({
-  search, onSearchChange, status, onStatusChange, viewMode, onViewModeChange, onSearch,
+  search, onSearchChange, status, onStatusChange, viewMode, onViewModeChange, onSearch, bare = false,
 }: DistrictFiltersProps) {
   const hasFilters = search || status;
 
@@ -28,7 +30,7 @@ export default function DistrictFilters({
     // Same toolbar as the Clubs tab (AgCard p-4, search grows, filters fixed width, view switch on the right).
     <form
       aria-label="District filters"
-      className="flex flex-wrap items-end gap-3 rounded-2lg border border-border-button-default bg-background-primary-default p-4"
+      className={bare ? "flex flex-wrap items-end gap-3" : "flex flex-wrap items-end gap-3 rounded-2lg border border-border-button-default bg-background-primary-default p-4"}
       onSubmit={(e) => { e.preventDefault(); onSearch?.(); }}
     >
       <SearchField

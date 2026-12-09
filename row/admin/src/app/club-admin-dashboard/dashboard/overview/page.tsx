@@ -125,7 +125,7 @@ export default function ClubAdminDashboardOverviewPage() {
         <HeroTile label="Active Members" value={fmtInt(data.totalMembers)} sub={`+${data.newMembersThisYear} this RY · honorary not counted`} />
         <HeroTile label="Avg Attendance" value={`${data.avgAttendance.toFixed(1)}%`} sub="From meeting records" />
         <HeroTile
-          label="TRF Raised"
+          label="TRF Contribution"
           value={fmtUsdShort(data.trfRaisedInr)}
           sub={data.trfGoalInr ? (
             <span className="flex flex-col gap-2">
@@ -180,9 +180,9 @@ export default function ClubAdminDashboardOverviewPage() {
 
         <AgCard>
           <AgSectionHead
-            title="Service Projects & Avenues"
+            title="Total Projects"
             hint="By module this RY"
-            action={<Chip variant="subtle" color="gray">Total projects <span className="ms-1 tabular-nums">{fmtInt(data.serviceProjects)}</span></Chip>}
+            action={<span className="text-headline-semibold tabular-nums text-accent-950">{fmtInt(data.serviceProjects)}</span>}
           />
           {data.avenues.length === 0 ? (
             <p className="m-0 text-body-regular text-text-secondary">No project data yet.</p>
@@ -205,7 +205,7 @@ export default function ClubAdminDashboardOverviewPage() {
           <AgSectionHead
             title="District Awards"
             hint="Points by category, highest first"
-            action={<Chip variant="subtle" color="gray">Total score <span className="ms-1 tabular-nums">{fmtInt(data.districtCitationScore)}</span></Chip>}
+            action={<span className="text-headline-semibold tabular-nums text-accent-950">{fmtInt(data.districtCitationScore)} pts</span>}
           />
           {awards.length === 0 ? (
             <p className="m-0 text-body-regular text-text-secondary">

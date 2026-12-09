@@ -155,12 +155,12 @@ function ClubPolicyRow({ clubId, fallbackName }: { clubId: number; fallbackName:
       <div className="min-w-0">
         <p className="font-semibold text-[#1B2C42]">{policy?.clubName || fallbackName}</p>
         {policy && (
-          <p className="text-[13px] text-[#64748B]">
+          <p className="text-[14px] text-[#64748B]">
             {policy.membersWithMfa} of {policy.activeMembers} active members use multi-factor sign-in.
           </p>
         )}
         {!policy && !error && <div className="mt-1 h-4 w-48 animate-pulse rounded bg-[#EDF4FB]" />}
-        {error && <p className="text-[13px] text-destructive">{error}</p>}
+        {error && <p className="text-[14px] text-destructive">{error}</p>}
       </div>
       {policy && (
         <label className="flex cursor-pointer items-center gap-2 text-sm text-[#1B2C42]">

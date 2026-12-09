@@ -24,7 +24,7 @@ import styles from "./agReports.module.css";
 
 function AgReportsInner() {
   const { user, selectedDistrictId } = useAuth();
-  const yearId = useAgYearId();
+  const { yearId, ready } = useAgYearId();
   const agMemberId = user?.memberId ?? 0;
 
   if (!selectedDistrictId || selectedDistrictId <= 0) {
@@ -40,6 +40,9 @@ function AgReportsInner() {
       <AgError message="Could not identify your member record." />
     );
   }
+
+  // The report picks its year once (topbar year, else the district's current year): wait until it is settled.
+  if (!ready) return <AgPageSkeleton />;
 
   return (
     // The shared report rows are restyled to the AG design by agReports.module.css (scoped to this wrapper).
@@ -60,12 +63,8 @@ export default function AgReportsPage() {
   // DistrictReportContent reads useSearchParams() internally.
   return (
     <AgPage>
-      <AgCard dark className="p-7">
-        <h1 className="m-0 text-display-3-medium text-white">Reports</h1>
-        <p className="m-0 mt-2 max-w-[620px] text-body-regular text-accent-200">
-          Download spreadsheets for your clubs in the Rotary year chosen at the top. Filters apply to the file you download.
-        </p>
-      </AgCard>
+      {/* No navy header: the Reports tab names the page (owner 8 Dec). */}
+      <h1 className="sr-only">Reports</h1>
       <Suspense fallback={<AgPageSkeleton />}>
         <AgReportsInner />
       </Suspense>

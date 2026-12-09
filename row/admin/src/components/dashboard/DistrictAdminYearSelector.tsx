@@ -156,7 +156,7 @@ export default function DistrictAdminYearSelector() {
               }`}
             >
               <span>{o.yearLabel}</span>
-              {o.isCurrent && <span className="text-[10px] text-emerald-600 font-semibold uppercase">Current</span>}
+              {o.isCurrent && <span className="text-[14px] text-emerald-600 font-semibold uppercase">Current</span>}
             </button>
           ))}
         </div>

@@ -68,8 +68,8 @@ export default function DistrictMembershipTabBar() {
     router.push(qs ? `${TAB_PATHS[key]}?${qs}` : TAB_PATHS[key]);
   };
 
-  // Inside Membership these pages are its tabs, so Membership's own tab bar is the one shown.
-  if (pathname.startsWith(TAB_PATHS.directory)) return null;
+  // Owner 7 Dec: the shell's section tabs are the only tab bar (this one duplicated them on every Members & Clubs page).
+  if (pathname) return null;
 
   return (
     <div className="overflow-x-auto">

@@ -113,10 +113,16 @@ public class MobileCalendarController : ControllerBase
                    m.SecondaryMobileNumber AS secondaryMobile,
                    NULLIF(TRIM(cm.Designation), '') AS designation,
                    NULLIF(TRIM(cm.ClassificationProfession), '') AS classificationProfession,
-                   spouse.Name AS spouseName
+                   spouse.Name AS spouseName,
+                   -- The spouse's OWN contact (no fallback to the member's, which the
+                   -- member card already shows). Read by the app's spouse card.
+                   NULLIF(TRIM(spouse.PhoneNumber), '') AS spouseMobile,
+                   NULLIF(TRIM(spouse.EmailId), '') AS spouseEmail,
+                   spouseCountry.PhoneCode AS spousePhoneCode
             FROM club_members cm
             JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
             LEFT JOIN member_family_details spouse ON spouse.fk_member_master_profile_id = m.pk_member_master_profile_id AND spouse.Relation = 'Spouse' AND spouse.isdeleted = 0
+            LEFT JOIN country_master spouseCountry ON spouseCountry.pk_country_id = spouse.fk_country_id AND spouseCountry.isdeleted = 0
             WHERE cm.fk_club_id = @ClubId AND cm.IsActive = 1 AND cm.isdeleted = 0
               AND m.AnniversaryDate IS NOT NULL AND MONTH(m.AnniversaryDate) = @Month
             ORDER BY DAY(m.AnniversaryDate)",
@@ -345,11 +351,17 @@ public class MobileCalendarController : ControllerBase
                    m.SecondaryMobileNumber AS secondaryMobile,
                    NULLIF(TRIM(cm.Designation), '') AS designation,
                    NULLIF(TRIM(cm.ClassificationProfession), '') AS classificationProfession,
-                   spouse.Name AS spouseName
+                   spouse.Name AS spouseName,
+                   -- The spouse's OWN contact (no fallback to the member's, which the
+                   -- member card already shows). Read by the app's spouse card.
+                   NULLIF(TRIM(spouse.PhoneNumber), '') AS spouseMobile,
+                   NULLIF(TRIM(spouse.EmailId), '') AS spouseEmail,
+                   spouseCountry.PhoneCode AS spousePhoneCode
             FROM club_members cm
             JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
             JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
             LEFT JOIN member_family_details spouse ON spouse.fk_member_master_profile_id = m.pk_member_master_profile_id AND spouse.Relation = 'Spouse' AND spouse.isdeleted = 0
+            LEFT JOIN country_master spouseCountry ON spouseCountry.pk_country_id = spouse.fk_country_id AND spouseCountry.isdeleted = 0
             WHERE c.fk_district_id = @DistrictId
               AND cm.IsActive = 1 AND cm.isdeleted = 0
               AND m.AnniversaryDate IS NOT NULL AND MONTH(m.AnniversaryDate) = @Month

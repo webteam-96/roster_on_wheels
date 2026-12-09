@@ -25,6 +25,7 @@ import { RiCalendarLine } from "@remixicon/react";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { getAgAvailableYears } from "@/services/api";
+import { parseYearParam, pickAgYear, setAgHeldYears } from "@/hooks/useAgYearId";
 
 interface YearOption {
   id: number;
@@ -45,16 +46,21 @@ export default function AgYearSelector() {
     let cancelled = false;
     if (!isAuthenticated) return;
     setLoading(true);
+    setAgHeldYears(null);
     getAgAvailableYears(selectedDistrictId)
       .then((data) => {
         if (cancelled) return;
-        setOptions(data.years || []);
+        const years = data.years || [];
+        setOptions(years);
         setCurrentYearId(data.currentYearId ?? null);
+        setAgHeldYears({ districtId: selectedDistrictId, ids: years.map((y) => y.id), currentYearId: data.currentYearId ?? null });
       })
       .catch(() => {
         if (cancelled) return;
         setOptions([]);
         setCurrentYearId(null);
+        // Pages then load once without a year (the API falls back to the current year), as before.
+        setAgHeldYears({ districtId: selectedDistrictId, ids: [], currentYearId: null });
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -64,22 +70,20 @@ export default function AgYearSelector() {
     };
   }, [selectedDistrictId, isAuthenticated]);
 
-  // Plant the current year in the URL on first mount per session; leave an
-  // explicit user pick alone (same rule as the club selector).
+  // Pages wait for the years again after leaving the AG dashboard (sign-out, another account).
+  useEffect(() => () => setAgHeldYears(null), []);
+
+  // Keep a URL year the AG holds (their pick, a link, Back); otherwise plant the current (or first) held year.
+  // Pages wait until this has run (useAgYearId ready), so nothing loads for a missing or foreign year.
   useEffect(() => {
-    if (loading) return;
-    if (!currentYearId) return;
-    const existing = searchParams.get("yearId");
-    const existingId = existing ? parseInt(existing, 10) : null;
-    if (existingId === currentYearId) return;
-    const userPicked =
-      typeof window !== "undefined" &&
-      window.sessionStorage.getItem("agDashboardYearPicked") === "1";
-    if (existingId && userPicked) return;
+    if (loading || options.length === 0) return;
+    const existingId = parseYearParam(searchParams.get("yearId"));
+    const target = pickAgYear(existingId, { districtId: selectedDistrictId, ids: options.map((o) => o.id), currentYearId });
+    if (target == null || target === existingId) return;
     const next = new URLSearchParams(searchParams.toString());
-    next.set("yearId", String(currentYearId));
+    next.set("yearId", String(target));
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
-  }, [loading, currentYearId, searchParams, router, pathname]);
+  }, [loading, options, currentYearId, selectedDistrictId, searchParams, router, pathname]);
 
   const urlYearStr = searchParams.get("yearId");
   const urlYearId = urlYearStr ? parseInt(urlYearStr, 10) : null;
@@ -89,9 +93,6 @@ export default function AgYearSelector() {
 
   function pick(id: number) {
     if (id === selectedYearId) return;
-    if (typeof window !== "undefined") {
-      window.sessionStorage.setItem("agDashboardYearPicked", "1");
-    }
     const next = new URLSearchParams(searchParams.toString());
     next.set("yearId", String(id));
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });

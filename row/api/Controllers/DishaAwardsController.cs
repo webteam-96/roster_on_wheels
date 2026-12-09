@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
@@ -138,7 +139,7 @@ public class DishaAwardsController : ControllerBase, IAsyncActionFilter
             new { O = MyOwners, Y = y }));
     }
 
-    public class CategoryDto { public int YearId { get; set; } public string CategoryName { get; set; } = ""; public int SortOrder { get; set; } }
+    public class CategoryDto { public int YearId { get; set; } [Required(AllowEmptyStrings = false), MaxLength(300)] public string CategoryName { get; set; } = ""; public int SortOrder { get; set; } }
 
     [HttpPost("api/disha-awards/categories")]
     public async Task<ActionResult> CreateCategory([FromBody] CategoryDto dto)
@@ -780,7 +781,7 @@ public class DishaAwardsController : ControllerBase, IAsyncActionFilter
                         totalPoints = Math.Round(lines.Sum(l => l.PointsEarned)), lines });
     }
 
-    public class AnswerDto { public int SubCriteriaId { get; set; } public string? AnswerValue { get; set; } }
+    public class AnswerDto { public int SubCriteriaId { get; set; } [MaxLength(2000)] public string? AnswerValue { get; set; } }
 
     [HttpPost("api/disha-awards/district/{districtId:int}/answers")]
     public async Task<ActionResult> SaveAnswers(int districtId, [FromBody] List<AnswerDto> answers)

@@ -1,3 +1,5 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import 'package:image_picker/image_picker.dart';
@@ -450,7 +452,7 @@ class _CommitteeMemberFormScreenState extends State<CommitteeMemberFormScreen> {
                     .map((y) => DropdownMenuItem(
                           value: y.id,
                           child: Text(
-                              '${y.yearLabel}${y.isCurrent ? " (Current)" : ""}'),
+                              currentYearLabel(context, y.yearLabel, y.isCurrent)),
                         ))
                     .toList(),
                 onChanged:
@@ -480,7 +482,7 @@ class _CommitteeMemberFormScreenState extends State<CommitteeMemberFormScreen> {
           isDense: true,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          hintText: 'Search by name, mobile, or email...',
+          hintText: TranslationScope.of(context, 'Search by name, mobile, or email...'),
           prefixIcon: const Icon(Icons.search, size: 20),
           suffixIcon: _searching
               ? const Padding(

@@ -225,6 +225,10 @@ const YOUTH_IMPORT_KEYS = ["rotaract_existing_clubs", "rotaract_existing_members
 
 /** The message beside a card title (user 2026-10-30): where its figures come from and when.
  *  `forTotal` = a zone / all-districts total, which has no single "Edited by" date. */
+/** When a Rotary.org card's own figures were read from Rotary.org (the latest of its boxes), else the form's date. */
+export const rotaryOrgDateOf = (c: SectionCard): string | null =>
+  c.fields.map((f) => f.rotaryOrgAt).filter((d): d is string => !!d).sort().pop() ?? c.form.rotaryOrgUpdatedAt ?? null;
+
 export function cardSourceNote(c: SectionCard, dates: GoalSourceDates | null, forTotal = false): string | null {
   const form = c.form;
   const day = dayLabel;
@@ -246,7 +250,7 @@ export function cardSourceNote(c: SectionCard, dates: GoalSourceDates | null, fo
         ? dates?.imports?.[isYouth ? "Youth" : "Membership"] : undefined;
       // A finished DG "Sync from Rotary.org" for this district dates every Sync card (user 2026-11-06).
       const d = day(dates?.dgSync ? dates.dgSync
-        : c.name === "RAG Analysis" && form.rotaryOrgUpdatedAt ? form.rotaryOrgUpdatedAt
+        : c.name === "RAG Analysis" && rotaryOrgDateOf(c) ? rotaryOrgDateOf(c)
         : imported ? imported
         : MEMBER_SYNC_KEYS.some((k) => keys.includes(k)) ? pick(dates?.memberSync)
         : CLUB_SYNC_KEYS.some((k) => keys.includes(k)) ? pick(dates?.clubSync)
@@ -295,6 +299,11 @@ export function sectionOfField(categoryId: number, fieldKey: string): SectionKey
   const r = rowOfField(categoryId, fieldKey);
   return (r && SECTION_KEY_OF[r.section]) ?? CATEGORY_SECTION[categoryId] ?? "reach";
 }
+
+/** RCC Goals and Disha group by OUR category (user 2026-12-01): Membership = reach, Foundation = impact, Public Image =
+ *  adapt, Youth Service = engage. Goal Setting keeps Rotary.org's sections (sectionOfField). */
+export const sectionByCategory = (categoryId: number): SectionKey =>
+  (Object.keys(SECTION_CATEGORY_ID) as SectionKey[]).find((k) => SECTION_CATEGORY_ID[k] === categoryId) ?? "reach";
 
 /** Our category's short name ("Foundation" for TRF), shown on each category block inside a tab. */
 export function categoryShortName(categoryId: number, name: string): string {
@@ -345,7 +354,8 @@ function cardNameOf(form: GoalCategoryFormDto, f: GoalFieldWithValueDto): string
 /** Splits the forms into the 4 section tabs. A box is skipped when `skip` says so (future-year
  *  July-1st boxes, removed fields). Every box is numbered "<tab no>.<n>" in the order it is shown, so a
  *  box has the same number on every screen (Suggestions are a list, not numbered). */
-export function buildSections(forms: GoalCategoryFormDto[], skip: (form: GoalCategoryFormDto, f: GoalFieldWithValueDto) => boolean): SectionView[] {
+export function buildSections(forms: GoalCategoryFormDto[], skip: (form: GoalCategoryFormDto, f: GoalFieldWithValueDto) => boolean,
+  sectionOf: (categoryId: number, fieldKey: string) => SectionKey = sectionOfField): SectionView[] {
   return SECTION_TABS.map((s, i) => {
     const cards = new Map<string, SectionCard>();
     const own: string[] = [], other: string[] = [];
@@ -353,7 +363,7 @@ export function buildSections(forms: GoalCategoryFormDto[], skip: (form: GoalCat
     for (const form of forms) {
       const catName = categoryShortName(form.categoryId, form.categoryName);
       for (const f of form.fields) {
-        if (skip(form, f) || sectionOfField(form.categoryId, f.fieldKey) !== s.key) continue;
+        if (skip(form, f) || sectionOf(form.categoryId, f.fieldKey) !== s.key) continue;
         const group = rowOfField(form.categoryId, f.fieldKey)?.group;
         if (group) { if (!other.includes(group)) other.push(group); }
         else {
@@ -497,6 +507,7 @@ export async function withRag(f: GoalCategoryFormDto): Promise<GoalCategoryFormD
       () => getGoalRotaryOrgValues(f.yearId, f.clubId ? null : f.districtId, f.clubId));
   } catch { /* none */ }
   const val = (item: string, kind: string) => org?.values.find((v) => v.itemName === item && v.kind === kind)?.value ?? null;
+  const at = (item: string, kind: string) => org?.values.find((v) => v.itemName === item && v.kind === kind)?.updatedAt ?? null;
 
   let out = f;
   const hasRag = !f.clubId && f.fields.some((x) => x.fieldKey === RAG_BANDS[0].key);
@@ -524,13 +535,17 @@ export async function withRag(f: GoalCategoryFormDto): Promise<GoalCategoryFormD
     fields: out.fields.map((x) => {
       const name = names.get(x.fieldKey);
       if (name) {
-        const v = val(RCC_ITEM[name] ?? name, x.fieldKey.endsWith("_target") ? "Target" : "Achieved");
+        const item = RCC_ITEM[name] ?? name, kind = x.fieldKey.endsWith("_target") ? "Target" : "Achieved";
+        const v = val(item, kind);
         if (v == null) return x;
+        const rotaryOrgAt = at(item, kind);
         // A club's Yes / No goal shows YES / NO; a district shows the number of clubs.
         return f.clubId && RCC_YES_NO.has(name)
-          ? { ...x, dataType: "Boolean" as const, boolValue: v === 1, numericValue: null }
-          : { ...x, numericValue: v };
+          ? { ...x, rotaryOrgAt, dataType: "Boolean" as const, boolValue: v === 1, numericValue: null }
+          : { ...x, rotaryOrgAt, numericValue: v };
       }
+      const band = RAG_BANDS.find((b) => b.key === x.fieldKey);
+      if (band) return { ...x, rotaryOrgAt: at(band.label, "Value") };
       const hist = !org!.isCurrentYear ? HISTORY_FILL[x.fieldKey] : undefined;
       if (hist && x.numericValue == null) {
         const v = val(hist, "Value");

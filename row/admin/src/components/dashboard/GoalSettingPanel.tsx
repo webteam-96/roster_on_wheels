@@ -526,7 +526,7 @@ function ClubFoundationTable({
       <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Annual Fund &amp; Contributions</h4>
       <table className="w-full min-w-[560px] border-separate border-spacing-y-2">
         <thead>
-          <tr className="text-[11px] uppercase tracking-wide text-slate-400">
+          <tr className="text-[14px] uppercase tracking-wide text-slate-400">
             <th className="text-left font-medium px-2 w-1/3">Annual Fund Goal Amount <span className="normal-case text-slate-300">(Target)</span></th>
             <th className="text-left font-medium px-2 w-1/3">Contribution</th>
             <th className="text-left font-medium px-2 w-1/3">Goal % Achieved</th>
@@ -612,7 +612,7 @@ function SummaryInfo({ fields }: { fields: GoalFieldWithValueDto[] }) {
               <span className="text-slate-400">= {womenAchieved} − {womenBaseline} = {newWomen}</span></div>
             )}
           </div>
-          <div className="mt-2 text-[11px] text-slate-400">Actual added from July 1st to date (Achieved − July 1st count).</div>
+          <div className="mt-2 text-[14px] text-slate-400">Actual added from July 1st to date (Achieved − July 1st count).</div>
         </div>
       )}
     </span>
@@ -702,11 +702,11 @@ function SuggestionsList({
             >
               <Plus size={14} /> Add suggestion
             </button>
-            {lastEmpty && <span className="text-[11px] text-slate-400">Fill suggestion {shownCount} before adding another.</span>}
+            {lastEmpty && <span className="text-[14px] text-slate-400">Fill suggestion {shownCount} before adding another.</span>}
           </div>
         );
       })()}
-      <div className="text-[11px] text-slate-400">Up to {slots.length} suggestions.</div>
+      <div className="text-[14px] text-slate-400">Up to {slots.length} suggestions.</div>
     </div>
   );
 }
@@ -852,7 +852,7 @@ function GoalFieldInput({
           {isCurrency && <span className="text-slate-400 text-sm">$</span>}
           {isPercentage && <span className="text-slate-400 text-sm">%</span>}
         </div>
-        {warn && <span className="text-[11px] text-rose-600 text-right max-w-44 leading-tight">{warn}</span>}
+        {warn && <span className="text-[14px] text-rose-600 text-right max-w-44 leading-tight">{warn}</span>}
       </div>
     </FieldRow>
   );

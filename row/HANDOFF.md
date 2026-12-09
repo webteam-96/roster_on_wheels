@@ -4,6 +4,34 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-08 (UNCOMMITTED):** RIZones pull of 1-2 Dec ported (see `ROW-CHANGES.md` 2026-12-08): calendar spouse contact, deleted-member contacts, DSG no locks + By Club, CMR live preview, Word /doc links, Android build pin. api 1172 pass, admin 291 pass, tsc 0. Not yet clicked through in a browser.
+
+**2026-12-07 later (UNCOMMITTED):** app parity DONE: 74 of 78 built, 3 web-only, C43 waits for Stripe (rounds 5-7 +
+device QA in `docs/plans/2026-12-07-app-device-qa.md`; flutter test 256 passed, analyze 0 errors). Translation SQL now
+holds ui-labels-36..41 (11 corrections + 5,467 new rows; not run). Admin navy + gold restyle STAGE 1 (owner asked
+"use the RIZones yellow and navy"): `docs/plans/2026-12-07-admin-navy-gold.md`, waits for owner OK before stage 2
+rollout; admin tests 291 passed. Local run for the owner: API :5071 on the LIVE DB with jobs/email/push/payments off
+(launcher `scratchpad/localrun/api.sh`; new switch `WebsiteProvisioning:Enabled`, default true) + admin copy :3451.
+
+**2026-12-07, parallel agent run (owner asked; ALL UNCOMMITTED, NOT DEPLOYED):** repo moved E:\websites\row ->
+C:\row this morning; `_local` (local DB) did not come along and the owner said test on LIVE, no local DB. Live
+test logins: gitignored `C:\row\_local\live-logins.env` (ROW_SA/DA/CA/AG_EMAIL/PASSWORD). Results, one doc each in
+`docs/plans/2026-12-07-*`: `web-to-app-parity` (78 real gaps, not 215; 59 built after round 4, round 5 running),
+`server-validation` (94 DTOs with rules + MySQL strict-mode 400 backstop `api/Services/DbInputErrors.cs`; live is
+STRICT_TRANS_TABLES), `translation-review` (SQL `database/maintenance/2026-12-07-translation-fixes{,-down}.sql`
+built by `database/translations/build_fixes_2026_12_07.py`; plus `ui-labels-38.json` / `-39.json` not yet in any
+SQL; nothing run on prod), `web-manual-test` (SA/DA/CA/AG on live), `app-member-test`, `events-live-test` (Events is
+OFF on live; agent refused the module switch, owner to switch on 5656 + ROW Test Club or OK it in-session; Turnstile
+on test keys), `bugfixes` (rounds 1-3 + bug 14), `app-bugfixes`. Fixed by the orchestrator: district site blank
+(CSP blocks inline scripts: `district-website/pick-theme.js`, `shared/mode.js`, row-api meta in all 91 pages), 4
+email subjects em dash -> colon (+ translations). Checks at last run: api 1168 pass, admin 290 tests / tsc / lint 0
+errors, flutter test 241 / analyze 0 errors. Deploy together: api + admin (AG reports call new endpoints),
+district-website, then translation SQL + recycle API pool and workers. Owner decisions open: translation SQL to
+prod, welcome email India content (EmailService.cs ~351), translations option (glossary batches vs DeepL),
+project photo orphans (/tempdocument cleanup vs upload-after-save), Helpline contact, project 420 negatives +
+mass-email drafts 417/483 reply address, chat delete endpoint, home tile new-members rule. Next: parity round 5,
+then an app re-test as Club Admin in French + Japanese (app bug fixes 2/4/5/8/10 unseen on device).
+
 **2026-12-05, live QA pass + load + pen test (branch `fix/auth-email-length`, 4 commits, NOT pushed or deployed):**
 24 OMS QA bugs (ROW-48..69, 93..97) retested local + live: pass (ROW-56 category list needs a live check with more than
 one category). Super Admin crawl of 414 live admin pages: 1 bug, club pages named the admin's own club in the header
@@ -204,11 +232,11 @@ The production scripts are NOT run: this PC's DB login has no rights on `row_pro
 **2026-10-29, club website themes:** the club site's themes are now a port of the RIZones club site's 11 themes
 (`E:\websites\Club-Website-reactjs\Club-Website-reactjs`, copy-source only). Plan, how it works and progress:
 `docs/plans/2026-10-29-club-themes-rizones-port.md`; proof and open items: `docs/claude/STATUS.md`. Earlier club
-and district themes were deleted (archive: `E:\websites\row\_local\archive\theme-archive-2026-10-29\`).
+and district themes were deleted (archive: `C:\row\_local\archive\theme-archive-2026-10-29\`).
 
 **2026-10-30, test go-live:** IIS, one host `test.rosteronwheels.com` (admin + API under `/api`), production DB.
-Guide and IIS config: `row/deploy/iis/README.md`; ready-to-copy builds in `E:\websites\row\_local\deploy\` (not in git);
-production backup before the schema update: `E:\websites\row\_local\backups\`.
+Guide and IIS config: `row/deploy/iis/README.md`; ready-to-copy builds in `C:\row\_local\deploy\` (not in git);
+production backup before the schema update: `C:\row\_local\backups\`.
 
 **2026-11-04, simulated payments:** all five money flows run through one gateway seam with a simulator, so Stripe plugs in
 without touching the modules. Read `ROW-CHANGES.md` (2026-11-04). Local test: API with `Payments__Provider=simulated`, then
@@ -484,7 +512,7 @@ git worktree + DB copy per lane; `integrate.sh <id>` then `resolve.py <id>` merg
   with `utf8mb4_unicode_ci`, then start the API once with `Database__SkipInit=false` to add tables the code has
   but prod lacks. Prod password hashes come with the copy; to log in locally, reset a hash in the copy only.
   Data dir (2026-10-21):
-  `E:/websites/row/_local/rowdb/data` (the 2026-10-21 Temp copy is gone; checked 2026-11-23);
+  `C:/row/_local/rowdb/data` (the 2026-10-21 Temp copy is gone; checked 2026-11-23);
   start: `mysqld --datadir=<that dir> --port=3317 --bind-address=127.0.0.1 --mysqlx=OFF --console`.
 - API: from `row/api`, set `ASPNETCORE_ENVIRONMENT=Development`, `ConnectionStrings__DefaultConnection` to the
   local database, a random `JwtSettings__Secret`, `Database__SkipInit=true`, then

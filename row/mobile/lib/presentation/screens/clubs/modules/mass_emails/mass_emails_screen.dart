@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import '../../../../../core/network/api_client.dart';
+import '../../../../../core/network/api_exceptions.dart';
 import '../../../../providers/auth_provider.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
@@ -17,7 +18,10 @@ import '../../../../../presentation/widgets/common/confirmation_dialog.dart';
 import '../../../../../presentation/widgets/detail/detail_widgets.dart';
 import 'package:rotary_flutter_app/core/brand/brand.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'mass_email_library_screen.dart';
+import 'mass_email_extras.dart';
+import 'package:rotary_flutter_app/core/features/feature_controller.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
 
@@ -419,7 +423,7 @@ class _MassEmailsScreenState extends State<MassEmailsScreen> {
           TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(
-              hintText: 'Search by subject...',
+              hintText: TranslationScope.of(context, 'Search by subject...'),
               prefixIcon: const Icon(Icons.search, size: 20),
               isDense: true,
               border: OutlineInputBorder(
@@ -689,6 +693,16 @@ class _MassEmailDetailScreenState extends State<_MassEmailDetailScreen> {
   bool _loading = true;
   bool _retrying = false;
   String? _error;
+  // Resend to members who did not open it: null = counting, -1 = count failed.
+  int? _nonOpeners;
+  final _resendSubjectCtrl = TextEditingController();
+  bool _resending = false;
+
+  @override
+  void dispose() {
+    _resendSubjectCtrl.dispose();
+    super.dispose();
+  }
 
   bool get _canManage =>
       Provider.of<AuthProvider>(context, listen: false)
@@ -735,6 +749,9 @@ class _MassEmailDetailScreenState extends State<_MassEmailDetailScreen> {
         _recipients = recipients;
         _loading = false;
       });
+      if (_canManage && detail['status']?.toString() == 'Sent') {
+        _loadNonOpeners();
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -742,6 +759,105 @@ class _MassEmailDetailScreenState extends State<_MassEmailDetailScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _loadNonOpeners() async {
+    setState(() => _nonOpeners = null);
+    try {
+      final r = await _api.get<Map<String, dynamic>>(
+        '/api/clubs/${widget.clubId}/mass-emails/${widget.emailId}/non-openers',
+        fromJson: (j) => j as Map<String, dynamic>,
+      );
+      if (mounted) {
+        setState(() => _nonOpeners = (r.data?['count'] as num?)?.toInt() ?? 0);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _nonOpeners = -1);
+    }
+  }
+
+  Future<void> _resendNonOpeners() async {
+    final n = _nonOpeners ?? 0;
+    final confirmed = await ConfirmationDialog.show(
+      context,
+      title: 'Resend to members who did not open it',
+      message: 'A follow-up goes to $n ${n == 1 ? 'member' : 'members'} who did not open this email.',
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _resending = true);
+    try {
+      final subject = _resendSubjectCtrl.text.trim();
+      final r = await _api.post<Map<String, dynamic>>(
+        '/api/clubs/${widget.clubId}/mass-emails/${widget.emailId}/resend-non-openers',
+        body: {'subject': subject.isEmpty ? null : subject},
+        fromJson: (j) => j as Map<String, dynamic>,
+      );
+      if (!mounted) return;
+      widget.onChanged();
+      final newId = (r.data?['id'] as num?)?.toInt();
+      SnackbarUtils.showSuccess(context, 'The follow-up email is being sent.');
+      if (newId != null) {
+        await Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) => _MassEmailDetailScreen(
+            clubId: widget.clubId,
+            emailId: newId,
+            onChanged: widget.onChanged,
+          ),
+        ));
+      }
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context,
+            e is ApiException ? e.message : 'The follow-up could not be sent.');
+      }
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
+
+  Widget _resendCard(String subject) {
+    final n = _nonOpeners;
+    return DetailSectionCard(
+      icon: Icons.forward_to_inbox_outlined,
+      title: 'Resend to members who did not open it',
+      number: 0, // not rendered
+      child: n == null
+          ? const LinearProgressIndicator(minHeight: 2)
+          : n < 0
+              ? Text(
+                  'The number of members who did not open it could not be counted.',
+                  style: AppTextStyles.caption.copyWith(color: AppColors.error))
+              : n == 0
+                  ? Text(
+                      'Everyone it was delivered to has opened it, or nobody can be emailed again. Opens are counted only when open tracking is on.',
+                      style: AppTextStyles.caption
+                          .copyWith(color: AppColors.textSecondary))
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          TranslationScope.of(context, n == 1
+                                  ? '1 member was delivered this email and did not open it. Bounced, unsubscribed and blocked addresses are left out.'
+                                  : '{count} members were delivered this email and did not open it. Bounced, unsubscribed and blocked addresses are left out.')
+                              .replaceAll('{count}', '$n'),
+                          style: AppTextStyles.bodyMedium,
+                        ),
+                        const SizedBox(height: 10),
+                        CustomTextField(
+                          controller: _resendSubjectCtrl,
+                          label: 'New subject (optional)',
+                          hint: subject,
+                          maxLength: 500,
+                        ),
+                        const SizedBox(height: 8),
+                        CustomButton(
+                          label: 'Resend to $n',
+                          isLoading: _resending,
+                          onPressed: _resending ? null : _resendNonOpeners,
+                        ),
+                      ],
+                    ),
+    );
   }
 
   Future<void> _retry() async {
@@ -947,6 +1063,22 @@ class _MassEmailDetailScreenState extends State<_MassEmailDetailScreen> {
               child: Text(body, style: AppTextStyles.bodyMedium),
             ),
           ),
+        ],
+        const SizedBox(height: 12),
+        DetailSectionCard(
+          icon: Icons.attach_file,
+          title: 'Attachments',
+          number: 0, // not rendered
+          child: MassEmailAttachments(
+            scope: 'clubs',
+            ownerId: widget.clubId,
+            emailId: widget.emailId,
+            editable: isDraft && _canManage,
+          ),
+        ),
+        if (_canManage && status == 'Sent') ...[
+          const SizedBox(height: 12),
+          _resendCard(subject),
         ],
         const SizedBox(height: 12),
         DetailSectionCard(
@@ -1162,8 +1294,13 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
   int? _recipientCount;
   int? _membersWithEmail;
   Timer? _countDebounce;
+  final _attachmentsKey = GlobalKey<MassEmailAttachmentsState>();
+  String _templateKey = '';
 
   bool get _isEdit => widget.editId != null;
+  // N5: while the communication feature is on, sends use the monthly allowance
+  // (not credits) and a comms template can give each member their language.
+  bool get _commsOn => context.read<FeatureController>().isOn('communication');
 
   @override
   void initState() {
@@ -1204,6 +1341,7 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
         _replyEmailCtrl.text = data['replyEmail']?.toString() ?? '';
         _subjectCtrl.text = data['subject']?.toString() ?? '';
         _bodyCtrl.text = data['emailBody']?.toString() ?? '';
+        _templateKey = data['templateKey']?.toString() ?? '';
         _recipientType = data['recipientType'] as int? ?? 1;
 
         // Pre-populate subgroup selections
@@ -1346,10 +1484,12 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
       'fromName': _fromNameCtrl.text.trim(),
       'replyName': _replyNameCtrl.text.trim(),
       'replyEmail': _replyEmailCtrl.text.trim(),
+      'templateKey': _templateKey.isEmpty ? null : _templateKey,
     };
   }
 
   bool get _hasSufficientCredits {
+    if (_commsOn) return true; // the allowance applies instead; the server checks it
     if (_emailRemaining == null || _membersWithEmail == null) return true; // unknown = allow
     return _emailRemaining! >= _membersWithEmail!;
   }
@@ -1358,17 +1498,20 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _savingDraft = true);
     try {
+      int? emailId = widget.editId;
       if (_isEdit) {
         await _api.put(
           '/api/clubs/${widget.clubId}/mass-emails/${widget.editId}',
           body: _buildBody(saveAsDraft: true),
         );
       } else {
-        await _api.post(
+        final created = await _api.post(
           '/api/clubs/${widget.clubId}/mass-emails',
           body: _buildBody(saveAsDraft: true),
         );
+        emailId = _createdId(created.data);
       }
+      if (!await _uploadAttachments(emailId)) return;
       if (mounted) {
         SnackbarUtils.showSuccess(context, 'Draft saved');
         Navigator.pop(context);
@@ -1378,6 +1521,28 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
       if (mounted) SnackbarUtils.showError(context, 'Failed to save draft: $e');
     } finally {
       if (mounted) setState(() => _savingDraft = false);
+    }
+  }
+
+  int? _createdId(dynamic created) => created is Map<String, dynamic>
+      ? (created['id'] ?? created['emailId']) as int?
+      : null;
+
+  /// Uploads files picked before the email existed. On failure the email stays
+  /// a draft (as on the web) and the screen closes so it is not created twice.
+  Future<bool> _uploadAttachments(int? emailId) async {
+    if (emailId == null) return true;
+    try {
+      await _attachmentsKey.currentState?.uploadPending(emailId);
+      return true;
+    } catch (_) {
+      if (mounted) {
+        SnackbarUtils.showError(context,
+            'The email was saved as a draft, but an attachment failed. Open the draft to attach it again.');
+        Navigator.pop(context);
+        widget.onSent();
+      }
+      return false;
     }
   }
 
@@ -1404,11 +1569,9 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
           '/api/clubs/${widget.clubId}/mass-emails',
           body: _buildBody(saveAsDraft: false),
         );
-        final created = createResp.data;
-        if (created is Map<String, dynamic>) {
-          emailId = (created['id'] ?? created['emailId']) as int?;
-        }
+        emailId = _createdId(createResp.data);
       }
+      if (!await _uploadAttachments(emailId)) return;
       if (emailId != null) {
         await _api
             .post('/api/clubs/${widget.clubId}/mass-emails/$emailId/send');
@@ -1451,7 +1614,8 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                         // Credit balance + recipient count display
-                        if (_emailRemaining != null || _membersWithEmail != null)
+                        if (!_commsOn &&
+                            (_emailRemaining != null || _membersWithEmail != null))
                           Container(
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.symmetric(
@@ -1663,7 +1827,7 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
                           TextField(
                             controller: _memberSearchCtrl,
                             decoration: InputDecoration(
-                              hintText: 'Search members...',
+                              hintText: TranslationScope.of(context, 'Search members...'),
                               prefixIcon: const Icon(Icons.search, size: 20),
                               isDense: true,
                               border: OutlineInputBorder(
@@ -1745,6 +1909,23 @@ class _ComposeEmailScreenState extends State<_ComposeEmailScreen> {
                           validator: (v) =>
                               v == null || v.trim().isEmpty ? 'Email body is required' : null,
                         ),
+                        const SizedBox(height: 16),
+                        MassEmailAttachments(
+                          key: _attachmentsKey,
+                          scope: 'clubs',
+                          ownerId: widget.clubId,
+                          emailId: widget.editId,
+                        ),
+                        if (_commsOn) ...[
+                          const SizedBox(height: 16),
+                          MassEmailLanguagePicker(
+                            scope: 'clubs',
+                            ownerId: widget.clubId,
+                            templateKey: _templateKey,
+                            needed: _membersWithEmail,
+                            onChanged: (k) => setState(() => _templateKey = k),
+                          ),
+                        ],
                         const SizedBox(height: 24),
                         Row(
                           children: [

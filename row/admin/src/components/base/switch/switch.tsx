@@ -86,10 +86,13 @@ export function SwitchTrack({
   state,
   size = "md",
   shape = "pill",
+  status = false,
 }: {
   state: SwitchVisualState;
   size?: SwitchSize;
   shape?: SwitchShape;
+  /** On/off of a record (owner 8 Dec): green when on, red when off, so no Active/Inactive tag is needed beside it. */
+  status?: boolean;
 }) {
   const s = switchSizes[size];
 
@@ -101,8 +104,8 @@ export function SwitchTrack({
         s.track,
         s.trackRadius[shape],
         state.isSelected
-          ? cx("bg-linear-to-b from-accent-500 to-accent-600", s.onShadow)
-          : "bg-background-tertiary-default",
+          ? cx(status ? "bg-go-success-600" : "bg-linear-to-b from-accent-500 to-accent-600", s.onShadow)
+          : status ? "bg-go-danger-600" : "bg-background-tertiary-default",
         state.isDisabled && "opacity-50",
         state.isFocusVisible && "ring-2 ring-border-focus-ring ring-offset-2",
       )}
@@ -143,10 +146,12 @@ export interface SwitchProps extends Omit<AriaSwitchProps, "children"> {
   children?: ReactNode;
   size?: SwitchSize;
   shape?: SwitchShape;
+  /** Green when on, red when off (record status). */
+  status?: boolean;
   ref?: Ref<HTMLLabelElement>;
 }
 
-export function Switch({ className, children, size = "md", shape = "pill", ref, ...props }: SwitchProps) {
+export function Switch({ className, children, size = "md", shape = "pill", status = false, ref, ...props }: SwitchProps) {
   return (
     <AriaSwitch
       ref={ref}
@@ -161,7 +166,7 @@ export function Switch({ className, children, size = "md", shape = "pill", ref, 
     >
       {(state) => (
         <>
-          <SwitchTrack state={state} size={size} shape={shape} />
+          <SwitchTrack state={state} size={size} shape={shape} status={status} />
           {children != null && children !== false && (
             <span className="text-body-medium text-text-primary">{children}</span>
           )}

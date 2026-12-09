@@ -187,7 +187,7 @@ export function DayMonthPicker({ value, onChange, disabled = false }: DayMonthPi
             {/* Weekday labels */}
             <div className="grid grid-cols-7 gap-0.5 mb-1">
               {WEEKDAY_LABELS.map((d, i) => (
-                <div key={i} className="text-[10px] font-semibold text-slate-400 text-center py-1">
+                <div key={i} className="text-[14px] font-semibold text-slate-400 text-center py-1">
                   {d}
                 </div>
               ))}

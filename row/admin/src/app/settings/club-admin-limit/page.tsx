@@ -7,10 +7,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
-import { Button } from "@/components/ui/button";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { CLUBS_TABS } from "@/components/superadmin/superAdminNav";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgCard, AgPage, AgPill, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
 import { Input } from "@/app/settings/_ag/agUiCompat";
-import { TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
 import ErrorAlert from "@/components/ErrorAlert";
 import {
   getClubAdminLimit, setClubAdminLimit, getClubAdminLimitReport,
@@ -53,67 +58,66 @@ export default function ClubAdminLimitPage() {
   if (!isSuperAdmin) {
     return <ProtectedRoute><p className="py-20 text-center">Only Super Admin can manage the club admin limit.</p></ProtectedRoute>;
   }
+  const max = setting?.max ?? 0;
+  const extra = clubs && setting ? clubs.reduce((n, c) => n + Math.max(0, c.adminCount - max), 0) : null;
   return (
     <ProtectedRoute>
-      <div className="space-y-8">
+      <AgPage>
         <AgHero
+          tabs={<HeroTabs tabs={CLUBS_TABS} label="Clubs" />}
+          swapKey="club-admin-limit"
           title="Club admin limit"
-          lead={<>
-            The most active Club Admins one club may have. Super Admins and district roles are not counted.
-            A grant past the limit is refused on every screen, the Rotary.org sync and executive sign-in.
-          </>}
-        />
+          lead="The most active Club Admins one club may have. Super Admins and district roles are not counted."
+        >
+          <HeroTile label="Limit per club" value={setting ? fmtInt(setting.max) : "–"} sub={setting ? (setting.isDefault ? "The default" : `Default is ${setting.defaultMax}`) : undefined} />
+          <HeroTile label="Clubs over the limit" value={clubs ? fmtInt(clubs.length) : "–"} sub="Cannot add another admin" />
+          <HeroTile label="Admins above the limit" value={extra === null ? "–" : fmtInt(extra)} sub="Across those clubs" />
+        </AgHero>
 
-        <section aria-labelledby="limit-heading" className="space-y-3 rounded-lg border p-4">
-          <h3 id="limit-heading" className="text-lg font-semibold">Limit per club</h3>
-          {setting === null ? <TableSkeleton rows={1} /> : (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Input aria-label="Most Club Admins per club" type="number" min={1} max={50} className="sm:w-32"
+        <AgCard ariaLabel="Clubs over the limit">
+          {/* One line (owner 8 Dec): the list's heading on the left, the limit on the right. */}
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="m-0 me-auto text-title-3-semibold text-text-primary">Clubs over the limit</h2>
+            <label htmlFor="club-admin-max" className="text-body-medium text-text-secondary">Limit per club</label>
+            {setting === null ? <SkeletonText lines={1} className="w-40" /> : (<>
+              <Input id="club-admin-max" type="number" min={1} max={50} className="w-20"
                 value={draft} onChange={(e) => { setDraft(e.target.value); setSaved(false); }} />
-              <Button disabled={busy || draft === String(setting.max)} onClick={save}>Save limit</Button>
-              <span className="text-sm text-text-secondary">
+              <span className="text-body-regular text-text-secondary">
                 {saved ? "Saved." : setting.isDefault ? `Default (${setting.defaultMax}).` : `Default is ${setting.defaultMax}.`}
               </span>
-            </div>
-          )}
-        </section>
-
-        <section aria-labelledby="report-heading" className="space-y-3">
-          <div>
-            <h3 id="report-heading" className="text-lg font-semibold">Clubs over the limit</h3>
-            <p className="text-sm text-text-secondary">
-              Nothing has been changed for these clubs. They keep their admins, and cannot add another until they are under the limit.
-            </p>
+              <BButton size="small" disabled={busy || draft === String(setting.max)} onClick={save}>Save limit</BButton>
+            </>)}
           </div>
-          {clubs === null ? <TableSkeleton rows={4} /> : clubs.length === 0 ? (
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">No club has more Club Admins than the limit.</p>
+          <div className="mb-4" />
+          {clubs === null ? <SkeletonText lines={4} /> : clubs.length === 0 ? (
+            <p className="m-0 text-body-regular text-text-secondary">No club has more Club Admins than the limit.</p>
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-left">
-                  <tr>
-                    <th scope="col" className="p-3">Club</th>
-                    <th scope="col" className="p-3">District</th>
-                    <th scope="col" className="p-3 text-right">Admins</th>
-                    <th scope="col" className="p-3">Names</th>
+            <AgTable label="Clubs over the limit">
+              <thead>
+                <tr>
+                  <th scope="col" className={agTh}>Club</th>
+                  <th scope="col" className={agTh}>District</th>
+                  <th scope="col" className={cx(agTh, "text-end")}>Admins</th>
+                  <th scope="col" className={agTh}>Names</th>
+                </tr>
+              </thead>
+              <tbody>
+                {clubs.map((c) => (
+                  <tr key={c.clubId}>
+                    <th scope="row" className={cx(agTd, "text-start text-body-semibold")}>{c.clubName}</th>
+                    <td className={agTd}>{c.districtNumber ?? ""}</td>
+                    <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums")}>
+                      {fmtInt(c.adminCount)} {setting && c.adminCount > max && <AgPill tone="warn">{fmtInt(c.adminCount - max)} over</AgPill>}
+                    </td>
+                    <td className={agTd}>{c.admins.map((a) => a.name).join(", ")}</td>
                   </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {clubs.map((c) => (
-                    <tr key={c.clubId}>
-                      <td className="p-3 font-medium">{c.clubName}</td>
-                      <td className="p-3">{c.districtNumber ?? ""}</td>
-                      <td className="p-3 text-right tabular-nums">{c.adminCount}</td>
-                      <td className="p-3">{c.admins.map((a) => a.name).join(", ")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </AgTable>
           )}
-        </section>
+        </AgCard>
         <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

@@ -544,7 +544,7 @@ function Row(props: RowProps) {
             {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             <span>{menu.menuName}</span>
             {menu.isDefault && (
-              <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-secondary-default text-text-secondary border-separator-border">
+              <span className="inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-secondary-default text-text-secondary border-separator-border">
                 Default
               </span>
             )}
@@ -691,7 +691,7 @@ function Row(props: RowProps) {
         <tr>
           <td colSpan={totalCols} className="bg-background-secondary-default px-4 py-3">
             <div className="flex items-center justify-between gap-3 mb-2">
-              <span className="text-[11px] uppercase tracking-wide font-semibold text-text-secondary">Sub-menus</span>
+              <span className="text-[14px] uppercase tracking-wide font-semibold text-text-secondary">Sub-menus</span>
               {canManage && (
                 <Link
                   href={addSubHref}
@@ -710,7 +710,7 @@ function Row(props: RowProps) {
                       <td className={cx(agTd, "text-text-primary")}>
                         <span className="text-text-tertiary mr-1">└</span>{sub.subMenuName}
                         {sub.isSystemManaged && (
-                          <span className="ml-2 inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-secondary-default text-text-primary border-separator-border">
+                          <span className="ml-2 inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-secondary-default text-text-primary border-separator-border">
                             System
                           </span>
                         )}

@@ -24,8 +24,9 @@ const MONTH = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep"
 const QUARTERS = [{ label: "Q1 Jul-Sep", months: [7, 8, 9] }, { label: "Q2 Oct-Dec", months: [10, 11, 12] },
   { label: "Q3 Jan-Mar", months: [1, 2, 3] }, { label: "Q4 Apr-Jun", months: [4, 5, 6] }];
 
+// Money (two = a fund / contribution line) shows with $ as on the main pages; counts with a comma (RIZones 2026-12-02).
 const fmt = (v: number | null | undefined, two = false) =>
-  v == null ? "-" : two ? (Math.round(v * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : String(Math.round(v));
+  v == null ? "-" : two ? "$" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : Math.round(v).toLocaleString("en-IN");
 
 // GoalSettingService.SpreadTarget: less than one per slot = one each from the first slot; else equal, leftover last.
 function spread(total: number, slots: number): number[] {

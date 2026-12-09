@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text.Json;
 using Dapper;
@@ -307,6 +308,10 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         ("Use of official Rotary promotional materials", "Use of official Rotary promotional materials", "Enhance Participant Engagement"),
     };
 
+    // RCC goals asked as Yes / No - never copied into District Set Goals (they take no goal there).
+    private static readonly HashSet<string> RccYesNoTitles = new(StringComparer.OrdinalIgnoreCase)
+        { "Strategic plan", "Club bylaws review", "Online presence", "Use of official Rotary promotional materials" };
+
     // RCC line id = year x 100 + position: the goal table's unique key has no year, so the id carries it.
     private static int RccLineId(int yearId, int index) => yearId * 100 + index + 1;
 
@@ -579,6 +584,27 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
             .ThenBy(l => order[l].Seq)
             .ToList();
 
+        // RCC goal -> District Set Goal (user 2026-12-02): a club's Rotary.org goal is copied into its District Set Goal ONLY
+        // where that box is empty (no row, or a row with no goal). Once a goal is there - copied or typed by the DG - it is
+        // never changed again, even when Rotary.org's goal changes later. Runs on every load, so a goal newly added on
+        // Rotary.org (after a sync) is picked up. Yes / No RCC goals and 0 / no goal are skipped.
+        var fill = lines.Where(l => l.IsRcc && !RccYesNoTitles.Contains(l.Title))
+            .SelectMany(l => l.ClubRccGoals.Where(g => g.Value is > 0).Select(g => (l.LineId, Club: g.Key, Goal: g.Value!.Value))).ToList();
+        foreach (var chunk in fill.Chunk(300))
+        {
+            var p = new DynamicParameters();
+            p.Add("D", districtId); p.Add("Y", yearId);
+            var vals = new List<string>();
+            for (int i = 0; i < chunk.Length; i++)
+            {
+                vals.Add($"(@D, @Y, 'rcc', @l{i}, @c{i}, @g{i}, 0)");
+                p.Add($"l{i}", chunk[i].LineId); p.Add($"c{i}", chunk[i].Club); p.Add($"g{i}", chunk[i].Goal);
+            }
+            // (line, club) is the unique key: an existing goal is never touched; an empty one is filled.
+            await conn.ExecuteAsync("INSERT INTO district_set_goal_targets (fk_district_id, fk_year_id, line_type, fk_line_id, fk_club_id, goal_value, created_by) VALUES "
+                + string.Join(", ", vals) + " ON DUPLICATE KEY UPDATE goal_value = IF(goal_value IS NULL, VALUES(goal_value), goal_value)", p);
+        }
+
         // Goals: one per club (fk_club_id). GoalValue = the asked club's goal; ClubGoals = every club's (district view).
         var goals = (await conn.QueryAsync<(string T, int L, int C, decimal? G)>(
             "SELECT line_type, fk_line_id, fk_club_id, goal_value FROM district_set_goal_targets WHERE fk_district_id = @D AND fk_year_id = @Y AND fk_club_id > 0 AND goal_value IS NOT NULL",
@@ -728,12 +754,11 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
     public class GoalValueDto { public string LineType { get; set; } = ""; public int LineId { get; set; } public int ClubId { get; set; } public decimal? GoalValue { get; set; } }
     public class RisaoLinkDto { public int LineId { get; set; } public string? RisaoKey { get; set; } }   // "" / null = clubs type it
 
-    // The goals a Save writes: lines of this district + year, its live clubs, sections not locked; the last value
-    // wins when a goal is sent twice. The page sends only the goals that changed (DistrictSetGoalsPanel.saveGoals).
-    public static List<GoalValueDto> GoalsToSave(IEnumerable<GoalValueDto> goals, ISet<(string, int)> validLines, ISet<int> clubIds,
-        IReadOnlyDictionary<int, HashSet<string>> locks, IReadOnlyDictionary<(string, int), string> sectionOf) =>
-        goals.Where(g => validLines.Contains((g.LineType, g.LineId)) && clubIds.Contains(g.ClubId)
-                     && !(locks.GetValueOrDefault(g.ClubId)?.Contains(sectionOf[(g.LineType, g.LineId)]) ?? false))
+    // The goals a Save writes: lines of this district + year and its live clubs; the last value wins when a goal is
+    // sent twice. The page sends only the goals that changed (DistrictSetGoalsPanel.saveGoals). No section locks any more
+    // (RIZones 2026-12-02): only the DG sets these goals, so old dsg_goal_lock rows (kept) no longer block a save.
+    public static List<GoalValueDto> GoalsToSave(IEnumerable<GoalValueDto> goals, ISet<(string, int)> validLines, ISet<int> clubIds) =>
+        goals.Where(g => validLines.Contains((g.LineType, g.LineId)) && clubIds.Contains(g.ClubId))
             .GroupBy(g => (g.LineType, g.LineId, g.ClubId)).Select(x => x.Last()).ToList();
 
     public const int GoalBatchSize = 300;
@@ -768,14 +793,11 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         // Only lines that belong to this district + year, and only Number / auto lines take a number.
         var numLines = (await LoadLinesAsync(conn, districtId, req.YearId)).Where(l => l.AnswerType == "number").ToList();
         var valid = numLines.Select(l => (l.LineType, l.LineId)).ToHashSet();
-        var sectionOf = numLines.ToDictionary(l => (l.LineType, l.LineId), l => DishaRccGoals.SectionOfCategory(l.CategoryName));
-        // A locked club section is read only for everyone until it is unlocked (user 2026-11-19).
-        var dsgLocks = await DsgLocksAsync(conn, req.Goals.Select(g => g.ClubId).Distinct(), req.YearId);
         var clubIds = (await conn.QueryAsync<int>(
             $"SELECT c.pk_club_id FROM club_master c WHERE c.fk_district_id = @D AND {HierarchyScopeSql.ClubLive("c")}", new { D = districtId })).ToHashSet();
         // A cleared goal is stored as NULL (row kept) = "no goal for this club".
         // Written in batches of 300 in one transaction (user 2026-11-23: one call per goal timed out with the RCC lines).
-        var toSave = GoalsToSave(req.Goals, valid, clubIds, dsgLocks, sectionOf);
+        var toSave = GoalsToSave(req.Goals, valid, clubIds);
         if (toSave.Count > 0)
         {
             await using var tx = await conn.BeginTransactionAsync();
@@ -858,15 +880,14 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         await using var conn = await OpenAsync();
         var districtId = await conn.ExecuteScalarAsync<int>("SELECT fk_district_id FROM club_master WHERE pk_club_id = @C", new { C = clubId });
         var y = await ResolveYearAsync(conn, body.YearId);
-        var isClub = await _guard.ClubYearlessAsync(User, clubId) == null && y == await ResolveYearAsync(conn, null);
-        if (!isClub && await _guard.DistrictYearAsync(User, districtId, y) is { } denied) return denied;
+        // Only the DG (District Admin) / Super Admin set District Set Goals now - the Club Admin's page is read only
+        // (user 2026-12-02). Locks are gone, so nothing is skipped.
+        if (await _guard.DistrictYearAsync(User, districtId, y) is { } denied) return denied;
         var lines = (await LoadLinesAsync(conn, districtId, y)).Where(l => l.AnswerType == "number").ToDictionary(l => (l.LineType, l.LineId));
-        var locked = (await DsgLocksAsync(conn, new[] { clubId }, y)).GetValueOrDefault(clubId) ?? new();
         int saved = 0, skipped = 0;
         foreach (var g in body.Goals)
         {
             if (!lines.TryGetValue((g.LineType, g.LineId), out var l)) continue;
-            if (locked.Contains(DishaRccGoals.SectionOfCategory(l.CategoryName))) { skipped++; continue; }
             await conn.ExecuteAsync(@"
                 INSERT INTO district_set_goal_targets (fk_district_id, fk_year_id, line_type, fk_line_id, fk_club_id, goal_value, created_by)
                 VALUES (@D, @Y, @T, @L, @C, @G, @M)
@@ -913,9 +934,9 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         // Same rules as the District Awards club form: current year only, awards switched on, club admin rights.
         var canAnswer = y == currentYear && enabled && await _guard.ClubYearlessAsync(User, clubId) == null;
         var risaoAsOn = await RisaoFigures.AsOnAsync(conn, y, "Club");
-        // Goals (user 2026-11-19): the Club Admin may set the club's own goals in sections the District has not locked.
-        var canSetGoals = y == currentYear && await _guard.ClubYearlessAsync(User, clubId) == null;
-        var locks = (await DsgLocksAsync(conn, new[] { clubId }, y)).GetValueOrDefault(clubId)?.ToList() ?? new List<string>();
+        // Goals: only the DG / Super Admin (user 2026-12-02) - the Club Admin sees them read only. No locks any more.
+        var canSetGoals = await _guard.DistrictYearAsync(User, districtId, y) == null;
+        var locks = new List<string>();
         var clubName = await conn.ExecuteScalarAsync<string>("SELECT ClubName FROM club_master WHERE pk_club_id = @C", new { C = clubId });
         var rccAsOn = await RccAsOnAsync(conn, districtId, y, clubId);
         return Ok(new { yearId = y, districtId, clubName, canAnswer, canSetGoals, locks, awardsEnabled = enabled, risaoAsOn, rccAsOn, lines });
@@ -1357,18 +1378,24 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
     public class DishaQuestionDto
     {
         public int YearId { get; set; }
+        [MaxLength(150)]
         public string CategoryName { get; set; } = "";
+        [MaxLength(500)]
         public string QuestionText { get; set; } = "";
         public string Source { get; set; } = "manual";
+        [MaxLength(20)]
         public string AnswerType { get; set; } = "number";
         public List<string> Options { get; set; } = new();
         public int? ActivityId { get; set; }
+        [MaxLength(50)]
         public string? SubItemType { get; set; }
         public int? SubItemId { get; set; }
+        [MaxLength(255)]
         public string? SubItemName { get; set; }
         public int? FilterAofId { get; set; }
         public int? FilterCatId { get; set; }
         public decimal? GoalValue { get; set; }
+        [MaxLength(40)]
         public string? RisaoKey { get; set; }
         public int SortOrder { get; set; }
     }
@@ -1537,7 +1564,7 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         return Ok(new { message = "Question deleted." });
     }
 
-    public class DishaAnswerDto { public int QuestionId { get; set; } public string? AnswerValue { get; set; } }
+    public class DishaAnswerDto { public int QuestionId { get; set; } [System.ComponentModel.DataAnnotations.MaxLength(2000)] public string? AnswerValue { get; set; } }
 
     // District Admin answers the manual questions (current year).
     [HttpPost("api/goal-flow/disha/{districtId:int}/answers")]

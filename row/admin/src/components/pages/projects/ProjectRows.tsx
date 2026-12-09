@@ -33,19 +33,19 @@ export function ProjectRows({ cards }: { cards: CardData[] }) {
                     <span className="microlabel truncate">{titleCase(p.area)}</span>
                   </>
                 )}
-                {p.date && <span className="figure ml-auto text-[11px] text-ink/45 sm:ml-0">{p.date}</span>}
+                {p.date && <span className="figure ml-auto text-[14px] text-ink/45 sm:ml-0">{p.date}</span>}
               </div>
               <p className="mt-1 font-display text-[1.05rem] font-[450] leading-snug text-navy-950">
                 <Highlight text={titleCase(p.title)} words={p.highlight} />
               </p>
-              <p className="mt-0.5 truncate text-[13px] text-muted">{p.where}</p>
+              <p className="mt-0.5 truncate text-[14px] text-muted">{p.where}</p>
             </div>
             <div className="flex items-center gap-5 sm:justify-end">
               {p.cost != null && p.cost > 0 && (
                 <span className="figure text-[14px] text-navy-950">{moneyCompact(p.cost, p.currency)}</span>
               )}
               {p.beneficiaries != null && p.beneficiaries > 0 && (
-                <span className="text-[12px] text-muted">
+                <span className="text-[14px] text-muted">
                   <span className="figure text-[14px] text-navy-950">{fmt(p.beneficiaries)}</span> served
                 </span>
               )}

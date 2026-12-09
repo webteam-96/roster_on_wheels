@@ -86,7 +86,7 @@ function ProgressRow({
           }}
         />
       </div>
-      <div className="text-[11px] text-slate-400 mt-1 text-right">
+      <div className="text-[14px] text-slate-400 mt-1 text-right">
         {pct.toFixed(1)}% of all clubs ({clubCount})
       </div>
     </div>
@@ -147,7 +147,7 @@ function ClubDetailCard({
       >
         <CardTitle className="text-sm font-semibold flex items-center justify-between gap-2">
           <span className="truncate">{club.clubName}</span>
-          <span className="text-[10px] font-medium text-blue-100 bg-white/15 px-2 py-0.5 rounded-full whitespace-nowrap">
+          <span className="text-[14px] font-medium text-blue-100 bg-white/15 px-2 py-0.5 rounded-full whitespace-nowrap">
             #{rank}
           </span>
         </CardTitle>
@@ -208,7 +208,7 @@ function ClubDetailCard({
 
 export default function AgYouthPage() {
   const { selectedDistrictId } = useAuth();
-  const yearId = useAgYearId();
+  const { yearId, ready } = useAgYearId();
   const [data, setData] = useState<AgYouthResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -216,6 +216,7 @@ export default function AgYouthPage() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
   useEffect(() => {
+    if (!ready) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -233,7 +234,7 @@ export default function AgYouthPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedDistrictId, yearId]);
+  }, [selectedDistrictId, yearId, ready]);
 
   const toggleSort = (k: SortKey) => {
     if (k === sortKey) {

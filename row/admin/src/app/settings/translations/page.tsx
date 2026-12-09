@@ -1,5 +1,7 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SYSTEM_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { SaEmpty, SaHeader } from "@/app/settings/_ag/SaParts";
 import { Button as BButton } from "@/components/base/buttons/button";
@@ -111,9 +113,11 @@ export default function TranslationsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <SaHeader title="Translations" lead="Override any interface string for one language. Strings without an override show English." />
+        <SaHeader tabs={<HeroTabs tabs={SYSTEM_TABS} label="System" />} swapKey="translations" title="Translations" lead="Override any interface string for one language. Strings without an override show English." />
 
-        <AgCard>
+        {/* One card (owner 8 Dec): the filters, then the strings. */}
+        <AgCard padded={false}>
+          <div className="p-6">
           <AgSectionHead title="Find strings" hint={overrides == null ? "Loading" : `${fmtInt(rows.length)} strings shown, ${fmtInt(overrideCount)} overrides in ${nativeLanguageName(locale)}`} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
             <div className="lg:col-span-3">
@@ -137,10 +141,8 @@ export default function TranslationsPage() {
               <SearchField label="Search" placeholder="Key or text" value={search} onChange={setSearch} />
             </div>
           </div>
-        </AgCard>
-
-        <AgCard padded={false}>
-          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_220px] gap-4 border-b border-separator-border bg-background-secondary-default px-5 py-2.5 text-body-medium text-text-tertiary lg:grid">
+          </div>
+          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_220px] gap-4 border-y border-separator-border bg-background-secondary-default px-5 py-2.5 text-body-medium text-text-tertiary lg:grid">
             <span>Key and English</span><span>{nativeLanguageName(locale)}</span><span className="text-end">Actions</span>
           </div>
           {overrides == null ? (

@@ -57,7 +57,7 @@ export default function MemberMapView({ scope, id }: { scope: MapScope; id: numb
         link.href = `${LEAFLET}/leaflet.css`;
         document.head.appendChild(link);
       }
-      // @ts-ignore bundlers break Leaflet's default icon paths
+      // @ts-expect-error _getIconUrl is private in the Leaflet types; bundlers break Leaflet's default icon paths
       delete L.Icon.Default.prototype._getIconUrl;
       L.Icon.Default.mergeOptions({
         iconRetinaUrl: `${LEAFLET}/images/marker-icon-2x.png`,

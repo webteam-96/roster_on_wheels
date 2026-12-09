@@ -280,43 +280,46 @@ class _SurveyScreenState extends State<SurveyScreen> {
     );
   }
 
-  List<Widget> _resultsView(Map<String, dynamic> r) {
-    final questions = ((r['questions'] as List?) ?? const []).cast<Map<String, dynamic>>();
-    return [
-      const SizedBox(height: 16),
-      Text('Results', style: Theme.of(context).textTheme.titleMedium),
-      Text('${r['responseCount']} of ${r['audienceCount']} answered'),
-      const SizedBox(height: 8),
-      for (final q in questions)
-        Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(q['text'] as String? ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
-                if (q['type'] == 'rating' && q['ratingAverage'] != null) Text('Average ${q['ratingAverage']} of 5'),
-                const SizedBox(height: 6),
-                if (q['type'] == 'text')
-                  for (final t in ((q['textAnswers'] as List?) ?? const []).cast<Map<String, dynamic>>())
-                    Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t['text'] as String? ?? ''))
-                else
-                  for (final o in ((q['options'] as List?) ?? const []).cast<Map<String, dynamic>>())
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('${o['label']}  ${o['count']} (${o['percent']}%)'),
-                          RowProgressBar(value: ((o['percent'] as num?) ?? 0) / 100, minHeight: 8),
-                        ],
-                      ),
+  List<Widget> _resultsView(Map<String, dynamic> r) => surveyResultsWidgets(context, r);
+}
+
+/// A survey's results (api .../results): answered count, then per question the option shares or text answers.
+List<Widget> surveyResultsWidgets(BuildContext context, Map<String, dynamic> r) {
+  final questions = ((r['questions'] as List?) ?? const []).cast<Map<String, dynamic>>();
+  return [
+    const SizedBox(height: 16),
+    Text('Results', style: Theme.of(context).textTheme.titleMedium),
+    Text('${r['responseCount']} of ${r['audienceCount']} answered'),
+    const SizedBox(height: 8),
+    for (final q in questions)
+      Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(q['text'] as String? ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (q['type'] == 'rating' && q['ratingAverage'] != null) Text('Average ${q['ratingAverage']} of 5'),
+              const SizedBox(height: 6),
+              if (q['type'] == 'text')
+                for (final t in ((q['textAnswers'] as List?) ?? const []).cast<Map<String, dynamic>>())
+                  Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t['text'] as String? ?? ''))
+              else
+                for (final o in ((q['options'] as List?) ?? const []).cast<Map<String, dynamic>>())
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${o['label']}  ${o['count']} (${o['percent']}%)'),
+                        RowProgressBar(value: ((o['percent'] as num?) ?? 0) / 100, minHeight: 8),
+                      ],
                     ),
-              ],
-            ),
+                  ),
+            ],
           ),
         ),
-    ];
-  }
+      ),
+  ];
 }

@@ -18,20 +18,20 @@ export function JoinBand() {
               Together, let&apos;s{" "}
               <em className="accent-serif text-accent-gold">Rotary!</em>
             </h2>
-            <p className="mt-7 text-[15px] leading-relaxed text-ink/75 sm:text-base">
+            <p className="mt-7 text-[16px] leading-relaxed text-ink/75 sm:text-base">
               Join us on this journey of service and fellowship. Whether you are an
               experienced professional, a community leader, or someone eager to make a
               positive impact, Rotary Clubs in the zones welcome you to be
               a part of our transformative initiatives that shape a better future for
               all.
             </p>
-            <p className="mt-5 text-[15px] leading-relaxed text-ink/75 sm:text-base">
+            <p className="mt-5 text-[16px] leading-relaxed text-ink/75 sm:text-base">
               Discover the joy of service, the strength of community, and the boundless
               potential for positive change with Rotary Clubs in the zones.
             </p>
 
             <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-5 border-t divider-soft pt-8">
-              <p className="text-[15px] font-medium tracking-tight text-navy-950">
+              <p className="text-[16px] font-medium tracking-tight text-navy-950">
                 Come, together let&rsquo;s make the world a better place.
               </p>
             </div>

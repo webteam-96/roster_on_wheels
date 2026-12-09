@@ -1372,7 +1372,7 @@ function CreateEditMembershipDuesPage() {
                         <TableCell className="font-medium">{ft.label}</TableCell>
                         <TableCell>
                           {cur}{onlineTotal.toFixed(2)}
-                          <span className="block text-[10px] text-text-secondary">Base: {cur}{feeAmount.toFixed(2)}</span>
+                          <span className="block text-[14px] text-text-secondary">Base: {cur}{feeAmount.toFixed(2)}</span>
                         </TableCell>
                         {addedVendorIds.map(kycId => {
                           const split = vendorSplits.find(s => s.fkFeeType === ft.type && s.fkKycId === kycId);
@@ -1424,7 +1424,7 @@ function CreateEditMembershipDuesPage() {
                             {/* Bank account info — helps admin pick the right account when one
                                 vendor name has multiple KYC entries. */}
                             {(k.accountHolder || k.accountNumber || k.ifsc) && (
-                              <div className="text-[11px] text-text-secondary mt-0.5 leading-tight">
+                              <div className="text-[14px] text-text-secondary mt-0.5 leading-tight">
                                 {k.accountHolder && <span>{k.accountHolder}</span>}
                                 {k.accountHolder && (k.accountNumber || k.ifsc) && <span> · </span>}
                                 {k.accountNumber && <span>A/C {k.accountNumber}</span>}
@@ -1508,7 +1508,7 @@ function CreateEditMembershipDuesPage() {
                       {/* Bank account info — same small line as in the selector
                           so admin can confirm the right account at a glance. */}
                       {vendor && (vendor.accountHolder || vendor.accountNumber || vendor.ifsc) && (
-                        <div className="text-[11px] text-text-secondary mt-1 leading-tight">
+                        <div className="text-[14px] text-text-secondary mt-1 leading-tight">
                           {vendor.accountHolder && <span>{vendor.accountHolder}</span>}
                           {vendor.accountHolder && (vendor.accountNumber || vendor.ifsc) && <span> · </span>}
                           {vendor.accountNumber && <span>A/C {vendor.accountNumber}</span>}

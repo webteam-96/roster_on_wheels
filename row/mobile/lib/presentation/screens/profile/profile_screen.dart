@@ -1,4 +1,5 @@
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -528,7 +529,7 @@ class _InfoCard extends StatelessWidget {
               Icon(icon, size: 16, color: AppColors.primaryPrime),
               const SizedBox(width: 8),
               Text(
-                title.toUpperCase(),
+                TranslationScope.of(context, title).toUpperCase(), // translate, then uppercase
                 style: AppFonts.body(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,

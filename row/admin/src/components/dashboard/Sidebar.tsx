@@ -98,7 +98,7 @@ export default function Sidebar({
             <p className="text-muted-foreground text-xs truncate">{identityRole}</p>
           </div>
         </div>
-        <p className="text-[10px] text-muted-foreground mt-2 px-1 tracking-wide uppercase truncate">{identityLabel ?? "Signed in"}</p>
+        <p className="text-[14px] text-muted-foreground mt-2 px-1 tracking-wide uppercase truncate">{identityLabel ?? "Signed in"}</p>
       </div>
 
       {/* Nav */}
@@ -165,7 +165,7 @@ export default function Sidebar({
           <LogOut size={14} />
           <span>Sign Out</span>
         </button>
-        <p className="text-muted-foreground text-[11px] text-center tracking-widest uppercase truncate">{footerText}</p>
+        <p className="text-muted-foreground text-[14px] text-center tracking-widest uppercase truncate">{footerText}</p>
       </div>
     </div>
   );

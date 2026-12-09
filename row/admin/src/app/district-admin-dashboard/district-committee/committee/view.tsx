@@ -20,9 +20,12 @@ import {
 } from "@/services/api";
 import { useDragSort } from "@/hooks/useDragSort";
 import { RiAddLine, RiDeleteBinLine, RiDraggable, RiPencilLine } from "@remixicon/react";
-import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgTable, AgTag, agTd, agTh } from "@/components/ag/AgUi";
+import { cx } from "@/utils/cx";
+// Ten RIZones columns at 1440px: tighter cells so Actions and Sort stay on screen.
+const ctd = cx(agTd, "px-2.5");
+const cth = cx(agTh, "px-2.5");
 import { Button } from "@/components/base/buttons/button";
-import { Chip } from "@/components/base/badges/chip";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import PersonAvatar from "../PersonAvatar";
@@ -376,29 +379,24 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
           </div>
         )}
 
-        <AgCard padded={false} className="overflow-hidden">
-          <div className="flex flex-wrap items-start justify-between gap-3 px-6 pt-5">
-            <AgSectionHead
-              title="District committee"
-              hint={loading || loadingMembers ? "Loading" : `${totalCount} ${totalCount === 1 ? "person" : "people"}${memberCount ? `, ${memberCount} Rotarian${memberCount === 1 ? "" : "s"}` : ""}${searchTerm ? ` match "${searchTerm}"` : ""}${canManage && members.length > 1 ? ". Drag the handle to reorder" : ""}`}
-            />
-            {!loading && allYears.length > 0 && (
-              <form className="mb-4 flex w-full flex-wrap items-center gap-2 sm:w-auto" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
-                {/* Year comes from the top bar (?yearId=); this box only searches. */}
-                <SearchField className="w-full sm:w-72" aria-label="Search the district committee" placeholder="Name, mobile, email, club"
-                  value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} />
-                <Button type="submit" variant="secondary">Search</Button>
-                {canManage && selectedYearId && <Button type="button" leadingIcon={RiAddLine} onClick={openAddDialog}>Add member</Button>}
-              </form>
-            )}
-          </div>
+        {/* RIZones layout (owner 7 Dec): search card, then the table; RIZones names. */}
+        <div className="flex flex-col gap-4">
+          {!loading && allYears.length > 0 && (
+            <form className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
+              {/* Year comes from the top bar (?yearId=); this box only searches. */}
+              <SearchField className="min-w-[220px] flex-[1_1_360px]" aria-label="Search the district committee" placeholder="Search by name, mobile, email, club"
+                value={searchDraft} onChange={setSearchDraft} onSubmit={handleSearch} onClear={clearSearch} />
+              <Button type="submit">Search</Button>
+              {canManage && selectedYearId && <Button type="button" leadingIcon={RiAddLine} onClick={openAddDialog}>Add Committee Member</Button>}
+            </form>
+          )}
 
           {(loading || loadingMembers) && (
-            <div className="flex flex-col gap-3 p-6 pt-0" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-11 w-full" />)}</div>
+            <div className="flex flex-col gap-3" aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-11 w-full" />)}</div>
           )}
 
           {!loading && !loadingMembers && selectedYearId && members.length === 0 && (
-            <div className="m-6 mt-0 rounded-lg border border-dashed border-separator-border p-8">
+            <div className="rounded-lg border border-dashed border-separator-border p-8">
               <h3 className="m-0 text-headline-semibold text-text-primary">{searchTerm ? `Nobody matches "${searchTerm}"` : "No committee members for this year yet"}</h3>
               <p className="m-0 mt-2 max-w-xl text-body-regular text-text-secondary">
                 {searchTerm ? "Try a name, mobile number, email or club, or clear the search."
@@ -413,39 +411,36 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
             <AgTable label="District committee members">
               <thead>
                 <tr>
-                  <th className={`${agTh} w-12 text-end`}>#</th>
-                  <th className={agTh}>Name</th>
-                  <th className={agTh}>Designation and remark</th>
-                  <th className={agTh}>Club</th>
-                  <th className={agTh}>Contact</th>
-                  {canManage && <th className={agTh}><span className="sr-only">Actions</span></th>}
-                  {canManage && <th className={`${agTh} w-12`}><span className="sr-only">Sort</span></th>}
+                  <th className={`${cth} w-12`}>#</th>
+                  <th className={cth}>Photo</th>
+                  <th className={cth}>Name</th>
+                  <th className={cth}>Mobile</th>
+                  <th className={cth}>Email</th>
+                  <th className={cth}>Designation</th>
+                  <th className={cth}>Club</th>
+                  <th className={cth}>Remark</th>
+                  {canManage && <th className={`${cth} text-end!`}>Actions</th>}
+                  {canManage && <th className={`${cth} w-12`}>Sort</th>}
                 </tr>
               </thead>
               <tbody>
                 {members.map((m: any, idx: number) => (
                   <tr key={m.id}>
-                    <td className={`${agTd} text-end tabular-nums text-text-tertiary`}>{(page - 1) * PAGE_SIZE + idx + 1}</td>
-                    <td className={agTd}>
-                      <div className="flex min-w-48 items-center gap-3">
-                        <PersonAvatar key={m.profilePhoto || "none"} name={m.name} photo={m.profilePhoto} />
-                        <div className="min-w-0">
-                          <div className="text-body-medium text-text-primary">{m.name}</div>
-                          <Chip variant="caption" color={m.isMember ? "lime" : "neutral"} className="mt-1">{m.isMember ? "Member" : "Non-member"}</Chip>
-                        </div>
-                      </div>
+                    <td className={`${ctd} tabular-nums text-text-tertiary`}>{(page - 1) * PAGE_SIZE + idx + 1}</td>
+                    <td className={`${ctd} w-14`}><PersonAvatar key={m.profilePhoto || "none"} name={m.name} photo={m.profilePhoto} /></td>
+                    <td className={ctd}>
+                      <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                        <span className="text-body-semibold text-text-primary">{m.name}</span>
+                        <AgTag tone={m.isMember ? "green" : "neutral"}>{m.isMember ? "Member" : "Non-Member"}</AgTag>
+                      </span>
                     </td>
-                    <td className={`${agTd} min-w-40`}>
-                      {m.districtDesignation || <span className="text-text-tertiary">-</span>}
-                      {m.districtRemark && <div className="max-w-52 truncate text-caption-1-regular text-text-tertiary" title={m.districtRemark}>{m.districtRemark}</div>}
-                    </td>
-                    <td className={`${agTd} min-w-40 text-text-secondary`}>{m.clubName || <span className="text-text-tertiary">-</span>}</td>
-                    <td className={`${agTd} text-text-secondary`}>
-                      <div className="whitespace-nowrap tabular-nums">{m.mobile || "-"}</div>
-                      {m.email && <div className="max-w-56 truncate text-caption-1-regular text-text-tertiary" title={m.email}>{m.email}</div>}
-                    </td>
+                    <td className={`${ctd} whitespace-nowrap tabular-nums text-text-secondary`}>{m.mobile || "-"}</td>
+                    <td className={`${ctd} max-w-40 truncate text-text-secondary`} title={m.email || undefined}>{m.email || "-"}</td>
+                    <td className={`${ctd} max-w-32 truncate text-text-secondary`} title={m.districtDesignation || undefined}>{m.districtDesignation || "-"}</td>
+                    <td className={`${ctd} max-w-28 truncate text-text-secondary`} title={m.clubName || undefined}>{m.clubName || "-"}</td>
+                    <td className={`${ctd} max-w-28 truncate text-text-secondary`} title={m.districtRemark || undefined}>{m.districtRemark || "-"}</td>
                     {canManage && (
-                      <td className={agTd}>
+                      <td className={ctd}>
                         <div className="flex justify-end gap-1">
                           <Button variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${m.name}`} onClick={() => openEditDialog(m)} />
                           <Button variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Delete ${m.name}`} onClick={() => setDeleteTarget(m)} />
@@ -453,7 +448,7 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
                       </td>
                     )}
                     {canManage && (
-                      <td className={`${agTd} text-center`} {...dragProps(idx)}>
+                      <td className={`${ctd} text-center`} {...dragProps(idx)}>
                         <RiDraggable className="inline-block size-4 cursor-grab text-foreground-icon-tertiary" aria-label="Drag to reorder" />
                       </td>
                     )}
@@ -462,7 +457,7 @@ export function CommitteeMembersView({ embedded = false }: { embedded?: boolean 
               </tbody>
             </AgTable>
           )}
-        </AgCard>
+        </div>
 
         {/* Pagination removed: all members show on one page so drag-reorder spans the full list. */}
         {!loading && !loadingMembers && members.length > 0 && canManage && (

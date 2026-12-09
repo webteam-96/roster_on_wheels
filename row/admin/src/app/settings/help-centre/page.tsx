@@ -3,6 +3,8 @@
 // Settings > Help centre (competitor gap 2026-11-19): Super Admin writes the public help articles shown on the ROW
 // website (/help), in the app's Help screen and behind the admin's contextual Help link.
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SYSTEM_TABS } from "@/components/superadmin/superAdminNav";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -77,7 +79,7 @@ export default function HelpCentreSettingsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <AgHero
+        <AgHero tabs={<HeroTabs tabs={SYSTEM_TABS} label="System" />} swapKey="help-centre"
           chips={<><HeroChip>Super admin</HeroChip><HeroChip>Website, app and admin help</HeroChip></>}
           title="Help centre"
           lead="Articles for the public help pages, the app's Help screen and the Help link on admin pages. Only published articles are shown."

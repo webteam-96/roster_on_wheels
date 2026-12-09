@@ -40,16 +40,16 @@ function GroupRow({ g, active, onClick }: { g: GoalGroupDto; active: boolean; on
       <span className={`h-11 w-11 rounded-full flex items-center justify-center text-white shrink-0 ${tone}`}><Icon size={20} /></span>
       <span className="flex-1 min-w-0">
         <span className="flex items-baseline gap-2">
-          <span className={`flex-1 truncate text-[15px] text-slate-900 ${g.unreadCount > 0 ? "font-semibold" : ""}`}>{g.name}</span>
-          <span className={`text-[11px] shrink-0 ${g.unreadCount > 0 ? "text-emerald-600 font-semibold" : "text-slate-500"}`}>{listTime(g.lastMessageDate)}</span>
+          <span className={`flex-1 truncate text-[16px] text-slate-900 ${g.unreadCount > 0 ? "font-semibold" : ""}`}>{g.name}</span>
+          <span className={`text-[14px] shrink-0 ${g.unreadCount > 0 ? "text-emerald-600 font-semibold" : "text-slate-500"}`}>{listTime(g.lastMessageDate)}</span>
         </span>
-        {g.sub && <span className="block text-[11px] text-slate-500 truncate mt-0.5" title={g.sub}>{g.sub}</span>}
+        {g.sub && <span className="block text-[14px] text-slate-500 truncate mt-0.5" title={g.sub}>{g.sub}</span>}
         <span className="flex items-center gap-2 mt-0.5">
-          <span className={`flex-1 truncate text-[13px] ${g.unreadCount > 0 ? "text-slate-800 font-medium" : "text-slate-500"}`}>
+          <span className={`flex-1 truncate text-[14px] ${g.unreadCount > 0 ? "text-slate-800 font-medium" : "text-slate-500"}`}>
             {g.lastMessagePreview || (g.kind === "Broadcast" ? "One message to every district" : "No messages yet")}
           </span>
           {g.unreadCount > 0 && (
-            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[11px] font-semibold flex items-center justify-center shrink-0">{g.unreadCount}</span>
+            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[14px] font-semibold flex items-center justify-center shrink-0">{g.unreadCount}</span>
           )}
         </span>
       </span>
@@ -206,9 +206,9 @@ export default function GroupMessages({
   const unreadTotal = groups.filter((g) => g.unreadCount > 0).length + people.filter((c) => c.unreadCount > 0).length;
   const catsInUse = cats.filter((c) => groups.some((g) => g.categoryId === c.id));
   const pill = (on: boolean) =>
-    `text-[11px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap ${on ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`;
+    `text-[14px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap ${on ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`;
   const section = (label: string) => (
-    <div className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 bg-white sticky top-0">{label}</div>
+    <div className="px-3 pt-3 pb-1 text-[14px] font-semibold uppercase tracking-wide text-emerald-700 bg-white sticky top-0">{label}</div>
   );
 
   const list = (
@@ -249,7 +249,7 @@ export default function GroupMessages({
   const pane = active && (activeGroup || activePerson) ? (
     <>
       <ChatPaneHeader name={title} sub={<span className="block whitespace-normal wrap-break-word leading-snug max-h-24 overflow-y-auto">{headerSub}</span>} onBack={() => { setActive(null); setMessages(null); }}
-        right={!canPost && !loadingMsgs ? <span className="text-[11px] text-slate-400 shrink-0">Read only</span> : undefined} />
+        right={!canPost && !loadingMsgs ? <span className="text-[14px] text-slate-400 shrink-0">Read only</span> : undefined} />
       <div ref={scrollRef} className={`flex-1 min-h-0 overflow-y-auto px-4 py-3 ${CHAT_BG}`}>
         {loadingMsgs ? (
           <div className="flex items-center justify-center gap-2 text-xs text-slate-500 py-8"><Loader2 size={14} className="animate-spin" /> Loading…</div>

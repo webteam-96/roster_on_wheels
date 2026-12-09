@@ -10,27 +10,25 @@ public class GoalFlowTests
         new() { LineType = t, LineId = line, ClubId = club, GoalValue = v };
 
     [Fact]
-    public void Save_keeps_only_lines_of_the_district_live_clubs_and_unlocked_sections_last_value_wins()
+    public void Save_keeps_only_lines_of_the_district_and_live_clubs_last_value_wins()
     {
         var valid = new HashSet<(string, int)> { ("auto", 1), ("rcc", 2) };
         var clubs = new HashSet<int> { 10, 11 };
-        var sectionOf = new Dictionary<(string, int), string> { [("auto", 1)] = "other", [("rcc", 2)] = "reach" };
-        var locks = new Dictionary<int, HashSet<string>> { [11] = new() { "reach" } };
         var sent = new[]
         {
             G("auto", 1, 10, 5), G("auto", 1, 10, 7),   // sent twice: last wins
             G("auto", 99, 10, 1),                        // not a line of this district + year
             G("auto", 1, 12, 1),                         // not a live club of the district
-            G("rcc", 2, 11, 3),                          // club 11 has "reach" locked
+            G("rcc", 2, 11, 3),                          // no section locks any more: saved
             G("rcc", 2, 10, null),                       // cleared goal is still written (as NULL)
             G("auto", 1, 11, 4),
         };
-        var saved = GoalFlowController.GoalsToSave(sent, valid, clubs, locks, sectionOf);
-        Assert.Equal(3, saved.Count);
+        var saved = GoalFlowController.GoalsToSave(sent, valid, clubs);
+        Assert.Equal(4, saved.Count);
         Assert.Equal(7, saved.Single(g => g.LineType == "auto" && g.ClubId == 10).GoalValue);
         Assert.Contains(saved, g => g.LineType == "rcc" && g.ClubId == 10 && g.GoalValue == null);
         Assert.Contains(saved, g => g.LineType == "auto" && g.ClubId == 11);
-        Assert.DoesNotContain(saved, g => g.LineType == "rcc" && g.ClubId == 11);
+        Assert.Contains(saved, g => g.LineType == "rcc" && g.ClubId == 11 && g.GoalValue == 3);
     }
 
     [Fact]

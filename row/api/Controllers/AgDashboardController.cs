@@ -118,6 +118,14 @@ public class AgDashboardController : ControllerBase
         catch (UnauthorizedAccessException ex) { return ForbidWithMessage(ex.Message); }
     }
 
+    [HttpGet("egovernance")]
+    public async Task<ActionResult<AgEGovernanceResponse>> EGovernance([FromQuery] int? yearId = null, [FromQuery] int? clubId = null, [FromQuery] int? districtId = null)
+    {
+        if (!IsAuthorisedRole()) return Forbid();
+        try { return Ok(await _service.GetEGovernanceAsync(GetMemberId(), yearId, clubId, districtId)); }
+        catch (UnauthorizedAccessException ex) { return ForbidWithMessage(ex.Message); }
+    }
+
     [HttpGet("district")]
     public async Task<ActionResult<AgDistrictResponse>> District([FromQuery] int? yearId = null, [FromQuery] int? clubId = null, [FromQuery] int? districtId = null)
     {

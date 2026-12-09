@@ -71,7 +71,7 @@ export default function ScopePicker({
     return (
       <span className="hidden sm:flex items-center gap-1.5 text-sm text-slate-500 max-w-[320px] truncate">
         {label && (
-          <span className="text-[10px] uppercase tracking-wide text-slate-400">
+          <span className="text-[14px] uppercase tracking-wide text-slate-400">
             {label}
           </span>
         )}
@@ -98,7 +98,7 @@ export default function ScopePicker({
         aria-expanded={open}
       >
         {label && (
-          <span className="text-[10px] uppercase tracking-wide text-slate-400">
+          <span className="text-[14px] uppercase tracking-wide text-slate-400">
             {label}
           </span>
         )}

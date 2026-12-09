@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../../../core/network/api_client.dart';
@@ -614,7 +615,7 @@ class _CmrMonthReportSubtabState extends State<CmrMonthReportSubtab> {
             DropdownMenuItem<int>(
               value: y.id,
               child: Text(
-                '${y.label}${y.isCurrent ? ' (Current)' : ''}',
+                currentYearLabel(context, y.label, y.isCurrent),
                 style: AppFonts.body(
                   fontSize: 13,
                   fontWeight: y.id == _yearId

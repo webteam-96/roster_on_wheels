@@ -19,7 +19,7 @@ export default function CmrDownloadProgress({ color = "bg-blue-600" }: { color?:
       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
         <span className={`block h-full rounded-full transition-all duration-300 ${color}`} style={{ width: `${v}%` }} />
       </span>
-      <span className="tabular-nums text-[11px]">{v}%</span>
+      <span className="tabular-nums text-[14px]">{v}%</span>
     </span>
   );
 }

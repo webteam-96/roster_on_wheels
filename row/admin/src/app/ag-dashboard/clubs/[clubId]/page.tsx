@@ -48,11 +48,11 @@ export default function AgClubDetailPage() {
   const params = useParams();
   const clubIdRaw = params?.clubId;
   const clubId = typeof clubIdRaw === "string" ? parseInt(clubIdRaw, 10) : NaN;
-  const yearId = useAgYearId();
+  const { yearId, ready } = useAgYearId();
 
   const badId = Number.isNaN(clubId);
   const res = useAgData<AgClubDetailResponse>(
-    badId ? null : `ag-club:${clubId}:${yearId}`,
+    badId || !ready ? null : `ag-club:${clubId}:${yearId}`,
     () => getAgDashboardClubDetail(clubId, yearId),
   );
   const { data, loading } = res;
@@ -68,7 +68,7 @@ export default function AgClubDetailPage() {
     </nav>
   );
 
-  if (loading) return <AgPageSkeleton />;
+  if (loading || (!ready && !badId)) return <AgPageSkeleton />;
   if (error || !data) {
     return (
       <AgPage>
@@ -125,7 +125,9 @@ export default function AgClubDetailPage() {
           <HeroTile label="Members" value={fmtInt(summary.members)} />
           <HeroTile label="Club service" value={fmtInt(summary.clubService)} />
           <HeroTile label="Projects" value={fmtInt(summary.totalProjects)} />
-          <HeroTile label="TRF total" value={fmtInr(summary.trfTotalInr)} sub={summary.trfTotalUsd > 0 ? fmtUsd(summary.trfTotalUsd) : undefined} />
+          {/* The USD sub-line only when it says something the total does not (AG web test bug 15: a USD district showed it twice). */}
+          <HeroTile label="TRF total" value={fmtInr(summary.trfTotalInr)}
+            sub={summary.trfTotalUsd > 0 && fmtUsd(summary.trfTotalUsd) !== fmtInr(summary.trfTotalInr) ? fmtUsd(summary.trfTotalUsd) : undefined} />
         </div>
       </AgCard>
 

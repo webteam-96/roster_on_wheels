@@ -49,11 +49,8 @@ import DistrictMembershipTabBar from "@/components/dashboard/DistrictMembershipT
 import type { RotaryYear } from "@/types/rotaryYear";
 import { SkeletonRows } from "@/components/row/AppKit";
 import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
-import { fmtInt } from "@/components/dashboard/formatters";
-import { AgCard, AgProgress } from "@/components/ag/AgUi";
-import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgCard, AgTag } from "@/components/ag/AgUi";
 import { Avatar } from "@/components/base/avatar/avatar";
-import { Chip } from "@/components/base/badges/chip";
 import { Button as BoardButton } from "@/components/base/buttons/button";
 
 interface AGGroup {
@@ -351,8 +348,6 @@ export default function DistrictAdminAGPage() {
     : availableClubs;
 
   if (!districtId) return null;
-  const coveredClubs = new Set(agList.flatMap((g) => g.clubs.map((c) => c.clubId))).size;
-  const districtClubs = overview?.totalClubs ?? 0;
 
   return (
     <ProtectedRoute>
@@ -362,30 +357,11 @@ export default function DistrictAdminAGPage() {
 
       <div className="flex flex-col gap-5">
         <DistrictMembershipTabBar />
-        {embedded ? (canManage && <div className="flex justify-end"><BoardButton size="medium" leadingIcon={Plus} onClick={openAddDialog}>Add AG</BoardButton></div>) : (
-        <AgHero
-          chips={<>
-            {overview?.district?.yearLabel && <HeroChip dot="#5EEAD4">RY {overview.district.yearLabel}</HeroChip>}
-            {districtName && <HeroChip>{districtName}</HeroChip>}
-          </>}
-          title="Assistant Governors"
-          lead="Who looks after which clubs this Rotary year. Each AG card lists the clubs assigned to them."
-          action={canManage ? <BoardButton size="medium" variant="secondary" leadingIcon={Plus} onClick={openAddDialog}>Add AG</BoardButton> : undefined}
-        >
-          <HeroTile label="Assistant Governors" value={loading || loadingList ? "–" : fmtInt(agList.length)} sub="For the year in the top bar" />
-          <HeroTile
-            label="Clubs covered"
-            value={loading || loadingList ? "–" : fmtInt(coveredClubs)}
-            sub={districtClubs > 0 ? (
-              <span className="flex flex-col gap-2">
-                <span>of {fmtInt(districtClubs)} clubs in the district</span>
-                <AgProgress dark value={(coveredClubs / districtClubs) * 100} label="Clubs with an assistant governor" />
-              </span>
-            ) : undefined}
-          />
-          <HeroTile label="Clubs per AG" value={agList.length ? (coveredClubs / agList.length).toFixed(1) : "–"} sub="Average load" />
-        </AgHero>
-        )}
+        {/* RIZones layout (owner 7 Dec): a white title card with Add AG, then one full-width card per AG. */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2lg border border-border-button-default bg-background-primary-default px-5 py-4">
+          <h2 className="m-0 text-title-3-semibold text-accent-950">{districtName ? `${districtName} - ` : ""}Assistant Governor (AG)</h2>
+          {canManage && <BoardButton size="medium" leadingIcon={Plus} onClick={openAddDialog}>Add AG</BoardButton>}
+        </div>
 
         {(loading || loadingList) && <SkeletonRows />}
 
@@ -402,7 +378,7 @@ export default function DistrictAdminAGPage() {
         )}
 
         {!loading && !loadingList && agList.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <div className="flex flex-col gap-4">
             {agList.map((ag) => (
               <AgCard key={ag.memberId}>
                 <div className="flex items-start justify-between gap-3">
@@ -417,7 +393,7 @@ export default function DistrictAdminAGPage() {
                     />
                     <div className="min-w-0">
                       <p className="m-0 truncate text-headline-semibold text-text-primary">{ag.memberName}</p>
-                      <p className="m-0 truncate text-body-2-medium text-text-secondary">{[ag.mobile, ag.email].filter(Boolean).join(" · ") || "No contact details"}</p>
+                      <p className="m-0 truncate text-body-2-medium text-text-secondary">{[ag.mobile, ag.email].filter(Boolean).join(" | ") || "No contact details"}</p>
                     </div>
                   </div>
                   {canManage && (
@@ -427,11 +403,8 @@ export default function DistrictAdminAGPage() {
                     </div>
                   )}
                 </div>
-                <div className="mt-4 border-t border-separator-border pt-4">
-                  <p className="m-0 mb-2 text-body-2-medium text-text-secondary">{ag.clubs.length} club{ag.clubs.length === 1 ? "" : "s"}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ag.clubs.map((c) => <Chip key={c.clubId} variant="subtle" color="gray">{c.clubName}</Chip>)}
-                  </div>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {ag.clubs.map((c) => <AgTag key={c.clubId}>{c.clubName}</AgTag>)}
                 </div>
               </AgCard>
             ))}

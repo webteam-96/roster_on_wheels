@@ -248,7 +248,7 @@ export function Websites() {
 
             {/* Result count */}
             <div className="mt-5 flex items-center gap-4 border-t divider-soft pt-4">
-              <p aria-live="polite" className="text-[13px] text-muted">
+              <p aria-live="polite" className="text-[14px] text-muted">
                 Showing <span className="figure text-ink">{filtered.length}</span> of{" "}
                 <span className="figure text-ink">{districts.length}</span> districts
               </p>

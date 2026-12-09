@@ -183,7 +183,7 @@ export function DistrictGovernors() {
               href={ARCHIVE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-sm text-[13px] font-medium text-muted transition-colors duration-200 hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
+              className="inline-flex items-center gap-1.5 rounded-sm text-[14px] font-medium text-muted transition-colors duration-200 hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
             >
               Archive on example.org
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
@@ -196,7 +196,7 @@ export function DistrictGovernors() {
                 <section key={zone} aria-label={zone}>
                   <h2 className="sticky top-[60px] z-10 border-b border-navy-950/15 bg-paper py-3 pl-2 font-display text-xl font-[560] tracking-[-0.01em] text-navy-950 sm:pl-3">
                     {zone}
-                    <span className="figure ml-3 align-middle text-[13px] font-semibold text-muted">
+                    <span className="figure ml-3 align-middle text-[14px] font-semibold text-muted">
                       {rows.length}
                     </span>
                   </h2>

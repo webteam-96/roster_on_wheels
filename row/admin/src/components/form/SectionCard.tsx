@@ -14,7 +14,7 @@ export default function SectionCard({ title, number, icon: Icon, action, childre
     <section className="row-card row-section">
       <div className="flex items-center gap-3 border-b border-(--row-line) px-5 py-3">
         {number !== undefined && (
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-azure text-xs font-semibold text-white">{number}</span>
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-950 text-xs font-semibold text-yellow-300">{number}</span>
         )}
         {Icon && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />}
         <h2 className="row-h2 min-w-0 flex-1">{title}</h2>

@@ -10,7 +10,7 @@
 
 import type { GoalCategoryFormDto, GoalFieldWithValueDto } from "@/types/goalSetting";
 import { getRotaryOrgValuesShared, SOURCE_SYMBOL } from "@/lib/goalRotaryLayout";
-import type { GoalRotaryOrgValues } from "@/services/api";
+import type { GoalRotaryOrgValues, GoalMonthlyForm } from "@/services/api";
 
 /** The 4 Rotary.org sections - also the default categories of a District Goals question. */
 export const RCC_SECTIONS = [
@@ -137,4 +137,44 @@ export async function rccOnlyTransform(form: GoalCategoryFormDto): Promise<GoalC
 const RCC_MONTH_GROUPS = new Set(["Total Members", "Annual Fund", "Polio Plus Fund", "Annual Fund YTD", "PolioPlus Fund YTD"]);
 export function rccOnlyMonthly<T extends { fields: { groupName: string }[] }>(form: T): T {
   return { ...form, fields: form.fields.filter((f) => RCC_MONTH_GROUPS.has(f.groupName)) };
+}
+
+// The Rotary.org goal behind each Quarterly / Month-wise row of the RCC Goals pages.
+const RCC_MONTH_ITEM: Record<string, string> = {
+  "Total Members": "Club membership", "Annual Fund": "Annual Fund contributions", "Annual Fund YTD": "Annual Fund contributions",
+  "Polio Plus Fund": "PolioPlus Fund contributions", "PolioPlus Fund YTD": "PolioPlus Fund contributions",
+};
+const MONTHS = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+
+/** RCC Goals Quarterly / Month-wise (user 2026-12-02): the SAME "Goal for the Current year" as YTD - Rotary.org's goal
+ *  (Members 124, not our old 130) - and Foundation shown too (it had no old goal, so it was left out). The months /
+ *  quarters show an even split of that goal (Members: the growth over 1 July; Foundation: the goal), whole numbers,
+ *  as Goal Setting splits it. Achieved is unchanged. Read only. */
+export async function rccOnlyMonthlyGoals(form: GoalMonthlyForm): Promise<GoalMonthlyForm> {
+  const only = rccOnlyMonthly(form);
+  let org: GoalRotaryOrgValues | null = null;
+  try { org = await getRotaryOrgValuesShared(form.yearId, form.clubId ? null : form.districtId, form.clubId); } catch { /* none */ }
+  const goal = (item: string) => org?.values.find((v) => v.itemName === item && v.kind === "Target")?.value ?? null;
+  const spread = (total: number): number[] => {
+    const each = Math.trunc(total / 12);
+    let rem = total - each * 12;
+    const extra = each === 0 ? Math.trunc(rem) : 0;
+    const out = MONTHS.map((_, i) => each + (i < Math.abs(extra) ? Math.sign(extra) : 0));
+    rem -= extra;
+    out[11] += rem;
+    return out;
+  };
+  return {
+    ...only,
+    fields: only.fields.map((f) => {
+      const item = RCC_MONTH_ITEM[f.groupName];
+      const g = item ? goal(item) : null;
+      if (g == null) return { ...f, annualTarget: null };
+      const growth = Math.max(0, Math.round(g - (f.baseline ?? 0)));
+      const shares = spread(growth);
+      const monthlyTargets = Object.fromEntries(MONTHS.map((m, i) => [m, shares[i]]));
+      const quarterlyTargets = Object.fromEntries([1, 2, 3, 4].map((q) => [q, shares.slice((q - 1) * 3, q * 3).reduce((a, b) => a + b, 0)]));
+      return { ...f, annualTarget: g, splitBase: growth, monthlyTargets, quarterlyTargets, targetTotal: growth, targetsAreSuggested: false };
+    }),
+  };
 }

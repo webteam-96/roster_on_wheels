@@ -76,7 +76,7 @@ export default function DistrictMessagesInbox({
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search district, name, text…"
             className="w-full pl-7 pr-2 py-1.5 text-xs border border-slate-200 rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]" />
         </div>
-        <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none">
+        <label className="inline-flex items-center gap-1.5 text-[14px] text-slate-600 cursor-pointer select-none">
           <input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} className="h-3.5 w-3.5 accent-red-500" />
           Unread only{unreadTotal > 0 && <span className="text-red-600 font-semibold">({unreadTotal})</span>}
         </label>
@@ -91,14 +91,14 @@ export default function DistrictMessagesInbox({
               <div className="flex items-center gap-1.5">
                 <span className={`text-sm ${c.unreadCount > 0 ? "font-bold text-slate-900" : "font-semibold text-slate-800"}`}>District {c.districtNumber}</span>
                 <Chip tone="blue">{c.categoryName}</Chip>
-                {c.unreadCount > 0 && <span className="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-red-500 text-white">{c.unreadCount} new</span>}
+                {c.unreadCount > 0 && <span className="ml-auto text-[14px] font-semibold px-1.5 py-0.5 rounded-full bg-red-500 text-white">{c.unreadCount} new</span>}
               </div>
               <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
-                <span className="text-[11px] text-slate-600 truncate">{c.lastFrom}</span>
+                <span className="text-[14px] text-slate-600 truncate">{c.lastFrom}</span>
                 <RoleChip role={c.lastFromRole} />
               </div>
               <p className={`text-xs truncate mt-0.5 ${c.unreadCount > 0 ? "text-slate-700" : "text-slate-400"}`}>{c.lastPreview}</p>
-              <p className="text-[10px] text-slate-400 mt-0.5">{c.lastDate} · {c.messageCount} message{c.messageCount === 1 ? "" : "s"}</p>
+              <p className="text-[14px] text-slate-400 mt-0.5">{c.lastDate} · {c.messageCount} message{c.messageCount === 1 ? "" : "s"}</p>
             </button>
           );
         })}
@@ -112,7 +112,7 @@ export default function DistrictMessagesInbox({
         <button onClick={() => { setActive(null); setThread(null); }} className="md:hidden inline-flex items-center gap-1 text-xs font-semibold text-blue-600"><ChevronLeft size={14} /> Back</button>
         <span className="text-sm font-semibold text-slate-800">District {active.districtNumber}</span>
         <Chip tone="blue">{active.categoryName}</Chip>
-        <span className="ml-auto text-[10px] text-slate-400">Read only</span>
+        <span className="ml-auto text-[14px] text-slate-400">Read only</span>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto p-4 bg-slate-50/40">
         {loadingThread ? (

@@ -341,7 +341,7 @@ export default function BoardOfDirectorsV2Page() {
                           <span className="inline-flex items-center gap-1.5">
                             {r.memberName}
                             {!r.isMember && (
-                              <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-secondary border border-separator-border">
+                              <span className="inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-secondary border border-separator-border">
                                 Non-Member
                               </span>
                             )}

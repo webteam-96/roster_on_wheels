@@ -19,7 +19,10 @@ import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
 import { Panel, SkeletonRows } from "@/components/row/AppKit";
-import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgCard, AgPage, AgSectionHead } from "@/components/ag/AgUi";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { APP_TABS } from "@/components/superadmin/superAdminNav";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Plus, Trash2, AlertTriangle } from "@/components/icons";
 import {
@@ -134,11 +137,25 @@ export default function AttendanceQrSettingsPage() {
 
   return (
     <ProtectedRoute requireSuperAdmin>
-      <div className="space-y-6">
+      <AgPage>
+        {/* Owner 8 Dec: a Mobile app tab, one card (all-clubs switch, then the test clubs). */}
         <AgHero
+          tabs={<HeroTabs tabs={APP_TABS} label="Mobile app" />}
+          swapKey="attendance-qr"
           title="QR Attendance"
           lead="Mobile app only. Members show a live QR and club admins scan it to mark attendance. Switch it on for a few test clubs first, then for all clubs. A club that is off does not see the feature in the app."
-        />
+          action={loading ? undefined : (
+            <div className="flex items-center gap-3 text-body-medium text-white">
+              All clubs
+              <Switch checked={allOn} disabled={saving} aria-label="QR Attendance for all clubs" onCheckedChange={toggleAll} />
+              <StateBadge on={allOn} />
+            </div>
+          )}
+        >
+          <HeroTile label="All clubs" value={loading ? "–" : allOn ? "On" : "Off"} />
+          <HeroTile label="Test clubs" value={loading ? "–" : String(clubs.length)} />
+          <HeroTile label="Test clubs on" value={loading ? "–" : String(clubs.filter((c) => c.isEnabled).length)} />
+        </AgHero>
 
         <SuccessAlert open={!!success} title="Saved" description={success ?? ""} onOk={() => setSuccess(null)} />
         <ErrorAlert open={!!error} title="Something went wrong" description={error ?? ""} onOk={() => setError(null)} />
@@ -149,35 +166,13 @@ export default function AttendanceQrSettingsPage() {
         {loading ? (
           <SkeletonRows rows={6} />
         ) : (
-        <>
-        <Panel
-          title="All clubs"
-          headerRight={
-            <div className="flex shrink-0 items-center gap-3">
-              <StateBadge on={allOn} />
-              <Switch checked={allOn} disabled={saving} aria-label="QR Attendance for all clubs" onCheckedChange={toggleAll} />
-            </div>
-          }
-        >
-          <p className="max-w-[64ch] text-[15px] text-foreground">
-            {allOn
-              ? "Every club has QR Attendance. The test-club list below no longer matters."
-              : "Only the clubs switched on below have QR Attendance."}
-          </p>
-          {settings?.allClubsModifiedDate && (
-            <p className="mt-2 text-[13px] text-muted-foreground">
-              Changed {when(settings.allClubsModifiedDate)}
-              {settings.allClubsModifiedByName ? ` by ${settings.allClubsModifiedByName}` : ""}
-            </p>
-          )}
-        </Panel>
-
-        <Panel title="Test clubs" subtitle="Changes reach the app the next time the member opens the home screen or the attendance screen.">
+        <AgCard>
+          {/* One line, no labels (owner 8 Dec): district, club and the add button; the all-clubs switch is in the header. */}
           <div className="space-y-4">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-              <div className="min-w-0 space-y-1.5 lg:w-[260px]">
-                <Label>District</Label>
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="min-w-0 lg:w-[260px]">
                 <SearchableCombo
+                  ariaLabel="District"
                   value={districtId}
                   onChange={setDistrictId}
                   options={districtOptions.map((d) => ({ value: String(d.id), label: `District ${d.districtNumber}` }))}
@@ -186,9 +181,9 @@ export default function AttendanceQrSettingsPage() {
                   emptyText="No district matches."
                 />
               </div>
-              <div className="min-w-0 flex-1 space-y-1.5 lg:max-w-[360px]">
-                <Label>Club</Label>
+              <div className="min-w-0 flex-1 lg:max-w-[360px]">
                 <SearchableCombo
+                  ariaLabel="Club"
                   value={clubId}
                   onChange={setClubId}
                   options={addableClubs.map((c) => ({ value: String(c.id), label: c.clubName }))}
@@ -225,19 +220,18 @@ export default function AttendanceQrSettingsPage() {
                     <TableCell className="font-semibold">{clubLabel(r)}</TableCell>
                     <TableCell className="text-muted-foreground">{r.districtNumber ?? "–"}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Switch
-                          checked={r.isEnabled}
-                          disabled={saving}
-                          aria-label={`QR Attendance for ${clubLabel(r)}`}
-                          onCheckedChange={(v) => run(() => setAttendanceQrClub(r.clubId, v))}
-                        />
-                        <StateBadge on={r.isEnabled} />
-                      </div>
+                      {/* Switch only, green on / red off (owner 8 Dec: no ON/OFF label beside it). */}
+                      <Switch
+                        status
+                        checked={r.isEnabled}
+                        disabled={saving}
+                        aria-label={`QR Attendance for ${clubLabel(r)}`}
+                        onCheckedChange={(v) => run(() => setAttendanceQrClub(r.clubId, v))}
+                      />
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {when(r.modifiedDate)}
-                      {r.modifiedByName ? <div className="text-[13px]">by {r.modifiedByName}</div> : null}
+                      {r.modifiedByName ? <div className="text-[14px]">by {r.modifiedByName}</div> : null}
                     </TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="sm" disabled={saving} onClick={() => removeClub(r)} aria-label={`Remove ${clubLabel(r)}`}>
@@ -249,10 +243,9 @@ export default function AttendanceQrSettingsPage() {
               </TableBody>
             </Table>
           </div>
-        </Panel>
-        </>
+        </AgCard>
         )}
-      </div>
+      </AgPage>
     </ProtectedRoute>
   );
 }

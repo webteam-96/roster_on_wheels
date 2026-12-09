@@ -6,6 +6,7 @@
  * club-only in ContactsManager, so they are left out here too.
  */
 
+import { EMAIL_REGEX } from "@/lib/textInput";
 import { useCallback, useEffect, useState } from "react";
 import {
   RiAddLine, RiCheckLine, RiCloseLine, RiDeleteBinLine, RiDownloadLine, RiFileCopyLine, RiPencilLine, RiSendPlaneLine, RiUploadLine,
@@ -95,6 +96,8 @@ export default function DistrictContacts({ ownerId, friendsOnly = false }: { own
   const save = async () => {
     if (!editing) return;
     if (!editing.form.name.trim()) { setError("Please enter a name."); return; }
+    const email = editing.form.email?.trim();
+    if (email && !EMAIL_REGEX.test(email)) { setError("Please enter a valid email address, for example name@example.org."); return; }
     setSaving(true);
     const { id, form } = editing;
     await run(async () => {

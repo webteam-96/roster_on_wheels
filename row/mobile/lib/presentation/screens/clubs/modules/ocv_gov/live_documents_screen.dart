@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -330,7 +331,7 @@ class _LiveDocumentsScreenState extends State<LiveDocumentsScreen> {
                     .map((y) => DropdownMenuItem<int>(
                           value: y.id,
                           child: Text(
-                            y.isCurrent ? '${y.yearLabel} (Current)' : y.yearLabel,
+                            currentYearLabel(context, y.yearLabel, y.isCurrent),
                             style: AppFonts.body(fontSize: 13),
                           ),
                         ))

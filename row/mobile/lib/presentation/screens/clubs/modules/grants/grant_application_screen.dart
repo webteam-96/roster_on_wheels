@@ -1,7 +1,9 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../../../core/network/api_client.dart';
 import '../../../../../core/network/api_exceptions.dart';
 import '../../../../../core/utils/date_formatter.dart';
+import '../../../../../core/utils/file_download_utils.dart';
 import '../../../../../core/utils/money_format.dart';
 import '../../../../../core/utils/snackbar_utils.dart';
 import '../../../../widgets/common/custom_app_bar.dart';
@@ -15,11 +17,15 @@ String grantStatusLabel(String? s) =>
 
 /// One grant application of the club (`api/clubs/{id}/grants/applications/{appId}`): its details and history, the
 /// steps the club may take now (submit, provide information, resubmit, submit the report, cancel), comments, and
-/// edit while it is a draft or sent back. Income lines, partners, qualified members and files are kept on the web.
+/// edit while it is a draft or sent back, and its files (add, open, remove while the stage allows). Income lines,
+/// partners and qualified members are kept on the web.
 class GrantApplicationScreen extends StatefulWidget {
-  const GrantApplicationScreen({super.key, required this.clubId, required this.applicationId});
+  const GrantApplicationScreen({super.key, required this.clubId, required this.applicationId, this.districtId});
   final int clubId;
   final int applicationId;
+  /// Set for the district's review of a club's application: the district's actions (approve with an amount,
+  /// request information, reject, accept the report, close), comments and files to open.
+  final int? districtId;
 
   @override
   State<GrantApplicationScreen> createState() => _GrantApplicationScreenState();
@@ -30,7 +36,9 @@ class _GrantApplicationScreenState extends State<GrantApplicationScreen> {
   Map<String, dynamic>? _app;
   bool _busy = false;
 
-  String get _path => '/api/clubs/${widget.clubId}/grants/applications/${widget.applicationId}';
+  String get _path => widget.districtId == null
+      ? '/api/clubs/${widget.clubId}/grants/applications/${widget.applicationId}'
+      : '/api/districts/${widget.districtId}/grants/applications/${widget.applicationId}';
 
   @override
   void initState() {
@@ -63,7 +71,9 @@ class _GrantApplicationScreenState extends State<GrantApplicationScreen> {
   Future<void> _action(Map<String, dynamic> a) async {
     final action = a['action'] as String;
     final report = action == 'submit_report';
-    final signs = action == 'submit';
+    final approves = action == 'approve';
+    final signs = action == 'submit' || approves;
+    final amount = TextEditingController(text: '${_app?['amountRequested'] ?? ''}');
     final signature = TextEditingController();
     final comment = TextEditingController();
     final summary = TextEditingController();
@@ -86,11 +96,17 @@ class _GrantApplicationScreenState extends State<GrantApplicationScreen> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'People reached')),
             ],
+            if (approves)
+              TextField(
+                  controller: amount,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Amount approved')),
             if (signs)
               TextField(
                   controller: signature,
                   maxLength: 150,
-                  decoration: const InputDecoration(labelText: "Club president's signature (full name)")),
+                  decoration: InputDecoration(
+                      labelText: approves ? 'Your signature (full name)' : "Club president's signature (full name)")),
             TextField(
                 controller: comment,
                 maxLines: 3,
@@ -106,11 +122,12 @@ class _GrantApplicationScreenState extends State<GrantApplicationScreen> {
     final body = {
       'comment': comment.text.trim(),
       if (signs) 'signature': signature.text.trim(),
+      if (approves) 'amount': num.tryParse(amount.text.trim()),
       if (report) 'reportSummary': summary.text.trim(),
       if (report) 'reportAmountSpent': num.tryParse(spent.text.trim()),
       if (report) 'reportBeneficiaries': int.tryParse(reached.text.trim()),
     };
-    for (final c in [comment, summary, spent, reached, signature]) {
+    for (final c in [comment, summary, spent, reached, signature, amount]) {
       c.dispose();
     }
     if (ok != true || !mounted) return;
@@ -148,6 +165,64 @@ class _GrantApplicationScreenState extends State<GrantApplicationScreen> {
     spent.dispose();
     if (ok != true || !mounted) return;
     await _run('Interim report filed', () => _api.post<dynamic>('$_path/interim-reports', body: body));
+  }
+
+  /// File kinds the club may add or remove now (empty on the district side).
+  List<String> _fileKinds(Map<String, dynamic> a) => ((a['attachmentKinds'] as List?) ?? const []).cast<String>();
+
+  Future<void> _addFile() async {
+    final pick = await FilePicker.platform.pickFiles(
+        type: FileType.custom, allowedExtensions: const ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'jpg', 'jpeg', 'png']);
+    final path = pick?.files.firstOrNull?.path;
+    if (path == null) return;
+    // the API files it under the stage's own kind
+    await _run('File added', () => _api.uploadFile<dynamic>('$_path/attachments', filePath: path, fieldName: 'file'));
+  }
+
+  Future<void> _removeFile(Map<String, dynamic> f) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove file'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove file')),
+        ],
+      ),
+    );
+    if (ok == true) await _run('File removed', () => _api.delete<dynamic>('$_path/attachments/${f['id']}'));
+  }
+
+  List<Widget> _files(Map<String, dynamic> a) {
+    final files = ((a['attachments'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    final kinds = _fileKinds(a);
+    return [
+      const SizedBox(height: 8),
+      const Text('Documents', style: TextStyle(fontWeight: FontWeight.w600)),
+      for (final f in files)
+        ListTile(
+          dense: true,
+          leading: const Icon(Icons.description_outlined),
+          title: Text(f['originalName'] as String? ?? ''),
+          subtitle: Text(grantStatusLabel(f['kind'] as String?)),
+          onTap: () => downloadAndOpenServerFile(context,
+              filePath: '$_path/attachments/${f['id']}', fileName: f['originalName'] as String?),
+          trailing: kinds.contains(f['kind'])
+              ? IconButton(
+                  tooltip: 'Remove file',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: _busy ? null : () => _removeFile(f))
+              : null,
+        ),
+      if (files.isEmpty) const ListTile(dense: true, title: Text('No files yet.')),
+      if (kinds.isNotEmpty)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+              icon: const Icon(Icons.attach_file), label: const Text('Add file'), onPressed: _busy ? null : _addFile),
+        ),
+    ];
   }
 
   Future<void> _comment() async {
@@ -241,6 +316,7 @@ class _GrantApplicationScreenState extends State<GrantApplicationScreen> {
                         onPressed: _busy ? null : _comment),
                   ]),
                   ..._lifecycle(a, money),
+                  ..._files(a),
                   const SizedBox(height: 16),
                   Text('History', style: Theme.of(context).textTheme.titleMedium),
                   for (final e in ((a['events'] as List?) ?? const []).cast<Map<String, dynamic>>().reversed)
@@ -261,15 +337,13 @@ class _GrantApplicationScreenState extends State<GrantApplicationScreen> {
 
 String _day(Object? v) => DateFormatter.toDisplay(DateTime.tryParse(v?.toString() ?? ''));
 
-/// Due dates, budget against actual spend, sign-offs, interim reports and the document archive (read only here;
-/// files are added on the web).
+/// Due dates, budget against actual spend, sign-offs and interim reports (files: [_GrantApplicationScreenState._files]).
 List<Widget> _lifecycle(Map<String, dynamic> a, String Function(Object?) money) {
   List<Map<String, dynamic>> list(String k) => ((a[k] as List?) ?? const []).cast<Map<String, dynamic>>();
   final cycle = (a['cycle'] as Map?)?.cast<String, dynamic>() ?? const {};
   final expenses = list('lines').where((l) => l['kind'] == 'expense').toList();
   final signOffs = list('signOffs');
   final interims = list('interimReports');
-  final files = list('attachments');
   return [
     const SizedBox(height: 16),
     const Text('Reports due', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -315,17 +389,6 @@ List<Widget> _lifecycle(Map<String, dynamic> a, String Function(Object?) money) 
           title: Text(r['progress'] as String? ?? ''),
           subtitle: Text(_day(r['submittedAtUtc'])),
           trailing: Text(money(r['amountSpent'])),
-        ),
-    ],
-    if (files.isNotEmpty) ...[
-      const SizedBox(height: 8),
-      const Text('Documents', style: TextStyle(fontWeight: FontWeight.w600)),
-      for (final f in files)
-        ListTile(
-          dense: true,
-          leading: const Icon(Icons.description_outlined),
-          title: Text(f['originalName'] as String? ?? ''),
-          subtitle: Text(grantStatusLabel(f['kind'] as String?)),
         ),
     ],
   ];

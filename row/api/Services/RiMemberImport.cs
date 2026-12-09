@@ -19,8 +19,7 @@ public static class RiMemberImport
         if (string.IsNullOrWhiteSpace(mobile)) return;
         await conn.ExecuteAsync(@"
             UPDATE member_master_profile
-            SET SecondaryMobileNumber = CASE WHEN SecondaryMobileNumber IS NULL OR SecondaryMobileNumber = ''
-                                             THEN PrimaryMobileNumber ELSE SecondaryMobileNumber END,
+            SET SecondaryMobileNumber = PrimaryMobileNumber,
                 PrimaryMobileNumber = NULL,
                 modified_date = NOW()
             WHERE TRIM(PrimaryMobileNumber) = TRIM(@Mobile)
@@ -50,6 +49,7 @@ public static class RiMemberImport
         if (existingId is > 0)
         {
             await ReleaseSoftDeletedMobileAsync(conn, p.Phone, excludeId: existingId.Value);
+            await MemberService.ReleaseSoftDeletedEmailAsync(conn, p.Email, existingId.Value);
             await conn.ExecuteAsync(@"
                 UPDATE member_master_profile SET
                     isdeleted = 0, deleted_by = NULL, deleted_date = NULL,
@@ -66,6 +66,7 @@ public static class RiMemberImport
         }
 
         await ReleaseSoftDeletedMobileAsync(conn, p.Phone, excludeId: 0);
+        await MemberService.ReleaseSoftDeletedEmailAsync(conn, p.Email, 0);
         return await conn.ExecuteScalarAsync<int>(@"
             INSERT INTO member_master_profile
                 (MemberName, RotaryId, EmailId, PrimaryMobileNumber, BirthDate, Gender, PrimaryLanguage, IsYouth, IsPersonalDetailsVisible, created_date, isdeleted, ShowPhoneInAllClubs, ShowEmailInAllClubs)

@@ -194,7 +194,7 @@ export default async function ProjectDetailPage(
                 All projects
               </Link>
               {area && (
-                <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.22em] text-gold">
+                <p className="mt-4 text-[14px] font-semibold uppercase tracking-[0.22em] text-gold">
                   {titleCase(area)}
                 </p>
               )}
@@ -321,7 +321,7 @@ export default async function ProjectDetailPage(
                     <p
                       className={
                         "mt-1 font-medium text-ink " +
-                        (n.figure ? "figure text-[15px]" : "text-[14px]")
+                        (n.figure ? "figure text-[16px]" : "text-[14px]")
                       }
                     >
                       {n.value}
@@ -361,7 +361,7 @@ export default async function ProjectDetailPage(
                     <CardMedia src={photoUrl(c.primaryPhoto)} className="h-16 w-24 shrink-0 overflow-hidden rounded-lg" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="figure text-[11px] text-ink/45">{niceDate(parseTime(c.projectDate))}</p>
+                    <p className="figure text-[14px] text-ink/45">{niceDate(parseTime(c.projectDate))}</p>
                     <p className="truncate font-medium text-navy-950">{titleCase(c.title)}</p>
                     <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[12.5px] text-muted">
                       {c.projectCost > 0 && <span>{formatMoney(c.projectCost, c.currency ?? p.currency)}</span>}
@@ -428,7 +428,7 @@ export default async function ProjectDetailPage(
               )}
               <Link
                 href="/projects"
-                className="group inline-flex min-h-11 items-center gap-1.5 px-2 text-[13px] font-semibold text-gold-deep transition-colors hover:text-gold-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+                className="group inline-flex min-h-11 items-center gap-1.5 px-2 text-[14px] font-semibold text-gold-deep transition-colors hover:text-gold-dark focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
               >
                 All projects
                 <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

@@ -107,7 +107,7 @@ export default async function EventDetailPage(props: { params: Promise<{ slug: s
             <p
               data-animate="up"
               data-animate-duration="0.7"
-              className="mt-3 text-[15px] leading-relaxed text-muted"
+              className="mt-3 text-[16px] leading-relaxed text-muted"
             >
               {isMahabs
                 ? "Session recordings from all three days, plus the TRF seminar and dinner: hosted on the event's YouTube channel."

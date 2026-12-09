@@ -121,14 +121,18 @@ const footerStyle = {
   },
 };
 
-function formatValue(val: any): string {
+export function formatValue(val: any): string {
   if (val == null) return "";
   if (val === true) return "Yes";
   if (val === false) return "No";
   if (typeof val === "string" && /^\d{4}-\d{2}-\d{2}T/.test(val)) {
     const d = new Date(val);
     if (!isNaN(d.getTime()) && d.getFullYear() > 2000) {
-      return d.toLocaleString(appLocale(), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      // A plain date (midnight, no zone) is a date: no "12:00 AM" (AG web test bug 15, join dates).
+      const dateOnly = /T00:00(:00(\.0+)?)?$/.test(val);
+      return d.toLocaleString(appLocale(), dateOnly
+        ? { day: "2-digit", month: "short", year: "numeric" }
+        : { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
     }
   }
   return String(val);
@@ -387,7 +391,7 @@ export function exportOcvReport(opts: {
     ws["!merges"] = merges;
     ws["!cols"] = [{ wch: 8 }, { wch: 28 }, { wch: 42 }, { wch: 10 }, { wch: 20 }];
 
-    let base = (club.clubName || "Club").replace(/[[\]*?/\\:]/g, " ").slice(0, 28) || "Club";
+    const base = (club.clubName || "Club").replace(/[[\]*?/\\:]/g, " ").slice(0, 28) || "Club";
     let name = base, n = 1;
     while (usedNames.has(name)) { name = `${base.slice(0, 25)} ${++n}`; }
     usedNames.add(name);

@@ -17,6 +17,7 @@ export default function AgDashboardLayoutClient({ children }: { children: ReactN
     <DashboardGuard kind="ag">
       <AgShell
         nav={AG_NAV}
+        topNav
         pageTitle={title}
         pageTitleHref={isClubDetail ? "/ag-dashboard/clubs" : undefined}
         crumb={isClubDetail ? "Club detail" : undefined}

@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
@@ -517,7 +518,7 @@ class _OcvGovScreenState extends State<OcvGovScreen> {
               .map((y) => DropdownMenuItem(
                     value: y.id,
                     child: Text(
-                      'RY ${y.yearLabel}${y.isCurrent ? " (Current)" : ""}',
+                      'RY ${currentYearLabel(context, y.yearLabel, y.isCurrent)}',
                       style: AppFonts.body(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -1314,7 +1315,7 @@ class __OcvGovCategoryScreenState extends State<_OcvGovCategoryScreen> {
                       fontSize: 13, color: AppColors.textPrimary),
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'Filter documents…',
+                    hintText: TranslationScope.of(context, 'Filter documents…'),
                     hintStyle: AppFonts.body(
                         fontSize: 13, color: AppColors.textMuted),
                     prefixIcon: const Icon(Icons.search_rounded, size: 18),
@@ -1761,7 +1762,7 @@ class _DocumentFormScreenState extends State<_DocumentFormScreen> {
                       .map((y) => DropdownMenuItem(
                             value: y.id,
                             child: Text(
-                                '${y.yearLabel}${y.isCurrent ? " (Current)" : ""}'),
+                                currentYearLabel(context, y.yearLabel, y.isCurrent)),
                           ))
                       .toList(),
                   onChanged: (v) => setState(() => _yearId = v),
@@ -2075,7 +2076,20 @@ class _OcvReportScreenState extends State<_OcvReportScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const CustomAppBar(title: 'OCV Report'),
+      appBar: CustomAppBar(title: 'OCV Report', actions: [
+        if (_yearId != null)
+          PopupMenuButton<String>(
+            tooltip: 'Download',
+            icon: const Icon(Icons.download_outlined),
+            onSelected: (ext) => downloadAndOpenServerFile(context,
+                filePath: '/api/clubs/${widget.clubId}/ocv-gov/report/${ext == 'docx' ? 'word' : 'excel'}?yearId=$_yearId',
+                fileName: 'OCV_Report_$_yearLabel.$ext'),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'docx', child: Text('Word')),
+              PopupMenuItem(value: 'xlsx', child: Text('Excel')),
+            ],
+          ),
+      ]),
       body: _loading
           ? const LoadingWidget()
           : _error != null
@@ -2145,7 +2159,7 @@ class _OcvReportScreenState extends State<_OcvReportScreen> {
                   .map((y) => DropdownMenuItem(
                         value: y.id,
                         child: Text(
-                            '${y.yearLabel}${y.isCurrent ? " (Current)" : ""}'),
+                            currentYearLabel(context, y.yearLabel, y.isCurrent)),
                       ))
                   .toList(),
               onChanged: (v) {

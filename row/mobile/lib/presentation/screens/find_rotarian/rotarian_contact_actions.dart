@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_contacts/flutter_contacts.dart';
@@ -21,7 +22,7 @@ List<Widget> rotarianContactActions(BuildContext context, RotarianProfile m,
   if (!m.isPersonalDetailsVisible || !hasContact) return const [];
   return [
     IconButton(
-      tooltip: 'Share contact',
+      tooltip: TranslationScope.of(context, 'Share contact'),
       icon: const Icon(Icons.ios_share_rounded, color: Colors.white),
       onPressed: () => shareRotarianContact(context, m,
           classification: classification, clubName: clubName),

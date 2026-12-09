@@ -332,10 +332,10 @@ export default function PastPresidentsV2EditPage() {
                   )}
                 </div>
                 <span className="font-medium flex-1 text-text-primary">{selectedMemberName}</span>
-                <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
+                <span className="inline-flex items-center text-[14px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
                   Member
                 </span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-text-tertiary">
+                <span className="inline-flex items-center gap-1 text-[14px] text-text-tertiary">
                   <Lock className="h-3 w-3" /> Locked
                 </span>
               </div>
@@ -368,7 +368,7 @@ export default function PastPresidentsV2EditPage() {
                       )}
                     </div>
                     <span className="font-medium flex-1 text-text-primary">{selectedMemberName}</span>
-                    <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
+                    <span className="inline-flex items-center text-[14px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
                       Member
                     </span>
                     <button
@@ -399,7 +399,7 @@ export default function PastPresidentsV2EditPage() {
                       className="flex-1 bg-transparent text-sm font-medium text-text-primary border-0 border-b border-border-button-default focus:outline-hidden focus:border-separator-border0"
                       placeholder="Non-member name"
                     />
-                    <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-primary">
+                    <span className="inline-flex items-center text-[14px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-primary">
                       Non-Member
                     </span>
                   </div>
@@ -486,7 +486,7 @@ export default function PastPresidentsV2EditPage() {
                                   )}
                                 </div>
                                 <span className="text-sm font-medium text-text-primary flex-1">{m.memberName}</span>
-                                <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
+                                <span className="inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
                                   Member
                                 </span>
                               </button>

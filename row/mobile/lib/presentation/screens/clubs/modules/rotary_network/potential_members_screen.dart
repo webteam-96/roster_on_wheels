@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import '../../../../../core/features/feature_controller.dart';
 import '../../../../../core/network/api_client.dart';
+import '../../../../../core/network/api_exceptions.dart';
 import '../../../../../core/network/api_response.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
@@ -15,6 +16,7 @@ import '../../../../../presentation/widgets/common/loading_widget.dart';
 import '../../../../../presentation/widgets/common/confirmation_dialog.dart';
 import '../../../../providers/auth_provider.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
 
@@ -91,6 +93,29 @@ class _PotentialMembersScreenState extends State<PotentialMembersScreen> {
     }
   }
 
+  /// POST .../potential-members/{id}/convert: adds the prospect as a club member through the member add path.
+  Future<void> _convert(Map<String, dynamic> m) async {
+    final ok = await ConfirmationDialog.show(context,
+        title: 'Make member',
+        message: 'Add ${m['name'] ?? 'this prospect'} to the club as a member, with the details on this record? '
+            'The usual duplicate checks on email and mobile apply.',
+        confirmLabel: 'Make member',
+        confirmVariant: ButtonVariant.primary);
+    if (!ok || !mounted) return;
+    try {
+      await _api.post('/api/clubs/${widget.clubId}/potential-members/${m['id']}/convert');
+      if (!mounted) return;
+      SnackbarUtils.showSuccess(
+          context,
+          m['name'] == null
+              ? 'The prospect is now a member of the club.'
+              : TranslationScope.of(context, '{name} is now a member of the club.').replaceAll('{name}', '${m['name']}'));
+      _fetch(page: _page);
+    } on ApiException catch (e) {
+      if (mounted) SnackbarUtils.showError(context, e.message);
+    }
+  }
+
   void _openForm({Map<String, dynamic>? item}) {
     showModalBottomSheet(
       context: context,
@@ -124,7 +149,7 @@ class _PotentialMembersScreenState extends State<PotentialMembersScreen> {
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                hintText: 'Search potential members...',
+                hintText: TranslationScope.of(context, 'Search potential members...'),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchCtrl.text.isNotEmpty
                     ? IconButton(tooltip: 'Clear', icon: const Icon(Icons.clear), onPressed: () { _searchCtrl.clear(); _fetch(); })
@@ -154,6 +179,7 @@ class _PotentialMembersScreenState extends State<PotentialMembersScreen> {
                               canManage: canManage,
                               onEdit: () => _openForm(item: m),
                               onDelete: () => _delete(m['id'] as int),
+                              onConvert: () => _convert(m),
                             );
                           },
                         ),
@@ -195,7 +221,9 @@ class _MemberCard extends StatelessWidget {
     required this.canManage,
     required this.onEdit,
     required this.onDelete,
+    required this.onConvert,
   });
+  final VoidCallback onConvert;
 
   @override
   Widget build(BuildContext context) {
@@ -230,6 +258,10 @@ class _MemberCard extends StatelessWidget {
               ],
             ),
           ),
+          if (canManage && context.watch<FeatureController>().isOn('contacts_growth'))
+            item['convertedMemberId'] != null
+                ? Text('Member', style: AppTextStyles.caption.copyWith(color: AppColors.success))
+                : IconButton(tooltip: 'Make member', icon: const Icon(Icons.how_to_reg_outlined, size: 20), color: AppColors.primary, onPressed: onConvert),
           if (canManage) ...[
             IconButton(tooltip: 'Edit', icon: const Icon(Icons.edit_outlined, size: 20), color: AppColors.primary, onPressed: onEdit),
             IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline, size: 20), color: AppColors.error, onPressed: onDelete),

@@ -327,7 +327,7 @@ export default function PublicImageInitiativeV2Page() {
             Ongoing
             {childCount > 0 && (
               <>
-                <span className="bg-accent-700 text-white rounded-full px-1.5 py-0 text-[10px] ml-0.5">{childCount}</span>
+                <span className="bg-accent-700 text-white rounded-full px-1.5 py-0 text-[14px] ml-0.5">{childCount}</span>
                 {isExpanded ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
               </>
             )}

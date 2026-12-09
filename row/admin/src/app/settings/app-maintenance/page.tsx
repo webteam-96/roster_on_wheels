@@ -1,7 +1,10 @@
 "use client";
 
 
-import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { SearchField } from "@/components/base/search-field/search-field";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { APP_TABS } from "@/components/superadmin/superAdminNav";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { AgCard } from "@/components/ag/AgUi";
 /**
  * App Route Maintenance — SuperAdmin switchboard.
@@ -25,7 +28,6 @@ import {
   ChevronRight,
   Loader2,
   Lock,
-  Search,
   Settings,
 } from "@/components/icons";
 
@@ -403,7 +405,7 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
         </button>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <span
               className={`truncate font-medium ${
                 isGlobal ? "text-status-rose-text text-base" : "text-text-primary text-sm"
@@ -412,13 +414,10 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
             >
               {row.label ?? row.routeKey}
             </span>
-            {locked && (
-              <Badge variant="outline" className="text-[10px] gap-1 px-1.5 py-0">
-                <Lock className="h-3 w-3" /> LOCKED
-              </Badge>
-            )}
+            {/* Lock icon only: the group heading says these are locked, and a tag pushed names onto two lines. */}
+            {locked && <Lock className="h-3.5 w-3.5 shrink-0 text-text-tertiary" aria-label="Locked" />}
             {isOn && !isGlobal && (
-              <Badge className="text-[10px] bg-amber-500 hover:bg-amber-600 text-white">
+              <Badge className="text-[14px] bg-amber-500 hover:bg-amber-600 text-white">
                 UNDER MAINTENANCE
               </Badge>
             )}
@@ -479,7 +478,7 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
               className="h-8 text-sm"
             />
           </div>
-          <p className="text-[11px] text-text-tertiary sm:col-span-2">
+          <p className="text-[14px] text-text-tertiary sm:col-span-2">
             Last modified: {fmtDate(row.modifiedDate)}
             {row.modifiedDate && row.maintenanceUntil
               ? `  •  Until: ${fmtDate(row.maintenanceUntil)}`
@@ -610,29 +609,30 @@ export default function AppMaintenancePage() {
         />
 
         <AgHero
-          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Mobile app</HeroChip></>}
+          tabs={<HeroTabs tabs={APP_TABS} label="Mobile app" />}
+          swapKey="maintenance"
           title="App Route Maintenance"
+          action={
+            <div className="w-full sm:w-80">
+              <SearchField aria-label="Search routes" placeholder="Search by label or route key" value={search} onChange={setSearch} />
+            </div>
+          }
           lead={<>Mark mobile app routes as &quot;under maintenance&quot;. The mobile app respects these flags in real time.</>}
         >
-          <HeroTile label="Total routes" value={stats.total} />
-          <HeroTile label="Under maintenance" value={stats.active} sub={stats.active > 0 ? "Mobile users will see blocks" : "All routes open"} />
-          <HeroTile label="Last modified" value={stats.lastModified ? fmtDate(stats.lastModified) : "–"} />
+          {/* Three figures and the global kill switch in one row (owner 8 Dec). */}
+          <div className="col-span-full grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <HeroTile label="Total routes" value={stats.total} />
+            <HeroTile label="Under maintenance" value={stats.active} sub={stats.active > 0 ? "Mobile users will see blocks" : "All routes open"} />
+            <HeroTile label="Last modified" value={stats.lastModified ? fmtDate(stats.lastModified) : "–"} />
+            {!loading && globalRow && (
+              <div className="min-w-0 rounded-2lg border border-white/12 bg-white/[0.06] p-3 sm:p-4">
+                <p className="m-0 mb-2 flex items-center gap-2 text-body-medium text-yellow-300"><AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> Global kill switch</p>
+                {/* Display name only; saving sends the route key. */}
+                <RouteRow row={{ ...globalRow, label: "Whole mobile app" }} locked={false} onSaved={handleRowSaved} onError={handleRowError} />
+              </div>
+            )}
+          </div>
         </AgHero>
-
-        {/* Search */}
-        <AgCard padded={false}>
-          <CardContent className="pt-4 pb-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-tertiary" />
-              <Input
-                placeholder="Search by label or route key..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-          </CardContent>
-        </AgCard>
 
         {loading ? (
           <div className="flex justify-center py-16">
@@ -640,29 +640,6 @@ export default function AppMaintenancePage() {
           </div>
         ) : (
           <>
-            {/* Global switch — render at top, distinct red styling */}
-            {globalRow && (
-              <AgCard padded={false} className="border-red-200">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center gap-2 text-status-rose-text">
-                    <AlertTriangle className="h-4 w-4" /> Global Kill Switch
-                  </CardTitle>
-                  <p className="text-xs text-status-rose-text">
-                    Turning this on blocks the ENTIRE mobile app. Use only for
-                    emergency maintenance.
-                  </p>
-                </CardHeader>
-                <CardContent>
-                  <RouteRow
-                    row={globalRow}
-                    locked={false}
-                    onSaved={handleRowSaved}
-                    onError={handleRowError}
-                  />
-                </CardContent>
-              </AgCard>
-            )}
-
             {/* Per-group sections */}
             {GROUPS.map((group) => {
               const visibleRouteKeys = visibleByGroup.get(group.key) ?? [];
@@ -677,7 +654,7 @@ export default function AppMaintenancePage() {
                         <Settings className="h-4 w-4" />
                       )}
                       {group.title}
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-[14px]">
                         {visibleRouteKeys.length}
                       </Badge>
                     </CardTitle>
@@ -687,7 +664,7 @@ export default function AppMaintenancePage() {
                       </p>
                     )}
                   </CardHeader>
-                  <CardContent className="grid gap-2 lg:grid-cols-2">
+                  <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                     {visibleRouteKeys.length === 0 ? (
                       <p className="text-xs text-text-tertiary py-3 text-center lg:col-span-2">
                         No routes match the search.

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class FundingDto
@@ -10,6 +11,7 @@ public class FundingDto
 
 public class CreateFundingDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string Name { get; set; } = "";
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
@@ -17,6 +19,7 @@ public class CreateFundingDto
 
 public class UpdateFundingDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string Name { get; set; } = "";
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;

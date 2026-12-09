@@ -38,7 +38,7 @@ export function CommitteeCard({ m }: { m: Member }) {
         <h3 className="font-display text-[17px] font-[450] leading-snug tracking-tight text-navy-950">
           {m.name}
         </h3>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+        <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
           {m.role}
           {m.roleNote && <span className="block text-ink/50">{m.roleNote}</span>}
         </p>

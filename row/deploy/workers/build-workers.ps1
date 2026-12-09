@@ -1,4 +1,4 @@
-# Builds the ROW background workers into E:\websites\row\_local\deploy\workers\<Worker>\ for upload to the server.
+# Builds the ROW background workers into C:\row\_local\deploy\workers\<Worker>\ for upload to the server.
 # Run on the dev PC:  powershell -ExecutionPolicy Bypass -File row\deploy\workers\build-workers.ps1
 # The output never contains secrets: appsettings.Local.json and appsettings.secrets.json are removed after publish.
 # On the server the secrets live in each worker's appsettings.secrets.json, written by setup-workers.ps1.

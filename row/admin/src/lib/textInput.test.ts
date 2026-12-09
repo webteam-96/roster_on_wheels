@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLUB_NAME_FILTER, MEMBER_NAME_FILTER, TEXT_INPUT_REGEX, sanitizeText } from "./textInput";
+import { CLUB_NAME_FILTER, EMAIL_REGEX, MEMBER_NAME_FILTER, TEXT_INPUT_REGEX, sanitizeText } from "./textInput";
 
 // One sample per ROW launch language (master plan section 1.3).
 const LANGUAGES: Record<string, string> = {
@@ -98,5 +98,12 @@ describe("CLUB_NAME_FILTER", () => {
 
   it("removes digits, punctuation and emoji as before", () => {
     expect(clean("Club 1, Paris 🚀")).toBe("Club  Paris ");
+  });
+});
+
+describe("EMAIL_REGEX (same rule as the API's [OptionalEmail])", () => {
+  it("needs a dot in the domain", () => {
+    for (const ok of ["a@b.org", "first.last@mail.example.co.in"]) expect(EMAIL_REGEX.test(ok)).toBe(true);
+    for (const bad of ["x@example", "x@example.", "x@.org", "a b@c.org", "a@b@c.org", "not-an-email"]) expect(EMAIL_REGEX.test(bad)).toBe(false);
   });
 });

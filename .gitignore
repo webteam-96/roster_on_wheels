@@ -42,3 +42,6 @@ row/workers/GreetingsWorker/firebase-admin.json
 
 # API runtime upload temp files
 row/api/wwwroot/tempdocument/
+
+# local DB credential notes
+row/db.txt

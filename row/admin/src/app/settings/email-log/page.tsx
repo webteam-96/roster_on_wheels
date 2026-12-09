@@ -10,8 +10,7 @@ import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { appLocale } from "@/lib/appFormat";
 import { fmtInt } from "@/components/dashboard/formatters";
-import { AgBento, AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
-import { AgDonut } from "@/components/ag/AgCharts";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
@@ -140,13 +139,7 @@ export default function EmailLogPage() {
   }
 
   const totalPages = Math.ceil(total / pageSize) || 1;
-  const sent = summary?.totalSent ?? 0, failed = summary?.totalFailed ?? 0, all = summary?.totalAll ?? 0;
-  const other = Math.max(0, all - sent - failed);
-  const delivery = [
-    { id: "s", name: "Sent", value: sent, display: fmtInt(sent) },
-    { id: "f", name: "Failed", value: failed, display: fmtInt(failed) },
-    { id: "p", name: "Pending", value: other, display: fmtInt(other) },
-  ];
+  const failed = summary?.totalFailed ?? 0, all = summary?.totalAll ?? 0;
 
   return (
     <ProtectedRoute requireSuperAdmin>
@@ -164,50 +157,31 @@ export default function EmailLogPage() {
 
         <ErrorAlert open={!!errorMessage} title="Email Log" description={errorMessage ?? ""} onOk={() => setErrorMessage(null)} />
 
-        <AgBento>
-          <AgCard className="lg:col-span-4">
-            <AgSectionHead title="Delivery" hint="All emails, by result" />
-            {all > 0
-              ? <AgDonut items={delivery} metric="emails" total={fmtInt(all)} />
-              : <p className="m-0 text-body-regular text-text-secondary">No emails on record yet.</p>}
-          </AgCard>
-
-          <AgCard className="lg:col-span-8">
-            <AgSectionHead title="Find emails" hint="Filter by date, recipient, subject or result" />
-            <form onSubmit={(e) => { e.preventDefault(); fetchLogs(1); }}>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
-                <div className="flex flex-col gap-1 lg:col-span-3">
-                  <Label>From</Label>
-                  <DatePicker aria-label="From date" value={toCal(fromDate)} onChange={(v) => setFromDate(v ? v.toString() : "")} />
-                </div>
-                <div className="flex flex-col gap-1 lg:col-span-3">
-                  <Label>To</Label>
-                  <DatePicker aria-label="To date" value={toCal(toDate)} onChange={(v) => setToDate(v ? v.toString() : "")} />
-                </div>
-                <div className="lg:col-span-6">
-                  <Select label="Status" selectedKey={status} onSelectionChange={(k) => { if (k != null) setStatus(String(k)); }}>
-                    <SelectItem id="all">All</SelectItem>
-                    <SelectItem id="Sent">Sent</SelectItem>
-                    <SelectItem id="Failed">Failed</SelectItem>
-                    <SelectItem id="Pending">Pending</SelectItem>
-                  </Select>
-                </div>
-                <div className="lg:col-span-6"><Input label="Recipient email (To, Cc)" placeholder="Contains" value={recipient} onChange={setRecipient} /></div>
-                <div className="lg:col-span-6"><Input label="Subject" placeholder="Contains" value={subject} onChange={setSubject} /></div>
-              </div>
-              <div className="mt-5 flex flex-wrap justify-end gap-2">
-                <Button type="button" variant="secondary" size="small" onClick={handleExport} disabled={exporting || total === 0} leadingIcon={RiDownload2Line} title="Export the current filtered rows to Excel">
-                  {exporting ? "Exporting" : "Export to Excel"}
-                </Button>
-                <Button type="button" variant="secondary" size="small" onClick={resetFilters} leadingIcon={RiResetLeftLine}>Reset</Button>
-                <Button type="submit" size="small" leadingIcon={RiSearchLine}>Search</Button>
-              </div>
-            </form>
-          </AgCard>
-        </AgBento>
-
         <AgCard>
-          <AgSectionHead title="Emails" hint={loading ? "Loading" : `${fmtInt(total)} match the filters`} />
+          {/* One line (owner 8 Dec): heading, filters without labels, then Export, Reset and Search. */}
+          <form id="email-log-filters" className="mb-5 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); fetchLogs(1); }}>
+            <h2 className="m-0 me-auto text-title-3-semibold text-text-primary">
+              Emails <span className="text-text-secondary">({loading ? "…" : fmtInt(total)})</span>
+            </h2>
+            <div className="w-40"><DatePicker aria-label="From date" value={toCal(fromDate)} onChange={(v) => setFromDate(v ? v.toString() : "")} /></div>
+            <span className="text-body-regular text-text-tertiary">to</span>
+            <div className="w-40"><DatePicker aria-label="To date" value={toCal(toDate)} onChange={(v) => setToDate(v ? v.toString() : "")} /></div>
+            <div className="w-32">
+              <Select aria-label="Status" selectedKey={status} onSelectionChange={(k) => { if (k != null) setStatus(String(k)); }}>
+                <SelectItem id="all">All statuses</SelectItem>
+                <SelectItem id="Sent">Sent</SelectItem>
+                <SelectItem id="Failed">Failed</SelectItem>
+                <SelectItem id="Pending">Pending</SelectItem>
+              </Select>
+            </div>
+            <div className="w-48"><Input aria-label="Recipient email (To, Cc)" placeholder="Recipient email" value={recipient} onChange={setRecipient} /></div>
+            <div className="w-44"><Input aria-label="Subject" placeholder="Subject" value={subject} onChange={setSubject} /></div>
+            <Button type="submit" size="small" leadingIcon={RiSearchLine}>Search</Button>
+            <Button type="button" variant="secondary" size="small" onClick={resetFilters} leadingIcon={RiResetLeftLine}>Reset</Button>
+            <Button type="button" variant="secondary" size="small" onClick={handleExport} disabled={exporting || total === 0} leadingIcon={RiDownload2Line} title="Export the current filtered rows to Excel">
+              {exporting ? "Exporting" : "Export"}
+            </Button>
+          </form>
           {loading ? (
             <SkeletonText lines={8} />
           ) : items.length === 0 ? (
@@ -232,7 +206,7 @@ export default function EmailLogPage() {
                   <tr key={it.id} className="cursor-pointer hover:bg-background-primary-hover" onClick={() => openDetail(it.id)}>
                     <td className={cx(agTd, "whitespace-nowrap tabular-nums text-text-secondary")}>{formatDate(it.sentAt)}</td>
                     <td className={agTd}>{statusBadge(it.status)}</td>
-                    <td className={cx(agTd, "break-all")}>{it.recipientEmail}</td>
+                    <td className={cx(agTd, "whitespace-nowrap")}>{it.recipientEmail}</td>
                     <td className={cx(agTd, "min-w-[260px]")}>{it.subject ?? "–"}</td>
                     <td className={cx(agTd, "whitespace-nowrap")}>{it.emailType ? <Chip variant="caption" color="neutral">{it.emailType}</Chip> : <span className="text-text-tertiary">–</span>}</td>
                     <td className={cx(agTd, "w-px text-end")}>

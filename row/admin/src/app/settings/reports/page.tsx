@@ -1,4 +1,6 @@
 ﻿"use client";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { REPORTS_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { SaHeader } from "@/app/settings/_ag/SaParts";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
@@ -710,7 +712,7 @@ export default function ReportsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <SaHeader title="Reports" lead="Excel exports for every module and settings master. Pick the year and district once; each report uses what applies to it." />
+        <SaHeader tabs={<HeroTabs tabs={REPORTS_TABS} label="Reports" />} swapKey="reports" title="Reports" lead="Excel exports for every module and settings master. Pick the year and district once; each report uses what applies to it." />
 
         <AgCard ariaLabel="Report scope">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">

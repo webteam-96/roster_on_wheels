@@ -499,7 +499,8 @@ public class MemberDuplicateController : ControllerBase
 
             // 5. Soft-delete the loser's profile (never hard-delete).
             await conn.ExecuteAsync(@"UPDATE member_master_profile
-                SET isdeleted = 1, deleted_by = @By, deleted_date = NOW() WHERE pk_member_master_profile_id = @Id",
+                SET isdeleted = 1, deleted_by = @By, deleted_date = NOW(), " + RotaryApi.Services.MemberService.FreeContactsOfDeletedSql + @"
+                WHERE pk_member_master_profile_id = @Id",   // mobile + email move to Secondary (user 2026-12-02)
                 new { Id = req.DeleteId, By = userId }, tx);
 
             // 6. Apply the curated club set to the survivor (union the popup collected from both columns).

@@ -298,7 +298,7 @@ export default function PastPresidentsV2AddPage() {
                 )}
               </div>
               <span className="font-medium flex-1 text-text-primary">{selectedMemberName}</span>
-              <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
+              <span className="inline-flex items-center text-[14px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
                 Member
               </span>
               <button
@@ -330,7 +330,7 @@ export default function PastPresidentsV2AddPage() {
                     placeholder="Non-member name"
                   />
                 </div>
-                <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-primary">
+                <span className="inline-flex items-center text-[14px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-primary">
                   Non-Member
                 </span>
                 <button
@@ -417,7 +417,7 @@ export default function PastPresidentsV2AddPage() {
                           )}
                         </div>
                         <span className="text-sm font-medium text-text-primary flex-1">{m.memberName}</span>
-                        <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
+                        <span className="inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text">
                           Member
                         </span>
                       </button>
@@ -436,7 +436,7 @@ export default function PastPresidentsV2AddPage() {
                       <span className="text-sm text-text-primary flex-1">
                         Add <span className="font-semibold">&ldquo;{memberSearch.trim()}&rdquo;</span> as Non-Member
                       </span>
-                      <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-primary">
+                      <span className="inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-primary">
                         Non-Member
                       </span>
                     </button>

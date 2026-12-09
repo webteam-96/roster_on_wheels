@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../../core/theme/app_colors.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 
 /// Compact "search + Add" row used inside embedded list screens (e.g. the
 /// district Foundation tab's Projects / Events sub-lists), mirroring the web
@@ -70,7 +71,7 @@ class _EmbeddedSearchAddBarState extends State<EmbeddedSearchAddBar> {
                 style: AppFonts.body(fontSize: 13),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: widget.hintText,
+                  hintText: TranslationScope.of(context, widget.hintText),
                   hintStyle: AppFonts.body(
                       fontSize: 13, color: AppColors.slate400),
                   prefixIcon:

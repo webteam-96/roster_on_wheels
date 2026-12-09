@@ -45,7 +45,7 @@ public class CreditManagementService : ICreditManagementService
     }
 
     public async Task<(List<CreditListDto> Items, int TotalCount)> GetCreditsAsync(
-        int? districtId, int? clubId, string? creditType, string? status, int page, int pageSize)
+        int? districtId, int? clubId, string? creditType, string? status, int page, int pageSize, string? level = null)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
@@ -55,6 +55,9 @@ public class CreditManagementService : ICreditManagementService
             HierarchyScopeSql.DistrictIdLive("cc.fk_district_id"), HierarchyScopeSql.ClubIdLive("cc.fk_club_id") };
         if (districtId.HasValue && districtId > 0) conditions.Add("cc.fk_district_id = @DistrictId");
         if (clubId.HasValue && clubId > 0) conditions.Add("cc.fk_club_id = @ClubId");
+        // level: "club" = club packs only, "district" = district-level packs (fk_club_id 0) only.
+        if (level == "club") conditions.Add("cc.fk_club_id > 0");
+        else if (level == "district") conditions.Add("cc.fk_club_id = 0");
         if (!string.IsNullOrEmpty(creditType)) conditions.Add("cc.CreditType = @CreditType");
         if (!string.IsNullOrEmpty(status))
         {
@@ -742,11 +745,13 @@ public class CreditManagementService : ICreditManagementService
         return new CreditBalanceDto { EmailCredits = eT, EmailUsed = eU, EmailRemaining = Math.Max(0, eT - eU) };
     }
 
-    public async Task<List<CreditUsageHistoryDto>> GetUsageHistoryAsync(int? clubId, int? districtId, string? creditType, int page, int pageSize)
+    public async Task<List<CreditUsageHistoryDto>> GetUsageHistoryAsync(int? clubId, int? districtId, string? creditType, int page, int pageSize, string? level = null)
     {
         using var connection = CreateConnection();
         var conditions = new List<string> { HierarchyScopeSql.DistrictIdLive("h.fk_district_id"), HierarchyScopeSql.ClubIdLive("h.fk_club_id") };
         if (clubId.HasValue && clubId > 0) conditions.Add("h.fk_club_id = @ClubId");
+        if (level == "club") conditions.Add("h.fk_club_id > 0");
+        else if (level == "district") conditions.Add("h.fk_club_id = 0");
         if (districtId.HasValue && districtId > 0) conditions.Add("h.fk_district_id = @DistrictId");
         if (!string.IsNullOrEmpty(creditType)) conditions.Add("h.CreditType = @CreditType");
         var where = conditions.Count > 0 ? "WHERE " + string.Join(" AND ", conditions) : "";

@@ -16,7 +16,23 @@ export interface AgShareItem {
 }
 
 /** Share bar: one bar split by each club's part of the total, then a legend row per club with figure and percent. */
-export function AgShareBar({ items, metric, total }: { items: AgShareItem[]; metric: string; total: ReactNode }) {
+/** `extra`: counts shown under the legend (not part of the bar), e.g. Paul Harris Fellows next to the fund split. */
+export interface AgExtraRow { label: string; display: string }
+function ExtraRows({ rows }: { rows?: AgExtraRow[] }) {
+  if (!rows?.length) return null;
+  return (
+    <ul className="m-0 flex list-none flex-col gap-2.5 border-t border-separator-border p-0 pt-3">
+      {rows.map((r) => (
+        <li key={r.label} className="flex items-center gap-2.5">
+          <span className="min-w-0 flex-1 truncate text-body-medium text-text-secondary">{r.label}</span>
+          <span className="text-body-semibold tabular-nums text-text-primary">{r.display}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function AgShareBar({ items, metric, total, extra }: { items: AgShareItem[]; metric: string; total: ReactNode; extra?: AgExtraRow[] }) {
   if (items.length === 0) return <p className="m-0 text-body-regular text-text-secondary">No clubs yet.</p>;
   const sum = items.reduce((s, i) => s + i.value, 0);
   const pct = (v: number) => (sum > 0 ? (v / sum) * 100 : 0);
@@ -45,12 +61,13 @@ export function AgShareBar({ items, metric, total }: { items: AgShareItem[]; met
           </li>
         ))}
       </ul>
+      <ExtraRows rows={extra} />
     </div>
   );
 }
 
 /** Donut: each club's share of a total, the total in the hole, legend with figure and percent. 2px gaps between arcs. */
-export function AgDonut({ items, metric, total }: { items: AgShareItem[]; metric: string; total: ReactNode }) {
+export function AgDonut({ items, metric, total, extra }: { items: AgShareItem[]; metric: string; total: ReactNode; extra?: AgExtraRow[] }) {
   const maskId = useId();
   if (items.length === 0) return <p className="m-0 text-body-regular text-text-secondary">No clubs yet.</p>;
   const sum = items.reduce((s, i) => s + Math.max(0, i.value), 0);
@@ -88,7 +105,8 @@ export function AgDonut({ items, metric, total }: { items: AgShareItem[]; metric
           <span className="text-caption-1-medium text-text-secondary">{metric}</span>
         </div>
       </div>
-      <ul className="m-0 flex min-w-[180px] flex-1 list-none flex-col gap-2.5 p-0">
+      <div className="flex min-w-[180px] flex-1 flex-col gap-3">
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {items.map((i, idx) => (
           <li key={i.id} className="flex min-w-0 items-center gap-2.5">
             <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: clubColor(idx) }} />
@@ -98,6 +116,8 @@ export function AgDonut({ items, metric, total }: { items: AgShareItem[]; metric
           </li>
         ))}
       </ul>
+      <ExtraRows rows={extra} />
+      </div>
     </div>
   );
 }

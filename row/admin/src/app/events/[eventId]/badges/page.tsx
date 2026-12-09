@@ -179,7 +179,7 @@ function DesignerForm({ eventId, template, catalog, onClose, onReload }: { event
                   const moves: Record<string, Partial<BadgeField>> = { ArrowLeft: { x: f.x - step }, ArrowRight: { x: f.x + step }, ArrowUp: { y: f.y - step }, ArrowDown: { y: f.y + step } };
                   if (moves[e.key]) { e.preventDefault(); update(f.field_id, moves[e.key]); }
                 }}
-                className={`absolute flex cursor-move items-center overflow-hidden border text-[10px] text-slate-800 ${selected === f.field_id ? "border-primary" : "border-dashed border-slate-400"}`}
+                className={`absolute flex cursor-move items-center overflow-hidden border text-[14px] text-slate-800 ${selected === f.field_id ? "border-primary" : "border-dashed border-slate-400"}`}
                 style={{
                   left: `${(f.x / size.widthMm) * 100}%`, top: `${(f.y / size.heightMm) * 100}%`,
                   width: `${((f.width ?? 20) / size.widthMm) * 100}%`, height: `${((f.height ?? 8) / size.heightMm) * 100}%`,

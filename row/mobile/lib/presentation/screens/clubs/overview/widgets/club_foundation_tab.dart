@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -548,7 +549,7 @@ class _GoalsCardState extends State<_GoalsCard> {
                 fontSize: 13, color: AppColors.textPrimary),
             decoration: InputDecoration(
               prefixText: '\$ ',
-              hintText: '0',
+              hintText: TranslationScope.of(context, '0'),
               hintStyle: AppFonts.body(
                   fontSize: 13, color: AppColors.slate400),
               isDense: true,
@@ -1089,7 +1090,7 @@ class _ContributionRecordsState extends State<_ContributionRecords> {
             }),
             style: AppFonts.body(fontSize: 13),
             decoration: InputDecoration(
-              hintText: 'Search donor…',
+              hintText: TranslationScope.of(context, 'Search donor…'),
               hintStyle: AppFonts.body(
                   fontSize: 13, color: AppColors.slate400),
               prefixIcon: const Icon(Icons.search_rounded,

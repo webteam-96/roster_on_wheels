@@ -7,20 +7,17 @@
  * the District Awards activation flag (getDistrictAwardsConfig).
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ResponsiveContainer, Treemap } from "recharts";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDistrictAwardsConfig } from "@/services/api";
 import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
 import { fmtInt, fmtUsd, fmtUsdShort } from "@/components/dashboard/formatters";
 import { AG, AgCard, AgError, AgPageSkeleton, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
-import { AgDonut, AgHeatmap, AgShareBar } from "@/components/ag/AgCharts";
+import { AgDonut, AgShareBar } from "@/components/ag/AgCharts";
 import { AgClubMark } from "@/components/ag/AgClubMark";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
-import { Chip } from "@/components/base/badges/chip";
-import { SearchField } from "@/components/base/search-field/search-field";
-import { Pagination } from "@/components/base/pagination/pagination";
 
 /* Wave 13A4 additive fields, read through a local view-model so this file compiles even when shared types lag. */
 interface AvenueRow { avenueKey?: string; avenueName?: string; name?: string; completed?: number; current?: number }
@@ -44,18 +41,32 @@ interface OverviewVM {
   clubLeaderboard?: LeaderboardRow[];
 }
 
-const axisTick = { fontSize: 12, fill: AG.muted };
-const tooltipStyle = { fontSize: 12, borderRadius: 8, border: `1px solid ${AG.line}`, boxShadow: "none" };
-const LB_PAGE_SIZE = 10;
-const HEAT_CLUBS = 10;
-const shortClub = (n?: string) => (n ?? "").replace(/^Rotary\s+Club\s+of\s+/i, "").replace(/^RC\s+/i, "").trim() || "–";
+const LB_TOP = 3; // owner 7 Dec: top 3 clubs on a podium, no search or pages
+
+const BLOCK_COLORS = [AG.navy, AG.blue, AG.gold, "#2F6FD6", AG.blueDark, "#8FB0E0", "#C98A0F"];
+/** One treemap block: the avenue's name and project count, printed when the block has room. */
+function ProjectBlock(props: { x?: number; y?: number; width?: number; height?: number; index?: number; name?: string; value?: number }) {
+  const { x = 0, y = 0, width = 0, height = 0, index = 0, name = "", value = 0 } = props;
+  const fill = BLOCK_COLORS[index % BLOCK_COLORS.length];
+  const ink = fill === AG.gold || fill === "#8FB0E0" ? AG.navy : "#fff";
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} rx={6} fill={fill} stroke="#fff" strokeWidth={3} />
+      {width > 70 && height > 44 && (
+        <>
+          <text x={x + 12} y={y + 26} fill={ink} stroke="none" fontSize={20} fontWeight={600}>{fmtInt(value)}</text>
+          <text x={x + 12} y={y + 46} fill={ink} stroke="none" fontSize={12}>{name.length * 7 > width - 20 ? `${name.slice(0, Math.max(3, Math.floor((width - 20) / 7) - 1))}…` : name}</text>
+        </>
+      )}
+      <title>{`${name}: ${fmtInt(value)} projects`}</title>
+    </g>
+  );
+}
 
 export default function DistrictAdminOverviewPage() {
   const { overview, status } = useDistrictAdminCache();
   const data = (overview as unknown as OverviewVM) ?? null;
 
-  const [lbSearch, setLbSearch] = useState("");
-  const [lbPage, setLbPage] = useState(1);
 
   // District Awards activation flag (per district + year). Disabled / not created = "not activated" card.
   const { selectedDistrictId } = useAuth();
@@ -71,22 +82,12 @@ export default function DistrictAdminOverviewPage() {
     return () => { cancelled = true; };
   }, [selectedDistrictId, awardsYearId]);
 
-  const filteredLeaderboard = useMemo(() => {
-    const rows = data?.clubLeaderboard ?? [];
-    const q = lbSearch.trim().toLowerCase();
-    return q ? rows.filter((r) => (r.clubName ?? "").toLowerCase().includes(q)) : rows;
-  }, [data, lbSearch]);
-
   if (status === "loading" && !data) return <AgPageSkeleton />;
   if (status === "error" && !data) return <AgError message="Failed to load overview." />;
   if (!data) return null;
 
-  const lbTotalPages = Math.max(1, Math.ceil(filteredLeaderboard.length / LB_PAGE_SIZE));
-  const lbEffectivePage = Math.min(lbPage, lbTotalPages);
-  const lbPageRows = filteredLeaderboard.slice((lbEffectivePage - 1) * LB_PAGE_SIZE, lbEffectivePage * LB_PAGE_SIZE);
-  const lbTop = Math.max(1, ...(data.clubLeaderboard ?? []).map((r) => r.score ?? 0));
+  const lbPageRows = [...(data.clubLeaderboard ?? [])].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, LB_TOP);
   // Clubs with no District Citation points yet, so admins can chase them.
-  const lbZeroPoints = (data.clubLeaderboard ?? []).filter((r) => (r.score ?? 0) === 0).length;
 
   const totalClubs = data.totalClubs ?? data.district?.totalClubs ?? 0;
   const activeClubs = data.activeClubs ?? totalClubs;
@@ -122,8 +123,6 @@ export default function DistrictAdminOverviewPage() {
   );
   const awardsOff = awardsEnabled === false || categories.length === 0;
 
-  const scoreById = new Map((data.clubLeaderboard ?? []).map((r) => [r.clubId, r.score ?? 0]));
-  const heatClubs = (data.top20ClubsByMembers ?? []).slice(0, HEAT_CLUBS);
 
   return (
     <div className="flex flex-col gap-5">
@@ -134,13 +133,13 @@ export default function DistrictAdminOverviewPage() {
           <HeroChip>{fmtInt(activeClubs)} of {fmtInt(totalClubs)} clubs active</HeroChip>
           <HeroChip dot={awardsOff ? AG.gold : "#4ADE80"}>District Awards {awardsOff ? "not activated" : "active"}</HeroChip>
         </>}
-        title={districtNumber ? `District ${districtNumber}` : "District Dashboard"}
+        title=""
         lead={<>Membership, The Rotary Foundation, service projects and district awards across every club{yearLabel ? ` for RY ${yearLabel}` : ""}.</>}
       >
         <HeroTile label="Clubs" value={fmtInt(totalClubs)} sub={`${fmtInt(qualifiedClubs)} qualified for district citation`} />
         <HeroTile label="Members" value={fmtInt(totalMembers)} sub={`+${fmtInt(newThisYear)} joined · ${fmtInt(terminated)} left this RY`} />
         <HeroTile
-          label="TRF Raised"
+          label="TRF Contribution"
           value={fmtUsdShort(fundTotal || trfRaised)}
           sub={trfTarget ? (
             <span className="flex flex-col gap-2">
@@ -149,7 +148,7 @@ export default function DistrictAdminOverviewPage() {
             </span>
           ) : "All funds · no district goal set"}
         />
-        <HeroTile label="Service Projects" value={fmtInt(totalProjects)} sub={`5 avenues · plus ${fmtInt(clubServicesCount)} club services`} />
+        <HeroTile label="Total Projects" value={fmtInt(totalProjects)} sub={`5 avenues · plus ${fmtInt(clubServicesCount)} club services`} />
       </AgHero>
 
 
@@ -164,15 +163,12 @@ export default function DistrictAdminOverviewPage() {
               { id: "female", name: "Female", value: female, display: fmtInt(female) },
               { id: "unknown", name: "Not recorded", value: genderUnknown, display: fmtInt(genderUnknown) },
             ]}
+            extra={[
+              { label: "Honorary", display: fmtInt(honorary) },
+              { label: "Inactive", display: fmtInt(inactive) },
+              { label: "Terminated", display: fmtInt(terminated) },
+            ]}
           />
-          <dl className="m-0 mt-5 grid grid-cols-3 gap-3">
-            {[["Honorary", honorary], ["Inactive", inactive], ["Terminated", terminated]].map(([k, v]) => (
-              <div key={k} className="rounded-2lg bg-background-secondary-default p-3">
-                <dt className="text-body-2-medium text-text-secondary">{k}</dt>
-                <dd className="m-0 mt-1 text-title-2-medium tabular-nums text-text-primary">{fmtInt(Number(v))}</dd>
-              </div>
-            ))}
-          </dl>
         </AgCard>
 
         <AgCard className="xl:col-span-7">
@@ -184,101 +180,64 @@ export default function DistrictAdminOverviewPage() {
               metric="TRF raised"
               total={fmtUsd(fundTotal || trfRaised)}
               items={fundRows.map((r, i) => ({ id: `${r.fundName}-${i}`, name: r.fundName ?? "–", value: r.amountInr ?? 0, display: fmtUsd(r.amountInr ?? 0) }))}
+
+              extra={[
+                { label: "Paul Harris Fellows", display: fmtInt(data.phfMembers ?? 0) },
+                { label: "Major Donors", display: fmtInt(data.majorDonors ?? 0) },
+              ]}
             />
           )}
-          <dl className="m-0 mt-5 grid grid-cols-2 gap-3">
-            <div className="rounded-2lg bg-background-secondary-default p-4">
-              <dt className="text-body-medium text-text-secondary">Paul Harris Fellows</dt>
-              <dd className="m-0 mt-1 text-title-1-medium tabular-nums text-text-primary">{fmtInt(data.phfMembers ?? 0)}</dd>
-            </div>
-            <div className="rounded-2lg bg-background-secondary-default p-4">
-              <dt className="text-body-medium text-text-secondary">Major Donors</dt>
-              <dd className="m-0 mt-1 text-title-1-medium tabular-nums text-text-primary">{fmtInt(data.majorDonors ?? 0)}</dd>
-            </div>
-          </dl>
         </AgCard>
       </div>
 
-      <AgCard>
-          <AgSectionHead
-            title="Clubs side by side"
-            hint={`Top ${Math.min(HEAT_CLUBS, heatClubs.length)} clubs by members. Darker cells lead that measure.`}
-          />
-          <AgHeatmap
-            clubs={heatClubs.map((c, i) => ({ id: c.clubId ?? i, name: shortClub(c.clubName) }))}
-            metrics={[
-              { label: "Members", values: heatClubs.map((c) => c.members ?? 0), fmt: fmtInt },
-              { label: "Projects", values: heatClubs.map((c) => c.projects ?? 0), fmt: fmtInt },
-              { label: "Meetings", values: heatClubs.map((c) => c.meetings ?? 0), fmt: fmtInt },
-              { label: "TRF", values: heatClubs.map((c) => c.trfInr ?? 0), fmt: fmtUsdShort },
-              { label: "Award pts", values: heatClubs.map((c) => scoreById.get(c.clubId) ?? 0), fmt: fmtInt },
-            ]}
-          />
-      </AgCard>
-
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12">
         <AgCard className="xl:col-span-5">
           <AgSectionHead
-            title="Club Leaderboard"
-            hint="Ranked by district award points"
-            action={lbZeroPoints > 0 ? <Chip variant="subtle" color="rose">{fmtInt(lbZeroPoints)} with 0 points</Chip> : undefined}
+            title="Top Clubs"
           />
-          <SearchField aria-label="Search club" placeholder="Search club" value={lbSearch} onChange={(v) => { setLbSearch(v); setLbPage(1); }} />
           {lbPageRows.length === 0 ? (
             <p className="m-0 py-8 text-center text-body-regular text-text-secondary">
-              {(data.clubLeaderboard ?? []).length === 0 ? "No clubs to show." : "No club matches that search."}
+              No clubs to show.
             </p>
           ) : (
-            <ol className="m-0 mt-3 flex list-none flex-col p-0">
-              {lbPageRows.map((c, idx) => {
-                const rank = (lbEffectivePage - 1) * LB_PAGE_SIZE + idx + 1;
-                const score = c.score ?? 0;
+            <>
+            {/* Podium (owner 7 Dec): 2nd, 1st, 3rd on steps sized by rank, not points */}
+            <ol aria-label="Top clubs by district award points" className="m-0 flex list-none items-end justify-center gap-3 p-0">
+              {[1, 0, 2].filter((r) => r < lbPageRows.length).map((r) => {
+                const c = lbPageRows[r];
                 return (
-                  <li key={c.clubId ?? rank} className="grid grid-cols-[1.75rem_auto_1fr] items-center gap-3 border-t border-separator-border py-3 first:border-t-0">
-                    <span className="text-end text-body-semibold tabular-nums text-text-secondary">{rank}</span>
-                    <AgClubMark name={c.clubName ?? "–"} lead={rank === 1 && score > 0} size={28} />
-                    <div className="flex min-w-0 flex-col gap-1.5">
-                      <div className="flex justify-between gap-2 text-body-medium">
-                        <span className="truncate text-text-primary" title={c.clubName}>{c.clubName ?? "–"}</span>
-                        <span className="whitespace-nowrap tabular-nums text-text-primary">{fmtInt(score)}</span>
-                      </div>
-                      <AgProgress value={(score / lbTop) * 100} tone={rank <= 5 && score > 0 ? "blue" : "navy"} label={`${c.clubName}: ${score} points`} />
-                    </div>
+                  <li key={c.clubId ?? r} className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
+                    <AgClubMark name={c.clubName ?? "–"} lead={r === 0} size={r === 0 ? 44 : 36} />
+                    <span className="line-clamp-2 text-body-2-medium text-text-primary" title={c.clubName}>{c.clubName ?? "–"}</span>
+                    <span className="text-body-semibold tabular-nums text-text-primary">{fmtInt(c.score ?? 0)} pts</span>
+                    <span
+                      className="flex w-full items-start justify-center rounded-t-lg pt-2 text-title-2-medium text-white"
+                      style={{ height: [130, 95, 70][r], background: r === 0 ? AG.gold : AG.navy, color: r === 0 ? AG.navy : "#fff" }}
+                    >
+                      {r + 1}
+                    </span>
                   </li>
                 );
               })}
             </ol>
-          )}
-          {lbTotalPages > 1 && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-body-2-medium tabular-nums text-text-secondary">
-                {(lbEffectivePage - 1) * LB_PAGE_SIZE + 1} to {Math.min(lbEffectivePage * LB_PAGE_SIZE, filteredLeaderboard.length)} of {fmtInt(filteredLeaderboard.length)}
-              </span>
-              <Pagination page={lbEffectivePage} totalPages={lbTotalPages} onChange={setLbPage} />
-            </div>
+            </>
           )}
         </AgCard>
 
         <AgCard className="xl:col-span-7">
           <AgSectionHead
-            title="Service Projects & Public Image"
+            title="Total Projects"
             hint="Projects completed by avenue this RY"
-            action={<Chip variant="subtle" color="gray">Total projects <span className="ms-1 tabular-nums">{fmtInt(totalProjects)}</span></Chip>}
+            action={<span className="text-headline-semibold tabular-nums text-accent-950">{fmtInt(totalProjects)}</span>}
           />
           {avenueBars.length === 0 ? (
             <p className="m-0 text-body-regular text-text-secondary">No project data yet. Projects appear here as clubs record them.</p>
           ) : (
-            <ResponsiveContainer width="100%" height={avenueBars.length * 40 + 16}>
-              <BarChart data={avenueBars} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }}>
-                <CartesianGrid horizontal={false} stroke={AG.line} />
-                <XAxis type="number" allowDecimals={false} hide />
-                <YAxis type="category" dataKey="name" width={150} tick={axisTick} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={tooltipStyle} cursor={false} formatter={(v) => [fmtInt(Number(v)), "Projects"]} />
-                <Bar dataKey="count" name="Projects" fill={AG.blue} radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false}>
-                  <LabelList dataKey="count" position="right" style={{ fontSize: 12, fill: AG.ink }} />
-                </Bar>
-              </BarChart>
+            <>{/* Treemap (owner 7 Dec: a chart type not used elsewhere on the page): each block sized by its project count. */}
+            <ResponsiveContainer width="100%" height={300}>
+              <Treemap data={avenueBars.filter((a) => a.count > 0)} dataKey="count" nameKey="name" stroke="#fff" isAnimationActive={false} content={<ProjectBlock />} />
             </ResponsiveContainer>
+            </>
           )}
         </AgCard>
       </div>
@@ -287,7 +246,7 @@ export default function DistrictAdminOverviewPage() {
           <AgSectionHead
             title="District Awards"
             hint="Points by category, highest first"
-            action={awardsOff ? undefined : <Chip variant="subtle" color="gray">Total points <span className="ms-1 tabular-nums">{fmtInt(citationPoints)}</span></Chip>}
+            action={awardsOff ? undefined : <span className="text-headline-semibold tabular-nums text-accent-950">{fmtInt(citationPoints)} pts</span>}
           />
           {awardsOff ? (
             <div className="flex flex-col gap-2 rounded-2lg bg-background-secondary-default p-6">

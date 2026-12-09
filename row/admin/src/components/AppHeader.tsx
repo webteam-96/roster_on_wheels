@@ -118,10 +118,9 @@ export default function AppHeader() {
   if (!isAuthenticated) return null;
 
   const isSessionLow = sessionRemaining > 0 && sessionRemaining < 300; // less than 5 min
-  // SuperAdmin's logo goes to Global Search (their landing). Scoped to SA on purpose:
-  // /settings/global-search is SuperAdmin-only and shows "Access Denied" to anyone else,
-  // so Admin/AG must keep their existing target.
-  const homeLink = isSuperAdmin ? "/settings/global-search" : "/";
+  // SuperAdmin's logo goes to the Settings hub (their landing). Scoped to SA on purpose:
+  // /settings is SuperAdmin-only and shows "Access denied" to anyone else, so Admin/AG keep their target.
+  const homeLink = isSuperAdmin ? "/settings" : "/";
 
   return (
     <>
@@ -174,7 +173,7 @@ export default function AppHeader() {
                   <Button variant="ghost" size="icon" className="relative text-foreground hover:bg-muted" aria-label={`Notifications (${notifications.length})`}>
                     <Bell className="h-4 w-4" />
                     {notifications.length > 0 && (
-                      <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[10px] font-bold text-white">
+                      <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[14px] font-bold text-white">
                         {notifications.length}
                       </span>
                     )}

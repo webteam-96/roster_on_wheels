@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class TrfFundDto
@@ -10,12 +11,14 @@ public class TrfFundDto
 
 public class CreateTrfFundDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string FundName { get; set; } = "";
     public int SortOrder { get; set; }
 }
 
 public class UpdateTrfFundDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string FundName { get; set; } = "";
     public int SortOrder { get; set; }
     public bool IsActive { get; set; }
@@ -38,17 +41,25 @@ public class CreateTrfContributionDto
 {
     public int YearId { get; set; }
     public DateTime TrfDate { get; set; }
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string DonorName { get; set; } = "";
+    [Range(typeof(decimal), "0.01", "9999999999999.99")] // decimal(15,2)
     public decimal AmountUSD { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Fund is required.")]
     public int FundId { get; set; }
+    [MaxLength(200)]
     public string? OtherFundName { get; set; }
 }
 
 public class UpdateTrfContributionDto
 {
     public DateTime TrfDate { get; set; }
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string DonorName { get; set; } = "";
+    [Range(typeof(decimal), "0.01", "9999999999999.99")] // decimal(15,2)
     public decimal AmountUSD { get; set; }
+    [Range(1, int.MaxValue, ErrorMessage = "Fund is required.")]
     public int FundId { get; set; }
+    [MaxLength(200)]
     public string? OtherFundName { get; set; }
 }

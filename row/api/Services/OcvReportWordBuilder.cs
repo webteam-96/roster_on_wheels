@@ -557,9 +557,9 @@ public static partial class OcvReportWordBuilder
 
     private static string DocUrl(string mediaBase, string path)
     {
-        if (path.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return path;
+        if (path.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return WordKit.OpenableUrl(path);
         var b = (mediaBase ?? "").TrimEnd('/');
-        return path.StartsWith("/") ? b + path : b + "/" + path;
+        return WordKit.OpenableUrl(path.StartsWith("/") ? b + path : b + "/" + path);   // Office files via /doc (user 2026-12-02)
     }
 
     // ── Image embedding ── returns false when the part couldn't be created, so the caller links instead.

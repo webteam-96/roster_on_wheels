@@ -1,6 +1,8 @@
 "use client";
 
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { DISTRICTS_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button as BButton } from "@/components/base/buttons/button";
 import { Chip } from "@/components/base/badges/chip";
@@ -89,7 +91,7 @@ function ReportBody({ highlights, sections, scopeNote, rccSyncNote, tilesPerRow 
                     <div className={`grid gap-3 grid-cols-2 ${tilesPerRow === 4 ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
                       {highlights.filter((h) => (h.group ?? "") === group).map((h, hi) => (
                         <div key={hi} className={`row-rise rounded-xl border border-(--row-line) bg-card p-4 ${h.newRow ? "md:col-start-1" : ""}`}>
-                          <div className="text-[13px] font-semibold text-text-secondary">{h.label}</div>
+                          <div className="text-[14px] font-semibold text-text-secondary">{h.label}</div>
                           <div className="text-2xl font-bold tabular-nums" style={{ color: h.percent != null ? ragColor(h.percent) : "var(--go-navy-900)" }}>{h.value}</div>
                           {h.sub && <div className="text-xs text-text-secondary">{h.sub}</div>}
                         </div>
@@ -111,7 +113,7 @@ function ReportBody({ highlights, sections, scopeNote, rccSyncNote, tilesPerRow 
             <div key={part || pi} className="space-y-3">
               {part && (
                 <div className="mt-2 rounded-xl bg-azure px-6 py-4">
-                  <div className="text-[13px] text-[#cfe2f6]">Part {pi + 1}</div>
+                  <div className="text-[14px] text-[#cfe2f6]">Part {pi + 1}</div>
                   <div className="text-lg font-bold text-white">{part}</div>
                   {partSections[0]?.partSubtitle && <div className="text-xs text-slate-300">{partSections[0].partSubtitle}</div>}
                 </div>
@@ -320,6 +322,8 @@ export default function DistrictPerformanceReportPage() {
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
         <AgHero
+          tabs={<HeroTabs tabs={DISTRICTS_TABS} label="Districts" />}
+          swapKey="performance-report"
           chips={<><HeroChip>Super Admin</HeroChip>{settings && <HeroChip>Schedule: {!settings.scheduleEnabled ? "Off" : live ? "Live" : "Test"}</HeroChip>}</>}
           title="Performance Report"
           lead="Each district's progress report for its District Governor: this Rotary year, 1 July to today."

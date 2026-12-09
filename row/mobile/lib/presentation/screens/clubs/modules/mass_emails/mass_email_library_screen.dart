@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import '../../../../../core/network/api_client.dart';
@@ -201,9 +202,9 @@ class _MassEmailLibraryScreenState extends State<MassEmailLibraryScreen> {
                           minLines: 3,
                           maxLines: 8,
                           maxLength: 1000,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            hintText: 'Your name, role and contact details',
+                          decoration: InputDecoration(
+                            border: const OutlineInputBorder(),
+                            hintText: TranslationScope.of(context, 'Your name, role and contact details'),
                           ),
                         ),
                       ),

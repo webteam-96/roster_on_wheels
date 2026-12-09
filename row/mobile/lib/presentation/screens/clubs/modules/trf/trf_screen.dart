@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:rotary_flutter_app/core/utils/money_format.dart';
 import 'package:provider/provider.dart';
@@ -241,7 +242,7 @@ class _TrfScreenState extends State<TrfScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
               decoration: InputDecoration(
-                hintText: 'Search by donor, fund, amount...',
+                hintText: TranslationScope.of(context, 'Search by donor, fund, amount...'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),

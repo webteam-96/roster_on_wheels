@@ -31,12 +31,9 @@ import { clubWebsiteUrl } from "@/lib/clubWebsite";
 import DeleteDialog from "@/components/DeleteDialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { useDistrictAdminCache } from "@/contexts/DistrictAdminDashboardCacheContext";
 import { fmtInt } from "@/components/dashboard/formatters";
-import { AgCard, AgProgress, AgTable, agTd, agTh } from "@/components/ag/AgUi";
-import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgTable, AgTag, agTd, agTh } from "@/components/ag/AgUi";
 import { Avatar } from "@/components/base/avatar/avatar";
-import { Chip } from "@/components/base/badges/chip";
 import { Spinner } from "@/components/base/spinner/spinner";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Button as BoardButton, ButtonLink } from "@/components/base/buttons/button";
@@ -70,17 +67,18 @@ function ClubTableDA({
     router.push(buildDetailHref(club.id));
   };
 
-  const tone = { met: "lime", due: "orange", missed: "rose" } as const;
+  const tone = { met: "green", due: "amber", missed: "red" } as const;
   return (
     <AgTable label="Clubs of the district">
       <thead>
         <tr>
           <th scope="col" className={agTh}>Club</th>
+          <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Club ID</th>
           <th scope="col" className={cx(agTh, "hidden lg:table-cell")}>Meeting Day</th>
           <th scope="col" className={cx(agTh, "hidden md:table-cell")}>City</th>
           <th scope="col" className={cx(agTh, "text-end!")}>Members</th>
           {meetings !== undefined && (
-            <th scope="col" className={agTh}>Meetings{meetingsMonth ? ` ${monthLabel(meetingsMonth)}` : ""}</th>
+            <th scope="col" className={cx(agTh, "hidden 2xl:table-cell")}>Meetings{meetingsMonth ? ` ${monthLabel(meetingsMonth)}` : ""}</th>
           )}
           <th scope="col" className={agTh}>Sync</th>
           <th scope="col" className={agTh}>Website</th>
@@ -100,16 +98,14 @@ function ClubTableDA({
               <td className={agTd}>
                 <div className="flex min-w-0 items-center gap-3">
                   {navigatingId === club.id ? <Spinner size="sm" /> : (
-                    <Avatar size="md" color="blue" src={logoUrl || undefined} alt="" initials={club.clubName.replace(/^Rotary\s+Club\s+of\s+/i, "").split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("")} aria-hidden />
+                    <Avatar size="sm" color="blue" src={logoUrl || undefined} alt="" initials={club.clubName.replace(/^Rotary\s+Club\s+of\s+/i, "").split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("")} aria-hidden />
                   )}
-                  <div className="min-w-0">
-                    <p className="m-0 truncate text-body-semibold text-text-primary">{club.clubName}</p>
-                    <p className="m-0 truncate text-body-2-medium tabular-nums text-text-secondary">Club ID {club.clubRotaryId || "–"} · District {club.districtNumber}</p>
-                  </div>
+                  <p className="m-0 truncate whitespace-nowrap text-body-semibold text-text-primary">{club.clubName}</p>
                 </div>
               </td>
+              <td className={cx(agTd, "hidden whitespace-nowrap tabular-nums text-text-secondary md:table-cell")}>{club.clubRotaryId || "–"}</td>
               <td className={cx(agTd, "hidden whitespace-nowrap text-text-secondary lg:table-cell")}>{club.meetingDay || "–"}</td>
-              <td className={cx(agTd, "hidden text-text-secondary md:table-cell")}>{club.city || "–"}</td>
+              <td className={cx(agTd, "hidden whitespace-nowrap text-text-secondary md:table-cell")}>{club.city || "–"}</td>
               <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums")}>
                 {club.totalMembers ?? 0}
                 {(club.honoraryMembers ?? 0) > 0 && (
@@ -117,40 +113,40 @@ function ClubTableDA({
                 )}
               </td>
               {meetings !== undefined && (
-                <td className={agTd}>
+                <td className={cx(agTd, "hidden 2xl:table-cell")}>
                   {meetings === null ? (
                     <Skeleton className="h-4 w-20" />
                   ) : meetings[club.id] ? (
                     <span className="inline-flex items-center gap-2 whitespace-nowrap">
                       <span className="tabular-nums" title="Meetings held of required">{meetings[club.id].held}/{meetings[club.id].required}</span>
-                      <Chip variant="subtle" color={tone[meetings[club.id].status]}>{MEETING_STATUS[meetings[club.id].status].label}</Chip>
+                      <AgTag tone={tone[meetings[club.id].status]}>{MEETING_STATUS[meetings[club.id].status].label}</AgTag>
                     </span>
                   ) : <span className="text-text-tertiary">–</span>}
                 </td>
               )}
               <td className={agTd}>
                 {/* Reflects club_master.IsSyncedFromRotaryOrg */}
-                <Chip variant="subtle" color={club.isSyncedFromRotaryOrg ? "blue" : "gray"} className="whitespace-nowrap">{club.isSyncedFromRotaryOrg ? "Sync" : "Not Sync"}</Chip>
+                <AgTag tone={club.isSyncedFromRotaryOrg ? "blue" : "neutral"}>{club.isSyncedFromRotaryOrg ? "Sync" : "Not Sync"}</AgTag>
               </td>
               <td className={cx(agTd, "max-w-[260px]")}>
                 {/* Website: live URL (client domain or subdomain), Expired, or No. */}
                 {(() => {
-                  if (!club.websiteSubdomain) return <Chip variant="subtle" color="gray">No</Chip>;
+                  if (!club.websiteSubdomain) return <AgTag>No</AgTag>;
                   const end = club.websiteEndDate ? new Date(club.websiteEndDate) : null;
-                  if (end && end < new Date()) return <Chip variant="subtle" color="rose">Expired</Chip>;
+                  if (end && end < new Date()) return <AgTag tone="red">Expired</AgTag>;
                   // A custom client domain wins; otherwise the shared helper resolves the subdomain (strips junk hosts).
                   const clientDomain = club.websiteClientDomain?.trim();
                   const url = clientDomain
                     ? (clientDomain.startsWith("http") ? clientDomain : `https://${clientDomain}`)
                     : clubWebsiteUrl(club.websiteSubdomain);
-                  if (!url) return <Chip variant="subtle" color="gray">No</Chip>;
+                  if (!url) return <AgTag>No</AgTag>;
                   return (
                     <a
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="block truncate text-body-2-medium text-text-primary underline decoration-border-button-default underline-offset-2"
+                      className="block max-w-[150px] truncate text-body-2-medium text-text-primary underline decoration-border-button-default underline-offset-2"
                       title={url}
                     >
                       {url.replace(/^https?:\/\//i, "")}
@@ -159,7 +155,7 @@ function ClubTableDA({
                 })()}
               </td>
               <td className={agTd}>
-                <Chip variant="bold" color={club.isActive ? "lime" : "rose"}>{club.isActive ? "Active" : "Inactive"}</Chip>
+                <AgTag tone={club.isActive ? "green" : "red"}>{club.isActive ? "Active" : "Inactive"}</AgTag>
               </td>
             </tr>
           );
@@ -177,7 +173,6 @@ export default function DistrictAdminClubsPage() {
   const embedded = pathname.startsWith("/district-admin-dashboard/membership");
 
   const { isSuperAdmin, selectedDistrictId } = useAuth();
-  const { overview } = useDistrictAdminCache();
   const districtId = selectedDistrictId ?? 0;
 
   const returnTo = searchParams.get("returnTo");
@@ -295,45 +290,15 @@ export default function DistrictAdminClubsPage() {
   };
 
   if (!districtId) return null;
-  const meetingCounts = meetings
-    ? Object.values(meetings).reduce((n, c) => ({ ...n, total: n.total + 1, [c.status]: n[c.status] + 1 }), { total: 0, met: 0, due: 0, missed: 0 })
-    : null;
 
   return (
     <ProtectedRoute>
       <div className="flex flex-col gap-5">
         <DistrictMembershipTabBar />
 
-        {embedded ? (meetingsOn && <div className="flex justify-end"><ButtonLink href="/district-admin-dashboard/meeting-compliance" variant="secondary" size="medium">Meeting rule</ButtonLink></div>) : (
-        <AgHero
-          chips={<>
-            {(overview?.district?.yearLabel) && <HeroChip dot="#5EEAD4">RY {overview.district.yearLabel}</HeroChip>}
-            {districtNumber && <HeroChip>District {districtNumber}</HeroChip>}
-            {meetingsOn && meetingsMonth && <HeroChip>Meetings for {monthLabel(meetingsMonth)}</HeroChip>}
-          </>}
-          title="Clubs"
-          lead="Every club in the district: members, meeting compliance, Rotary.org sync and club websites. Open a club for its full dashboard."
-          action={meetingsOn ? <ButtonLink href="/district-admin-dashboard/meeting-compliance" variant="secondary" size="medium">Meeting rule</ButtonLink> : undefined}
-        >
-          <HeroTile label="Total Clubs" value={data ? fmtInt(data.totalCount) : "–"} sub={overview ? `${fmtInt(overview.activeClubs ?? data?.totalCount ?? 0)} active` : undefined} />
-          <HeroTile label="Members" value={overview ? fmtInt(overview.totalMembers) : "–"} sub="Across all clubs" />
-          {meetingsOn && meetingCounts && (
-            <HeroTile
-              label="Met the meeting rule"
-              value={`${fmtInt(meetingCounts.met)} of ${fmtInt(meetingCounts.total)}`}
-              sub={meetingCounts.total > 0 ? (
-                <span className="flex flex-col gap-2">
-                  <span>{fmtInt(meetingCounts.due)} due · {fmtInt(meetingCounts.missed)} missed</span>
-                  <AgProgress dark value={(meetingCounts.met / meetingCounts.total) * 100} label="Clubs that met the meeting rule" />
-                </span>
-              ) : "No clubs yet"}
-            />
-          )}
-        </AgHero>
-        )}
 
-        <AgCard className={embedded ? "border-0 bg-transparent p-0" : undefined}>
-          <div className="mb-4 flex flex-wrap items-center gap-2" onKeyDown={handleKeyDown}>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2 rounded-2lg border border-border-button-default bg-background-primary-default p-3" onKeyDown={handleKeyDown}>
             <SearchField
               aria-label="Search clubs"
               placeholder="Search by club name or Club ID"
@@ -342,6 +307,12 @@ export default function DistrictAdminClubsPage() {
               className="min-w-[220px] flex-[1_1_360px]"
             />
             <BoardButton size="medium" onClick={handleSearch}>Search</BoardButton>
+            {data && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-marigold px-3 py-2 text-body-medium text-accent-950">
+                <span className="font-bold tabular-nums">{fmtInt(data.totalCount)}</span> Total Clubs
+              </span>
+            )}
+            {meetingsOn && <ButtonLink href="/district-admin-dashboard/meeting-compliance" variant="secondary" size="medium">Meeting rule</ButtonLink>}
           </div>
 
           {loading && <SkeletonRows />}
@@ -374,13 +345,13 @@ export default function DistrictAdminClubsPage() {
               />
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-body-2-medium tabular-nums text-text-secondary">
-                  Showing {(data.page - 1) * data.pageSize + 1} to {Math.min(data.page * data.pageSize, data.totalCount)} of {fmtInt(data.totalCount)}
+                  Showing {(data.page - 1) * data.pageSize + 1}-{Math.min(data.page * data.pageSize, data.totalCount)} out of {fmtInt(data.totalCount)} records
                 </span>
                 {data.totalPages > 1 && <BoardPagination page={data.page} totalPages={data.totalPages} onChange={handlePageChange} />}
               </div>
             </>
           )}
-        </AgCard>
+        </div>
 
         <DeleteDialog
           open={!!deleteTarget}

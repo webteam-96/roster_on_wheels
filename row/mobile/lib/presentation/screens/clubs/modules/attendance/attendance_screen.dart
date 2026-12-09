@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
+import 'package:rotary_flutter_app/core/features/feature_controller.dart';
+import 'club_calendar_feed_sheet.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -380,7 +383,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                hintText: 'Search by event name...',
+                hintText: TranslationScope.of(context, 'Search by event name...'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -396,22 +399,34 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               onChanged: (_) => setState(() {}),
             ),
           ),
-          if (_selectedYearId != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextButton.icon(
-                  icon: const Icon(Icons.fact_check_outlined, size: 18),
-                  label: const Text('My attendance and makeups'),
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => MyAttendanceScreen(clubId: widget.clubId, yearId: _selectedYearId!),
-                  )),
-                ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                children: [
+                  if (_selectedYearId != null)
+                    TextButton.icon(
+                      icon: const Icon(Icons.fact_check_outlined, size: 18),
+                      label: const Text('My attendance and makeups'),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => MyAttendanceScreen(clubId: widget.clubId, yearId: _selectedYearId!),
+                      )),
+                    ),
+                  // The club's iCal feed (web: CalendarFeedCard), while Meetings is on.
+                  if (context.watch<FeatureController>().isOn('meetings'))
+                    TextButton.icon(
+                      icon: const Icon(Icons.event_available_outlined, size: 18),
+                      label: const Text('Calendar feed'),
+                      onPressed: () => ClubCalendarFeedSheet.show(context,
+                          clubId: widget.clubId, canManage: canManage),
+                    ),
+                ],
               ),
             ),
+          ),
           Expanded(
-            child: _selectedYearId == null && _years.isEmpty && !_loading
+            child: _selectedYearId == null && _years.isEmpty && !_loading && _error == null
                 ? const EmptyStateWidget(
                     title: 'Select a year to continue',
                     icon: Icons.calendar_today_outlined,
@@ -427,7 +442,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     return _loading
           ? const ShimmerList(itemCount: 6, itemHeight: 90)
           : _error != null
-              ? ErrorStateWidget(message: _error!, onRetry: () => _fetch(reset: true))
+              ? ErrorStateWidget(message: _error!, onRetry: _years.isEmpty ? _bootstrap : () => _fetch(reset: true))
               : _records.isEmpty
                   ? EmptyStateWidget(
                       title: 'No Attendance Records',
@@ -504,7 +519,7 @@ class _AttendanceCard extends StatelessWidget {
 
   Color get _pctColor => AppColors.primary;
 
-  Widget _countChip(String label, int count) {
+  Widget _countChip(BuildContext context, String label, int count) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -512,7 +527,9 @@ class _AttendanceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
-        '$label: $count',
+        TranslationScope.of(context, '{label}: {count}')
+            .replaceAll('{label}', TranslationScope.of(context, label))
+            .replaceAll('{count}', '$count'),
         style: AppTextStyles.caption.copyWith(
           fontSize: 13,
           color: AppColors.textSecondary,
@@ -570,7 +587,7 @@ class _AttendanceCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Total: ${record.totalAttendees}',
+                      TranslationScope.of(context, 'Total: {count}').replaceAll('{count}', '${record.totalAttendees}'),
                       style: AppTextStyles.caption,
                     ),
                     const SizedBox(height: 6),
@@ -579,17 +596,17 @@ class _AttendanceCard extends StatelessWidget {
                       runSpacing: 4,
                       children: [
                         if (record.membersCount > 0)
-                          _countChip('Members', record.membersCount),
+                          _countChip(context, 'Members', record.membersCount),
                         if (record.annsCount > 0)
-                          _countChip('Anns', record.annsCount),
+                          _countChip(context, 'Anns', record.annsCount),
                         if (record.annetsCount > 0)
-                          _countChip('Annets', record.annetsCount),
+                          _countChip(context, 'Annets', record.annetsCount),
                         if (record.visitorsCount > 0)
-                          _countChip('Visitors', record.visitorsCount),
+                          _countChip(context, 'Visitors', record.visitorsCount),
                         if (record.rotariansCount > 0)
-                          _countChip('Rotarians', record.rotariansCount),
+                          _countChip(context, 'Rotarians', record.rotariansCount),
                         if (record.delegatesCount > 0)
-                          _countChip('Delegates', record.delegatesCount),
+                          _countChip(context, 'Delegates', record.delegatesCount),
                       ],
                     ),
                   ],
@@ -1008,12 +1025,12 @@ class _CreateAttendanceScreenState extends State<_CreateAttendanceScreen> {
           child: TextField(
             controller: nameCtrl,
             focusNode: nameFocus,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               isDense: true,
-              hintText: 'Name',
+              hintText: TranslationScope.of(context, 'Name'),
               contentPadding:
-                  EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-              border: OutlineInputBorder(),
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              border: const OutlineInputBorder(),
             ),
           ),
         ),
@@ -1033,12 +1050,12 @@ class _CreateAttendanceScreenState extends State<_CreateAttendanceScreen> {
         const SizedBox(height: 4),
         TextField(
           controller: r.invitedByCtrl,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             isDense: true,
-            hintText: 'Invited by',
+            hintText: TranslationScope.of(context, 'Invited by'),
             contentPadding:
-                EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            border: OutlineInputBorder(),
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            border: const OutlineInputBorder(),
           ),
         ),
       ],
@@ -1053,12 +1070,12 @@ class _CreateAttendanceScreenState extends State<_CreateAttendanceScreen> {
         const SizedBox(height: 4),
         TextField(
           controller: r.clubNameCtrl,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             isDense: true,
-            hintText: 'Club name',
+            hintText: TranslationScope.of(context, 'Club name'),
             contentPadding:
-                EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            border: OutlineInputBorder(),
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            border: const OutlineInputBorder(),
           ),
         ),
       ],
@@ -1076,12 +1093,12 @@ class _CreateAttendanceScreenState extends State<_CreateAttendanceScreen> {
             Expanded(
               child: TextField(
                 controller: r.clubNameCtrl,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Club',
+                  hintText: TranslationScope.of(context, 'Club'),
                   contentPadding:
-                      EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  border: OutlineInputBorder(),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ),
@@ -1089,12 +1106,12 @@ class _CreateAttendanceScreenState extends State<_CreateAttendanceScreen> {
             Expanded(
               child: TextField(
                 controller: r.designationCtrl,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Designation',
+                  hintText: TranslationScope.of(context, 'Designation'),
                   contentPadding:
-                      EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  border: OutlineInputBorder(),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ),
@@ -1141,11 +1158,11 @@ class _CreateAttendanceScreenState extends State<_CreateAttendanceScreen> {
                                   controller: _eventNameCtrl,
                                   maxLength: 500, // backend: Event Name StringLength(500)
                                   onChanged: (_) => setState(() {}), // live counter
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     labelText: 'Event Name *',
-                                    hintText: 'Enter event name',
+                                    hintText: TranslationScope.of(context, 'Enter event name'),
                                     isDense: true,
-                                    border: OutlineInputBorder(),
+                                    border: const OutlineInputBorder(),
                                     counterText: '',
                                   ),
                                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Event name is required' : null,
@@ -1163,11 +1180,11 @@ class _CreateAttendanceScreenState extends State<_CreateAttendanceScreen> {
                                   keyboardType: TextInputType.multiline,
                                   textInputAction: TextInputAction.newline,
                                   onChanged: (_) => setState(() {}), // live counter
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     labelText: 'Description *',
-                                    hintText: 'Enter description',
+                                    hintText: TranslationScope.of(context, 'Enter description'),
                                     isDense: true,
-                                    border: OutlineInputBorder(),
+                                    border: const OutlineInputBorder(),
                                     counterText: '',
                                   ),
                                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Description is required' : null,

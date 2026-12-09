@@ -62,11 +62,11 @@ export default function PublicFooter() {
               project tracking, event registration, and secure online payments.
             </p>
             <div className="mt-5 flex items-center gap-3">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full text-white" style={{ background: "rgba(56,161,105,0.18)", border: "1px solid rgba(56,161,105,0.4)" }}>
+              <span className="inline-flex items-center gap-1 text-[14px] font-semibold px-2.5 py-1 rounded-full text-white" style={{ background: "rgba(56,161,105,0.18)", border: "1px solid rgba(56,161,105,0.4)" }}>
                 <Lock size={11} /> SSL Secured
               </span>
               {usesCashfree && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full text-white" style={{ background: "rgba(247,168,27,0.15)", border: "1px solid rgba(247,168,27,0.4)" }}>
+                <span className="inline-flex items-center gap-1 text-[14px] font-semibold px-2.5 py-1 rounded-full text-white" style={{ background: "rgba(247,168,27,0.15)", border: "1px solid rgba(247,168,27,0.4)" }}>
                   <ShieldCheck size={11} /> Cashfree Secured
                 </span>
               )}
@@ -121,7 +121,7 @@ export default function PublicFooter() {
                   {MERCHANT.phones.map((phone) => (
                     <a key={phone} href={telHref(phone)} className="hover:text-white block">{phone}</a>
                   ))}
-                  <span className="text-[11px] text-white/70 block mt-0.5">{MERCHANT.workingHours}</span>
+                  <span className="text-[14px] text-white/70 block mt-0.5">{MERCHANT.workingHours}</span>
                 </span>
               </li>
               <li className="flex items-start gap-2">
@@ -145,7 +145,7 @@ export default function PublicFooter() {
             © {year} {MERCHANT.legalName}. All rights reserved.
           </p>
           {usesCashfree && (
-            <p className="text-[11px] text-white/70">
+            <p className="text-[14px] text-white/70">
               Payments are processed securely by our payment provider
             </p>
           )}

@@ -1,4 +1,6 @@
 "use client";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SETUP_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard } from "@/components/ag/AgUi";
 
 import { useState, useCallback, useEffect } from "react";
@@ -84,7 +86,7 @@ export default function RotaryYearsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <AgHero
+        <AgHero tabs={<HeroTabs tabs={SETUP_TABS} label="Setup" />} swapKey="rotary-years"
           title="Rotary Years"
           lead="Auto-generated from 1980 to current year"
           action={

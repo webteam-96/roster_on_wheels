@@ -51,7 +51,7 @@ function SsoInner() {
         // that is ALSO an operational role lands on the operational dashboard; a member who is
         // ONLY SuperAdmin lands on Global Search). Switching happens via the sidebar switcher,
         // which reads the `available` list we prime below.
-        let landingRoute = "/settings/global-search";
+        let landingRoute = "/settings";
         try {
           const landing = await resolveDashboardLanding();
           if (landing?.route) landingRoute = landing.route;
@@ -63,7 +63,7 @@ function SsoInner() {
             localStorage.removeItem("dashboard_available");
           }
         } catch {
-          if (response.roles.includes("SuperAdmin")) landingRoute = "/settings/global-search";
+          if (response.roles.includes("SuperAdmin")) landingRoute = "/settings";
         }
         router.replace(landingRoute);
       } catch (e: unknown) {

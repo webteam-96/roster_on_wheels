@@ -84,7 +84,7 @@ export default function GoalCommentPanel({
         <MessagesSquare size={16} className="text-blue-600" />
         <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
         {clubId > 0 && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span className="text-[14px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
             Club ↔ District
           </span>
         )}
@@ -105,7 +105,7 @@ export default function GoalCommentPanel({
             <div key={c.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
               <div className={`flex items-center gap-1.5 mb-0.5 px-1 ${mine ? "flex-row-reverse" : ""}`}>
                 <span className="text-xs font-semibold text-slate-700">{mine ? "You" : c.postedByName}</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
+                <span className="text-[14px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
                   {roleLabelOf(c)}
                 </span>
               </div>
@@ -118,7 +118,7 @@ export default function GoalCommentPanel({
               >
                 {c.commentText}
               </div>
-              <span className="text-[10px] text-slate-400 mt-0.5 px-1">{c.createdDate}</span>
+              <span className="text-[14px] text-slate-400 mt-0.5 px-1">{c.createdDate}</span>
             </div>
           );
         })}

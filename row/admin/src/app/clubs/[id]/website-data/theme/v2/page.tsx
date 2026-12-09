@@ -251,7 +251,7 @@ export default function ChangeThemeV2Page() {
                     ) : preview ? (
                       <div className={`relative w-full aspect-16/10 bg-linear-to-br ${preview.gradient}`}>
                         <div className="absolute inset-0 p-4 flex flex-col justify-between text-white">
-                          <div className="text-[10px] font-bold uppercase tracking-[0.25em] opacity-90">{theme.themeName}</div>
+                          <div className="text-[14px] font-bold uppercase tracking-[0.25em] opacity-90">{theme.themeName}</div>
                           <div>
                             <div
                               className="text-2xl leading-tight"
@@ -278,11 +278,11 @@ export default function ChangeThemeV2Page() {
                       <div className="flex items-center justify-between gap-3">
                         <h3 className="text-headline-semibold text-text-primary truncate">{theme.themeName}</h3>
                         {isActive ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md whitespace-nowrap bg-status-blue-background text-status-blue-text border border-transparent">
+                          <span className="inline-flex items-center gap-1 text-[14px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md whitespace-nowrap bg-status-blue-background text-status-blue-text border border-transparent">
                             <Check size={11} /> Active
                           </span>
                         ) : clickable ? (
-                          <span className="hidden group-hover:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-secondary border border-separator-border">
+                          <span className="hidden group-hover:inline-flex items-center gap-1 text-[14px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-md whitespace-nowrap bg-background-tertiary-default text-text-secondary border border-separator-border">
                             <Eye size={11} /> Switch
                           </span>
                         ) : null}

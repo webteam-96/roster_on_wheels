@@ -164,7 +164,7 @@ export default function TrainingBookingDialog({ open, onOpenChange, clubId, mode
                   >
                     <span className={sl.isOpen ? "" : "line-through decoration-slate-300"}>{to12h(sl.time)}</span>
                     {!sl.isOpen && (
-                      <span className="block text-[10px] leading-tight text-slate-400">
+                      <span className="block text-[14px] leading-tight text-slate-400">
                         {sl.status === "booked" ? "Booked" : sl.status === "dayFull" ? "Day full" : "Not available"}
                       </span>
                     )}

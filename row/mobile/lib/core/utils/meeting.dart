@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 
@@ -42,11 +43,11 @@ class MeetingModeField extends StatelessWidget {
             controller: linkController,
             keyboardType: TextInputType.url,
             maxLength: 1000,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Join link',
-              hintText: 'https://zoom.us/j/… or a Google Meet / Teams link',
+              hintText: TranslationScope.of(context, 'https://zoom.us/j/… or a Google Meet / Teams link'),
               isDense: true,
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
               counterText: '',
             ),
             validator: (v) => validateMeetingLink(mode, v),

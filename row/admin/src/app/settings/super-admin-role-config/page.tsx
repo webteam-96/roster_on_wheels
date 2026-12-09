@@ -1,6 +1,8 @@
 "use client";
 
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SYSTEM_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard } from "@/components/ag/AgUi";
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -157,7 +159,7 @@ export default function SuperAdminRoleConfigPage() {
   return (
     <ProtectedRoute>
       <div className="space-y-4">
-        <AgHero
+        <AgHero tabs={<HeroTabs tabs={SYSTEM_TABS} label="System" />} swapKey="super-admin-roles"
           title="Super Admin Role Config"
           lead="Add or remove SuperAdmin access: OTP-gated by the approver on record."
           action={<Button onClick={openAdd}><Plus className="h-4 w-4 mr-2" /> Add SuperAdmin</Button>}
@@ -174,7 +176,7 @@ export default function SuperAdminRoleConfigPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                  <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
                     <tr>
                       <th className="px-3 py-2 text-left">Name</th>
                       <th className="px-3 py-2 text-left">Mobile</th>

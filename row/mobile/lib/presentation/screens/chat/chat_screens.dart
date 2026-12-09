@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart' hide Text;
@@ -198,7 +199,7 @@ class _ChatScreenState extends State<ChatScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Report message'),
-        content: TextField(controller: reason, decoration: const InputDecoration(hintText: 'Why? (optional)')),
+        content: TextField(controller: reason, decoration: InputDecoration(hintText: TranslationScope.of(context, 'Why? (optional)'))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Report')),
@@ -288,7 +289,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _send(),
-                      decoration: const InputDecoration(hintText: 'Message', border: OutlineInputBorder()),
+                      decoration: InputDecoration(hintText: TranslationScope.of(context, 'Message'), border: const OutlineInputBorder()),
                     ),
                   ),
                   IconButton(
@@ -409,8 +410,8 @@ class _PickMemberScreenState extends State<_PickMemberScreen> {
               controller: _search,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _load(),
-              decoration: const InputDecoration(
-                  hintText: 'Search members', prefixIcon: Icon(Icons.search), border: OutlineInputBorder()),
+              decoration: InputDecoration(
+                  hintText: TranslationScope.of(context, 'Search members'), prefixIcon: const Icon(Icons.search), border: const OutlineInputBorder()),
             ),
           ),
           Expanded(

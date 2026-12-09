@@ -4,7 +4,7 @@ Decided 2026-10-30 (docs/claude/FACTS.md): ONE host, `https://test.rosteronwheel
 the API is reached through the same host under `/api` (plus its media folders), proxied by IIS to a local-only API
 site. Club websites need their own host names (one IIS site serves every club host). Database: `row_production`.
 
-Ready-to-copy folders (made on the developer machine, not in git): `E:\websites\row\_local\deploy\`
+Ready-to-copy folders (made on the developer machine, not in git): `C:\row\_local\deploy\`
 - `web\root\` = the ROW public website, copied into the site root (its `web.config` is `root-site.web.config`);
   `web\admin\` = the admin panel, copied into the `admin` folder of the site root (its `web.config` is
   `admin-app.web.config`); `web\club-websites\` = the club sites (static React build of `row/club-website` with its
@@ -117,7 +117,7 @@ Email (Brevo), push (Firebase) and payment keys: leave empty for the test unless
   until you decide otherwise.
 - The public repo's history contains a demo SuperAdmin with the password `Admin@123`: check that no production
   account uses it (change it if one does).
-- Backup taken before the schema update: `E:\websites\row\_local\backups\row_production-2026-10-30-before-golive.sql`
+- Backup taken before the schema update: `C:\row\_local\backups\row_production-2026-10-30-before-golive.sql`
   on the developer machine. Restore = `mysql row_production < that file` (it recreates the tables it contains).
 
 ## 6. Smoke test after copying

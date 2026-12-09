@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/network/api_exceptions.dart';
 import '../../../core/services/job_board_api.dart';
@@ -161,7 +162,7 @@ class _JobBoardScreenState extends State<JobBoardScreen> {
             onSubmitted: (_) => _load(),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
-              hintText: 'Search title, company or place',
+              hintText: TranslationScope.of(context, 'Search title, company or place'),
               border: const OutlineInputBorder(),
               isDense: true,
               suffixIcon: IconButton(icon: const Icon(Icons.arrow_forward), tooltip: 'Search', onPressed: _load),

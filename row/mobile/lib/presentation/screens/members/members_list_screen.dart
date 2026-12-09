@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/api_constants.dart';
@@ -170,7 +171,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
         showBack: false,
         leading: Builder(
           builder: (ctx) => IconButton(
-            tooltip: 'Menu',
+            tooltip: TranslationScope.of(context, 'Menu'),
             icon: const Icon(Icons.menu_rounded, color: AppColors.textPrimary, size: 28),
             onPressed: () => Scaffold.of(ctx).openDrawer(),
           ),

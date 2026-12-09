@@ -1,5 +1,7 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { REPORTS_TABS } from "@/components/superadmin/superAdminNav";
 import { useCallback, useEffect, useState } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import {
@@ -108,7 +110,7 @@ function DailyStatsReport() {
   const busyIcon = (Icon: typeof RiRefreshLine) => (on: boolean) => (on ? Busy : Icon);
   return (
     <div className="flex w-full flex-col gap-6">
-      <AgHero
+      <AgHero tabs={<HeroTabs tabs={REPORTS_TABS} label="Reports" />} swapKey="daily-stats"
         chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Daily at 6:00 AM ({appTimeZone()})</HeroChip>{report && <HeroChip>Updated {report.at.toLocaleString(appLocale(), { dateStyle: "medium", timeStyle: "short" })}</HeroChip>}</>}
         title="Daily Statistics Report"
         lead="The figures in the daily statistics email, sent every morning to the configured recipients."

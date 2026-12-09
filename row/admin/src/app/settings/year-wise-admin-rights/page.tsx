@@ -1,4 +1,6 @@
 "use client";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SETUP_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { SaPanel as Panel } from "@/app/settings/_ag/SaParts";
 import { fmtInt } from "@/components/dashboard/formatters";
@@ -307,7 +309,7 @@ export default function YearWiseAdminRightsSettingsPage() {
                 </TableCell>
                 <TableCell className={rowTable.tdMuted}>
                   {r.modifiedDate ?? "–"}
-                  {r.modifiedByName ? <div className="text-[13px]">by {r.modifiedByName}</div> : null}
+                  {r.modifiedByName ? <div className="text-[14px]">by {r.modifiedByName}</div> : null}
                 </TableCell>
                 <TableCell className={`${rowTable.td} text-right`}>
                   <Button variant="ghost" size="sm" disabled={saving} onClick={() => setClearing(r)} aria-label={`Remove the setting for ${label}`}>
@@ -326,7 +328,7 @@ export default function YearWiseAdminRightsSettingsPage() {
   return (
     <ProtectedRoute requireSuperAdmin>
       <div className="flex w-full flex-col gap-6">
-        <AgHero
+        <AgHero tabs={<HeroTabs tabs={SETUP_TABS} label="Setup" />} swapKey="year-rights"
           chips={<><HeroChip>Super admin</HeroChip><HeroChip dot={globalOn ? "#4ADE80" : undefined}>Year rule {globalOn ? "on" : "off"} for the platform</HeroChip></>}
           title="Year-wise Admin Rights"
           lead="With the year rule on, an admin edits only the Rotary years they hold. With it off, they edit any year. Viewing is never restricted, and nobody becomes an admin."
@@ -459,12 +461,12 @@ export default function YearWiseAdminRightsSettingsPage() {
               {/* The tokens, before the boxes: nobody should have to discover them by
                   having a save refused. */}
               <div className="rounded-2lg bg-background-secondary-default p-4">
-                <p className="mb-2 text-[13px] font-semibold text-foreground">
+                <p className="mb-2 text-[14px] font-semibold text-foreground">
                   Placeholders: type them exactly, they are filled in for each reader
                 </p>
                 <div className="grid gap-1.5 sm:grid-cols-2">
                   {messageSettings.tokens.map((t) => (
-                    <div key={t.token} className="text-[13px] text-text-secondary">
+                    <div key={t.token} className="text-[14px] text-text-secondary">
                       <code className="rounded border border-separator-border bg-background-primary-default px-1 py-0.5 font-mono text-caption-regular text-status-orange-text">
                         {t.token}
                       </code>{" "}
@@ -508,20 +510,20 @@ export default function YearWiseAdminRightsSettingsPage() {
                 return (
                   <div key={m.key} className="space-y-3 border-t border-separator-border pt-5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[15px] font-semibold text-foreground">{label.title}</span>
+                      <span className="text-[16px] font-semibold text-foreground">{label.title}</span>
                       {m.isCustom ? (
                         <Badge variant="secondary">Edited</Badge>
                       ) : (
                         <Badge variant="outline" className="text-text-secondary">Default</Badge>
                       )}
                       {m.isCustom && m.modifiedDate && (
-                        <span className="text-[13px] text-text-secondary">
+                        <span className="text-[14px] text-text-secondary">
                           {m.modifiedDate}
                           {m.modifiedByName ? ` by ${m.modifiedByName}` : ""}
                         </span>
                       )}
                     </div>
-                    {label.help && <p className="text-[13px] text-text-secondary">{label.help}</p>}
+                    {label.help && <p className="text-[14px] text-text-secondary">{label.help}</p>}
 
                     <Textarea
                       value={draft}
@@ -612,17 +614,17 @@ export default function YearWiseAdminRightsSettingsPage() {
                     <div className="grid grid-cols-3 gap-2">
                       <div className="rounded-lg border border-(--row-line) p-3">
                         <div className="text-lg font-semibold text-foreground">{preflight.allYearsCount}</div>
-                        <div className="text-[13px] text-text-secondary">hold all years, unaffected</div>
+                        <div className="text-[14px] text-text-secondary">hold all years, unaffected</div>
                       </div>
                       <div className="rounded-lg border border-(--row-line) p-3">
                         <div className="text-lg font-semibold text-foreground">{preflight.someYearsCount}</div>
-                        <div className="text-[13px] text-text-secondary">will be limited to their own years</div>
+                        <div className="text-[14px] text-text-secondary">will be limited to their own years</div>
                       </div>
                       <div className={`rounded-lg border p-3 ${preflight.noYearsCount > 0 ? "border-red-300 bg-status-rose-background" : "border-(--row-line)"}`}>
                         <div className={`text-lg font-semibold ${preflight.noYearsCount > 0 ? "text-status-rose-text" : "text-foreground"}`}>
                           {preflight.noYearsCount}
                         </div>
-                        <div className="text-[13px] text-text-secondary">hold no years, lose every edit button</div>
+                        <div className="text-[14px] text-text-secondary">hold no years, lose every edit button</div>
                       </div>
                     </div>
 
@@ -654,7 +656,7 @@ export default function YearWiseAdminRightsSettingsPage() {
                     )}
 
                     {pending.kind === "district" && preflight.cascadeClubCount > 0 && (
-                      <p className="text-[13px] text-text-secondary">
+                      <p className="text-[14px] text-text-secondary">
                         This also switches the rule on for <strong>{preflight.cascadeClubCount}</strong> club
                         {preflight.cascadeClubCount === 1 ? "" : "s"} in the district that have no setting of their
                         own, where <strong>{preflight.cascadeAdminsWithNoYears}</strong> club admin

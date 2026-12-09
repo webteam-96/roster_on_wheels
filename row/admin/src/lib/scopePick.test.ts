@@ -27,4 +27,12 @@ describe("scopePick", () => {
     expect(adminDistrictId(roles, [{ id: 3 }, { id: 5 }])).toBe(5);
     expect(adminDistrictId(roles, [{ id: 3 }])).toBeNull();
   });
+  it("picks the lowest-numbered administered district, as the landing API lists them", () => {
+    const da = [
+      { roleName: "District Admin", scope: "district", districtId: 2, districtNumber: "5657" },
+      { roleName: "District Admin", scope: "district", districtId: 1, districtNumber: "5656" },
+    ] as unknown as RoleScopeDto[];
+    expect(adminDistrictId(da, [{ id: 2 }, { id: 1 }])).toBe(1);
+    expect(adminDistrictId(da, [{ id: 2 }])).toBe(2);
+  });
 });

@@ -63,11 +63,11 @@ export default function DishaAwardsTabs({ r }: { r: DishaAwardsModuleState }) {
                       </div>
                       <div>
                         <p className="text-sm font-semibold text-slate-800">{c.categoryName}</p>
-                        <p className="text-[11px] text-slate-500">Sort order: {fmtInt(c.sortOrder)}</p>
+                        <p className="text-[14px] text-slate-500">Sort order: {fmtInt(c.sortOrder)}</p>
                       </div>
                     </div>
                     {canEdit && isRotarySection(c.categoryName) && (
-                      <span className="text-[11px] font-semibold rounded-full bg-amber-50 text-amber-800 ring-1 ring-amber-200 px-2 py-0.5">Rotary.org section · default</span>
+                      <span className="text-[14px] font-semibold rounded-full bg-amber-50 text-amber-800 ring-1 ring-amber-200 px-2 py-0.5">Rotary.org section · default</span>
                     )}
                     {canEdit && !isRotarySection(c.categoryName) && (
                       <div className="flex gap-1">
@@ -88,7 +88,7 @@ export default function DishaAwardsTabs({ r }: { r: DishaAwardsModuleState }) {
             <div className="flex items-center justify-between">
               <div>
                 <Label className="text-sm font-semibold text-slate-800">Description</Label>
-                <p className="text-[11px] text-slate-500 mt-0.5">Visible to clubs · max {fmtInt(CITATION_DESC_MAX_CHARS)} characters</p>
+                <p className="text-[14px] text-slate-500 mt-0.5">Visible to clubs · max {fmtInt(CITATION_DESC_MAX_CHARS)} characters</p>
               </div>
               <FileText className="h-5 w-5 text-slate-300" />
             </div>

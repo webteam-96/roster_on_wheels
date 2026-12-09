@@ -6,6 +6,7 @@ export interface MonthlyReportListItem {
   createdDate: string | null;
   modifiedDate: string | null;
   isUploadedToDistrict: boolean;
+  uploadedToDistrictDate?: string | null;   // last upload to District (user 2026-12-02)
 }
 
 export interface MonthlyReportDetail {

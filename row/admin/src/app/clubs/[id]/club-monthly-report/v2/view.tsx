@@ -31,6 +31,7 @@ import {
 } from "@/types/clubMonthlyReport";
 import { downloadPDF } from "@/utils/reportDownload";
 import { fmtDate, fmtInt } from "@/components/dashboard/formatters";
+import { cmrUploadDate } from "@/components/cmr/cmrLabels";
 import RotaryLoader from "@/components/RotaryLoader";
 import ErrorAlert from "@/components/ErrorAlert";
 import LoadingLink from "@/components/v2/LoadingLink";
@@ -361,7 +362,8 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                 <tr>
                   <th className={cx(agTh, "w-12")}>#</th>
                   <th className={agTh}>Month</th>
-                  <th className={agTh}>Last Updated</th>
+                  <th className={agTh}>Last Saved</th>
+                  <th className={agTh}>Last Uploaded to District</th>
                   <th className={agTh}>Status</th>
                   <th className={cx(agTh, "text-end!")}>Actions</th>
                 </tr>
@@ -387,6 +389,11 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                       <td className={`px-4 py-2.5 text-xs text-text-secondary whitespace-nowrap ${embedded ? "max-sm:p-0" : ""}`}>
                         {fmtDate(item.modifiedDate ?? item.createdDate)}
                       </td>
+                      <td className={`px-4 py-2.5 text-xs whitespace-nowrap ${embedded ? "max-sm:p-0" : ""}`}>
+                        {item.isUploadedToDistrict
+                          ? <span className="text-emerald-700">{cmrUploadDate(item.uploadedToDistrictDate ?? null)}</span>
+                          : <span className="text-text-tertiary">Not uploaded</span>}
+                      </td>
                       <td className={`px-4 py-2.5 ${embedded ? "max-sm:w-full max-sm:p-0" : ""}`}>
                         <span
                           className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${statusChipClass(s)}`}
@@ -394,7 +401,7 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
                           {rowStatusIcon(s)} {s}
                         </span>
                         {item.isUploadedToDistrict && (
-                          <span className="ml-1.5 inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap border-transparent bg-status-blue-background text-status-blue-text">
+                          <span className="ml-1.5 inline-flex items-center gap-1 text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap border-transparent bg-status-blue-background text-status-blue-text">
                             District
                           </span>
                         )}

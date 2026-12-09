@@ -1,0 +1,273 @@
+{
+  "_note": "Server texts (emails) from server_strings on production that had no translation (7 Dec 2026). Keys are the exact English with {0} placeholders. Order: fr de it ja ko pt es. Loaded by build_fixes_2026_12_07.py into server_strings; the API reads them at start-up.",
+  "ROW Admin Team": [
+    "L'équipe d'administration ROW",
+    "Ihr ROW-Admin-Team",
+    "Il team di amministrazione ROW",
+    "ROW管理チーム",
+    "ROW 관리팀",
+    "Equipe de administração do ROW",
+    "El equipo de administración de ROW"
+  ],
+  "Website URL:": [
+    "Adresse du site :",
+    "Website-Adresse:",
+    "Indirizzo del sito:",
+    "ウェブサイトURL：",
+    "웹사이트 URL:",
+    "Endereço do site:",
+    "Dirección del sitio:"
+  ],
+  "Congratulations! As the {0} of {1}, we're pleased to inform you that your club website has been activated.": [
+    "Félicitations ! En tant que {0} de {1}, nous avons le plaisir de vous informer que le site web de votre club a été activé.",
+    "Herzlichen Glückwunsch! Als {0} von {1} freuen wir uns, Ihnen mitzuteilen, dass die Website Ihres Clubs aktiviert wurde.",
+    "Congratulazioni! In qualità di {0} di {1}, siamo lieti di comunicarti che il sito web del tuo club è stato attivato.",
+    "おめでとうございます。{1}の{0}であるあなたに、クラブのウェブサイトが有効になったことをお知らせします。",
+    "축하합니다! {1}의 {0}님께 클럽 웹사이트가 활성화되었음을 알려 드립니다.",
+    "Parabéns! Como {0} de {1}, temos o prazer de informar que o site do seu clube foi ativado.",
+    "¡Enhorabuena! Como {0} de {1}, nos complace informarte de que el sitio web de tu club se ha activado."
+  ],
+  "Dear {0},": [
+    "Bonjour {0},",
+    "Guten Tag {0},",
+    "Gentile {0},",
+    "{0} 様",
+    "{0}님께,",
+    "Prezado(a) {0},",
+    "Hola, {0}:"
+  ],
+  "Valid Until:": [
+    "Valable jusqu'au :",
+    "Gültig bis:",
+    "Valido fino al:",
+    "有効期限：",
+    "유효 기간 종료:",
+    "Válido até:",
+    "Válido hasta:"
+  ],
+  "Valid From:": [
+    "Valable à partir du :",
+    "Gültig ab:",
+    "Valido dal:",
+    "有効開始日：",
+    "유효 기간 시작:",
+    "Válido a partir de:",
+    "Válido desde:"
+  ],
+  "Warm regards,": [
+    "Bien cordialement,",
+    "Herzliche Grüße",
+    "Un caro saluto,",
+    "敬具",
+    "감사합니다.",
+    "Cordialmente,",
+    "Un cordial saludo,"
+  ],
+  "Regards,": [
+    "Cordialement,",
+    "Mit freundlichen Grüßen",
+    "Cordiali saluti,",
+    "よろしくお願いいたします。",
+    "감사합니다.",
+    "Atenciosamente,",
+    "Saludos,"
+  ],
+  "We will send you renewal reminders before expiry.": [
+    "Nous vous enverrons des rappels de renouvellement avant l'expiration.",
+    "Wir senden Ihnen vor Ablauf Erinnerungen zur Verlängerung.",
+    "Ti invieremo promemoria di rinnovo prima della scadenza.",
+    "有効期限が切れる前に更新のお知らせをお送りします。",
+    "만료 전에 갱신 알림을 보내 드립니다.",
+    "Enviaremos lembretes de renovação antes do vencimento.",
+    "Te enviaremos recordatorios de renovación antes del vencimiento."
+  ],
+  "Your website will automatically show content managed from the ROW portal. Any updates you make to your club profile, members, events, or newsletters will reflect on the website.": [
+    "Votre site affichera automatiquement le contenu géré depuis le portail ROW. Toute mise à jour du profil du club, des membres, des événements ou des bulletins apparaîtra sur le site.",
+    "Ihre Website zeigt automatisch die Inhalte, die Sie im ROW-Portal verwalten. Jede Änderung an Clubprofil, Mitgliedern, Veranstaltungen oder Newslettern erscheint auf der Website.",
+    "Il sito mostrerà automaticamente i contenuti gestiti dal portale ROW. Ogni aggiornamento al profilo del club, ai soci, agli eventi o alle newsletter comparirà sul sito.",
+    "ウェブサイトにはROWポータルで管理する内容が自動で表示されます。クラブのプロフィール、会員、イベント、ニュースレターを更新すると、ウェブサイトにも反映されます。",
+    "웹사이트에는 ROW 포털에서 관리하는 내용이 자동으로 표시됩니다. 클럽 프로필, 회원, 행사, 뉴스레터를 업데이트하면 웹사이트에도 반영됩니다.",
+    "Seu site mostrará automaticamente o conteúdo gerenciado no portal ROW. Qualquer atualização no perfil do clube, associados, eventos ou boletins aparecerá no site.",
+    "Tu sitio web mostrará automáticamente el contenido gestionado desde el portal ROW. Cualquier cambio en el perfil del club, los socios, los eventos o los boletines se verá en el sitio."
+  ],
+  "Your Club Website is now LIVE!": [
+    "Le site web de votre club est en ligne !",
+    "Die Website Ihres Clubs ist jetzt online!",
+    "Il sito web del tuo club è online!",
+    "クラブのウェブサイトが公開されました！",
+    "클럽 웹사이트가 공개되었습니다!",
+    "O site do seu clube está no ar!",
+    "¡El sitio web de tu club ya está publicado!"
+  ],
+  "Please change your password after your first login.": [
+    "Veuillez modifier votre mot de passe après votre première connexion.",
+    "Bitte ändern Sie Ihr Passwort nach der ersten Anmeldung.",
+    "Cambia la password dopo il primo accesso.",
+    "初回ログイン後にパスワードを変更してください。",
+    "처음 로그인한 후 비밀번호를 변경하세요.",
+    "Altere sua senha após o primeiro login.",
+    "Cambia tu contraseña después del primer inicio de sesión."
+  ],
+  "Welcome, {0}!": [
+    "Bienvenue, {0} !",
+    "Willkommen, {0}!",
+    "Benvenuto, {0}!",
+    "{0} 様、ようこそ！",
+    "{0}님, 환영합니다!",
+    "Boas-vindas, {0}!",
+    "¡Te damos la bienvenida, {0}!"
+  ],
+  "Team ROW": [
+    "L'équipe ROW",
+    "Ihr ROW-Team",
+    "Il team ROW",
+    "ROWチーム",
+    "ROW 팀",
+    "Equipe ROW",
+    "El equipo de ROW"
+  ],
+  "Important:": [
+    "Important :",
+    "Wichtig:",
+    "Importante:",
+    "重要：",
+    "중요:",
+    "Importante:",
+    "Importante:"
+  ],
+  "Login URL:": [
+    "Adresse de connexion :",
+    "Anmeldeadresse:",
+    "Indirizzo di accesso:",
+    "ログインURL：",
+    "로그인 URL:",
+    "Endereço de login:",
+    "Dirección de acceso:"
+  ],
+  "Login Now": [
+    "Se connecter",
+    "Jetzt anmelden",
+    "Accedi ora",
+    "今すぐログイン",
+    "지금 로그인",
+    "Entrar agora",
+    "Iniciar sesión"
+  ],
+  "You have been added to {0}, part of the {1} platform.": [
+    "Vous avez été ajouté à {0}, sur la plateforme {1}.",
+    "Sie wurden zu {0} auf der Plattform {1} hinzugefügt.",
+    "Sei stato aggiunto a {0}, sulla piattaforma {1}.",
+    "{1}プラットフォームの{0}に追加されました。",
+    "{1} 플랫폼의 {0}에 추가되었습니다.",
+    "Você foi adicionado a {0}, na plataforma {1}.",
+    "Se te ha añadido a {0}, en la plataforma {1}."
+  ],
+  "{0} (District {1}, Zone {2})": [
+    "{0} (District {1}, Zone {2})",
+    "{0} (Distrikt {1}, Zone {2})",
+    "{0} (Distretto {1}, Zona {2})",
+    "{0}（第{1}地区、第{2}ゾーン）",
+    "{0} ({1}지구, {2}존)",
+    "{0} (Distrito {1}, Zona {2})",
+    "{0} (Distrito {1}, Zona {2})"
+  ],
+  "Role Assignment Notification": [
+    "Notification d'attribution de rôle",
+    "Benachrichtigung über Rollenzuweisung",
+    "Notifica di assegnazione del ruolo",
+    "役割割り当てのお知らせ",
+    "역할 지정 알림",
+    "Notificação de atribuição de função",
+    "Notificación de asignación de cargo"
+  ],
+  "You have been assigned the following role(s) on {0}:": [
+    "Le(s) rôle(s) suivant(s) vous a/ont été attribué(s) sur {0} :",
+    "Ihnen wurden auf {0} folgende Rollen zugewiesen:",
+    "Ti sono stati assegnati i seguenti ruoli su {0}:",
+    "{0}で次の役割が割り当てられました：",
+    "{0}에서 다음 역할이 지정되었습니다:",
+    "Você recebeu as seguintes funções em {0}:",
+    "Se te han asignado los siguientes cargos en {0}:"
+  ],
+  "Username (Email):": [
+    "Identifiant (e-mail) :",
+    "Benutzername (E-Mail):",
+    "Nome utente (email):",
+    "ユーザー名（メール）：",
+    "사용자 이름(이메일):",
+    "Usuário (e-mail):",
+    "Usuario (correo):"
+  ],
+  "Username (Mobile):": [
+    "Identifiant (mobile) :",
+    "Benutzername (Mobilnummer):",
+    "Nome utente (cellulare):",
+    "ユーザー名（携帯番号）：",
+    "사용자 이름(휴대폰):",
+    "Usuário (celular):",
+    "Usuario (móvil):"
+  ],
+  "Download the app": [
+    "Télécharger l'application",
+    "App herunterladen",
+    "Scarica l'app",
+    "アプリをダウンロード",
+    "앱 다운로드",
+    "Baixe o app",
+    "Descarga la app"
+  ],
+  "Temporary Password:": [
+    "Mot de passe temporaire :",
+    "Vorläufiges Passwort:",
+    "Password temporanea:",
+    "仮パスワード：",
+    "임시 비밀번호:",
+    "Senha temporária:",
+    "Contraseña temporal:"
+  ],
+  "Rotary Club - Your Role Assignment": [
+    "Rotary Club : votre attribution de rôle",
+    "Rotary Club: Ihre Rollenzuweisung",
+    "Rotary Club: il tuo ruolo",
+    "ロータリークラブ：役割の割り当て",
+    "로타리클럽: 역할 지정",
+    "Rotary Club: sua atribuição de função",
+    "Rotary Club: tu asignación de cargo"
+  ],
+  "ROW: Welcome to {0}": [
+    "ROW : Bienvenue au {0}",
+    "ROW: Willkommen im {0}",
+    "ROW: Benvenuto nel {0}",
+    "ROW：{0} へようこそ",
+    "ROW: {0}에 오신 것을 환영합니다",
+    "ROW: Bem-vindo ao {0}",
+    "ROW: Te damos la bienvenida a {0}"
+  ],
+  "ROW: {0} removed": [
+    "ROW : {0} retiré",
+    "ROW: {0} entfernt",
+    "ROW: {0} rimosso",
+    "ROW：{0} が削除されました",
+    "ROW: {0} 삭제됨",
+    "ROW: {0} removido",
+    "ROW: {0} eliminado"
+  ],
+  "Renew your club website: {0} day(s) left ({1})": [
+    "Renouvelez le site web de votre club : {0} jour(s) restant(s) ({1})",
+    "Verlängern Sie Ihre Club-Website: noch {0} Tag(e) ({1})",
+    "Rinnova il sito web del tuo club: {0} giorno/i rimanente/i ({1})",
+    "クラブのウェブサイトを更新してください：残り {0} 日（{1}）",
+    "클럽 웹사이트를 갱신하세요: {0}일 남음 ({1})",
+    "Renove o site do seu clube: faltam {0} dia(s) ({1})",
+    "Renueva el sitio web de tu club: quedan {0} día(s) ({1})"
+  ],
+  "Your Club Website is Live: {0}": [
+    "Le site web de votre club est en ligne : {0}",
+    "Ihre Club-Website ist online: {0}",
+    "Il sito web del tuo club è online: {0}",
+    "クラブのウェブサイトが公開されました：{0}",
+    "클럽 웹사이트가 공개되었습니다: {0}",
+    "O site do seu clube está no ar: {0}",
+    "El sitio web de tu club ya está en línea: {0}"
+  ]
+}

@@ -215,7 +215,7 @@ export default function ClassificationAssist({
       {/* AI in-module suggestions — user Selects; never auto-applied. */}
       {matches.length > 0 && (
         <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50/60 p-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 mb-1.5">
+          <div className="flex items-center gap-1.5 text-[14px] font-semibold text-slate-700 mb-1.5">
             <Sparkles className="h-3.5 w-3.5" /> AI suggestion{matches.length > 1 ? "s" : ""}: review &amp; select
           </div>
           <div className="space-y-1.5">
@@ -228,7 +228,7 @@ export default function ClassificationAssist({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => applyPick(r)}
-                    className={`shrink-0 inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${selected ? "bg-emerald-100 text-emerald-700" : "bg-slate-600 text-white hover:bg-slate-700"}`}
+                    className={`shrink-0 inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[14px] font-medium transition-colors ${selected ? "bg-emerald-100 text-emerald-700" : "bg-slate-600 text-white hover:bg-slate-700"}`}
                   >
                     {selected ? <><Check className="h-3 w-3" /> Selected</> : "Select"}
                   </button>

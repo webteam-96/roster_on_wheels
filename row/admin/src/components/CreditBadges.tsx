@@ -13,7 +13,7 @@ function Badge({ icon: Icon, title, value, color }: { icon: React.ElementType; t
     <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg shadow-sm text-white ${color}`} title={title}>
       <Icon className="h-4 w-4" />
       <div className="flex flex-col leading-tight">
-        <span className="text-[10px] opacity-90">{title}</span>
+        <span className="text-[14px] opacity-90">{title}</span>
         <span className="text-sm font-bold">{value}</span>
       </div>
     </div>

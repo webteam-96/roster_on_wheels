@@ -99,7 +99,7 @@ export default function InternationalNationalPage() {
               <h2 className="mt-5 font-sans text-[clamp(2.1rem,4vw,3.4rem)] font-extrabold leading-[1.06] tracking-[-0.03em] text-navy-950">
                 One Rotary, <span className="text-azure">connected worldwide</span>
               </h2>
-              <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-ink/75 sm:text-base">
+              <p className="mt-6 max-w-xl text-[16px] leading-relaxed text-ink/75 sm:text-base">
                 The official platforms that carry Rotary&apos;s story past our zones , 
                 from the global home of the movement to the newsroom that follows it
                 every day.
@@ -117,7 +117,7 @@ export default function InternationalNationalPage() {
               <div className="flex items-start justify-between gap-4">
                 <span
                   aria-hidden
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-card text-[13px] font-semibold text-navy-900"
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-card text-[14px] font-semibold text-navy-900"
                 >
                   {FLAGSHIP.monogram}
                 </span>
@@ -147,7 +147,7 @@ export default function InternationalNationalPage() {
                 <div className="flex items-start justify-between gap-4">
                   <span
                     aria-hidden
-                    className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-50 text-[12px] font-semibold text-navy-900"
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-navy-50 text-[14px] font-semibold text-navy-900"
                   >
                     {site.monogram}
                   </span>
@@ -156,7 +156,7 @@ export default function InternationalNationalPage() {
                 <h2 className="mt-5 text-[16px] font-bold leading-snug tracking-[-0.01em] text-navy-950">
                   {site.name}
                 </h2>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
                   {site.desc}
                 </p>
                 <p className="mt-auto pt-4 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink/45">

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 // Group messages (user 2026-10-19). One row per group the viewer belongs to in a zone + year.
@@ -39,5 +40,6 @@ public class GoalGroupConversationDto
 
 public class PostGoalGroupMessageRequest
 {
+    [Required(AllowEmptyStrings = false), MaxLength(4000)]
     public string CommentText { get; set; } = "";
 }

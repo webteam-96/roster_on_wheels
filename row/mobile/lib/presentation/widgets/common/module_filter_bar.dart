@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../../core/theme/app_colors.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 
 /// Clean, compact "search + status filter" row used at the top of the district
 /// communication module screens (Events / Announcements / Newsletters /
@@ -74,7 +75,7 @@ class _ModuleFilterBarState extends State<ModuleFilterBar> {
                 style: AppFonts.body(fontSize: 13),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: widget.searchHint,
+                  hintText: TranslationScope.of(context, widget.searchHint),
                   hintStyle: AppFonts.body(
                       fontSize: 13, color: AppColors.slate400),
                   prefixIcon: const Icon(Icons.search_rounded,

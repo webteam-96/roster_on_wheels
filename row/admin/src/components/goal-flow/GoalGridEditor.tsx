@@ -76,14 +76,14 @@ export default function GoalGridEditor({ questions, entities, entityLabel, goals
         <div className="max-h-[70vh] overflow-y-auto">
           {groupBy(questions, (x) => x.category).map(([cat, rows]) => (
             <div key={cat}>
-              <div className="bg-[#EEF3FB] px-4 py-1.5 text-[11px] font-bold uppercase tracking-wide text-[#0B2A5E]">{cat}</div>
+              <div className="bg-[#EEF3FB] px-4 py-1.5 text-[14px] font-bold uppercase tracking-wide text-[#0B2A5E]">{cat}</div>
               {rows.map((x) => {
                 const n = setCount(x.key);
                 return (
                   <MenuItemButton selected={sel === x.key} key={x.key} type="button" onClick={() => setSel(x.key)}
                     className="block rounded-none px-4 py-2.5">
                     <div className="text-sm font-semibold text-slate-800 leading-snug">{x.title}</div>
-                    <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
+                    <div className="mt-1 flex items-center gap-2 text-[14px] text-slate-500">
                       <SourceBadge source={x.source} />
                       {x.answerType === "number"
                         ? <span className={n === entities.length ? "text-emerald-700" : n === 0 ? "text-red-600" : ""}>{n}/{entities.length} goals</span>
@@ -135,7 +135,7 @@ export default function GoalGridEditor({ questions, entities, entityLabel, goals
             </div>
           </div>
 
-          <div className={`hidden sm:grid ${cols} gap-3 px-5 py-1.5 text-[11px] font-semibold uppercase text-slate-500 border-b border-slate-100`}>
+          <div className={`hidden sm:grid ${cols} gap-3 px-5 py-1.5 text-[14px] font-semibold uppercase text-slate-500 border-b border-slate-100`}>
             <span className="capitalize">{entityLabel}</span>{baseCol && <span className="text-right">As on July 1st</span>}{rccCol && <span className="text-right">RCC Goal</span>}<span className="text-right">{rccCol ? "District Set Goal" : "Goal"}</span><span className="text-right">Achieved</span>{!noPct && <span className="text-center">Achieved %</span>}
           </div>
           <ul className="divide-y divide-slate-100 max-h-[65vh] overflow-y-auto">

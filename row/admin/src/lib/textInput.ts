@@ -56,3 +56,7 @@ export const MEMBER_NAME_FILTER = new RegExp(`[${EMOJI}]|[^\\p{L}\\p{M}\\s.]`, "
 
 /** What a Club Name field strips as it is typed: everything except letters (any language), accent marks and spaces. */
 export const CLUB_NAME_FILTER = new RegExp(`[${EMOJI}]|[^\\p{L}\\p{M}\\s]`, "gu");
+
+/** One email address with a dot in the domain ("x@example" is refused). Same pattern as the API's [OptionalEmail]
+ *  (api/DTOs/InputRules.cs), so the form and the server agree. */
+export const EMAIL_REGEX = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;

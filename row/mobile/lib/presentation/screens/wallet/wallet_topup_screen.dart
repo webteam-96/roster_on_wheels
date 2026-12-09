@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
@@ -377,7 +378,7 @@ class _WalletTopupScreenState extends State<WalletTopupScreen> {
             decoration: InputDecoration(
               prefixText: '${currencySymbolFor(null)} ',
               prefixStyle: _jk(14, FontWeight.w700, AppColors.textSecondary),
-              hintText: 'Enter base amount',
+              hintText: TranslationScope.of(context, 'Enter base amount'),
               hintStyle: _jk(13, FontWeight.w400, AppColors.textMuted),
               isDense: true,
               contentPadding:

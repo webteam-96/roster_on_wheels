@@ -48,7 +48,7 @@ export function LeaderProfile({ leader, id }: { leader: LeaderProfileData; id: s
                   className={
                     i === 0
                       ? "text-[13.5px] font-semibold leading-snug text-navy-900"
-                      : "text-[13px] font-medium leading-snug text-muted"
+                      : "text-[14px] font-medium leading-snug text-muted"
                   }
                 >
                   {role}
@@ -69,7 +69,7 @@ export function LeaderProfile({ leader, id }: { leader: LeaderProfileData; id: s
                   href={biodata}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-gold-deep transition-colors duration-200 hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
+                  className="inline-flex items-center gap-2 rounded-sm text-[14px] font-semibold text-gold-deep transition-colors duration-200 hover:text-navy-950 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
                 >
                   <FileDown aria-hidden className="h-4 w-4" />
                   Biodata (PDF)
@@ -80,7 +80,7 @@ export function LeaderProfile({ leader, id }: { leader: LeaderProfileData; id: s
                   href={video}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-sm text-[13px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
+                  className="inline-flex items-center gap-2 rounded-sm text-[14px] font-semibold text-navy-900 transition-colors duration-200 hover:text-gold-deep focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
                 >
                   <Play aria-hidden className="h-3.5 w-3.5 fill-current" />
                   Video introduction

@@ -996,6 +996,20 @@ public class AgDashboardService : IAgDashboardService
         var benefMap = await GetBeneficiaryTotalsAsync(conn, clubIds, resolvedYearId);
         var goalsMap = await GetGoalsCitationCountsAsync(conn, clubIds, resolvedYearId);
 
+        // Joined / left / attendance for the year: the same calculation as Targets (ClubYearFigures, GrowthService).
+        var joined = new Dictionary<int, int>();
+        var left = new Dictionary<int, int>();
+        var standings = new Dictionary<int, AttendanceStandingService.Standing>();
+        if (clubIds.Count > 0 && await GrowthService.YearAsync(conn, resolvedYearId) is { } y)
+        {
+            joined = await ClubYearFigures.NewMembersAsync(conn, clubIds, y.Start, y.End);
+            left = (await conn.QueryAsync<(int Club, int Left)>(@"
+                SELECT fk_club_id, COUNT(DISTINCT fk_member_master_profile_id) FROM club_members
+                WHERE fk_club_id IN @C AND IsHonoraryMember = 0 AND TerminationDate BETWEEN @S AND @E
+                GROUP BY fk_club_id", new { C = clubIds, S = y.Start, E = y.End })).ToDictionary(r => r.Club, r => r.Left);
+            standings = await ClubYearFigures.AttendanceAsync(conn, clubIds, y.Start, y.End);
+        }
+
         var rows = clubs.Clubs.Select(c => new AgMembershipClubRowDto
         {
             ClubId = c.ClubId,
@@ -1009,7 +1023,11 @@ public class AgDashboardService : IAgDashboardService
             Ocv = c.Ocv,
             Beneficiaries = benefMap.GetValueOrDefault(c.ClubId, 0),
             GoalsCitations = goalsMap.GetValueOrDefault(c.ClubId, 0),
+            Joined = joined.GetValueOrDefault(c.ClubId),
+            Left = left.GetValueOrDefault(c.ClubId),
+            AttendancePercent = standings.TryGetValue(c.ClubId, out var st) ? st.ClubPercent : null,
         }).ToList();
+        var counted = standings.Values.Where(s => s.Counted > 0).ToList();
 
         return new AgMembershipResponse
         {
@@ -1024,6 +1042,9 @@ public class AgDashboardService : IAgDashboardService
             TotalOcv = rows.Sum(r => r.Ocv),
             TotalBeneficiaries = rows.Sum(r => r.Beneficiaries),
             TotalClubsInDistrict = clubs.TotalClubsInDistrict,
+            TotalJoined = rows.Sum(r => r.Joined),
+            TotalLeft = rows.Sum(r => r.Left),
+            AttendancePercent = counted.Count == 0 ? null : ClubYearFigures.TotalPercent(counted.Select(s => (s.Counted, s.Credited))),
         };
     }
 
@@ -1164,18 +1185,17 @@ public class AgDashboardService : IAgDashboardService
         var myRotaryMap = await GetMyRotaryTrackingAsync(conn, clubIds, resolvedYearId);
 
         // Goals — derive what we can from real data; rest defaults to 0
+        // New members and attendance: the same calculation as Targets (ClubYearFigures, AG web test bug 13).
         var goals = new List<AgGoalsClubRowDto>();
+        var goalYear = await GrowthService.YearAsync(conn, resolvedYearId);
+        var joinedMap = goalYear == null ? new() : await ClubYearFigures.NewMembersAsync(conn, clubIds, goalYear.Start, goalYear.End);
+        var attendanceMap = goalYear == null ? new() : await ClubYearFigures.AttendanceAsync(conn, clubIds, goalYear.Start, goalYear.End);
         foreach (var cid in clubIds)
         {
             var m = members.GetValueOrDefault(cid, 0);
             var trfTotalInr = trf.TryGetValue(cid, out var t) ? t.TotalInr : 0;
-            var attendance = await ComputeMeetingAttendanceAsync(conn, cid, resolvedYearId);
-            var newMembers = await conn.ExecuteScalarAsync<int>(@"
-                SELECT COUNT(*) FROM club_members
-                WHERE fk_club_id = @ClubId AND isdeleted = 0
-                  AND JoinedDate >= (SELECT StartDate FROM rotary_year_master WHERE pk_year_id = @YearId)
-                  AND JoinedDate <= (SELECT EndDate FROM rotary_year_master WHERE pk_year_id = @YearId)",
-                new { ClubId = cid, YearId = resolvedYearId });
+            var attendance = attendanceMap.TryGetValue(cid, out var st) ? st.ClubPercent ?? 0 : 0;
+            var newMembers = joinedMap.GetValueOrDefault(cid);
 
             var (myRotaryPct, myRotaryPending) = myRotaryMap.TryGetValue(cid, out var mr) ? mr : (0m, true);
 
@@ -1268,24 +1288,6 @@ public class AgDashboardService : IAgDashboardService
             AwardStatus = awardStatus,
             AwardStatusIsPending = awardTableMissing,
         };
-    }
-
-    private async Task<decimal> ComputeMeetingAttendanceAsync(MySqlConnection conn, int clubId, int yearId)
-    {
-        var rows = await conn.QueryAsync<(int total, int present)>(@"
-            SELECT
-                (SELECT COUNT(*) FROM club_members cm JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id WHERE cm.fk_club_id = a.fk_club_id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0) AS total,
-                (SELECT COUNT(*) FROM club_attendance_members m WHERE m.fk_attendance_id = a.pk_attendance_id) AS present
-            FROM club_attendance a
-            WHERE a.fk_club_id = @ClubId AND a.isdeleted = 0
-              AND (@YearId = 0 OR a.fk_year_id = @YearId)",
-            new { ClubId = clubId, YearId = yearId });
-        var list = rows.ToList();
-        if (list.Count == 0) return 0;
-        var totals = list.Where(r => r.total > 0).ToList();
-        if (totals.Count == 0) return 0;
-        var avgPct = totals.Average(r => (decimal)r.present / r.total * 100m);
-        return Math.Round(avgPct, 1);
     }
 
     // ─── 6. GetYouth ─────────────────────────────────────────────────────
@@ -1486,6 +1488,31 @@ public class AgDashboardService : IAgDashboardService
         => projects.Sum(p => CurrencyHelper.Convert(p.Cost, p.Currency, targetCurrency, rates));
 
     // ─── 8. GetDistrict (comparison view) ───────────────────────────────
+
+    // ─── E-Governance: monthly report (CMR) status per club and month, the District Admin grid limited to this AG's clubs.
+    public async Task<AgEGovernanceResponse> GetEGovernanceAsync(int memberId, int? yearId, int? requestedClubId = null, int? requestedDistrictId = null)
+    {
+        using var conn = CreateConnection();
+        await conn.OpenAsync();
+        var resolvedYearId = await ResolveYearIdAsync(conn, yearId);
+        var clubIds = await ResolveAgClubIdsAsync(conn, memberId, resolvedYearId, requestedClubId, requestedDistrictId);
+        var identity = await BuildIdentityAsync(conn, memberId, resolvedYearId);
+        if (clubIds.Count == 0) return new AgEGovernanceResponse { Ag = identity };
+
+        var clubs = (await conn.QueryAsync<(int clubId, string clubName)>(@"
+            SELECT pk_club_id, ClubName FROM club_master
+            WHERE pk_club_id IN @ClubIds AND isdeleted = 0 AND COALESCE(ClubType,'') <> 'Rotaract Club'
+            ORDER BY ClubName",
+            new { ClubIds = clubIds })).ToList();
+        var reports = (await conn.QueryAsync<(int clubId, int month, int uploaded, DateTime? uploadedDate)>(@"
+            SELECT r.fk_club_id, r.ReportMonth, COALESCE(r.IsUploadedToDistrict, 0) AS uploaded,
+                   r.uploaded_to_district_date AS uploadedDate
+            FROM club_monthly_reports r
+            WHERE r.fk_club_id IN @ClubIds AND r.isdeleted = 0 AND (@YearId = 0 OR r.fk_year_id = @YearId)",
+            new { ClubIds = clubIds, YearId = resolvedYearId })).ToList();
+
+        return new AgEGovernanceResponse { Ag = identity, Clubs = DistrictAdminDashboardService.CmrGridRows(clubs, reports) };
+    }
 
     public async Task<AgDistrictResponse> GetDistrictAsync(int memberId, int? yearId, int? requestedClubId = null, int? requestedDistrictId = null)
     {

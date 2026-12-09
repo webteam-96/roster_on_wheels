@@ -85,11 +85,11 @@ public class CreditManagementController : ControllerBase
     public async Task<ActionResult> GetCredits(
         [FromQuery] int? districtId, [FromQuery] int? clubId,
         [FromQuery] string? creditType, [FromQuery] string? status,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? level = null)
     {
         if (!IsSuperAdmin()) return Forbid();
 
-        var (items, totalCount) = await _service.GetCreditsAsync(districtId, clubId, creditType, status, page, pageSize);
+        var (items, totalCount) = await _service.GetCreditsAsync(districtId, clubId, creditType, status, page, pageSize, level);
         return Ok(new { items, totalCount, page, pageSize });
     }
 
@@ -202,10 +202,10 @@ public class CreditManagementController : ControllerBase
     public async Task<ActionResult> GetUsageHistory(
         [FromQuery] int? clubId, [FromQuery] int? districtId,
         [FromQuery] string? creditType,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? level = null)
     {
         if (!IsSuperAdmin()) return Forbid();
-        var items = await _service.GetUsageHistoryAsync(clubId, districtId, creditType, page, pageSize);
+        var items = await _service.GetUsageHistoryAsync(clubId, districtId, creditType, page, pageSize, level);
         return Ok(items);
     }
 }

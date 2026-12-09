@@ -361,7 +361,7 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
       className="rounded-lg shadow-2xl overflow-hidden border border-white/10"
       style={{ backgroundColor: "#1b2c42" }}
     >
-      <p className="px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-widest border-b border-white/10">
+      <p className="px-3 py-2 text-[14px] font-bold text-slate-500 uppercase tracking-widest border-b border-white/10">
         Switch dashboard
       </p>
       <ul className="py-1 max-h-80 overflow-y-auto">
@@ -370,7 +370,7 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
           return (
             <li key={group.kind}>
               {isMultiScope && (
-                <p className="px-3 pt-2 pb-1 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                <p className="px-3 pt-2 pb-1 text-[14px] font-semibold text-slate-500 uppercase tracking-wider">
                   {group.roleLabel}
                 </p>
               )}
@@ -410,7 +410,7 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
       {/* Clubs section — Roles first (above), then all clubs. DA-with-access only. */}
       {showClubs && (
         <div className="border-t border-white/10">
-          <p className="px-3 pt-2 pb-1 text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+          <p className="px-3 pt-2 pb-1 text-[14px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
             <Building2 size={11} /> Open a Club
           </p>
           <div className="flex items-center gap-1.5 px-3 py-1.5">
@@ -443,7 +443,7 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
                   </li>
                 ))}
                 {daHidden > 0 && (
-                  <li className="px-3 py-1.5 text-[10px] text-slate-500">
+                  <li className="px-3 py-1.5 text-[14px] text-slate-500">
                     +{daHidden} more: type to narrow
                   </li>
                 )}

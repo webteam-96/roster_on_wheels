@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:go_router/go_router.dart';
@@ -947,7 +948,7 @@ class _AddMemberDialogState extends State<_AddMemberDialog> {
               controller: _searchCtrl,
               onChanged: _onSearch,
               decoration: InputDecoration(
-                hintText: 'Search members...',
+                hintText: TranslationScope.of(context, 'Search members...'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

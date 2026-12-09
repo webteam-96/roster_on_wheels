@@ -16,8 +16,8 @@ import RotaryOrgSync from "@/components/goal-rotary/RotaryOrgSync";
 import RccGoalsTable from "@/components/RccGoalsTable";
 import GoalTargetSplitPanelRotary from "@/components/dashboard/GoalTargetSplitPanelRotary";
 import type { GoalMonthlyForm } from "@/services/api";
-import { rccCardTitle, rccOnlyTransform, rccOnlyMonthly, isRccRotaryCard } from "@/lib/rccGoals";
-import { dayLabel, withRag, withRotaryFields, buildSections, type SectionView, SECTION_CATEGORY_ID } from "@/lib/goalRotaryLayout";
+import { rccCardTitle, rccOnlyTransform, rccOnlyMonthlyGoals, isRccRotaryCard } from "@/lib/rccGoals";
+import { dayLabel, withRag, withRotaryFields, buildSections, sectionByCategory, type SectionView, SECTION_CATEGORY_ID } from "@/lib/goalRotaryLayout";
 import { getGoalCategories, getClubGoalForm, getClubMonthlyGoals } from "@/services/api";
 import { downloadRotaryClubReport } from "@/services/goalFlowApi";
 import type { GoalCategoryFormDto } from "@/types/goalSetting";
@@ -50,11 +50,11 @@ function ClubRcc() {
   useEffect(() => {
     if (!selectedClubId) { setMonthly({}); return; }
     let cancelled = false;
-    Promise.allSettled([1, 210].map((c) => getClubMonthlyGoals(c, yearId, selectedClubId)))
+    Promise.allSettled([1, 210].map((c) => getClubMonthlyGoals(c, yearId, selectedClubId).then(rccOnlyMonthlyGoals)))
       .then((res) => {
         if (cancelled) return;
         const next: Record<number, GoalMonthlyForm> = {};
-        res.forEach((r, i) => { if (r.status === "fulfilled") next[[1, 210][i]] = rccOnlyMonthly(r.value); });
+        res.forEach((r, i) => { if (r.status === "fulfilled") next[[1, 210][i]] = r.value; });
         setMonthly(next);
       });
     return () => { cancelled = true; };
@@ -83,7 +83,7 @@ function ClubRcc() {
         if (loaded.length === 0) throw new Error();
         if (cancelled) return;
         setForms(loaded);
-        setSections(buildSections(loaded, (_f, x) => x.dataType === "Text")
+        setSections(buildSections(loaded, (_f, x) => x.dataType === "Text", sectionByCategory)
           .map((s) => ({ ...s, cards: s.cards.filter(isRccRotaryCard).map((c) => ({ ...c, name: rccCardTitle(c.name) })) }))
           .filter((s) => s.cards.length > 0));
       } catch { if (!cancelled) setError("Failed to load the RCC goals."); }

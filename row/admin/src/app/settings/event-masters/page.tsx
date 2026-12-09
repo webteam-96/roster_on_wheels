@@ -1,35 +1,30 @@
 "use client";
 
-import { SaBack } from "@/app/settings/_ag/SaParts";
 import { useState, useCallback, useEffect } from "react";
 import {
   getEventTshirtSizes, createEventTshirtSize, updateEventTshirtSize, deleteEventTshirtSize,
   getEventFoodPreferences, createEventFoodPreference, updateEventFoodPreference, deleteEventFoodPreference,
 } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import AlertModal from "@/components/AlertModal";
-import { Plus, Pencil, Trash2, MoreHorizontal, AlertTriangle } from "@/components/icons";
-import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
-import SearchBox from "@/components/SearchBox";
-import { ListPageSkeleton } from "@/components/row/AppKit";
+import { confirmDialog } from "@/lib/confirm";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { PAYMENTS_DUES_TABS } from "@/components/superadmin/superAdminNav";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BButton } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Chip } from "@/components/base/badges/chip";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
+import { RowMenu } from "@/app/club-admin-dashboard/communication/commsUi";
+import { fmtInt } from "@/components/dashboard/formatters";
+import { cx } from "@/utils/cx";
+import { RiAddLine, RiPencilLine } from "@remixicon/react";
 
 interface MasterItem {
   id: number;
@@ -61,7 +56,6 @@ export default function EventMastersPage() {
   const [formName, setFormName] = useState("");
   const [formSort, setFormSort] = useState(0);
   const [formSaving, setFormSaving] = useState(false);
-  const [deleteItem, setDeleteItem] = useState<MasterItem | null>(null);
 
   const fetchTshirts = useCallback(async () => {
     try {
@@ -125,132 +119,123 @@ export default function EventMastersPage() {
     finally { setFormSaving(false); }
   };
 
-  const handleDelete = async () => {
-    if (!deleteItem) return;
+  const handleDelete = async (item: MasterItem) => {
+    const ok = await confirmDialog({ title: "Deactivate item", message: `Deactivate "${item.sizeName || item.foodType}"? It is no longer offered; records that already use it keep it.`, confirmLabel: "Deactivate", destructive: true });
+    if (!ok) return;
     try {
       if (activeTab === "tshirt") {
-        await deleteEventTshirtSize(deleteItem.id);
+        await deleteEventTshirtSize(item.id);
         setSuccessMessage("T-shirt size deactivated: it is no longer offered, and members who already chose it keep it.");
         fetchTshirts();
       } else {
-        await deleteEventFoodPreference(deleteItem.id);
+        await deleteEventFoodPreference(item.id);
         setSuccessMessage("Food preference deactivated: it is no longer offered.");
         fetchFoods();
       }
     } catch { setErrorMessage("Failed to delete."); }
-    setDeleteItem(null);
-  };
-
-  const renderTable = (items: MasterItem[], search: string, loading: boolean, nameKey: "sizeName" | "foodType") => {
-    const filtered = items.filter(i => {
-      const name = (i[nameKey] || "").toLowerCase();
-      return name.includes(search.toLowerCase());
-    });
-
-    if (loading) return <div className="flex justify-center py-10"><ListPageSkeleton /></div>;
-
-    return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Sort Order</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="w-[60px]">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filtered.length === 0 ? (
-            <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-8">No items found</TableCell></TableRow>
-          ) : filtered.map(item => (
-            <TableRow key={item.id}>
-              <TableCell className="font-medium">{item[nameKey]}</TableCell>
-              <TableCell>{item.sortOrder}</TableCell>
-              <TableCell><Badge variant={item.isActive ? "default" : "secondary"}>{item.isActive ? "Active" : "Inactive"}</Badge></TableCell>
-              <TableCell>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button aria-label="More actions" variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => openEdit(item)}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setDeleteItem(item)} className="text-destructive"><Trash2 className="h-4 w-4 mr-2" />Deactivate</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    );
   };
 
   if (!isSuperAdmin) {
-    return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="text-lg font-semibold">Access Denied</h3><p className="text-muted-foreground mt-2">Only SuperAdmin can access this page.</p></div></ProtectedRoute>);
+    return (<ProtectedRoute><div className="flex flex-col items-center justify-center py-20"><h3 className="m-0 text-headline-medium text-text-primary">Access Denied</h3><p className="mt-2 text-text-secondary">Only SuperAdmin can access this page.</p></div></ProtectedRoute>);
   }
+
+  const isTshirt = activeTab === "tshirt";
+  const nameKey = isTshirt ? "sizeName" : "foodType";
+  const items = isTshirt ? tshirtItems : foodItems;
+  const loading = isTshirt ? tshirtLoading : foodLoading;
+  const search = isTshirt ? tshirtSearch : foodSearch;
+  const filtered = items.filter((i) => (i[nameKey] || "").toLowerCase().includes(search.toLowerCase()));
+  const noun = isTshirt ? "T-shirt size" : "Food preference";
+  const activeCount = (list: MasterItem[]) => list.filter((i) => i.isActive).length;
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6">
-        <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
-        <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
+      <div className="flex w-full flex-col gap-6">
+        <AgHero
+          tabs={<HeroTabs tabs={PAYMENTS_DUES_TABS} label="Payments and dues" />}
+          swapKey="shirt-food"
+          title="Shirt & Food Preference Master"
+          lead="The t-shirt sizes and food preferences offered on event registration forms."
+          action={<div className="flex gap-2">
+            <BButton size="small" leadingIcon={RiAddLine} onClick={openAdd}>Add {noun.toLowerCase()}</BButton>
+          </div>}
+        >
+          <HeroTile label="T-shirt sizes" value={tshirtLoading ? "–" : fmtInt(tshirtItems.length)} sub={tshirtLoading ? undefined : `${fmtInt(activeCount(tshirtItems))} active`} />
+          <HeroTile label="Food preferences" value={foodLoading ? "–" : fmtInt(foodItems.length)} sub={foodLoading ? undefined : `${fmtInt(activeCount(foodItems))} active`} />
+        </AgHero>
 
-        <SaBack href="/settings/payments-and-dues" label="Payments and dues" />
-        <AgHero title="Event Masters" lead="Manage t-shirt sizes and food preferences" />
+        <AgCard>
+          <AgSectionHead title={isTshirt ? "T-shirt sizes" : "Food preferences"} action={
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="w-full sm:w-72">
+                <SearchField aria-label={`Search ${noun.toLowerCase()}s`} placeholder={`Search ${noun.toLowerCase()}s`} value={search} onChange={isTshirt ? setTshirtSearch : setFoodSearch} />
+              </div>
+              <SegmentedControl aria-label="Master list" selectedKeys={[activeTab]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) setActiveTab(String(k)); }}>
+                <SegmentedControlItem id="tshirt">T-shirt Sizes</SegmentedControlItem>
+                <SegmentedControlItem id="food">Food Preferences</SegmentedControlItem>
+              </SegmentedControl>
+            </div>
+          } />
 
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <TabsList>
-              <TabsTrigger value="tshirt">T-shirt Sizes</TabsTrigger>
-              <TabsTrigger value="food">Food Preferences</TabsTrigger>
-            </TabsList>
-            <Button onClick={openAdd}><Plus className="h-4 w-4 mr-2" />Add {activeTab === "tshirt" ? "Size" : "Food"}</Button>
-          </div>
-
-          <TabsContent value="tshirt" className="space-y-4">
-            <SearchBox value={tshirtSearch} onChange={setTshirtSearch} placeholder="Search t-shirt sizes..." />
-            {renderTable(tshirtItems, tshirtSearch, tshirtLoading, "sizeName")}
-          </TabsContent>
-
-          <TabsContent value="food" className="space-y-4">
-            <SearchBox value={foodSearch} onChange={setFoodSearch} placeholder="Search food preferences..." />
-            {renderTable(foodItems, foodSearch, foodLoading, "foodType")}
-          </TabsContent>
-        </Tabs>
+          {loading ? (
+            <SkeletonText lines={6} />
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center py-12 text-center">
+              <p className="m-0 text-headline-medium text-text-primary">{search ? "Nothing matches that search" : `No ${noun.toLowerCase()}s yet`}</p>
+              {!search && <div className="mt-4"><BButton size="small" leadingIcon={RiAddLine} onClick={openAdd}>Add {noun.toLowerCase()}</BButton></div>}
+            </div>
+          ) : (
+            <AgTable label={isTshirt ? "T-shirt sizes" : "Food preferences"}>
+              <thead>
+                <tr>
+                  <th scope="col" className={agTh}>Name</th>
+                  <th scope="col" className={cx(agTh, "text-end")}>Sort order</th>
+                  <th scope="col" className={agTh}>Status</th>
+                  <th scope="col" className={cx(agTh, "text-end")}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((item) => (
+                  <tr key={item.id} className={item.isActive ? undefined : "text-text-secondary"}>
+                    <td className={cx(agTd, "min-w-52")}>{item[nameKey]}</td>
+                    <td className={cx(agTd, "text-end tabular-nums")}>{item.sortOrder}</td>
+                    <td className={agTd}><Chip variant="caption" color={item.isActive ? "lime" : "neutral"}>{item.isActive ? "Active" : "Inactive"}</Chip></td>
+                    <td className={cx(agTd, "whitespace-nowrap")}>
+                      <div className="flex items-center justify-end gap-1">
+                        <BButton variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${item[nameKey]}`} title="Edit" onClick={() => openEdit(item)} />
+                        {/* Deactivate is the only extra action; the API cannot switch an item back on, so inactive rows get no menu. */}
+                        {item.isActive && (
+                          <RowMenu label={`More actions: ${item[nameKey]}`} items={[
+                            { label: "Deactivate", onSelect: () => handleDelete(item), danger: true },
+                          ]} />
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </AgTable>
+          )}
+        </AgCard>
 
         <Dialog open={formOpen} onOpenChange={setFormOpen}>
-          <DialogContent>
+          <DialogContent className="max-w-sm">
             <DialogHeader>
-              <DialogTitle>{editingItem ? "Edit" : "Add"} {activeTab === "tshirt" ? "T-shirt Size" : "Food Preference"}</DialogTitle>
+              <DialogTitle>{editingItem ? "Edit" : "Add"} {noun.toLowerCase()}</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label>{activeTab === "tshirt" ? "Size Name" : "Food Type"}</Label>
-                <Input value={formName} onChange={e => setFormName(e.target.value)} placeholder={activeTab === "tshirt" ? "e.g. XL" : "e.g. Vegetarian"} />
-              </div>
-              <div>
-                <Label>Sort Order</Label>
-                <Input type="number" value={formSort} onChange={e => setFormSort(Number(e.target.value))} />
-              </div>
+            <div className="flex flex-col gap-4">
+              <Input label={isTshirt ? "Size name" : "Food type"} value={formName} onChange={setFormName} placeholder={isTshirt ? "e.g. XL" : "e.g. Vegetarian"} autoFocus />
+              <Input label="Sort order" type="number" inputMode="numeric" value={String(formSort)} onChange={(v) => setFormSort(Number(v) || 0)} />
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setFormOpen(false)}>Cancel</Button>
-              <Button onClick={handleSave} disabled={formSaving || !formName.trim()}>{formSaving ? "Saving..." : "Save"}</Button>
+              <BButton variant="secondary" onClick={() => setFormOpen(false)} disabled={formSaving}>Cancel</BButton>
+              <BButton onClick={handleSave} disabled={formSaving || !formName.trim()}>{formSaving ? "Saving…" : "Save"}</BButton>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-
-        <AlertModal
-          open={!!deleteItem}
-          icon={AlertTriangle}
-          iconClassName="text-destructive"
-          title="Deactivate item"
-          description={`Deactivate "${deleteItem?.sizeName || deleteItem?.foodType}"? It is no longer offered; records that already use it keep it.`}
-          confirmLabel="Deactivate"
-          confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          onConfirm={handleDelete}
-          cancelLabel="Cancel"
-          onCancel={() => setDeleteItem(null)}
-        />
       </div>
+      <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
+      <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
     </ProtectedRoute>
   );
 }

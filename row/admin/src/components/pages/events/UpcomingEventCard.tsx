@@ -24,23 +24,23 @@ export function UpcomingEventCard({ event }: { event: UpcomingEvent }) {
           className="object-cover"
         />
         <span className="glass-dark absolute left-4 top-4 inline-flex flex-col items-center px-3 py-2 text-cream">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-gold">
+          <span className="text-[14px] font-semibold uppercase tracking-wide text-gold">
             {event.badge.month}
           </span>
           <span className="figure text-lg leading-none">{event.badge.day}</span>
         </span>
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <p className="figure text-[12px] text-muted">{event.date}</p>
+        <p className="figure text-[14px] text-muted">{event.date}</p>
         <h3 className="mt-2 font-display text-lg font-[450] leading-snug tracking-[-0.01em] text-navy-950">
           {event.title}
         </h3>
-        <p className="mt-2.5 flex items-start gap-1.5 text-[13px] leading-snug text-muted">
+        <p className="mt-2.5 flex items-start gap-1.5 text-[14px] leading-snug text-muted">
           <MapPin className="mt-px h-4 w-4 shrink-0 text-gold-deep" />
           <span>{event.venue}</span>
         </p>
         {event.description && (
-          <p className="mt-3 text-[13px] leading-relaxed text-muted">{event.description}</p>
+          <p className="mt-3 text-[14px] leading-relaxed text-muted">{event.description}</p>
         )}
         {event.registerUrl && (
           <Link

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class WeblinkListDto
@@ -42,22 +43,32 @@ public class WeblinkTreeDto
 public class CreateWeblinkDto
 {
     public int? ParentId { get; set; }
+    [Required(AllowEmptyStrings = false), MaxLength(300)]
     public string Title { get; set; } = "";
     public string? Writeup { get; set; }
+    [MaxLength(20)]
     public string LinkType { get; set; } = "None";
+    [MaxLength(1000), SafeLink]
     public string? LinkUrl { get; set; }
+    [MaxLength(1000), SafeLink]
     public string? YoutubeUrl { get; set; }
+    [MaxLength(100)]
     public string? ButtonText { get; set; }
     public int SortOrder { get; set; }
 }
 
 public class UpdateWeblinkDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(300)]
     public string Title { get; set; } = "";
     public string? Writeup { get; set; }
+    [MaxLength(20)]
     public string LinkType { get; set; } = "None";
+    [MaxLength(1000), SafeLink]
     public string? LinkUrl { get; set; }
+    [MaxLength(1000), SafeLink]
     public string? YoutubeUrl { get; set; }
+    [MaxLength(100)]
     public string? ButtonText { get; set; }
     public int SortOrder { get; set; }
     public bool IsActive { get; set; }

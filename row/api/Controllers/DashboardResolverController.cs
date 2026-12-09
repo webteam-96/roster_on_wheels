@@ -22,7 +22,7 @@ namespace RotaryApi.Controllers;
 //   1) District Admin        -> "/district-admin-dashboard"
 //   2) Club Admin            -> "/club-admin-dashboard"
 //   3) AG                    -> "/ag-dashboard"
-//   4) SuperAdmin            -> "/settings/global-search"  (only if sole role)
+//   4) SuperAdmin            -> "/settings"  (only if sole role)
 //   5) Member / fallback     -> "/"
 //
 // The sidebar "Switch dashboard" picker lists EVERY entry the user is authorised
@@ -145,7 +145,7 @@ public class DashboardResolverController : ControllerBase
         // SuperAdmin — global, web-only role (lands on the global search). Added FIRST so it heads
         // the multi-role picker. A member can now be SuperAdmin AND other roles at once (2026-08-14).
         if (rolesClaim.Contains("SuperAdmin"))
-            available.Add(new DashboardEntry { Kind = "super-admin", Route = "/settings/global-search", Label = "Super Admin" });
+            available.Add(new DashboardEntry { Kind = "super-admin", Route = "/settings", Label = "Super Admin" });
 
         // District Admin rows — one entry per district.
         // A proper DA row has fk_role_id=2 + fk_district_id (set) + fk_club_id NULL.

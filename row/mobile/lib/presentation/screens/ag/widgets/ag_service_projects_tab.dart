@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../../core/services/ag_dashboard_api.dart';
@@ -769,19 +770,22 @@ class _MonthlyTrendCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 3),
-                            ClipRRect(
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(5),
-                                topRight: Radius.circular(5),
-                              ),
-                              child: Container(
-                                width: double.infinity,
-                                height: peak == 0
-                                    ? 0
-                                    : 90 * (entries[i].value / peak),
-                                color: i == peakIdx
-                                    ? AppColors.goldPrime
-                                    : AppColors.rotaryBlue,
+                            // Flexible: with larger text the bar gives up height instead of overflowing the 130 px row.
+                            Flexible(
+                              child: ClipRRect(
+                                borderRadius: const BorderRadius.only(
+                                  topLeft: Radius.circular(5),
+                                  topRight: Radius.circular(5),
+                                ),
+                                child: Container(
+                                  width: double.infinity,
+                                  height: peak == 0
+                                      ? 0
+                                      : 90 * (entries[i].value / peak),
+                                  color: i == peakIdx
+                                      ? AppColors.goldPrime
+                                      : AppColors.rotaryBlue,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -1164,7 +1168,7 @@ class _SearchInput extends StatelessWidget {
                 color: AppColors.textPrimary,
               ),
               decoration: InputDecoration(
-                hintText: 'Search projects, clubs…',
+                hintText: TranslationScope.of(context, 'Search projects, clubs…'),
                 hintStyle: AppFonts.body(
                   fontSize: 13,
                   color: AppColors.slate400,
@@ -1244,22 +1248,31 @@ class _ProjectRow extends StatelessWidget {
           // Club chip + date row
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: clubColor,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  project.clubName.isEmpty ? '–' : project.clubName,
-                  style: AppFonts.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
+              // A long club name is cut with an ellipsis so the date keeps its place (QA 7 Dec: 11-14 px overflow).
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: clubColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      project.clubName.isEmpty ? '–' : project.clubName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.body(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Text(
                 agFmtDate(project.date),
                 style: AppFonts.body(

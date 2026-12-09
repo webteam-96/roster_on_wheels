@@ -935,7 +935,7 @@ export default function PublicImageInitiativeV2AddPage() {
                       </button>
                     </div>
                     {photo.isPrimary && (
-                      <div className="absolute bottom-0 left-0 right-0 bg-amber-400/90 text-amber-900 text-[10px] font-bold text-center py-0.5">PRIMARY</div>
+                      <div className="absolute bottom-0 left-0 right-0 bg-amber-400/90 text-amber-900 text-[14px] font-bold text-center py-0.5">PRIMARY</div>
                     )}
                   </div>
                   <textarea

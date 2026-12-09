@@ -16,7 +16,6 @@ import { errorText } from "@/components/targets/ClubTargets";
 import { exportToCSV } from "@/utils/csvExport";
 import { AgCard, AgError, AgPage, AgPageSkeleton, AgPill, AgSectionHead, AgTable, agTd, agTh, type AgTone } from "@/components/ag/AgUi";
 import { AgClubMark } from "@/components/ag/AgClubMark";
-import { AgClubColumns } from "@/components/ag/AgCharts";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Select, SelectItem } from "@/components/base/select/select";
@@ -73,11 +72,11 @@ function MetricCard({ metricKey, metric, meetings, elapsed }: { metricKey: Targe
   );
 }
 
-/** Figures with a target get the large card with the year mark; the rest share one card, so no tile is left alone on a row. */
-function MetricBoard({ metrics, elapsed, clubs }: { metrics: TargetClubRow["metrics"]; elapsed: number; clubs?: TargetClubRow[] }) {
+/** One card per figure that has a target. Figures without a target are left out (owner 8 Dec): their counts are on the
+ *  Membership and Projects tabs, so this page shows only what was set and how far each club has got. */
+function MetricBoard({ metrics, elapsed }: { metrics: TargetClubRow["metrics"]; elapsed: number }) {
   const meetings = metrics.meetings.actual;
   const withTarget = METRICS.filter((m) => metrics[m.key].target !== null);
-  const without = METRICS.filter((m) => metrics[m.key].target === null);
   return (
     <>
       {withTarget.length > 0 && (
@@ -85,56 +84,34 @@ function MetricBoard({ metrics, elapsed, clubs }: { metrics: TargetClubRow["metr
           {withTarget.map((m) => <MetricCard key={m.key} metricKey={m.key} metric={metrics[m.key]} meetings={meetings} elapsed={elapsed} />)}
         </div>
       )}
-      {without.length > 0 && (
-        <AgCard ariaLabel="Figures without a target">
-          <h3 className="m-0 text-body-medium text-text-secondary">No target set</h3>
-          <dl className="m-0 mt-3 grid gap-x-6 gap-y-4 grid-cols-[repeat(auto-fill,minmax(120px,1fr))]">
-            {without.map((m) => (
-              <div key={m.key} className="min-w-0" title={m.hint}>
-                <dt className="text-body-2-medium text-text-secondary">{m.label}</dt>
-                <dd className="m-0 mt-1 text-title-2-medium tabular-nums text-text-primary">{formatMetric(m.key, metrics[m.key], meetings)}</dd>
-              </div>
-            ))}
-          </dl>
-          {clubs && clubs.length > 1 && (
-            <div className="mt-6 border-t border-separator-border pt-5">
-              <h4 className="m-0 mb-4 text-body-medium text-text-secondary">By club</h4>
-              <AgClubColumns
-                clubs={clubs.map((c) => ({ id: c.clubId, name: c.clubName }))}
-                metrics={without.map((m) => ({
-                  label: m.label,
-                  values: clubs.map((c) => c.metrics[m.key].actual),
-                  fmt: (v) => formatMetric(m.key, { actual: v, target: null } as TargetMetric),
-                }))}
-              />
-            </div>
-          )}
-        </AgCard>
+      {withTarget.length === 0 && (
+        <AgCard><p className="m-0 text-body-medium text-text-secondary">No targets have been set for this Rotary year yet.</p></AgCard>
       )}
     </>
   );
 }
 
-export default function AgTargets({ districtId, districtNumber, yearId, clubPageHref }: {
+export default function AgTargets({ districtId, districtNumber, yearId, ready, clubPageHref }: {
   districtId: number | null;
   districtNumber?: string;
   yearId: number | null;
+  /** False until the AG's year is settled (useAgYearId); nothing loads before. */
+  ready: boolean;
   clubPageHref: (clubId: number) => string;
 }) {
   const on = useFeatureOn(TARGETS_FEATURE);
-  const [group, setGroup] = useState("all");
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [openClub, setOpenClub] = useState<number | null>(null);
 
   const res = useAgData<TargetDashboardData>(
-    on && districtId ? `ag-targets:${districtId}:${yearId}` : null,
+    on && districtId && ready ? `ag-targets:${districtId}:${yearId}` : null,
     () => getDistrictTargets(districtId!, yearId),
   );
   const data = res.data;
   const error = res.error ? errorText(res.error) : null;
 
-  const rows = useMemo(() => (data ? filterClubs(data.clubs, { group, status, search }) : []), [data, group, status, search]);
+  const rows = useMemo(() => (data ? filterClubs(data.clubs, { group: "all", status, search }) : []), [data, status, search]);
 
   if (!on) return null;
   const notice = (text: string) => <AgPage><AgCard><p className="m-0 text-body-medium text-text-secondary">{text}</p></AgCard></AgPage>;
@@ -145,53 +122,34 @@ export default function AgTargets({ districtId, districtNumber, yearId, clubPage
 
   const elapsed = data.yearElapsedPercent;
   const club = openClub === null ? undefined : data.clubs.find((c) => c.clubId === openClub);
+  // Table and export: only the figures some club (or the total) has a target for, plus the club's own status.
+  const cols = COLUMNS.filter((m) => data.totals[m.key].target !== null || data.clubs.some((c) => c.metrics[m.key].target !== null));
   const scope = data.wholeDistrict ? "District total" : data.clubs.length === 1 ? "Your club" : "Your clubs together";
 
   const exportRows = () => exportToCSV(
     rows.map((r) => ({
       club: r.clubName,
       status: STATUS[r.status].label,
-      ag: r.agName ?? "-",
-      ...Object.fromEntries(COLUMNS.map((m) => [m.key, formatMetric(m.key, r.metrics[m.key], r.metrics.meetings.actual)])),
+      ...Object.fromEntries(cols.map((m) => [m.key, formatMetric(m.key, r.metrics[m.key], r.metrics.meetings.actual)])),
     })),
     `targets_${data.yearLabel}`,
-    [{ key: "club", label: "Club" }, { key: "status", label: "Status" }, { key: "ag", label: "Assistant Governor" },
-      ...COLUMNS.map((m) => ({ key: m.key, label: m.label }))],
+    [{ key: "club", label: "Club" }, { key: "status", label: "Status" },
+      ...cols.map((m) => ({ key: m.key, label: m.label }))],
     { title: "Targets", subtitle: `RY ${data.yearLabel}${districtNumber ? `, District ${districtNumber}` : ""}` },
   );
 
-  const groupOptions = [
-    { id: "all", label: "All Assistant Governor groups" },
-    ...data.agGroups.map((g) => ({ id: String(g.memberId), label: `${g.name} (${g.clubs})` })),
-    { id: "none", label: "No Assistant Governor" },
-  ];
   const statusOptions = [{ id: "all", label: "All statuses" }, ...(["red", "amber", "green", "none"] as const).map((s) => ({ id: s, label: STATUS[s].label }))];
 
   return (
     <AgPage>
-      <AgCard dark className="p-7" ariaLabel="Targets overview">
-        <div className="flex flex-wrap items-end justify-between gap-5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap gap-2">
-              <HeroChip dot="#F7A81B">RY {data.yearLabel}</HeroChip>
-              {districtNumber && <HeroChip>District {districtNumber}</HeroChip>}
-              <HeroChip>{scope}</HeroChip>
-            </div>
-            <h1 className="m-0 mt-5 text-display-3-medium text-white">Targets</h1>
-            <p className="m-0 mt-2 max-w-[620px] text-body-regular text-accent-200">
-              A figure is on track once it reaches at least the share of the year that has passed.
-            </p>
-            {data.wholeDistrict && (
-              <p className="m-0 mt-1.5 max-w-[620px] text-body-2-medium text-accent-200">
-                Totals use the district&apos;s own goal where Goal Setting has one, otherwise the sum of the club targets.
-              </p>
-            )}
+      <AgCard dark className="p-5" ariaLabel="Targets overview">
+        {/* No title block: the Targets tab names the page (owner 8 Dec). The year bar stays: it is what "on track" means. */}
+        <h1 className="sr-only">Targets</h1>
+        <div className="rounded-2lg border border-white/10 bg-white/5 p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-body-semibold text-white">Today: {elapsed}% of the Rotary year. A figure is on track once it reaches at least that share.</span>
+            <Button variant="secondary" leadingIcon={RiDownloadLine} onClick={exportRows} disabled={rows.length === 0}>Export targets</Button>
           </div>
-          <Button variant="secondary" leadingIcon={RiDownloadLine} onClick={exportRows} disabled={rows.length === 0}>Export targets</Button>
-        </div>
-
-        <div className="mt-6 rounded-2lg border border-white/10 bg-white/5 p-5">
-          <div className="mb-3 text-body-semibold text-white">Today: {elapsed}% of the Rotary year</div>
           <div role="progressbar" aria-label="Share of the Rotary year passed" aria-valuenow={elapsed} aria-valuemin={0} aria-valuemax={100}
             className="relative h-3 rounded-full bg-white/10">
             <div className="h-full rounded-full bg-marigold" style={{ width: `${Math.min(100, elapsed)}%` }} />
@@ -215,7 +173,7 @@ export default function AgTargets({ districtId, districtNumber, yearId, clubPage
               <AgClubMark name={club.clubName} size={40} />
               <div>
                 <h2 className="m-0 text-headline-semibold text-text-primary">{club.clubName}</h2>
-                <p className="m-0 mt-1 text-body-regular text-text-secondary">RY {data.yearLabel}{club.agName ? `, Assistant Governor ${club.agName}` : ""}</p>
+                <p className="m-0 mt-1 text-body-regular text-text-secondary">RY {data.yearLabel}</p>
               </div>
             </div>
             <StatusPill status={club.status} />
@@ -225,17 +183,12 @@ export default function AgTargets({ districtId, districtNumber, yearId, clubPage
       ) : (
         <>
           <section aria-label={`${scope}, RY ${data.yearLabel}`} className="flex flex-col gap-4">
-            <MetricBoard metrics={data.totals} elapsed={elapsed} clubs={data.clubs} />
+            <MetricBoard metrics={data.totals} elapsed={elapsed} />
           </section>
 
           <AgCard>
             <AgSectionHead title="By club" hint={`${rows.length} of ${data.clubs.length} clubs`} action={
               <div className="flex flex-wrap items-center gap-2">
-                {data.agGroups.length > 0 && (
-                  <Select aria-label="Assistant Governor group" className="w-60" selectedKey={group} onSelectionChange={(k) => { if (k != null) setGroup(String(k)); }}>
-                    {groupOptions.map((o) => <SelectItem key={o.id} id={o.id} textValue={o.label}>{o.label}</SelectItem>)}
-                  </Select>
-                )}
                 <Select aria-label="Status" className="w-44" selectedKey={status} onSelectionChange={(k) => { if (k != null) setStatus(String(k)); }}>
                   {statusOptions.map((o) => <SelectItem key={o.id} id={o.id} textValue={o.label}>{o.label}</SelectItem>)}
                 </Select>
@@ -247,8 +200,7 @@ export default function AgTargets({ districtId, districtNumber, yearId, clubPage
                 <tr>
                   <th scope="col" className={cx(agTh, stickyCol, "bg-background-secondary-default")}>Club</th>
                   <th scope="col" className={agTh}>Status</th>
-                  <th scope="col" className={agTh}>Assistant Governor</th>
-                  {COLUMNS.map((m) => <th key={m.key} scope="col" className={cx(agTh, "text-end!")} title={m.hint}>{m.label}</th>)}
+                  {cols.map((m) => <th key={m.key} scope="col" className={cx(agTh, "text-end!")} title={m.hint}>{m.label}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -262,8 +214,7 @@ export default function AgTargets({ districtId, districtNumber, yearId, clubPage
                       </button>
                     </td>
                     <td className={agTd}><StatusPill status={r.status} /></td>
-                    <td className={cx(agTd, "whitespace-nowrap text-text-secondary")}>{r.agName ?? "-"}</td>
-                    {COLUMNS.map((m) => {
+                    {cols.map((m) => {
                       const v = r.metrics[m.key];
                       const text = formatMetric(m.key, v, r.metrics.meetings.actual);
                       return (
@@ -280,7 +231,7 @@ export default function AgTargets({ districtId, districtNumber, yearId, clubPage
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={3 + COLUMNS.length} className={cx(agTd, "py-8 text-center text-text-secondary")}>No clubs match.</td></tr>
+                  <tr><td colSpan={2 + cols.length} className={cx(agTd, "py-8 text-center text-text-secondary")}>No clubs match.</td></tr>
                 )}
               </tbody>
             </AgTable>

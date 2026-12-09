@@ -1,15 +1,17 @@
 "use client";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/app/settings/_ag/agUiCompat";
 
 import { useState, type FormEvent } from "react";
+import { RiCheckboxCircleLine, RiCloseCircleLine, RiSearchLine } from "@remixicon/react";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/app/settings/_ag/agUiCompat";
-import { Label } from "@/app/settings/_ag/agUiCompat";
-import { ErrorState, Panel, SkeletonRows, rowTable } from "@/components/row/AppKit";
-import { CheckCircle2, Loader2, Search, XCircle } from "@/components/icons";
+import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { Button } from "@/components/base/buttons/button";
+import { Input } from "@/components/base/input/input";
+import { ErrorState, SkeletonRows } from "@/components/row/AppKit";
 import { checkMobileLogin, type MobileLoginCheckResult } from "@/services/api";
 import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { APP_TABS } from "@/components/superadmin/superAdminNav";
+import { cx } from "@/utils/cx";
 
 export default function AppSignInCheckPage() {
   return (
@@ -42,98 +44,80 @@ function AppSignInCheck() {
     }
   };
 
+  // One card (owner 8 Dec, as Global Member Search): the email box sits in the heading row, the answer below it.
+  const title = result ? (result.allowed ? "Can sign in" : "Cannot sign in") : "Check a member";
   return (
-    <div className="space-y-6 max-w-4xl">
-      <AgHero
-        title="App Sign-in Check"
-        lead="Enter a member's email to see if they can sign in to the app, and why not. Nothing is sent to them."
-      />
+    <div className="flex w-full flex-col gap-6">
+      <AgHero tabs={<HeroTabs tabs={APP_TABS} label="Mobile app" />} swapKey="signin" title="App Sign-in Check" />
 
-      <Panel title="Member">
-        <form onSubmit={check} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Label htmlFor="check-email">Email</Label>
-            <Input
-              id="check-email"
-              type="email"
-              autoComplete="off"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.org"
-              disabled={loading}
-            />
-          </div>
-          <Button type="submit" disabled={loading || !email.trim()} className="sm:min-w-[128px]">
-            {loading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <Search className="mr-2 h-4 w-4" aria-hidden />
-            )}
-            Check
-          </Button>
-        </form>
-      </Panel>
-
-      {error && <ErrorState message={error} onRetry={() => check()} retryLabel="Try again" />}
-      {loading && <SkeletonRows rows={3} />}
-
-      {result && (
-        <div className="space-y-4" aria-live="polite">
-          <section
-            className={`row-rise flex items-start gap-3 rounded-xl border px-6 py-5 ${
-              result.allowed
-                ? "border-emerald-200 bg-status-lime-background text-emerald-900"
-                : "border-rose-200 bg-rose-50 text-rose-900"
-            }`}
-          >
-            {result.allowed ? (
-              <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0" aria-hidden />
-            ) : (
-              <XCircle className="mt-0.5 h-6 w-6 shrink-0" aria-hidden />
-            )}
-            <div className="min-w-0">
-              <h2 className="row-h2">
-                {result.allowed ? "Can sign in" : "Cannot sign in"}
-              </h2>
-              <p className="mt-1 text-[14px]">{result.reason ?? "The right password opens the app with the clubs below."}</p>
-              {result.member && (
-                <p className="mt-2 wrap-break-word text-[14px]">
-                  <span className="font-semibold">{result.member.name}</span>
-                  {result.member.email ? `, ${result.member.email}` : ""} (member {result.member.id})
-                </p>
-              )}
-            </div>
-          </section>
-
-          {result.clubs.length > 0 && (
-            <section className="row-card row-rise overflow-hidden">
-              <h2 className="row-h2 px-6 pb-3 pt-5">
-                Clubs in the app ({result.clubs.length})
-              </h2>
-              <div className={rowTable.wrap}>
-                <Table className={`${rowTable.table} w-full`}>
-                  <TableHeader className={rowTable.head}>
-                    <TableRow>
-                      <TableHead className={rowTable.th}>Club</TableHead>
-                      <TableHead className={rowTable.th}>District</TableHead>
-                      <TableHead className={rowTable.th}>Zone</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className={rowTable.body}>
-                    {result.clubs.map((c) => (
-                      <TableRow key={c.clubId} className={rowTable.tr}>
-                        <TableCell className={rowTable.td}>{c.clubName}</TableCell>
-                        <TableCell className={rowTable.tdMuted}>{c.districtNumber ?? "–"}</TableCell>
-                        <TableCell className={rowTable.tdMuted}>{c.zoneName ?? "–"}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+      <AgCard>
+        <AgSectionHead
+          title={title}
+          action={
+            <form onSubmit={check} className="flex w-full gap-2 sm:w-[32rem]">
+              <div className="min-w-0 flex-1">
+                <Input aria-label="Member email" type="email" autoComplete="off" placeholder="Member's email, e.g. name@example.org"
+                  value={email} onChange={setEmail} isDisabled={loading} />
               </div>
-            </section>
-          )}
-        </div>
-      )}
+              <Button type="submit" variant="primary" size="medium" leadingIcon={RiSearchLine} disabled={loading || !email.trim()}>
+                Check
+              </Button>
+            </form>
+          }
+        />
+
+        {error ? (
+          <ErrorState message={error} onRetry={() => check()} retryLabel="Try again" />
+        ) : loading ? (
+          <SkeletonRows rows={3} />
+        ) : !result ? (
+          <p className="m-0 rounded-2lg border border-dashed border-border-button-default px-6 py-10 text-center text-body-regular text-text-secondary">
+            Enter a member&apos;s email to see if they can sign in to the app, and why not. Nothing is sent to them.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-5" aria-live="polite">
+            <div className={cx("flex items-start gap-3 rounded-2lg border px-5 py-4",
+              result.allowed ? "border-go-success-600/30 bg-go-success-50" : "border-go-danger-600/30 bg-go-danger-50")}>
+              {result.allowed
+                ? <RiCheckboxCircleLine size={24} aria-hidden className="mt-0.5 shrink-0 text-go-success-600" />
+                : <RiCloseCircleLine size={24} aria-hidden className="mt-0.5 shrink-0 text-go-danger-600" />}
+              <div className="min-w-0">
+                <p className="m-0 text-body-medium text-text-primary">{result.reason ?? "The right password opens the app with the clubs below."}</p>
+                {result.member && (
+                  <p className="m-0 mt-1 wrap-break-word text-body-regular text-text-secondary">
+                    <span className="font-semibold text-text-primary">{result.member.name}</span>
+                    {result.member.email ? `, ${result.member.email}` : ""} (member {result.member.id})
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {result.clubs.length > 0 && (
+              <div>
+                <h3 className="m-0 mb-3 text-headline-medium text-text-primary">Clubs in the app ({result.clubs.length})</h3>
+                <AgTable label="Clubs this member sees in the app">
+                  <thead>
+                    <tr>
+                      <th className={agTh}>Club</th>
+                      <th className={agTh}>District</th>
+                      <th className={agTh}>Zone</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.clubs.map((c) => (
+                      <tr key={c.clubId}>
+                        <td className={agTd}>{c.clubName}</td>
+                        <td className={cx(agTd, "text-text-secondary")}>{c.districtNumber ?? "-"}</td>
+                        <td className={cx(agTd, "text-text-secondary")}>{c.zoneName ?? "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </AgTable>
+              </div>
+            )}
+          </div>
+        )}
+      </AgCard>
     </div>
   );
 }

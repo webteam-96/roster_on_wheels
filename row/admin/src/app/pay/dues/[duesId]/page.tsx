@@ -666,10 +666,10 @@ export default function MembershipDuesPaymentPage() {
                                       <CheckCircle2 className="h-3 w-3" /> Paid
                                     </span>
                                     {fee.paymentDate && (
-                                      <span className="text-[10px] text-green-600">{fee.paymentDate}</span>
+                                      <span className="text-[14px] text-green-600">{fee.paymentDate}</span>
                                     )}
                                     {fee.paymentMode && (
-                                      <span className="text-[10px] text-green-600">via {fee.paymentMode}</span>
+                                      <span className="text-[14px] text-green-600">via {fee.paymentMode}</span>
                                     )}
                                   </>
                                 )}

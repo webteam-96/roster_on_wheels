@@ -74,7 +74,7 @@ export default function ProspectiveMemberPage() {
               href="/contact-us"
               className="group mt-7 inline-flex items-center gap-3 rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-gold-dark"
             >
-              <span className="text-[15px] font-semibold text-navy-950 transition-colors duration-300 group-hover:text-gold-deep">
+              <span className="text-[16px] font-semibold text-navy-950 transition-colors duration-300 group-hover:text-gold-deep">
                 Prefer a conversation? Talk to us first
               </span>
               <ArrowUpRight className="h-4 w-4 text-navy-950 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -91,7 +91,7 @@ export default function ProspectiveMemberPage() {
                 <h3 className="font-display text-lg font-[560] tracking-tight text-navy-950">
                   {s.title}
                 </h3>
-                <p className="mt-2 max-w-xs text-[13px] leading-relaxed text-muted">
+                <p className="mt-2 max-w-xs text-[14px] leading-relaxed text-muted">
                   {s.desc}
                 </p>
               </div>

@@ -64,16 +64,7 @@ public class DistrictReportController : ControllerBase
         MySqlConnection conn, int districtId, int yearId, int? agMemberId)
     {
         if (!agMemberId.HasValue || agMemberId.Value <= 0) return null;
-        var ids = (await conn.QueryAsync<int>($@"
-            SELECT DISTINCT a.fk_club_id
-            FROM district_ag a
-            JOIN club_master c ON c.pk_club_id = a.fk_club_id AND c.isdeleted = 0
-            WHERE a.fk_member_id = @Ag AND a.fk_year_id = @YearId
-              AND a.isdeleted = 0 AND a.is_active = 1
-              AND c.fk_district_id = @D
-              AND {HierarchyScopeSql.ClubLive("c")}",
-            new { Ag = agMemberId.Value, YearId = yearId, D = districtId })).ToList();
-        return ids;
+        return await AgReportScope.GroupClubIdsAsync(conn, districtId, yearId, agMemberId.Value);
     }
 
     // The report lists every member's contact details, birth date and address, so a plain member of the district may
@@ -86,8 +77,8 @@ public class DistrictReportController : ControllerBase
         if (agMemberId != me) return false;
         using var conn = CreateConnection();
         await conn.OpenAsync();
-        var clubs = await ResolveAgScopeClubIdsAsync(conn, districtId, yearId, me);
-        return clubs is { Count: > 0 } && (clubId is not > 0 || clubs.Contains(clubId.Value));
+        var clubs = await AgReportScope.GroupClubIdsAsync(conn, districtId, yearId, me);
+        return AgReportScope.ClubsFor(me, agMemberId, clubs, clubId) != null;
     }
 
     private ObjectResult ReportRefused() => StatusCode(403, new { message = "Only the district's managers can see this report." });
@@ -1079,6 +1070,24 @@ public class DistrictReportController : ControllerBase
             publicImageChairName = pubImg?.Name, publicImageChairEmail = pubImg?.Email, publicImageChairMobile = pubImg?.Phone,
             serviceProjectsChairName = svc?.Name, serviceProjectsChairEmail = svc?.Email, serviceProjectsChairMobile = svc?.Phone,
         };
+    }
+
+    // AG Reports > Terminated Members (AG web test bug 10). The District Admin row keeps
+    // /api/district-admin-dashboard/rotary-network; this one serves the AG's own group clubs only.
+    [HttpGet("terminated-members")]
+    public async Task<ActionResult> TerminatedMembers(int districtId, [FromQuery] int yearId, [FromQuery] int agMemberId, [FromQuery] int? clubId = null)
+    {
+        if (!await RotaryApi.Services.KillSwitchHelper.IsDistrictDrillReachableAsync(_connectionString, districtId))
+            return StatusCode(403, new { message = "This district or its zone is inactive." });
+        if (yearId <= 0) return BadRequest(new { message = "yearId is required." });
+        var me = int.TryParse(User.FindFirst("memberId")?.Value, out var id) ? id : 0;
+        using var conn = CreateConnection();
+        await conn.OpenAsync();
+        var clubs = AgReportScope.ClubsFor(me, agMemberId,
+            me > 0 ? await AgReportScope.GroupClubIdsAsync(conn, districtId, yearId, me) : new List<int>(), clubId);
+        if (clubs == null) return ReportRefused();
+        var rows = await DistrictAdminDashboardService.TerminatedMembersAsync(conn, districtId, null, null, clubs);
+        return Ok(new { terminatedMembers = rows });
     }
 
     [HttpGet("available-years")]

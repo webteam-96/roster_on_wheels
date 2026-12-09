@@ -10,7 +10,7 @@ TERMS = {
                           "ja": ["ロータリー財団"], "ko": ["로타리재단", "로타리 재단"], "pt": ["fundação rotária"],
                           "es": ["fundación rotaria"]},
     "Vocational Service": {"fr": ["action professionnelle"], "de": ["berufsdienst"], "it": ["azione professionale"],
-                           "ja": ["職業奉仕"], "ko": ["직업봉사"], "pt": ["profission"], "es": ["servicio profesional"]},
+                           "ja": ["職業奉仕"], "ko": ["직업봉사"], "pt": ["profission"], "es": ["servicio profesional", "a través de la ocupación"]},
     "Club Service": {"fr": ["action intérieure"], "de": ["clubdienst"], "it": ["azione interna"], "ja": ["クラブ奉仕"],
                      "ko": ["클럽봉사"], "pt": ["ao clube", "internos", "no clube"], "es": ["servicio en el club"]},
     "Community Service": {"fr": ["intérêt public"], "de": ["gemeindienst"], "it": ["pubblico interesse"],

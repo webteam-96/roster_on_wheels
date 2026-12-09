@@ -1,3 +1,5 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -310,7 +312,7 @@ class _ClubInfoScreenState extends State<ClubInfoScreen> {
         textInputAction: TextInputAction.search,
         style: AppTextStyles.body,
         decoration: InputDecoration(
-          hintText: 'Search rotarians, BOD, communication, projects',
+          hintText: TranslationScope.of(context, 'Search rotarians, BOD, communication, projects'),
           hintStyle: AppTextStyles.body.copyWith(color: AppColors.textMuted),
           prefixIcon: const Icon(Icons.search_rounded,
               size: 20, color: AppColors.textMuted),
@@ -1178,7 +1180,7 @@ class _BodTabState extends State<_BodTab> with AutomaticKeepAliveClientMixin {
                   .map((y) => DropdownMenuItem<int>(
                         value: y.id,
                         child: Text(
-                          '${y.yearLabel}${y.isCurrent ? " (Current)" : ""}',
+                          currentYearLabel(context, y.yearLabel, y.isCurrent),
                         ),
                       ))
                   .toList(),
@@ -2072,7 +2074,7 @@ class _ProjectsTabState extends State<_ProjectsTab>
                   .map((y) => DropdownMenuItem<int>(
                         value: y.id,
                         child: Text(
-                          '${y.yearLabel}${y.isCurrent ? " (Current)" : ""}',
+                          currentYearLabel(context, y.yearLabel, y.isCurrent),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ))

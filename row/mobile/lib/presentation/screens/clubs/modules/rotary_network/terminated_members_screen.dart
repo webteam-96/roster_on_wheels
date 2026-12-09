@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../../../core/network/api_client.dart';
 import '../../../../../core/network/api_response.dart';
@@ -8,6 +9,9 @@ import '../../../../../presentation/widgets/common/custom_app_bar.dart';
 import '../../../../../presentation/widgets/common/empty_state_widget.dart';
 import '../../../../../presentation/widgets/common/loading_widget.dart';
 import '../../../../../presentation/widgets/common/pagination_widget.dart';
+import 'package:provider/provider.dart';
+import '../../../../providers/auth_provider.dart';
+import 'terminate_member_screen.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
@@ -84,6 +88,18 @@ class _TerminatedMembersScreenState extends State<TerminatedMembersScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: const CustomAppBar(title: 'Terminated Members'),
+      // Same rule as DELETE api/clubs/{id}/members/{mid}: SuperAdmin or the club's admin.
+      floatingActionButton: context.watch<AuthProvider>().isClubAdminOf(widget.clubId)
+          ? FloatingActionButton.extended(
+              onPressed: () async {
+                final done = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(builder: (_) => TerminateMemberScreen(clubId: widget.clubId)));
+                if (done == true) _fetch(reset: true);
+              },
+              icon: const Icon(Icons.person_remove_outlined),
+              label: const Text('Terminate a member'),
+            )
+          : null,
       body: Column(
         children: [
           Padding(
@@ -91,7 +107,7 @@ class _TerminatedMembersScreenState extends State<TerminatedMembersScreen> {
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                hintText: 'Search terminated members...',
+                hintText: TranslationScope.of(context, 'Search terminated members...'),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _searchCtrl.text.isNotEmpty
                     ? IconButton(tooltip: 'Clear', icon: const Icon(Icons.clear), onPressed: () { _searchCtrl.clear(); _fetch(reset: true); })

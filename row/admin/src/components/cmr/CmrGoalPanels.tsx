@@ -167,7 +167,7 @@ const Pill = ({ tone, children }: { tone: "ok" | "warn"; children: React.ReactNo
   </div>
 );
 
-const TH = "px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500";
+const TH = "px-4 py-3 text-[14px] font-semibold uppercase tracking-wider text-slate-500";
 
 // ── Foundation (was "TRF") ────────────────────────────────────────────────
 export interface FoundationSourceDates { sync: string | null; imp: string | null; member?: string | null }
@@ -281,10 +281,10 @@ export function CmrMembershipPanel({ form, month, counts, monthLabel, clubId, ye
     <tr className={r.strong ? "bg-navy-950/4" : "hover:bg-slate-50/60"}>
       <td className="px-4 py-3">
         <div className={`flex items-center gap-2 ${r.strong ? "font-semibold text-slate-900" : "font-medium text-slate-800"}`}>
-          {r.tone && <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${r.tone === "plus" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>{r.tone === "plus" ? "+" : "−"}</span>}
+          {r.tone && <span className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[14px] font-bold ${r.tone === "plus" ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>{r.tone === "plus" ? "+" : "−"}</span>}
           {r.label}
         </div>
-        {r.sub && <div className="mt-0.5 text-[11px] text-slate-500">{r.sub}</div>}
+        {r.sub && <div className="mt-0.5 text-[14px] text-slate-500">{r.sub}</div>}
       </td>
       <td className={`px-4 py-3 text-right tabular-nums ${r.strong ? "text-lg font-bold text-navy-950" : "font-semibold text-slate-900"}`}>{r.month}</td>
       <td className="px-4 py-3 text-right tabular-nums text-slate-500">{r.monthTarget}</td>
@@ -317,7 +317,7 @@ export function CmrMembershipPanel({ form, month, counts, monthLabel, clubId, ye
             </tr>
             {main.map((r) => <Line key={r.label} r={r} />)}
             {women.length > 0 && (
-              <tr><td colSpan={5} className="bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Women members</td></tr>
+              <tr><td colSpan={5} className="bg-slate-50 px-4 py-2 text-[14px] font-semibold uppercase tracking-wider text-slate-500">Women members</td></tr>
             )}
             {women.map((r) => <Line key={r.label} r={r} />)}
           </tbody>

@@ -58,6 +58,8 @@ export interface UpdateDistrictRequest {
 
 export interface DistrictMember {
   id: number;
+  /** Every club of the district the member is in (one directory row per person). */
+  clubs?: string[];
   memberName: string;
   profilePhotoPath: string | null;
   emailId: string;

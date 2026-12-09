@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
@@ -288,7 +289,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           child: TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(
-              hintText: 'Search...',
+              hintText: TranslationScope.of(context, 'Search...'),
               prefixIcon: const Icon(Icons.search, size: 20),
               isDense: true,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

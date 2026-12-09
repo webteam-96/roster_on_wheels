@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -124,7 +125,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: TextField(
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search name, email or phone'),
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: TranslationScope.of(context, 'Search name, email or phone')),
             textInputAction: TextInputAction.search,
             onSubmitted: (v) { _search = v.trim(); _load(); },
           ),

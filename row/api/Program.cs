@@ -455,7 +455,9 @@ builder.Services.AddScoped<IRazorpaySettlementService, RazorpaySettlementService
 builder.Services.AddScoped<IWalletReportService, WalletReportService>();
 // Website provisioning runs UNCONDITIONALLY (payment-critical): it only acts on already-PAID
 // orders, so it is safe even with BackgroundJobs:Enabled=false locally.
-builder.Services.AddHostedService<WebsiteProvisioningBackgroundService>();
+// WebsiteProvisioning:Enabled=false only for a developer API pointed at the live DB (it would race the server for orders).
+if (builder.Configuration.GetValue("WebsiteProvisioning:Enabled", true))
+    builder.Services.AddHostedService<WebsiteProvisioningBackgroundService>();
 builder.Services.AddSingleton<IZoomMeetingService, ZoomMeetingService>();
 builder.Services.AddScoped<ITrainingAppointmentService, TrainingAppointmentService>();
 builder.Services.AddScoped<IClubMassEmailService, ClubMassEmailService>();
@@ -917,6 +919,14 @@ app.Use(async (ctx, next) =>
             : ex is RotaryApi.Services.ClubAdminLimitException ? 409 : 400;
         ctx.Response.ContentType = "application/json";
         await ctx.Response.WriteAsJsonAsync(new { message = ex.Message });
+    }
+    catch (MySqlConnector.MySqlException ex) when (!ctx.Response.HasStarted && RotaryApi.Services.DbInputErrors.Message(ex) is { } msg)
+    {
+        // Server-side validation backstop (7 Dec): a value the DTO rules missed (too long for its column, out of
+        // range, missing where the column is NOT NULL) is the client's input, so 400 with a plain message, not 500.
+        ctx.Response.StatusCode = 400;
+        ctx.Response.ContentType = "application/json";
+        await ctx.Response.WriteAsJsonAsync(new { message = msg });
     }
     catch (Microsoft.AspNetCore.Http.BadHttpRequestException ex) when (!ctx.Response.HasStarted)
     {

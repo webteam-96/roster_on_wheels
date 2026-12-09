@@ -107,12 +107,13 @@ const DEFAULT_FOOTER_STATS: Stat[] = [
 
 /** Gradient stops for the footer variant's icon tile, keyed by tone. */
 const TILE_TONES: Record<StatTone, string> = {
-  blue: "from-blue-500 to-blue-600",
-  orange: "from-orange-400 to-orange-500",
-  purple: "from-purple-500 to-purple-600",
-  pink: "from-pink-500 to-pink-600",
-  sky: "from-sky-400 to-sky-500",
-  emerald: "from-emerald-500 to-emerald-600",
+  // ROW navy + gold (7 Dec): solid tiles, no sheen. Navy leads; gold and the azure/green members of the palette vary it.
+  blue: "from-accent-950 to-accent-950",
+  orange: "from-yellow-500 to-yellow-500",
+  purple: "from-accent-700 to-accent-700",
+  pink: "from-rose-700 to-rose-700",
+  sky: "from-sky-600 to-sky-600",
+  emerald: "from-emerald-700 to-emerald-700",
 };
 
 const DELTA_STYLES: Record<
@@ -182,7 +183,7 @@ function StatHint({ label, hint }: { label: string; hint: string }) {
 function PlainStatCard({ stat }: { stat: Stat }) {
   const localize = useTemplateCopy();
   return localize((
-    <section className="flex h-[132px] min-w-0 flex-col items-start justify-between rounded-2lg bg-background-secondary-default p-4">
+    <section className="flex h-[132px] min-w-0 flex-col items-start justify-between rounded-2lg border border-border-button-default bg-background-primary-default p-4 shadow-[var(--row-card-shadow)]">
       <span className="flex items-center rounded-md bg-stat-card-icon-background p-1.5">
         <stat.icon className="size-5 shrink-0 text-foreground-icon-primary" aria-hidden />
       </span>
@@ -202,7 +203,7 @@ function PlainStatCard({ stat }: { stat: Stat }) {
 function FooterStatCard({ stat }: { stat: Stat }) {
   const localize = useTemplateCopy();
   return localize((
-    <section className="flex min-w-0 flex-col rounded-2lg bg-background-secondary-default p-2">
+    <section className="flex min-w-0 flex-col rounded-2lg border border-border-button-default bg-background-primary-default p-2 shadow-[var(--row-card-shadow)]">
       {/* Icon tile + optional info glyph, both hanging from the same top inset */}
       <div className="flex w-full items-start justify-between gap-2.5 p-2">
         <span
@@ -211,7 +212,7 @@ function FooterStatCard({ stat }: { stat: Stat }) {
             TILE_TONES[stat.tone ?? "blue"],
           )}
         >
-          <stat.icon className="size-5 shrink-0 text-white" aria-hidden />
+          <stat.icon className={cx("size-5 shrink-0", stat.tone === "orange" ? "text-accent-950" : "text-white")} aria-hidden />
         </span>
         {stat.hint && <StatHint label={stat.label} hint={stat.hint} />}
       </div>

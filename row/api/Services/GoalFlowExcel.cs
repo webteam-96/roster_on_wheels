@@ -55,14 +55,14 @@ public static class GoalFlowExcel
     private static void Num(IXLCell c, decimal? v, bool twoDp = false)
     {
         if (v == null) { c.Value = "-"; c.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; c.Style.Font.FontColor = XLColor.FromHtml("#94A3B8"); return; }
-        c.Value = v.Value; c.Style.NumberFormat.Format = twoDp ? "#,##0.00" : "#,##0";
+        c.Value = v.Value; c.Style.NumberFormat.Format = twoDp ? "\"$\"#,##0.00" : "#,##0";   // twoDp = money ($, user 2026-12-02)
     }
 
-    private static void Achieved(IXLCell c, string? a)
+    private static void Achieved(IXLCell c, string? a, bool money = false)
     {
         if (string.IsNullOrWhiteSpace(a)) { c.Value = "-"; c.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; c.Style.Font.FontColor = XLColor.FromHtml("#94A3B8"); return; }
         if (decimal.TryParse(a, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var n))
-        { c.Value = n; c.Style.NumberFormat.Format = n == Math.Floor(n) ? "#,##0" : "#,##0.00"; }
+        { c.Value = n; c.Style.NumberFormat.Format = (money ? "\"$\"" : "") + (n == Math.Floor(n) ? "#,##0" : "#,##0.00"); }
         else { c.Value = a; c.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; }
         c.Style.Font.Bold = true;
     }
@@ -134,7 +134,7 @@ public static class GoalFlowExcel
                 TypeCell(ws.Cell(r, 2), q.Auto);
                 if (q.AnswerType == "number") Num(ws.Cell(r, 3), x.Goal, q.TwoDecimals);
                 else { ws.Cell(r, 3).Value = q.AnswerType == "yesno" ? "Not needed" : "-"; ws.Cell(r, 3).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; }
-                Achieved(ws.Cell(r, 4), x.Achieved);
+                Achieved(ws.Cell(r, 4), x.Achieved, q.TwoDecimals);
                 if (showPct) Pct(ws.Cell(r, 5), x.Pct, q.TwoDecimals);
                 if (showPoints) Points(ws.Cell(r, ptsCol), x.Points);
                 ws.Range(r, 1, r, cols).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
@@ -171,7 +171,7 @@ public static class GoalFlowExcel
                 ws.Cell(r, 1).Value = q.Title; ws.Cell(r, 1).Style.Alignment.WrapText = true;
                 Num(ws.Cell(r, 2), x.RccGoal, q.TwoDecimals);
                 Num(ws.Cell(r, 3), x.Goal, q.TwoDecimals);
-                Achieved(ws.Cell(r, 4), x.Achieved);
+                Achieved(ws.Cell(r, 4), x.Achieved, q.TwoDecimals);
                 if (showPoints) { Points(ws.Cell(r, 5), x.Points); rccPts += x.Points; }
                 ws.Range(r, 1, r, cols).Style.Border.BottomBorder = XLBorderStyleValues.Thin;
                 ws.Range(r, 1, r, cols).Style.Border.BottomBorderColor = Line;
@@ -252,7 +252,7 @@ public static class GoalFlowExcel
                 int c0 = 4 + e * 4; var x = cells[i, e];
                 if (q.AnswerType == "number") Num(ws.Cell(r, c0), x.Goal, q.TwoDecimals);
                 else { ws.Cell(r, c0).Value = q.AnswerType == "yesno" ? "Not needed" : "-"; ws.Cell(r, c0).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; }
-                Achieved(ws.Cell(r, c0 + 1), x.Achieved);
+                Achieved(ws.Cell(r, c0 + 1), x.Achieved, q.TwoDecimals);
                 Pct(ws.Cell(r, c0 + 2), x.Pct, q.TwoDecimals);
                 Points(ws.Cell(r, c0 + 3), x.Points);
                 ws.Cell(r, c0).Style.Border.LeftBorder = XLBorderStyleValues.Thin; ws.Cell(r, c0).Style.Border.LeftBorderColor = Line;
@@ -343,7 +343,7 @@ public static class GoalFlowExcel
                 var q = qs[i]; var x = cells[i, e];
                 if (q.AnswerType == "number") Num(ws.Cell(r, c), x.Goal, q.TwoDecimals);
                 else { ws.Cell(r, c).Value = q.AnswerType == "yesno" ? "Not needed" : "-"; ws.Cell(r, c).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center; }
-                Achieved(ws.Cell(r, c + 1), x.Achieved);
+                Achieved(ws.Cell(r, c + 1), x.Achieved, q.TwoDecimals);
                 Pct(ws.Cell(r, c + 2), x.Pct, q.TwoDecimals);
                 Points(ws.Cell(r, c + 3), x.Points);
                 ws.Cell(r, c).Style.Border.LeftBorder = XLBorderStyleValues.Thin; ws.Cell(r, c).Style.Border.LeftBorderColor = Line;
@@ -407,7 +407,7 @@ public static class GoalFlowExcel
                 {
                     Num(ws.Cell(r, c++), x.RccGoal, q.TwoDecimals);
                     Num(ws.Cell(r, c++), x.Goal, q.TwoDecimals);
-                    Achieved(ws.Cell(r, c++), x.Achieved);
+                    Achieved(ws.Cell(r, c++), x.Achieved, q.TwoDecimals);
                     if (showPoints) Points(ws.Cell(r, c++), x.Points);
                     ws.Cell(r, c - widths[i]).Style.Border.LeftBorder = XLBorderStyleValues.Thin; ws.Cell(r, c - widths[i]).Style.Border.LeftBorderColor = Line;
                     continue;
@@ -416,10 +416,10 @@ public static class GoalFlowExcel
                 {
                     if (q.HasBase) Num(ws.Cell(r, c++), x.Baseline);
                     Num(ws.Cell(r, c++), x.Goal, q.TwoDecimals);
-                    Achieved(ws.Cell(r, c++), x.Achieved);
+                    Achieved(ws.Cell(r, c++), x.Achieved, q.TwoDecimals);
                     if (showPct) Pct(ws.Cell(r, c++), x.Pct, q.TwoDecimals);
                 }
-                else Achieved(ws.Cell(r, c++), x.Achieved);
+                else Achieved(ws.Cell(r, c++), x.Achieved, q.TwoDecimals);
                 if (showPoints) Points(ws.Cell(r, c++), x.Points);
                 ws.Cell(r, c - widths[i]).Style.Border.LeftBorder = XLBorderStyleValues.Thin; ws.Cell(r, c - widths[i]).Style.Border.LeftBorderColor = Line;
             }
@@ -591,12 +591,12 @@ public static class GoalFlowExcel
 
     private static void PeriodSheetSingle(XLWorkbook wb, bool quarter, string title, string subtitle, List<GfQuestion> qs, List<GfCell> cells, List<int> months, bool showPct = true, bool dsg = false)
     {
-        var ws = wb.Worksheets.Add(quarter ? "Quarter" : "Month wise");
+        var ws = wb.Worksheets.Add(quarter ? "Quarterly" : "Month wise");
         var yl = dsg ? DsgYearLines() : YearLines(quarter).Where(y => showPct || !y.Pct).ToList();
         var pl = PeriodLines(quarter, months).Where(p => showPct || !p.Pct).ToList();
         int g = showPct ? 3 : 2;   // columns per period
         int cols = 1 + yl.Count + pl.Count;
-        Title(ws, cols, title, $"{subtitle}   ·   {(quarter ? "Quarter" : "Month wise")}");
+        Title(ws, cols, title, $"{subtitle}   ·   {(quarter ? "Quarterly" : "Month wise")}");
         int r = 4, hr = r;
         void Tall(int col, string txt) { var hc = ws.Cell(hr, col); hc.Value = txt; ws.Range(hr, col, hr + 1, col).Merge(); }
         Tall(1, "Particulars");
@@ -618,7 +618,7 @@ public static class GoalFlowExcel
                 b.Style.Font.FontColor = Navy; b.Style.Fill.BackgroundColor = Band; r++;
             }
             ws.Cell(r, 1).Value = q.Title; ws.Cell(r, 1).Style.Alignment.WrapText = true;
-            if (q.AnswerType != "number") { Achieved(ws.Cell(r, 1 + yl.Count), x.Achieved); r++; continue; }
+            if (q.AnswerType != "number") { Achieved(ws.Cell(r, 1 + yl.Count), x.Achieved, q.TwoDecimals); r++; continue; }
             for (int k = 0; k < yl.Count; k++)
             {
                 var v = yl[k].Val(x); var cell = ws.Cell(r, 2 + k);
@@ -646,7 +646,7 @@ public static class GoalFlowExcel
     private static void PeriodSheetDown(XLWorkbook wb, bool quarter, string title, string subtitle, List<GfQuestion> qs, List<string> entities,
         GfCell[,] cells, string entityWord, List<int> months, bool showPct = true, bool dsg = false)
     {
-        var ws = wb.Worksheets.Add(quarter ? "Quarter" : "Month wise");
+        var ws = wb.Worksheets.Add(quarter ? "Quarterly" : "Month wise");
         var yl = dsg ? DsgYearLines() : YearLines(quarter).Where(y => showPct || !y.Pct).ToList();
         var pl = PeriodLines(quarter, months).Where(p => showPct || !p.Pct).ToList();
         int g = showPct ? 3 : 2;   // columns per period
@@ -654,7 +654,7 @@ public static class GoalFlowExcel
             && ((dsg && qs[i].IsRcc) || Enumerable.Range(0, entities.Count).Any(e => cells[i, e].Monthly != null))).ToList();
         int w = yl.Count + pl.Count;
         int cols = 1 + Math.Max(1, idx.Count * w);
-        Title(ws, cols, title, $"{subtitle}   ·   {(quarter ? "Quarter" : "Month wise")}");
+        Title(ws, cols, title, $"{subtitle}   ·   {(quarter ? "Quarterly" : "Month wise")}");
         int h0 = 4, h1 = 5, hg = 6, h2 = 7;
         ws.Range(h0, 1, h2, 1).Merge().Value = entityWord;
         int c = 2;

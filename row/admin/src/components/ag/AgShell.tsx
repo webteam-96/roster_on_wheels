@@ -12,7 +12,7 @@ import motion from "./agMotion.module.css";
 import {
   RiArrowDownSLine,
   RiArrowLeftLine,
-  RiBarChartBoxLine,
+  RiFileList3Line,
   RiBriefcase4Line,
   RiCloseLine,
   RiDashboardLine,
@@ -26,6 +26,7 @@ import {
   RiTeamLine,
 } from "@remixicon/react";
 import HelplineBar from "@/components/v2/HelplineBar";
+import LanguagePicker from "@/components/LanguagePicker";
 import ComingSoonStub from "@/components/dashboard/ComingSoonStub";
 import DashboardSwitcher from "@/components/dashboard/DashboardSwitcher";
 import type { NavItem as AdminNavItem } from "@/components/dashboard/DashboardShell";
@@ -47,7 +48,7 @@ import { isFeatureOn } from "@/lib/brand";
 import { withBase } from "@/lib/basePath";
 import { cx } from "@/utils/cx";
 import { AgCard, AgSectionHead } from "./AgUi";
-import { AgHero, HeroChip } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgHero, HeroChip, HeroTitleHidden } from "@/app/ag-dashboard/membership/agPageParts";
 
 export type IconComponent = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
 
@@ -56,7 +57,7 @@ const ROUTE_ICONS: Record<string, IconComponent> = {
   "/ag-dashboard/clubs": RiDashboardLine,
   "/ag-dashboard/membership": RiTeamLine,
   "/ag-dashboard/projects": RiBriefcase4Line,
-  "/ag-dashboard/district": RiBarChartBoxLine,
+  "/ag-dashboard/egovernance": RiFileList3Line,
   "/ag-dashboard/targets": RiFocus3Line,
   "/ag-dashboard/reports": RiFileChartLine,
   "/ag-dashboard/trf": RiHandHeartLine,
@@ -97,10 +98,12 @@ interface AgShellProps {
   /** Sections whose sub-pages are tabs under one tab bar: moving between them keeps the page still and only the
    *  tab content crossfades (the section's layout wraps its children in AgTabSwap). */
   tabbedSections?: string[];
+  /** Menu as one row of tabs under the header instead of the sidebar (AG dashboard, owner 8 Dec). */
+  topNav?: boolean;
   children: ReactNode;
 }
 
-export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assistant Governor", icons = ROUTE_ICONS, scope, sidebarFooter, tabbedSections = [], activeHref, heading, subheading, children }: AgShellProps) {
+export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assistant Governor", icons = ROUTE_ICONS, scope, sidebarFooter, tabbedSections = [], topNav = false, activeHref, heading, subheading, children }: AgShellProps) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -138,7 +141,7 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
       localStorage.removeItem("sa_active_district");
     } catch { /* ignore */ }
     selectScope({ clubId: null, districtId: null });
-    window.location.assign(withBase(returnTo || "/settings/global-search"));
+    window.location.assign(withBase(returnTo || "/settings"));
   };
 
   // The narrow-screen menu closes on Escape and when a link in it is followed.
@@ -218,8 +221,8 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
       <div>
       <HelplineBar />
       {/* Full-width header: logo, menu search and account (owner 2 Dec); year and district controls on the right */}
-      <header ref={headerRef} className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b border-separator-border bg-background-full px-3 py-2 min-[1101px]:gap-4 min-[1101px]:px-5">
-        <div className="min-[1101px]:hidden">
+      <header ref={headerRef} className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b-[3px] border-marigold bg-background-full px-3 py-2 min-[1101px]:gap-4 min-[1101px]:px-5">
+        {!topNav && <div className="min-[1101px]:hidden">
           <IconButton
             icon={menuOpen ? RiCloseLine : RiMenuLine}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
@@ -227,18 +230,20 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
             aria-controls="ag-menu"
             onClick={() => setMenuOpen((o) => !o)}
           />
-        </div>
+        </div>}
         <img src={withBase("/brand/row-logo.png")} alt={brandInfo.productName || "Roster On Wheels"} className="h-14 w-auto shrink-0" />
-        <div ref={searchRef} className="relative order-last w-full sm:order-none sm:ms-4 sm:w-[300px]">
+        {!topNav && <div ref={searchRef} className="relative order-last w-full sm:order-none sm:ms-4 sm:w-[300px]">
           <SearchField aria-label="Search the menu" placeholder="Search" value={query} onChange={(v) => { setQuery(v); if (v) setMenuOpen(true); }} />
           {!query && (
             <span className="pointer-events-none absolute inset-y-0 end-2 hidden items-center opacity-40 min-[1101px]:flex" aria-hidden>
               <Kbd>Ctrl L</Kbd>
             </span>
           )}
-        </div>
+        </div>}
         <div className="ms-auto flex flex-wrap items-center gap-2">
           {scope}
+          {/* Every signed-in shell (club, district, AG, Super Admin) offers the language choice, not only sign-in. */}
+          <LanguagePicker signedIn className="h-10 rounded-2lg border-border-button-default bg-background-primary-default text-text-primary" />
           {topbarEnd}
           {kind === "ag" && agDistricts.length > 1 && (
             <Select
@@ -258,6 +263,7 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
               Back to Search
             </Button>
           )}
+          {topNav && !fromSuperAdminSearch && <DashboardSwitcher currentKind={kind} />}
           {/* BoardUI user menu */}
           <Dropdown>
             <DropdownTrigger
@@ -283,10 +289,35 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
             </DropdownPopover>
           </Dropdown>
         </div>
+        {topNav && (
+          // The menu as tabs (no sidebar): a navy bar whose marigold pill glides to the open page. Scrolls sideways on narrow screens.
+          <nav aria-label={NAV_LABEL[kind]} className="order-last w-full overflow-x-auto [scrollbar-width:none]">
+            <ul className="relative m-0 inline-flex list-none items-center gap-1 rounded-lg bg-accent-950 p-1">
+              <Glide className="rounded-md bg-marigold" />
+              {visibleNav.map((item) => {
+                const selected = isActive(item.to);
+                return (
+                  <li key={item.to} className="shrink-0">
+                    <Link
+                      href={item.to}
+                      aria-current={selected ? "page" : undefined}
+                      className={cx(
+                        "relative block whitespace-nowrap rounded-md px-4 py-2 text-headline-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                        selected ? "text-accent-950" : "text-white hover:bg-white/10",
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
       </header>
 
       <div className="min-[1101px]:flex min-[1101px]:items-start">
-        <div className={cx(menuOpen ? "block" : "hidden", "p-3 min-[1101px]:sticky min-[1101px]:top-[var(--ag-header-h,73px)] min-[1101px]:block min-[1101px]:h-[calc(100vh-var(--ag-header-h,73px))] min-[1101px]:shrink-0 min-[1101px]:pe-0")}>
+        {!topNav && <div className={cx(menuOpen ? "block" : "hidden", "p-3 min-[1101px]:sticky min-[1101px]:top-[var(--ag-header-h,73px)] min-[1101px]:block min-[1101px]:h-[calc(100vh-var(--ag-header-h,73px))] min-[1101px]:shrink-0 min-[1101px]:pe-0")}>
           {/* Navy sidebar (owner 2 Dec); no collapse button (owner: it did not look good in the header) */}
           <aside
             id="ag-menu"
@@ -301,7 +332,7 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
               {groups.map((g) => (
                 <div key={g.name || "main"} className="flex flex-col gap-0.5">
                   {g.name && (
-                    <div className={"px-2 pb-1 text-body-2-medium text-accent-300"}>{g.name}</div>
+                    <div className="px-2 pb-1 text-[14px] font-semibold uppercase tracking-[0.16em] text-yellow-300">{g.name}</div>
                   )}
                   {buildMenu(g.items, query).map((e) => {
                     if (e.kind === "page") {
@@ -342,29 +373,19 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
               {sidebarFooter && <div className="px-2 text-caption-1-medium text-accent-200">{sidebarFooter}</div>}
             </div>
           </aside>
-        </div>
+        </div>}
 
         <main className="min-w-0 flex-1 pt-6 pb-14">
           <div className="px-[clamp(16px,2.6vw,36px)]">
             {tabs.length > 0 && currentItem?.section && (() => {
-              const SectionIcon = icons[currentItem.section] ?? RiDashboardLine;
               return (
                 // Section header: which menu item you are in, and its pages as tabs. The navy pill glides to the open
                 // page; the header stays still while the page under it changes. Each tab is its own URL. The links (not the
                 // <li>s) are `relative`: Glide measures offsetLeft from the list, and the text must sit above the pill.
-                <nav aria-label={`${currentItem.section} pages`} className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2lg border border-border-button-default bg-background-primary-default p-2 ps-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-950 text-accent-50">
-                      <SectionIcon className="size-5" aria-hidden />
-                    </span>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-headline-semibold leading-tight text-text-primary">{currentItem.section}</span>
-                      <span className="text-caption-1-medium text-text-tertiary">{tabs.length} pages</span>
-                    </span>
-                  </div>
+                <nav aria-label={`${currentItem.section} pages`} className="mb-5 flex">
                   <div className="min-w-0 max-w-full flex-1 overflow-x-auto [scrollbar-width:none]">
-                    <ul className="relative m-0 inline-flex list-none items-center gap-0.5 rounded-full bg-background-secondary-default p-1">
-                      <Glide className="rounded-full bg-accent-950" />
+                    <ul className="relative m-0 inline-flex list-none items-center gap-1 rounded-lg bg-accent-950 p-1">
+                      <Glide className="rounded-md bg-marigold" />
                       {tabs.map((t) => {
                         const selected = isActive(t.to);
                         return (
@@ -373,8 +394,8 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
                               href={t.to}
                               aria-current={selected ? "page" : undefined}
                               className={cx(
-                                "relative block whitespace-nowrap rounded-full px-3.5 py-1.5 text-body-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring",
-                                selected ? "text-accent-50" : "text-text-secondary hover:bg-background-primary-hover hover:text-text-primary",
+                                "relative block whitespace-nowrap rounded-md px-3.5 py-1.5 text-body-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                                selected ? "text-accent-950" : "text-white hover:bg-white/10",
                               )}
                             >
                               {t.label}
@@ -407,7 +428,7 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
                       {subheading && <p className="m-0 mt-1 text-body-regular text-text-secondary">{subheading}</p>}
                     </div>
                   )}
-                  {children}
+                  <HeroTitleHidden.Provider value={topNav}>{children}</HeroTitleHidden.Provider>
                 </div>
               </ViewTransition>
             )}

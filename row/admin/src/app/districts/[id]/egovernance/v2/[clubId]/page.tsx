@@ -52,6 +52,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { cmrUploadDate } from "@/components/cmr/cmrLabels";
 import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, Calendar, CheckCircle2, Clock, AlertCircle, ChevronDown, ChevronRight, ClipboardList, Award, Users, FileText, IndianRupee, Loader2, ExternalLink } from "@/components/icons";
 import { getClub, getMonthlyReportYears, getMonthlyReportMonths, getMonthlyReport, getClubCitation } from "@/services/api";
@@ -131,7 +132,10 @@ function classify(
 ): CmrStatus {
   if (item.isUploadedToDistrict) {
     const me = monthEndDate(item.month, yearLabel);
-    const uploaded = item.modifiedDate
+    // The real upload date (user 2026-12-02) - a save after the upload no longer makes it look late.
+    const uploaded = item.uploadedToDistrictDate
+      ? new Date(item.uploadedToDistrictDate)
+      : item.modifiedDate
       ? new Date(item.modifiedDate)
       : item.createdDate
         ? new Date(item.createdDate)
@@ -395,12 +399,12 @@ function DistrictAdminEGovClubDetailInner() {
                   <h3 className="text-sm font-semibold text-text-primary">
                     Per-Month Detail
                   </h3>
-                  <p className="text-[11px] text-text-secondary mt-0.5">
+                  <p className="text-[14px] text-text-secondary mt-0.5">
                     Tap any month to expand its submission detail · 12 months
                     (Jul–Jun)
                   </p>
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-text-secondary">
+                <div className="flex items-center gap-3 text-[14px] text-text-secondary">
                   {(
                     [
                       "submitted",
@@ -477,13 +481,16 @@ function DistrictAdminEGovClubDetailInner() {
                           >
                             <StatusIcon s={status} /> {STATUS_LABEL[status]}
                           </span>
-                          <span className="flex-1 text-[11px] text-text-secondary tabular-nums truncate">
+                          <span className="flex-1 text-[14px] text-text-secondary tabular-nums truncate">
                             {m.modifiedDate || m.createdDate
-                              ? `Last activity: ${fmtDate(m.modifiedDate ?? m.createdDate)}`
+                              ? `Last saved: ${fmtDate(m.modifiedDate ?? m.createdDate)}`
                               : "No activity recorded"}
+                            {m.isUploadedToDistrict
+                              ? (m.uploadedToDistrictDate ? ` · Last uploaded to District: ${cmrUploadDate(m.uploadedToDistrictDate)}` : " · Uploaded to District")
+                              : (m.modifiedDate || m.createdDate) ? " · Not uploaded" : ""}
                           </span>
                           <span
-                            className="text-[11px] text-accent-700 font-semibold hover:underline shrink-0 inline-flex items-center gap-1"
+                            className="text-[14px] text-accent-700 font-semibold hover:underline shrink-0 inline-flex items-center gap-1"
                             onClick={(e) => {
                               // Prevent the row-toggle when the user clicks
                               // the View CMR pseudo-link; we let the actual
@@ -748,7 +755,7 @@ function CitationPanel({
             <Award size={14} className="text-amber-500" />
             Awards Status
           </h3>
-          <p className="text-[11px] text-text-secondary mt-0.5">
+          <p className="text-[14px] text-text-secondary mt-0.5">
             Club&rsquo;s awards score breakdown
             {yearLabel ? ` · RY ${yearLabel}` : ""}
           </p>
@@ -810,7 +817,7 @@ function CitationPanel({
                 {citation.categories.map((c, i) => (
                   <span
                     key={`${c.category}-${i}`}
-                    className="inline-flex items-center gap-1 rounded-full bg-background-secondary-default px-2.5 py-1 text-[11px] font-medium text-text-primary"
+                    className="inline-flex items-center gap-1 rounded-full bg-background-secondary-default px-2.5 py-1 text-[14px] font-medium text-text-primary"
                   >
                     {c.category}
                     <span className="tabular-nums text-text-primary">

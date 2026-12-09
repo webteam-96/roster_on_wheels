@@ -17,6 +17,10 @@
     `dotnet publish -c Release -o publish-deploy` is always safe.
   -->
   <ItemGroup>
+    <InternalsVisibleTo Include="RotaryApi.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Remove="publish-deploy/**" />
     <Content Remove="publish-output/**" />
     <Content Remove="publish/**" />

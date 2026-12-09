@@ -31,6 +31,14 @@ class _RotaryAppState extends State<RotaryApp> with WidgetsBindingObserver {
   // Created once: a router built in build() was replaced on every rebuild (e.g. a language change),
   // which restarted navigation and lost the back stack.
   late final GoRouter _router;
+  // One messenger for the app, so sign-out can clear a snackbar left by the previous session (QA 7 Dec #6).
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  bool _wasLoggedIn = false;
+
+  void _clearSnackBarsOnSignOut() {
+    if (_wasLoggedIn && !_authProvider.isLoggedIn) _messenger.currentState?.clearSnackBars();
+    _wasLoggedIn = _authProvider.isLoggedIn;
+  }
 
   @override
   void initState() {
@@ -40,6 +48,7 @@ class _RotaryAppState extends State<RotaryApp> with WidgetsBindingObserver {
     _features = FeatureController(_authProvider);
     _websiteProvisioning = WebsiteProvisioningController();
     _router = AppRouter.createRouter(_authProvider, _maintenance, _features);
+    _authProvider.addListener(_clearSnackBarsOnSignOut);
     // Re-attach to a website purchase that was still provisioning last time.
     _websiteProvisioning.resume();
     WidgetsBinding.instance.addObserver(this);
@@ -48,6 +57,7 @@ class _RotaryAppState extends State<RotaryApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _authProvider.removeListener(_clearSnackBarsOnSignOut);
     _router.dispose();
     _maintenance.dispose();
     _features.dispose();
@@ -100,6 +110,7 @@ class _RotaryAppState extends State<RotaryApp> with WidgetsBindingObserver {
                   debugShowCheckedModeBanner: false,
                   theme: theme,
                   routerConfig: router,
+                  scaffoldMessengerKey: _messenger,
                   builder: (context, child) {
                     // Text is 120% of the design size, and grows with the phone's own text size from there.
                     // shortcut: capped at 160%, where the fixed-height rows still hold; raise it when they grow with the text.

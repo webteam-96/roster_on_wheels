@@ -10,12 +10,13 @@ import { prefetchAgData } from "./useAgData";
 
 export default function AgPrefetch() {
   const { selectedDistrictId } = useAuth();
-  const yearId = useAgYearId();
+  const { yearId, ready } = useAgYearId();
   useEffect(() => {
+    if (!ready) return;
     prefetchAgData(`ag-clubs:${yearId}:${selectedDistrictId}`, () => getAgDashboardClubs(yearId, null, selectedDistrictId));
     prefetchAgData(`ag-district:${yearId}:${selectedDistrictId}`, () => getAgDashboardDistrict(yearId, null, selectedDistrictId));
     prefetchAgData(`ag-membership:${yearId}:${selectedDistrictId}`, () => getAgDashboardMembership(yearId, null, selectedDistrictId));
     prefetchAgData(`ag-projects:${yearId}:${selectedDistrictId}`, () => getAgDashboardProjects(yearId, null, selectedDistrictId));
-  }, [yearId, selectedDistrictId]);
+  }, [yearId, selectedDistrictId, ready]);
   return null;
 }

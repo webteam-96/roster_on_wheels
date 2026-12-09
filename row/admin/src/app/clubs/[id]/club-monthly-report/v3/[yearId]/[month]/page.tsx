@@ -702,7 +702,7 @@ function ClubMonthlyReportV2WizardInner() {
                                       <>
                                         {project.projectType && (
                                           <span
-                                            className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border ${
+                                            className={`inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-full border ${
                                               project.projectType === "one_time"
                                                 ? "bg-status-blue-background text-status-blue-text border-separator-border"
                                                 : "bg-status-purple-background text-status-purple-text border-separator-border"
@@ -712,7 +712,7 @@ function ClubMonthlyReportV2WizardInner() {
                                           </span>
                                         )}
                                         {project.parentProjectId && (
-                                          <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-full border border-separator-border bg-status-yellow-background text-status-yellow-text">
+                                          <span className="inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-full border border-separator-border bg-status-yellow-background text-status-yellow-text">
                                             Child Project
                                           </span>
                                         )}
@@ -787,7 +787,7 @@ function ClubMonthlyReportV2WizardInner() {
               placeholder="Participation / hosting of events or projects above club level, with date, a short description and the Rotarians who took part."
               className="w-full rounded-2lg border border-border-button-default bg-background-primary-default px-3.5 py-2.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-border-focus-ring"
             />
-            <p className="mt-1 text-right text-[11px] tabular-nums text-text-tertiary">{additionalRemarks.length}/1000</p>
+            <p className="mt-1 text-right text-[14px] tabular-nums text-text-tertiary">{additionalRemarks.length}/1000</p>
           </div>
         </SectionCard>
       )}

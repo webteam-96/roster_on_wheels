@@ -375,7 +375,7 @@ export default function DistrictAdminAboutPage() {
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-slate-700">
                   Content *{" "}
-                  <span className="text-[10px] text-slate-400 font-normal">
+                  <span className="text-[14px] text-slate-400 font-normal">
                     (max {ABOUT_MAX_CHARS.toLocaleString()} characters)
                   </span>
                 </label>
@@ -471,9 +471,9 @@ function KpiTile({
         <Icon size={18} />
       </div>
       <div className="min-w-0">
-        <p className="text-[11px] uppercase tracking-wide text-slate-500 font-medium">{label}</p>
+        <p className="text-[14px] uppercase tracking-wide text-slate-500 font-medium">{label}</p>
         <p className="text-sm font-semibold text-slate-800 truncate">{value}</p>
-        {sublabel && <p className="text-[11px] text-slate-400 truncate">{sublabel}</p>}
+        {sublabel && <p className="text-[14px] text-slate-400 truncate">{sublabel}</p>}
       </div>
     </div>
   );

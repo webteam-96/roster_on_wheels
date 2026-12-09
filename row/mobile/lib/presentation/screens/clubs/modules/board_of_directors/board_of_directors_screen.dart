@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
@@ -304,7 +305,7 @@ class _BoardOfDirectorsScreenState extends State<BoardOfDirectorsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
               decoration: InputDecoration(
-                hintText: 'Search by name or designation...',
+                hintText: TranslationScope.of(context, 'Search by name or designation...'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -731,7 +732,7 @@ class _BodDirectorFormScreenState extends State<BodDirectorFormScreen> {
                             .map((y) => DropdownMenuItem<int>(
                                   value: y.id,
                                   child: Text(
-                                    '${y.yearLabel}${y.isCurrent ? " (Current)" : ""}',
+                                    currentYearLabel(context, y.yearLabel, y.isCurrent),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ))
@@ -907,7 +908,7 @@ class _BodDirectorFormScreenState extends State<BodDirectorFormScreen> {
         TextField(
           controller: _memberSearchCtrl,
           decoration: InputDecoration(
-            hintText: 'Search club members...',
+            hintText: TranslationScope.of(context, 'Search club members...'),
             prefixIcon: const Icon(Icons.search, size: 20),
             isDense: true,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),

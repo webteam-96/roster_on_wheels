@@ -161,7 +161,7 @@ export default function GoalOverviewMatrix({
                         <th className="sticky left-0 z-10 bg-inherit text-left px-3 py-2 font-medium align-top border-b border-r">
                           <div>{row.label}</div>
                           {row.groupName && row.groupName !== row.label && (
-                            <div className="text-[11px] font-normal text-muted-foreground">{row.groupName}</div>
+                            <div className="text-[14px] font-normal text-muted-foreground">{row.groupName}</div>
                           )}
                         </th>
                         {row.cells.map((cell) => (

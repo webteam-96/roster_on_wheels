@@ -1,6 +1,8 @@
 "use client";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { SaEmpty, SaHeader } from "@/app/settings/_ag/SaParts";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { CLUBS_TABS } from "@/components/superadmin/superAdminNav";
 import { Button as BButton } from "@/components/base/buttons/button";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
@@ -152,14 +154,14 @@ export default function ThemesPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <SaHeader title="Themes" lead="Website themes clubs and districts can pick, with their preview image."
+        <SaHeader tabs={<HeroTabs tabs={CLUBS_TABS} label="Clubs" />} swapKey="club-themes" title="Club themes" lead="Club website themes clubs can pick, with their preview image. District website themes are built in and picked by each district."
           actions={<BButton leadingIcon={RiAddLine} onClick={openAddDialog}>Add Theme</BButton>} />
 
         <AgCard ariaLabel="Themes">
           <AgSectionHead title="All themes" hint={loading ? "Loading" : `${fmtInt(themes.length)} themes, ${fmtInt(themes.filter((t) => !t.themeImagePath).length)} without a preview image.`}
             action={!loading && themes.length > 0 ? <SearchField aria-label="Search themes" placeholder="Search themes" value={searchQuery} onChange={setSearchQuery} className="w-full sm:w-[260px]" /> : undefined} />
           {loading ? <SkeletonText lines={8} /> : themes.length === 0 ? (
-            <SaEmpty icon={RiPaletteLine} title="No themes yet" text="Themes give club and district websites their look. Add the first one."
+            <SaEmpty icon={RiPaletteLine} title="No themes yet" text="Themes give club websites their look. Add the first one."
               action={<BButton size="small" leadingIcon={RiAddLine} onClick={openAddDialog}>Add Theme</BButton>} />
           ) : filteredThemes.length === 0 ? (
             <SaEmpty icon={RiSearchLine} title="No results" text={<>Nothing matches &quot;{searchQuery}&quot;.</>} />

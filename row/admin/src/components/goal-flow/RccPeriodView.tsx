@@ -20,8 +20,9 @@ const MONTH = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep"
 const QUARTERS = [{ label: "Q1 · Jul-Sep", months: [7, 8, 9] }, { label: "Q2 · Oct-Dec", months: [10, 11, 12] },
   { label: "Q3 · Jan-Mar", months: [1, 2, 3] }, { label: "Q4 · Apr-Jun", months: [4, 5, 6] }];
 
+// Money (two = a fund / contribution line) shows with $ as on the main pages; counts with a comma (user 2026-12-02).
 const fmt = (v: number | null | undefined, two = false) =>
-  v == null ? "—" : two ? (Math.round(v * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : String(Math.round(v));
+  v == null ? "—" : two ? "$" + (Math.round(v * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : Math.round(v).toLocaleString("en-IN");
 
 // GoalSettingService.SpreadTarget: less than one per slot = one each from the first slot; else equal, leftover last.
 function spread(total: number, slots: number): number[] {
@@ -107,19 +108,18 @@ export default function RccPeriodView({ load, reloadKey, yearLabel, groupOf, onR
   return (
     <div className="space-y-5 p-1">
       <div className="flex flex-wrap items-center gap-3 text-go-meta text-go-text-secondary">
-        <span className="font-bold text-go-text-primary">Achieved vs {dsg ? "District Set Goal" : "Target"}:</span>
+        <span className="font-bold text-go-text-primary">Achieved vs {dsg ? "District Set Goal" : "Goal"}:</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-go-sm bg-go-danger-50" /> Below</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-go-sm bg-go-warning-50" /> Equal</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-go-sm bg-go-success-50" /> Above</span>
       </div>
       {groups.map((g) => {
         const hasBase = !dsg && g.lines.some((l) => l.baseline != null);
-        const T = dsg ? "Goal" : "Target";
+        const T = "Goal";
         return (
           <div key={g.name} className="rounded-go-lg border border-go-border bg-go-surface overflow-hidden">
             <div className="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-go-value font-bold text-white bg-go-navy-900 border-b-[3px] border-go-gold-500">
               {g.name}
-              <span className="text-go-meta font-semibold text-go-navy-50">Auto-calculated by ROW</span>
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 {onReport && (
                   <Button variant="outline" size="sm" type="button" disabled={busy}
@@ -138,8 +138,8 @@ export default function RccPeriodView({ load, reloadKey, yearLabel, groupOf, onR
                     <th rowSpan={2} className="px-3 py-2 text-left sticky left-0 z-10 bg-go-navy-700">Particulars</th>
                     {hasBase && <th rowSpan={2} className="px-2 py-2 text-right leading-tight">As on<br />July 1st</th>}
                     {dsg && <th rowSpan={2} className="px-2 py-2 text-right leading-tight">RCC<br />Goal</th>}
-                    <th rowSpan={2} className="px-2 py-2 text-right leading-tight">{dsg ? <>District<br />Set Goal</> : "Target"}</th>
-                    {hasBase && <th rowSpan={2} className="px-2 py-2 text-right leading-tight">Target<br />Details</th>}
+                    <th rowSpan={2} className="px-2 py-2 text-right leading-tight">{dsg ? <>District<br />Set Goal</> : "Goal"}</th>
+                    {hasBase && <th rowSpan={2} className="px-2 py-2 text-right leading-tight">Goal<br />Details</th>}
                     <th rowSpan={2} className="px-2 py-2 text-right">Achieved</th>
                     {!dsg && <th rowSpan={2} className="px-2 py-2 text-right" title="% Achievement">% Ach.</th>}
                     {slots.map((s) => (

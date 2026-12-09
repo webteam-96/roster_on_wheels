@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
@@ -14,6 +15,7 @@ import '../../../../widgets/common/empty_state_widget.dart';
 import '../../../../widgets/common/loading_widget.dart';
 import '../../../../widgets/common/rotary_year_bar.dart';
 import 'committee_member_form_screen.dart';
+import 'committee_tools.dart';
 import 'district_committee_group_form_screen.dart';
 import 'district_committee_member_detail_screen.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
@@ -260,8 +262,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
         final resp = await _api.get<List<dynamic>>(
           '$_base/groups/${g.id}/members',
           queryParams: {'search': q, 'pageSize': 200},
-          fromJson: (j) =>
-              j is List ? j : ((j as Map)['items'] as List? ?? const []),
+          fromJson: (j) => j is List ? j : ((j as Map)['items'] as List? ?? const []),
         );
         return (group: g, members: resp.data ?? const []);
       } catch (_) {
@@ -279,9 +280,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
         final name = (raw['name'] ?? '').toString().trim();
         if (name.isEmpty) continue;
         final memberId = raw['memberId'];
-        final key = (memberId is int && memberId > 0)
-            ? 'm$memberId'
-            : 'n${name.toLowerCase()}';
+        final key = (memberId is int && memberId > 0) ? 'm$memberId' : 'n${name.toLowerCase()}';
         final acc = byPerson.putIfAbsent(
           key,
           () => _PersonAccum(
@@ -303,9 +302,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
           acc.groups.add((
             id: r.group.id,
             name: r.group.groupName,
-            designation: (raw['districtDesignation'] ?? raw['designation'] ?? '')
-                .toString()
-                .trim(),
+            designation: (raw['districtDesignation'] ?? raw['designation'] ?? '').toString().trim(),
           ));
         }
       }
@@ -340,9 +337,8 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
         '$_base/members/available-years',
         fromJson: (j) => j as List<dynamic>,
       );
-      List<_RotaryYear> years = (availResp.data ?? [])
-          .map((e) => _RotaryYear.fromJson(e as Map<String, dynamic>))
-          .toList();
+      List<_RotaryYear> years =
+          (availResp.data ?? []).map((e) => _RotaryYear.fromJson(e as Map<String, dynamic>)).toList();
       // Always pull the full rotary-year master list so the Add Member / Add
       // Group pickers can offer new years too (available-years only carries
       // years that already have committee data).
@@ -350,9 +346,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
         '/api/rotary-years',
         fromJson: (j) => j as List<dynamic>,
       );
-      final all = (allResp.data ?? [])
-          .map((e) => _RotaryYear.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final all = (allResp.data ?? []).map((e) => _RotaryYear.fromJson(e as Map<String, dynamic>)).toList();
       _allYears = all;
       if (years.isEmpty) {
         final cur = all.where((y) => y.isCurrent).toList();
@@ -360,8 +354,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
       }
       final current = years.firstWhere(
         (y) => y.isCurrent,
-        orElse: () =>
-            years.isNotEmpty ? years.first : const _RotaryYear(id: 0, yearLabel: ''),
+        orElse: () => years.isNotEmpty ? years.first : const _RotaryYear(id: 0, yearLabel: ''),
       );
       if (!mounted) return;
       setState(() {
@@ -401,8 +394,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _loadingData = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Failed to load: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to load: $e')));
     }
   }
 
@@ -413,9 +405,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
         queryParams: {'yearId': yearId, 'pageSize': 200},
         fromJson: (j) => j is List ? j : ((j as Map)['items'] as List? ?? const []),
       );
-      return (resp.data ?? [])
-          .map((e) => _Member.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return (resp.data ?? []).map((e) => _Member.fromJson(e as Map<String, dynamic>)).toList();
     } on ApiException catch (e) {
       if (e.statusCode == 404) return const [];
       rethrow;
@@ -429,9 +419,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
         queryParams: {'yearId': yearId, 'pageSize': 200},
         fromJson: (j) => j is List ? j : ((j as Map)['items'] as List? ?? const []),
       );
-      return (resp.data ?? [])
-          .map((e) => _Group.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return (resp.data ?? []).map((e) => _Group.fromJson(e as Map<String, dynamic>)).toList();
     } on ApiException catch (e) {
       if (e.statusCode == 404) return const [];
       rethrow;
@@ -489,8 +477,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
 
   void _pushGroup(int id, String name) {
     final encoded = Uri.encodeComponent(name);
-    context.push(
-        '/districts/${widget.districtId}/district-committee/groups/$id?name=$encoded');
+    context.push('/districts/${widget.districtId}/district-committee/groups/$id?name=$encoded');
   }
 
   // ── Add / edit / delete ─────────────────────────────────────────────────────
@@ -499,8 +486,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
     // years that already have committee data.
     final yearSource = _allYears.isNotEmpty ? _allYears : _years;
     final yearOpts = yearSource
-        .map((y) => CommitteeMemberYearOption(
-            id: y.id, yearLabel: y.yearLabel, isCurrent: y.isCurrent))
+        .map((y) => CommitteeMemberYearOption(id: y.id, yearLabel: y.yearLabel, isCurrent: y.isCurrent))
         .toList();
     final initial = existing == null
         ? null
@@ -542,13 +528,11 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
     // years that already have committee data.
     final yearSource = _allYears.isNotEmpty ? _allYears : _years;
     final yearOpts = yearSource
-        .map((y) => CommitteeGroupFormYear(
-            id: y.id, yearLabel: y.yearLabel, isCurrent: y.isCurrent))
+        .map((y) => CommitteeGroupFormYear(id: y.id, yearLabel: y.yearLabel, isCurrent: y.isCurrent))
         .toList();
     final initial = existing == null
         ? null
-        : CommitteeGroupFormInitial(
-            id: existing.id, groupName: existing.groupName, yearId: existing.yearId);
+        : CommitteeGroupFormInitial(id: existing.id, groupName: existing.groupName, yearId: existing.yearId);
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DistrictCommitteeGroupFormScreen(
@@ -565,31 +549,28 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
   }
 
   Future<void> _deleteMember(_Member m) async {
-    final ok = await _confirm(
-        'Delete member?', 'Remove "${m.name}" from the committee? This cannot be undone.');
+    final ok = await _confirm('Delete member?', 'Remove "${m.name}" from the committee? This cannot be undone.');
     if (!ok) return;
     try {
       await _api.delete('$_base/members/${m.id}');
       if (mounted && _selectedYearId != null) await _loadData(_selectedYearId!);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
       }
     }
   }
 
   Future<void> _deleteGroup(_Group g) async {
-    final ok = await _confirm('Delete Group',
-        "Delete group '${g.groupName}'? This also removes all its members and sub-groups.");
+    final ok = await _confirm(
+        'Delete Group', "Delete group '${g.groupName}'? This also removes all its members and sub-groups.");
     if (!ok) return;
     try {
       await _api.delete('$_base/groups/${g.id}');
       if (mounted && _selectedYearId != null) await _loadData(_selectedYearId!);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
       }
     }
   }
@@ -601,9 +582,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
         title: Text(title),
         content: Text(message),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Delete', style: TextStyle(color: AppColors.error)),
@@ -617,8 +596,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
   // ── Build ───────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
-    final canManage =
-        context.watch<AuthProvider>().canEditDistrict(widget.districtId);
+    final canManage = context.watch<AuthProvider>().canEditDistrict(widget.districtId);
     final body = _loading
         ? const LoadingWidget()
         : _error != null
@@ -652,10 +630,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
                         margin: EdgeInsets.zero,
                         options: [
                           for (final y in _years)
-                            RotaryYearOption(
-                                value: y.id,
-                                label: y.yearLabel,
-                                isCurrent: y.isCurrent),
+                            RotaryYearOption(value: y.id, label: y.yearLabel, isCurrent: y.isCurrent),
                         ],
                         onChanged: (v) {
                           setState(() => _selectedYearId = v);
@@ -673,38 +648,61 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-              TextField(
-                controller: _searchCtrl,
-                onChanged: _onSearchChanged,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: 'Search people (shows their groups), bearers, groups',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Close',
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            _onSearchChanged('');
-                          },
-                        ),
-                  isDense: true,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                  filled: true,
-                  fillColor: AppColors.surface,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: AppColors.border),
+              Row(children: [
+                Expanded(
+                    child: TextField(
+                  controller: _searchCtrl,
+                  onChanged: _onSearchChanged,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: TranslationScope.of(context, 'Search people (shows their groups), bearers, groups'),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Close',
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              _onSearchChanged('');
+                            },
+                          ),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    filled: true,
+                    fillColor: AppColors.surface,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: AppColors.border),
+                )),
+                if (canManage)
+                  CommitteeToolsMenu(
+                    lists: [
+                      (
+                        label: 'Reorder office-bearers',
+                        url: '$_base/members/reorder',
+                        items: [for (final m in _members) (m.id, m.name)]
+                      ),
+                      (
+                        label: 'Reorder groups',
+                        url: '$_base/groups/reorder',
+                        items: [for (final g in _groups) (g.id, g.groupName)]
+                      ),
+                    ],
+                    removedUrl:
+                        '$_base/members/non-sync-removed${_selectedYearId == null ? '' : '?yearId=$_selectedYearId'}',
+                    addBackUrl: (id) => '$_base/members/$id/add-as-non-member',
+                    onChanged: () {
+                      if (_selectedYearId != null) _loadData(_selectedYearId!);
+                    },
                   ),
-                ),
-              ),
+              ]),
             ],
           ),
         ),
@@ -713,9 +711,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
               ? const LoadingWidget()
               : RowRefresh(
                   color: AppColors.primary,
-                  onRefresh: () => _selectedYearId != null
-                      ? _loadData(_selectedYearId!)
-                      : Future.value(),
+                  onRefresh: () => _selectedYearId != null ? _loadData(_selectedYearId!) : Future.value(),
                   child: _buildList(canManage),
                 ),
         ),
@@ -737,9 +733,8 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
             EmptyStateWidget(
               icon: Icons.groups_outlined,
               title: 'Nothing here yet',
-              subtitle: canManage
-                  ? 'Use the + button to add an office bearer or group.'
-                  : 'No committee data for this year.',
+              subtitle:
+                  canManage ? 'Use the + button to add an office bearer or group.' : 'No committee data for this year.',
             ),
           ],
         );
@@ -754,8 +749,7 @@ class _DistrictCommitteeScreenState extends State<DistrictCommitteeScreen> {
     }
 
     // Search mode: person→groups results + office-bearer + group-name matches.
-    final nothing =
-        members.isEmpty && groups.isEmpty && _personGroups.isEmpty;
+    final nothing = members.isEmpty && groups.isEmpty && _personGroups.isEmpty;
     if (nothing && _searchingGroups) {
       return const Center(child: LoadingWidget());
     }
@@ -918,9 +912,7 @@ class _PersonGroupsCard extends StatelessWidget {
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: photo != null
-                          ? Image.network(photo,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => _initialsBox())
+                          ? Image.network(photo, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _initialsBox())
                           : _initialsBox(),
                     ),
                     const SizedBox(width: 12),
@@ -930,15 +922,13 @@ class _PersonGroupsCard extends StatelessWidget {
                         children: [
                           Text(
                             person.name,
-                            style: AppTextStyles.bodyMedium
-                                .copyWith(fontWeight: FontWeight.w700),
+                            style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
                             'In $n ${n == 1 ? 'group' : 'groups'}',
-                            style: AppTextStyles.caption
-                                .copyWith(color: AppColors.textSecondary),
+                            style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
                           ),
                         ],
                       ),
@@ -950,13 +940,11 @@ class _PersonGroupsCard extends StatelessWidget {
               const Divider(height: 1),
               for (final g in person.groups)
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.groups_2_outlined,
-                          size: 16, color: AppColors.primary),
+                      const Icon(Icons.groups_2_outlined, size: 16, color: AppColors.primary),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -964,16 +952,14 @@ class _PersonGroupsCard extends StatelessWidget {
                           children: [
                             Text(
                               g.designation.isNotEmpty ? g.designation : g.name,
-                              style: AppTextStyles.body
-                                  .copyWith(fontWeight: FontWeight.w700),
+                              style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                             if (g.designation.isNotEmpty)
                               Text(
                                 g.name,
-                                style: AppTextStyles.caption.copyWith(
-                                    color: AppColors.textSecondary),
+                                style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -1054,8 +1040,7 @@ class _MemberRow extends StatelessWidget {
                     if (member.designation.trim().isNotEmpty)
                       Text(
                         member.designation.trim(),
-                        style: AppTextStyles.caption
-                            .copyWith(color: AppColors.textSecondary),
+                        style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1064,8 +1049,7 @@ class _MemberRow extends StatelessWidget {
                         Expanded(
                           child: Text(
                             member.name.isEmpty ? 'Unnamed' : member.name,
-                            style: AppTextStyles.bodyMedium
-                                .copyWith(fontWeight: FontWeight.w700),
+                            style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -1073,8 +1057,7 @@ class _MemberRow extends StatelessWidget {
                         if (!member.isMember) ...[
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: AppColors.warning.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
@@ -1108,8 +1091,7 @@ class _MemberRow extends StatelessWidget {
   Widget _initialsBox() => Center(
         child: Text(
           _initials(member.name),
-          style: const TextStyle(
-              color: AppColors.primary, fontWeight: FontWeight.bold),
+          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
         ),
       );
 }
@@ -1160,8 +1142,7 @@ class _GroupRow extends StatelessWidget {
                   children: [
                     Text(
                       group.groupName,
-                      style: AppTextStyles.bodyMedium
-                          .copyWith(fontWeight: FontWeight.w700),
+                      style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w700),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),

@@ -1,0 +1,13 @@
+ROW translation languages (source: row/admin/src/i18n/config.ts, SUPPORTED_LOCALES)
+
+en  English (source and default)
+fr  French
+de  German
+it  Italian
+ja  Japanese
+ko  Korean
+pt  Portuguese
+es  Spanish
+
+Only English has hand-written message files (row/admin/messages/en/). The other 7 are translated through the API at
+runtime; text not yet translated shows in English.

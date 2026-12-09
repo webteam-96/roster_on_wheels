@@ -16,17 +16,26 @@ describe("Fellowship design tokens", () => {
     expect(vars.size).toBeGreaterThan(100);
   });
 
-  it("remaps the blue family to Fellowship blues", () => {
-    for (const name of ["blue", "indigo", "sky", "cyan", "teal", "violet", "purple", "fuchsia", "pink"]) {
+  // Navy + gold (7 Dec 2026, modelled on the RIZones admin): blue-like families split by role instead of all one navy.
+  it("maps indigo, violet and purple onto the navy ramp", () => {
+    for (const name of ["blue", "indigo", "violet", "purple", "navy"]) {
+      expect(c(name, "950")).toBe("#0b2a5e");
       expect(c(name, "700")).toBe("#17458f");
-      expect(c(name, "500")).toBe("#0067c8");
+      expect(c(name, "50")).toBe("#eef3fb");
     }
   });
 
-  it("remaps the neutral family to ink-tinted neutrals", () => {
+  it("maps sky and cyan to azure, teal to teal, pink and fuchsia to rose, lime to green", () => {
+    for (const name of ["sky", "cyan"]) expect(c(name, "500")).toBe("#2f6fd6");
+    expect(c("teal", "600")).toBe("#0d9488");
+    for (const name of ["pink", "fuchsia"]) expect(c(name, "600")).toBe("#e11d48");
+    expect(c("lime", "200")).toBe("#bbf7d0");
+  });
+
+  it("remaps the neutral family to slate ink", () => {
     for (const name of ["slate", "gray", "zinc", "neutral", "stone"]) {
-      expect(c(name, "800")).toBe("#1b2c42");
-      expect(c(name, "50")).toBe("#f7f9fc");
+      expect(c(name, "800")).toBe("#1e293b");
+      expect(c(name, "50")).toBe("#f8fafc");
     }
   });
 

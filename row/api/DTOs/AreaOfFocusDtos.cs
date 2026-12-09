@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class AreaOfFocusDto
@@ -14,7 +15,9 @@ public class AreaOfFocusDto
 public class CreateAreaOfFocusDto
 {
     public int ModuleId { get; set; }
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string Name { get; set; } = "";
+    [MaxLength(500)]
     public string? ImagePath { get; set; }
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
@@ -23,7 +26,9 @@ public class CreateAreaOfFocusDto
 public class UpdateAreaOfFocusDto
 {
     public int ModuleId { get; set; }
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string Name { get; set; } = "";
+    [MaxLength(500)]
     public string? ImagePath { get; set; }
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;

@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
@@ -873,7 +874,7 @@ class _PerClubBreakdownState extends State<_PerClubBreakdown> {
       style: AppFonts.body(
           fontSize: 13, color: AppColors.textPrimary),
       decoration: InputDecoration(
-        hintText: 'Search club…',
+        hintText: TranslationScope.of(context, 'Search club…'),
         hintStyle: AppFonts.body(
             fontSize: 13, color: AppColors.slate400),
         prefixIcon: const Icon(Icons.search_rounded,

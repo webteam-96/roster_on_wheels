@@ -12,8 +12,7 @@ import {
 import { fileTimestamp } from "@/lib/dateUtils";
 import { appLocale } from "@/lib/appFormat";
 import { fmtInt } from "@/components/dashboard/formatters";
-import { AgBento, AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
-import { AgDonut } from "@/components/ag/AgCharts";
+import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Chip } from "@/components/base/badges/chip";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
@@ -102,13 +101,7 @@ export default function EmailLogPanel({ base, backHref }: { base: string; backHr
   };
 
   const totalPages = Math.ceil(total / pageSize) || 1;
-  const sent = summary?.totalSent ?? 0, failed = summary?.totalFailed ?? 0, all = summary?.totalAll ?? 0;
-  const other = Math.max(0, all - sent - failed);
-  const delivery = [
-    { id: "s", name: "Sent", value: sent, display: fmtInt(sent) },
-    { id: "f", name: "Failed", value: failed, display: fmtInt(failed) },
-    { id: "p", name: "Pending", value: other, display: fmtInt(other) },
-  ];
+  const failed = summary?.totalFailed ?? 0, all = summary?.totalAll ?? 0;
 
   return (
     <AgPage>
@@ -129,26 +122,27 @@ export default function EmailLogPanel({ base, backHref }: { base: string; backHr
 
       <ErrorAlert open={!!errorMessage} title="Email Log" description={errorMessage ?? ""} onOk={() => setErrorMessage(null)} />
 
-      <AgBento>
-        <AgCard className="lg:col-span-4">
-          <AgSectionHead title="Delivery" hint={`All emails for this ${scope}, by result`} />
-          {all > 0
-            ? <AgDonut items={delivery} metric="emails" total={fmtInt(all)} />
-            : <p className="m-0 text-body-regular text-text-secondary">No emails yet. They appear here once the {scope} sends its first announcement, event or mass email.</p>}
-        </AgCard>
-
-        <AgCard className="lg:col-span-8">
-          <AgSectionHead title="Find emails" hint="Filter by date, recipient, subject or result" />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="flex flex-col gap-1 lg:col-span-3">
+      <AgCard>
+        <AgSectionHead title="Emails" hint={loading ? "Loading" : `${fmtInt(total)} match the filters`} action={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" size="small" onClick={handleExport} disabled={exporting || total === 0} leadingIcon={RiDownload2Line}>
+              {exporting ? "Exporting" : "Export to Excel"}
+            </Button>
+            <Button variant="secondary" size="small" onClick={resetFilters} leadingIcon={RiResetLeftLine}>Reset</Button>
+            <Button size="small" onClick={() => fetchLogs(1)} leadingIcon={RiSearchLine}>Search</Button>
+          </div>
+        } />
+        <div className="mb-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
+            <div className="flex flex-col gap-1 lg:col-span-2">
               <Label>From</Label>
               <DatePicker aria-label="From date" value={toCal(fromDate)} onChange={(v) => setFromDate(v ? v.toString() : "")} />
             </div>
-            <div className="flex flex-col gap-1 lg:col-span-3">
+            <div className="flex flex-col gap-1 lg:col-span-2">
               <Label>To</Label>
               <DatePicker aria-label="To date" value={toCal(toDate)} onChange={(v) => setToDate(v ? v.toString() : "")} />
             </div>
-            <div className="lg:col-span-6">
+            <div className="lg:col-span-2">
               <Select label="Status" selectedKey={status} onSelectionChange={(k) => { if (k != null) setStatus(String(k)); }}>
                 <SelectItem id="all">All</SelectItem>
                 <SelectItem id="Sent">Sent</SelectItem>
@@ -156,21 +150,10 @@ export default function EmailLogPanel({ base, backHref }: { base: string; backHr
                 <SelectItem id="Pending">Pending</SelectItem>
               </Select>
             </div>
-            <div className="lg:col-span-6"><Input label="Recipient email" placeholder="Contains" value={recipient} onChange={setRecipient} /></div>
-            <div className="lg:col-span-6"><Input label="Subject" placeholder="Contains" value={subject} onChange={setSubject} /></div>
+            <div className="lg:col-span-3"><Input label="Recipient email" placeholder="Contains" value={recipient} onChange={setRecipient} /></div>
+            <div className="lg:col-span-3"><Input label="Subject" placeholder="Contains" value={subject} onChange={setSubject} /></div>
           </div>
-          <div className="mt-5 flex flex-wrap justify-end gap-2">
-            <Button variant="secondary" size="small" onClick={handleExport} disabled={exporting || total === 0} leadingIcon={RiDownload2Line}>
-              {exporting ? "Exporting" : "Export to Excel"}
-            </Button>
-            <Button variant="secondary" size="small" onClick={resetFilters} leadingIcon={RiResetLeftLine}>Reset</Button>
-            <Button size="small" onClick={() => fetchLogs(1)} leadingIcon={RiSearchLine}>Search</Button>
-          </div>
-        </AgCard>
-      </AgBento>
-
-      <AgCard>
-        <AgSectionHead title="Emails" hint={loading ? "Loading" : `${fmtInt(total)} match the filters`} />
+        </div>
         {loading ? (
           <SkeletonText lines={8} />
         ) : items.length === 0 ? (

@@ -1,6 +1,8 @@
 "use client";
 
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SETUP_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard } from "@/components/ag/AgUi";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -81,7 +83,7 @@ export default function RiCodesPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <AgHero title="RI codes" lead="Member types and join / termination reasons for the Rotary.org sync. RI officer titles are set on each designation." />
+        <AgHero tabs={<HeroTabs tabs={SETUP_TABS} label="Setup" />} swapKey="ri-codes" title="RI codes" lead="Member types and join / termination reasons for the Rotary.org sync. RI officer titles are set on each designation." />
 
         {codes === null ? <TableSkeleton rows={6} /> : LISTS.map(({ kind, title, help }) => {
           const rows = codes.filter((c) => c.kind === kind);

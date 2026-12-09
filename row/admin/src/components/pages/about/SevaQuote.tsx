@@ -25,7 +25,7 @@ export function SevaQuote() {
           <p
             data-animate="up"
             data-animate-duration="0.7"
-            className="mx-auto mt-10 max-w-2xl text-[15px] leading-relaxed text-ink/70 sm:text-base"
+            className="mx-auto mt-10 max-w-2xl text-[16px] leading-relaxed text-ink/70 sm:text-base"
           >
             Our commitment to Service Above Self is evident in the numerous local and
             international projects undertaken by Rotary Clubs across these nations.

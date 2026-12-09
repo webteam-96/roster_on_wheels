@@ -28,17 +28,18 @@ import { appLocale } from "@/lib/appFormat";
 import { ListPageSkeleton } from "@/components/row/AppKit";
 import { withBase, BASE_PATH } from "@/lib/basePath";
 import { AgCard, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
-import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { PAYMENTS_DUES_TABS } from "@/components/superadmin/superAdminNav";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
 import { Select as BSelect, SelectItem as BSelectItem } from "@/components/base/select/select";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { Switch } from "@/components/base/switch/switch";
-import { Chip } from "@/components/base/badges/chip";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
 import { RowMenu } from "@/app/club-admin-dashboard/communication/commsUi";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { cx } from "@/utils/cx";
-import { RiAddLine, RiArrowLeftLine, RiExternalLinkLine, RiLinkM, RiPencilLine } from "@remixicon/react";
+import { RiAddLine, RiExternalLinkLine, RiLinkM, RiPencilLine } from "@remixicon/react";
 interface MembershipDuesItem {
   id: number;
   districtNumber?: string;
@@ -209,11 +210,11 @@ export default function MembershipDuesPage() {
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
         <AgHero
-          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Payments and dues</HeroChip></>}
+          tabs={<HeroTabs tabs={PAYMENTS_DUES_TABS} label="Payments and dues" />}
+          swapKey="club-dues"
           title="Club Dues"
           lead="Payment links clubs send to members for their dues, with collection, settlements and reminders."
           action={<div className="flex gap-2">
-            <BButtonLink href="/settings/payments-and-dues" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Payments</BButtonLink>
             <BButtonLink href="/settings/membership-dues/create" size="small" leadingIcon={RiAddLine}>New club dues</BButtonLink>
           </div>}
         >
@@ -226,27 +227,28 @@ export default function MembershipDuesPage() {
         <DuesDraftsCard kind="club" stepLabels={["Basic Info & Payment", "Fee Types & Amounts", "Vendor Splits", "Member List", "Images & Email"]} />
 
         <AgCard>
-          <AgSectionHead title="All club dues" hint={loading ? "Loading" : `${fmtInt(filtered.length)} of ${fmtInt(items.length)}`} />
-          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="sm:col-span-2 lg:col-span-6"><SearchField aria-label="Search club dues" placeholder="Search title, club or district" value={search} onChange={setSearch} /></div>
-            <div className="lg:col-span-2">
-              <BSelect aria-label="District" selectedKey={districtFilter || "all"} onSelectionChange={(k) => setDistrictFilter(k == null || k === "all" ? "" : String(k))}>
-                {[<BSelectItem key="all" id="all">All districts</BSelectItem>, ...availableDistricts.map(d => <BSelectItem key={d} id={d}>{d}</BSelectItem>)]}
-              </BSelect>
+          <AgSectionHead title="All club dues" action={
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="w-full sm:w-72"><SearchField aria-label="Search club dues" placeholder="Search title, club or district" value={search} onChange={setSearch} /></div>
+              <div className="w-full sm:w-40">
+                <BSelect aria-label="District" selectedKey={districtFilter || "all"} onSelectionChange={(k) => setDistrictFilter(k == null || k === "all" ? "" : String(k))}>
+                  {[<BSelectItem key="all" id="all">All districts</BSelectItem>, ...availableDistricts.map(d => <BSelectItem key={d} id={d}>{d}</BSelectItem>)]}
+                </BSelect>
+              </div>
+              <div className="w-full sm:w-40">
+                <BSelect aria-label="Rotary year" selectedKey={yearFilter || "all"} onSelectionChange={(k) => setYearFilter(k == null || k === "all" ? "" : String(k))}>
+                  {[<BSelectItem key="all" id="all">All years</BSelectItem>, ...availableYears.map(y => <BSelectItem key={y} id={y}>{y}</BSelectItem>)]}
+                </BSelect>
+              </div>
+              <div className="w-full sm:w-40">
+                <BSelect aria-label="Status" selectedKey={statusFilter} onSelectionChange={(k) => k != null && setStatusFilter(String(k))}>
+                  <BSelectItem id="all">All statuses</BSelectItem>
+                  <BSelectItem id="active">Active</BSelectItem>
+                  <BSelectItem id="inactive">Inactive</BSelectItem>
+                </BSelect>
+              </div>
             </div>
-            <div className="lg:col-span-2">
-              <BSelect aria-label="Rotary year" selectedKey={yearFilter || "all"} onSelectionChange={(k) => setYearFilter(k == null || k === "all" ? "" : String(k))}>
-                {[<BSelectItem key="all" id="all">All years</BSelectItem>, ...availableYears.map(y => <BSelectItem key={y} id={y}>{y}</BSelectItem>)]}
-              </BSelect>
-            </div>
-            <div className="lg:col-span-2">
-              <BSelect aria-label="Status" selectedKey={statusFilter} onSelectionChange={(k) => k != null && setStatusFilter(String(k))}>
-                <BSelectItem id="all">All statuses</BSelectItem>
-                <BSelectItem id="active">Active</BSelectItem>
-                <BSelectItem id="inactive">Inactive</BSelectItem>
-              </BSelect>
-            </div>
-          </div>
+          } />
 
           {loading ? (
             <SkeletonText lines={8} />
@@ -289,8 +291,7 @@ export default function MembershipDuesPage() {
                       </td>
                       <td className={agTd}>
                         <div className="flex items-center gap-2">
-                          <Switch aria-label={`Link active: ${item.purpose || item.id}`} isSelected={item.isActive} onChange={() => handleToggle(item)} size="sm" />
-                          <Chip variant="caption" color={item.isActive ? "lime" : "neutral"}>{item.isActive ? "Active" : "Off"}</Chip>
+                          <Switch aria-label={`Link active: ${item.purpose || item.id}`} isSelected={item.isActive} onChange={() => handleToggle(item)} size="sm" status />
                         </div>
                       </td>
                       <td className={cx(agTd, "whitespace-nowrap")}>

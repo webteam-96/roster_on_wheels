@@ -180,6 +180,38 @@ public partial class GoalSettingService
                 if (exact.TryGetValue(v, out var nv)) cell.Value = nv;
                 else if (v.StartsWith("Target for ", StringComparison.Ordinal)) cell.Value = "Goal for " + v["Target for ".Length..];
             }
+            // Money as on the screens (user 2026-12-02): every figure of a fund / contribution row - and its Goal /
+            // Achieved lines underneath - shows "$" with commas; counts get commas. % cells keep their own format.
+            var money = new System.Text.RegularExpressions.Regex("fund|contribution|giving|csr|endowment|per capita", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            bool inMoney = false;
+            foreach (var row in ws.RowsUsed())
+            {
+                var lab = row.Cell(1).GetString();
+                if (lab.Length > 0 && !lab.StartsWith(" ", StringComparison.Ordinal) && lab != "Particulars") inMoney = money.IsMatch(lab);
+                foreach (var cell in row.CellsUsed(c => c.DataType == XLDataType.Number && c.Address.ColumnNumber > 1))
+                {
+                    var nf = cell.Style.NumberFormat.Format ?? "";
+                    if (nf.Contains('%')) continue;
+                    var whole = cell.GetDouble() == Math.Floor(cell.GetDouble());
+                    cell.Style.NumberFormat.Format = (inMoney ? "\"$\"" : "") + (whole ? "#,##0" : "#,##0.00");
+                }
+            }
+            // All clubs / districts sheets (one row each, the goals ACROSS): a fund goal's name heads its columns - every
+            // figure under it gets "$" too (user 2026-12-02).
+            foreach (var head in ws.CellsUsed(c => c.DataType == XLDataType.Text && c.Address.ColumnNumber > 1 && money.IsMatch(c.GetString())).ToList())
+            {
+                var area = head.IsMerged() ? head.MergedRange() : head.AsRange();
+                int c1 = area.FirstColumn().ColumnNumber(), c2 = area.LastColumn().ColumnNumber();
+                int last = ws.LastRowUsed()?.RowNumber() ?? 0;
+                for (int rr = area.LastRow().RowNumber() + 1; rr <= last; rr++)
+                    for (int cc = c1; cc <= c2; cc++)
+                    {
+                        var cell = ws.Cell(rr, cc);
+                        if (cell.DataType != XLDataType.Number || (cell.Style.NumberFormat.Format ?? "").Contains('%')) continue;
+                        var whole = cell.GetDouble() == Math.Floor(cell.GetDouble());
+                        cell.Style.NumberFormat.Format = "\"$\"" + (whole ? "#,##0" : "#,##0.00");
+                    }
+            }
             var t = ws.Cell(1, 1);
             if (t.IsMerged()) t.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
             var st = ws.Cell(2, 1);
@@ -223,7 +255,7 @@ public partial class GoalSettingService
                 var only5 = RccFiveOnly(perCat);
                 // YTD rows first, as copies: RotaryOrder renames the shared rows' groups, so a 2nd RccFiveOnly lost the 5 goals.
                 var ytd5 = only5.Select(p => (p.Name, p.Rows.Select(m => m.Copy()).ToList(), p.Months)).ToList();
-                blocks.Add((e.Title, e.EntityType, asOn, RotaryOrder(only5)));
+                blocks.Add((e.Title, e.EntityType, asOn, RotaryOrder(await WithRotaryGoalSplitAsync(conn, only5, e.EntityType, e.ClubId, e.DistrictId, yearId))));
                 ytdPerCat.Add(RotaryOrder(await WithRotaryOnlyRowsAsync(conn, ytd5, e.EntityType, e.ClubId, e.DistrictId, yearId)));
             }
             else blocks.Add((e.Title, e.EntityType, asOn, RotaryOrder(perCat)));
@@ -260,11 +292,11 @@ public partial class GoalSettingService
             s1.PageSetup.Margins.Top = 0.5; s1.PageSetup.Margins.Bottom = 0.5;
             s1.PageSetup.Margins.Left = 0.4; s1.PageSetup.Margins.Right = 0.4;
 
-            var sq = wb.Worksheets.Add("Quarter");
+            var sq = wb.Worksheets.Add("Quarterly");
             int qCols = 1 + 1 + 1 + 4;
             sq.Column(1).Width = 30;
             r = 1;
-            RenderTitleBand(sq, qCols, title0, subtitle + "   ·   Quarter", ref r);
+            RenderTitleBand(sq, qCols, title0, subtitle + "   ·   Quarterly", ref r);
             foreach (var b in blocks)
             {
                 if (blocks.Count > 1) RenderSectionBand(sq, qCols, b.Title, ref r);
@@ -503,7 +535,7 @@ public partial class GoalSettingService
         // Achieved / %. Youth Service and Public Image are yearly only.
         string[] qLabels = { "Q1 · Jul-Sep", "Q2 · Oct-Dec", "Q3 · Jan-Mar", "Q4 · Apr-Jun" };
         r = 1;
-        Write(wb.Worksheets.Add("Quarter"), blocks, title, subtitle + "   ·   Quarter",
+        Write(wb.Worksheets.Add("Quarterly"), blocks, title, subtitle + "   ·   Quarterly",
             cat => !IsAnnualOnlyCategory(cat), (_, m) => m.MonthlyTracked,
             (cat, m) =>
             {
@@ -675,6 +707,44 @@ public partial class GoalSettingService
             });
         }
         return res.Select(p => (p.Name, p.Rows, p.Months)).ToList();
+    }
+
+    // RCC Goals report, Quarterly / Month wise (user 2026-12-02): the SAME "Goal for the Current year" as YTD - Rotary.org's
+    // goal (Members 124, not our old 130) - and the months / quarters an even split of it (Members: the growth over 1 July;
+    // Foundation: the goal), whole numbers as Goal Setting splits. Foundation now shows its goal and % too. Achieved unchanged.
+    private static async Task<List<(string Name, List<GoalMetricComputed> Rows, List<GoalMonthPeriodDto> Months)>> WithRotaryGoalSplitAsync(
+        MySqlConnection conn, List<(string Name, List<GoalMetricComputed> Rows, List<GoalMonthPeriodDto> Months)> perCat,
+        string entityType, int clubId, int districtId, int yearId)
+    {
+        var org = (await conn.QueryAsync<(string Item, decimal? Value)>(entityType == "Club"
+            ? "SELECT ItemName, NumericValue FROM goal_rotary_org_values WHERE fk_year_id = @Y AND EntityType = 'Club' AND fk_club_id = @C AND Kind = 'Target' AND isdeleted = 0"
+            : "SELECT ItemName, NumericValue FROM goal_rotary_org_values WHERE fk_year_id = @Y AND EntityType = 'District' AND fk_district_id = @D AND fk_club_id = 0 AND Kind = 'Target' AND isdeleted = 0",
+            new { Y = yearId, C = clubId, D = districtId })).ToList();
+        int[] months = { 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6 };
+        GoalMetricComputed Split(GoalMetricComputed m)
+        {
+            if (!RccGoalItem.TryGetValue(m.FieldKey, out var item)) return m;
+            var goal = org.FirstOrDefault(o => o.Item == item).Value;
+            var c = m.Copy();
+            c.Monthly = new Dictionary<int, decimal?>(m.Monthly);
+            c.Target = goal;
+            decimal start = c.BaselineIsReferenceOnly ? 0m : (c.Baseline ?? 0m);
+            c.MonthlyTargets = new Dictionary<int, decimal?>(); c.QuarterlyTargets = new Dictionary<int, decimal?>();
+            if (goal.HasValue)
+            {
+                decimal growth = Math.Max(0m, Math.Round(goal.Value - start, 0, MidpointRounding.AwayFromZero));
+                var shares = SpreadTarget(growth, 12, true);
+                for (int i = 0; i < 12; i++) c.MonthlyTargets[months[i]] = shares[i];
+                for (int q = 1; q <= 4; q++) c.QuarterlyTargets[q] = shares.Skip((q - 1) * 3).Take(3).Sum();
+                c.SplitBase = growth;
+            }
+            else c.SplitBase = null;
+            c.TargetsSuggested = false;   // use these shares as they are
+            c.Pct = c.Target > 0 && c.Achieved.HasValue
+                ? Math.Round(c.Achieved.Value * 100m / c.Target.Value, c.TwoDecimalPct ? 2 : 0, MidpointRounding.AwayFromZero) : null;   // as YTD
+            return c;
+        }
+        return perCat.Select(p => (p.Name, p.Rows.Select(Split).ToList(), p.Months)).ToList();
     }
 
     // New tab order + Rotary.org goal names. Category names themselves stay (the writers key on them).

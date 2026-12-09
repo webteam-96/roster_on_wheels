@@ -216,160 +216,155 @@ export default function GlobalSearchPage() {
       <div className="flex w-full flex-col gap-6">
         <AgHero title="Global Search" lead="Find any zone, district or club, then open its dashboard." />
 
+        {/* One card: the search box in the heading row, the results below. */}
         <AgCard>
-          <SearchField
-            label="Zone, district or club"
-            aria-label="Search zones, districts or clubs"
-            placeholder="Zone name, district number or club name"
-            hint="Type at least 2 characters. Click a result to open its dashboard."
-            value={query}
-            onChange={setQuery}
-            isLoading={loading}
-            autoFocus
-            className="w-full"
+          <AgSectionHead
+            title={totalCount > 0 ? `${fmtInt(totalCount)} result${totalCount === 1 ? "" : "s"}` : "Zones, districts and clubs"}
+            action={
+              <SearchField
+                aria-label="Search zones, districts or clubs"
+                placeholder="Zone name, district number or club name"
+                value={query}
+                onChange={setQuery}
+                isLoading={loading}
+                autoFocus
+                className="w-full sm:w-[32rem]"
+              />
+            }
           />
           {error && (
-            <p role="alert" className="m-0 mt-3 flex items-center gap-2 text-body-medium text-status-rose-text">
+            <p role="alert" className="m-0 mb-4 flex items-center gap-2 text-body-medium text-status-rose-text">
               <RiErrorWarningLine className="size-4 shrink-0" aria-hidden /> {error}
             </p>
           )}
           {counts && totalCount > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mb-4 flex flex-wrap gap-2">
               {counts.zone > 0 && <Chip variant="subtle" color="cyan">Zones <span className="ms-1 tabular-nums">{fmtInt(counts.zone)}</span></Chip>}
               {counts.district > 0 && <Chip variant="subtle" color="blue">Districts <span className="ms-1 tabular-nums">{fmtInt(counts.district)}</span></Chip>}
               {counts.club > 0 && <Chip variant="subtle" color="lime">Clubs <span className="ms-1 tabular-nums">{fmtInt(counts.club)}</span></Chip>}
             </div>
           )}
-        </AgCard>
-
-        {!hasSearched && (
-          <AgCard className="flex flex-col items-center py-14 text-center">
-            <RiSearchLine className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
-            <p className="m-0 text-body-medium text-text-primary">Start with a name or number</p>
-            <p className="m-0 mt-1 max-w-[460px] text-body-regular text-text-secondary">
-              A zone opens its district list, a district opens the district admin dashboard, and a club opens the club admin dashboard.
-            </p>
-          </AgCard>
-        )}
-
-        {hasSearched && !loading && totalCount === 0 && !error && (
-          <AgCard className="flex flex-col items-center py-14 text-center">
-            <RiSearchLine className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
-            <p className="m-0 text-body-medium text-text-secondary">No results found for &ldquo;{query.trim()}&rdquo;.</p>
-          </AgCard>
-        )}
-
-        {totalCount > 0 && (
-          <AgCard>
-            <AgSectionHead
-              title={`${fmtInt(totalCount)} result${totalCount === 1 ? "" : "s"}`}
-              hint={totalCount > PAGE_SIZE ? `Showing ${pageStart + 1} to ${Math.min(pageStart + PAGE_SIZE, totalCount)}` : undefined}
-            />
-            <AgTable label="Search results">
-              <thead>
-                <tr>
-                  <th scope="col" className={agTh}>Name</th>
-                  <th scope="col" className={cx(agTh, "hidden md:table-cell text-end")}>Clubs</th>
-                  <th scope="col" className={cx(agTh, "text-end")}>Members</th>
-                  <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Rotary.org sync</th>
-                  <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Website</th>
-                  <th scope="col" className={agTh}><span className="sr-only">Open</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageRows.map((row) => {
-                  const rowKey = `${row.type}-${row.id}`;
-                  const isNavigating = navigatingKey === rowKey;
-                  const isNavigatingNew = navigatingKey === `new-${rowKey}`;
-                  // Once ANY row is navigating, dim everything else so the SA
-                  // can't queue up extra clicks while the first one's still loading.
-                  const isOtherNavigating = navigatingKey != null && !isNavigating && !isNavigatingNew;
-                  const isRotaract = row.type === "club" && row.clubType === "Rotaract Club";
-                  // The new dashboard is the primary destination, so the whole row goes there.
-                  // Zones have no V2 dashboard: their row keeps the old one.
-                  const open = () => (row.type === "zone" ? navigateTo(row) : openNewDashboard(row));
-                  const busy = row.type === "zone" ? isNavigating : isNavigatingNew;
-                  // "Zone 0" / "N/A" are placeholders for a district with no zone: show nothing
-                  const sub = row.subLabel && !/^(zone\s*0|n\/a)$/i.test(row.subLabel.trim()) ? row.subLabel : null;
-                  return (
-                    <tr
-                      key={rowKey}
-                      onClick={open}
-                      className={cx(
-                        isNavigating || isNavigatingNew ? "cursor-wait bg-background-primary-hover"
-                          : isOtherNavigating ? "pointer-events-none opacity-60"
-                          : "cursor-pointer hover:bg-background-primary-hover",
-                      )}
-                    >
-                      <td className={agTd}>
-                        <div className="flex min-w-[200px] items-center gap-3">
-                          <AgClubMark name={row.label} lead={row.type !== "club"} size={36} />
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-body-medium text-text-primary">{row.label}</span>
-                              {row.type === "club"
-                                ? <Chip variant="caption" color={isRotaract ? "purple" : "lime"}>{row.clubType || "Rotary Club"}</Chip>
-                                : <Chip variant="caption" color={TYPE_CHIP[row.type]}>{TYPE_LABEL[row.type]}</Chip>}
-                            </div>
-                            <div className="mt-0.5 flex flex-wrap gap-x-3 text-caption-1-medium text-text-secondary">
-                              {sub && <span>{sub}</span>}
-                              {row.type === "club" && row.clubRotaryId && <span>Rotary ID <span className="tabular-nums text-text-primary">{row.clubRotaryId}</span></span>}
-                              {row.type === "zone" && <span><span className="tabular-nums text-text-primary">{fmtInt(row.districtCount ?? 0)}</span> districts</span>}
+          {!hasSearched ? (
+            <div className="flex flex-col items-center py-14 text-center">
+              <RiSearchLine className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
+              <p className="m-0 text-body-medium text-text-primary">Start with a name or number</p>
+              <p className="m-0 mt-1 max-w-[460px] text-body-regular text-text-secondary">
+                Type at least 2 characters. A zone opens its district list, a district opens the district admin dashboard, and a club opens the club admin dashboard.
+              </p>
+            </div>
+          ) : !loading && totalCount === 0 && !error ? (
+            <div className="flex flex-col items-center py-14 text-center">
+              <RiSearchLine className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
+              <p className="m-0 text-body-medium text-text-secondary">No results found for &ldquo;{query.trim()}&rdquo;.</p>
+            </div>
+          ) : totalCount > 0 && (
+            <>
+              <AgTable label="Search results">
+                <thead>
+                  <tr>
+                    <th scope="col" className={agTh}>Name</th>
+                    <th scope="col" className={cx(agTh, "hidden md:table-cell text-end")}>Clubs</th>
+                    <th scope="col" className={cx(agTh, "text-end")}>Members</th>
+                    <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Rotary.org sync</th>
+                    <th scope="col" className={cx(agTh, "hidden md:table-cell")}>Website</th>
+                    <th scope="col" className={agTh}><span className="sr-only">Open</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pageRows.map((row) => {
+                    const rowKey = `${row.type}-${row.id}`;
+                    const isNavigating = navigatingKey === rowKey;
+                    const isNavigatingNew = navigatingKey === `new-${rowKey}`;
+                    // Once ANY row is navigating, dim everything else so the SA
+                    // can't queue up extra clicks while the first one's still loading.
+                    const isOtherNavigating = navigatingKey != null && !isNavigating && !isNavigatingNew;
+                    const isRotaract = row.type === "club" && row.clubType === "Rotaract Club";
+                    // The new dashboard is the primary destination, so the whole row goes there.
+                    // Zones have no V2 dashboard: their row keeps the old one.
+                    const open = () => (row.type === "zone" ? navigateTo(row) : openNewDashboard(row));
+                    const busy = row.type === "zone" ? isNavigating : isNavigatingNew;
+                    // "Zone 0" / "N/A" are placeholders for a district with no zone: show nothing
+                    const sub = row.subLabel && !/^(zone\s*0|n\/a)$/i.test(row.subLabel.trim()) ? row.subLabel : null;
+                    return (
+                      <tr
+                        key={rowKey}
+                        onClick={open}
+                        className={cx(
+                          isNavigating || isNavigatingNew ? "cursor-wait bg-background-primary-hover"
+                            : isOtherNavigating ? "pointer-events-none opacity-60"
+                            : "cursor-pointer hover:bg-background-primary-hover",
+                        )}
+                      >
+                        <td className={agTd}>
+                          <div className="flex min-w-[200px] items-center gap-3">
+                            <AgClubMark name={row.label} lead={row.type !== "club"} size={36} />
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-body-medium text-text-primary">{row.label}</span>
+                                {row.type === "club"
+                                  ? <Chip variant="caption" color={isRotaract ? "purple" : "lime"}>{row.clubType || "Rotary Club"}</Chip>
+                                  : <Chip variant="caption" color={TYPE_CHIP[row.type]}>{TYPE_LABEL[row.type]}</Chip>}
+                              </div>
+                              <div className="mt-0.5 flex flex-wrap gap-x-3 text-caption-1-medium text-text-secondary">
+                                {sub && <span>{sub}</span>}
+                                {row.type === "club" && row.clubRotaryId && <span>Rotary ID <span className="tabular-nums text-text-primary">{row.clubRotaryId}</span></span>}
+                                {row.type === "zone" && <span><span className="tabular-nums text-text-primary">{fmtInt(row.districtCount ?? 0)}</span> districts</span>}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
-                      <td className={cx(agTd, "hidden md:table-cell whitespace-nowrap text-end tabular-nums")}>
-                        {row.type === "club" ? null : fmtInt(row.clubCount ?? 0)}
-                      </td>
-                      <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums")}>{fmtInt(row.memberCount ?? 0)}</td>
-                      <td className={cx(agTd, "hidden md:table-cell whitespace-nowrap")}>
-                        {row.type === "club" ? (
-                          row.isSyncedFromRotaryOrg ? <Chip variant="caption" color="lime">Synced</Chip> : <span className="text-text-tertiary">Not synced</span>
-                        ) : row.type === "district" ? (
-                          <span className="tabular-nums">
-                            {fmtInt(row.syncedClubCount ?? 0)} synced
-                            <span className="text-text-tertiary"> · {fmtInt(row.nonSyncedClubCount ?? 0)} not</span>
-                          </span>
-                        ) : <span className="text-text-tertiary">Not tracked</span>}
-                      </td>
-                      <td className={cx(agTd, "hidden md:table-cell whitespace-nowrap")}>
-                        {row.type === "club" ? <WebsiteCell status={row.clubWebsiteStatus} url={clubWebsiteUrl(row.clubWebsiteSubdomain)} />
-                          : row.type === "district" ? <WebsiteCell status={row.districtWebsiteStatus} url={districtWebsiteUrl(row.districtWebsiteClientDomain || row.districtWebsiteSubdomain)} />
-                          : <span className="text-text-tertiary">Not tracked</span>}
-                      </td>
-                      <td className={cx(agTd, "w-px whitespace-nowrap text-end")}>
-                        <div className="flex items-center justify-end gap-1">
-                          {/* The row opens the new dashboard; this icon is the way back to the old one. */}
-                          {row.type !== "zone" && (
-                            isNavigating ? <Spinner size="sm" aria-label={`Opening the old ${row.type} dashboard`} /> : (
+                        </td>
+                        <td className={cx(agTd, "hidden md:table-cell whitespace-nowrap text-end tabular-nums")}>
+                          {row.type === "club" ? null : fmtInt(row.clubCount ?? 0)}
+                        </td>
+                        <td className={cx(agTd, "whitespace-nowrap text-end tabular-nums")}>{fmtInt(row.memberCount ?? 0)}</td>
+                        <td className={cx(agTd, "hidden md:table-cell whitespace-nowrap")}>
+                          {row.type === "club" ? (
+                            row.isSyncedFromRotaryOrg ? <Chip variant="caption" color="lime">Synced</Chip> : <span className="text-text-tertiary">Not synced</span>
+                          ) : row.type === "district" ? (
+                            <span className="tabular-nums">
+                              {fmtInt(row.syncedClubCount ?? 0)} synced
+                              <span className="text-text-tertiary"> · {fmtInt(row.nonSyncedClubCount ?? 0)} not</span>
+                            </span>
+                          ) : <span className="text-text-tertiary">Not tracked</span>}
+                        </td>
+                        <td className={cx(agTd, "hidden md:table-cell whitespace-nowrap")}>
+                          {row.type === "club" ? <WebsiteCell status={row.clubWebsiteStatus} url={clubWebsiteUrl(row.clubWebsiteSubdomain)} />
+                            : row.type === "district" ? <WebsiteCell status={row.districtWebsiteStatus} url={districtWebsiteUrl(row.districtWebsiteClientDomain || row.districtWebsiteSubdomain)} />
+                            : <span className="text-text-tertiary">Not tracked</span>}
+                        </td>
+                        <td className={cx(agTd, "w-px whitespace-nowrap text-end")}>
+                          <div className="flex items-center justify-end gap-1">
+                            {/* The row opens the new dashboard; this icon is the way back to the old one. */}
+                            {row.type !== "zone" && (
+                              isNavigating ? <Spinner size="sm" aria-label={`Opening the old ${row.type} dashboard`} /> : (
+                                <Button
+                                  size="small" variant="ghost" iconOnly leadingIcon={RiDashboardLine}
+                                  disabled={isNavigatingNew || isOtherNavigating}
+                                  onClick={(e) => { e.stopPropagation(); navigateTo(row); }}
+                                  title={`Open the old ${row.type} dashboard`} aria-label={`Open the old ${row.type} dashboard for ${row.label}`}
+                                />
+                              )
+                            )}
+                            {busy ? <Spinner size="sm" aria-label={`Opening ${row.label}`} /> : (
                               <Button
-                                size="small" variant="ghost" iconOnly leadingIcon={RiDashboardLine}
-                                disabled={isNavigatingNew || isOtherNavigating}
-                                onClick={(e) => { e.stopPropagation(); navigateTo(row); }}
-                                title={`Open the old ${row.type} dashboard`} aria-label={`Open the old ${row.type} dashboard for ${row.label}`}
-                              />
-                            )
-                          )}
-                          {busy ? <Spinner size="sm" aria-label={`Opening ${row.label}`} /> : (
-                            <Button
-                              size="small" variant="ghost" trailingIcon={RiArrowRightSLine}
-                              onClick={(e) => { e.stopPropagation(); open(); }}
-                              aria-label={`Open ${row.label}`}
-                            >Open</Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </AgTable>
-            {pageCount > 1 && (
-              <div className="mt-4"><Pagination page={safePage} totalPages={pageCount} onChange={setPage} /></div>
-            )}
-          </AgCard>
-        )}
+                                size="small" variant="ghost" trailingIcon={RiArrowRightSLine}
+                                onClick={(e) => { e.stopPropagation(); open(); }}
+                                aria-label={`Open ${row.label}`}
+                              >Open</Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </AgTable>
+              {pageCount > 1 && (
+                <div className="mt-4"><Pagination page={safePage} totalPages={pageCount} onChange={setPage} /></div>
+              )}
+            </>
+          )}
+        </AgCard>
       </div>
     </ProtectedRoute>
   );

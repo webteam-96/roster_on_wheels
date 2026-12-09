@@ -32,7 +32,7 @@ export function AboutStory() {
             part of the social fabric across these nations, embodying the values of
             unity, service, and humanitarianism.
           </p>
-          <p className="mt-8 border-t divider-soft pt-8 text-[15px] leading-relaxed text-ink/70">
+          <p className="mt-8 border-t divider-soft pt-8 text-[16px] leading-relaxed text-ink/70">
             Rotary Clubs in these zones are dynamic hubs of activity, bringing together
             passionate individuals from various walks of life&mdash;business leaders,
             professionals, educators, and community builders&mdash;all united by a

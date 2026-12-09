@@ -101,7 +101,7 @@ function statusChipStyle(status: string): string {
 
 function StatusChip({ status }: { status: string }) {
   return (
-    <span className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${statusChipStyle(status)}`}>
+    <span className={`inline-flex items-center text-[14px] font-semibold px-1.5 py-0.5 rounded-full border ${statusChipStyle(status)}`}>
       {status || "–"}
     </span>
   );
@@ -145,7 +145,7 @@ function SectionShell({
       <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2 flex-wrap">
         <Icon size={16} className={iconClass} />
         <h3 className="text-sm font-semibold text-slate-800 truncate">{title}</h3>
-        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">
+        <span className="text-[14px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 tabular-nums">
           {count}
         </span>
         {loading && <Loader2 size={12} className="text-slate-400 animate-spin" />}
@@ -155,7 +155,7 @@ function SectionShell({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-slate-200 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full border border-slate-200 text-[14px] font-medium text-slate-600 hover:bg-slate-50"
                 title="Filter by status"
               >
                 <Filter size={11} />
@@ -188,14 +188,14 @@ function SectionShell({
               placeholder="Search…"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="pl-6 pr-2 py-1 text-[11px] border border-slate-200 rounded-[12px] w-28 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
+              className="pl-6 pr-2 py-1 text-[14px] border border-slate-200 rounded-[12px] w-28 focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
             />
           </div>
 
           {canAdd && (
             <Link
               href={addHref}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#17458F] hover:bg-[#17458F] text-white text-[11px] font-semibold"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#17458F] hover:bg-[#17458F] text-white text-[14px] font-semibold"
             >
               <Plus size={12} /> Add
             </Link>
@@ -306,7 +306,7 @@ function DetailModal({
                 key={i}
                 className={`min-w-0 ${f.full ? "sm:col-span-2" : ""}`}
               >
-                <p className="text-[10px] uppercase text-slate-400 font-semibold tracking-wide">{f.label}</p>
+                <p className="text-[14px] uppercase text-slate-400 font-semibold tracking-wide">{f.label}</p>
                 <div className="text-sm text-slate-800 mt-0.5 wrap-break-word">{f.value ?? "–"}</div>
               </div>
             ))}
@@ -475,7 +475,7 @@ export function UpcomingEventsSection({ districtId }: { districtId: number }) {
                   onClick={() => openView(e)}
                 >
                   <p className="text-sm font-medium text-slate-800 truncate">{e.title || "–"}</p>
-                  <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
+                  <div className="mt-0.5 flex items-center gap-2 text-[14px] text-slate-500 flex-wrap">
                     <span>{fmtDate(e.eventDate)}</span>
                     <StatusChip status={e.status} />
                     <SendStatusBadges item={e} />
@@ -684,7 +684,7 @@ export function AnnouncementsSection({ districtId }: { districtId: number }) {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-slate-800 truncate">{a.title || "–"}</p>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
+                    <div className="mt-0.5 flex items-center gap-2 text-[14px] text-slate-500 flex-wrap">
                       <span>{fmtDate(a.publishDateTime)}</span>
                       <StatusChip status={a.status} />
                       <SendStatusBadges item={a} />
@@ -863,7 +863,7 @@ export function DocumentsSection({ districtId }: { districtId: number }) {
                   onClick={() => setViewItem(d)}
                 >
                   <p className="text-sm font-medium text-slate-800 truncate">{d.title || "–"}</p>
-                  <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
+                  <div className="mt-0.5 flex items-center gap-2 text-[14px] text-slate-500 flex-wrap">
                     <span>{fmtDate(d.publishDateTime)}</span>
                     <StatusChip status={d.status} />
                     {d.accessType && (
@@ -1042,7 +1042,7 @@ export function NewslettersSection({ districtId }: { districtId: number }) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-slate-800 truncate">{n.title || "–"}</p>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
+                    <div className="mt-0.5 flex items-center gap-2 text-[14px] text-slate-500 flex-wrap">
                       <span>{fmtDate(n.publishDateTime)}</span>
                       <StatusChip status={n.status} />
                       <span className="uppercase tracking-wide text-[9px] font-semibold text-slate-500">{n.attachmentType}</span>

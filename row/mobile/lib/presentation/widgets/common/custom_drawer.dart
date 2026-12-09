@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:go_router/go_router.dart';
@@ -182,8 +183,11 @@ class CustomDrawer extends StatelessWidget {
                                       color:
                                           AppColors.white.withOpacity(0.2)),
                                 ),
+                                // The role is app text, the club or district after " · " is a name.
                                 child: Text(
-                                  label,
+                                  label.contains(' · ')
+                                      ? '${TranslationScope.of(context, label.substring(0, label.indexOf(' · ')))}${label.substring(label.indexOf(' · '))}'
+                                      : label,
                                   style: AppFonts.body(
                                     color: AppColors.white,
                                     fontSize: 9,

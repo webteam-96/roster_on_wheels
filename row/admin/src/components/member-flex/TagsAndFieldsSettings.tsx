@@ -185,7 +185,7 @@ export default function TagsAndFieldsSettings({ clubId, tags, fields, onChanged,
         onConfirm={() => { const t = tagToDelete; setTagToDelete(null); if (t) run(() => deleteClubTag(clubId, t.id), "Tag deleted.", "Could not delete the tag."); }}
         cancelLabel="Cancel" onCancel={() => setTagToDelete(null)} />
       <AlertModal open={!!fieldToDelete} onOpenChange={(o) => { if (!o) setFieldToDelete(null); }} icon={AlertTriangle} iconClassName="text-destructive"
-        title="Delete profile field" description={<>Delete <span className="font-semibold text-foreground">{fieldToDelete?.label}</span>? Every member's answer to it is deleted too.</>}
+        title="Delete profile field" description={<>Delete <span className="font-semibold text-foreground">{fieldToDelete?.label}</span>? Every member&apos;s answer to it is deleted too.</>}
         confirmLabel="Delete" confirmClassName="bg-destructive text-destructive-foreground hover:bg-destructive/90"
         onConfirm={() => { const f = fieldToDelete; setFieldToDelete(null); if (f) run(() => deleteProfileField(clubId, f.id), "Field deleted.", "Could not delete the field."); }}
         cancelLabel="Cancel" onCancel={() => setFieldToDelete(null)} />

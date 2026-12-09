@@ -58,7 +58,7 @@ export default function MapPicker({ open, onOpenChange, initialLat, initialLng, 
       }
 
       // Fix default icon paths (Leaflet references ./images/marker-icon.png which is broken in bundlers)
-      // @ts-ignore
+      // @ts-expect-error _getIconUrl is private in the Leaflet types
       delete L.Icon.Default.prototype._getIconUrl;
       L.Icon.Default.mergeOptions({
         iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",

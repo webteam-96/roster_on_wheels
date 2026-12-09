@@ -2,14 +2,16 @@
 
 
 import { AgCard, AgSectionHead, agTd, agTh } from "@/components/ag/AgUi";
-import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
-import { Button as BButton, ButtonLink as BButtonLink } from "@/components/base/buttons/button";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { ROTARY_ORG_TABS } from "@/components/superadmin/superAdminNav";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { Button as BButton } from "@/components/base/buttons/button";
 import { Chip } from "@/components/base/badges/chip";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { fmtInt } from "@/components/dashboard/formatters";
 import { cx } from "@/utils/cx";
-import { RiArrowLeftLine, RiDownloadLine } from "@remixicon/react";
+import { RiDownloadLine } from "@remixicon/react";
 import { toast } from "@/hooks/use-toast";
 import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
@@ -169,15 +171,42 @@ export default function DuplicatesPage() {
     { key: "both", label: "Both" },
   ];
 
+  // Search, match type, Merged (Undo) and the count: one row beside the list heading.
+  const toolbar = (
+    <div className="flex flex-wrap items-center gap-3">
+        <div className="w-full min-w-0 sm:w-80">
+          <SearchField aria-label="Search duplicates" value={searchInput} onChange={setSearchInput} placeholder="Search name, mobile, email or RID" />
+        </div>
+        {!merged && (
+          <SegmentedControl aria-label="Match type" selectedKeys={[filter]}
+            onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) { setFilter(k as FilterType); setPage(1); } }}>
+            {filters.map((f) => <SegmentedControlItem key={f.key} id={f.key}>{f.label}</SegmentedControlItem>)}
+          </SegmentedControl>
+        )}
+        {/* Toggle: active list · Merged (Undo). */}
+        <BButton
+          variant={merged ? "primary" : "secondary"}
+          size="medium"
+          onClick={() => { setMerged((m) => !m); setPage(1); }}
+          title="Recent merges: undo an accidental merge"
+        >
+          {merged ? "Back to duplicates" : "Merged (Undo)"}
+        </BButton>
+        <span className="text-body-regular text-text-secondary">
+          {loading ? "Loading" : merged ? `${history.length} merge${history.length === 1 ? "" : "s"}` : `${total.toLocaleString(appLocale())} pair${total === 1 ? "" : "s"}`}
+        </span>
+    </div>
+  );
+
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
         <AgHero
-          chips={<><HeroChip>Super Admin</HeroChip><HeroChip>Rotary.org sync</HeroChip><HeroChip>{merged ? "Merged (Undo)" : `Filter: ${filters.find((f) => f.key === filter)?.label}`}</HeroChip></>}
+          tabs={<HeroTabs tabs={ROTARY_ORG_TABS} label="Rotary.org sync" />}
+          swapKey="duplicates"
           title="Duplicate Mobile / Email"
           lead="Members sharing a mobile or email: one holds it as primary, the other as secondary. Review each pair, then merge or keep both."
           action={<div className="flex flex-wrap gap-2">
-            <BButtonLink href="/settings/rotary-org" variant="secondary" size="small" leadingIcon={RiArrowLeftLine}>Rotary.org</BButtonLink>
             {!merged && <BButton variant="secondary" size="small" leadingIcon={RiDownloadLine} onClick={handleExport} disabled={exporting || loading || total === 0} title="Export the full listing to Excel">{exporting ? "Exporting..." : "Export Excel"}</BButton>}
           </div>}
         >
@@ -188,35 +217,11 @@ export default function DuplicatesPage() {
           {merged && <HeroTile label="Can be reverted" value={loading ? "–" : fmtInt(history.filter((h) => h.deletedStillGone).length)} />}
         </AgHero>
 
-        {/* Search + filters: one toolbar row */}
-        <AgCard className="flex flex-wrap items-center gap-3">
-          <div className="w-full min-w-0 sm:w-96">
-            <SearchField aria-label="Search duplicates" value={searchInput} onChange={setSearchInput} placeholder="Search name, mobile, email, club, district or Rotary ID" />
-          </div>
-          {!merged && (
-            <SegmentedControl aria-label="Match type" selectedKeys={[filter]}
-              onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) { setFilter(k as FilterType); setPage(1); } }}>
-              {filters.map((f) => <SegmentedControlItem key={f.key} id={f.key}>{f.label}</SegmentedControlItem>)}
-            </SegmentedControl>
-          )}
-          {/* Toggle: active list · Merged (Undo). */}
-          <BButton
-            variant={merged ? "primary" : "secondary"}
-            size="medium"
-            onClick={() => { setMerged((m) => !m); setPage(1); }}
-            title="Recent merges: undo an accidental merge"
-          >
-            {merged ? "Back to duplicates" : "Merged (Undo)"}
-          </BButton>
-          <span className="text-body-regular text-text-secondary sm:ms-auto">
-            {loading ? "Loading" : merged ? `${history.length} merge${history.length === 1 ? "" : "s"}` : `${total.toLocaleString(appLocale())} pair${total === 1 ? "" : "s"}`}
-          </span>
-        </AgCard>
 
         {/* ── Merged (Undo) view — recent merges with a Revert button ── */}
         {merged && (
           <AgCard>
-            <AgSectionHead title="Recent merges" hint="Revert restores the deleted member with its profile, clubs and family from the backup." />
+            <AgSectionHead title="Recent merges" hint="Revert restores the deleted member with its profile, clubs and family from the backup." action={toolbar} />
               <div className="overflow-x-auto rounded-2lg border border-separator-border">
                 <table className="w-full text-body-medium">
                   <thead>
@@ -270,7 +275,7 @@ export default function DuplicatesPage() {
         {!merged && (
         <>
         <AgCard>
-          <AgSectionHead title="Duplicate pairs" hint="Review opens both members side by side to merge them or keep both." />
+          <AgSectionHead title="Duplicate pairs" hint="Review opens both members side by side to merge them or keep both." action={toolbar} />
             <div className="overflow-x-auto rounded-2lg border border-separator-border">
               <table className="w-full text-body-medium">
                 <thead>
@@ -365,7 +370,7 @@ export default function DuplicatesPage() {
                 placeholder="Add a remark for this duplicate pair…"
                 className="w-full rounded-2lg border-0 px-3 py-2 text-body-regular text-text-primary ring-1 ring-inset ring-border-button-default outline-none focus:ring-2 focus:ring-border-button-active"
               />
-              <p className="text-[11px] text-text-secondary">Leave blank and save to clear the remark. Max 1000 characters.</p>
+              <p className="text-[14px] text-text-secondary">Leave blank and save to clear the remark. Max 1000 characters.</p>
             </div>
           )}
           <DialogFooter>

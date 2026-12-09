@@ -191,7 +191,7 @@ export default function DashboardShell({
     } catch { /* ignore */ }
     // Drop the borrowed scope (club AND district) so it doesn't linger on the SA's session.
     selectScope({ clubId: null, districtId: null });
-    window.location.assign(withBase(returnTo || "/settings/global-search")); // OMS ROW-49: a raw path skipped the /admin base path and hit a 404
+    window.location.assign(withBase(returnTo || "/settings")); // OMS ROW-49: a raw path skipped the /admin base path and hit a 404
   };
   const selectedDistrict = useSelectedDistrict();
   const districtAdminDistricts = useDistrictAdminDistricts();
@@ -317,7 +317,7 @@ export default function DashboardShell({
                 {pageTitle}
               </p>
               {pageSubtitle && (
-                <p className="text-[13px] text-[#64748B] mt-0.5 truncate">{pageSubtitle}</p>
+                <p className="text-[14px] text-[#64748B] mt-0.5 truncate">{pageSubtitle}</p>
               )}
             </div>
           </div>

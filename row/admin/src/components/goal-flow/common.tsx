@@ -34,8 +34,8 @@ export function SourceBadge({ source }: { source: string }) {
   // Rotary.org fund figures are part of Auto (user 2026-11-17) - the badge says Auto; the screen adds "Updated from RISAO as on".
   if (source === "rcc") return null;   // a Goal Setting box in Disha - no tag (user 2026-11-18: no "RCC" in Disha)
   return source === "auto" || source === "risao"
-    ? <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200">Auto Fetch</span>
-    : <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200">Manual Entry</span>;
+    ? <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[14px] font-semibold text-blue-700 ring-1 ring-blue-200">Auto Fetch</span>
+    : <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[14px] font-semibold text-slate-700 ring-1 ring-slate-200">Manual Entry</span>;
 }
 
 // Answer box for one question. Choose-one values: District Set Goals stores the option id, Disha the option text.
@@ -190,7 +190,7 @@ export function QuestionAccordion({ kind, open, onToggle, count, points, goals, 
         {!hidePoints && (
           <span className={`flex min-w-24 flex-col items-center rounded-xl px-4 py-2 shadow-lg ${t.points}`}>
             <span className="text-2xl font-extrabold leading-none tabular-nums">{fmtPoints(points)}</span>
-            <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider opacity-90">points</span>
+            <span className="mt-1 text-[14px] font-semibold uppercase tracking-wider opacity-90">points</span>
           </span>
         )}
         <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white ring-1 transition-transform ${t.chev} ${open ? "rotate-180" : ""}`}>
@@ -205,7 +205,7 @@ export function QuestionAccordion({ kind, open, onToggle, count, points, goals, 
 /** A category heading inside an accordion section. */
 export function CategoryStrip({ name }: { name: string }) {
   return (
-    <div className="flex items-center gap-2 border-y border-slate-100 bg-[#EEF3FB] px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#0B2A5E]">
+    <div className="flex items-center gap-2 border-y border-slate-100 bg-[#EEF3FB] px-5 py-2 text-[14px] font-bold uppercase tracking-wider text-[#0B2A5E]">
       <span className="h-2 w-2 rounded-full bg-[#F7A81B]" />{name}
     </div>
   );
@@ -274,7 +274,7 @@ export function monthEndLabel(asOn: string | null | undefined): string | null {
 export function RisaoNote({ asOn }: { asOn: string | null | undefined }) {
   // Same message as Goal Setting (user 2026-11-18) - shown only when the RISAO import has brought figures.
   if (!asOn) return null;
-  return <span className="text-[11px] font-medium text-amber-700">Updated from RISAO as on {asOn}</span>;
+  return <span className="text-[14px] font-medium text-amber-700">Updated from RISAO as on {asOn}</span>;
 }
 
 /** "Download report" for the navy banners (user 2026-11-18): real .xlsx, file name with a timestamp. */
@@ -302,7 +302,7 @@ export function ReportButton({ load, fileName, label = "Download report", light 
           : "min-w-[170px] border-transparent bg-[#F7A81B] text-[#0B2A5E] hover:bg-[#F7A81B] hover:brightness-95 disabled:opacity-90"}>
         {dl.is("report") ? dl.bar("report", light ? undefined : "bg-[#0B2A5E]") : <><Download size={15} /> {label}</>}
       </Button>
-      {failed && <span className={`mt-1 text-[11px] ${light ? "text-go-danger-600" : "text-amber-200"}`}>{failed}</span>}
+      {failed && <span className={`mt-1 text-[14px] ${light ? "text-go-danger-600" : "text-amber-200"}`}>{failed}</span>}
     </span>
   );
 }

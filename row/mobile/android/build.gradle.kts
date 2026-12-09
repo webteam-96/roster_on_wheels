@@ -15,6 +15,15 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
+// screen_protector (QR attendance) compiles Java for 17 but Kotlin for the JDK's 21, which Gradle refuses
+// ("Inconsistent JVM Target Compatibility" in flutter build apk --release). Pin its Kotlin to 17 (RIZones 2026-12-01).
+subprojects {
+    if (name == "screen_protector") {
+        tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+            compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
+}
 subprojects {
     project.evaluationDependsOn(":app")
 }

@@ -1,4 +1,5 @@
-﻿namespace RotaryApi.DTOs;
+﻿using System.ComponentModel.DataAnnotations;
+namespace RotaryApi.DTOs;
 
 public class GoalCategoryDto
 {
@@ -216,6 +217,7 @@ public class GoalDistrictConversationDto
 
 public class PostGoalCommentRequest
 {
+    [Required(AllowEmptyStrings = false), MaxLength(4000)]
     public string CommentText { get; set; } = "";
 }
 
@@ -476,6 +478,7 @@ public class GoalDirectConversationDto
 
 public class PostGoalDirectMessageRequest
 {
+    [Required(AllowEmptyStrings = false), MaxLength(4000)]
     public string CommentText { get; set; } = "";
     public int CategoryId { get; set; }
     public int DistrictId { get; set; }              // 0 = all districts

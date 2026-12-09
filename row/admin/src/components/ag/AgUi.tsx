@@ -2,7 +2,7 @@
 // styles. Look: BoardUI's semantic recipe (hairline-bordered rounded-2lg cards, composite type scale, Chip, Meter,
 // table tokens) on the ROW palette (Fellowship blues, marigold accent, ink text, cream ground). No drop shadows
 // (FRONTEND-RULES #18); motion is one-time entrances plus feedback only (owner, 1 Dec: nothing moves on hover).
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { Meter as AriaMeter } from "react-aria-components";
 import { Chip, type ChipColor } from "@/components/base/badges/chip";
 import { ProgressTrack } from "@/components/base/progress/progress";
@@ -13,23 +13,23 @@ import m from "./agMotion.module.css";
 /** Hex values of the BoardUI semantic tokens as they resolve on the ROW palette. Plain hex, not CSS variables,
  *  because pages also hand them to Recharts as SVG attributes. */
 export const AG = {
-  ground: "#F7F9FC", // background/full on ROW cream
-  ink: "#0B1422", // text/primary
-  navy: "#0A2547", // accent-950: lead card, active states
-  sidebar: "#0A2547",
+  ground: "#F3F5F9", // background/full on ROW cream
+  ink: "#1E293B", // text/primary
+  navy: "#0B2A5E", // accent-950: lead card, active states
+  sidebar: "#0B2A5E",
   muted: "#64748B", // text/secondary
-  faint: "#A9C6EA", // secondary text on navy
-  line: "#D5DEE8", // border/button/default, separator
-  lineStrong: "#B7C3D2",
-  soft: "#F7F9FC", // background/secondary on cards
-  softer: "#EDF4FB", // background/tertiary
-  blue: "#0067C8", // accent-500 (Rotary Royal Blue)
+  faint: "#8FB0E0", // secondary text on navy
+  line: "#E2E8F0", // border/button/default, separator
+  lineStrong: "#CBD5E1",
+  soft: "#F8FAFC", // background/secondary on cards
+  softer: "#F1F5F9", // background/tertiary
+  blue: "#1D4FA8", // navy-600 (RIZones go-navy-700)
   blueDark: "#17458F", // accent-700 (azure)
   gold: "#F7A81B", // ROW marigold, the one accent
-  goodBg: "#D9F99D", goodFg: "#3F6212", // status/lime
+  goodBg: "#DCFCE7", goodFg: "#166534", // status/green (lime ramp now green)
   warnBg: "#FFE0A0", warnFg: "#8A5B08", // status/orange on the marigold ramp
   badBg: "#FECDD3", badFg: "#9F1239", // status/rose
-  infoBg: "#CFE2F6", infoFg: "#0B3F7A", // status/blue
+  infoBg: "#DCE7F7", infoFg: "#0F3169", // status/blue
 } as const;
 
 export type AgTone = "good" | "warn" | "bad" | "info" | "neutral";
@@ -53,7 +53,7 @@ export function AgCard({ children, className = "", dark = false, padded = true, 
       className={cx(
         "min-w-0 rounded-2lg border",
         padded && "p-6",
-        dark ? "border-accent-950 bg-accent-950 text-white" : "border-border-button-default bg-background-primary-default text-text-primary",
+        dark ? "border-accent-950 bg-accent-950 text-white" : "border-border-button-default bg-background-primary-default text-text-primary shadow-[var(--row-card-shadow)]",
         className,
       )}
     >
@@ -73,8 +73,8 @@ export function AgSectionHead({ title, hint, action, dark = false }: AgSectionHe
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className={cx("m-0 text-headline-semibold", dark ? "text-white" : "text-text-primary")}>{title}</h2>
-        {hint && <p className={cx("m-0 mt-1 text-body-regular", dark ? "text-accent-300" : "text-text-secondary")}>{hint}</p>}
+        <h2 className={cx("m-0 text-title-3-semibold", dark ? "text-white" : "text-accent-950")}>{title}</h2>
+        {/* `hint` is no longer shown: owner 7 Dec, no sub text under headings anywhere. */}
       </div>
       {action}
     </div>
@@ -97,7 +97,7 @@ export function AgKpi({ label, value, sub, dark = false, big = false }: AgKpiPro
       <div className={cx("tabular-nums", big ? "text-title-3-medium [overflow-wrap:normal] sm:text-display-4-medium" : "text-title-1-medium", dark ? "text-white" : "text-text-primary")}>
         {value}
       </div>
-      {sub && <div className={cx("mt-1 text-caption-1-medium", dark ? "text-accent-300" : "text-text-secondary")}>{sub}</div>}
+      {/* `sub` is no longer shown: owner 7 Dec, no sub text under figures anywhere. */}
     </div>
   );
 }
@@ -154,8 +154,9 @@ export function AgTable({ children, label }: { children: ReactNode; label: strin
   );
 }
 
-export const agTh = "whitespace-nowrap px-4 py-2.5 text-start align-middle text-body-medium font-normal text-text-tertiary bg-background-secondary-default";
-export const agTd = "px-4 py-3 border-t border-separator-border align-middle text-body-medium text-text-primary";
+// Navy header row with a gold rule, white small caps (owner 7 Dec: same as the RIZones tables).
+export const agTh = "whitespace-nowrap px-4 py-3 text-start align-middle text-[14px] font-semibold uppercase tracking-[0.05em] text-white bg-accent-950 border-b-2 border-marigold border-l border-l-white/15 first:border-l-0"; // column dividers: owner 8 Dec
+export const agTd = "px-4 py-3 border-t border-l border-separator-border first:border-l-0 align-middle text-body-medium text-text-primary";
 
 /** Page placeholder while AG data loads: BoardUI Skeleton blocks in the bento shape (FRONTEND-RULES #25). */
 export function AgPageSkeleton() {
@@ -183,5 +184,49 @@ export function AgError({ message }: { message: string }) {
       <Chip variant="bold" color="rose">Error</Chip>
       <p role="alert" className="m-0 text-body-medium text-text-primary">{message}</p>
     </AgCard>
+  );
+}
+
+/** Figure cards in a row (owner 7 Dec, RIZones layout): tinted icon tile, small caps label, the number. No sub text. */
+const STAT_TONE = {
+  navy: "bg-accent-50 text-accent-800",
+  green: "bg-go-success-50 text-go-success-600",
+  red: "bg-go-danger-50 text-go-danger-600",
+  gold: "bg-go-warning-50 text-go-warning-600",
+} as const;
+export function AgStatRow({ items }: { items: { label: string; value: ReactNode; icon?: ComponentType<{ className?: string }>; tone?: keyof typeof STAT_TONE }[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:[grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+      {items.map(({ label, value, icon: Icon, tone = "navy" }) => (
+        <div key={label} className="flex items-center gap-3.5 rounded-2lg border border-border-button-default bg-background-primary-default px-4 py-3.5">
+          {Icon && (
+            <span className={cx("flex size-10 shrink-0 items-center justify-center rounded-lg", STAT_TONE[tone])}>
+              <Icon className="size-5" aria-hidden />
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="m-0 text-[14px] font-semibold uppercase tracking-[0.06em] text-text-secondary">{label}</p>
+            <p className="m-0 mt-0.5 text-title-2-semibold tabular-nums text-accent-950">{value}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const TAG_TONE = {
+  neutral: "border-border-button-default bg-background-secondary-default text-text-secondary",
+  green: "border-go-success-600/30 bg-go-success-50 text-go-success-600",
+  red: "border-go-danger-600/30 bg-go-danger-50 text-go-danger-600",
+  amber: "border-go-warning-600/30 bg-go-warning-50 text-go-warning-600",
+  blue: "border-accent-200 bg-accent-50 text-accent-800",
+} as const;
+export type AgTagTone = keyof typeof TAG_TONE;
+/** Small outlined tag (roles, clubs, statuses) as on the RIZones tables. */
+export function AgTag({ children, title, tone = "neutral" }: { children: ReactNode; title?: string; tone?: AgTagTone }) {
+  return (
+    <span title={title} className={cx("inline-flex max-w-[220px] items-center truncate whitespace-nowrap rounded-md border px-2 py-0.5 text-[14px] font-medium", TAG_TONE[tone])}>
+      {children}
+    </span>
   );
 }

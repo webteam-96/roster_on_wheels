@@ -33,7 +33,7 @@ const pctOf = (part: number, whole: number) =>
 
 export default function AgTrfPage() {
   const { selectedDistrictId } = useAuth();
-  const yearId = useAgYearId();
+  const { yearId, ready } = useAgYearId();
   const [data, setData] = useState<AgTrfResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +41,7 @@ export default function AgTrfPage() {
   const [asc, setAsc] = useState(false);
 
   useEffect(() => {
+    if (!ready) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -50,7 +51,7 @@ export default function AgTrfPage() {
       .catch(() => { if (!cancelled) setError("Failed to load TRF data."); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [selectedDistrictId, yearId]);
+  }, [selectedDistrictId, yearId, ready]);
 
   const sorted = useMemo(() => {
     if (!data) return [];
@@ -304,7 +305,7 @@ export default function AgTrfPage() {
                   />
                   {pct >= 8 && (
                     <span
-                      className="absolute top-1/2 -translate-y-1/2 text-[10px] font-bold text-white tabular-nums px-2"
+                      className="absolute top-1/2 -translate-y-1/2 text-[14px] font-bold text-white tabular-nums px-2"
                       style={{ left: `min(${Math.min(100, pct)}%, calc(100% - 38px))`, transform: "translate(-100%, -50%)" }}
                     >
                       {pct.toFixed(1)}%
@@ -334,7 +335,7 @@ export default function AgTrfPage() {
                   }}
                 />
                 <span
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-white tabular-nums"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[14px] font-bold text-white tabular-nums"
                 >
                   100%
                 </span>

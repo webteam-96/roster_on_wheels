@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class WebsiteDataModuleDto
@@ -11,15 +12,21 @@ public class WebsiteDataModuleDto
 
 public class CreateWebsiteDataModuleDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string ModuleName { get; set; } = "";
+    [Required(AllowEmptyStrings = false), MaxLength(50)]
     public string ModuleKey { get; set; } = "";
+    [MaxLength(50)]
     public string IconClass { get; set; } = "Globe";
 }
 
 public class UpdateWebsiteDataModuleDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string ModuleName { get; set; } = "";
+    [Required(AllowEmptyStrings = false), MaxLength(50)]
     public string ModuleKey { get; set; } = "";
+    [MaxLength(50)]
     public string IconClass { get; set; } = "Globe";
 }
 

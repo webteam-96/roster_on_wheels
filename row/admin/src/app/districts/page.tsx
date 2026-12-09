@@ -15,13 +15,12 @@ import ErrorAlert from "@/components/ErrorAlert";
 import { RiAddLine } from "@remixicon/react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AgTabSwap from "@/components/ag/AgTabSwap";
-import HeroTabs from "@/components/ag/HeroTabs";
-import { DISTRICTS_CLUBS_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard, AgError, AgPage } from "@/components/ag/AgUi";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { DISTRICTS_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
-import { EmptyCard } from "@/app/districts/agAdminParts";
 
 export default function DistrictsPage() {
   const { isSuperAdmin } = useAuth();
@@ -95,9 +94,8 @@ export default function DistrictsPage() {
   return (
     <ProtectedRoute>
       <AgPage>
-        {/* Same layout as the Clubs tab next to it: navy hero with tiles, one filter toolbar, search-first list. */}
         <AgHero
-          tabs={<HeroTabs tabs={DISTRICTS_CLUBS_TABS} label="Districts and clubs" />}
+          tabs={<HeroTabs tabs={DISTRICTS_TABS} label="Districts" />}
           swapKey="districts"
           chips={
             <>
@@ -118,33 +116,32 @@ export default function DistrictsPage() {
         {/* The list below the hero crossfades on a tab switch (the hero and its tabs stay still). */}
         <AgTabSwap id="districts" className="flex flex-col gap-6">
 
-          <DistrictFilters search={search} onSearchChange={setSearch} status={status} onStatusChange={setStatus} viewMode={viewMode} onViewModeChange={setViewMode} onSearch={handleSearch} />
-
+          {/* One card (owner 8 Dec): filters on top, the list below. */}
+          <AgCard ariaLabel="Districts">
+          <DistrictFilters bare search={search} onSearchChange={setSearch} status={status} onStatusChange={setStatus} viewMode={viewMode} onViewModeChange={setViewMode} onSearch={handleSearch} />
 
           {loading && (
-            <AgCard ariaLabel="Loading districts">
-              <div className="flex flex-col gap-3" aria-busy="true">
-                <Skeleton className="h-6 w-48 rounded-lg" />
-                {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
-              </div>
-            </AgCard>
+            <div className="mt-5 flex flex-col gap-3" aria-busy="true">
+              {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
+            </div>
           )}
 
           {error && !loading && (
-            <div className="flex flex-col gap-3">
+            <div className="mt-5 flex flex-col gap-3">
               <AgError message={error} />
               <div><Button variant="secondary" onClick={() => fetchDistricts()}>Try again</Button></div>
             </div>
           )}
 
           {hasSearched && !loading && !error && data && data.items.length === 0 && (
-            <EmptyCard title="No districts found" text="Try a different district number or status." />
+            <div className="mt-5 px-6 py-12 text-center">
+              <h3 className="m-0 text-headline-semibold text-text-primary">No districts found</h3>
+              <p className="m-0 mt-1 text-body-regular text-text-secondary">Try a different district number or status.</p>
+            </div>
           )}
 
           {hasSearched && !loading && !error && data && data.items.length > 0 && (
-            // No list header (owner 6 Dec): the hero tiles carry the count, and the toolbar is the page's one search.
-            <AgCard>
-              <div className="flex flex-col gap-4">
+              <div className="mt-5 flex flex-col gap-4">
                 {viewMode === "grid" ? (
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {data.items.map((district) => (
@@ -156,8 +153,8 @@ export default function DistrictsPage() {
                 )}
                 <Pagination page={data.page} totalPages={data.totalPages} totalCount={data.totalCount} pageSize={data.pageSize} onPageChange={handlePageChange} />
               </div>
-            </AgCard>
           )}
+          </AgCard>
         </AgTabSwap>
 
         <DeleteDialog open={!!deleteTarget} memberName={deleteTarget ? `District ${deleteTarget.districtNumber}` : ""} onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />

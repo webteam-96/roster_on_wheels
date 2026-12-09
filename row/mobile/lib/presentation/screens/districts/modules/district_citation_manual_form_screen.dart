@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -672,7 +673,7 @@ class _DistrictCitationManualFormScreenState
                         controller: o.textCtrl,
                         decoration: InputDecoration(
                           isDense: true,
-                          hintText: 'Option text',
+                          hintText: TranslationScope.of(context, 'Option text'),
                           border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(6)),
                           contentPadding: const EdgeInsets.symmetric(
@@ -688,7 +689,7 @@ class _DistrictCitationManualFormScreenState
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           isDense: true,
-                          hintText: 'Pts',
+                          hintText: TranslationScope.of(context, 'Pts'),
                           border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(6)),
                           contentPadding: const EdgeInsets.symmetric(

@@ -8,10 +8,11 @@ const B = "/district-admin-dashboard";
 export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { section: "Overview", to: `${B}/overview`, label: "Overview" },
 
-  { section: "Members & Clubs", to: `${B}/membership`, label: "Member Directory", moduleKey: "directory" },
+  // Tab names and order as on RIZones (owner 7 Dec): Directory, District Committee, Assistant Governors, Clubs.
+  { section: "Members & Clubs", to: `${B}/membership`, label: "Directory", moduleKey: "directory" },
+  { section: "Members & Clubs", to: `${B}/district-committee`, label: "District Committee" },
+  { section: "Members & Clubs", to: `${B}/ag`, label: "Assistant Governors" },
   { section: "Members & Clubs", to: `${B}/clubs`, label: "Clubs" },
-  // The District Committee and Assistant Governors pages (their tab bar links the two).
-  { section: "Members & Clubs", to: `${B}/district-committee`, label: "District Team", alsoActiveOn: [`${B}/ag`] },
   { section: "Members & Clubs", to: `${B}/committees`, label: "Committees" },
   // Hidden while the contacts_growth feature is off.
   { section: "Members & Clubs", to: `${B}/contacts`, label: "Contacts" },

@@ -364,7 +364,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget _buildBody() {
     if (_loading) return const LoadingWidget();
     if (_error != null) {
-      return ErrorStateWidget(message: _error!, onRetry: () => _load(reset: true));
+      // The message says "Pull to retry": the pull runs the same reload as Try Again (QA 7 Dec #13).
+      return RowRefresh(
+        color: AppColors.primaryPrime,
+        onRefresh: () => _load(reset: true),
+        child: ErrorStateWidget(message: _error!, onRetry: () => _load(reset: true)),
+      );
     }
     if (_items.isEmpty) {
       return EmptyStateWidget(

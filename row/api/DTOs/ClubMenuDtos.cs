@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class ClubMenuDto
@@ -17,8 +18,11 @@ public class ClubMenuDto
 
 public class CreateClubMenuDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string MenuName { get; set; } = "";
+    [MaxLength(20)]
     public string LinkType { get; set; } = "page";
+    [MaxLength(500)]
     public string LinkValue { get; set; } = "";
     public string? ContentHtml { get; set; }
     public int SortOrder { get; set; }
@@ -27,8 +31,11 @@ public class CreateClubMenuDto
 
 public class UpdateClubMenuDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string MenuName { get; set; } = "";
+    [MaxLength(20)]
     public string LinkType { get; set; } = "page";
+    [MaxLength(500)]
     public string LinkValue { get; set; } = "";
     public string? ContentHtml { get; set; }
     public int SortOrder { get; set; }
@@ -57,8 +64,11 @@ public class ClubSubMenuDto
 
 public class CreateClubSubMenuDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string SubMenuName { get; set; } = "";
+    [MaxLength(20)]
     public string LinkType { get; set; } = "page";
+    [Required(AllowEmptyStrings = false), MaxLength(500)]
     public string LinkValue { get; set; } = "";
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
@@ -66,8 +76,11 @@ public class CreateClubSubMenuDto
 
 public class UpdateClubSubMenuDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string SubMenuName { get; set; } = "";
+    [MaxLength(20)]
     public string LinkType { get; set; } = "page";
+    [Required(AllowEmptyStrings = false), MaxLength(500)]
     public string LinkValue { get; set; } = "";
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;

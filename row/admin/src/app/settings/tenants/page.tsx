@@ -1,6 +1,8 @@
 "use client";
 
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SETUP_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard, AgSectionHead } from "@/components/ag/AgUi";
 import { SaEmpty, SaHeader } from "@/app/settings/_ag/SaParts";
 import { Button as BButton } from "@/components/base/buttons/button";
@@ -129,7 +131,7 @@ export default function TenantsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <SaHeader title="Tenants" lead={<>District subscriptions, planning state and editions. Before a district goes live, share the{" "}
+        <SaHeader tabs={<HeroTabs tabs={SETUP_TABS} label="Setup" />} swapKey="tenants" title="Tenants" lead={<>District subscriptions, planning state and editions. Before a district goes live, share the{" "}
           <Link href="/data-processing-agreement" target="_blank" className="text-text-primary underline underline-offset-2">data processing agreement</Link>{" "}
           with it (a draft that still needs legal review).</>}
           actions={!loading && districts.length > 0 && (

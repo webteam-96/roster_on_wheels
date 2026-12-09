@@ -3,7 +3,7 @@
 // District Set Goals - Overview tab for the DG (user 2026-11-19): the Disha Overview design with the District Set Goals
 // questions only. Section tabs (All Goals + the 4 Rotary.org sections, then any extra category), the TOTAL of all clubs
 // per question, "Club Wise Goals", then one card per club (Goal / Achieved / % / Points, Auto Fetch / Manual Entry),
-// Lock / Unlock per club and section (DG / Super Admin). Points = exactly District Awards' (API ClubPointsAsync).
+// (Lock / Unlock removed 2026-12-02: callers pass locks = null.) Points = exactly District Awards' (API ClubPointsAsync).
 
 import { Table } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -162,7 +162,7 @@ export default function DsgOverview({ data, locks, canLock, lockBusy, onLock, on
                     {/* One club: this section's lock on its heading - a click locks / unlocks (DG / Super Admin). */}
                     {one && locks && (() => {
                       const on = cl.includes(g.lock), k = `${one.id}-${g.lock}`;
-                      const pill = `inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ring-1 ${on ? "bg-amber-400 text-go-navy-900 ring-amber-300" : "bg-white/10 text-white ring-white/40"}`;
+                      const pill = `inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[14px] font-semibold ring-1 ${on ? "bg-amber-400 text-go-navy-900 ring-amber-300" : "bg-white/10 text-white ring-white/40"}`;
                       return canLock ? (
                         <button type="button" disabled={!!lockBusy} onClick={() => onLock(k, [one.id], [g.lock], !on)} title={on ? "Locked - click to unlock" : "Unlocked - click to lock"}
                           className={`${pill} hover:opacity-90 disabled:opacity-50`}>
@@ -185,7 +185,7 @@ export default function DsgOverview({ data, locks, canLock, lockBusy, onLock, on
                       <td className={`${td} font-semibold text-go-navy-700`}>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span>{sct === "other" ? l.categoryName : SHORT[sct]}</span>
-                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${l.isRcc ? "bg-amber-50 text-amber-800 ring-amber-200" : auto ? "bg-violet-50 text-violet-700 ring-violet-200" : "bg-sky-50 text-sky-700 ring-sky-200"}`}>{l.isRcc ? "RCC" : auto ? "Auto Fetch" : "Manual Entry"}</span>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[14px] font-semibold ring-1 ${l.isRcc ? "bg-amber-50 text-amber-800 ring-amber-200" : auto ? "bg-violet-50 text-violet-700 ring-violet-200" : "bg-sky-50 text-sky-700 ring-sky-200"}`}>{l.isRcc ? "RCC" : auto ? "Auto Fetch" : "Manual Entry"}</span>
                         </div>
                       </td>
                       <td className={`${td} text-go-text-primary`}>
@@ -193,13 +193,13 @@ export default function DsgOverview({ data, locks, canLock, lockBusy, onLock, on
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                           <span className="font-semibold leading-snug">{l.title}</span>
                           {l.isRcc ? (
-                            <span className="text-[11px] font-medium text-go-text-secondary">{data.rccAsOn ? `Updated from Rotary.org as on ${data.rccAsOn}` : "Not yet synced from Rotary.org"}</span>
+                            <span className="text-[14px] font-medium text-go-text-secondary">{data.rccAsOn ? `Updated from Rotary.org as on ${data.rccAsOn}` : "Not yet synced from Rotary.org"}</span>
                           ) : auto && isRisaoTitle(l.title) ? (
-                            <span className="text-[11px] font-medium text-amber-700">{data.risaoAsOn ? `Updated from RISAO as on ${monthEndLabel(data.risaoAsOn)}` : "RISAO figures not imported yet"}</span>
+                            <span className="text-[14px] font-medium text-amber-700">{data.risaoAsOn ? `Updated from RISAO as on ${monthEndLabel(data.risaoAsOn)}` : "RISAO figures not imported yet"}</span>
                           ) : auto ? (
-                            <span className="text-[11px] font-medium text-go-text-secondary">Counted by the system from the club&apos;s entries (live)</span>
+                            <span className="text-[14px] font-medium text-go-text-secondary">Counted by the system from the club&apos;s entries (live)</span>
                           ) : (
-                            <span className="text-[11px] font-medium text-go-text-secondary">Entered by the club</span>
+                            <span className="text-[14px] font-medium text-go-text-secondary">Entered by the club</span>
                           )}
                         </div>
                       </td>

@@ -1,5 +1,7 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SYSTEM_TABS } from "@/components/superadmin/superAdminNav";
 import { useState, useEffect, useCallback } from "react";
 import { parseDate, type CalendarDate } from "@internationalized/date";
 import { getAuditLog, type AuditLogFilter } from "@/services/api";
@@ -15,7 +17,6 @@ import { Chip, type ChipColor } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
 import { DatePicker } from "@/components/base/date-picker/date-picker";
 import { Input } from "@/components/base/input/input";
-import { Label } from "@/components/base/input/label";
 import { Pagination } from "@/components/base/pagination/pagination";
 import { Select, SelectItem } from "@/components/base/select/select";
 import { SkeletonText } from "@/components/base/skeleton/skeleton";
@@ -42,6 +43,10 @@ function formatDate(d: string | null) {
   return dt.toLocaleString(appLocale(), { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
+// "Any" choice in the filters. Not "all": real module names come from request paths, and
+// PUT /api/settings/attendance-qr/all is logged as module "all" (owner 8 Dec: duplicate key crash).
+const ALL = "__any__";
+
 export default function AuditLogPage() {
   const { isSuperAdmin } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -58,8 +63,8 @@ export default function AuditLogPage() {
 
   // Filters
   const [search, setSearch] = useState("");
-  const [action, setAction] = useState<string>("all");
-  const [entityType, setEntityType] = useState<string>("all");
+  const [action, setAction] = useState<string>(ALL);
+  const [entityType, setEntityType] = useState<string>(ALL);
   // Default to today's logs — change the date range via the filters to see more.
   const [fromDate, setFromDate] = useState(todayStr());
   const [toDate, setToDate] = useState(todayStr());
@@ -70,8 +75,8 @@ export default function AuditLogPage() {
     const fd = ov?.fromDate ?? fromDate, td = ov?.toDate ?? toDate;
     const filter: AuditLogFilter = { page: pg, pageSize: size };
     if (s.trim()) filter.search = s.trim();
-    if (a && a !== "all") filter.action = a;
-    if (et && et !== "all") filter.entityType = et;
+    if (a && a !== ALL) filter.action = a;
+    if (et && et !== ALL) filter.entityType = et;
     if (fd) filter.fromDate = fd;
     if (td) filter.toDate = td;
     return filter;
@@ -97,8 +102,8 @@ export default function AuditLogPage() {
   const resetFilters = () => {
     // Reset returns to the default view = today's logs (not an all-time dump).
     const t = todayStr();
-    setSearch(""); setAction("all"); setEntityType("all"); setFromDate(t); setToDate(t);
-    fetchLogs(1, { search: "", action: "all", entityType: "all", fromDate: t, toDate: t });
+    setSearch(""); setAction(ALL); setEntityType(ALL); setFromDate(t); setToDate(t);
+    fetchLogs(1, { search: "", action: ALL, entityType: ALL, fromDate: t, toDate: t });
   };
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -145,44 +150,32 @@ export default function AuditLogPage() {
       <div className="flex flex-col gap-6">
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
-        <AgHero title="Audit Log" lead="Every create, update and delete across the system." />
+        <AgHero tabs={<HeroTabs tabs={SYSTEM_TABS} label="System" />} swapKey="audit-log" title="Audit Log" lead="Every create, update and delete across the system." />
 
+        {/* Filters sit inside the entries card, buttons beside its heading (owner 8 Dec). */}
         <AgCard>
-          <AgSectionHead title="Filters" hint="Shows today by default. Change the dates to see more." />
-          <form onSubmit={(e) => { e.preventDefault(); fetchLogs(1); }}>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
-              <div className="sm:col-span-2 lg:col-span-4">
-                <Input label="Search" placeholder="User, entity or IP" value={search} onChange={setSearch} />
-              </div>
-              <div className="lg:col-span-2">
-                <Select label="Action" selectedKey={action} onSelectionChange={(k) => { if (k != null) setAction(String(k)); }}>
-                  {[<SelectItem key="all" id="all">All</SelectItem>, ...ACTIONS.map((a) => <SelectItem key={a} id={a}>{a}</SelectItem>)]}
+          {/* Heading, filters and buttons on one line (owner 8 Dec); the fields name themselves, so no labels above. */}
+          <AgSectionHead title={loading ? "Audit entries" : `Audit entries (${fmtInt(totalCount)})`} action={
+            <form id="audit-filters" className="flex flex-wrap items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); fetchLogs(1); }}>
+              <div className="w-full sm:w-44"><Input aria-label="Search" placeholder="User, entity or IP" value={search} onChange={setSearch} /></div>
+              <div className="w-full sm:w-36">
+                <Select aria-label="Action" selectedKey={action} onSelectionChange={(k) => { if (k != null) setAction(String(k)); }}>
+                  {[<SelectItem key={ALL} id={ALL}>All actions</SelectItem>, ...ACTIONS.map((a) => <SelectItem key={a} id={a}>{a}</SelectItem>)]}
                 </Select>
               </div>
-              <div className="lg:col-span-2">
-                <Select label="Module" selectedKey={entityType} onSelectionChange={(k) => { if (k != null) setEntityType(String(k)); }}>
-                  {[<SelectItem key="all" id="all">All</SelectItem>, ...entityTypes.map((et) => <SelectItem key={et} id={et}>{et}</SelectItem>)]}
+              <div className="w-full sm:w-36">
+                <Select aria-label="Module" selectedKey={entityType} onSelectionChange={(k) => { if (k != null) setEntityType(String(k)); }}>
+                  {[<SelectItem key={ALL} id={ALL}>All modules</SelectItem>, ...entityTypes.map((et) => <SelectItem key={et} id={et}>{et}</SelectItem>)]}
                 </Select>
               </div>
-              <div className="flex flex-col gap-1 lg:col-span-2">
-                <Label>From date</Label>
-                <DatePicker aria-label="From date" value={toCal(fromDate)} onChange={(v) => setFromDate(v ? v.toString() : "")} />
-              </div>
-              <div className="flex flex-col gap-1 lg:col-span-2">
-                <Label>To date</Label>
-                <DatePicker aria-label="To date" value={toCal(toDate)} onChange={(v) => setToDate(v ? v.toString() : "")} />
-              </div>
-            </div>
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="secondary" size="small" leadingIcon={RiDownload2Line} onClick={exportCsv} disabled={items.length === 0 || exporting}>{exporting ? "Exporting..." : "Export CSV"}</Button>
-              <Button type="button" variant="secondary" size="small" leadingIcon={RiResetLeftLine} onClick={resetFilters} disabled={loading}>Reset</Button>
+              <div className="w-full sm:w-36"><DatePicker aria-label="From date" value={toCal(fromDate)} onChange={(v) => setFromDate(v ? v.toString() : "")} /></div>
+              <span className="text-body-regular text-text-secondary">to</span>
+              <div className="w-full sm:w-36"><DatePicker aria-label="To date" value={toCal(toDate)} onChange={(v) => setToDate(v ? v.toString() : "")} /></div>
               <Button type="submit" size="small" leadingIcon={RiSearchLine} disabled={loading} aria-label="Apply filters">Apply</Button>
-            </div>
-          </form>
-        </AgCard>
-
-        <AgCard>
-          <AgSectionHead title="Audit entries" hint={loading ? "Loading" : `${fmtInt(totalCount)} match the filters`} />
+              <Button type="button" variant="secondary" size="small" leadingIcon={RiResetLeftLine} onClick={resetFilters} disabled={loading}>Reset</Button>
+              <Button type="button" variant="secondary" size="small" leadingIcon={RiDownload2Line} onClick={exportCsv} disabled={items.length === 0 || exporting}>{exporting ? "Exporting..." : "Export CSV"}</Button>
+            </form>
+          } />
           {loading ? (
             <SkeletonText lines={8} />
           ) : items.length === 0 ? (

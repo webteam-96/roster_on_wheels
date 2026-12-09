@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:go_router/go_router.dart';
@@ -1148,7 +1149,7 @@ class _EventsTabState extends State<_EventsTab>
             controller: _searchCtrl,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: 'Search',
+              hintText: TranslationScope.of(context, 'Search'),
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
               isDense: true,
               filled: true,
@@ -1457,7 +1458,7 @@ class _ActivityTabState extends State<_ActivityTab>
                   controller: _searchCtrl,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'Search',
+                    hintText: TranslationScope.of(context, 'Search'),
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
                     isDense: true,
                     filled: true,

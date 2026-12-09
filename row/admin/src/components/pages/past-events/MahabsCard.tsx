@@ -23,7 +23,7 @@ function AccordionRow({ day, links }: MahabsDay) {
       >
         {day}
         <span className="flex items-center gap-3">
-          <span className="text-[12px] font-medium text-muted">
+          <span className="text-[14px] font-medium text-muted">
             <span className="figure">{links.length}</span> recordings
           </span>
           <ChevronDown

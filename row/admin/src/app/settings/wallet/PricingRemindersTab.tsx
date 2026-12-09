@@ -464,7 +464,7 @@ export default function PricingRemindersTab() {
           </label>
           {savingRoute && <span className="text-xs text-text-tertiary pb-2">Saving…</span>}
         </div>
-        <p className="text-[11px] text-text-tertiary mt-2">
+        <p className="text-[14px] text-text-tertiary mt-2">
           {routeAll
             ? <><span className="font-medium text-text-secondary">All</span> club-website payments settle to this one linked account (per-club gateway is overridden).</>
             : <>Only clubs whose gateway is <span className="font-medium">Route</span> settle to this one linked account.</>}
@@ -716,8 +716,8 @@ export default function PricingRemindersTab() {
                 </Button>
               </div>
               {defOtpInfo
-                ? <p className="text-[11px] text-status-lime-text">{defOtpInfo}</p>
-                : <p className="text-[11px] text-text-tertiary">Click “Send OTP”: a code goes to the authorised approver to confirm the change.</p>}
+                ? <p className="text-[14px] text-status-lime-text">{defOtpInfo}</p>
+                : <p className="text-[14px] text-text-tertiary">Click “Send OTP”: a code goes to the authorised approver to confirm the change.</p>}
             </div>
           </div>
           <DialogFooter>

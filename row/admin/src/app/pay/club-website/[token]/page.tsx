@@ -188,7 +188,7 @@ export default function PublicClubWebsitePayPage() {
         <p className="mt-1 text-sm text-slate-500">{info.clubName}</p>
         {info.currentEndDate && (
           <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-            <div className="text-[11px] uppercase tracking-wide text-emerald-700">Valid until</div>
+            <div className="text-[14px] uppercase tracking-wide text-emerald-700">Valid until</div>
             <div className="text-xl font-bold text-emerald-800">{fmtDate(info.currentEndDate)}</div>
           </div>
         )}
@@ -245,7 +245,7 @@ export default function PublicClubWebsitePayPage() {
       </Card>
 
       <Card title="Payment summary">
-        <dl className="space-y-2.5 text-[13px]">
+        <dl className="space-y-2.5 text-[14px]">
           <div className="flex justify-between gap-3">
             <dt className="text-slate-500">Club</dt>
             <dd className="min-w-0 truncate text-right font-semibold text-slate-900">{info.clubName}</dd>
@@ -303,12 +303,12 @@ export default function PublicClubWebsitePayPage() {
           </header>
 
           {/* Where the payer is in the flow — this really is a sequence. */}
-          <ol className="flex items-center gap-2 text-[12px] font-medium">
+          <ol className="flex items-center gap-2 text-[14px] font-medium">
             {steps.map((s, i) => {
               const done = i < stepIndex, current = i === stepIndex;
               return (
                 <li key={s.key} className="flex flex-wrap items-center gap-2">
-                  <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
+                  <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[14px] font-bold ${
                     done ? "bg-emerald-600 text-white"
                       : current ? "bg-azure text-white"
                       : "bg-slate-200 text-slate-500"
@@ -361,7 +361,7 @@ export default function PublicClubWebsitePayPage() {
           {/* Step: confirm */}
           {step === "confirm" && (
             <Card icon={Link2} title="Confirm your website address">
-              <p className="text-[13px] text-slate-500">Your website address {isRenewal ? "is" : "will be"}</p>
+              <p className="text-[14px] text-slate-500">Your website address {isRenewal ? "is" : "will be"}</p>
               <div className="mt-3 rounded-xl border border-azure/25 bg-blue-50/70 px-4 py-5 text-center">
                 <span className="break-all text-xl font-extrabold tracking-tight text-azure sm:text-2xl">{siteAddress}</span>
               </div>
@@ -448,7 +448,7 @@ export default function PublicClubWebsitePayPage() {
                 </button>
               </div>
 
-              <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">
+              <p className="mt-3 text-center text-[14px] leading-relaxed text-slate-400">
                 <ShieldCheck className="mr-1 inline-block h-3.5 w-3.5 align-[-3px]" />
                 Secure payment. Valid for {info.validityMonths} months from payment.
               </p>

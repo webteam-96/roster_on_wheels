@@ -44,7 +44,7 @@ export function DGCard({ dg }: { dg: Governor }) {
           ) : (
             <span
               aria-hidden
-              className="flex h-full w-full items-center justify-center text-[13px] font-semibold text-navy-900"
+              className="flex h-full w-full items-center justify-center text-[14px] font-semibold text-navy-900"
             >
               {initials(dg.name)}
             </span>
@@ -55,7 +55,7 @@ export function DGCard({ dg }: { dg: Governor }) {
           <h3 className="font-display text-[16px] font-[560] leading-snug tracking-[-0.01em] text-navy-950 sm:text-[17px]">
             {dg.name}
           </h3>
-          <p className="mt-0.5 text-[12.5px] font-medium text-muted sm:text-[13px]">
+          <p className="mt-0.5 text-[12.5px] font-medium text-muted sm:text-[14px]">
             District Governor · RI District <span className="figure">{dg.district}</span>
           </p>
         </div>

@@ -24,7 +24,7 @@ function roleStyle(role: string): string {
 export function RoleChip({ role }: { role?: string | null }) {
   if (!role) return null;
   return (
-    <span title={role} className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full border whitespace-nowrap ${roleStyle(role)}`}>
+    <span title={role} className={`text-[14px] font-medium px-1.5 py-0.5 rounded-full border whitespace-nowrap ${roleStyle(role)}`}>
       {shortRole(role)}
     </span>
   );
@@ -34,7 +34,7 @@ export function Chip({ children, tone = "slate" }: { children: React.ReactNode; 
   const cls = tone === "blue" ? "bg-blue-50 text-blue-700 border-blue-200"
     : tone === "green" ? "bg-emerald-50 text-emerald-700 border-emerald-200"
     : "bg-slate-100 text-slate-600 border-slate-200";
-  return <span className={`text-[10px] px-1.5 py-0.5 rounded-full border whitespace-nowrap ${cls}`}>{children}</span>;
+  return <span className={`text-[14px] px-1.5 py-0.5 rounded-full border whitespace-nowrap ${cls}`}>{children}</span>;
 }
 
 function parse(d: string | null): Date | null {
@@ -82,19 +82,19 @@ export default function GoalMessageList({
             {runLabel && (
               <div className="flex items-center gap-2 my-3">
                 <span className="h-px flex-1 bg-slate-300" />
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{runLabel}</span>
+                <span className="text-[14px] font-semibold uppercase tracking-wide text-slate-500">{runLabel}</span>
                 <span className="h-px flex-1 bg-slate-300" />
               </div>
             )}
             {header && (
               <div className="flex justify-center my-3">
-                <span className="text-[11px] font-medium text-slate-600 bg-white rounded-lg px-3 py-1 shadow-sm">{header}</span>
+                <span className="text-[14px] font-medium text-slate-600 bg-white rounded-lg px-3 py-1 shadow-sm">{header}</span>
               </div>
             )}
             <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`min-w-[140px] max-w-[80%] rounded-lg px-2.5 pt-1.5 pb-1 shadow-sm ${mine ? "bg-navy-100 rounded-tr-none" : "bg-cream rounded-tl-none"}`}>
                 <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-                  <span className="text-[13px] font-semibold" style={{ color: mine ? "var(--go-navy-900)" : nameColour(m.postedByName) }}>
+                  <span className="text-[14px] font-semibold" style={{ color: mine ? "var(--go-navy-900)" : nameColour(m.postedByName) }}>
                     {mine ? "You" : m.postedByName}
                   </span>
                   {showLabels && (
@@ -107,11 +107,11 @@ export default function GoalMessageList({
                   {showCategory && m.categoryName && <Chip tone="blue">{m.categoryName}</Chip>}
                 </div>
                 {m.enteredByName && (
-                  <div className="text-[11px] text-slate-500 italic -mt-0.5 mb-0.5">entered by {m.enteredByName}</div>
+                  <div className="text-[14px] text-slate-500 italic -mt-0.5 mb-0.5">entered by {m.enteredByName}</div>
                 )}
                 <div className="text-sm text-slate-800 whitespace-pre-wrap wrap-break-word">
                   {m.commentText}
-                  <span className="float-right ml-3 mt-1.5 text-[10px] text-slate-500">{dt ? hhmm(dt) : ""}</span>
+                  <span className="float-right ml-3 mt-1.5 text-[14px] text-slate-500">{dt ? hhmm(dt) : ""}</span>
                 </div>
               </div>
             </div>

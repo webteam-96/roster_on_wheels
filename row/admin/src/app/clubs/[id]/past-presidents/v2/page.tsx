@@ -280,7 +280,7 @@ export default function PastPresidentsV2ListingPage() {
                         <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
                           {/* Member vs Non-Member chip — primary distinction */}
                           <span
-                            className={`inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${
+                            className={`inline-flex items-center text-[14px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${
                               r.isMember
                                 ? "bg-status-lime-background text-status-lime-text"
                                 : "bg-background-tertiary-default text-text-primary"
@@ -291,7 +291,7 @@ export default function PastPresidentsV2ListingPage() {
                           {/* Secondary status only for members — still active in club today? */}
                           {r.isMember && (
                             <span
-                              className={`inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${
+                              className={`inline-flex items-center text-[14px] font-medium px-2 py-0.5 rounded-md whitespace-nowrap ${
                                 isActive
                                   ? "bg-status-lime-background text-status-lime-text border-transparent"
                                   : "bg-background-secondary-default text-text-secondary border-separator-border"

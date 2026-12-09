@@ -1,8 +1,10 @@
 "use client";
 
 
-import { AgCard, AgProgress } from "@/components/ag/AgUi";
-import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgCard } from "@/components/ag/AgUi";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { CLUBS_TABS } from "@/components/superadmin/superAdminNav";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
 import DateField from "@/components/DateField";
@@ -273,6 +275,7 @@ export default function ClubLeadershipPage() {
   const withPresident = rows.filter(r => r.presidentMemberId).length;
   const withSecretary = rows.filter(r => r.secretaryMemberId).length;
 
+  const ready = !!districtId && !!yearId && !loading;
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
@@ -280,6 +283,8 @@ export default function ClubLeadershipPage() {
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
 
         <AgHero
+          tabs={<HeroTabs tabs={CLUBS_TABS} label="Clubs" />}
+          swapKey="club-leadership"
           title="Club Leadership"
           lead="Bulk setup of club Presidents & Secretaries across districts"
           action={
@@ -287,9 +292,13 @@ export default function ClubLeadershipPage() {
               <ListTree className="mr-2 h-4 w-4" />View All Schedules
             </Button>
           }
-        />
+        >
+          <HeroTile label="Clubs" value={ready ? String(total) : "–"} sub={ready ? "In this district and year" : "Pick a district"} />
+          <HeroTile label="President set" value={ready ? `${withPresident} of ${total}` : "–"} sub={ready && total > withPresident ? `${total - withPresident} missing` : undefined} />
+          <HeroTile label="Secretary set" value={ready ? `${withSecretary} of ${total}` : "–"} sub={ready && total > withSecretary ? `${total - withSecretary} missing` : undefined} />
+        </AgHero>
 
-        {/* Filter row */}
+        {/* Filters and clubs list */}
         <AgCard padded={false}>
           <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_auto]">
             <Select value={districtId} onValueChange={setDistrictId}>
@@ -318,31 +327,8 @@ export default function ClubLeadershipPage() {
               </Button>
             </div>
           </CardContent>
-        </AgCard>
-
-        {/* Summary */}
-        {districtId && yearId && !loading && (
-          <AgCard>
-            <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr_1fr]">
-              <div>
-                <p className="m-0 text-body-regular text-text-secondary">Clubs</p>
-                <p className="m-0 text-display-4-medium tabular-nums text-text-primary">{total}</p>
-              </div>
-              <div>
-                <div className="mb-1.5 flex justify-between text-body-regular"><span className="text-text-secondary">President set</span><span className="tabular-nums text-text-primary">{withPresident} / {total}</span></div>
-                <AgProgress value={total ? (withPresident / total) * 100 : 0} label="Clubs with a President" />
-              </div>
-              <div>
-                <div className="mb-1.5 flex justify-between text-body-regular"><span className="text-text-secondary">Secretary set</span><span className="tabular-nums text-text-primary">{withSecretary} / {total}</span></div>
-                <AgProgress value={total ? (withSecretary / total) * 100 : 0} label="Clubs with a Secretary" />
-              </div>
-            </div>
-          </AgCard>
-        )}
-
-        {/* Clubs table */}
-        <AgCard padded={false}>
-          <CardContent className="p-0 overflow-x-auto">
+          {/* One card (owner 8 Dec): filters on top, the clubs list below; the counts are in the hero. */}
+          <CardContent className="overflow-x-auto border-t border-separator-border p-0">
             {loading ? (
               <div className="flex justify-center py-20"><ListPageSkeleton /></div>
             ) : !districtId || !yearId ? (

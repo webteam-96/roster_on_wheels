@@ -10,6 +10,7 @@ public class MonthlyReportListDto
     public DateTime? CreatedDate { get; set; }
     public DateTime? ModifiedDate { get; set; }
     public bool IsUploadedToDistrict { get; set; }
+    public DateTime? UploadedToDistrictDate { get; set; }   // last upload to District (listing column, user 2026-12-02)
 }
 
 // Full report for editing/viewing

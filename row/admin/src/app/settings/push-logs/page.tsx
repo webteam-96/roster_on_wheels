@@ -10,6 +10,8 @@ import { getRecentPushLogs, getPushRecipients, getStuckPushes, sendPushNow } fro
 import { fmtInt } from "@/components/dashboard/formatters";
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import AgTabSwap from "@/components/ag/AgTabSwap";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { APP_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
@@ -95,6 +97,8 @@ export default function PushLogsPage() {
     <ProtectedRoute>
       <div className="flex flex-col gap-6">
         <AgHero
+          tabs={<HeroTabs tabs={APP_TABS} label="Mobile app" />}
+          swapKey="push-logs"
           chips={<><HeroChip>Last 5 days</HeroChip><HeroChip>Older logs deleted daily at 04:00</HeroChip></>}
           title="Push Notification Logs"
           lead="Announcements, events and documents pushed to the app, and who received them."
@@ -107,11 +111,14 @@ export default function PushLogsPage() {
 
         <AgCard>
           <Tabs selectedKey={tab} onSelectionChange={(k) => startTransition(() => setTab(String(k)))}>
+            {/* One row (owner 8 Dec): tabs sized to their labels, then the type filter and Refresh. */}
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <TabList aria-label="Push log sections">
-                <Tab id="recent">Recent ({recent.length})</Tab>
-                <Tab id="stuck">Stuck ({stuck.length})</Tab>
-              </TabList>
+              <div className="w-fit">
+                <TabList aria-label="Push log sections">
+                  <Tab id="recent">Recent ({recent.length})</Tab>
+                  <Tab id="stuck">Stuck ({stuck.length})</Tab>
+                </TabList>
+              </div>
               <div className="flex flex-wrap items-end gap-2">
                 <Select aria-label="Type" className="w-44" selectedKey={filterType} onSelectionChange={(k) => { if (k != null) setFilterType(String(k)); }}>
                   <SelectItem id="all">All types</SelectItem>

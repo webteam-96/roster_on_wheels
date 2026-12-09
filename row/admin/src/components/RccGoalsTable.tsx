@@ -6,7 +6,7 @@
 import { Table } from "@/components/ui/table";
 import { Fragment } from "react";
 import {
-  sectionHeading, categoryShortName, overviewLabel, cardSourceNote, isRotaryOnlyCard, dayLabel, asOnWording, RAG_BANDS,
+  sectionHeading, categoryShortName, overviewLabel, cardSourceNote, isRotaryOnlyCard, rotaryOrgDateOf, dayLabel, asOnWording, RAG_BANDS,
   type SectionView, type SectionCard,
 } from "@/lib/goalRotaryLayout";
 import { RCC_ROTARY_TARGET_KEYS } from "@/lib/rccGoals";
@@ -21,13 +21,15 @@ const fmt = (f: GoalFieldWithValueDto | undefined) => {
   return f.dataType === "Currency" ? `$${s}` : s;
 };
 const noteOf = (g: SectionCard) => {
+  // A district's Rotaract clubs Achieved = the monthly Excel RISAO sends (user 2026-12-01), as in Disha Goals.
+  if (g.name === "Rotaract clubs" && !g.form.clubId) return g.form.achievedAsOn ? `Updated from RISAO as on ${g.form.achievedAsOn}` : "Updated from RISAO";
   const raw = cardSourceNote(g, null);
   // Every source line with its date (user 2026-11-25): RISAO = the latest month imported, Rotary.org = the sync date.
   const n = raw === "Updated from RISAO" && g.form.achievedAsOn ? `Updated from RISAO as on ${g.form.achievedAsOn}`
     : raw === "Updated from Rotary.org" && dayLabel(g.form.rotaryOrgUpdatedAt) ? `Updated from Rotary.org as on ${dayLabel(g.form.rotaryOrgUpdatedAt)}`
     : raw;
   if (n || !isRotaryOnlyCard(g)) return asOnWording(n);
-  const d = dayLabel(g.form.rotaryOrgUpdatedAt);
+  const d = dayLabel(rotaryOrgDateOf(g));
   return d ? `Updated from Rotary.org as on ${d}` : "Updated from Rotary.org";
 };
 

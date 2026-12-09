@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart' hide Text;
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import '../../../core/theme/app_colors.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
+
+/// [label], plus the translated " (Current)" tag when [isCurrent]. Every year picker uses it.
+String currentYearLabel(BuildContext context, String label, bool isCurrent) =>
+    isCurrent ? TranslationScope.of(context, '{year} (Current)').replaceAll('{year}', label) : label;
 
 /// A single selectable option inside a [RotaryYearBar].
 ///
@@ -91,7 +96,7 @@ class RotaryYearBar<T> extends StatelessWidget {
                   DropdownMenuItem<T>(
                     value: o.value,
                     child: Text(
-                      '${o.label}${o.isCurrent ? " (Current)" : ""}',
+                      currentYearLabel(context, o.label, o.isCurrent),
                     ),
                   ),
               ],

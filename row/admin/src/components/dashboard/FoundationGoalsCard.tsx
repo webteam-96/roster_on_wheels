@@ -345,7 +345,7 @@ function GoalField({
         <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
         <label className="text-xs font-semibold text-slate-700">{label}</label>
       </div>
-      <p className="text-[10px] text-slate-400 mb-1">{sublabel}</p>
+      <p className="text-[14px] text-slate-400 mb-1">{sublabel}</p>
       <div className="relative">
         <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">{symbol}</span>
         <input
@@ -394,13 +394,13 @@ function PastGoalsList({
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-semibold text-slate-800">RY {g.yearLabel}</span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
+                <span className="inline-flex items-center gap-1 text-[14px] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
                   <Lock size={9} /> Read only
                 </span>
               </div>
               <p className="text-base font-bold text-blue-700">{sym}{total.toLocaleString("en-US", { maximumFractionDigits: 0 })}</p>
-              <p className="text-[10px] text-slate-500 mb-2">Total goal · {yearRow?.isCurrent ? "current" : "past year"}</p>
-              <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px]">
+              <p className="text-[14px] text-slate-500 mb-2">Total goal · {yearRow?.isCurrent ? "current" : "past year"}</p>
+              <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-[14px]">
                 <dt className="text-slate-500">APF</dt>
                 <dd className="text-right tabular-nums text-slate-700">{sym}{g.apfGoal.toLocaleString("en-US", { maximumFractionDigits: 0 })}</dd>
                 <dt className="text-slate-500">Polio Plus</dt>

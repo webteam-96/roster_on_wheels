@@ -195,8 +195,7 @@ public class MemberService : IMemberService
         if (string.IsNullOrWhiteSpace(mobile)) return;
         await conn.ExecuteAsync(@"
             UPDATE member_master_profile
-            SET SecondaryMobileNumber = CASE WHEN SecondaryMobileNumber IS NULL OR SecondaryMobileNumber = ''
-                                             THEN PrimaryMobileNumber ELSE SecondaryMobileNumber END,
+            SET SecondaryMobileNumber = PrimaryMobileNumber,
                 PrimaryMobileNumber = NULL,
                 modified_date = NOW()
             WHERE PrimaryMobileNumber = @Mobile
@@ -204,6 +203,32 @@ public class MemberService : IMemberService
               AND pk_member_master_profile_id <> @ExcludeId",
             new { Mobile = mobile.Trim(), ExcludeId = excludeId }, tx);
     }
+
+    // Email twin (user 2026-12-02): EmailId is UNIQUE across ALL rows, deleted ones too, so an email still held by a
+    // SOFT-DELETED profile blocked saving it on the member's current profile ("Duplicate entry ... EmailId"). Moves that
+    // deleted row's EmailId -> SecondaryEmailId (replacing what is there, user 2026-12-02) and empties its EmailId. ACTIVE
+    // rows are never touched.
+    internal static async Task ReleaseSoftDeletedEmailAsync(MySqlConnection conn, string? email, int excludeId, MySqlTransaction? tx = null)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return;
+        await conn.ExecuteAsync(@"
+            UPDATE member_master_profile
+            SET SecondaryEmailId = EmailId,
+                EmailId = NULL,
+                modified_date = NOW()
+            WHERE LOWER(TRIM(EmailId)) = LOWER(TRIM(@Email))
+              AND isdeleted = 1
+              AND pk_member_master_profile_id <> @ExcludeId",
+            new { Email = email.Trim(), ExcludeId = excludeId }, tx);
+    }
+
+    // The rule when a profile is DELETED (user 2026-12-02): its mobile and email move to Secondary and the main ones
+    // are emptied, so they can be used again on another profile. Nothing is deleted.
+    internal const string FreeContactsOfDeletedSql = @"
+            SecondaryMobileNumber = PrimaryMobileNumber,
+            PrimaryMobileNumber = NULL,
+            SecondaryEmailId = EmailId,
+            EmailId = NULL";
 
     public async Task<PagedResult<MemberListDto>> GetAllAsync(int page, int pageSize, string? search, string? bloodGroup, string? gender)
     {
@@ -492,6 +517,7 @@ public class MemberService : IMemberService
                 // A DIFFERENT soft-deleted row may still hold this mobile (matched here by email/rotaryId).
                 // Release it so the re-activation UPDATE doesn't hit UNIQUE(PrimaryMobileNumber).
                 await ReleaseSoftDeletedMobileAsync(connection, dto.PrimaryMobileNumber, excludeId: softDeletedId.Value, reactivateTx);
+                await ReleaseSoftDeletedEmailAsync(connection, dto.EmailId, excludeId: softDeletedId.Value, reactivateTx);
                 var stored = await StoredDatesAsync(connection, reactivateTx, softDeletedId.Value);
 
                 await connection.ExecuteAsync(@"
@@ -678,6 +704,7 @@ public class MemberService : IMemberService
         {
             // Free the number from any soft-deleted row so the INSERT doesn't hit UNIQUE(PrimaryMobileNumber).
             await ReleaseSoftDeletedMobileAsync(connection, dto.PrimaryMobileNumber, excludeId: 0, transaction);
+            await ReleaseSoftDeletedEmailAsync(connection, dto.EmailId, excludeId: 0, transaction);
 
             // Inline SQL — sp_member_create cannot be recreated (SYSTEM_USER privilege)
             // and member_master_profile.IsHonoraryMember was dropped 2026-06-26 (moved
@@ -838,6 +865,7 @@ public class MemberService : IMemberService
         {
             // Free the number from any soft-deleted row so reusing it doesn't hit UNIQUE(PrimaryMobileNumber).
             await ReleaseSoftDeletedMobileAsync(connection, dto.PrimaryMobileNumber, excludeId: id, transaction);
+            await ReleaseSoftDeletedEmailAsync(connection, dto.EmailId, excludeId: id, transaction);
             var stored = await StoredDatesAsync(connection, transaction, id);
 
             // Inline SQL — sp_member_update can't be recreated (SYSTEM_USER privilege)
@@ -941,6 +969,9 @@ public class MemberService : IMemberService
             "sp_member_soft_delete",
             new { p_Id = id },
             commandType: CommandType.StoredProcedure);
+        // Its mobile + email move to Secondary (user 2026-12-02).
+        await connection.ExecuteAsync("UPDATE member_master_profile SET " + FreeContactsOfDeletedSql
+            + ", modified_date = NOW() WHERE pk_member_master_profile_id = @Id AND isdeleted = 1", new { Id = id });
 
         // A deleted profile can't be a Club President / Secretary in the DC auto-groups (every year).
         // Manual DC groups are untouched.

@@ -195,7 +195,7 @@ export default function AttendanceStandingPage() {
                               <td className={rowTable.td}>
                                 {m.memberName}
                                 {(m.memberType !== "active" || !m.inClubTotal) && (
-                                  <span className="block text-[13px] text-text-tertiary">
+                                  <span className="block text-[14px] text-text-tertiary">
                                     {m.memberType}{m.inClubTotal ? "" : ", not in the club total"}
                                   </span>
                                 )}
@@ -475,7 +475,7 @@ export default function AttendanceStandingPage() {
                               <SelectContent>{COUNT_RULES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent>
                             </Select>
                           </div>
-                          {t.isDefault && <span className="text-[13px] text-text-tertiary">Default</span>}
+                          {t.isDefault && <span className="text-[14px] text-text-tertiary">Default</span>}
                         </div>
                       ))}
                     </div>

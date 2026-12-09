@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -1870,7 +1871,7 @@ class _MonthlyReportTabsPageState extends State<_MonthlyReportTabsPage> {
                     isDense: true,
                     isExpanded: true,
                     decoration: InputDecoration(
-                      hintText: 'Select service type',
+                      hintText: TranslationScope.of(context, 'Select service type'),
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 10),
                       border: OutlineInputBorder(

@@ -36,7 +36,7 @@ export function ComingSoon({
             <h2 className="mt-7 font-display text-heading font-[450] tracking-tight text-navy-950">
               Coming <em className="accent-serif text-accent-gold">soon</em>
             </h2>
-            <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-muted">
+            <p className="mx-auto mt-4 max-w-md text-[16px] leading-relaxed text-muted">
               {message ??
                 `The ${title}${accent ? " " + accent : ""} section is under construction. We're working hard to bring it to you. Please check back soon.`}
             </p>

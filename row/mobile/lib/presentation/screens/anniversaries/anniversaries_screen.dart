@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exceptions.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/file_download_utils.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/common/custom_app_bar.dart';
 import '../../widgets/common/empty_state_widget.dart';
@@ -118,7 +119,17 @@ class _AnniversariesScreenState extends State<AnniversariesScreen> {
     final clubName = auth.clubNameOf(_clubId ?? clubs.first) ?? '';
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const CustomAppBar(title: 'Birthdays and anniversaries'),
+      appBar: CustomAppBar(title: 'Birthdays and anniversaries', actions: [
+        // The web's CSV download (format=csv), handed to the share sheet to save, print or send.
+        if (d != null && _year != null && _month != null)
+          IconButton(
+            tooltip: 'Share as CSV',
+            icon: const Icon(Icons.ios_share),
+            onPressed: () => shareServerFile(context,
+                filePath: '/api/clubs/${_clubId ?? clubs.first}/anniversaries?year=$_year&month=$_month&format=csv',
+                fileName: 'anniversaries-${_clubId ?? clubs.first}-$_year-${_month.toString().padLeft(2, '0')}.csv'),
+          ),
+      ]),
       body: Column(
         children: [
           // Club: a full-width selector when there is a choice, plain text otherwise.

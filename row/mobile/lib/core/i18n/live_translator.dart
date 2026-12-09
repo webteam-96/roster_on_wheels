@@ -85,7 +85,7 @@ class LiveTranslator extends ChangeNotifier {
   String lookup(String text) {
     if (!active || !_known.contains(text) || !_worthTranslating(text)) return text;
     final hit = _cache[text];
-    if (hit != null) return hit;
+    if (hit != null) return _language == 'ja' ? joinJapanese(hit) : hit;
     if (!_failed.contains(text) && _pending.add(text)) _timer ??= Timer(const Duration(milliseconds: 300), _flush);
     return text;
   }
@@ -116,6 +116,13 @@ class LiveTranslator extends ChangeNotifier {
   }
 
   static String _cacheKey(String language) => 'ui_tr_$language';
+
+  /// Japanese has no spaces between words; a machine translation sometimes puts one in ("地区会費を 支払う"), and a
+  /// narrow label then breaks there. Spaces next to Latin text (names, "ROW") stay.
+  static String joinJapanese(String text) => text.replaceAll(_japaneseGap, '');
+  // Kana, CJK punctuation, kanji and full-width forms on both sides of an ASCII or ideographic space.
+  static final _japaneseGap = RegExp(
+      '(?<=[　-ヿ一-鿿＀-￯])[ 　]+(?=[　-ヿ一-鿿＀-￯])');
 
   static Map<String, String> _decode(String? raw) {
     if (raw == null) return {};

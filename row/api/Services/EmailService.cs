@@ -322,9 +322,9 @@ public class EmailService : IEmailService
     {
         var androidUrl = _configuration["MobileApp:AndroidUrl"] ?? "#";
         var iosUrl = _configuration["MobileApp:IosUrl"] ?? "#";
-        var type = BrevoEmailLog.ClassifyType($"ROW — Welcome to {clubName}");
+        var type = BrevoEmailLog.ClassifyType($"ROW: Welcome to {clubName}");
         using var culture = MessageCulture.Use(await LanguageForAsync(memberEmail));
-        var subject = L["ROW — Welcome to {0}", clubName];
+        var subject = L["ROW: Welcome to {0}", clubName];
         string E(string v) => System.Net.WebUtility.HtmlEncode(v);
         var club = $"<strong>{E(clubName)}</strong>";
         var contextLine = string.IsNullOrWhiteSpace(districtNumber) ? club
@@ -445,9 +445,9 @@ public class EmailService : IEmailService
     public async Task SendRoleOrMembershipRemovedEmailAsync(string toEmail, string memberName, string removedFromLabel, string? contextLine, IEnumerable<string>? ccEmails)
     {
         // removedFromLabel and contextLine come from the caller (role and club names): kept as written
-        var type = BrevoEmailLog.ClassifyType($"ROW — {removedFromLabel} removed");
+        var type = BrevoEmailLog.ClassifyType($"ROW: {removedFromLabel} removed");
         using var culture = MessageCulture.Use(await LanguageForAsync(toEmail));
-        var subject = L["ROW — {0} removed", removedFromLabel];
+        var subject = L["ROW: {0} removed", removedFromLabel];
         var contextHtml = string.IsNullOrWhiteSpace(contextLine)
             ? ""
             : $"<p style='color:#4A5A70;'>{System.Net.WebUtility.HtmlEncode(contextLine)}</p>";
@@ -518,9 +518,9 @@ public class EmailService : IEmailService
 
     public async Task SendClubWebsiteReminderEmailAsync(string email, string memberName, string clubName, string designation, string subdomain, DateTime endDate, int daysLeft, string? payLink = null)
     {
-        var type = BrevoEmailLog.ClassifyType($"Renew your club website — {daysLeft} day(s) left ({clubName})");
+        var type = BrevoEmailLog.ClassifyType($"Renew your club website: {daysLeft} day(s) left ({clubName})");
         using var culture = MessageCulture.Use(await LanguageForAsync(email));
-        var subject = L["Renew your club website — {0} day(s) left ({1})", daysLeft, clubName];
+        var subject = L["Renew your club website: {0} day(s) left ({1})", daysLeft, clubName];
         var urgencyColor = daysLeft <= 3 ? "#e53e3e" : daysLeft <= 7 ? "#dd6b20" : "#17458F";
         // When a pay link is available, drive a one-click renewal; otherwise fall back to "contact us".
         // shortcut: the pay-link branch (Razorpay, a payment module on hold) stays English; translate it with payments.
@@ -555,9 +555,9 @@ public class EmailService : IEmailService
 
     public async Task SendClubWebsiteActivationEmailAsync(string email, string memberName, string clubName, string designation, string subdomain, string? clientDomain, DateTime startDate, DateTime endDate, string? ccEmail = null)
     {
-        var type = BrevoEmailLog.ClassifyType($"Your Club Website is Live — {clubName}");
+        var type = BrevoEmailLog.ClassifyType($"Your Club Website is Live: {clubName}");
         using var culture = MessageCulture.Use(await LanguageForAsync(email));
-        var subject = L["Your Club Website is Live — {0}", clubName];
+        var subject = L["Your Club Website is Live: {0}", clubName];
         var urls = $@"<p style='margin:0 0 6px 0;'><strong>{L["Website URL:"]}</strong> <a href='https://{subdomain}' style='color:#17458F;'>https://{subdomain}</a></p>";
         if (!string.IsNullOrWhiteSpace(clientDomain))
             urls += $@"<p style='margin:0 0 6px 0;'><strong>{L["Your Domain:"]}</strong> <a href='https://{clientDomain}' style='color:#17458F;'>https://{clientDomain}</a></p>";

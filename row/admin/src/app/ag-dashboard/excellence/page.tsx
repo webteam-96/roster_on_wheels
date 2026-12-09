@@ -130,7 +130,7 @@ function GoalBar({
  *  isPending (data-entry not yet complete in this RY). */
 function PendingChip({ label = "Pending" }: { label?: string }) {
   return (
-    <span className="inline-flex items-center text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
+    <span className="inline-flex items-center text-[14px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
       {label}
     </span>
   );
@@ -148,7 +148,7 @@ function StatusChip({ status }: { status: string }) {
   };
   const c = map[s] || map.pending;
   return (
-    <span className={`inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full border ${c.bg} ${c.text} ${c.border}`}>
+    <span className={`inline-flex items-center text-[14px] font-semibold px-2 py-0.5 rounded-full border ${c.bg} ${c.text} ${c.border}`}>
       {c.label}
     </span>
   );
@@ -203,13 +203,14 @@ function MonthlyChart({
 // ---------------------------------------------------------------------------
 export default function AgExcellencePage() {
   const { selectedDistrictId } = useAuth();
-  const yearId = useAgYearId();
+  const { yearId, ready } = useAgYearId();
   const [data, setData] = useState<AgExcellenceResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [metric, setMetric] = useState<"projects" | "meetings" | "trf">("projects");
 
   useEffect(() => {
+    if (!ready) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -220,7 +221,7 @@ export default function AgExcellencePage() {
       .catch(() => { if (!cancelled) setError("Failed to load excellence data."); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [selectedDistrictId, yearId]);
+  }, [selectedDistrictId, yearId, ready]);
 
   const clubNames = useMemo(() => {
     if (!data || data.monthlyProjects.length === 0) return [];

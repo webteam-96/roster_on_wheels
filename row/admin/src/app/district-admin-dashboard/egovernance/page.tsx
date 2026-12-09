@@ -443,7 +443,7 @@ function CmrEmailSettingsButton({ districtId }: { districtId: number }) {
             <Mail className="h-4 w-4 text-slate-500" />
             Club Monthly Report: Submission Email
           </DialogTitle>
-          <DialogDescription className="text-[12px]">
+          <DialogDescription className="text-[14px]">
             Applies to every club in this district for the selected year, when a club uploads its CMR to the district.
           </DialogDescription>
         </DialogHeader>
@@ -481,7 +481,7 @@ function CmrEmailSettingsButton({ districtId }: { districtId: number }) {
                     No
                   </label>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[14px] text-slate-500 mt-1">
                   {sendToDG
                     ? "The District Governor is included on the submission email."
                     : "The District Governor is NOT emailed. Club President, Secretary and Assistant Governor still receive it."}
@@ -500,14 +500,14 @@ function CmrEmailSettingsButton({ districtId }: { districtId: number }) {
                   placeholder="e.g. secretary@example.org, chair@example.org"
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-[12px] focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#1B2C42]"
                 />
-                <p className="text-[11px] text-slate-500 mt-1">
+                <p className="text-[14px] text-slate-500 mt-1">
                   These addresses are always copied on the submission email (whether or not the District Governor is emailed).
                 </p>
               </div>
 
               <div className="flex items-center gap-3 pt-1">
                 {!canManage && (
-                  <p className="text-[11px] text-amber-700">
+                  <p className="text-[14px] text-amber-700">
                     View only: you administer{" "}
                     {editableYears.length ? editableYears.join(", ") : "other Rotary years"}.
                   </p>

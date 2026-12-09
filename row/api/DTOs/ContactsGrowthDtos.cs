@@ -24,7 +24,7 @@ public class ContactDto
 public class SaveContactDto
 {
     public string Name { get; set; } = "";
-    public string? Email { get; set; }
+    [OptionalEmail] public string? Email { get; set; }
     public string? Mobile { get; set; }
     public string? ContactType { get; set; }
     public string? Organisation { get; set; }

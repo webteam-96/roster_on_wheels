@@ -2,6 +2,8 @@
 
 
 import { AgCard } from "@/components/ag/AgUi";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { MODULES_FEATURES_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 import { useEffect, useMemo, useState } from "react";
 import { getEditions, getModules, updateEdition, type Edition } from "@/services/api";
@@ -90,7 +92,7 @@ export default function EditionsPage() {
   return (
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
-        <AgHero title="Editions" lead="Choose which modules each edition switches on" />
+        <AgHero tabs={<HeroTabs tabs={MODULES_FEATURES_TABS} label="Modules and features" />} swapKey="editions" title="Editions" lead="Choose which modules each edition switches on" />
 
         {loading ? (
           <div className="space-y-3" aria-busy="true">

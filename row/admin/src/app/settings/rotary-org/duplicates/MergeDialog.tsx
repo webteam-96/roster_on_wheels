@@ -94,7 +94,7 @@ function ClubList({ rows, setRows, title, onShift, shiftDir }: {
             <span className="flex-1 truncate">{c.clubName}{c.districtNumber ? ` · ${c.districtNumber}` : ""}</span>
             <label className="flex items-center gap-1 shrink-0" title="Joining date (edit to correct)">
               <span className="text-text-secondary">Joined</span>
-              <DateField value={dateVal(c.joinedDate)} disabled={c.removed} onChange={(v: string) => setRows((r) => r.map((x, j) => j === i ? { ...x, joinedDate: v || null } : x))} className="h-6 rounded border px-1 text-[11px]" />
+              <DateField value={dateVal(c.joinedDate)} disabled={c.removed} onChange={(v: string) => setRows((r) => r.map((x, j) => j === i ? { ...x, joinedDate: v || null } : x))} className="h-6 rounded border px-1 text-[14px]" />
             </label>
             <label className="flex items-center gap-1 shrink-0" title="Honorary member">
               <input type="checkbox" checked={c.isHonorary} disabled={c.removed}

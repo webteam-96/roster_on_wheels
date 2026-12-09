@@ -244,7 +244,7 @@ export default function DistrictSetGoalsPanel({ districtId, yearId }: { district
                   className="ml-auto shrink-0">
                   {lockBusy === bk ? <Loader2 size={11} className="animate-spin" /> : on ? <Lock size={11} /> : <LockOpen size={11} />} {on ? "Locked" : "Unlocked"}
                 </ToggleButton>
-              ) : on ? <span className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800"><Lock size={11} /> Locked</span> : null;
+              ) : on ? <span className="ml-auto shrink-0 inline-flex items-center gap-1 text-[14px] font-semibold text-amber-800"><Lock size={11} /> Locked</span> : null;
             }}
             hidePct
             questions={lines.map((l): GridQuestion => ({

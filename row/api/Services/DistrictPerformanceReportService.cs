@@ -906,7 +906,7 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
         {
             Title = "Goal Setting — District Foundation",
             // First column heading "Particulars" instead of "Metric" (user 2026-09-28).
-            TableHeaders = new() { "Particulars", "Highest", "Target", rccMetrics.Count > 0 ? "Achieved" : trfAchievedHeader, PctHeader, "Source" },
+            TableHeaders = new() { "Particulars", "Highest", "Goal", rccMetrics.Count > 0 ? "Achieved" : trfAchievedHeader, PctHeader, "Source" },
             // Where each figure comes from (user 2026-11-24): Achieved = the RISAO Foundation Excel import (its "as on"
             // = latest month imported), Target = typed by the district in Goal Setting, Total Giving = the sum.
             Intro = (rccMetrics.Contains("Annual Fund") || rccMetrics.Contains("Polio Plus Fund")
@@ -978,9 +978,9 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
             Title = "Clubs & Members",
             Intro = "This data is fetched from synchronised clubs. The data may not be accurate if there are non-sync clubs in your district."
                   + (rccMetrics.Contains("Total Members")
-                      ? $" Members Target and Achieved % are from Rotary.org (RCC sync{(rccAsOn != null ? $", as on {rccAsOn:dd MMM yyyy}" : "")}) - the same as RCC Goals and District Set Goals."
+                      ? $" Members Goal and Achieved % are from Rotary.org (RCC sync{(rccAsOn != null ? $", as on {rccAsOn:dd MMM yyyy}" : "")}) - the same as RCC Goals and District Set Goals."
                       : ""),
-            TableHeaders = new() { "Count", "As on 1 July", "Added", "Deleted", "As on today", "Target", "Achieved" },
+            TableHeaders = new() { "Count", "As on 1 July", "Added", "Deleted", "As on today", "Goal", "Achieved" },
             TableRows = new()
             {
                 CountRow("Active clubs", clubsJul1, clubsAdded, clubsRemoved, clubsToday, Goal("New Clubs")),
@@ -1070,7 +1070,7 @@ public class DistrictPerformanceReportService : IDistrictPerformanceReportServic
                 {
                     Label = "Foundation Total Giving",
                     Value = Dec(totalGivingGoal.Achieved),
-                    Sub = $"{Pct2(totalGivingGoal.Pct)} target of {Dec(totalGivingGoal.Target)}",
+                    Sub = $"{Pct2(totalGivingGoal.Pct)} of goal {Dec(totalGivingGoal.Target)}",
                     Percent = totalGivingGoal.Pct ?? 0m,
                 },
             // Service Projects · Total Cost · Beneficiaries · Man Hours together on their own row (user 2026-09-28).

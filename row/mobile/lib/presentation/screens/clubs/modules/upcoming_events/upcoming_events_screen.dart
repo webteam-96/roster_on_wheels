@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -24,6 +25,8 @@ import '../../../../widgets/detail/detail_hero_layout.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
+import 'event_setup_sheet.dart';
+import 'package:rotary_flutter_app/core/network/api_exceptions.dart';
 
 // ---------------------------------------------------------------------------
 // Model
@@ -44,6 +47,8 @@ class _UpcomingEvent {
   final String? status;
   final List<dynamic>? reminders;
   final int? yearId;
+  final int? eventTypeId;
+  final String? eventTypeName;
 
   const _UpcomingEvent({
     required this.id,
@@ -61,6 +66,8 @@ class _UpcomingEvent {
     this.status,
     this.reminders,
     this.yearId,
+    this.eventTypeId,
+    this.eventTypeName,
   });
 
   factory _UpcomingEvent.fromJson(Map<String, dynamic> j) => _UpcomingEvent(
@@ -79,6 +86,8 @@ class _UpcomingEvent {
         status: j['status']?.toString(),
         reminders: j['reminders'] as List<dynamic>?,
         yearId: j['yearId'] as int?,
+        eventTypeId: j['eventTypeId'] as int?,
+        eventTypeName: j['eventTypeName']?.toString(),
       );
 }
 
@@ -310,7 +319,7 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                hintText: 'Search by title\u2026',
+                hintText: TranslationScope.of(context, 'Search by title\u2026'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -327,7 +336,8 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
           if (canManage)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: Row(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 for (final entry in [('all', 'All'), ('published', 'Published'), ('expired', 'Expired')])
                   Padding(
@@ -346,6 +356,10 @@ class _UpcomingEventsScreenState extends State<UpcomingEventsScreen> {
                       ),
                     ),
                   ),
+                TextButton(
+                  onPressed: () => EventSetupSheet.show(context, widget.clubId),
+                  child: const Text('Types and templates'),
+                ),
               ],
             ),
           ),
@@ -531,7 +545,7 @@ class _EventCard extends StatelessWidget {
                   const Icon(Icons.calendar_today_outlined, size: 12, color: AppColors.textSecondary),
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Text('Event: ${DateFormatter.eventDateTime(item.eventRaw, zone)}',
+                    child: Text(TranslationScope.of(context, 'Event: {date}').replaceAll('{date}', DateFormatter.eventDateTime(item.eventRaw, zone)),
                         style: AppTextStyles.caption,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
@@ -602,7 +616,217 @@ class _EventFormScreenState extends State<_EventFormScreen> {
   // Reminders state
   final List<_ReminderRow> _reminders = [];
 
+  // Event types, templates and repeats (web: upcoming-events/v2/add).
+  late final _setup = ClubEventSetupApi(widget.clubId);
+  List<Map<String, dynamic>> _types = [];
+  List<Map<String, dynamic>> _templates = [];
+  int? _eventTypeId;
+  String _repeat = '';
+  int _repeatCount = 4;
+  final _templateNameCtrl = TextEditingController();
+  bool _savingTemplate = false;
+
   bool get _isEditing => widget.existing != null;
+
+  Future<void> _loadSetup() async {
+    try {
+      final res = await Future.wait([_setup.types(), _setup.templates()]);
+      if (!mounted) return;
+      setState(() {
+        _types = res[0];
+        _templates = res[1];
+      });
+    } catch (_) {
+      // Types and templates are optional; the form works without them.
+    }
+  }
+
+  void _applyTemplate(Map<String, dynamic> t) {
+    setState(() {
+      _titleCtrl.text = t['title']?.toString() ?? '';
+      _descCtrl.text = t['description']?.toString() ?? '';
+      _locationCtrl.text = t['eventVenue']?.toString() ?? '';
+      _registrationLinkCtrl.text = t['registrationLink']?.toString() ?? '';
+      _eventTypeId = t['eventTypeId'] as int?;
+      _imagePath = t['imagePath']?.toString();
+      _localImagePath = null;
+      final start = (t['startTime']?.toString() ?? '').split(':');
+      if (start.length == 2) {
+        final h = int.tryParse(start[0]), m = int.tryParse(start[1]);
+        if (h != null && m != null) _eventTime = TimeOfDay(hour: h, minute: m);
+      }
+    });
+  }
+
+  Future<void> _saveAsTemplate() async {
+    final name = _templateNameCtrl.text.trim();
+    final title = _titleCtrl.text.trim();
+    if (name.isEmpty || title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Give the template a name and the event a title first.')));
+      return;
+    }
+    String? opt(TextEditingController c) =>
+        c.text.trim().isEmpty ? null : c.text.trim();
+    final t = _eventTime;
+    setState(() => _savingTemplate = true);
+    try {
+      final saved = await _setup.addTemplate({
+        'name': name,
+        'title': title,
+        'description': opt(_descCtrl),
+        'imagePath': (_imagePath ?? '').isEmpty ? null : _imagePath,
+        'eventVenue': opt(_locationCtrl),
+        'registrationLink': opt(_registrationLinkCtrl),
+        'eventTypeId': _eventTypeId,
+        'startTime': t == null
+            ? null
+            : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}',
+      });
+      if (!mounted) return;
+      _templateNameCtrl.clear();
+      if (saved != null) setState(() => _templates = [..._templates, saved]);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Template "$name" saved.')));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(e is ApiException ? e.message : 'Failed to save the template.'),
+            backgroundColor: AppColors.error));
+      }
+    } finally {
+      if (mounted) setState(() => _savingTemplate = false);
+    }
+  }
+
+  Future<void> _manageSetup() async {
+    await EventSetupSheet.show(context, widget.clubId);
+    await _loadSetup();
+  }
+
+  Widget _buildSetupFields() {
+    // A type removed since keeps showing on the event it was saved with.
+    final current = widget.existing;
+    final typeItems = [
+      const DropdownMenuItem<int>(value: 0, child: Text('No type')),
+      for (final t in _types)
+        DropdownMenuItem<int>(
+            value: t['id'] as int, child: Text(t['name']?.toString() ?? '')),
+      if (_eventTypeId != null &&
+          _eventTypeId != 0 &&
+          !_types.any((t) => t['id'] == _eventTypeId))
+        DropdownMenuItem<int>(
+            value: _eventTypeId,
+            child: Text(current?.eventTypeId == _eventTypeId
+                ? (current?.eventTypeName ?? 'Removed type')
+                : 'Removed type')),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!_isEditing && _templates.isNotEmpty) ...[
+          DropdownButtonFormField<int>(
+            key: ValueKey(_templates.length),
+            isExpanded: true,
+            decoration: const InputDecoration(
+                labelText: 'Use template', isDense: true),
+            items: [
+              for (final t in _templates)
+                DropdownMenuItem<int>(
+                    value: t['id'] as int,
+                    child: Text(t['name']?.toString() ?? '')),
+            ],
+            onChanged: (id) {
+              final t = _templates.where((x) => x['id'] == id);
+              if (t.isNotEmpty) _applyTemplate(t.first);
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                key: ValueKey('type-$_eventTypeId-${_types.length}'),
+                initialValue: _eventTypeId ?? 0,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                    labelText: 'Event type', isDense: true),
+                items: typeItems,
+                onChanged: (v) =>
+                    setState(() => _eventTypeId = (v == null || v == 0) ? null : v),
+              ),
+            ),
+            TextButton(onPressed: _manageSetup, child: const Text('Manage')),
+          ],
+        ),
+        if (!_isEditing) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: DropdownButtonFormField<String>(
+                  initialValue: _repeat,
+                  isExpanded: true,
+                  decoration:
+                      const InputDecoration(labelText: 'Repeats', isDense: true),
+                  items: [
+                    for (final o in eventRepeatOptions)
+                      DropdownMenuItem(value: o.$1, child: Text(o.$2)),
+                  ],
+                  onChanged: (v) => setState(() => _repeat = v ?? ''),
+                ),
+              ),
+              if (_repeat.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _repeatCount,
+                    decoration: const InputDecoration(
+                        labelText: 'Times', isDense: true),
+                    items: [
+                      for (var n = eventRepeatMin; n <= eventRepeatMax; n++)
+                        DropdownMenuItem(value: n, child: Text('$n')),
+                    ],
+                    onChanged: (v) => setState(() => _repeatCount = v ?? 4),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (_repeat.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                'Creates $_repeatCount events, one per date, starting on the event date.',
+                style: AppTextStyles.caption
+                    .copyWith(color: AppColors.textSecondary),
+              ),
+            ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: CustomTextField(
+                  label: 'Save as template',
+                  controller: _templateNameCtrl,
+                  hint: 'Template name',
+                  maxLength: 100,
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: _savingTemplate ? null : _saveAsTemplate,
+                child: Text(_savingTemplate ? 'Saving...' : 'Save'),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
 
   @override
   void initState() {
@@ -637,6 +861,7 @@ class _EventFormScreenState extends State<_EventFormScreen> {
       _imagePath = e.imagePath;
       _isSendEmail = e.isSendEmail;
       _isRepeatNotification = e.isRepeatNotification;
+      _eventTypeId = e.eventTypeId;
       // Parse existing reminders: [{id, reminderDateTime}]
       if (e.reminders != null) {
         for (final r in e.reminders!) {
@@ -653,6 +878,7 @@ class _EventFormScreenState extends State<_EventFormScreen> {
         }
       }
     }
+    _loadSetup();
   }
 
   Future<void> _pickImage() async {
@@ -694,6 +920,7 @@ class _EventFormScreenState extends State<_EventFormScreen> {
     _descCtrl.dispose();
     _locationCtrl.dispose();
     _registrationLinkCtrl.dispose();
+    _templateNameCtrl.dispose();
     super.dispose();
   }
 
@@ -827,6 +1054,12 @@ class _EventFormScreenState extends State<_EventFormScreen> {
       'isSendEmail': _isSendEmail,
       'isRepeatNotification': _isRepeatNotification,
       'reminders': remindersList,
+      // Edit: 0 clears the type (null would keep it).
+      'eventTypeId': _isEditing ? (_eventTypeId ?? 0) : _eventTypeId,
+      if (!_isEditing && _repeat.isNotEmpty) ...{
+        'repeat': _repeat,
+        'repeatCount': _repeatCount,
+      },
     };
 
     try {
@@ -840,7 +1073,11 @@ class _EventFormScreenState extends State<_EventFormScreen> {
         widget.onSaved();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(_isEditing ? 'Event updated' : 'Event created'),
+            content: Text(_isEditing
+                ? 'Event updated'
+                : _repeat.isNotEmpty
+                    ? '$_repeatCount events created, one per date.'
+                    : 'Event created'),
             backgroundColor: AppColors.success,
           ),
         );
@@ -915,6 +1152,8 @@ class _EventFormScreenState extends State<_EventFormScreen> {
                 prefixIcon: Icons.link_outlined,
                 keyboardType: TextInputType.url,
               ),
+              const SizedBox(height: 12),
+              _buildSetupFields(),
               const SizedBox(height: 12),
               Row(
                 children: [

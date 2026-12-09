@@ -27,17 +27,9 @@ import ErrorAlert from "@/components/ErrorAlert";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Button } from "@/components/ui/button";
 import { SkeletonRows } from "@/components/row/AppKit";
+import { DISTRICT_THEMES } from "@/lib/districtThemes";
 
-// Keys match DistrictWebsiteThemes.Keys on the API and the folders under row/district-website/.
-const THEMES: { key: string; name: string; description: string }[] = [
-  { key: "ether",   name: "Ether",   description: "Highlights shown as a stack of cards beside the advertisement." },
-  { key: "prism",   name: "Prism",   description: "Split screen: the banner on the left, district details on the right." },
-  { key: "orbit",   name: "Orbit",   description: "Full-width banner, with the advertisement as a popup once per visit." },
-  { key: "tide",    name: "Tide",    description: "The banner stays in place while each section slides up over it." },
-  { key: "transit", name: "Transit", description: "A full-screen banner, then About arrives whole as visitors scroll." },
-  { key: "cascade", name: "Cascade", description: "Two banners side by side, each new one sweeping in on a slant." },
-  { key: "kinetic", name: "Kinetic", description: "Every banner the district has, rising in turn on a timer." },
-];
+const THEMES = DISTRICT_THEMES;
 
 const apiMessage = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
@@ -161,7 +153,7 @@ export default function DistrictAdminWebsiteThemePage() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-ink">Choose a theme</p>
-                  <p className="text-[11px] text-slate-500">Visitors see the change on their next visit.</p>
+                  <p className="text-[14px] text-slate-500">Visitors see the change on their next visit.</p>
                 </div>
               </div>
 
@@ -186,7 +178,7 @@ export default function DistrictAdminWebsiteThemePage() {
                         <span className="flex items-center gap-2">
                           <span className="text-sm font-semibold text-slate-800">{t.name}</span>
                           {t.key === savedKey && (
-                            <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">
+                            <span className="inline-flex items-center text-[14px] font-medium px-2 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">
                               Current
                             </span>
                           )}

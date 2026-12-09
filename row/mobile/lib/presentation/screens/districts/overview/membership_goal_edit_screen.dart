@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import '../../../../core/services/district_admin_dashboard_api.dart';
@@ -269,7 +270,7 @@ class _MembershipGoalEditScreenState extends State<MembershipGoalEditScreen> {
                       DropdownMenuItem<int>(
                         value: y.id,
                         child: Text(
-                          '${y.yearLabel}${y.isCurrent ? '  (Current)' : ''}',
+                          currentYearLabel(context, y.yearLabel, y.isCurrent),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),

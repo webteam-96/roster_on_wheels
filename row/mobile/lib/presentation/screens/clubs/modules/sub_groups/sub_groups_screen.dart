@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import '../../../../../core/network/api_client.dart';
@@ -280,7 +281,7 @@ class _SubGroupsScreenState extends State<SubGroupsScreen> {
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12, vertical: 10),
-                hintText: 'Search sub groups...',
+                hintText: TranslationScope.of(context, 'Search sub groups...'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _search.isEmpty
                     ? null
@@ -635,7 +636,7 @@ class _SubGroupFormScreenState extends State<_SubGroupFormScreen> {
                       TextField(
                         controller: _memberSearchCtrl,
                         decoration: InputDecoration(
-                          hintText: 'Search by name, email, mobile…',
+                          hintText: TranslationScope.of(context, 'Search by name, email, mobile…'),
                           prefixIcon:
                               const Icon(Icons.search, size: 20),
                           isDense: true,

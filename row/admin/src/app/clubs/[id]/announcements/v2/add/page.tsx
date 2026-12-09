@@ -57,11 +57,11 @@ function SectionCard({
   number, icon: Icon, title, children,
 }: { number: number; icon: React.ElementType; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4">
+    <div className="rounded-2lg border border-border-button-default bg-background-primary-default overflow-hidden mb-4 shadow-[var(--row-card-shadow)]">
       <div className="flex items-center gap-3 px-6 py-4 border-b border-separator-border">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background-tertiary-default text-caption-1-medium text-text-secondary tabular-nums">{number}</span>
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-950 text-caption-1-medium text-yellow-300 tabular-nums">{number}</span>
         <Icon className="size-4 shrink-0 text-text-tertiary" aria-hidden />
-        <h3 className="text-headline-semibold text-text-primary">{title}</h3>
+        <h3 className="text-headline-semibold text-accent-950">{title}</h3>
       </div>
       <div className="p-6">{children}</div>
     </div>

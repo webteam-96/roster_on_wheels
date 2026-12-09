@@ -151,7 +151,7 @@ export default function ChangeThemePage() {
                     ) : preview ? (
                       <div className={`relative w-full aspect-16/10 bg-linear-to-br ${preview.gradient}`}>
                         <div className="absolute inset-0 p-4 flex flex-col justify-between text-white">
-                          <div className="text-[10px] font-bold uppercase tracking-[0.25em] opacity-90">{theme.themeName}</div>
+                          <div className="text-[14px] font-bold uppercase tracking-[0.25em] opacity-90">{theme.themeName}</div>
                           <div>
                             <div className="text-2xl leading-tight" style={{ fontFamily: preview.font, fontWeight: key === "modern-minimal" ? 300 : 700 }}>
                               {club?.clubName || "Rotary Club"}

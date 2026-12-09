@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../../../../core/services/club_admin_dashboard_api.dart';
 import '../../../../../../core/theme/app_colors.dart';
@@ -321,7 +322,7 @@ class _SearchField extends StatelessWidget {
           fontSize: 13, color: AppColors.textPrimary),
       decoration: InputDecoration(
         isDense: true,
-        hintText: 'Search...',
+        hintText: TranslationScope.of(context, 'Search...'),
         hintStyle: AppFonts.body(
             fontSize: 13, color: AppColors.slate400),
         prefixIcon: const Icon(Icons.search_rounded,

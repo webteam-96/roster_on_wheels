@@ -19,7 +19,7 @@ import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AgTabSwap from "@/components/ag/AgTabSwap";
 import HeroTabs from "@/components/ag/HeroTabs";
-import { DISTRICTS_CLUBS_TABS } from "@/components/superadmin/superAdminNav";
+import { CLUBS_TABS } from "@/components/superadmin/superAdminNav";
 import { AgCard, AgPage, AgTable, AgError, AgPill, agTd, agTh } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile, ClubAvatar } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
@@ -152,7 +152,7 @@ export default function ClubsPage() {
     <ProtectedRoute>
       <AgPage>
         <AgHero
-          tabs={<HeroTabs tabs={DISTRICTS_CLUBS_TABS} label="Districts and clubs" />}
+          tabs={<HeroTabs tabs={CLUBS_TABS} label="Clubs" />}
           swapKey="clubs"
           chips={
             <>
@@ -174,7 +174,8 @@ export default function ClubsPage() {
         <AgTabSwap id="clubs" className="flex flex-col gap-6">
 
           {/* One toolbar row: search, district, city, meeting day, actions; wraps cleanly on narrow screens. */}
-          <AgCard className="p-4!" ariaLabel="Club filters">
+          {/* One card (owner 8 Dec): filters on top, the list below. */}
+          <AgCard ariaLabel="Clubs">
             <form
               className="flex flex-wrap items-end gap-3"
               onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
@@ -222,27 +223,23 @@ export default function ClubsPage() {
                 <SegmentedControlItem id="grid" aria-label="Card view"><RiLayoutGridLine aria-hidden className="size-4" /></SegmentedControlItem>
               </SegmentedControl>
             </form>
-          </AgCard>
 
 
           {loading && (
-            <AgCard ariaLabel="Loading clubs">
-              <div className="flex flex-col gap-3" aria-busy="true">
-                <Skeleton className="h-6 w-48 rounded-lg" />
-                {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
-              </div>
-            </AgCard>
+            <div className="mt-5 flex flex-col gap-3" aria-busy="true">
+              {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
+            </div>
           )}
 
           {error && !loading && (
-            <div className="flex flex-col gap-3">
+            <div className="mt-5 flex flex-col gap-3">
               <AgError message={error} />
               <div><Button variant="secondary" onClick={() => fetchClubs()}>Try again</Button></div>
             </div>
           )}
 
           {hasSearched && !loading && !error && data && (
-            <AgCard>
+            <div className="mt-5">
               {/* No list header (owner 6 Dec): the hero tiles carry the count. */}
               {items.length === 0 ? (
                 <div className="rounded-2lg border border-dashed border-border-button-default px-6 py-12 text-center">
@@ -326,8 +323,9 @@ export default function ClubsPage() {
                   <Pagination page={data.page} totalPages={data.totalPages} onChange={handlePageChange} />
                 </div>
               )}
-            </AgCard>
+            </div>
           )}
+          </AgCard>
         </AgTabSwap>
 
         <DeleteDialog open={!!deleteTarget} memberName={deleteTarget?.clubName || ""} onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />

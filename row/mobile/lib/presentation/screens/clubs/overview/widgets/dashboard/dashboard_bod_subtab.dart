@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../../../core/network/api_client.dart';
@@ -271,7 +272,7 @@ class _DashboardBodSubtabState extends State<DashboardBodSubtab> {
               style: AppFonts.body(
                   fontSize: 13, color: AppColors.textPrimary),
               decoration: InputDecoration(
-                hintText: 'Search name, designation or email…',
+                hintText: TranslationScope.of(context, 'Search name, designation or email…'),
                 hintStyle: AppFonts.body(
                     fontSize: 13, color: AppColors.slate400),
                 isDense: true,

@@ -168,7 +168,7 @@ export default function WalletTopup({ scope, clubId, districtId }: { scope: Scop
 
         {/* Breakdown */}
         <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 text-sm space-y-1.5">
-          <div className="flex justify-between"><span className="text-gray-600">Credits you'll receive</span><span className="font-semibold">{credits.toLocaleString(appLocale())} {creditType}</span></div>
+          <div className="flex justify-between"><span className="text-gray-600">Credits you&apos;ll receive</span><span className="font-semibold">{credits.toLocaleString(appLocale())} {creditType}</span></div>
           {ok && quote.pricePerCredit > 0 && (
             <div className="flex justify-between text-xs text-gray-500">
               <span>Per email: platform {currencySymbol()}{quote.platformChargePerCredit} + email provider {currencySymbol()}{quote.providerCostPerCredit}</span>

@@ -6,7 +6,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { DISTRICTS_TABS } from "@/components/superadmin/superAdminNav";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgCard } from "@/components/ag/AgUi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/app/settings/_ag/agUiCompat";
 import { Label } from "@/app/settings/_ag/agUiCompat";
@@ -43,6 +46,7 @@ function errorText(e: unknown, fallback: string): string {
 export default function CrossDistrictAccessPage() {
   const fmt = useFormat();
   const [filter, setFilter] = useState<string>("live");
+  const [showForm, setShowForm] = useState(false);
   const [list, setList] = useState<DistrictAccessList | null>(null);
   const [forbidden, setForbidden] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +85,7 @@ export default function CrossDistrictAccessPage() {
         note: form.note.trim() || undefined, startsAtUtc: dayToUtcIso(form.start, false), expiresAtUtc: dayToUtcIso(form.expiry, true),
       });
       setMember(null); setQ(""); setForm({ districtId: "", purpose: "PETS", note: "", canWrite: false, start: "", expiry: "" });
+      setShowForm(false);
       load();
     } catch (e) { setError(errorText(e, "Could not create the grant.")); } finally { setBusy(false); }
   };
@@ -99,9 +104,17 @@ export default function CrossDistrictAccessPage() {
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
         <AgHero
+          tabs={<HeroTabs tabs={DISTRICTS_TABS} label="Districts" />}
+          swapKey="cross-district-access"
           title="Cross-district access"
           lead="Let a member see another district for a set time, for PETS, RLI or zone work. Access ends by itself at the expiry. Every grant, use and revoke is in the audit log."
-        />
+          action={!showForm ? <Button variant="onDark" onClick={() => setShowForm(true)}>New grant</Button> : undefined}
+        >
+          <HeroTile label="Live" value={list ? String((list.counts.active ?? 0) + expiring) : "–"} sub="Access open now" />
+          <HeroTile label="Expiring soon" value={list ? String(expiring) : "–"} sub={list ? `Within ${list.expiringSoonDays} days` : undefined} />
+          <HeroTile label="Starts later" value={list ? String(list.counts.scheduled ?? 0) : "–"} />
+          <HeroTile label="Expired or revoked" value={list ? String((list.counts.expired ?? 0) + (list.counts.revoked ?? 0)) : "–"} />
+        </AgHero>
 
         {expiring > 0 && (
           <p role="status" className="rounded-md border border-amber-600/40 bg-status-orange-background p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
@@ -109,8 +122,11 @@ export default function CrossDistrictAccessPage() {
           </p>
         )}
 
-        <section aria-labelledby="new-grant" className="space-y-4 rounded-lg border p-4">
-          <h3 id="new-grant" className="text-lg font-semibold">New grant</h3>
+        {/* One card (owner 8 Dec): the new-grant form opens on top of the grants list. */}
+        <AgCard ariaLabel="Cross-district access">
+        {showForm && (
+        <section aria-labelledby="new-grant" className="mb-6 space-y-4 border-b border-separator-border pb-6">
+          <h3 id="new-grant" className="m-0 text-title-3-semibold text-text-primary">New grant</h3>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="cda-member">Member</Label>
@@ -178,12 +194,16 @@ export default function CrossDistrictAccessPage() {
               </Label>
             </div>
           </div>
-          <Button disabled={busy} onClick={create}>Grant access</Button>
+          <div className="flex gap-2">
+            <Button disabled={busy} onClick={create}>Grant access</Button>
+            <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
+          </div>
         </section>
+        )}
 
         <section aria-labelledby="grant-list" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="grant-list" className="text-lg font-semibold">Grants</h3>
+            <h3 id="grant-list" className="m-0 text-title-3-semibold text-text-primary">Grants</h3>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filter grants">
               {FILTERS.map(([k, label]) => (
                 <Button key={k} size="sm" variant={filter === k ? "default" : "outline"} aria-pressed={filter === k} onClick={() => setFilter(k)}>
@@ -225,6 +245,7 @@ export default function CrossDistrictAccessPage() {
             </ul>
           )}
         </section>
+        </AgCard>
         <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />
       </div>
     </ProtectedRoute>

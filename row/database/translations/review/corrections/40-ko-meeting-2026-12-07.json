@@ -1,0 +1,6 @@
+[
+{"en": "No missed meetings", "lang": "ko", "to": "불참한 모임 없음", "why": "term: Meeting is 모임 everywhere else in Korean (Rotary club meeting)"},
+{"en": "You were present at every meeting this year.", "lang": "ko", "to": "올해 모든 모임에 참석했습니다.", "why": "term: Meeting is 모임"},
+{"en": "No meetings have been counted for you this year.", "lang": "ko", "to": "올해 집계된 모임이 아직 없습니다.", "why": "term: Meeting is 모임"},
+{"en": "There are no meetings to show for you this year.", "lang": "ko", "to": "올해 표시할 모임이 없습니다.", "why": "term: Meeting is 모임"}
+]

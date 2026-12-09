@@ -2,7 +2,7 @@ import {
   LayoutDashboard,
   TrendingUp,
   Briefcase,
-  BarChart3,
+  ClipboardList,
   FileText,
   Target,
 } from "@/components/icons";
@@ -11,23 +11,19 @@ import type { NavItem } from "@/components/dashboard/DashboardShell";
 // moduleKey values map to module_master.ModuleKey rows. When a module is set
 // to Coming Soon, the matching sidebar entry is hidden (non-SuperAdmin) and
 // visiting its URL directly shows a ComingSoonStub.
-// "My Clubs" / "District View" have no module key — they are AG-only aggregated
-// views, so they remain visible regardless of module flags.
-// `group` sets the AG sidebar sections (Overview / Activity / Data), as in the owner's design.
+// "My Clubs", "E-Governance" and "Reports" have no module key: AG-only aggregated views, always visible.
+// Top tabs, no sidebar (owner 8 Dec). District View is part of My Clubs now (/ag-dashboard/district redirects there).
 export const AG_NAV: NavItem[] = [
-  { to: "/ag-dashboard/clubs",      label: "My Clubs",          icon: LayoutDashboard, group: "Overview" },
-  { to: "/ag-dashboard/membership", label: "Membership",        icon: TrendingUp,      moduleKey: "directory", group: "Activity" },
-  // Hidden from the AG sidebar on request: "Foundation & TRF" (/ag-dashboard/trf),
-  // "Goals" (/ag-dashboard/excellence) and "Youth Services" (/ag-dashboard/youth).
-  // Pages and endpoints are left intact — only the nav entries are removed.
-  //   = non-breaking spaces. The ONLY normal space is after "&", so when the label
-  // wraps it always breaks there: "Service Projects &" / "Public Image".
-  { to: "/ag-dashboard/projects",   label: "Service Projects & Public Image", icon: Briefcase, moduleKey: "community_service", group: "Activity" },
-  { to: "/ag-dashboard/district",   label: "District View",     icon: BarChart3, group: "Overview" },
-  // Live target against actual for the AG's clubs. Hidden while the target_dashboard feature is off.
-  { to: "/ag-dashboard/targets",    label: "Targets",           icon: Target, group: "Overview" },
-  // Replica of the District Admin report, scoped to this AG's clubs + selected year.
-  { to: "/ag-dashboard/reports",    label: "Reports",           icon: FileText, group: "Data" },
+  { to: "/ag-dashboard/clubs",       label: "My Clubs",     icon: LayoutDashboard },
+  { to: "/ag-dashboard/membership",  label: "Membership",   icon: TrendingUp, moduleKey: "directory" },
+  // Club monthly reports sent to the district, per club and month.
+  { to: "/ag-dashboard/egovernance", label: "E-Governance", icon: ClipboardList },
+  // Hidden on request: "Foundation & TRF" (/ag-dashboard/trf), "Goals" (/ag-dashboard/excellence) and
+  // "Youth Services" (/ag-dashboard/youth). Pages and endpoints are left intact.
+  { to: "/ag-dashboard/projects",    label: "Service Projects & Public Image", icon: Briefcase, moduleKey: "community_service" },
+  { to: "/ag-dashboard/reports",     label: "Reports",      icon: FileText },
+  // Targets the district set for each club against what the club has done so far. Hidden while target_dashboard is off.
+  { to: "/ag-dashboard/targets",     label: "Targets",      icon: Target },
 ];
 
 export const AG_PAGE_TITLES: Record<string, string> = {
@@ -38,7 +34,7 @@ export const AG_PAGE_TITLES: Record<string, string> = {
   "/ag-dashboard/excellence": "Club Excellence",
   "/ag-dashboard/youth":      "Youth Services",
   "/ag-dashboard/projects":   "Service Projects & Public Image",
-  "/ag-dashboard/district":   "District View",
+  "/ag-dashboard/egovernance": "E-Governance",
   "/ag-dashboard/targets":    "Targets",
   "/ag-dashboard/reports":    "Reports",
 };

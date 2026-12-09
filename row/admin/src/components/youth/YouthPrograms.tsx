@@ -226,7 +226,7 @@ export default function YouthPrograms({ scope: scopeProp }: { scope: YouthScope 
               : (
                 <Card><CardContent className="overflow-x-auto p-0">
                   <table className="w-full min-w-[760px] text-sm">
-                    <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                    <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
                       <tr className="border-b text-left">
                         <th className="p-3 font-medium">Participant</th>
                         <th className="p-3 font-medium">Program</th>
@@ -298,7 +298,7 @@ export default function YouthPrograms({ scope: scopeProp }: { scope: YouthScope 
             : (
               <Card><CardContent className="overflow-x-auto p-0">
                 <table className="w-full min-w-[760px] text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                  <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
                     <tr className="border-b text-left">
                       <th className="p-3 font-medium">Volunteer</th>
                       <th className="p-3 font-medium">Training</th>

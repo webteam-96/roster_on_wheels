@@ -2,7 +2,7 @@
 "_columns": ["fr", "de", "it", "ja", "ko", "pt", "es"],
 "Settings": ["Paramètres", "Einstellungen", "Impostazioni", "設定", "설정", "Configurações", "Configuración"],
 "Login Logs": ["Journaux de connexion", "Anmeldeprotokolle", "Registro accessi", "ログイン履歴", "로그인 기록", "Registros de acesso", "Registros de inicio de sesión"],
-"Sign Out": ["Se déconnecter", "Abmelden", "Esci", "サインアウト", "로그아웃", "Sair", "Cerrar sesión"],
+"Sign Out": ["Se déconnecter", "Abmelden", "Esci", "ログアウト", "로그아웃", "Sair", "Cerrar sesión"],
 "Membership": ["Effectif", "Mitgliedschaft", "Effettivo", "会員組織", "회원", "Quadro associativo", "Membresía"],
 "Switch dashboard": ["Changer de tableau de bord", "Dashboard wechseln", "Cambia dashboard", "ダッシュボードを切り替え", "대시보드 전환", "Trocar painel", "Cambiar de panel"],
 "Communication": ["Communication", "Kommunikation", "Comunicazione", "コミュニケーション", "커뮤니케이션", "Comunicação", "Comunicación"],

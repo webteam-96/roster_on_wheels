@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../../../core/network/api_client.dart';
 import '../../../../../core/theme/app_colors.dart';
@@ -170,7 +171,7 @@ class _DistrictCommitteeGroupFormScreenState
                     .map((y) => DropdownMenuItem(
                           value: y.id,
                           child: Text(
-                              '${y.yearLabel}${y.isCurrent ? " (Current)" : ""}'),
+                              currentYearLabel(context, y.yearLabel, y.isCurrent)),
                         ))
                     .toList(),
                 onChanged: _saving ? null : (v) => setState(() => _yearId = v),

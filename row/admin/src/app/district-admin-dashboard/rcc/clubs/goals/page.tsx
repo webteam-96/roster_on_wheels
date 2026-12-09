@@ -22,8 +22,8 @@ import { useDownloadProgress } from "@/lib/downloadProgress";
 import { fileTimestamp } from "@/lib/dateUtils";
 import { getGoalCategories, getClubGoalForm, getClubMonthlyGoals, type GoalMonthlyForm } from "@/services/api";
 import { downloadRotaryClubReport } from "@/services/goalFlowApi";
-import { withRotaryFields, withRag, buildSections, SECTION_CATEGORY_ID, type SectionView } from "@/lib/goalRotaryLayout";
-import { isRccRotaryCard, rccOnlyTransform, rccOnlyMonthly, rccCardTitle } from "@/lib/rccGoals";
+import { withRotaryFields, withRag, buildSections, sectionByCategory, SECTION_CATEGORY_ID, type SectionView } from "@/lib/goalRotaryLayout";
+import { isRccRotaryCard, rccOnlyTransform, rccOnlyMonthlyGoals, rccCardTitle } from "@/lib/rccGoals";
 
 const SPLIT_CATEGORIES = [1, 210];
 
@@ -52,15 +52,15 @@ export default function DistrictRccClubGoalsPage() {
         if (forms.length === 0) throw new Error();
         if (cancelled) return;
         setYearLabel(forms[0].yearLabel);
-        setSections(buildSections(forms, (_f, x) => x.dataType === "Text")
+        setSections(buildSections(forms, (_f, x) => x.dataType === "Text", sectionByCategory)
           .map((s) => ({ ...s, cards: s.cards.filter(isRccRotaryCard).map((c) => ({ ...c, name: rccCardTitle(c.name) })) }))
           .filter((s) => s.cards.length > 0));
       } catch { if (!cancelled) setError("Failed to load the club's goals."); }
     })();
-    Promise.allSettled(SPLIT_CATEGORIES.map((c) => getClubMonthlyGoals(c, yearId, clubId))).then((res) => {
+    Promise.allSettled(SPLIT_CATEGORIES.map((c) => getClubMonthlyGoals(c, yearId, clubId).then(rccOnlyMonthlyGoals))).then((res) => {
       if (cancelled) return;
       const next: Record<number, GoalMonthlyForm> = {};
-      res.forEach((r, i) => { if (r.status === "fulfilled") next[SPLIT_CATEGORIES[i]] = rccOnlyMonthly(r.value); });
+      res.forEach((r, i) => { if (r.status === "fulfilled") next[SPLIT_CATEGORIES[i]] = r.value; });
       setMonthly(next);
     });
     return () => { cancelled = true; };

@@ -1,3 +1,5 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -501,7 +503,7 @@ class _ClubCitationScreenState extends State<ClubCitationScreen>
                 DropdownMenuItem<int>(
                   value: y.id,
                   child: Text(
-                    '${y.yearLabel}${y.isCurrent ? ' (Current)' : ''}',
+                    currentYearLabel(context, y.yearLabel, y.isCurrent),
                   ),
                 ),
             ],
@@ -1360,7 +1362,7 @@ class _SubCriteriaRowState extends State<_SubCriteriaRow> {
                   fillColor: widget.readOnly ? _kSlate50 : Colors.white,
                   contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 10),
-                  hintText: '0',
+                  hintText: TranslationScope.of(context, '0'),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: _kSlate200),

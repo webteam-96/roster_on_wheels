@@ -66,6 +66,8 @@ public class ClubMonthlyReportController : ControllerBase
         return Ok(new { reportId });
     }
 
+    private const string NotUploadedMessage = "This month's report is not uploaded to the District yet. Upload to District first, then download.";
+
     [HttpGet("meetings/{yearId:int}/{month:int}")]
     public async Task<IActionResult> GetMeetings(int clubId, int yearId, int month)
     {
@@ -94,6 +96,9 @@ public class ClubMonthlyReportController : ControllerBase
         {
             await _service.CreateOrGetReportAsync(clubId, yearId, month, GetUserId());
             var summary = await _service.GetPreviewAsync(clubId, yearId, month, GetUserId());
+            // PDF / Word = the LAST UPLOADED copy only (user 2026-12-02): a month never uploaded has nothing to download.
+            if (!summary.IsUploadedToDistrict)
+                return BadRequest(new { message = NotUploadedMessage });
             var items = await _service.GetWordProjectsForMonthAsync(clubId, yearId, month);
             foreach (var it in items)
                 foreach (var ph in it.Photos)
@@ -122,6 +127,9 @@ public class ClubMonthlyReportController : ControllerBase
             // Ensure the report row exists so the summary (preview) can be built.
             await _service.CreateOrGetReportAsync(clubId, yearId, month, GetUserId());
             var summary = await _service.GetPreviewAsync(clubId, yearId, month, GetUserId());
+            // PDF / Word = the LAST UPLOADED copy only (user 2026-12-02): a month never uploaded has nothing to download.
+            if (!summary.IsUploadedToDistrict)
+                return BadRequest(new { message = NotUploadedMessage });
             var items = await _service.GetWordProjectsForMonthAsync(clubId, yearId, month);
 
             // Load photo bytes (disk-first, then the configured media host). Best-effort —
@@ -175,13 +183,16 @@ public class ClubMonthlyReportController : ControllerBase
         }
     }
 
+    // ?live=true: the club's own preview shows TODAY's data even for an uploaded month. Only someone who may edit this
+    // club's CMR gets it; everyone else (district / AG) always gets the last uploaded copy.
     [HttpGet("preview/{yearId:int}/{month:int}")]
-    public async Task<IActionResult> GetPreview(int clubId, int yearId, int month)
+    public async Task<IActionResult> GetPreview(int clubId, int yearId, int month, [FromQuery] bool live = false)
     {
         if (!await RotaryApi.Services.KillSwitchHelper.IsClubDrillReachableAsync(_connectionString, clubId)) return StatusCode(403, new { message = "This club, its district, or its zone is inactive. Reactivate it first to access this data." });
         try
         {
-            var preview = await _service.GetPreviewAsync(clubId, yearId, month, GetUserId());
+            if (live && await _guard.ClubYearAsync(User, clubId, yearId) != null) live = false;
+            var preview = await _service.GetPreviewAsync(clubId, yearId, month, GetUserId(), live);
             return Ok(preview);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)

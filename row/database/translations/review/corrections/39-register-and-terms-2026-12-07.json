@@ -1,0 +1,8 @@
+[
+{"en": "Auto-calculated, but you can change it", "lang": "es", "to": "Se calcula automáticamente, pero puedes cambiarlo", "why": "register: Spanish UI uses tú; this row used usted"},
+{"en": "Advertisements appear on the club website. Up to 10 ads can be active per year: extras must stay inactive. Crop the banner image to focus on the area you want shown.", "lang": "es", "to": "Los anuncios aparecen en el sitio del club. Puede haber hasta 10 anuncios activos por año: el resto debe quedar inactivo. Recorta la imagen del banner en la zona que quieras mostrar.", "why": "register: usted imperative (Recorte, quiera) in a tú UI"},
+{"en": "How we collect and use your data", "lang": "es", "to": "Cómo recopilamos y usamos tus datos", "why": "register: sus datos (usted) in a tú UI"},
+{"en": "No meetings have been counted for you this year.", "lang": "es", "to": "Este año aún no se ha contado ninguna reunión para ti.", "why": "register: para usted in a tú UI"},
+{"en": "Press back again to exit", "lang": "es", "to": "Pulsa Atrás de nuevo para salir", "why": "register: usted imperative (Pulse) in a tú UI"},
+{"en": "Sign Out", "lang": "ja", "to": "ログアウト", "why": "consistency: Logout and Sign out are ログアウト; one term for one action"}
+]

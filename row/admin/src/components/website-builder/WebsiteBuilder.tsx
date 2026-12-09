@@ -128,7 +128,7 @@ export default function WebsiteBuilder({ scope, ownerId, ownerName, siteUrl, bac
                 onPublish={() => togglePublish(home)} onDelete={() => remove(home)} />
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3 py-2">
-                <p className="text-body-regular text-text-secondary">The site uses its theme's home page. Build your own layout to choose what it shows.</p>
+                <p className="text-body-regular text-text-secondary">The site uses its theme&apos;s home page. Build your own layout to choose what it shows.</p>
                 <BoardButton variant="secondary" onClick={() => setEditing("home")}>Build home layout</BoardButton>
               </div>
             )}

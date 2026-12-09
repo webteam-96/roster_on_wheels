@@ -21,7 +21,7 @@ export function LeaderTable({ table }: { table: SubTable }) {
                   {row.name}
                 </p>
                 {(row.supporting || row.dgYear) && (
-                  <p className="mt-0.5 text-[12px] leading-snug text-muted">
+                  <p className="mt-0.5 text-[14px] leading-snug text-muted">
                     {[
                       row.supporting && `Supporting ${row.supporting}`,
                       row.dgYear && `DG ${row.dgYear}`,

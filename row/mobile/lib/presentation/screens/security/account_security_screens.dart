@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -47,7 +48,7 @@ class _CodeField extends StatelessWidget {
         controller: controller,
         autofillHints: const [AutofillHints.oneTimeCode],
         textInputAction: TextInputAction.done,
-        decoration: InputDecoration(labelText: label, hintText: '123456', border: const OutlineInputBorder()),
+        decoration: InputDecoration(labelText: label, hintText: TranslationScope.of(context, '123456'), border: const OutlineInputBorder()),
       );
 }
 

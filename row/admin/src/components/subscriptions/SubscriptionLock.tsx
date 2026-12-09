@@ -65,7 +65,7 @@ export default function SubscriptionLock({ kind, level, loading, children }: { k
       <h2 className="font-display text-[24px] font-semibold text-[#1B2C42]">
         {clubFeature ? "Available with Club subscription" : "This area needs an active subscription"}
       </h2>
-      <p className="mx-auto mt-3 max-w-[44ch] text-[15px] text-[#64748B]">
+      <p className="mx-auto mt-3 max-w-[44ch] text-[16px] text-[#64748B]">
         {clubFeature
           ? "Your district's subscription covers club reporting. This feature opens when the club has its own subscription."
           : "Nothing has been deleted. Everything comes back as it was once the subscription is active."}

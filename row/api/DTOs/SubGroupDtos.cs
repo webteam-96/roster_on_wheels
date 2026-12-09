@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class SubGroupListDto
@@ -13,6 +14,7 @@ public class SubGroupListDto
 public class CreateSubGroupDto
 {
     public int YearId { get; set; }
+    [Required(AllowEmptyStrings = false), MaxLength(300)]
     public string GroupName { get; set; } = "";
     public List<int> MemberIds { get; set; } = new();
 }
@@ -20,6 +22,7 @@ public class CreateSubGroupDto
 public class UpdateSubGroupDto
 {
     public int YearId { get; set; }
+    [Required(AllowEmptyStrings = false), MaxLength(300)]
     public string GroupName { get; set; } = "";
     public List<int> MemberIds { get; set; } = new();
 }

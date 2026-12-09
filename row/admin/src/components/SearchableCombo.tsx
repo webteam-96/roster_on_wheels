@@ -26,6 +26,7 @@ export default function SearchableCombo({
   allowClear = false,
   disabled = false,
   className = "",
+  ariaLabel,
 }: {
   /** Ties the trigger to a <Label htmlFor>. */
   id?: string;
@@ -40,6 +41,8 @@ export default function SearchableCombo({
   /** Read-only rendering: shows the current label, never opens. */
   disabled?: boolean;
   className?: string;
+  /** Accessible name when there is no visible label. */
+  ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
@@ -55,6 +58,7 @@ export default function SearchableCombo({
           type="button"
           variant="outline"
           role="combobox"
+          aria-label={ariaLabel}
           disabled={disabled}
           className={`w-full justify-between font-normal ${disabled ? "bg-slate-100 text-slate-500 cursor-not-allowed" : ""} ${className}`}
         >

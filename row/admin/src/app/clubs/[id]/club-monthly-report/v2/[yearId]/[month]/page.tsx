@@ -842,7 +842,7 @@ function ClubMonthlyReportV2WizardInner() {
                                       <>
                                         {project.projectType && (
                                           <span
-                                            className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${
+                                            className={`inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap ${
                                               project.projectType === "one_time"
                                                 ? "bg-status-blue-background text-status-blue-text border-transparent"
                                                 : "bg-background-secondary-default text-text-primary border-separator-border"
@@ -852,7 +852,7 @@ function ClubMonthlyReportV2WizardInner() {
                                           </span>
                                         )}
                                         {project.parentProjectId && (
-                                          <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap border-transparent bg-status-orange-background text-status-orange-text">
+                                          <span className="inline-flex items-center text-[14px] font-medium px-1.5 py-0.5 rounded-md whitespace-nowrap border-transparent bg-status-orange-background text-status-orange-text">
                                             Child Project
                                           </span>
                                         )}
@@ -981,7 +981,7 @@ function ClubMonthlyReportV2WizardInner() {
                 placeholder="Please input details of participation /hosting of events or projects above club level with Date, short description, Participated Rotarians etc."
                 className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg bg-background-primary-default focus-visible:outline-solid focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ink"
               />
-              <p className="text-[10px] text-text-secondary mt-1 text-right tabular-nums">
+              <p className="text-[14px] text-text-secondary mt-1 text-right tabular-nums">
                 {additionalRemarks.length}/1000 characters
               </p>
             </div>

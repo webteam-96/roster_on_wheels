@@ -427,7 +427,7 @@ function DiffDialog({ club, onClose, onSoftDeleted, onError }: {
                 <ul className="mt-1 divide-y rounded-md border">
                   {data.toAdd.map((m) => (
                     <li key={m.rotaryId} className="flex items-center justify-between px-3 py-1.5">
-                      <span>{m.name || "(no name)"} {m.isHonorary && <Badge variant="secondary" className="ml-1 text-[10px]">Honorary</Badge>}</span>
+                      <span>{m.name || "(no name)"} {m.isHonorary && <Badge variant="secondary" className="ml-1 text-[14px]">Honorary</Badge>}</span>
                       <span className="text-xs text-text-secondary">RID {m.rotaryId}</span>
                     </li>
                   ))}
@@ -459,8 +459,8 @@ function DiffDialog({ club, onClose, onSoftDeleted, onError }: {
                     <li key={m.memberId} className="flex items-center justify-between px-3 py-1.5">
                       <span>{m.name || "(no name)"}</span>
                       {m.willSoftDelete
-                        ? <Badge variant="destructive" className="text-[10px]">will soft-delete</Badge>
-                        : <Badge variant="secondary" className="text-[10px]">kept: {m.keepReason}</Badge>}
+                        ? <Badge variant="destructive" className="text-[14px]">will soft-delete</Badge>
+                        : <Badge variant="secondary" className="text-[14px]">kept: {m.keepReason}</Badge>}
                     </li>
                   ))}
                 </ul>

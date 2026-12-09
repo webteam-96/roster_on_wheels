@@ -48,7 +48,7 @@ function CheckDropdown({ label, summary, options, selected, onChange, searchable
       </button>
       {open && (
         <div className="absolute right-0 z-30 mt-1 w-72 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
-          <div className="mb-1.5 flex items-center gap-3 px-1 text-[11px] font-semibold">
+          <div className="mb-1.5 flex items-center gap-3 px-1 text-[14px] font-semibold">
             <button type="button" className="text-blue-700 underline" onClick={() => onChange(options.map((o) => o.value))}>Select all</button>
             <button type="button" className="text-blue-700 underline" onClick={() => onChange([])}>Clear</button>
           </div>

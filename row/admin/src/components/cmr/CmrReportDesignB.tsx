@@ -23,14 +23,23 @@ const n = (s: string | undefined) => {
 };
 // No progress bars / goal % (user 2026-11-13): the report shows the same figures as the CMR screen.
 
+// Club preview only (user 2026-12-02): what changed since the last upload. Never passed when the PDF / Word is made.
+export type CmrChanges = { newIds: number[]; updatedIds: number[]; sections: string[] };
+const Tag = ({ kind }: { kind: "new" | "updated" }) => (
+  <span className={`ml-2 inline-flex shrink-0 items-center rounded-full px-2 py-0.5 align-middle font-sans text-[14px] font-bold uppercase not-italic tracking-wider ${kind === "new" ? "bg-[#F7A81B] text-[#0B2A5E]" : "bg-sky-100 text-sky-800 ring-1 ring-sky-200"}`}>
+    {kind === "new" ? "New" : "Updated"}
+  </span>
+);
+
 // Section numbers (01, 02 …) removed from the headings (user 2026-11-13); `no` is kept optional, not shown.
 // `asTyped` = the heading keeps its own capitals (long headings) instead of the upper-case style.
-function Section({ title, note, asTyped, children }: { no?: string; title: string; note?: string; asTyped?: boolean; children: React.ReactNode }) {
+function Section({ title, note, asTyped, changed, children }: { no?: string; title: string; note?: string; asTyped?: boolean; changed?: boolean; children: React.ReactNode }) {
   return (
     <section className="border-t border-slate-200 pt-7">
       <div data-pdf-block data-pdf-keep className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="flex items-baseline gap-3">
           <span className={asTyped ? "text-lg font-extrabold text-[#0B2A5E]" : "text-xl font-extrabold uppercase tracking-[0.12em] text-[#0B2A5E]"}>{title}</span>
+          {changed && <Tag kind="updated" />}
         </h2>
         {note && <span className="text-xs italic text-slate-500">{note}</span>}
       </div>
@@ -39,9 +48,12 @@ function Section({ title, note, asTyped, children }: { no?: string; title: strin
   );
 }
 
-const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function CmrReportDesignB({
-  report, monthName, calendarYear, foundation, membership, counts, remarks, uploadedLabel, foundationDates,
+const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps & { changes?: CmrChanges | null }>(function CmrReportDesignB({
+  report, monthName, calendarYear, foundation, membership, counts, remarks, uploadedLabel, foundationDates, changes,
 }, ref) {
+  const isNew = (id: number) => !!changes?.newIds.includes(id);
+  const isUpd = (id: number) => !!changes?.updatedIds.includes(id);
+  const secChanged = (s: string) => !!changes?.sections.includes(s);
   const groups = groupCmrMeetings(report.meetings);
   const pcts = report.meetings.map((m) => m.attendancePercentage).filter((p): p is number => p != null);
   const avg = pcts.length ? Math.round(pcts.reduce((s, p) => s + Number(p), 0) / pcts.length) : null;
@@ -63,7 +75,7 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
         {/* Masthead */}
         <header data-pdf-block className="flex flex-wrap items-start justify-between gap-6">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-slate-500">Club Monthly Report</p>
+            <p className="text-[14px] font-bold uppercase tracking-[0.3em] text-slate-500">Club Monthly Report</p>
             {/* Line heights set explicitly (user 2026-11-19): with leading-none the month's descenders ("g") ran into the
                 club name in the PDF picture. */}
             <h1 className="mt-2 pb-2 font-serif text-6xl font-bold leading-[1.15] text-[#0B2A5E]">
@@ -75,8 +87,8 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
             {report.preparedBy && <p className="mt-1 text-sm leading-5 text-slate-500">Prepared by {report.preparedBy}</p>}
           </div>
           <div className={`flex h-28 w-28 shrink-0 rotate-[-8deg] flex-col items-center justify-center rounded-full border-[3px] text-center ${uploadedLabel ? "border-emerald-600 text-emerald-700" : "border-slate-400 text-slate-500"}`}>
-            <span className="text-[10px] font-bold uppercase tracking-widest">{uploadedLabel ? "Uploaded" : "Draft"}</span>
-            <span className="text-[10px] font-bold uppercase tracking-widest">{uploadedLabel ? "to District" : "Preview"}</span>
+            <span className="text-[14px] font-bold uppercase tracking-widest">{uploadedLabel ? "Uploaded" : "Draft"}</span>
+            <span className="text-[14px] font-bold uppercase tracking-widest">{uploadedLabel ? "to District" : "Preview"}</span>
             {uploadedLabel && <span className="mt-1 px-2 text-[9px] leading-tight">{uploadedLabel}</span>}
           </div>
         </header>
@@ -99,7 +111,7 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
 
         <div className="mt-8 space-y-10">
           {/* 01 Meetings */}
-          <Section no="01" title="Meetings" note={`${report.meetings.length} this month`}>
+          <Section no="01" title="Meetings" note={`${report.meetings.length} this month`} changed={secChanged("meetings")}>
             {groups.length === 0 ? <p className="text-sm italic text-slate-500">No meetings this month.</p> : (
               <div className="grid grid-cols-2 gap-4">
                 {groups.map((g) => (
@@ -110,14 +122,14 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
                     </div>
                     {g.avgAttendance != null && (
                       <div className="mt-2">
-                        <div className="flex justify-between text-[11px] text-slate-500"><span>Avg attendance</span><span className="font-semibold text-slate-800">{g.avgAttendance}%</span></div>
+                        <div className="flex justify-between text-[14px] text-slate-500"><span>Avg attendance</span><span className="font-semibold text-slate-800">{g.avgAttendance}%</span></div>
                       </div>
                     )}
                     <ul className="mt-3 divide-y divide-dashed divide-slate-200 text-sm">
                       {g.items.map((m) => (
                         <li key={m.projectId} className="flex items-baseline gap-3 py-1.5">
                           <span className="w-14 shrink-0 text-xs font-semibold text-slate-500">{day(m.projectDate)}</span>
-                          <span className="flex-1 text-slate-800">{m.title}</span>
+                          <span className="flex-1 text-slate-800">{m.title}{isNew(m.projectId) ? <Tag kind="new" /> : isUpd(m.projectId) ? <Tag kind="updated" /> : null}</span>
                           <span className="shrink-0 text-xs tabular-nums text-slate-600">
                             {m.attendance ?? "-"}{m.attendancePercentage != null ? ` · ${m.attendancePercentage}%` : ""}
                           </span>
@@ -140,7 +152,7 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
 
           {/* 03 Membership */}
           {/* Same "From Rotary.org · Updated from Rotary.org on …" line as the CMR screen (user 2026-11-13). */}
-          <Section no="03" title="Membership">
+          <Section no="03" title="Membership" changed={secChanged("membership")}>
             <div data-pdf-block data-pdf-keep className="mb-4 rounded-lg bg-slate-50 px-4 py-2">
               <span className="text-xs font-bold uppercase tracking-wider text-[#1e3a5f]">From Rotary.org</span>
               <span className="ml-3 text-xs font-semibold text-emerald-700">
@@ -157,7 +169,7 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
                 <div key={x.l} className="flex items-center gap-2">
                   <div className={`min-w-[110px] rounded-lg px-4 py-3 ${x.c}`}>
                     <div className="font-serif text-3xl font-bold tabular-nums">{x.v}</div>
-                    <div className="text-[11px] font-semibold uppercase tracking-wider opacity-80">{x.l}</div>
+                    <div className="text-[14px] font-semibold uppercase tracking-wider opacity-80">{x.l}</div>
                   </div>
                   {i < a.length - 1 && <span className="text-xl text-slate-300">→</span>}
                 </div>
@@ -185,7 +197,7 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
           </Section>
 
           {/* 04 Projects */}
-          <Section no="04" title="Projects" note={`${projectCount} this month`}>
+          <Section no="04" title="Projects" note={`${projectCount} this month`} changed={secChanged("projects")}>
             {projectTypes.length === 0 ? <p className="text-sm italic text-slate-500">No projects this month.</p> : (
               <div className="space-y-5">
                 {projectTypes.map((k) => (
@@ -195,12 +207,12 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
                       {report.projects[k].map((p) => (
                         <div key={p.projectId} data-pdf-block className="rounded-lg border-l-4 border-[#F7A81B] bg-slate-50 px-4 py-3">
                           <div className="flex items-baseline justify-between gap-3">
-                            <span className="font-semibold text-slate-900">{p.title}</span>
+                            <span className="font-semibold text-slate-900">{p.title}{isNew(p.projectId) ? <Tag kind="new" /> : isUpd(p.projectId) ? <Tag kind="updated" /> : null}</span>
                             <span className="shrink-0 text-xs font-semibold text-slate-500">{day(p.projectDate)}</span>
                           </div>
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {[p.areaOfFocusName].filter(Boolean).map((c) => (
-                              <span key={c} className="rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-200">{c}</span>
+                              <span key={c} className="rounded-full bg-white px-2 py-0.5 text-[14px] text-slate-600 ring-1 ring-slate-200">{c}</span>
                             ))}
                           </div>
                         </div>
@@ -213,14 +225,14 @@ const CmrReportDesignB = forwardRef<HTMLDivElement, CmrReportProps>(function Cmr
           </Section>
 
           {/* Above club level - heading = the CMR's own field name (user 2026-11-13) */}
-          <Section no="05" asTyped title="Additional achievement / participation / hosting of events / projects above club level">
+          <Section no="05" asTyped title="Additional achievement / participation / hosting of events / projects above club level" changed={secChanged("remarks")}>
             <blockquote data-pdf-block className="border-l-4 border-[#0B2A5E] bg-slate-50 px-5 py-4 font-serif text-base italic leading-relaxed text-slate-700 whitespace-pre-wrap">
               {remarks?.trim() || "No additional achievement, participation or hosting above club level this month."}
             </blockquote>
           </Section>
         </div>
 
-        <p data-pdf-block className="mt-10 border-y border-[#0B2A5E] py-3 text-center font-serif text-[13px] italic text-slate-700">
+        <p data-pdf-block className="mt-10 border-y border-[#0B2A5E] py-3 text-center font-serif text-[14px] italic text-slate-700">
           <span className="not-italic font-bold uppercase tracking-widest text-[#0B2A5E]">Note · </span>{CMR_DISTRICT_NOTE}
         </p>
 

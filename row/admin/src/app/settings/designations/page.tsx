@@ -1,5 +1,7 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SETUP_TABS } from "@/components/superadmin/superAdminNav";
 import { useState, useCallback, useEffect } from "react";
 import { Designation, RI_OFFICER_TITLES } from "@/types/boardDirector";
 import {
@@ -147,7 +149,7 @@ export default function DesignationsPage() {
   return (
     <ProtectedRoute>
       <div className="flex flex-col gap-6">
-        <AgHero
+        <AgHero tabs={<HeroTabs tabs={SETUP_TABS} label="Setup" />} swapKey="designations"
           title="Designations"
           lead="Board of directors designations, in the order clubs see them."
           action={<>

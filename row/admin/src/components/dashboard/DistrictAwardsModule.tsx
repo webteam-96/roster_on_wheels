@@ -813,7 +813,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
               <TabsList className="h-auto w-full justify-start sm:w-auto p-1.5 gap-1">
                 <TabsTrigger value="description">Description</TabsTrigger>
                 <TabsTrigger value="categories">Categories</TabsTrigger>
-                <TabsTrigger value="all_questions">All Questions<span className="ml-1 text-[10px] font-normal opacity-70">(RCC, Auto &amp; Manual)</span></TabsTrigger>
+                <TabsTrigger value="all_questions">All Questions<span className="ml-1 text-[14px] font-normal opacity-70">(RCC, Auto &amp; Manual)</span></TabsTrigger>
                 <TabsTrigger value="club_points">Club Points</TabsTrigger>
               </TabsList>
             ) : (
@@ -824,7 +824,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
               <TabsTrigger value="auto">{fe ? "Auto Fetch Question" : "Auto Questions"}</TabsTrigger>
               <TabsTrigger value="manual">{fe ? "Manual Entry Question" : "Manual Questions"}</TabsTrigger>
               <TabsTrigger value="club_points">Club Points</TabsTrigger>
-              {showAllQuestions && <TabsTrigger value="all_questions">All Questions<span className="ml-1 text-[10px] font-normal opacity-70">(RCC, Auto &amp; Manual)</span></TabsTrigger>}
+              {showAllQuestions && <TabsTrigger value="all_questions">All Questions<span className="ml-1 text-[14px] font-normal opacity-70">(RCC, Auto &amp; Manual)</span></TabsTrigger>}
             </TabsList>
             )}
           </div>
@@ -845,7 +845,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
               ) : (
                 <ul className="rounded-2xl border border-slate-200 bg-card divide-y divide-slate-100 overflow-hidden">
                   {rccPointsTab && canEdit && (
-                    <li className="px-5 py-2 text-[11px] text-slate-500 bg-slate-50">
+                    <li className="px-5 py-2 text-[14px] text-slate-500 bg-slate-50">
                       The 4 Rotary.org (RCC) categories are always first. Drag <GripVertical className="inline h-3 w-3" /> your own categories to change their order - every screen and report follows it.
                       {catOrdering && <span className="ml-2 font-semibold text-slate-600">Saving order…</span>}
                     </li>
@@ -866,11 +866,11 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
                         </div>
                         <div>
                           <p className="text-sm font-semibold text-slate-800">{rccPointsTab ? withPlain(c.categoryName) : c.categoryName}</p>
-                          <p className="text-[11px] text-slate-500">{rccPointsTab ? `Order: ${fmtInt(orderedCategories.indexOf(c) + 1)}` : `Sort order: ${fmtInt(c.sortOrder)}`}</p>
+                          <p className="text-[14px] text-slate-500">{rccPointsTab ? `Order: ${fmtInt(orderedCategories.indexOf(c) + 1)}` : `Sort order: ${fmtInt(c.sortOrder)}`}</p>
                         </div>
                       </div>
                       {canEdit && isRotarySection(c.categoryName) && (
-                        <span className="text-[11px] font-semibold rounded-full bg-amber-50 text-amber-800 ring-1 ring-amber-200 px-2 py-0.5">Rotary.org section · default</span>
+                        <span className="text-[14px] font-semibold rounded-full bg-amber-50 text-amber-800 ring-1 ring-amber-200 px-2 py-0.5">Rotary.org section · default</span>
                       )}
                       {canEdit && !isRotarySection(c.categoryName) && (
                         <div className="flex items-center gap-1">
@@ -894,7 +894,7 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <Label className="text-sm font-semibold text-slate-800">Description</Label>
-                  <p className="text-[11px] text-slate-500 mt-0.5">Visible to clubs · max {fmtInt(CITATION_DESC_MAX_CHARS)} characters</p>
+                  <p className="text-[14px] text-slate-500 mt-0.5">Visible to clubs · max {fmtInt(CITATION_DESC_MAX_CHARS)} characters</p>
                 </div>
                 <FileText className="h-5 w-5 text-slate-300" />
               </div>

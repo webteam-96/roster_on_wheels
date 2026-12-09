@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class AddCreditDto
@@ -77,7 +78,9 @@ public class CreditUsageHistoryDto
 // Manual deduction + credit/debit history (Settings > Wallet, user 2026-11-16).
 public class ManualDeductDto
 {
+    [Range(1, int.MaxValue, ErrorMessage = "Enter how many credits to deduct (1 or more).")]
     public int Count { get; set; }
+    [Required(AllowEmptyStrings = false)]
     public string Reason { get; set; } = "";
 }
 

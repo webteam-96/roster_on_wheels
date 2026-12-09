@@ -13,6 +13,7 @@ import '../../../../widgets/common/empty_state_widget.dart';
 import 'committee_member_form_screen.dart';
 import 'district_committee_member_detail_screen.dart';
 import 'district_committee_sub_group_form_screen.dart';
+import 'committee_tools.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
 import 'package:rotary_flutter_app/presentation/widgets/row/motion.dart';
 import 'package:rotary_flutter_app/presentation/widgets/common/loading_widget.dart';
@@ -571,6 +572,13 @@ class _CommitteeSubGroupDetailScreenState
               icon: const Icon(Icons.add),
               tooltip: 'Add sub-group member',
               onPressed: () => _openMemberForm(),
+            ),
+          if (canManage)
+            CommitteeToolsMenu(
+              lists: [(label: 'Reorder members', url: '$_subGroupBase/members/reorder', items: [for (final m in _members) (m.id, m.name)])],
+              removedUrl: '$_subGroupBase/members/non-sync-removed',
+              addBackUrl: (id) => '$_subGroupBase/members/$id/add-as-non-member',
+              onChanged: _fetchMembers,
             ),
         ],
       ),

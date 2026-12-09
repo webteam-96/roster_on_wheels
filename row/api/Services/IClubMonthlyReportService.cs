@@ -11,7 +11,7 @@ public interface IClubMonthlyReportService
     // Live member stats for a CMR month, derived from club_members (JoinedDate /
     // TerminationDate / isdeleted). Pre-fills the Members Info step.
     Task<ComputedMemberInfoDto> ComputeMemberInfoAsync(int clubId, int yearId, int month);
-    Task<MonthlyReportPreviewDto> GetPreviewAsync(int clubId, int yearId, int month, int requestedBy);
+    Task<MonthlyReportPreviewDto> GetPreviewAsync(int clubId, int yearId, int month, int requestedBy, bool live = false);
     Task UploadToDistrictAsync(int reportId, int modifiedBy);
     Task<List<ReportYearDto>> GetYearsAsync(int clubId);
     Task<List<ReportMeetingDto>> GetMeetingsForMonthAsync(int clubId, int yearId, int month);

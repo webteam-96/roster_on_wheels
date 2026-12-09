@@ -34,7 +34,7 @@ export function ImpactAreas() {
             What We Do
           </p>
           <p
-            className="mt-7 text-[15px] leading-relaxed text-ink/75 sm:text-base"
+            className="mt-7 text-[16px] leading-relaxed text-ink/75 sm:text-base"
             data-animate="up"
             data-animate-duration="0.7"
           >
@@ -70,7 +70,7 @@ export function ImpactAreas() {
               <h3 className="mt-5 font-display text-lg font-[560] tracking-tight text-navy-950">
                 {label}
               </h3>
-              <p className="mt-1.5 text-[12px] font-medium text-ink/60">{cause}</p>
+              <p className="mt-1.5 text-[14px] font-medium text-ink/60">{cause}</p>
             </Link>
           ))}
         </div>

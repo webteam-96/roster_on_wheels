@@ -20,6 +20,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Plus, Loader2 } from "@/components/icons";
 import { getMobileVersions, createMobileVersion } from "@/services/api";
 import { ListPageSkeleton } from "@/components/row/AppKit";
+import HeroTabs from "@/components/ag/HeroTabs";
+import { APP_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
 
 const DEFAULT_URL = process.env.NEXT_PUBLIC_IOS_APP_URL ?? "";
@@ -77,6 +79,8 @@ export default function MobileVersionPage() {
     <ProtectedRoute>
       <div className="flex w-full flex-col gap-6">
         <AgHero
+          tabs={<HeroTabs tabs={APP_TABS} label="Mobile app" />}
+          swapKey="mobile-version"
           title="Mobile App Version"
           lead={
             <>

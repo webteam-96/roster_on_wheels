@@ -547,7 +547,7 @@ export default function MemberForm({
             <h2 className="font-display text-[24px] font-semibold leading-[1.1] tracking-[-0.02em] text-foreground md:text-[28px]">
               {isEdit ? "Edit Member" : "Add New Member"}
             </h2>
-            <p className="mt-1 text-[15px] text-muted-foreground">
+            <p className="mt-1 text-[16px] text-muted-foreground">
               {isEdit
                 ? "Update member information"
                 : "Fill in the details to add a new member"}
@@ -571,11 +571,11 @@ export default function MemberForm({
 
       <Tabs defaultValue="personal" className="w-full">
         <TabsList className={`grid w-full grid-cols-3 ${showFamily ? "lg:grid-cols-5" : "lg:grid-cols-4"} h-12`}>
-          <TabsTrigger value="personal" className="text-[15px]">Personal</TabsTrigger>
-          <TabsTrigger value="social" className="text-[15px]">Social</TabsTrigger>
-          <TabsTrigger value="residential" className="text-[15px]">Residential</TabsTrigger>
-          <TabsTrigger value="business" className="text-[15px]">Business</TabsTrigger>
-          {showFamily && <TabsTrigger value="family" className="text-[15px]">Family</TabsTrigger>}
+          <TabsTrigger value="personal" className="text-[16px]">Personal</TabsTrigger>
+          <TabsTrigger value="social" className="text-[16px]">Social</TabsTrigger>
+          <TabsTrigger value="residential" className="text-[16px]">Residential</TabsTrigger>
+          <TabsTrigger value="business" className="text-[16px]">Business</TabsTrigger>
+          {showFamily && <TabsTrigger value="family" className="text-[16px]">Family</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="personal" className="space-y-6 mt-6">
@@ -705,7 +705,7 @@ export default function MemberForm({
                     <Label htmlFor="isHonoraryMember" className="text-sm font-semibold text-foreground">
                       Honorary Member (this club)
                       {!isSuperAdmin && (
-                        <span className="ml-1 text-[10px] italic font-normal text-muted-foreground">
+                        <span className="ml-1 text-[14px] italic font-normal text-muted-foreground">
                          : SuperAdmin only
                         </span>
                       )}

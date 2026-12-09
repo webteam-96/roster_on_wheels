@@ -143,6 +143,12 @@ export interface AgMembershipClubRow {
   trf: number;
   ocv: number;
   beneficiaries: number;
+  /** This Rotary year, honorary members left out (the Targets / Growth rule). */
+  joined: number;
+  left: number;
+  netGrowth: number;
+  /** Club attendance % for the year; null when the club recorded no meetings. */
+  attendancePercent: number | null;
 }
 
 export interface AgMembershipResponse {
@@ -155,6 +161,9 @@ export interface AgMembershipResponse {
   totalOcv: number;
   totalClubsInDistrict: number;
   totalBeneficiaries: number;
+  totalJoined: number;
+  totalLeft: number;
+  attendancePercent: number | null;
 }
 
 export interface AgYouthClubRow {
@@ -246,6 +255,11 @@ export interface AgDistrictClubRow {
   internationalService: number;
   newGenerationService: number;
 }
+
+/** AG E-Governance: each club's monthly report status for the 12 Rotary-year months (month 1 = July). */
+export interface AgCmrMonth { month: number; status: "submitted" | "pending" | "not_started" | "late"; submittedDate?: string | null }
+export interface AgCmrClubRow { clubId: number; clubName: string; submitted: number; pending: number; months: AgCmrMonth[] }
+export interface AgEGovernanceResponse { ag: AgIdentity; clubs: AgCmrClubRow[] }
 
 export interface AgDistrictResponse {
   ag: AgIdentity;

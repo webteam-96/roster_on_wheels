@@ -3,8 +3,8 @@
 // District Set Goals - Club Admin (user 2026-11-19): two tabs.
 //   Overview (default)            the DG's Overview design for this one club (Goal / Achieved / % / Points per question,
 //                                 locks shown read only, Month wise).
-//   Add Goals & Manual Entry      the club's page as before (ClubSetGoalsPanel): Year view / Month-wise / Quarterly,
-//                                 the club's own goals in unlocked sections + the Manual Entry answers, Save.
+//   Manual Entry                  the club's page (ClubSetGoalsPanel): Year view / Month-wise / Quarterly, the goals the DG
+//                                 set (read only, RIZones 2026-12-02) + the Manual Entry answers, Save.
 
 import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -54,7 +54,7 @@ export default function ClubDsgTabs({ clubId, yearId }: { clubId: number; yearId
   const tabs = (
     // Underline tabs in the page's navy (user 2026-11-20) - was a grey pill switch.
     <div role="tablist" aria-label="District Set Goals" className="flex gap-6 border-b border-go-border-strong">
-      {([["overview", "Overview"], ["entry", "Add Goals & Manual Entry"]] as const).map(([id, label]) => (
+      {([["overview", "Overview"], ["entry", "Manual Entry"]] as const).map(([id, label]) => (
         <Button variant="ghost" key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => { if (id !== tab) { setTab(id); if (id === "overview") load(); } }}
           className={`-mb-px rounded-none border-b-[3px] px-1 ${tab === id ? "border-go-gold-500 text-go-navy-900" : "border-transparent"}`}>
           {label}
@@ -100,9 +100,9 @@ export default function ClubDsgTabs({ clubId, yearId }: { clubId: number; yearId
 
       {/* Below sm the shared table would scroll sideways: club admin shows its own card list there (owner 3 Dec). */}
       <div className={overview.lines.length > 0 ? "max-sm:hidden" : undefined}>
-        <DsgOverview single data={overview} locks={{ [clubId]: data.locks ?? [] }} canLock={false} lockBusy={null} onLock={() => {}} />
+        <DsgOverview single data={overview} locks={null} canLock={false} lockBusy={null} onLock={() => {}} />
       </div>
-      <DsgPhoneList data={overview} clubId={clubId} locked={data.locks ?? []} />
+      <DsgPhoneList data={overview} clubId={clubId} locked={[]} />
 
       <Dialog open={month} onOpenChange={setMonth}>
         <DialogContent className="max-w-[98vw] sm:max-w-[98vw] w-[98vw] h-[92vh] flex flex-col overflow-hidden">

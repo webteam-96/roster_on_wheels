@@ -48,7 +48,7 @@ function Recipients({ clubId, toGroups, setToGroups, picked, setPicked }: {
 
   return (
     <fieldset className="space-y-3">
-      <legend className="text-[15px] font-semibold text-[#1B2C42]">Send to</legend>
+      <legend className="text-[16px] font-semibold text-[#1B2C42]">Send to</legend>
       <div className="flex flex-wrap gap-6 text-[14px]">
         <label className="flex items-center gap-2">
           <input type="radio" name="b-recipients" checked={!toGroups} onChange={() => setToGroups(false)} /> All members
@@ -58,9 +58,9 @@ function Recipients({ clubId, toGroups, setToGroups, picked, setPicked }: {
         </label>
       </div>
       {toGroups && (failed ? (
-        <p className="text-[13px] text-text-error-primary">The sub groups could not be loaded.</p>
+        <p className="text-[14px] text-text-error-primary">The sub groups could not be loaded.</p>
       ) : years === null ? <SkeletonRows rows={2} /> : years.length === 0 ? (
-        <p className="text-[13px] text-[#64748B]">The club has no sub groups yet.</p>
+        <p className="text-[14px] text-[#64748B]">The club has no sub groups yet.</p>
       ) : (
         <div className="space-y-2">
           <div className="max-w-[220px]">
@@ -70,7 +70,7 @@ function Recipients({ clubId, toGroups, setToGroups, picked, setPicked }: {
             </Select>
           </div>
           {groups === null ? <SkeletonRows rows={2} /> : groups.length === 0 ? (
-            <p className="text-[13px] text-[#64748B]">No sub groups in this year.</p>
+            <p className="text-[14px] text-[#64748B]">No sub groups in this year.</p>
           ) : (
             <ul className="grid gap-1 md:grid-cols-2">
               {groups.map((g) => (
@@ -107,9 +107,9 @@ function OrderedPicker({ label, options, picked, onChange, emptyText }: {
 
   return (
     <fieldset className="space-y-3">
-      <legend className="text-[15px] font-semibold text-[#1B2C42]">{label}</legend>
+      <legend className="text-[16px] font-semibold text-[#1B2C42]">{label}</legend>
       {options.length === 0 ? (
-        <p className="text-[13px] text-[#64748B]">{emptyText}</p>
+        <p className="text-[14px] text-[#64748B]">{emptyText}</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           <ul className="max-h-64 space-y-1 overflow-auto rounded-[12px] border border-(--row-line) p-2">
@@ -123,10 +123,10 @@ function OrderedPicker({ label, options, picked, onChange, emptyText }: {
             ))}
           </ul>
           <ol className="space-y-1" aria-label={`${label}, in order`}>
-            {picked.length === 0 && <li className="text-[13px] text-[#64748B]">Nothing picked. Tick items to add them.</li>}
+            {picked.length === 0 && <li className="text-[14px] text-[#64748B]">Nothing picked. Tick items to add them.</li>}
             {picked.map((id, i) => (
               <li key={id} className="flex items-center gap-2 rounded-[8px] border border-(--row-line) px-2 py-1">
-                <span className="w-5 text-[13px] text-[#64748B]">{i + 1}.</span>
+                <span className="w-5 text-[14px] text-[#64748B]">{i + 1}.</span>
                 <span className="min-w-0 flex-1 truncate text-[14px]">{byId.get(id)?.title ?? "Removed item"}</span>
                 <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">
                   <ArrowUp className="h-4 w-4" />
@@ -339,7 +339,7 @@ export default function BulletinEditorPage() {
         <Panel title="Preview" subtitle="What members will receive. Build it again after changes.">
           {busy === "preview" ? <SkeletonRows rows={6} />
             : preview ? previewFrame(preview)
-            : <p className="text-[15px] text-[#64748B]">Press Preview to see the email.</p>}
+            : <p className="text-[16px] text-[#64748B]">Press Preview to see the email.</p>}
         </Panel>
       </div>
 

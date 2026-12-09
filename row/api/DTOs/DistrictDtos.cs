@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class DistrictListDto
@@ -46,29 +47,40 @@ public class DistrictDetailDto
 
 public class CreateDistrictDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(50)]
     public string DistrictNumber { get; set; } = string.Empty;
+    [MaxLength(500)]
     public string? DistrictLogoPath { get; set; }
     public bool IsActive { get; set; } = true;
     public int? FkZoneId { get; set; }
+    [MaxLength(100)]
     public string? Country { get; set; } = "";
+    [MaxLength(5)]
     public string? DefaultCurrency { get; set; }
     /// <summary>IANA time zone (N12); null = the brand's zone.</summary>
+    [MaxLength(64)]
     public string? Timezone { get; set; }
 }
 
 public class UpdateDistrictDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(50)]
     public string DistrictNumber { get; set; } = string.Empty;
+    [MaxLength(500)]
     public string? DistrictLogoPath { get; set; }
     public bool IsActive { get; set; } = true;
     public int? FkZoneId { get; set; }
+    [MaxLength(100)]
     public string? Country { get; set; } = "";
+    [MaxLength(5)]
     public string? DefaultCurrency { get; set; }
     /// <summary>IANA time zone (N12); null = the brand's zone.</summary>
+    [MaxLength(64)]
     public string? Timezone { get; set; }
 }
 
 public class UpdateDistrictCurrencyDto
 {
+    [MaxLength(5)]
     public string? DefaultCurrency { get; set; }
 }

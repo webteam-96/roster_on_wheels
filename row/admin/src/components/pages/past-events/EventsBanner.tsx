@@ -18,7 +18,7 @@ export function EventsBanner() {
             {EVENTS.length}
           </p>
           <p className="microlabel mt-4">Events in the archive</p>
-          <p className="mt-1.5 text-[13px] text-muted">
+          <p className="mt-1.5 text-[14px] text-muted">
             <span className="figure">
               {first} – {last}
             </span>

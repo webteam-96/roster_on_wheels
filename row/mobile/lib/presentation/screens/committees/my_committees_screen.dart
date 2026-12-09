@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exceptions.dart';
@@ -12,7 +13,8 @@ import 'package:rotary_flutter_app/presentation/widgets/row/roster_wheel.dart';
 
 /// Enhanced committees (feature `committees`): the member's club and district committees, and for each one its
 /// subcommittees, members, private documents and message archive. Members can also write to the committee; the
-/// message goes out by email to every member and lands in the archive. Structure and uploads are managed on the web.
+/// message goes out by email to every member and lands in the archive. Members upload documents; the uploader or a
+/// manager removes them. Managers move committees in [CommitteesAdminScreen].
 class MyCommitteesScreen extends StatefulWidget {
   const MyCommitteesScreen({super.key});
 
@@ -144,6 +146,40 @@ class _CommitteeDetailScreenState extends State<CommitteeDetailScreen> {
     }
   }
 
+  Future<void> _upload() async {
+    final pick = await FilePicker.platform.pickFiles(type: FileType.any);
+    final f = pick?.files.firstOrNull;
+    if (f?.path == null) return;
+    try {
+      await _api.uploadFile<dynamic>('$_base/documents', filePath: f!.path!, fieldName: 'file', fields: {'title': f.name});
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Document uploaded.')));
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<void> _deleteDoc(Map<String, dynamic> doc) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove document'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove document')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _api.delete<dynamic>('$_base/documents/${doc['id']}');
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = _detail;
@@ -191,23 +227,40 @@ class _CommitteeDetailScreenState extends State<CommitteeDetailScreen> {
 
   Widget _documents() {
     final docs = _docs ?? const [];
+    final upload = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(onPressed: _upload, icon: const Icon(Icons.upload_file_outlined), label: const Text('Upload document')),
+      ),
+    );
     if (docs.isEmpty) {
-      return const EmptyStateWidget(icon: Icons.description_outlined, title: 'No documents yet');
+      return Column(children: [
+        upload,
+        const Expanded(child: EmptyStateWidget(icon: Icons.description_outlined, title: 'No documents yet')),
+      ]);
     }
     return RowRefresh(
       onRefresh: _load,
       child: RowListView.separated(
-        itemCount: docs.length,
+        itemCount: docs.length + 1,
         separatorBuilder: (_, __) => const Divider(height: 1),
-        itemBuilder: (_, i) {
-          final doc = docs[i];
+        itemBuilder: (_, j) {
+          if (j == 0) return upload;
+          final doc = docs[j - 1];
           return ListTile(
             leading: const Icon(Icons.description_outlined),
             title: Text(doc['title']?.toString() ?? ''),
             subtitle: Text('${doc['originalName'] ?? ''}\n'
                 '${doc['uploadedByName'] ?? ''}, ${DateFormatter.toDisplay(DateTime.tryParse(doc['createdDate']?.toString() ?? '')?.toLocal())}'),
             isThreeLine: true,
-            trailing: const Icon(Icons.download_outlined),
+            trailing: doc['canDelete'] == true
+                ? IconButton(
+                    tooltip: 'Remove document',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _deleteDoc(doc),
+                  )
+                : const Icon(Icons.download_outlined),
             onTap: () => downloadAndOpenServerFile(context,
                 filePath: '$_base/documents/${doc['id']}/file', fileName: doc['originalName']?.toString()),
           );

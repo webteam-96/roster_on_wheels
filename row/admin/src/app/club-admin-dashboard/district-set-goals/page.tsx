@@ -1,7 +1,7 @@
 "use client";
 
 // District Set Goals - Club Admin (user 2026-11-17): the goals the District set for every club; the club answers.
-// Two tabs (user 2026-11-19): Overview (default, the DG's design for this club) + Add Goals & Manual Entry (the club's page).
+// Two tabs (user 2026-11-19): Overview (default, the DG's design for this club) + Manual Entry (the club's page; goals read only, set by the DG).
 
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";

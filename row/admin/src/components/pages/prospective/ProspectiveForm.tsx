@@ -36,7 +36,7 @@ function Label({
   return (
     <label
       htmlFor={htmlFor}
-      className="mb-2 block text-[13px] font-semibold text-ink/70 transition-colors duration-200 group-focus-within:text-gold-deep"
+      className="mb-2 block text-[14px] font-semibold text-ink/70 transition-colors duration-200 group-focus-within:text-gold-deep"
     >
       {children}
       {required && (
@@ -50,7 +50,7 @@ function Label({
 
 function Counter({ value, max = 500 }: { value: string; max?: number }) {
   return (
-    <p className="figure mt-1.5 text-right text-[11px] text-ink/50">
+    <p className="figure mt-1.5 text-right text-[14px] text-ink/50">
       {value.length}/{max}
     </p>
   );
@@ -78,7 +78,7 @@ function Chapter({
       <h3 className="font-display text-xl font-[560] tracking-tight text-navy-950">
         {title}
       </h3>
-      <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-muted">{hint}</p>
+      <p className="mt-1.5 max-w-md text-[14px] leading-relaxed text-muted">{hint}</p>
       <div className="mt-7">{children}</div>
     </section>
   );
@@ -349,7 +349,7 @@ export function ProspectiveForm() {
         hint="A quick check so the club knows this enquiry comes from a person."
       >
         <div className="group">
-          <p className="mb-2 text-[13px] font-semibold text-ink/70">
+          <p className="mb-2 text-[14px] font-semibold text-ink/70">
             Captcha
             <span className="ml-0.5 text-royal" aria-hidden>
               *
@@ -364,7 +364,7 @@ export function ProspectiveForm() {
           />
           <p
             aria-live="polite"
-            className="mt-2 min-h-5 text-[13px] font-semibold text-royal"
+            className="mt-2 min-h-5 text-[14px] font-semibold text-royal"
           >
             {captchaError ? "Please tick the captcha before submitting." : ""}
           </p>
@@ -380,13 +380,13 @@ export function ProspectiveForm() {
           {submitted ? (
             <p
               role="status"
-              className="flex items-center gap-2 text-[13px] font-semibold text-navy-950"
+              className="flex items-center gap-2 text-[14px] font-semibold text-navy-950"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0 text-gold-deep" aria-hidden />
               Thank you! A club officer will be in touch soon.
             </p>
           ) : (
-            <p className="text-[13px] text-muted">
+            <p className="text-[14px] text-muted">
               Your details go only to your selected club.
             </p>
           )}

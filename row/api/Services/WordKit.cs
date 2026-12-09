@@ -207,12 +207,30 @@ internal static class WordKit
         return new Hyperlink(new Run(rp, new Text(text ?? "") { Space = SpaceProcessingModeValues.Preserve })) { Anchor = anchor, History = true };
     }
 
+    // Word opens a link to another Office file (.docx, .xlsx ...) itself, as a server file (WebDAV), which our server
+    // does not offer - "data not available" plus a virus warning (user 2026-12-02). Such links go through the website's
+    // /doc page instead, which sends the browser on to the same file: Word sees a normal web link and opens the browser.
+    private static readonly string[] OfficeExt = { ".doc", ".docx", ".docm", ".dot", ".dotx", ".xls", ".xlsx", ".xlsm", ".csv", ".ppt", ".pptx", ".pps", ".ppsx", ".odt", ".ods", ".odp", ".rtf" };
+    public static string OpenableUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return url;
+        int i = u.AbsolutePath.IndexOf("/Documents/", StringComparison.OrdinalIgnoreCase);
+        if (i < 0 || !OfficeExt.Any(e => u.AbsolutePath.EndsWith(e, StringComparison.OrdinalIgnoreCase))) return url;
+        // The file name is sent encoded (base64url): a link that still ENDS in ".docx" is again opened by Word itself.
+        var id = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(u.AbsolutePath)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        // ROW: /doc is a page of the admin (served at /admin on the server, Brand:Domains:AdminOrigin), not of the site
+        // root. shortcut: /doc redirects to the file path on its own host, so admin and API must share a host (they do on
+        // the server; in local dev with separate ports the link 404s). Unset origin = the file's host, as RIZones.
+        var admin = Brand.PortalOrigin;
+        return $"{(admin.Length > 0 ? admin : $"{u.Scheme}://{u.Authority}")}/doc?id={id}";
+    }
+
     /// <summary>A web link (opens the file / page in the browser).</summary>
     public static OpenXmlElement WebLink(MainDocumentPart main, string url, string text, int size)
     {
         try
         {
-            var relId = main.AddHyperlinkRelationship(new Uri(url), true).Id;
+            var relId = main.AddHyperlinkRelationship(new Uri(OpenableUrl(url)), true).Id;
             return new Hyperlink(new Run(new RunProperties(new Color { Val = "0563C1" }, new FontSize { Val = size.ToString() }, new Underline { Val = UnderlineValues.Single }),
                 new Text(text) { Space = SpaceProcessingModeValues.Preserve })) { Id = relId };
         }

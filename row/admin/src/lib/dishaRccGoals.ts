@@ -1,41 +1,45 @@
 // Disha Goals (user 2026-11-18): the Goal Setting / RCC boxes shown in Disha.
-//   - Which cards: the 26 RCC goals + Clubs, Members, Women Members, RAG Analysis, Summary - in the Goal Setting order.
+//   - Which cards: the 26 RCC goals + Clubs, Members, Women Members, RAG Analysis - in the Goal Setting order.
 //   - A Disha question that IS one of those cards (New Clubs, Member Addition, Women Members) takes that card's place.
 //   - The goal of a card is a Disha goal (own figure, set by the RI Director / SA / DG; never from Rotary.org / RISAO);
 //     the % is worked out on it with Goal Setting's formula. Achieved = Goal Setting's, as everywhere.
 //   - Goals lock per district + section. Same lists as RotaryApi/Services/DishaRccGoals.cs.
 
-import { buildSections, SECTION_TABS, isBaselineField, type SectionKey, type SectionCard } from "@/lib/goalRotaryLayout";
+import { buildSections, sectionByCategory, SECTION_TABS, isBaselineField, type SectionKey, type SectionCard } from "@/lib/goalRotaryLayout";
 import { isRccRotaryCard } from "@/lib/rccGoals";
 import type { GoalCategoryFormDto, GoalFieldWithValueDto } from "@/types/goalSetting";
 
 export type DishaSection = SectionKey | "other";
 const r = (name: string) => `rotary_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_target`;
 
+// Disha groups by OUR category, not by Rotary.org's section (user 2026-12-01): Membership = reach, Foundation = impact,
+// Public Image = adapt, Youth Service = engage (sectionByCategory, as RCC Goals).
+
 /** The goal box of each card -> its section. */
 export const DISHA_GOAL_KEYS: Record<string, DishaSection> = {
-  new_clubs: "reach", new_members: "reach", new_women_members: "reach", rotaract_new_clubs_target: "reach", interact_new_clubs_target: "reach",
-  [r("New member sponsorship")]: "reach", [r("RYLA participation")]: "reach", [r("Media stories about club projects")]: "reach",
-  annual_fund_target: "impact", polio_plus_target: "impact",
-  [r("Major gifts")]: "impact", [r("Bequest Society members")]: "impact", [r("Benefactors")]: "impact",
-  [r("Inbound Youth Exchange students")]: "impact", [r("Outbound Youth Exchange students")]: "impact", [r("Service projects")]: "impact",
-  [r("Strategic plan")]: "adapt", [r("Club bylaws review")]: "adapt", [r("Online presence")]: "adapt", [r("Update website and social media")]: "adapt",
-  [r("Leadership development participation")]: "engage", [r("District conference attendance")]: "engage",
-  [r("District training participation")]: "engage", [r("Rotary Action Group participation")]: "engage",
-  [r("Rotary Fellowship participation")]: "engage", [r("Service participation")]: "engage",
-  [r("Social activities")]: "engage", [r("Use of official Rotary promotional materials")]: "engage",
+  new_clubs: "reach", new_members: "reach", new_women_members: "reach",
+  [r("New member sponsorship")]: "reach", [r("Strategic plan")]: "reach", [r("Club bylaws review")]: "reach",
+  [r("Leadership development participation")]: "reach", [r("District conference attendance")]: "reach", [r("District training participation")]: "reach",
+  [r("Rotary Action Group participation")]: "reach", [r("Rotary Fellowship participation")]: "reach",
+  annual_fund_target: "impact", polio_plus_target: "impact", [r("Major gifts")]: "impact",
+  [r("Bequest Society members")]: "impact", [r("Benefactors")]: "impact",
+  [r("Media stories about club projects")]: "adapt", [r("Service projects")]: "adapt", [r("Service participation")]: "adapt",
+  [r("Social activities")]: "adapt", [r("Online presence")]: "adapt", [r("Update website and social media")]: "adapt",
+  [r("Use of official Rotary promotional materials")]: "adapt",
+  rotaract_new_clubs_target: "engage", interact_new_clubs_target: "engage", [r("RYLA participation")]: "engage",
+  [r("Inbound Youth Exchange students")]: "engage", [r("Outbound Youth Exchange students")]: "engage",
 };
 // Membership: % = (Achieved - as on 1 July) / (Goal - as on 1 July), as Goal Setting.
 const GROWTH_BASE: Record<string, string> = { new_clubs: "total_clubs", new_members: "total_members", new_women_members: "existing_women_members" };
 
 export const normName = (s: string) => (s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 // Goal Setting cards shown in Disha besides the 26 RCC goals (user 2026-11-18).
-const EXTRA_CARDS = new Set(["Clubs", "Members", "Women Members", "RAG Analysis", "Summary"]);
+const EXTRA_CARDS = new Set(["Clubs", "Members", "Women Members", "RAG Analysis"]);   // Summary removed (user 2026-12-01)
 // A Disha question that is a Goal Setting card -> that card (shown once, as the Disha question, in its place).
 // ("Member Addition(Lady)" = the old name of "Women Members" until the rename runs on server start.)
 const SAME_CARD: Record<string, string> = { newclubs: "Clubs", memberaddition: "Members", womenmembers: "Women Members", memberadditionlady: "Women Members" };
 export const cardOfQuestion = (title: string) => SAME_CARD[normName(title)] ?? null;
-/** A Goal Setting card Disha shows: the 26 RCC goals + Clubs, Members, Women Members, RAG Analysis, Summary. */
+/** A Goal Setting card Disha shows: the 26 RCC goals + Clubs, Members, Women Members, RAG Analysis. */
 export const isDishaCard = (c: SectionCard) => isRccRotaryCard(c) || EXTRA_CARDS.has(c.name);
 
 export const SECTION_NAMES: Record<SectionKey, string> = {
@@ -49,7 +53,7 @@ export function dishaCards(forms: GoalCategoryFormDto[], future: boolean): Recor
   const skip = (form: GoalCategoryFormDto, f: GoalFieldWithValueDto) =>
     f.dataType === "Text" || f.fieldKey === "involving_rotaract_interact_rcc" || (future && isBaselineField(form.categoryId, f.fieldKey));
   const out = {} as Record<SectionKey, SectionCard[]>;
-  for (const s of buildSections(forms, skip)) out[s.key] = s.cards.filter((c) => isRccRotaryCard(c) || EXTRA_CARDS.has(c.name));
+  for (const s of buildSections(forms, skip, sectionByCategory)) out[s.key] = s.cards.filter((c) => isRccRotaryCard(c) || EXTRA_CARDS.has(c.name));
   SECTION_TABS.forEach((s) => { out[s.key] ??= []; });
   return out;
 }

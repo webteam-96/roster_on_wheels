@@ -1,5 +1,7 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { SETUP_TABS } from "@/components/superadmin/superAdminNav";
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ZoneListItem } from "@/types/zone";
@@ -21,7 +23,9 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import RoleBasedHome from "@/components/RoleBasedHome";
 import PublicLanding from "@/components/public/PublicLanding";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-import { AgHero } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgHero, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
+import { AgCard } from "@/components/ag/AgUi";
+import { fmtInt } from "@/components/dashboard/formatters";
 
 export default function Home() {
   const { isSuperAdmin, isAdmin, isAG, isAuthenticated, loading: authLoading } = useAuth();
@@ -144,7 +148,7 @@ export default function Home() {
         <RoleBasedHome />
       ) : (
       <div className="space-y-6">
-        <AgHero
+        <AgHero tabs={<HeroTabs tabs={SETUP_TABS} label="Setup" />} swapKey="zones"
           title="Zones"
           lead="Manage Rotary zones"
           action={isSuperAdmin ? (
@@ -152,18 +156,26 @@ export default function Home() {
               <Link href="/zones/new"><Plus className="mr-2 h-4 w-4" />Add Zone</Link>
             </Button>
           ) : undefined}
-        />
+        >
+          {/* Sums over the zones on this page (2 in all today, one page). */}
+          <HeroTile label="Zones" value={data ? fmtInt(data.totalCount) : "–"} />
+          <HeroTile label="Districts" value={data ? fmtInt(data.items.reduce((n, z) => n + z.totalDistricts, 0)) : "–"} />
+          <HeroTile label="Clubs" value={data ? fmtInt(data.items.reduce((n, z) => n + z.totalClubs, 0)) : "–"} />
+          <HeroTile label="Members" value={data ? fmtInt(data.items.reduce((n, z) => n + z.totalMembers, 0)) : "–"} />
+        </AgHero>
 
+        {/* One card (owner 8 Dec): filters, then the zones. */}
+        <AgCard>
         <ZoneFilters search={search} onSearchChange={setSearch} status={status} onStatusChange={setStatus} viewMode={viewMode} onViewModeChange={setViewMode} onSearch={handleSearch} />
 
         {loading && (
-          <div className="flex items-center justify-center py-20">
+          <div className="mt-5 flex items-center justify-center py-20">
             <ListPageSkeleton />
           </div>
         )}
 
         {error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="mt-5 flex flex-col items-center justify-center py-20 text-center">
             <AlertCircle className="h-12 w-12 text-destructive mb-4" />
             <h3 className="text-lg font-semibold">Error</h3>
             <p className="text-muted-foreground mt-2 max-w-md">{error}</p>
@@ -172,7 +184,7 @@ export default function Home() {
         )}
 
         {!loading && !error && data && data.items.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="mt-5 flex flex-col items-center justify-center py-20 text-center">
             <Globe className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold">No zones found</h3>
             <p className="text-muted-foreground mt-2">No zones available yet.</p>
@@ -180,7 +192,7 @@ export default function Home() {
         )}
 
         {!loading && !error && data && data.items.length > 0 && (
-          <>
+          <div className="mt-5 space-y-4">
             {viewMode === "grid" ? (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {data.items.map((zone) => (
@@ -191,8 +203,10 @@ export default function Home() {
               <ZoneTable zones={data.items} onDelete={setDeleteTarget} isSuperAdmin={isSuperAdmin} />
             )}
             <Pagination page={data.page} totalPages={data.totalPages} totalCount={data.totalCount} pageSize={data.pageSize} onPageChange={handlePageChange} />
-          </>
+          </div>
         )}
+
+        </AgCard>
 
         <DeleteDialog open={!!deleteTarget} memberName={deleteTarget ? deleteTarget.zoneName : ""} onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} />
         <SuccessAlert open={!!deleteSuccess} title="Success" description={deleteSuccess || ""} onOk={() => setDeleteSuccess(null)} />

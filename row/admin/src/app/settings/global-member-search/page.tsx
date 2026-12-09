@@ -198,108 +198,106 @@ export default function GlobalMemberSearchPage() {
 
         <AgHero title="Global Member Search" lead="Search members across all zones, districts and clubs" />
 
-        {/* Search Bar */}
+        {/* One card: the search box in the heading row, the results below. */}
         <AgCard>
-          <AgSectionHead title="Find a member" hint="At least 2 characters. Searches every zone, district and club." />
-          <div>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Input
-                placeholder="Search by name, email, mobile, rotary ID or club name..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="flex-1"
-              />
-              <Button onClick={handleSearch} disabled={loading || search.trim().length < 2}>
-                {loading ? <RotaryLoader size="sm" /> : <><Search className="mr-2 h-4 w-4" />Search</>}
-              </Button>
-            </div>
-          </div>
-        </AgCard>
-
-        {/* Results */}
-        {loading ? (
-          <AgCard><ListPageSkeleton /></AgCard>
-        ) : !searched ? (
-          <AgCard>
+          <AgSectionHead
+            title={searched && !loading && results.length > 0 ? `Members found (${results.length})` : "Find a member"}
+            action={
+              <div className="flex w-full gap-2 sm:w-[32rem]">
+                <Input
+                  aria-label="Search members"
+                  placeholder="Name, email, mobile, Rotary ID or club"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  className="flex-1"
+                />
+                <Button onClick={handleSearch} disabled={loading || search.trim().length < 2}>
+                  {loading ? <RotaryLoader size="sm" /> : <><Search className="mr-2 h-4 w-4" />Search</>}
+                </Button>
+              </div>
+            }
+          />
+          {loading ? (
+            <ListPageSkeleton />
+          ) : !searched ? (
             <div className="flex flex-col items-center py-12 text-center">
               <Search className="mb-3 size-8 text-foreground-icon-tertiary" aria-hidden />
               <h2 className="m-0 text-headline-medium text-text-primary">Search members</h2>
               <p className="m-0 mt-1 max-w-md text-body-regular text-text-secondary">Enter a name, email, mobile, Rotary ID or club name. Click a result to see the member&apos;s clubs, roles and history, or edit their contact details.</p>
             </div>
-          </AgCard>
-        ) : results.length === 0 ? (
-          <AgCard><p className="m-0 py-10 text-center text-body-regular text-text-secondary">No members found matching &quot;{search}&quot;.</p></AgCard>
-        ) : (
-          <AgCard>
-            <AgSectionHead title="Members found" hint={`${results.length} match${results.length > PAGE_SIZE ? `, showing ${pageStart + 1} to ${Math.min(pageStart + PAGE_SIZE, results.length)}` : ""}`} />
-            <div className="overflow-hidden rounded-2lg border border-separator-border">
-              <Table>
-                <TableHeader className="bg-background-secondary-default">
-                  <TableRow>
-                    <TableHead className="w-12">#</TableHead>
-                    <TableHead>Zone</TableHead>
-                    <TableHead>District</TableHead>
-                    <TableHead>Club</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Mobile</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Rotary ID</TableHead>
-                    <TableHead>Roles</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pageRows.map((r: any, idx: number) => {
-                    const mem = r.member;
-                    return (
-                      <TableRow key={mem.pk_member_master_profile_id} className="cursor-pointer hover:bg-primary/5" onClick={() => setSelected(r)}>
-                        <TableCell>{pageStart + idx + 1}</TableCell>
-                        <TableCell>
-                          {r.clubs?.slice(0, 2).map((c: any, i: number) => (
-                            <div key={i} className="text-xs">{c.zoneName || "–"}</div>
-                          ))}
-                        </TableCell>
-                        <TableCell>
-                          {r.clubs?.slice(0, 2).map((c: any, i: number) => (
-                            <div key={i} className="text-xs">{c.districtNumber || "–"}</div>
-                          ))}
-                        </TableCell>
-                        <TableCell>
-                          {r.clubs?.slice(0, 2).map((c: any, i: number) => (
-                            <div key={i} className="text-xs">{c.clubName}</div>
-                          ))}
-                          {r.clubs?.length > 2 && <div className="text-xs text-text-secondary">+{r.clubs.length - 2} more</div>}
-                        </TableCell>
-                        <TableCell className="font-medium">{mem.MemberName}</TableCell>
-                        <TableCell className="text-sm">{mem.PrimaryMobileNumber || "–"}</TableCell>
-                        <TableCell className="text-sm">{mem.EmailId || "–"}</TableCell>
-                        <TableCell><Badge variant="outline" className="text-xs">{mem.RotaryId || "–"}</Badge></TableCell>
-                        <TableCell>
-                          {r.roles?.map((role: any, i: number) => (
-                            <Badge key={i} variant="secondary" className="text-xs mr-1">{role.displayRole}</Badge>
-                          ))}
-                        </TableCell>
-                        <TableCell className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit mobile & email" onClick={() => openEdit(mem)}>
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-status-rose-text hover:text-status-rose-text" title="Delete member" onClick={() => setDeleting(mem)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+          ) : results.length === 0 ? (
+            <p className="m-0 py-10 text-center text-body-regular text-text-secondary">No members found matching &quot;{search}&quot;.</p>
+          ) : (
+            <>
+              <div className="overflow-hidden rounded-2lg border border-separator-border">
+                <Table>
+                  <TableHeader className="bg-background-secondary-default">
+                    <TableRow>
+                      <TableHead className="w-12">#</TableHead>
+                      <TableHead>Zone</TableHead>
+                      <TableHead>District</TableHead>
+                      <TableHead>Club</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Mobile</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Rotary ID</TableHead>
+                      <TableHead>Roles</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pageRows.map((r: any, idx: number) => {
+                      const mem = r.member;
+                      return (
+                        <TableRow key={mem.pk_member_master_profile_id} className="cursor-pointer hover:bg-primary/5" onClick={() => setSelected(r)}>
+                          <TableCell>{pageStart + idx + 1}</TableCell>
+                          <TableCell>
+                            {r.clubs?.slice(0, 2).map((c: any, i: number) => (
+                              <div key={i} className="text-xs">{c.zoneName || "–"}</div>
+                            ))}
+                          </TableCell>
+                          <TableCell>
+                            {r.clubs?.slice(0, 2).map((c: any, i: number) => (
+                              <div key={i} className="text-xs">{c.districtNumber || "–"}</div>
+                            ))}
+                          </TableCell>
+                          <TableCell>
+                            {r.clubs?.slice(0, 2).map((c: any, i: number) => (
+                              <div key={i} className="text-xs">{c.clubName}</div>
+                            ))}
+                            {r.clubs?.length > 2 && <div className="text-xs text-text-secondary">+{r.clubs.length - 2} more</div>}
+                          </TableCell>
+                          <TableCell className="font-medium">{mem.MemberName}</TableCell>
+                          <TableCell className="text-sm">{mem.PrimaryMobileNumber || "–"}</TableCell>
+                          <TableCell className="text-sm">{mem.EmailId || "–"}</TableCell>
+                          <TableCell><Badge variant="outline" className="text-xs">{mem.RotaryId || "–"}</Badge></TableCell>
+                          <TableCell>
+                            {r.roles?.map((role: any, i: number) => (
+                              <Badge key={i} variant="secondary" className="text-xs mr-1">{role.displayRole}</Badge>
+                            ))}
+                          </TableCell>
+                          <TableCell className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit mobile & email" onClick={() => openEdit(mem)}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-status-rose-text hover:text-status-rose-text" title="Delete member" onClick={() => setDeleting(mem)}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
 
-            </div>
-              {pageCount > 1 && (
-                <div className="mt-4"><BoardPagination page={page} totalPages={pageCount} onChange={setPage} /></div>
-              )}
-          </AgCard>
-        )}
+              </div>
+                {pageCount > 1 && (
+                  <div className="mt-4"><BoardPagination page={page} totalPages={pageCount} onChange={setPage} /></div>
+                )}
+            </>
+          )}
+        </AgCard>
 
         {/* Member Detail Popup */}
         <Dialog open={!!selected} onOpenChange={(o) => { if (!o) setSelected(null); }}>

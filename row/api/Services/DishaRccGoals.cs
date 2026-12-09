@@ -10,20 +10,21 @@ public static class DishaRccGoals
 
     static string R(string name) => "rotary_" + System.Text.RegularExpressions.Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "_") + "_target";
 
-    // The goal box of each card -> its Rotary.org section (goalRotaryLayout.ts).
+    // The goal box of each card -> its section, by OUR category (user 2026-12-01): Membership = reach, Foundation = impact,
+    // Public Image = adapt, Youth Service = engage.
     public static readonly Dictionary<string, string> GoalKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         ["new_clubs"] = "reach", ["new_members"] = "reach", ["new_women_members"] = "reach",
-        ["rotaract_new_clubs_target"] = "reach", ["interact_new_clubs_target"] = "reach",
-        [R("New member sponsorship")] = "reach", [R("RYLA participation")] = "reach", [R("Media stories about club projects")] = "reach",
-        ["annual_fund_target"] = "impact", ["polio_plus_target"] = "impact",
-        [R("Major gifts")] = "impact", [R("Bequest Society members")] = "impact", [R("Benefactors")] = "impact",
-        [R("Inbound Youth Exchange students")] = "impact", [R("Outbound Youth Exchange students")] = "impact", [R("Service projects")] = "impact",
-        [R("Strategic plan")] = "adapt", [R("Club bylaws review")] = "adapt", [R("Online presence")] = "adapt", [R("Update website and social media")] = "adapt",
-        [R("Leadership development participation")] = "engage", [R("District conference attendance")] = "engage",
-        [R("District training participation")] = "engage", [R("Rotary Action Group participation")] = "engage",
-        [R("Rotary Fellowship participation")] = "engage", [R("Service participation")] = "engage",
-        [R("Social activities")] = "engage", [R("Use of official Rotary promotional materials")] = "engage",
+        [R("New member sponsorship")] = "reach", [R("Strategic plan")] = "reach", [R("Club bylaws review")] = "reach",
+        [R("Leadership development participation")] = "reach", [R("District conference attendance")] = "reach", [R("District training participation")] = "reach",
+        [R("Rotary Action Group participation")] = "reach", [R("Rotary Fellowship participation")] = "reach",
+        ["annual_fund_target"] = "impact", ["polio_plus_target"] = "impact", [R("Major gifts")] = "impact",
+        [R("Bequest Society members")] = "impact", [R("Benefactors")] = "impact",
+        [R("Media stories about club projects")] = "adapt", [R("Service projects")] = "adapt", [R("Service participation")] = "adapt",
+        [R("Social activities")] = "adapt", [R("Online presence")] = "adapt", [R("Update website and social media")] = "adapt",
+        [R("Use of official Rotary promotional materials")] = "adapt",
+        ["rotaract_new_clubs_target"] = "engage", ["interact_new_clubs_target"] = "engage", [R("RYLA participation")] = "engage",
+        [R("Inbound Youth Exchange students")] = "engage", [R("Outbound Youth Exchange students")] = "engage",
     };
 
     static string Norm(string s) => new string((s ?? "").ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());

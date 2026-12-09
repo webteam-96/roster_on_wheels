@@ -4,7 +4,7 @@ namespace RotaryApi.Services;
 
 public interface ICreditManagementService
 {
-    Task<(List<CreditListDto> Items, int TotalCount)> GetCreditsAsync(int? districtId, int? clubId, string? creditType, string? status, int page, int pageSize);
+    Task<(List<CreditListDto> Items, int TotalCount)> GetCreditsAsync(int? districtId, int? clubId, string? creditType, string? status, int page, int pageSize, string? level = null);
     Task<int> AddCreditAsync(AddCreditDto dto, IFormFile? proofDocument, int userId, IWebHostEnvironment env);
     Task UpdateCreditAsync(int id, UpdateCreditDto dto, IFormFile? proofDocument, int userId, IWebHostEnvironment env);
     Task DeleteCreditAsync(int id, int userId);
@@ -19,7 +19,7 @@ public interface ICreditManagementService
     Task DeductDistrictWithHistoryAsync(int districtId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId);
     // Atomic check + deduct; false (nothing deducted) when the balance is short. Deduct*WithHistoryAsync throw instead.
     Task<bool> TryDeductWithHistoryAsync(int walletId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false);
-    Task<List<CreditUsageHistoryDto>> GetUsageHistoryAsync(int? clubId, int? districtId, string? creditType, int page, int pageSize);
+    Task<List<CreditUsageHistoryDto>> GetUsageHistoryAsync(int? clubId, int? districtId, string? creditType, int page, int pageSize, string? level = null);
     Task<int> GetDeductedAmountAsync(int clubId, string creditType, string source, int sourceId, bool isDistrict = false);
     Task RefundWithHistoryAsync(int clubId, string creditType, int count, string source, int? sourceId, string? sourceDetail, int userId, bool isDistrict = false);
     Task<CreditBalanceDto> GetDistrictCreditBalanceAsync(int districtId);

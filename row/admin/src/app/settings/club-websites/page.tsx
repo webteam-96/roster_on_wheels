@@ -1,5 +1,8 @@
 "use client";
 
+import HeroTabs from "@/components/ag/HeroTabs";
+import { cx } from "@/utils/cx";
+import { CLUBS_TABS } from "@/components/superadmin/superAdminNav";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { confirmDialog } from "@/lib/confirm";
 import React, { useState, useEffect, useMemo } from "react";
@@ -19,7 +22,6 @@ import SuccessAlert from "@/components/SuccessAlert";
 import RotaryLoader from "@/components/RotaryLoader";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Pagination from "@/components/Pagination";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/app/settings/_ag/agUiCompat";
 import WebsiteTrainingAppointmentsTab from "./WebsiteTrainingAppointmentsTab";
 import TrainingAvailabilityTab from "./TrainingAvailabilityTab";
 import {
@@ -115,8 +117,8 @@ function toVisitUrl(raw: string | null | undefined, parentDomain?: string): stri
 }
 
 const PAGE_SIZE = 25;
-const LIST_HEAD ="whitespace-nowrap text-[13px] font-semibold text-[#64748B]";
-const STATUS_PILL = "inline-flex items-center whitespace-nowrap rounded-[8px] px-2 py-0.5 text-[12px] font-semibold";
+const LIST_HEAD ="whitespace-nowrap text-[14px] font-semibold text-[#64748B]";
+const STATUS_PILL = "inline-flex items-center whitespace-nowrap rounded-[8px] px-2 py-0.5 text-[14px] font-semibold";
 
 // Brand neutrals by default; gold and red only where someone has to act.
 function statusBadge(status: string, daysLeft: number) {
@@ -131,9 +133,39 @@ function statusBadge(status: string, daysLeft: number) {
   return <Badge variant="outline">{status}</Badge>;
 }
 
+type WebsitesView = "websites" | "training" | "availability";
+const VIEWS: { key: WebsitesView; label: string }[] = [
+  { key: "websites", label: "Websites" },
+  { key: "training", label: "Training appointments" },
+  { key: "availability", label: "Training availability" },
+];
+
+/** Websites / training views (owner 8 Dec: beside the filter dropdowns, not a tab strip above the hero). */
+function ViewSwitch({ view, onChange }: { view: WebsitesView; onChange: (v: WebsitesView) => void }) {
+  return (
+    <div role="group" aria-label="View" className="inline-flex h-11 w-fit items-center gap-1 rounded-[12px] border border-border-button-default bg-background-secondary-default p-1">
+      {VIEWS.map((v) => (
+        <button
+          key={v.key}
+          type="button"
+          aria-pressed={view === v.key}
+          onClick={() => onChange(v.key)}
+          className={cx(
+            "h-full cursor-pointer whitespace-nowrap rounded-[9px] px-3 text-body-2-medium outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+            view === v.key ? "bg-accent-950 text-white" : "text-text-secondary hover:bg-background-primary-hover hover:text-text-primary",
+          )}
+        >
+          {v.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function ClubWebsitesPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<WebsitesView>("websites");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [districtFilter, setDistrictFilter] = useState<string>("");
   const [search, setSearch] = useState("");
@@ -343,7 +375,7 @@ export default function ClubWebsitesPage() {
       setErrorMessage("Subdomain, Start Date and End Date are required.");
       return;
     }
-    if (!formThemeId) { setErrorMessage("Template is required."); return; }
+    if (!formThemeId) { setErrorMessage("Theme is required."); return; }
     const subErr = validateLabel(formSubdomain, true);
     if (subErr) { setErrorMessage(`Subdomain: ${subErr}`); return; }
     const cliErr = formClientDomain ? validateDomain(formClientDomain, false) : null;
@@ -682,7 +714,7 @@ export default function ClubWebsitesPage() {
         { key: "clubName", label: "Club", width: 30 },
         { key: "subdomain", label: "Subdomain", width: 30 },
         { key: "clientDomain", label: "Third party Domain", width: 30 },
-        { key: "themeName", label: "Template", width: 20 },
+        { key: "themeName", label: "Theme", width: 20 },
         { key: "startDate", label: "Start Date", width: 15 },
         { key: "endDate", label: "End Date", width: 15 },
         { key: "daysLeft", label: "Days Left", width: 10, numeric: true },
@@ -741,13 +773,6 @@ export default function ClubWebsitesPage() {
 
   return (
     <ProtectedRoute>
-      <Tabs defaultValue="websites" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="websites">Club Websites</TabsTrigger>
-          <TabsTrigger value="training">Website Training Appointments</TabsTrigger>
-          <TabsTrigger value="availability">Training Availability</TabsTrigger>
-        </TabsList>
-        <TabsContent value="websites">
       <div className="space-y-6">
         <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
         <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
@@ -775,6 +800,8 @@ export default function ClubWebsitesPage() {
         )}
 
         <AgHero
+          tabs={<HeroTabs tabs={CLUBS_TABS} label="Clubs" />}
+          swapKey="club-websites"
           chips={<><HeroChip>All districts</HeroChip><HeroChip>{loading ? "Loading" : `${rows.length} websites`}</HeroChip></>}
           title="Club Websites"
           lead="Subscriptions, templates and renewals."
@@ -828,7 +855,11 @@ export default function ClubWebsitesPage() {
 
 
         <section className="overflow-hidden rounded-2lg border border-border-button-default bg-background-primary-default">
+          {/* One toolbar for all three views (owner 8 Dec: the page must not change design when the view changes):
+              the view switch stays first, the filters and export only apply to the websites list. */}
           <div className="flex flex-wrap items-center gap-3 px-6 py-4">
+            <ViewSwitch view={view} onChange={setView} />
+            {view === "websites" && (<>
             <div className="w-full sm:w-72" onKeyDown={(e) => e.key === "Enter" && loadRows()}>
               <SearchField
                 label="Search club or subdomain"
@@ -872,8 +903,10 @@ export default function ClubWebsitesPage() {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
+            </>)}
           </div>
 
+          {view === "websites" ? (<>
           {/* Bulk Start-Trial toolbar — visible only when at least 1 row is selected. */}
           {selectedIds.size > 0 && (
             <div className="flex flex-wrap items-center gap-3 border-t border-(--row-line) bg-[#EDF4FB] px-6 py-3">
@@ -904,7 +937,7 @@ export default function ClubWebsitesPage() {
           {loading ? (
             <div className="border-t border-(--row-line) px-6 py-4"><SkeletonRows rows={6} /></div>
           ) : filteredRows.length === 0 ? (
-            <div className="border-t border-(--row-line) py-20 text-center text-[15px] text-[#64748B]">No websites found.</div>
+            <div className="border-t border-(--row-line) py-20 text-center text-[16px] text-[#64748B]">No websites found.</div>
           ) : (
             <Table className="text-[14px]">
               <TableHeader className="bg-[#EDF4FB]"><TableRow className="hover:bg-transparent">
@@ -925,7 +958,7 @@ export default function ClubWebsitesPage() {
                 <TableHead className={LIST_HEAD}>District</TableHead>
                 <TableHead className={LIST_HEAD}>Club</TableHead>
                 <TableHead className={LIST_HEAD}>Address</TableHead>
-                <TableHead className={LIST_HEAD}>Template</TableHead>
+                <TableHead className={LIST_HEAD}>Theme</TableHead>
                 <TableHead className={LIST_HEAD}>Term</TableHead>
                 <TableHead className={LIST_HEAD}>Status</TableHead>
                 <TableHead className={`${LIST_HEAD} pr-6 text-right`}>Actions</TableHead>
@@ -960,7 +993,7 @@ export default function ClubWebsitesPage() {
                         <div className="font-semibold text-[#1B2C42]">{r.clubName}</div>
                         {chainInactive && <Badge variant="destructive">Inactive</Badge>}
                       </div>
-                      <div className="text-[13px] tabular-nums text-[#64748B]">{r.clubRotaryId}</div>
+                      <div className="text-[14px] tabular-nums text-[#64748B]">{r.clubRotaryId}</div>
                     </TableCell>
                     <TableCell className="max-w-[320px]">
                       {subUrl ? (
@@ -983,24 +1016,24 @@ export default function ClubWebsitesPage() {
                             href={clientUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="block truncate text-[13px] text-[#64748B] hover:text-[#17458F] hover:underline"
+                            className="block truncate text-[14px] text-[#64748B] hover:text-[#17458F] hover:underline"
                             title={`Open ${clientUrl} in new tab`}
                           >
                             {clientUrl.replace(/^https:\/\//, "")}
                           </a>
                         ) : (
-                          <span className="block truncate text-[13px] text-[#64748B]">{r.clientDomain}</span>
+                          <span className="block truncate text-[14px] text-[#64748B]">{r.clientDomain}</span>
                         )
                       )}
                     </TableCell>
                     <TableCell className="text-[#1B2C42]">{r.themeName || "–"}</TableCell>
-                    <TableCell className="whitespace-nowrap text-[13px] tabular-nums text-[#64748B]">
+                    <TableCell className="whitespace-nowrap text-[14px] tabular-nums text-[#64748B]">
                       <div>{r.startDate ? new Date(r.startDate).toLocaleDateString(appLocale()) : "–"}</div>
                       <div>{r.endDate ? new Date(r.endDate).toLocaleDateString(appLocale()) : "–"}</div>
                     </TableCell>
                     <TableCell>
                       {statusBadge(r.status, r.daysLeft)}
-                      <div className="mt-1 whitespace-nowrap text-[12px] text-[#64748B]">{isPaid ? "Purchased" : `Trial · ${trialLabel}`}</div>
+                      <div className="mt-1 whitespace-nowrap text-[14px] text-[#64748B]">{isPaid ? "Purchased" : `Trial · ${trialLabel}`}</div>
                     </TableCell>
                     <TableCell className="pr-6">
                       <div className="flex justify-end gap-1">
@@ -1061,6 +1094,11 @@ export default function ClubWebsitesPage() {
           {!loading && filteredRows.length > 0 && (
             <div className="border-t border-(--row-line) px-6 py-4">
               <Pagination page={currentPage} totalPages={totalPages} totalCount={filteredRows.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
+            </div>
+          )}
+          </>) : (
+            <div className="border-t border-separator-border px-6 py-6">
+              {view === "training" ? <WebsiteTrainingAppointmentsTab /> : <TrainingAvailabilityTab />}
             </div>
           )}
         </section>
@@ -1180,7 +1218,7 @@ export default function ClubWebsitesPage() {
                     <div className="mt-2 rounded-md border border-input bg-muted/40 p-3 text-xs space-y-2">
                       <p className="font-medium text-foreground">Point this domain to our server first</p>
                       <p className="text-text-secondary">At your domain provider&apos;s DNS settings, add this record:</p>
-                      <div className="font-mono text-[11px] bg-background border rounded p-2 leading-5">
+                      <div className="font-mono text-[14px] bg-background border rounded p-2 leading-5">
                         <div>Type: <strong>A</strong></div>
                         <div>Host / Name: <strong>@</strong> (and <strong>www</strong> if you use it)</div>
                         <div>Value / Points to: <strong>{serverIp || "–"}</strong></div>
@@ -1206,9 +1244,9 @@ export default function ClubWebsitesPage() {
                 })()}
               </div>
               <div>
-                <Label>Template *</Label>
+                <Label>Theme *</Label>
                 <Select value={formThemeId} onValueChange={setFormThemeId}>
-                  <SelectTrigger className={!formThemeId ? "border-red-500" : ""}><SelectValue placeholder="Select Template" /></SelectTrigger>
+                  <SelectTrigger className={!formThemeId ? "border-red-500" : ""}><SelectValue placeholder="Select theme" /></SelectTrigger>
                   <SelectContent>
                     {themes.map((t: any) => (
                       <SelectItem key={t.id} value={String(t.id)}>{t.themeName || t.theme_name}</SelectItem>
@@ -1490,15 +1528,6 @@ export default function ClubWebsitesPage() {
           </DialogContent>
         </Dialog>
       </div>
-        </TabsContent>
-        <TabsContent value="training">
-          <WebsiteTrainingAppointmentsTab />
-        </TabsContent>
-        {/* When the training team is free / blocked — drives the club's "Request a Training Date". */}
-        <TabsContent value="availability">
-          <TrainingAvailabilityTab />
-        </TabsContent>
-      </Tabs>
     </ProtectedRoute>
   );
 }

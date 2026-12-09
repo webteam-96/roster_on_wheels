@@ -55,7 +55,7 @@ function describe(term: SubscriptionTerm, graceDays: number): { label: string; t
 }
 
 function StatePill({ label, tone }: { label: string; tone: string }) {
-  return <span className={`inline-flex h-7 items-center rounded-full px-3 text-[13px] font-semibold ${tone}`}>{label}</span>;
+  return <span className={`inline-flex h-7 items-center rounded-full px-3 text-[14px] font-semibold ${tone}`}>{label}</span>;
 }
 
 export default function SubscriptionPanel({ kind, ownerId }: { kind: Kind; ownerId: number | null }) {
@@ -129,12 +129,12 @@ export default function SubscriptionPanel({ kind, ownerId }: { kind: Kind; owner
     <div className="w-full space-y-6">
       <PageHeader title={title} description={description} />
       {lockReason && (
-        <p role="status" className="rounded-2xl border border-(--row-line) bg-[#EDF4FB] px-6 py-4 text-[15px] text-[#1B2C42]">
+        <p role="status" className="rounded-2xl border border-(--row-line) bg-[#EDF4FB] px-6 py-4 text-[16px] text-[#1B2C42]">
           {lockReason}
         </p>
       )}
       {notice && (
-        <p role="status" className="rounded-2xl border border-(--row-line) bg-[#CFE2F6] px-6 py-4 text-[15px] text-[#0B3F7A]">
+        <p role="status" className="rounded-2xl border border-(--row-line) bg-[#CFE2F6] px-6 py-4 text-[16px] text-[#0B3F7A]">
           {notice}
         </p>
       )}
@@ -142,12 +142,12 @@ export default function SubscriptionPanel({ kind, ownerId }: { kind: Kind; owner
 
       <Panel title={name} subtitle={working ? "Renewing adds one year to the end of the current term." : "One year from the day of payment."}>
         {!ownerId ? (
-          <p className="text-[15px] text-[#64748B]">Open a {kind} first, then come back to this page.</p>
+          <p className="text-[16px] text-[#64748B]">Open a {kind} first, then come back to this page.</p>
         ) : loading || !term ? <SkeletonRows rows={3} /> : (
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0 space-y-2">
               <StatePill {...describe(term, graceDays)} />
-              <p className="max-w-[60ch] text-[15px] text-[#1B2C42]">{describe(term, graceDays).detail}</p>
+              <p className="max-w-[60ch] text-[16px] text-[#1B2C42]">{describe(term, graceDays).detail}</p>
               {kind === "club" && club && club.level === "Reporting" && (
                 <p className="max-w-[60ch] text-[14px] text-[#64748B]">
                   Your district is subscribed, so club executives can use reporting: projects, monthly report, attendance, goals, club details and the member list.
@@ -163,12 +163,12 @@ export default function SubscriptionPanel({ kind, ownerId }: { kind: Kind; owner
               </Button>
               {/* Without this the greyed-out button reads as broken (ROW-65). */}
               {!price && (
-                <p className="max-w-[36ch] text-[13px] text-[#64748B] md:text-right">
+                <p className="max-w-[36ch] text-[14px] text-[#64748B] md:text-right">
                   Subscriptions open once this year&apos;s price is published.
                 </p>
               )}
               {price && !canBuy && (
-                <p className="max-w-[36ch] text-[13px] text-[#64748B] md:text-right">
+                <p className="max-w-[36ch] text-[14px] text-[#64748B] md:text-right">
                   {kind === "club"
                     ? "Only a current club executive on record with Rotary International can buy this."
                     : "Only the District Governor, Governor-Elect or District Secretary can buy this."}
@@ -183,7 +183,7 @@ export default function SubscriptionPanel({ kind, ownerId }: { kind: Kind; owner
         <Panel title="Clubs that need attention" subtitle="Nobody from these clubs was invited. Ask them to update My Rotary, then the nightly sync picks them up.">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[14px]">
-              <thead className="text-[13px] text-[#64748B]">
+              <thead className="text-[14px] text-[#64748B]">
                 <tr><th className="py-2 pr-4 font-semibold">Club</th><th className="py-2 pr-4 font-semibold">Reason</th><th className="py-2 font-semibold">Last checked</th></tr>
               </thead>
               <tbody>

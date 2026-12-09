@@ -424,6 +424,8 @@ public class GlobalMemberSearchController : ControllerBase
         using var tx = await conn.BeginTransactionAsync();
         try
         {
+            // An email still held by a DELETED profile is freed first (user 2026-12-02).
+            await RotaryApi.Services.MemberService.ReleaseSoftDeletedEmailAsync(conn, email, id, tx);
             // Whoever else currently holds this primary number — ACTIVE or soft-deleted — gives it up:
             // move THEIR Primary -> Secondary (only when their secondary is empty, so nothing is lost)
             // and null their Primary. This is the deliberate SuperAdmin consolidation: the number is

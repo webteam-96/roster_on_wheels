@@ -6,6 +6,7 @@
  * Sub Groups module.
  */
 
+import { EMAIL_REGEX } from "@/lib/textInput";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -94,6 +95,8 @@ export default function ContactsManager({ scope, ownerId, friendsOnly = false }:
   const save = async () => {
     if (!editing) return;
     if (!editing.form.name.trim()) { setError("Please enter a name."); return; }
+    const email = editing.form.email?.trim();
+    if (email && !EMAIL_REGEX.test(email)) { setError("Please enter a valid email address, for example name@example.org."); return; }
     setSaving(true);
     const { id, form } = editing;
     await run(async () => {
@@ -186,7 +189,7 @@ export default function ContactsManager({ scope, ownerId, friendsOnly = false }:
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-card">
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
-                  <thead className="bg-[#EDF4FB] text-[13px] text-[#64748B]">
+                  <thead className="bg-[#EDF4FB] text-[14px] text-[#64748B]">
                     <tr>
                       <th className="px-3 py-2.5 text-left">Name</th>
                       <th className="px-3 py-2.5 text-left">Type</th>

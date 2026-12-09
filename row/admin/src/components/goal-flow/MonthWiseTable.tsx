@@ -58,7 +58,7 @@ export default function MonthWiseTable({ load, reloadKey, only, bare, period = "
   return (
     <div className={bare ? "overflow-x-auto" : "rounded-2xl border border-slate-200 bg-white overflow-x-auto"}>
       <Table bare className="w-full text-sm">
-        <thead className="bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
+        <thead className="bg-slate-50 text-[14px] font-semibold uppercase text-slate-500">
           <tr>
             <th className="sticky left-0 z-10 bg-slate-50 px-3 py-2 text-left min-w-[16rem]">Question</th>
             <th className="px-2 py-2 text-right">Goal</th>

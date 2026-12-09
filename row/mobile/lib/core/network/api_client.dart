@@ -314,6 +314,29 @@ class ApiClient {
     }
   }
 
+  /// POST a JSON body and get a binary payload back (report exports built from a definition).
+  Future<Uint8List> postBytes(
+    String path, {
+    Object? body,
+    Map<String, dynamic>? queryParams,
+  }) async {
+    final url = _uri(path, queryParams);
+    _logRequest('POST', url);
+    try {
+      final headers = await _headers();
+      headers['Accept'] = '*/*';
+      final response = await _client
+          .post(url, headers: headers, body: body != null ? jsonEncode(body) : null)
+          .timeout(_timeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw ApiException('Download failed (HTTP ${response.statusCode})', statusCode: response.statusCode);
+      }
+      return response.bodyBytes;
+    } catch (e) {
+      _throwFromTransportError('POST', url, e);
+    }
+  }
+
   Future<ApiResponse<T>> post<T>(
     String path, {
     Object? body,

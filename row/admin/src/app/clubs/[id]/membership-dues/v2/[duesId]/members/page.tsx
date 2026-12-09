@@ -314,14 +314,14 @@ export default function ClubMembershipDuesV2MembersPage() {
     if (mode === "Payment Gateway") {
       return (
         <span title={`Online${dateStr ? " · " + dateStr : ""}`}
-              className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-blue-600">
+              className="mt-0.5 inline-flex items-center gap-0.5 text-[14px] text-blue-600">
           <Globe className="h-3 w-3" />Online
         </span>
       );
     }
     return (
       <span title={`Offline · ${mode}${dateStr ? " · " + dateStr : ""}`}
-            className="mt-0.5 inline-flex items-center gap-0.5 text-[10px] text-text-secondary">
+            className="mt-0.5 inline-flex items-center gap-0.5 text-[14px] text-text-secondary">
         <Banknote className="h-3 w-3" />Offline
       </span>
     );
@@ -881,12 +881,12 @@ export default function ClubMembershipDuesV2MembersPage() {
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span>{m.memberName || "–"}</span>
                               {m.isNewMember && (
-                                <span className="inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text border border-transparent">
+                                <span className="inline-flex items-center text-[14px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-lime-background text-status-lime-text border border-transparent">
                                   New
                                 </span>
                               )}
                               {isPending && (
-                                <span className="inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-orange-background text-status-orange-text border border-transparent">
+                                <span className="inline-flex items-center text-[14px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap bg-status-orange-background text-status-orange-text border border-transparent">
                                   Pending
                                 </span>
                               )}

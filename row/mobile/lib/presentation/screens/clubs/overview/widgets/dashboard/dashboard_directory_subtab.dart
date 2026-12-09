@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -320,7 +321,7 @@ class _SearchField extends StatelessWidget {
       ),
       decoration: InputDecoration(
         isDense: true,
-        hintText: 'Search members by name, email or mobile…',
+        hintText: TranslationScope.of(context, 'Search members by name, email or mobile…'),
         hintStyle: AppFonts.body(
           fontSize: 13,
           color: AppColors.slate400,

@@ -120,6 +120,12 @@ public class AgMembershipClubRowDto
     // Wave 12A: number of citation goals "achieved" (points_earned > 0)
     // from district_citation_club_entry — represents goals the club has met.
     public int GoalsCitations { get; set; }
+    // Membership movement this Rotary year (honorary members left out), the Targets / Growth page rule.
+    public int Joined { get; set; }
+    public int Left { get; set; }
+    public int NetGrowth => Joined - Left;
+    // Club attendance % for the year (AttendanceStandingService rule); null when the club recorded no meetings.
+    public decimal? AttendancePercent { get; set; }
 }
 
 public class AgMembershipResponse
@@ -135,6 +141,10 @@ public class AgMembershipResponse
     public int TotalOcv { get; set; }
     public int TotalClubsInDistrict { get; set; }
     public int TotalBeneficiaries { get; set; }
+    public int TotalJoined { get; set; }
+    public int TotalLeft { get; set; }
+    /// <summary>All the AG's clubs together: every counted member-meeting weighs the same.</summary>
+    public decimal? AttendancePercent { get; set; }
 }
 
 public class AgYouthClubRowDto
@@ -327,6 +337,13 @@ public class AgDistrictClubRowDto
     public int VocationalService { get; set; }
     public int InternationalService { get; set; }
     public int NewGenerationService { get; set; }
+}
+
+// AG E-Governance tab: each club's monthly report status for the 12 months of the Rotary year.
+public class AgEGovernanceResponse
+{
+    public AgIdentityDto Ag { get; set; } = new();
+    public List<DistrictAdminCmrPerClubRow> Clubs { get; set; } = new();
 }
 
 public class AgDistrictResponse

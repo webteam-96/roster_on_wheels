@@ -12,7 +12,7 @@ type Props = {
 export default function LocalAmountNote({ currency, localCurrency, localTotal, rateDate }: Props) {
   if (!localCurrency || localTotal == null) return null;
   return (
-    <p className="mt-2 text-[13px] text-muted-foreground">
+    <p className="mt-2 text-[14px] text-muted-foreground">
       About {formatMoney(localTotal, localCurrency)} ({localCurrency}) at the rate of {appFormat().date(rateDate ?? "")}. You are charged in {currency}.
     </p>
   );

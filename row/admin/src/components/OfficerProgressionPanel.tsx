@@ -128,13 +128,13 @@ export default function OfficerProgressionPanel({ scope, scopeId, canManage }: P
           <Button size="small" leadingIcon={RiAddLine} className="shrink-0 self-start" onClick={() => setAdding(true)}>Name {nomineeLabel}</Button>
         )}
       </div>
-      {notice && <p role="status" className="mb-3 rounded-[12px] border border-emerald-200 bg-emerald-50 px-4 py-2 text-[13px] text-emerald-800">{notice}</p>}
-      {error && chains !== null && <p role="alert" className="mb-3 rounded-[12px] border border-red-200 bg-red-50 px-4 py-2 text-[13px] text-red-800">{error}</p>}
+      {notice && <p role="status" className="mb-3 rounded-[12px] border border-emerald-200 bg-emerald-50 px-4 py-2 text-[14px] text-emerald-800">{notice}</p>}
+      {error && chains !== null && <p role="alert" className="mb-3 rounded-[12px] border border-red-200 bg-red-50 px-4 py-2 text-[14px] text-red-800">{error}</p>}
 
       {adding && (
         <div className="mb-4 rounded-[12px] border border-slate-200 p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="block flex-1 text-[13px] text-slate-600">
+            <label className="block flex-1 text-[14px] text-slate-600">
               Member
               <span className="relative mt-1 block">
                 <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -142,7 +142,7 @@ export default function OfficerProgressionPanel({ scope, scopeId, canManage }: P
                   className="h-10 w-full rounded-[12px] border border-slate-200 pl-8 pr-3 text-sm" />
               </span>
             </label>
-            <label className="block text-[13px] text-slate-600">
+            <label className="block text-[14px] text-slate-600">
               Nominee in Rotary year
               <select value={yearChoice} onChange={(e) => setNomineeYear(parseInt(e.target.value, 10))}
                 className="mt-1 block h-10 rounded-[12px] border border-slate-200 px-3 text-sm">
@@ -151,7 +151,7 @@ export default function OfficerProgressionPanel({ scope, scopeId, canManage }: P
             </label>
           </div>
           <ul className="mt-3 max-h-48 divide-y divide-slate-100 overflow-y-auto rounded-[12px] border border-slate-100">
-            {candidates.length === 0 && <li className="px-3 py-2 text-[13px] text-slate-500">No members match.</li>}
+            {candidates.length === 0 && <li className="px-3 py-2 text-[14px] text-slate-500">No members match.</li>}
             {candidates.map((c) => (
               <li key={c.memberId}>
                 <button type="button" onClick={() => setMemberId(c.memberId)} aria-pressed={memberId === c.memberId}
@@ -176,7 +176,7 @@ export default function OfficerProgressionPanel({ scope, scopeId, canManage }: P
       {chains === null && !error && <SkeletonRows rows={3} />}
       {chains === null && error && <ErrorState message={error} onRetry={load} retryLabel="Try again" />}
       {chains !== null && chains.length === 0 && (
-        <p className="py-4 text-[13px] text-slate-500">
+        <p className="py-4 text-[14px] text-slate-500">
           No {nomineeLabel} named yet.{canManage ? ` Name one and the next three years fill in as suggestions.` : ""}
         </p>
       )}

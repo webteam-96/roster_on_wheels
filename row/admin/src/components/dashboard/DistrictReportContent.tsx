@@ -30,7 +30,7 @@ import {
   getDistrictAvenueOfServiceAllClubs, getDistrictAvenueOfServiceClubCount,
   getDistrictClubOfficersRi,
   getRotaryYears, downloadOcvReportExcel, downloadOcvReportWord, downloadClubAnalyticsDistrict,
-  getDistrictAdminRotaryNetwork, getPotentialMembers,
+  getDistrictAdminRotaryNetwork, getAgTerminatedMembers, getPotentialMembers,
 } from "@/services/api";
 import { exportToCSV, exportMonthlyPivot } from "@/utils/csvExport";
 import { exportCitationMatrix } from "@/utils/citationMatrixExport";
@@ -210,9 +210,9 @@ function NetworkDownloadRow({
 }
 
 // One report group (Members / Clubs / District): an AG card with a section head; the download rows inside sit as a
-// divided list. The rows (here and in the shared row components) are ui Cards, flattened by the selectors below, and
-// their decorative icon squares are hidden.
-const GROUP_ROWS = "flex flex-col divide-y divide-separator-border border-t border-separator-border [&>.rounded-2xl]:rounded-none [&>.rounded-2xl]:border-0 [&>.rounded-2xl]:bg-transparent [&_.h-10.w-10.rounded-lg]:hidden [&_.h-9.w-9.rounded-lg]:hidden [&_li]:px-4 sm:[&_li]:px-0 sm:[&>.rounded-2xl>div]:px-6";
+// grid of small cards, 2 to 4 a row (owner 8 Dec). Each row is a ui Card, restyled by the selectors below: its content
+// stacks (title, then filters, then the button), its filter wrappers wrap, and its decorative icon squares are hidden.
+const GROUP_ROWS = "grid gap-3 px-4 pb-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 2xl:grid-cols-4 [&>.rounded-2xl]:h-full [&>.rounded-2xl]:border [&>.rounded-2xl]:border-separator-border [&>.rounded-2xl]:bg-transparent [&>.rounded-2xl]:shadow-none [&>.rounded-2xl>div]:h-full [&>.rounded-2xl>div]:flex-col! [&>.rounded-2xl>div]:items-stretch! [&>.rounded-2xl>div]:justify-between! [&>.rounded-2xl>div>div]:flex-wrap [&>.rounded-2xl>div>div]:justify-start [&_.h-10.w-10.rounded-lg]:hidden [&_.h-9.w-9.rounded-lg]:hidden";
 function ReportGroup({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
   return (
     <AgCard padded={false}>
@@ -1407,7 +1407,10 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
               defaultFile="Terminated_Members"
               fetchFn={async (clubId) => {
                 try {
-                  const data = await getDistrictAdminRotaryNetwork(undefined, effectiveDistrictId, undefined, clubId);
+                  // The AG reads its own group clubs; the District Admin keeps the district-wide endpoint (AG web test bug 10).
+                  const data = isAgReport
+                    ? await getAgTerminatedMembers(effectiveDistrictId, Number(selectedYearId), agMemberId!, clubId)
+                    : await getDistrictAdminRotaryNetwork(undefined, effectiveDistrictId, undefined, clubId);
                   return (data.terminatedMembers || []).map((m: any) => ({
                     districtNumber,
                     clubName: m.clubName,
@@ -1663,8 +1666,11 @@ export default function DistrictReportContent({ districtId, initialYearId, servi
               dl={dl}
               dlKey="club-analytics"
               onExport={async () => {
-                const blob = await downloadClubAnalyticsDistrict(Number(selectedYearId) || undefined, effectiveDistrictId);
-                saveAs(blob, `Club_Analytics_D${districtNumber || ""}_${fileTimestamp()}.xlsx`);
+                // A refused or failed download used to end with only a console error (AG web test bug 11).
+                try {
+                  const blob = await downloadClubAnalyticsDistrict(Number(selectedYearId) || undefined, effectiveDistrictId, agMemberId);
+                  saveAs(blob, `Club_Analytics_D${districtNumber || ""}_${fileTimestamp()}.xlsx`);
+                } catch { setErrorMessage("Failed to download Club Analytics."); }
               }}
             />
 

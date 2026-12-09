@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 public class ZoneListDto
@@ -27,12 +28,14 @@ public class ZoneDetailDto
 
 public class CreateZoneDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string ZoneName { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
 }
 
 public class UpdateZoneDto
 {
+    [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string ZoneName { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
 }

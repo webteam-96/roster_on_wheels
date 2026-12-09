@@ -618,7 +618,7 @@ export default function DistrictFoundationGoalV2EditPage() {
                               <div className="flex flex-col">
                                 <span>{a.label}</span>
                                 {unresolved && (
-                                  <span className="text-[10px] text-status-rose-text font-normal">
+                                  <span className="text-[14px] text-status-rose-text font-normal">
                                     Module not found: cannot save this row
                                   </span>
                                 )}

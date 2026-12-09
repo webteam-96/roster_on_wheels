@@ -27,7 +27,7 @@ type PageHeaderProps = {
   className?: string;
 };
 
-const BACK = "mb-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#17458F] hover:underline";
+const BACK = "mb-2 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#17458F] hover:underline";
 
 export function PageHeader({ title, description, eyebrow, back, backLabel = "Back", actions, className = "" }: PageHeaderProps) {
   return (
@@ -35,11 +35,11 @@ export function PageHeader({ title, description, eyebrow, back, backLabel = "Bac
       <div className="min-w-0">
         {typeof back === "string" && <Link href={back} className={BACK}><ArrowLeft size={14} /> {backLabel}</Link>}
         {typeof back === "function" && <button type="button" onClick={back} className={BACK}><ArrowLeft size={14} /> {backLabel}</button>}
-        {eyebrow && <p className="text-[13px] font-semibold text-[#64748B]">{eyebrow}</p>}
+        {eyebrow && <p className="text-[14px] font-semibold text-[#64748B]">{eyebrow}</p>}
         <h1 className="mt-1 font-display text-[24px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#1B2C42] md:text-[28px]">
           {title}
         </h1>
-        {description && <div className="mt-2 max-w-[60ch] text-[15px] text-[#64748B]">{description}</div>}
+        {description && <div className="mt-2 max-w-[60ch] text-[16px] text-[#64748B]">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -61,13 +61,13 @@ export function Panel({ title, subtitle, headerRight, footer, children, classNam
       <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-5">
         <div className="min-w-0">
           <h2 className="font-display text-[18px] font-semibold leading-tight text-[#1B2C42]">{title}</h2>
-          {subtitle && <p className="mt-1 text-[13px] text-[#64748B]">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-[14px] text-[#64748B]">{subtitle}</p>}
         </div>
         {headerRight}
       </div>
       <div className="flex-1 px-6 pb-5">{children}</div>
       {footer && (
-        <div className="flex items-center justify-between gap-2 border-t border-(--row-line) px-6 py-3 text-[13px]">
+        <div className="flex items-center justify-between gap-2 border-t border-(--row-line) px-6 py-3 text-[14px]">
           {footer}
         </div>
       )}
@@ -85,9 +85,9 @@ type KpiTileProps = {
 export function KpiTile({ label, value, note, tone = "cream2" }: KpiTileProps) {
   return (
     <div className={`rounded-2xl px-6 py-5 ${TONE[tone]}`}>
-      <p className="text-[13px] font-semibold opacity-80">{label}</p>
+      <p className="text-[14px] font-semibold opacity-80">{label}</p>
       <p className="mt-2 font-display text-[32px] font-semibold leading-none tabular-nums tracking-[-0.02em]">{value}</p>
-      {note && <p className="mt-2 text-[13px] opacity-80">{note}</p>}
+      {note && <p className="mt-2 text-[14px] opacity-80">{note}</p>}
     </div>
   );
 }
@@ -103,7 +103,7 @@ export function MetricBar({ label, value, percent, color }: MetricBarProps) {
   const width = `${Math.max(0, Math.min(100, percent))}%`;
   return (
     <div className="mb-3 last:mb-0">
-      <div className="mb-1.5 flex items-center justify-between text-[13px]">
+      <div className="mb-1.5 flex items-center justify-between text-[14px]">
         <span className="text-[#64748B]">{label}</span>
         <span className="font-semibold tabular-nums text-[#1B2C42]">{value}</span>
       </div>
@@ -118,7 +118,7 @@ export function MetricBar({ label, value, percent, color }: MetricBarProps) {
 export const rowTable = {
   wrap: "overflow-x-auto",
   table: "min-w-full text-[14px]",
-  head: "bg-[#EDF4FB] text-[13px] text-[#64748B]",
+  head: "bg-[#EDF4FB] text-[14px] text-[#64748B]",
   th: "px-6 py-3 text-left font-semibold",
   body: "divide-y divide-(--row-line)",
   tr: "h-[52px] hover:bg-[#EDF4FB]/70",
@@ -152,7 +152,7 @@ export function SearchField({ value, onChange, placeholder, label, icon }: Searc
 
 export function ErrorState({ message, onRetry, retryLabel }: { message: string; onRetry?: () => void; retryLabel?: string }) {
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-6 py-5 text-[15px] text-red-800">
+    <div role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-6 py-5 text-[16px] text-red-800">
       <p>{message}</p>
       {onRetry && retryLabel && (
         <button type="button" onClick={onRetry} className="h-11 rounded-full border-2 border-red-800 px-5 font-semibold">

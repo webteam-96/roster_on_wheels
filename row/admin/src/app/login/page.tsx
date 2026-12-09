@@ -137,7 +137,7 @@ export default function LoginPage() {
           }
         } catch {
           // Resolver failed — fall back to the flat-role hint so login still lands sensibly.
-          if (response.roles.includes("SuperAdmin")) landingRoute = "/settings/global-search";
+          if (response.roles.includes("SuperAdmin")) landingRoute = "/settings";
         }
         router.push(returnPath() ?? landingRoute);
       }

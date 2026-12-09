@@ -994,7 +994,7 @@ function EditMemberV2Form() {
                   emptyText="No district found."
                   disabled={!isSuperAdmin}
                 />
-                {!isSuperAdmin && <p className="text-[10px] italic text-slate-500 mt-0.5">SuperAdmin only</p>}
+                {!isSuperAdmin && <p className="text-[14px] italic text-slate-500 mt-0.5">SuperAdmin only</p>}
               </div>
               <div>
                 <FieldLabel dot="bg-[#17458F]" required={isSuperAdmin}>Year</FieldLabel>
@@ -1008,7 +1008,7 @@ function EditMemberV2Form() {
                   disabled={!isSuperAdmin}
                 />
                 {errors.cogDesignation && <p className="text-xs text-rose-600 mt-0.5">{errors.cogDesignation}</p>}
-                {!isSuperAdmin && <p className="text-[10px] italic text-slate-500 mt-0.5">SuperAdmin only</p>}
+                {!isSuperAdmin && <p className="text-[14px] italic text-slate-500 mt-0.5">SuperAdmin only</p>}
               </div>
             </>
           ) : (
@@ -1075,7 +1075,7 @@ function EditMemberV2Form() {
               />
               Honorary Member (this club)
               {!isSuperAdmin && (
-                <span className="text-[10px] italic font-normal">,  SuperAdmin only</span>
+                <span className="text-[14px] italic font-normal">,  SuperAdmin only</span>
               )}
             </label>
           )}

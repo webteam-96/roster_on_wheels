@@ -28,5 +28,6 @@ public interface IAgDashboardService
     Task<AgExcellenceResponse> GetExcellenceAsync(int memberId, int? yearId, int? requestedClubId = null, int? requestedDistrictId = null);
     Task<AgYouthResponse> GetYouthAsync(int memberId, int? yearId, int? requestedClubId = null, int? requestedDistrictId = null);
     Task<AgProjectsResponse> GetProjectsAsync(int memberId, int? yearId, int? requestedClubId = null, int? requestedDistrictId = null);
+    Task<AgEGovernanceResponse> GetEGovernanceAsync(int memberId, int? yearId, int? requestedClubId = null, int? requestedDistrictId = null);
     Task<AgDistrictResponse> GetDistrictAsync(int memberId, int? yearId, int? requestedClubId = null, int? requestedDistrictId = null);
 }

@@ -1,3 +1,4 @@
+import 'package:rotary_flutter_app/presentation/widgets/common/rotary_year_bar.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_html/flutter_html.dart';
@@ -173,7 +174,7 @@ class _ClubWebsiteDataScreenState extends State<ClubWebsiteDataScreen> {
                 .map((y) => DropdownMenuItem(
                       value: y.id,
                       child: Text(
-                        '${y.yearLabel}${y.isCurrent ? " (Current)" : ""}',
+                        currentYearLabel(context, y.yearLabel, y.isCurrent),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
