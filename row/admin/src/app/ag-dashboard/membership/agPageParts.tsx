@@ -2,7 +2,7 @@
 // table header and filters, all built from BoardUI parts (Chip, StatusDot, Avatar, SearchField, Select, sort chevron).
 // Props match the earlier hand-made versions (FilterSelect now takes an options list).
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
-import { AG, AgCard, AgKpi, agTd, agTh } from "@/components/ag/AgUi";
+import { AG, AgCard, AgEmbedded, AgKpi, agTd, agTh } from "@/components/ag/AgUi";
 import { AgClubMark } from "@/components/ag/AgClubMark";
 import { StatusDot } from "@/components/base/badges/status-dot";
 import { SearchField } from "@/components/base/search-field/search-field";
@@ -61,12 +61,14 @@ export function AgHero({ chips, title, lead, action, children, tabs, swapKey }: 
   swapKey?: string;
 }) {
   const bare = useContext(HeroTitleHidden);
+  const embedded = useContext(AgEmbedded);
   if (bare && !tabs) {
     // The tab names the page: the title stays for screen readers only; actions sit on the right, figure tiles keep
     // their navy band.
     return (
       <>
-        <h1 className="sr-only">{title}</h1>
+        {/* An embedded section already shows its title as an h2. */}
+        {!embedded && <h1 className="sr-only">{title}</h1>}
         {action && !children && <div className="row-hero-actions -mb-2 flex flex-wrap items-center justify-end gap-2">{action}</div>}
         {children && (
           <AgCard dark className="p-5">

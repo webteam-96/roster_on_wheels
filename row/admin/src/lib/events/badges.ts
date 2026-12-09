@@ -1,5 +1,5 @@
-// M17 badges & QR (Events: BadgeTemplatesController, BadgePrintJobsController, BlankBadgesController, BadgeSendsController,
-// PassMappingController; all under events/{eventId}/gate). Badge sends are email only in ROW.
+// M17 badges & QR (Events: BadgeTemplatesController, BadgePrintJobsController, BlankBadgesController, BadgeSendsController;
+// all under events/{eventId}/gate). Badge sends are email only in ROW.
 import { eventsFetch } from "@/lib/events/http";
 import { ev, enc, eventsBlob } from "@/lib/events/shared";
 
@@ -20,6 +20,13 @@ export interface BadgeField {
   visible?: boolean;
   label?: string;
   font_weight?: string;
+  /** Events D-59 text style (older layouts lack them and print as before). */
+  font_style?: "normal" | "italic";
+  text_transform?: "none" | "uppercase";
+  /** Points, 0 to 20. */
+  letter_spacing?: number;
+  /** Long text: wrap onto more lines (default) or shrink to one line. */
+  fit?: "wrap" | "shrink";
 }
 
 export const QR_FIELD = "qr_code";
@@ -44,7 +51,13 @@ export interface BadgeFieldCatalog {
   formFields: { id: string; label: string | null; type: string }[];
   pageSizes: PageSize[];
   fonts: string[];
+  /** Events D-70: the fonts grouped for the picker (Sans, Serif, Display, Script, Mono, Indian languages). */
+  fontFamilies?: { key: string; label: string; group: string; regular: string; bold: string | null }[];
 }
+
+/** Events D-59 "Check long names": texts that would print below minSizePt, not fit, or be cut, smallest first. */
+export interface LongTextRow { badgeId: string; code: string; name: string | null; fieldId: string; fieldLabel: string; text: string; fontSizePt: number; sizePt: number; fits: boolean; cut: boolean }
+export interface LongTextReport { checked: number; truncated: boolean; minSizePt: number; total: number; rows: LongTextRow[] }
 
 export interface Category { id: string; name: string; color: string | null; description: string | null; displayOrder: number; attendeeCount: number }
 
@@ -76,13 +89,6 @@ export interface BadgeSendJob {
 }
 export interface BadgeDeliveryStats { channels: { channel: string; total: number; byStatus: Record<string, number> }[]; badgesSent: number; badgesNeverSent: number }
 
-export interface PassType { option: string; code: string; categoryId: string | null; count?: { fieldKey?: string | null; fixed?: number | null } | null }
-export interface PassMapping { passTypeFieldKey: string; passTypes: PassType[] }
-export interface PassField { key: string; label: string; type: string; options: { value: string; label: string }[] }
-export interface PassMappingView { mapping: PassMapping | null; codesInUse: string[]; fields: PassField[] }
-export interface PassProblem { registrationId: string; reference: string; name: string | null; warnings: string[]; noBadge: boolean }
-export interface PassPreview { registrations: number; badges: number; perCategory: { categoryId: string; name: string; count: number }[]; problems: PassProblem[] }
-export interface PassApplyResult { registrations: number; created: number; cancelled: number; reactivated: number; problems: number }
 
 export const getCategories = (eventId: string, signal?: AbortSignal) => eventsFetch<Category[]>(`${gate(eventId)}/categories`, { signal });
 
@@ -103,8 +109,11 @@ export function uploadTemplateDesign(eventId: string, id: string, file: File) {
 export const removeTemplateDesign = (eventId: string, id: string) =>
   eventsFetch<BadgeTemplateDetail>(`${gate(eventId)}/badge-templates/${enc(id)}/design`, { method: "DELETE" });
 /** A PNG of the badge with sample data, from the unsaved layout. */
-export const previewTemplate = (eventId: string, id: string, layout: BadgeField[], pageSize: string) =>
-  eventsBlob(`${gate(eventId)}/badge-templates/${enc(id)}/preview`, { layout, pageSize });
+export const previewTemplate = (eventId: string, id: string, layout: BadgeField[], pageSize: string, badgeId?: string) =>
+  eventsBlob(`${gate(eventId)}/badge-templates/${enc(id)}/preview`, { layout, pageSize, ...(badgeId ? { badgeId } : {}) });
+/** Read only: fits the unsaved layout to every active badge printed with this template. */
+export const checkLongText = (eventId: string, id: string, layout: BadgeField[], pageSize: string, minSizePt = 8) =>
+  eventsFetch<LongTextReport>(`${gate(eventId)}/badge-templates/${enc(id)}/long-text`, { method: "POST", body: { layout, pageSize, minSizePt } });
 export const getBadgeFields = (eventId: string, signal?: AbortSignal) => eventsFetch<BadgeFieldCatalog>(`${gate(eventId)}/badge-fields`, { signal });
 
 export const getPrintJobs = (eventId: string, signal?: AbortSignal) => eventsFetch<PrintJob[]>(`${gate(eventId)}/print-jobs`, { signal });
@@ -130,13 +139,6 @@ export const saveAutoSend = (eventId: string, email: boolean) =>
 export const getGateSettings = (eventId: string, signal?: AbortSignal) =>
   eventsFetch<{ badgesEnabled: boolean; badgeCount: number; autoSendBadgeEmail?: boolean; passMappingSet?: boolean; loginCode?: string | null }>(`${gate(eventId)}/settings`, { signal });
 
-export const getPassMapping = (eventId: string, signal?: AbortSignal) => eventsFetch<PassMappingView>(`${gate(eventId)}/pass-mapping`, { signal });
-export const savePassMapping = (eventId: string, mapping: PassMapping) =>
-  eventsFetch<PassMappingView>(`${gate(eventId)}/pass-mapping`, { method: "PUT", body: { mapping } });
-export const suggestPassMapping = (eventId: string) => eventsFetch<PassMapping>(`${gate(eventId)}/pass-mapping/suggest`, { method: "POST" });
-export const previewPassMapping = (eventId: string, mapping: PassMapping) =>
-  eventsFetch<PassPreview>(`${gate(eventId)}/pass-mapping/preview`, { method: "POST", body: { mapping } });
-export const applyPassMapping = (eventId: string) => eventsFetch<PassApplyResult>(`${gate(eventId)}/pass-mapping/apply`, { method: "POST" });
 
 /** Keeps a field inside the page. */
 export function clampField(f: BadgeField, widthMm: number, heightMm: number): BadgeField {

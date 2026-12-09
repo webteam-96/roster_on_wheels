@@ -159,6 +159,14 @@ export const changeEventStatus = (id: string, status: EventStatus) => eventsFetc
 export const archiveEvent = (id: string) => eventsFetch<EventDetail>(`${e(id)}/archive`, json("POST"));
 export const unarchiveEvent = (id: string) => eventsFetch<EventDetail>(`${e(id)}/unarchive`, json("POST"));
 export const deleteEvent = (id: string) => eventsFetch<{ deleted: true }>(e(id), json("DELETE"));
+/** Events D-69: delete up to 100 events at once; an active one is archived first. Each event gets its own outcome. */
+export interface BulkDeleteResult {
+  deleted: number;
+  alreadyDeleted: number;
+  failed: number;
+  results: { eventId: string; name: string | null; outcome: "deleted" | "already_deleted" | "failed"; archived: boolean; code: string | null; message: string | null }[];
+}
+export const bulkDeleteEvents = (eventIds: string[]) => eventsFetch<BulkDeleteResult>("events/bulk-delete", json("POST", { eventIds }));
 export const restoreEvent = (id: string) => eventsFetch<EventDetail>(`${e(id)}/restore`, json("POST"));
 export const getEventStats = (id: string) => eventsFetch<EventStats>(`${e(id)}/stats`);
 

@@ -99,7 +99,7 @@ function CashDesk() {
           <EventsData state={found} isEmpty={(d) => d.length === 0} emptyText="Nobody matches that search.">
             {(rows) => (
               <SimpleTable rows={rows} rowKey={(p) => p.registrationId ?? p.memberId ?? p.name} columns={[
-                { header: "Name", cell: (p) => <><span className="font-medium">{p.name}</span><div className="text-caption-1-medium text-text-secondary">{p.reference}</div></> },
+                { header: "Name", cell: (p) => <><span className="font-medium">{p.name}</span><div className="text-caption-1-medium text-text-secondary">{p.reference ?? "No reference until paid"}</div></> },
                 { header: "Status", cell: (p) => p.status },
                 { header: "Due", className: "text-right tabular-nums", cell: (p) => (p.amountDuePaise ? money(p.amountDuePaise) : "Nothing") },
                 { header: "Checked in", cell: (p) => (p.checkedInAt ? fmt.time(p.checkedInAt) : "No") },
@@ -121,7 +121,7 @@ function CashDesk() {
           {(d) => (
             <div className="space-y-3">
               <SimpleTable rows={d.items} rowKey={(r) => r.registrationId} columns={[
-                { header: "Registration", cell: (r) => <><span className="font-medium">{r.name ?? r.reference}</span><div className="text-caption-1-medium text-text-secondary">{r.reference}</div></> },
+                { header: "Registration", cell: (r) => <><span className="font-medium">{r.name ?? r.reference ?? "Registration"}</span><div className="text-caption-1-medium text-text-secondary">{r.reference ?? "No reference until paid"}</div></> },
                 { header: "Due", className: "text-right tabular-nums", cell: (r) => money(r.amountPaise) },
                 { header: "Held until", cell: (r) => fmt.dateTime(r.holdUntil) },
                 { header: "", cell: (r) => (
@@ -129,7 +129,7 @@ function CashDesk() {
                     <Button size="sm" disabled={cash.busy} onClick={() => cash.take(r.registrationId, r.amountPaise, checkIn)}>Take cash</Button>
                     <Button size="sm" variant="outline" disabled={cash.busy} onClick={() => cash.run(() => resendVenueCode(eventId, r.registrationId), "Code sent by email")}>Send code again</Button>
                     <Button size="sm" variant="outline" disabled={cash.busy} onClick={async () => {
-                      if (!(await confirmDialog({ title: "No-show", message: `Free the seat of ${r.name ?? r.reference}?`, confirmLabel: "Free the seat", destructive: true }))) return;
+                      if (!(await confirmDialog({ title: "No-show", message: `Free the seat of ${r.name ?? r.reference ?? "this registration"}?`, confirmLabel: "Free the seat", destructive: true }))) return;
                       if (await cash.run(() => markNoShow(eventId, r.registrationId), "Seat freed")) pending.reload();
                     }}>No-show</Button>
                   </div>

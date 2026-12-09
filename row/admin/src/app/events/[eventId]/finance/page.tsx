@@ -244,7 +244,7 @@ function AddManual({ onClose }: { onClose: (saved: boolean) => void }) {
             <EventsData state={options} isEmpty={(d) => d.items.length === 0} emptyText="No registration matches.">
               {(d) => (
                 <SimpleTable rows={d.items} rowKey={(o) => o.id} columns={[
-                  { header: "Registration", cell: (o) => <><span className="font-medium">{o.reference}</span><div className="text-caption-1-medium text-text-secondary">{o.name}</div></> },
+                  { header: "Registration", cell: (o) => <><span className="font-medium">{o.reference ?? o.name ?? "Pending registration"}</span><div className="text-caption-1-medium text-text-secondary">{o.name}</div></> },
                   { header: "Status", cell: (o) => o.status },
                   { header: "", cell: (o) => <Button size="sm" variant="outline" onClick={() => setPicked(o)}>Choose</Button> },
                 ]} />
@@ -254,7 +254,7 @@ function AddManual({ onClose }: { onClose: (saved: boolean) => void }) {
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-sm">Registration <span className="font-medium">{picked.reference}</span>{picked.name ? `, ${picked.name}` : ""}. <button type="button" className="underline" onClick={() => setPicked(null)}>Change</button></p>
+          <p className="text-sm">Registration <span className="font-medium">{picked.reference ?? "pending"}</span>{picked.name ? `, ${picked.name}` : ""}. <button type="button" className="underline" onClick={() => setPicked(null)}>Change</button></p>
           <EventsData state={expected} skeleton="form">
             {(x) => !x.payable ? <p className="text-sm text-destructive">This registration cannot take a manual payment ({x.reason ?? x.status}).</p> : (
               <div className="space-y-3">

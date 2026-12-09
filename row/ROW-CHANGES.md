@@ -4,6 +4,57 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-09: Events catch-up to e2d29aa9; report builder all districts; AG phone menu
+- Events (other developer's 387 commits): ROW admin and app follow D-56, D-57, D-59, D-61, D-69, D-70. See
+  docs/plans/2026-12-09-events-catchup.md for what was done and what was left out. New instance build in
+  _local/deploy-2026-12-09c/events, not yet on the server.
+- Report builder: Contacts source removed (owner: "no need to bring that back"). Super Admin can run a district report
+  over all districts (district scope 0); the server refuses scope 0 to anyone else.
+- AG header on phones: logo, account and a menu button in one row; tabs, language and year open from the button.
+
+## 2026-12-09: AG dashboard, one page for club data; Reports as a list
+
+- My Clubs is one page (menu: My Clubs, Reports, Targets; the old Membership / E-Governance / Projects addresses redirect
+  to it). Owner: clean, rich in data, no project list. One headline band (members, attendance, monthly reports sent of
+  due, projects, officers in place), follow-ups (now also clubs behind on monthly reports and clubs that shrank), ONE
+  scorecard row per club (officers, members with in/out and net, attendance meter, the 12 report months as squares with
+  sent-of-due, projects and people served, sync, gaps), then projects by month and by avenue. It replaces the four
+  per-club tables. Data: the four existing AG endpoints, same cache keys, no API change. `monthsDue` + test.
+- Club page (AG): adds attendance, monthly reports (the 12 months, Due in red) and projects by avenue, and lists all of
+  the club's projects (the "All projects" button pointed at the removed list). Member / project figures follow the
+  directory / community_service modules.
+- Reports (shared with the District Admin): each group is a divided list, two columns from xl, name and count on the left,
+  filters and button on the right; RCC Goals uses the same club dropdown as the other rows; the Word report spans the row.
+- District site: `index.html` must load `pick-theme.js` (an inline script is blocked by the site's CSP). Already in the
+  repo and the 9 Dec package; the server still had the old inline file.
+
+## 2026-12-09: Club and district site links open the real site; AG header
+
+- Admin links to club / district sites were built as `https://<sub>.example.org` (placeholder from the 13 Oct domain sweep).
+  One helper now (`lib/clubWebsite.ts`: `siteParent`, `siteUrl`, `clubWebsiteUrl`, `districtWebsiteUrl`): parent = Brand
+  `Domains:ClubSiteParent`, else the admin's host (test.rosteronwheels.com, whose `*.test` wildcard serves the sites).
+  http for now: `*.test` has no wildcard SSL certificate yet (https gives a certificate error); switch at the prod move.
+- AG header: logo | tabs | the rest, equal space, one row from 1600px. Switch dashboard opens downward in a top header and is
+  hidden for a Super Admin (Back to Search covers it); a Super Admin is labelled "Super Admin", not "Assistant Governor".
+
+## 2026-12-09: District E-Governance banner counts the same reports as the ring
+
+- The banner read the API's pending total (this month only: 4) and worked the rate from it (56%), while the
+  "Where reports stand" ring counted every report due since July (24 due, 19 pending). Both now come from one month list
+  (`cmrMonths` / `cmrTotals` in district-admin-dashboard/egovernance/page.tsx): 5 submitted, 21%, 19 pending, as the ring.
+- Compared with RIZones live: PPH Camp (removed module) and Zonal Awards (Zones 4-8, off) stay out, as agreed.
+
+## 2026-12-09: Report builder, round 1 of the expansion (7 more sources, 12 in all)
+
+- New whitelisted sources: Clubs, Board of directors, District committee, Assistant governors, Rotary Foundation giving,
+  Club monthly reports, Events. Same rules as before: only listed columns, values as parameters, every source limited
+  to the asker's clubs (@Clubs) or, for district-only data, to the district (@District > 0).
+- District committee is district-only: not in a club's catalog, and a club run is refused.
+- Super Admin: any district through the district route (one district at a time).
+- Left out on purpose: payments (checkout sessions carry no club or district), credentials, tokens, keys, audit data.
+- Test: every source must carry a scope rule and build valid SQL; club catalog excludes district-only sources.
+  Checked on live data: all 12 run for district 5656; a club admin sees only their club and gets 403 on another club.
+
 ## 2026-12-09: District Committee list also shows club officers and admins
 
 - District admin > Members & Clubs > District Committee now also lists, read-only, the year's Club Presidents and Club Secretaries (from each club's Board of Directors) and, on the current year only, every Club Admin and District Admin of the district (admin roles carry no year). One row per person with the roles joined; anyone already on the committee is left out. Remark says "Automatic"; no edit, delete or sort. API: `GET committee/members` returns them as `officers` with page 1.

@@ -11,6 +11,7 @@
  * v2 sub-pages are built in a follow-up phase; these links may 404 until then.
  */
 
+import { siteParent, siteUrl } from "@/lib/clubWebsite";
 import Link from "next/link";
 import { RiAddLine, RiArrowRightSLine, RiExternalLinkLine } from "@remixicon/react";
 import { Chip } from "@/components/base/badges/chip";
@@ -146,13 +147,13 @@ function publicUrlFor(subdomain: string | null | undefined, thirdParty: string |
   if (tp && tp.includes(".")) return tp;
   // 2. Otherwise fall back to {subdomain}.{parent}.
   const sub = normalizeHost(subdomain);
-  if (sub) return sub.includes(".") ? sub : `${sub}.portal.example.org`;
+  if (sub) return sub.includes(".") ? sub : `${sub}.${siteParent()}`;
   return null;
 }
 
 function externalHref(url: string | null) {
   if (!url) return null;
-  return url.startsWith("http") ? url : `https://${url}`;
+  return url.startsWith("http") ? url : siteUrl(url);
 }
 
 function fmtShortDate(s?: string | null) {

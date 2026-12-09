@@ -10,7 +10,8 @@ namespace RotaryApi.Services;
 /// Custom report builder: the whitelist of sources and columns, and the one place that turns a
 /// <see cref="CustomReportDefinition"/> into SQL. Nothing the client sends reaches the SQL text: field keys are looked
 /// up in the whitelist (unknown keys are rejected), operators come from a fixed set and every value is a parameter.
-/// Every source is narrowed to the clubs in @Clubs (and, for contacts, the district's own contacts when @District > 0);
+/// Every source is narrowed to the clubs in @Clubs, or for district-only data to @District (every district when
+/// @AllDistricts = 1, Super Admin only);
 /// the caller decides those clubs from who is asking.
 /// </summary>
 public static class CustomReportQuery
@@ -100,19 +101,113 @@ public static class CustomReportQuery
                 T("approval", "Approval", "p.approval_status"),
                 T("club", "Club", "c.ClubName"),
             }),
-        new("contacts", "Contacts",
-            "contacts ct LEFT JOIN club_master c ON c.pk_club_id = ct.fk_club_id",
-            "(ct.fk_club_id IN @Clubs OR (@District > 0 AND ct.fk_club_id IS NULL AND ct.fk_district_id = @District))",
+        new("clubs", "Clubs",
+            "club_master c",
+            "IFNULL(c.isdeleted, 0) = 0 AND c.pk_club_id IN @Clubs",
             new[]
             {
-                T("name", "Name", "ct.name"),
-                T("email", "Email", "ct.email"),
-                T("mobile", "Mobile", "ct.mobile"),
-                T("type", "Type", "ct.contact_type"),
-                T("organisation", "Organisation", "ct.organisation"),
-                T("source", "Source", "ct.source"),
-                D("added", "Added", "DATE(ct.created_date)"),
                 T("club", "Club", "c.ClubName"),
+                T("rotaryId", "Rotary club ID", "c.ClubRotaryId"),
+                D("charterDate", "Charter date", "c.ClubCharterDate"),
+                T("type", "Club type", "c.ClubType"),
+                T("meetingDay", "Meeting day", "c.MeetingDay"),
+                T("city", "City", "c.City"),
+                T("state", "State", "c.State"),
+                T("country", "Country", "c.Country"),
+                T("website", "Website", "c.ClubWebsite"),
+                N("members", "Active members", "(SELECT COUNT(*) FROM club_members x WHERE x.fk_club_id = c.pk_club_id AND x.IsActive = 1 AND IFNULL(x.isdeleted, 0) = 0)"),
+            }),
+        new("board", "Board of directors",
+            @"board_of_directors b
+              JOIN club_master c ON c.pk_club_id = b.fk_club_id
+              LEFT JOIN member_master_profile m ON m.pk_member_master_profile_id = b.fk_member_master_profile_id
+              LEFT JOIN designation_master dm ON dm.pk_designation_id = b.fk_designation_id",
+            "IFNULL(b.isdeleted, 0) = 0 AND b.fk_club_id IN @Clubs",
+            new[]
+            {
+                T("name", "Name", "COALESCE(NULLIF(m.MemberName, ''), b.non_member_name)"),
+                T("designation", "Designation", "COALESCE(NULLIF(b.custom_designation, ''), dm.designation_name)"),
+                T("email", "Email", "COALESCE(NULLIF(m.EmailId, ''), b.non_member_email)"),
+                T("mobile", "Mobile", "COALESCE(NULLIF(m.PrimaryMobileNumber, ''), b.non_member_mobile)"),
+                B("member", "Rotarian", "IF(IFNULL(b.fk_member_master_profile_id, 0) > 0, 1, 0)"),
+                T("year", "Rotary year", "(SELECT y.YearLabel FROM rotary_year_master y WHERE y.pk_year_id = b.fk_year_id)"),
+                T("club", "Club", "c.ClubName"),
+            }),
+        new("committee", "District committee",
+            @"district_committee_member dcm
+              LEFT JOIN club_master c ON c.pk_club_id = dcm.fk_club_id
+              LEFT JOIN member_master_profile m ON m.pk_member_master_profile_id = dcm.fk_member_id AND IFNULL(m.isdeleted, 0) = 0",
+            // district data: only on district reports, never on a club's
+            "IFNULL(dcm.isdeleted, 0) = 0 AND (@AllDistricts = 1 OR (@District > 0 AND dcm.fk_district_id = @District))",
+            new[]
+            {
+                T("name", "Name", "dcm.name"),
+                T("designation", "Designation", "dcm.district_designation"),
+                T("email", "Email", "COALESCE(NULLIF(m.EmailId, ''), dcm.email)"),
+                T("mobile", "Mobile", "COALESCE(NULLIF(m.PrimaryMobileNumber, ''), dcm.mobile)"),
+                B("member", "Rotarian", "IF(IFNULL(dcm.fk_member_id, 0) > 0, 1, 0)"),
+                T("remark", "Remark", "dcm.district_remark"),
+                T("year", "Rotary year", "(SELECT y.YearLabel FROM rotary_year_master y WHERE y.pk_year_id = dcm.fk_year_id)"),
+                T("club", "Club", "COALESCE(NULLIF(c.ClubName, ''), dcm.club_name)"),
+            }),
+        new("ag", "Assistant governors",
+            @"district_ag a
+              JOIN member_master_profile m ON m.pk_member_master_profile_id = a.fk_member_id
+              JOIN club_master c ON c.pk_club_id = a.fk_club_id",
+            "IFNULL(a.isdeleted, 0) = 0 AND a.is_active = 1 AND a.fk_club_id IN @Clubs",
+            new[]
+            {
+                T("name", "Assistant governor", "m.MemberName"),
+                T("email", "Email", "m.EmailId"),
+                T("mobile", "Mobile", "m.PrimaryMobileNumber"),
+                T("year", "Rotary year", "(SELECT y.YearLabel FROM rotary_year_master y WHERE y.pk_year_id = a.fk_year_id)"),
+                T("club", "Club", "c.ClubName"),
+            }),
+        new("giving", "Rotary Foundation giving",
+            @"trf_contributions t
+              JOIN club_master c ON c.pk_club_id = t.fk_club_id
+              LEFT JOIN trf_fund_master f ON f.pk_fund_id = t.fk_fund_id",
+            "IFNULL(t.isdeleted, 0) = 0 AND t.fk_club_id IN @Clubs",
+            new[]
+            {
+                D("date", "Date", "DATE(t.TrfDate)"),
+                T("donor", "Donor", "t.DonorName"),
+                N("amountUsd", "Amount (USD)", "t.AmountUSD"),
+                T("fund", "Fund", "COALESCE(NULLIF(t.OtherFundName, ''), f.FundName, t.FundType)"),
+                T("year", "Rotary year", "(SELECT y.YearLabel FROM rotary_year_master y WHERE y.pk_year_id = t.fk_year_id)"),
+                T("club", "Club", "c.ClubName"),
+            }),
+        new("cmr", "Club monthly reports",
+            "club_monthly_reports r JOIN club_master c ON c.pk_club_id = r.fk_club_id",
+            "IFNULL(r.isdeleted, 0) = 0 AND r.fk_club_id IN @Clubs",
+            new[]
+            {
+                T("year", "Rotary year", "(SELECT y.YearLabel FROM rotary_year_master y WHERE y.pk_year_id = r.fk_year_id)"),
+                T("month", "Month", "ELT(r.ReportMonth, 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December')"),
+                N("monthNo", "Month number", "r.ReportMonth"),
+                N("lastMonth", "Members last month", "r.MemberCountLastMonth"),
+                N("added", "Members added", "r.MembersAdded"),
+                N("deleted", "Members removed", "r.MembersDeleted"),
+                N("current", "Members now", "r.CurrentMemberCount"),
+                B("uploaded", "Sent to district", "IF(r.IsUploadedToDistrict = 1, 1, 0)"),
+                D("uploadedDate", "Sent on", "DATE(r.uploaded_to_district_date)"),
+                T("remarks", "Remarks", "r.AdditionalRemarks"),
+                T("club", "Club", "c.ClubName"),
+            }),
+        new("events", "Events",
+            "upcoming_events e LEFT JOIN club_master c ON c.pk_club_id = e.fk_club_id",
+            // club events of the scope's clubs, plus the district's own events on district reports
+            "IFNULL(e.isdeleted, 0) = 0 AND (e.fk_club_id IN @Clubs OR (IFNULL(e.fk_club_id, 0) = 0 AND (@AllDistricts = 1 OR (@District > 0 AND e.fk_district_id = @District))))",
+            new[]
+            {
+                T("title", "Title", "e.Title"),
+                D("date", "Date", "DATE(e.EventDate)"),
+                T("venue", "Venue", "e.EventVenue"),
+                T("status", "Status", "e.Status"),
+                T("scope", "Audience", "e.Scope"),
+                N("emailsSent", "Emails sent", "IFNULL(e.EmailSentCount, 0)"),
+                B("pushSent", "Push sent", "IF(e.PushNotificationSent = 1, 1, 0)"),
+                T("club", "Club", "COALESCE(c.ClubName, 'District')"),
             }),
     };
 
@@ -121,8 +216,11 @@ public static class CustomReportQuery
 
     public static Source? FindSource(string? key) => Sources.FirstOrDefault(s => s.Key == key);
 
-    public static IReadOnlyList<CustomReportSourceInfo> Catalog() =>
-        Sources.Select(s => new CustomReportSourceInfo(s.Key, s.Label,
+    /// <summary>District-only data (no club rule): shown and run on district reports only.</summary>
+    public static bool IsDistrictOnly(Source s) => !s.Where.Contains("@Clubs");
+
+    public static IReadOnlyList<CustomReportSourceInfo> Catalog(bool club = false) =>
+        Sources.Where(s => !club || !IsDistrictOnly(s)).Select(s => new CustomReportSourceInfo(s.Key, s.Label,
             s.Fields.Select(f => new CustomReportFieldInfo(f.Key, f.Label, TypeName(f.Type))).ToList())).ToList();
 
     public static string TypeName(FieldType t) => t.ToString().ToLowerInvariant();
@@ -175,7 +273,7 @@ public static class CustomReportQuery
     /// <summary>Builds the SELECT for a definition that <see cref="Validate"/> accepted. projectTable is required for
     /// the projects source and must be a year table name (rotary_projects_YYYY_YY).</summary>
     public static (string Sql, DynamicParameters Args, List<CustomReportColumn> Columns) Build(
-        CustomReportDefinition d, IReadOnlyList<int> clubs, int districtId, string? projectTable)
+        CustomReportDefinition d, IReadOnlyList<int> clubs, int districtId, string? projectTable, bool allDistricts = false)
     {
         if (Validate(d) is { } problem) throw new ArgumentException(problem);
         var src = FindSource(d.Source)!;
@@ -191,6 +289,7 @@ public static class CustomReportQuery
         // IN () is a syntax error: a scope with no clubs matches nothing through club 0.
         args.Add("Clubs", clubs.Count == 0 ? new[] { 0 } : clubs.ToArray());
         args.Add("District", districtId);
+        args.Add("AllDistricts", allDistricts ? 1 : 0);
         args.Add("Cap", RowCap + 1);
 
         var where = new StringBuilder(src.Where);

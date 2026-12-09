@@ -124,7 +124,8 @@ export const downloadInvoice = (eventId: string, p: PaymentRow) =>
 
 export interface CashPendingRow {
   registrationId: string;
-  reference: string;
+  /** Null until confirmed (Events D-61): a venue hold has none yet. */
+  reference: string | null;
   name?: string;
   email?: string;
   phone?: string;

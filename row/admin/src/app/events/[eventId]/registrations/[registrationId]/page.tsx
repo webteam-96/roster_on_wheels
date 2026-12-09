@@ -85,8 +85,8 @@ export default function RegistrationDetailPage() {
   return (
     <AgPage>
       <EventHero
-        section={r ? `Registration ${r.reference}` : "Registration"}
-        lead={r ? `${r.name ?? r.reference}${r.cancelReason ? `. Cancelled: ${r.cancelReason}` : ""}` : "One registration: the answers given, uploaded files, edits and cancelling."}
+        section={r?.reference ? `Registration ${r.reference}` : "Registration"}
+        lead={r ? `${r.name ?? r.reference ?? "Not confirmed yet"}${r.cancelReason ? `. Cancelled: ${r.cancelReason}` : ""}` : "One registration: the answers given, uploaded files, edits and cancelling."}
         action={<>
           <ButtonLink size="small" variant="secondary" leadingIcon={ArrowLeft} href={`/events/${event.id}/registrations`}>All registrations</ButtonLink>
           {canChange && <Button size="small" variant="secondary" onClick={startEdit}>Edit answers</Button>}

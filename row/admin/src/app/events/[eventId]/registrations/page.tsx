@@ -104,7 +104,7 @@ export default function RegistrationsPage() {
             <tbody>
               {list.data?.items.map((r) => (
                 <tr key={r.id}>
-                  <td className={agTd}><Link href={`/events/${event.id}/registrations/${r.id}`} className="rounded-sm text-body-semibold text-accent-500 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring">{r.reference}</Link></td>
+                  <td className={agTd}><Link href={`/events/${event.id}/registrations/${r.id}`} className="rounded-sm text-body-semibold text-accent-500 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-border-focus-ring">{r.reference ?? "Pending"}</Link></td>
                   <td className={agTd}>{r.name ?? ""}</td>
                   <td className={agTd}><div>{r.email}</div><div className="text-caption-1-medium text-text-secondary">{r.phone}</div></td>
                   <td className={agTd}>{REG_STATUS_LABEL[r.status] ?? r.status}</td>

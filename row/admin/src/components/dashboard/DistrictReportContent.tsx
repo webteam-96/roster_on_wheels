@@ -209,10 +209,10 @@ function NetworkDownloadRow({
   );
 }
 
-// One report group (Members / Clubs / District): an AG card with a section head; the download rows inside sit as a
-// grid of small cards, 2 to 4 a row (owner 8 Dec). Each row is a ui Card, restyled by the selectors below: its content
-// stacks (title, then filters, then the button), its filter wrappers wrap, and its decorative icon squares are hidden.
-const GROUP_ROWS = "grid gap-3 px-4 pb-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 2xl:grid-cols-4 [&>.rounded-2xl]:h-full [&>.rounded-2xl]:border [&>.rounded-2xl]:border-separator-border [&>.rounded-2xl]:bg-transparent [&>.rounded-2xl]:shadow-none [&>.rounded-2xl>div]:h-full [&>.rounded-2xl>div]:flex-col! [&>.rounded-2xl>div]:items-stretch! [&>.rounded-2xl>div]:justify-between! [&>.rounded-2xl>div>div]:flex-wrap [&>.rounded-2xl>div>div]:justify-start [&_.h-10.w-10.rounded-lg]:hidden [&_.h-9.w-9.rounded-lg]:hidden";
+// One report group (Members / Clubs / District): an AG card with a section head; the download rows inside are a
+// divided list, two columns on wide screens (owner 9 Dec: the grid of uneven cards looked poor). Each row is a ui Card,
+// flattened by the selectors below: name and record count on the left, filters and the button on the right, no icon squares.
+const GROUP_ROWS = "grid px-4 pb-2 sm:px-6 xl:grid-cols-2 xl:gap-x-10 [&>.rounded-2xl]:rounded-none [&>.rounded-2xl]:border-0 [&>.rounded-2xl]:border-t [&>.rounded-2xl]:border-separator-border [&>.rounded-2xl]:bg-transparent [&>.rounded-2xl]:shadow-none [&>.rounded-2xl>div]:px-0 [&>.rounded-2xl>div]:py-4 [&>.rounded-2xl>div]:gap-3 [&>.rounded-2xl>div>div:last-child]:shrink-0 [&>.rounded-2xl>div>div:last-child]:justify-end sm:[&>.rounded-2xl>div]:flex-nowrap [&>.rounded-2xl>div>div:first-child]:flex-1 [&>.rounded-2xl_p.text-xs]:line-clamp-2 xl:[&>.rounded-2xl:has(ul)]:col-span-2 [&>.rounded-2xl>div>ul>li]:px-0 [&>.rounded-2xl>div>ul>li]:py-0 [&>.rounded-2xl>div>ul>li]:hover:bg-transparent [&_.h-10.w-10.rounded-lg]:hidden [&_.h-9.w-9.rounded-lg]:hidden";
 function ReportGroup({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
   return (
     <AgCard padded={false}>

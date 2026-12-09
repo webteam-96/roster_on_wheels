@@ -96,4 +96,42 @@ public class CustomReportQueryTests
         Assert.NotNull(CustomReportService.ValidateSave(new SaveCustomReportDto { Name = "x", Definition = Members("name"), ScheduleFormat = "exe" }));
         Assert.Equal("club-members-2026", CustomReportService.FileName("Club members / 2026"));
     }
+
+    // Owner 9 Dec: every source, old and new, must be limited to the asker's clubs or district.
+    [Fact]
+    public void Every_source_is_scoped_to_clubs_or_district()
+    {
+        Assert.True(CustomReportQuery.Sources.Length >= 11);
+        Assert.DoesNotContain(CustomReportQuery.Sources, x => x.Key == "contacts"); // owner 9 Dec: no Contacts source
+        Assert.Equal(CustomReportQuery.Sources.Length, CustomReportQuery.Sources.Select(x => x.Key).Distinct().Count());
+        foreach (var src in CustomReportQuery.Sources)
+        {
+            Assert.True(src.Where.Contains("@Clubs") || src.Where.Contains("@District = ") || src.Where.Contains("= @District"),
+                $"{src.Key} has no scope rule");
+            // a district-only source must need @District > 0, so a club report (District = 0) gets nothing
+            if (!src.Where.Contains("@Clubs")) Assert.Contains("@District > 0", src.Where);
+            var d = new CustomReportDefinition { Source = src.Key, Columns = src.Fields.Select(f => f.Key).ToList() };
+            Assert.Null(CustomReportQuery.Validate(d));
+            if (src.From.Contains("{projects}")) continue;
+            var (sql, _, cols) = CustomReportQuery.Build(d, new[] { 1 }, 0, null);
+            Assert.Equal(src.Fields.Length, cols.Count);
+            Assert.Contains(src.Where, sql);
+        }
+        Assert.Contains(CustomReportQuery.Catalog(), x => x.Key == "committee");
+        Assert.DoesNotContain(CustomReportQuery.Catalog(club: true), x => x.Key == "committee");
+        Assert.Contains(CustomReportQuery.Catalog(club: true), x => x.Key == "board");
+    }
+
+    // Owner 9 Dec: Super Admin runs a report over every district (district scope 0); a district-only source then reads all.
+    [Fact]
+    public void All_districts_reaches_district_only_sources()
+    {
+        var committee = CustomReportQuery.Sources.First(x => x.Key == "committee");
+        Assert.Contains("@AllDistricts = 1", committee.Where);
+        var d = new CustomReportDefinition { Source = "committee", Columns = committee.Fields.Take(1).Select(f => f.Key).ToList() };
+        var (_, all, _) = CustomReportQuery.Build(d, new[] { 1 }, 0, null, allDistricts: true);
+        Assert.Equal(1, all.Get<int>("AllDistricts"));
+        var (_, one, _) = CustomReportQuery.Build(d, new[] { 1 }, 5656, null);
+        Assert.Equal(0, one.Get<int>("AllDistricts"));
+    }
 }

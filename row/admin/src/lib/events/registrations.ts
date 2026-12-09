@@ -10,7 +10,8 @@ export const REG_STATUS_LABEL: Record<string, string> = {
 
 export interface RegistrationRow {
   id: string;
-  reference: string;
+  /** Null until the registration is confirmed (Events D-61). */
+  reference: string | null;
   status: string;
   name: string | null;
   phone: string | null;
@@ -38,7 +39,8 @@ export interface RegistrationFile {
 }
 export interface RegistrationDetail {
   id: string;
-  reference: string;
+  /** Null until the registration is confirmed (Events D-61). */
+  reference: string | null;
   status: string;
   name: string | null;
   phone: string | null;

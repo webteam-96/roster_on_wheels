@@ -1,7 +1,7 @@
 "use client";
 
-// M17 Badges & QR: template designer (fields, QR placement, live preview), print jobs, blank badges, badge emails and
-// the pass mapping that turns registrations into badges.
+// M17 Badges & QR: template designer (fields, QR placement, live preview), print jobs, blank badges and badge emails.
+// Pass mapping removed 9 Dec (Events D-56: always one badge per registration).
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/base/tabs/tabs";
@@ -16,12 +16,12 @@ import {
   EventsData, Field, Figures, Panel, SimpleTable, useEventId, useEventsAction, useEventsData,
 } from "@/components/events/EventsData";
 import {
-  QR_FIELD, applyPassMapping, badgeSendAction, cancelPrintJob, clampField, createTemplate, deleteTemplate, generateBlanks,
-  getBadgeFields, getBadgeSendStats, getBadgeSends, getBlankBatches, getCategories, getGateSettings, getPassMapping,
-  getPrintJobs, getTemplate, getTemplates, previewPassMapping, previewTemplate, printJobLink, removeTemplateDesign,
-  saveAutoSend, savePassMapping, saveTemplate, startBadgeSend, startPrintJob, suggestPassMapping, uploadTemplateDesign,
-  type BadgeField, type BadgeFieldCatalog, type BadgeTemplateDetail, type Category, type PassMapping, type PassMappingView,
-  type PassPreview, type StartPrintJobBody,
+  QR_FIELD, badgeSendAction, cancelPrintJob, clampField, createTemplate, deleteTemplate, generateBlanks,
+  getBadgeFields, getBadgeSendStats, getBadgeSends, getBlankBatches, getCategories, getGateSettings,
+  checkLongText, getPrintJobs, getTemplate, getTemplates, previewTemplate, printJobLink, removeTemplateDesign,
+  saveAutoSend, saveTemplate, startBadgeSend, startPrintJob, uploadTemplateDesign,
+  type BadgeField, type BadgeFieldCatalog, type BadgeTemplateDetail, type Category, type LongTextReport,
+  type StartPrintJobBody,
 } from "@/lib/events/badges";
 
 export default function EventBadgesPage() {
@@ -35,13 +35,11 @@ export default function EventBadgesPage() {
           <Tab id="print">Print</Tab>
           <Tab id="blank">Blank badges</Tab>
           <Tab id="send">Email badges</Tab>
-          <Tab id="mapping">Pass mapping</Tab>
         </TabList>
         <TabPanel id="design"><TemplatesTab eventId={eventId} /></TabPanel>
         <TabPanel id="print"><PrintTab eventId={eventId} /></TabPanel>
         <TabPanel id="blank"><BlankTab eventId={eventId} /></TabPanel>
         <TabPanel id="send"><SendTab eventId={eventId} /></TabPanel>
-        <TabPanel id="mapping"><MappingTab eventId={eventId} /></TabPanel>
       </Tabs>
     </div>
   );
@@ -117,7 +115,12 @@ function DesignerForm({ eventId, template, catalog, onClose, onReload }: { event
   const [layout, setLayout] = useState<BadgeField[]>(template.layout);
   const [selected, setSelected] = useState<string | null>(layout[0]?.field_id ?? null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [longText, setLongText] = useState<LongTextReport | null>(null);
   const { busy, run } = useEventsAction();
+  const showPreview = async (badgeId?: string) => {
+    const blob = await run(() => previewTemplate(eventId, template.id, layout, pageSize, badgeId));
+    if (blob) setPreviewUrl(URL.createObjectURL(blob));
+  };
   const size = catalog.pageSizes.find((p) => p.key === pageSize) ?? { widthMm: template.widthMm, heightMm: template.heightMm };
   const canvas = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; dx: number; dy: number } | null>(null);
@@ -159,10 +162,8 @@ function DesignerForm({ eventId, template, catalog, onClose, onReload }: { event
           </NativeSelect>
         </Field>
         <Button disabled={busy} onClick={async () => { if (await run(() => saveTemplate(eventId, template.id, { name, pageSize, layout }), "Template saved")) onReload(); }}>Save</Button>
-        <Button variant="outline" disabled={busy} onClick={async () => {
-          const blob = await run(() => previewTemplate(eventId, template.id, layout, pageSize));
-          if (blob) setPreviewUrl(URL.createObjectURL(blob));
-        }}>Preview with sample data</Button>
+        <Button variant="outline" disabled={busy} onClick={() => showPreview()}>Preview with sample data</Button>
+        <Button variant="outline" disabled={busy} onClick={async () => setLongText((await run(() => checkLongText(eventId, template.id, layout, pageSize))) ?? null)}>Check long names</Button>
         <Button variant="outline" onClick={onClose}>Back to templates</Button>
       </div>
       {!layout.some((f) => f.field_id === QR_FIELD) && <p className="text-sm text-destructive">This badge has no QR code. Add the QR code field so the gate can scan it.</p>}
@@ -184,6 +185,8 @@ function DesignerForm({ eventId, template, catalog, onClose, onReload }: { event
                   left: `${(f.x / size.widthMm) * 100}%`, top: `${(f.y / size.heightMm) * 100}%`,
                   width: `${((f.width ?? 20) / size.widthMm) * 100}%`, height: `${((f.height ?? 8) / size.heightMm) * 100}%`,
                   justifyContent: f.text_align === "center" ? "center" : f.text_align === "right" ? "flex-end" : "flex-start",
+                  fontStyle: f.font_style === "italic" ? "italic" : undefined, textTransform: f.text_transform === "uppercase" ? "uppercase" : undefined,
+                  letterSpacing: f.letter_spacing ? `${f.letter_spacing}pt` : undefined, whiteSpace: f.fit === "shrink" ? "nowrap" : undefined,
                 }}>
                 {f.field_id === QR_FIELD ? "QR code" : labels[f.field_id] ?? f.field_id}
               </div>
@@ -223,7 +226,32 @@ function DesignerForm({ eventId, template, catalog, onClose, onReload }: { event
                     <Field label="Font" htmlFor="f-family">
                       <NativeSelect id="f-family" value={field.font_family ?? ""} onChange={(e) => update(field.field_id, { font_family: e.target.value || undefined })}>
                         <option value="">Default</option>
-                        {catalog.fonts.map((f) => <option key={f} value={f}>{f}</option>)}
+                        {catalog.fontFamilies?.length
+                          ? [...new Set(catalog.fontFamilies.map((x) => x.group))].map((g) => (
+                            <optgroup key={g} label={g}>
+                              {catalog.fontFamilies!.filter((x) => x.group === g).flatMap((x) => [
+                                <option key={x.regular} value={x.regular}>{x.label}</option>,
+                                ...(x.bold ? [<option key={x.bold} value={x.bold}>{x.label} bold</option>] : []),
+                              ])}
+                            </optgroup>
+                          ))
+                          : catalog.fonts.map((f) => <option key={f} value={f}>{f}</option>)}
+                      </NativeSelect>
+                    </Field>
+                    <Field label="Style" htmlFor="f-style">
+                      <NativeSelect id="f-style" value={field.font_style ?? "normal"} onChange={(e) => update(field.field_id, { font_style: e.target.value === "italic" ? "italic" : undefined })}>
+                        <option value="normal">Normal</option><option value="italic">Italic</option>
+                      </NativeSelect>
+                    </Field>
+                    <Field label="Capitals" htmlFor="f-case">
+                      <NativeSelect id="f-case" value={field.text_transform ?? "none"} onChange={(e) => update(field.field_id, { text_transform: e.target.value === "uppercase" ? "uppercase" : undefined })}>
+                        <option value="none">As typed</option><option value="uppercase">ALL CAPS</option>
+                      </NativeSelect>
+                    </Field>
+                    <Field label="Letter spacing (pt)" htmlFor="f-spacing"><Input id="f-spacing" type="number" min={0} max={20} step={0.5} value={field.letter_spacing ?? ""} onChange={(e) => { const v = num(e.target.value); update(field.field_id, { letter_spacing: v == null ? undefined : Math.min(20, Math.max(0, v)) }); }} /></Field>
+                    <Field label="Long text" htmlFor="f-fit">
+                      <NativeSelect id="f-fit" value={field.fit ?? "wrap"} onChange={(e) => update(field.field_id, { fit: e.target.value === "shrink" ? "shrink" : undefined })}>
+                        <option value="wrap">Wrap onto more lines</option><option value="shrink">Shrink to fit one line</option>
                       </NativeSelect>
                     </Field>
                     <Field label="Colour" htmlFor="f-color"><Input id="f-color" type="color" value={field.font_color ?? "#111111"} onChange={(e) => update(field.field_id, { font_color: e.target.value })} /></Field>
@@ -240,6 +268,19 @@ function DesignerForm({ eventId, template, catalog, onClose, onReload }: { event
           </Panel>
         </div>
       </div>
+      {longText && (
+        <Panel title="Long names" description={`${longText.checked} badge${longText.checked === 1 ? "" : "s"} checked${longText.truncated ? " (the first ones only)" : ""}. Texts below ${longText.minSizePt} pt, that do not fit, or that are cut. Pick one to see its badge.`}
+          actions={<Button size="sm" variant="outline" onClick={() => setLongText(null)}>Close</Button>}>
+          {longText.rows.length === 0 ? <p className="text-sm">Every text fits at a readable size.</p> : (
+            <SimpleTable rows={longText.rows} rowKey={(r) => `${r.badgeId}|${r.fieldId}`} columns={[
+              { header: "Badge", cell: (r) => <button type="button" className="text-left underline" onClick={() => showPreview(r.badgeId)}>{r.name ?? r.code}</button> },
+              { header: "Field", cell: (r) => r.fieldLabel },
+              { header: "Text", cell: (r) => r.text },
+              { header: "Prints at", cell: (r) => `${r.sizePt} pt (set ${r.fontSizePt})${r.cut ? ", cut" : !r.fits ? ", does not fit" : ""}` },
+            ]} />
+          )}
+        </Panel>
+      )}
       {previewUrl && (
         <Panel title="Preview" actions={<Button size="sm" variant="outline" onClick={() => setPreviewUrl(null)}>Close</Button>}>
           {/* eslint-disable-next-line @next/next/no-img-element -- a blob: URL, not an optimisable asset */}
@@ -389,79 +430,6 @@ function SendTab({ eventId }: { eventId: string }) {
           ]} />
         )}
       </EventsData>
-    </div>
-  );
-}
-
-function MappingTab({ eventId }: { eventId: string }) {
-  const state = useEventsData(`passmap:${eventId}`, (s) => getPassMapping(eventId, s));
-  const cats = useCategories(eventId);
-  return (
-    <EventsData state={state} skeleton="form">
-      {(v) => <MappingForm key={JSON.stringify(v.mapping)} eventId={eventId} view={v} categories={cats.data ?? []} onSaved={state.reload} />}
-    </EventsData>
-  );
-}
-
-function MappingForm({ eventId, view, categories, onSaved }: { eventId: string; view: PassMappingView; categories: Category[]; onSaved: () => void }) {
-  const [mapping, setMapping] = useState<PassMapping>(view.mapping ?? { passTypeFieldKey: "", passTypes: [] });
-  const [preview, setPreview] = useState<PassPreview | null>(null);
-  const { busy, run } = useEventsAction();
-  const field = view.fields.find((f) => f.key === mapping.passTypeFieldKey);
-  const pickField = (key: string) => {
-    const f = view.fields.find((x) => x.key === key);
-    setMapping({ passTypeFieldKey: key, passTypes: (f?.options ?? []).map((o) => mapping.passTypes.find((p) => p.option === o.value) ?? { option: o.value, code: "", categoryId: null }) });
-  };
-  const setType = (option: string, patch: Partial<PassMapping["passTypes"][number]>) =>
-    setMapping({ ...mapping, passTypes: mapping.passTypes.map((p) => (p.option === option ? { ...p, ...patch } : p)) });
-  return (
-    <div className="space-y-4">
-      <Panel title="Pass mapping" description="Which registration form answer decides the badge category and the code prefix."
-        actions={<Button size="sm" variant="outline" disabled={busy} onClick={async () => { const s = await run(() => suggestPassMapping(eventId)); if (s) setMapping(s); }}>Suggest from the form</Button>}>
-        {view.fields.length === 0 ? <p className="text-body-regular text-text-secondary">The registration form has no choice field yet. Add one in the form builder first.</p> : (
-          <Field label="Form field with the pass type" htmlFor="passField">
-            <NativeSelect id="passField" value={mapping.passTypeFieldKey} onChange={(e) => pickField(e.target.value)}>
-              <option value="">Choose a field</option>
-              {view.fields.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}
-            </NativeSelect>
-          </Field>
-        )}
-        {field && (
-          <SimpleTable rows={mapping.passTypes} rowKey={(r) => r.option} columns={[
-            { header: "Answer", cell: (r) => field.options.find((o) => o.value === r.option)?.label ?? r.option },
-            { header: "Code prefix", cell: (r) => <Input aria-label={`Code prefix for ${r.option}`} maxLength={8} value={r.code} onChange={(e) => setType(r.option, { code: e.target.value.toUpperCase() })} /> },
-            { header: "Category", cell: (r) => (
-              <NativeSelect aria-label={`Category for ${r.option}`} value={r.categoryId ?? ""} onChange={(e) => setType(r.option, { categoryId: e.target.value || null })}>
-                <option value="">None</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </NativeSelect>
-            ) },
-            { header: "Badges per registration", cell: (r) => <Input aria-label={`Badges for ${r.option}`} type="number" min={1} max={50} value={r.count?.fixed ?? 1} onChange={(e) => setType(r.option, { count: { fixed: Number(e.target.value) || 1 } })} /> },
-          ]} />
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={busy || !mapping.passTypeFieldKey} onClick={async () => { if (await run(() => savePassMapping(eventId, mapping), "Pass mapping saved")) onSaved(); }}>Save</Button>
-          <Button variant="outline" disabled={busy || !mapping.passTypeFieldKey} onClick={async () => setPreview((await run(() => previewPassMapping(eventId, mapping))) ?? null)}>Preview</Button>
-          <Button variant="outline" disabled={busy || !view.mapping} onClick={async () => {
-            if (!(await confirmDialog({ title: "Apply pass mapping", message: "Create, cancel or reactivate badges for every registration to match the saved mapping?", confirmLabel: "Apply" }))) return;
-            const r = await run(() => applyPassMapping(eventId));
-            if (r) setPreview(null);
-            if (r) onSaved();
-          }}>Apply to registrations</Button>
-        </div>
-      </Panel>
-      {preview && (
-        <Panel title="What the mapping would do">
-          <Figures items={[{ label: "Registrations", value: preview.registrations }, { label: "Badges", value: preview.badges }, { label: "Problems", value: preview.problems.length }]} />
-          {preview.perCategory.length > 0 && <ul className="text-sm">{preview.perCategory.map((c) => <li key={c.categoryId}>{c.name}: {c.count}</li>)}</ul>}
-          {preview.problems.length > 0 && (
-            <SimpleTable rows={preview.problems.slice(0, 50)} rowKey={(r) => r.registrationId} columns={[
-              { header: "Registration", cell: (r) => `${r.reference}${r.name ? `, ${r.name}` : ""}` },
-              { header: "Problem", cell: (r) => r.warnings.join("; ") || (r.noBadge ? "No badge" : "") },
-            ]} />
-          )}
-        </Panel>
-      )}
     </div>
   );
 }

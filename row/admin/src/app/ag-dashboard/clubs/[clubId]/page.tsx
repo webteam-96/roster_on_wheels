@@ -2,19 +2,25 @@
 
 // AG club detail, BoardUI edition (2026-12-02): navy lead card (Avatar, Chips, figure tiles), BoardUI chart card for
 // monthly activity, a share bar for TRF by fund and a token-styled list of recent projects. Data as before.
+// Owner 9 Dec: also this club's membership movement, attendance, monthly reports (E-Governance) and projects by avenue,
+// taken from the AG group endpoints My Clubs already loaded (same cache keys), so no new API.
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  RiArrowRightLine, RiBriefcase4Line, RiExternalLinkLine, RiHandHeartLine,
+  RiBriefcase4Line, RiExternalLinkLine, RiHandHeartLine,
 } from "@remixicon/react";
-import { getAgDashboardClubDetail } from "@/services/api";
-import type { AgClubDetailResponse } from "@/types/agDashboard";
+import { getAgDashboardClubDetail, getAgDashboardEGovernance, getAgDashboardMembership, getAgDashboardProjects } from "@/services/api";
+import type { AgClubDetailResponse, AgCmrMonth, AgEGovernanceResponse, AgMembershipResponse, AgProjectsResponse } from "@/types/agDashboard";
+import { useAuth } from "@/contexts/AuthContext";
+import { useComingSoonModules } from "@/hooks/useComingSoonModules";
+import { AgShareBar } from "@/components/ag/AgCharts";
+import { monthsDue } from "@/components/ag/monthsDue";
 import { fmtInt, fmtInr, fmtUsd } from "@/components/dashboard/formatters";
 import { useAgYearId } from "@/hooks/useAgYearId";
 import { formatMoney } from "@/lib/currency";
 import { appLocale } from "@/lib/appFormat";
 import { clubWebsiteUrl } from "@/lib/clubWebsite";
-import { AgBento, AgCard, AgError, AgPage, AgPageSkeleton, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
+import { AgBento, AgCard, AgError, AgPage, AgPageSkeleton, AgPill, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { Chip } from "@/components/base/badges/chip";
 import { cx } from "@/utils/cx";
 import { AgClubMark } from "@/components/ag/AgClubMark";
@@ -25,6 +31,15 @@ import { ButtonLink } from "@/components/base/buttons/button";
 import { HeroChip, HeroTile } from "../../membership/agPageParts";
 
 type IconType = typeof RiBriefcase4Line;
+
+const MONTHS = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+const CMR_CELL: Record<AgCmrMonth["status"] | "missing", { label: string; className: string }> = {
+  submitted: { label: "Sent", className: "bg-[#DCFCE7] text-[#166534]" },
+  late: { label: "Late", className: "bg-[#FFE0A0] text-[#8A5B08]" },
+  pending: { label: "Draft", className: "bg-[#FFE0A0] text-[#8A5B08]" },
+  missing: { label: "Due", className: "bg-[#FEE2E2] text-[#9F1239]" },
+  not_started: { label: "None", className: "bg-background-secondary-default text-text-tertiary" },
+};
 
 /** Section title with a BoardUI icon tile. */
 function CardHead({ icon: Icon, title, hint, action }: { icon: IconType; title: string; hint: string; action?: React.ReactNode }) {
@@ -49,6 +64,14 @@ export default function AgClubDetailPage() {
   const clubIdRaw = params?.clubId;
   const clubId = typeof clubIdRaw === "string" ? parseInt(clubIdRaw, 10) : NaN;
   const { yearId, ready } = useAgYearId();
+  const { selectedDistrictId, isSuperAdmin } = useAuth();
+  const { byKey } = useComingSoonModules();
+  const showMembers = isSuperAdmin || !byKey.directory?.isComingSoon;
+  const showProjects = isSuperAdmin || !byKey.community_service?.isComingSoon;
+  const scope = `${yearId}:${selectedDistrictId}`;
+  const memRes = useAgData<AgMembershipResponse>(ready && showMembers ? `ag-membership:${scope}` : null, () => getAgDashboardMembership(yearId, null, selectedDistrictId));
+  const egovRes = useAgData<AgEGovernanceResponse>(ready ? `ag-egov:${scope}` : null, () => getAgDashboardEGovernance(yearId, null, selectedDistrictId));
+  const projRes = useAgData<AgProjectsResponse>(ready && showProjects ? `ag-projects:${scope}` : null, () => getAgDashboardProjects(yearId, null, selectedDistrictId));
 
   const badId = Number.isNaN(clubId);
   const res = useAgData<AgClubDetailResponse>(
@@ -78,7 +101,17 @@ export default function AgClubDetailPage() {
     );
   }
 
-  const { summary, monthly, trf, recentProjects } = data;
+  const { summary, monthly, trf } = data;
+  const mem = memRes.data?.clubs.find((c) => c.clubId === clubId);
+  const cmr = egovRes.data?.clubs.find((c) => c.clubId === clubId);
+  const due = monthsDue(memRes.data?.ag.yearLabel ?? egovRes.data?.ag.yearLabel);
+  const projects = projRes.data?.projects.filter((p) => p.clubId === clubId) ?? [];
+  const avenueMap = new Map<string, number>();
+  projects.forEach((p) => { const a = (p.avenue ?? "").trim() || "Other"; avenueMap.set(a, (avenueMap.get(a) ?? 0) + 1); });
+  const avenues = [...avenueMap.entries()].sort((a, b) => b[1] - a[1]);
+  // The detail call returns only the latest few; the AG project list has all of this club's (owner 9 Dec: the project
+  // list left My Clubs, so the club page lists them all).
+  const recentProjects = projRes.data ? [...projects].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")) : data.recentProjects;
   const websiteUrl = summary.clubWebsiteStatus === "active" ? clubWebsiteUrl(summary.clubWebsiteSubdomain) : null;
   const funds = [
     { name: "Annual Fund", value: trf.annualInr },
@@ -121,10 +154,12 @@ export default function AgClubDetailPage() {
             </ButtonLink>
           )}
         </div>
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <HeroTile label="Members" value={fmtInt(summary.members)} />
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
+          <HeroTile label="Members" value={fmtInt(mem?.members ?? summary.members)} />
+          {mem && <HeroTile label="Attendance" value={mem.attendancePercent == null ? "No meetings" : `${mem.attendancePercent}%`} />}
+          {cmr && <HeroTile label="Monthly reports" value={`${cmr.submitted} of ${due}`} />}
+          <HeroTile label="Projects" value={fmtInt(projRes.data ? projects.length : summary.totalProjects)} />
           <HeroTile label="Club service" value={fmtInt(summary.clubService)} />
-          <HeroTile label="Projects" value={fmtInt(summary.totalProjects)} />
           {/* The USD sub-line only when it says something the total does not (AG web test bug 15: a USD district showed it twice). */}
           <HeroTile label="TRF total" value={fmtInr(summary.trfTotalInr)}
             sub={summary.trfTotalUsd > 0 && fmtUsd(summary.trfTotalUsd) !== fmtInr(summary.trfTotalInr) ? fmtUsd(summary.trfTotalUsd) : undefined} />
@@ -161,12 +196,41 @@ export default function AgClubDetailPage() {
         </AgCard>
       </AgBento>
 
+      {(cmr || avenues.length > 0) && (
+        <AgBento>
+          {cmr && (
+            <AgCard className={avenues.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}>
+              <AgSectionHead title="Monthly reports" hint="Club monthly reports sent to the district this Rotary year"
+                action={<AgPill tone={cmr.submitted >= due ? "good" : "warn"}>{cmr.submitted >= due ? "Up to date" : `${due - cmr.submitted} behind`}</AgPill>} />
+              <ol className="m-0 grid list-none grid-cols-4 gap-2 p-0 sm:grid-cols-6">
+                {cmr.months.map((m) => {
+                  const cell = m.status === "not_started" && m.month <= due ? CMR_CELL.missing : CMR_CELL[m.status] ?? CMR_CELL.not_started;
+                  return (
+                    <li key={m.month} className={cx("flex flex-col items-center gap-0.5 rounded-lg px-2 py-2.5", cell.className)}
+                      title={m.submittedDate ? `Sent ${m.submittedDate}` : undefined}>
+                      <span className="text-caption-1-medium opacity-80">{MONTHS[m.month - 1]}</span>
+                      <span className="text-body-2-semibold">{cell.label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </AgCard>
+          )}
+          {avenues.length > 0 && (
+            <AgCard className={cmr ? "lg:col-span-5" : "lg:col-span-12"}>
+              <AgSectionHead title="Projects by avenue" hint="Avenue of Service, this year" />
+              <AgShareBar metric="Projects" total={fmtInt(projects.length)}
+                items={avenues.map(([name, v]) => ({ id: name, name, value: v, display: fmtInt(v) }))} />
+            </AgCard>
+          )}
+        </AgBento>
+      )}
+
       <AgCard>
         <CardHead
           icon={RiBriefcase4Line}
-          title="Recent projects"
-          hint={recentProjects.length ? `${recentProjects.length} most recent` : "This Rotary year"}
-          action={<ButtonLink href="/ag-dashboard/projects" variant="ghost" size="small" trailingIcon={RiArrowRightLine}>All projects</ButtonLink>}
+          title="Projects"
+          hint={recentProjects.length ? `${recentProjects.length} this Rotary year, newest first` : "This Rotary year"}
         />
         {recentProjects.length === 0 ? (
           <p className="m-0 text-body-regular text-text-secondary">No projects yet.</p>

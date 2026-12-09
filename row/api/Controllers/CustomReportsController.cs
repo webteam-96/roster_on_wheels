@@ -28,8 +28,11 @@ public class CustomReportsController : ControllerBase
     private int MemberId => int.TryParse(User.FindFirst("memberId")?.Value, out var id) ? id : 0;
     private bool IsClub => Request.Path.StartsWithSegments("/api/clubs", StringComparison.OrdinalIgnoreCase);
 
+    // District 0 = every district: Super Admin only (CustomReportService.AllDistricts).
     private async Task<bool> ManagesAsync(int scopeId) =>
-        MemberId > 0 && await ScopeWriteGuardMiddleware.AllowedAsync(_cs, MemberId, IsClub, scopeId);
+        MemberId > 0 && (scopeId == CustomReportService.AllDistricts
+            ? !IsClub && UserPermissionHelper.IsSuperAdmin(User)
+            : await ScopeWriteGuardMiddleware.AllowedAsync(_cs, MemberId, IsClub, scopeId));
 
     private ObjectResult Forbidden() => StatusCode(403, new { message = IsClub
         ? "Only the club's admins can use its reports."
@@ -40,7 +43,7 @@ public class CustomReportsController : ControllerBase
     public async Task<IActionResult> Catalog(int scopeId)
     {
         if (!await ManagesAsync(scopeId)) return Forbidden();
-        return Ok(await _reports.CatalogAsync());
+        return Ok(await _reports.CatalogAsync(IsClub));
     }
 
     [HttpGet(Club), HttpGet(District)]

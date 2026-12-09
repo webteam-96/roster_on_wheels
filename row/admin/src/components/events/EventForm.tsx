@@ -23,12 +23,12 @@ interface Props {
   onSubmit: (body: SaveEvent) => void;
 }
 
-type TextKey = "name" | "slug" | "venue" | "city" | "tagline" | "description" | "organizerName" | "contactEmail" | "contactPhone" | "website" | "registrationClosedMessage";
+type TextKey = "name" | "venue" | "city" | "tagline" | "description" | "organizerName" | "contactEmail" | "contactPhone" | "website" | "registrationClosedMessage";
 
+// No web address field (Events D-57, 9 Dec catch-up): the server makes it from the name on create and never changes it.
 export default function EventForm({ event, groups, saving, error, submitLabel, onSubmit }: Props) {
   const [f, setF] = useState(() => ({
     name: event?.name ?? "",
-    slug: event?.slug ?? "",
     kind: (event?.kind ?? "registrant") as EventKind,
     eventGroupId: event?.eventGroupId ?? "",
     startsOn: event?.startsOn ?? "",
@@ -76,7 +76,6 @@ export default function EventForm({ event, groups, saving, error, submitLabel, o
       registrationClosedMessage: f.registrationClosedMessage.trim(),
     };
     if (!event?.id || event.canEditMobileAppAccess) body.mobileAppEnabled = f.inApp;
-    if (f.slug.trim() && f.slug.trim() !== event?.slug) body.slug = f.slug.trim();
     // Only a change is sent: an admin who cannot list the org's groups must not clear the event's group.
     if (f.eventGroupId !== (event?.eventGroupId ?? "")) body.eventGroupId = f.eventGroupId;
     onSubmit(body);
@@ -94,7 +93,6 @@ export default function EventForm({ event, groups, saving, error, submitLabel, o
         <AgSectionHead title="Event details" hint="Name, dates, place and who to contact. Shown on the event page and in the app." />
         <div className="grid gap-4 sm:grid-cols-2">
           {text("name", "Event name", { required: true, maxLength: 190 })}
-          {text("slug", "Web address name", { maxLength: 64, placeholder: "Made from the name when left empty" })}
           <Field label="Type" id="kind">
             <NativeSelect id="kind" value={f.kind} onChange={(e) => set("kind", e.target.value as EventKind)}>
               {(Object.keys(KIND_LABEL) as EventKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}

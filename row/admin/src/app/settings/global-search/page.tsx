@@ -1,5 +1,6 @@
 "use client";
 
+import { clubWebsiteUrl, districtWebsiteUrl } from "@/lib/clubWebsite";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -43,33 +44,6 @@ function routeFor(row: ResultRow): string {
   if (row.districtId != null) parts.push(`districtId=${row.districtId}`);
   parts.push(ret);
   return `/clubs/${row.id}/dashboard?${parts.join("&")}`;
-}
-
-// Some clubs have garbage stored in clubWebsiteSubdomain ("https//rcthanehills/",
-// "club.example.org/", etc) — strip protocol prefixes, leading/trailing
-// slashes, and any trailing parent-domain suffix so we end up with the bare subdomain.
-function clubWebsiteUrl(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const sub = raw
-    .trim()
-    .replace(/^https?:?\/+/i, "")
-    .replace(/^\/+/, "")
-    .replace(/\/+$/, "")
-    .replace(/\.(ROW|ROW|ROW)\.org$/i, "")
-    .trim()
-    .toLowerCase();
-  if (!sub) return null;
-  return `https://${sub}.example.org`;
-}
-
-// District sites store a FULL url ("https://club.example.org/"), not a bare subdomain like
-// the club ones - so take it as it is. A bare word still gets the parent domain appended, and a
-// custom domain ("rid3141.org") is left alone instead of being turned into club.example.org.
-function districtWebsiteUrl(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const v = raw.trim().replace(/^https?:?\/+/i, "").replace(/^\/+/, "").replace(/\/+$/, "").trim().toLowerCase();
-  if (!v) return null;
-  return v.includes(".") ? `https://${v}` : `https://${v}.example.org`;
 }
 
 const TYPE_LABEL: Record<ResultRow["type"], string> = { zone: "Zone", district: "District", club: "Club" };

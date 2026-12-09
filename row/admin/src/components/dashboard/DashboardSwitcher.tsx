@@ -78,7 +78,7 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const portalRef = useRef<HTMLDivElement | null>(null);
   const [mounted, setMounted] = useState(false);
-  const [portalPos, setPortalPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [portalPos, setPortalPos] = useState<{ top: number; left: number; width: number; down: boolean } | null>(null);
 
   // ── District-Admin "all clubs" section (merged into this one list) ──────────
   // A District Admin with all-clubs access sees their district's clubs appended
@@ -144,10 +144,14 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
       const t = triggerRef.current;
       if (!t) return;
       const rect = t.getBoundingClientRect();
+      // Owner 9 Dec: in a top header (AG) the menu opened above the window; open it downward when there is more room below.
+      const down = rect.top < window.innerHeight / 2;
+      const width = down ? Math.max(rect.width, 280) : rect.width;
       setPortalPos({
-        top: rect.top,
-        left: rect.left,
-        width: rect.width,
+        top: down ? rect.bottom + 8 : rect.top - 8,
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+        width,
+        down,
       });
     }
     compute();
@@ -485,9 +489,9 @@ export default function DashboardSwitcher({ currentKind, onNavigate }: Dashboard
             style={{
               position: "fixed",
               left: portalPos.left,
-              top: portalPos.top - 8, // 8px gap above trigger; transform shifts to "above"
+              top: portalPos.top, // 8px gap; above the trigger the transform lifts it by its own height
               width: portalPos.width,
-              transform: "translateY(-100%)",
+              transform: portalPos.down ? undefined : "translateY(-100%)",
               zIndex: 9999,
             }}
           >

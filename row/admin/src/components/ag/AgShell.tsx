@@ -214,14 +214,14 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
   const pageKey = ownTabsKey ?? tabbedSections.find((s) => pathname === s || pathname.startsWith(s + "/")) ?? pathname;
 
   const name = user?.name ?? "Assistant Governor";
-  const role = fromSuperAdminSearch ? "Super Admin" : roleLabel;
+  const role = fromSuperAdminSearch || isSuperAdminLogin ? "Super Admin" : roleLabel;
 
   return (
     <div ref={scrollerRef} className="fixed inset-0 z-60 overflow-y-auto bg-background-full text-text-primary">
       <div>
       <HelplineBar />
       {/* Full-width header: logo, menu search and account (owner 2 Dec); year and district controls on the right */}
-      <header ref={headerRef} className="sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b-[3px] border-marigold bg-background-full px-3 py-2 min-[1101px]:gap-4 min-[1101px]:px-5">
+      <header ref={headerRef} className={cx("sticky top-0 z-30 flex flex-wrap items-center gap-3 border-b-[3px] border-marigold bg-background-full px-3 py-2 min-[1101px]:gap-4 min-[1101px]:px-5", topNav && "max-sm:gap-y-2 min-[1600px]:justify-between")}>
         {!topNav && <div className="min-[1101px]:hidden">
           <IconButton
             icon={menuOpen ? RiCloseLine : RiMenuLine}
@@ -231,7 +231,34 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
             onClick={() => setMenuOpen((o) => !o)}
           />
         </div>}
-        <img src={withBase("/brand/row-logo.png")} alt={brandInfo.productName || "Roster On Wheels"} className="h-14 w-auto shrink-0" />
+        <img src={withBase("/brand/row-logo.png")} alt={brandInfo.productName || "Roster On Wheels"} className={cx("w-auto shrink-0", topNav ? "h-10 max-sm:order-[-1] sm:h-14" : "h-14")} />
+        {topNav && (
+          // Owner 9 Dec: on wide screens the tabs sit in the header row, beside the logo; narrower, they take a row of their own.
+          // The menu as tabs (no sidebar): a navy bar whose marigold pill glides to the open page. Scrolls sideways on narrow screens.
+          <nav id="ag-tabs" aria-label={NAV_LABEL[kind]} className={cx("order-last w-full overflow-x-auto [scrollbar-width:none] min-[1600px]:order-none min-[1600px]:w-auto min-[1600px]:min-w-0 min-[1600px]:shrink", !menuOpen && "max-sm:hidden")}>
+            <ul className="relative m-0 inline-flex list-none items-center gap-1 rounded-lg bg-accent-950 p-1 max-sm:flex max-sm:w-full max-sm:flex-col max-sm:items-stretch">
+              {/* The sliding pill measures sideways; the phone menu is a column, so it marks the open page with a fill instead. */}
+              <Glide className="rounded-md bg-marigold max-sm:hidden" />
+              {visibleNav.map((item) => {
+                const selected = isActive(item.to);
+                return (
+                  <li key={item.to} className="shrink-0">
+                    <Link
+                      href={item.to}
+                      aria-current={selected ? "page" : undefined}
+                      className={cx(
+                        "relative block whitespace-nowrap rounded-md px-4 py-2 text-headline-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                        selected ? "text-accent-950 max-sm:bg-marigold" : "text-white hover:bg-white/10",
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
         {!topNav && <div ref={searchRef} className="relative order-last w-full sm:order-none sm:ms-4 sm:w-[300px]">
           <SearchField aria-label="Search the menu" placeholder="Search" value={query} onChange={(v) => { setQuery(v); if (v) setMenuOpen(true); }} />
           {!query && (
@@ -240,7 +267,12 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
             </span>
           )}
         </div>}
-        <div className="ms-auto flex flex-wrap items-center gap-2">
+        {/* Owner 9 Dec: one row of three parts (logo | tabs | the rest) with equal space between them. */}
+        {/* Phone (owner 9 Dec: the header took half the screen; "in mobile there is a thing called hamburger menu"): this group
+            dissolves into the header's rows: logo, account menu and the menu button in one row; the tabs, language and year
+            open under it from the menu button. */}
+        <div className={cx("ms-auto flex flex-wrap items-center gap-2", topNav && "max-sm:contents min-[1600px]:ms-0")}>
+          <div className={cx("flex flex-wrap items-center gap-2", topNav && "max-sm:order-last max-sm:w-full", topNav && !menuOpen && "max-sm:hidden")}>
           {scope}
           {/* Every signed-in shell (club, district, AG, Super Admin) offers the language choice, not only sign-in. */}
           <LanguagePicker signedIn className="h-10 rounded-2lg border-border-button-default bg-background-primary-default text-text-primary" />
@@ -263,8 +295,11 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
               Back to Search
             </Button>
           )}
-          {topNav && !fromSuperAdminSearch && <DashboardSwitcher currentKind={kind} />}
+          {/* Owner 9 Dec: a Super Admin goes back with "Back to Search"; the switcher is for people with several dashboards of their own. */}
+          {topNav && !fromSuperAdminSearch && !isSuperAdminLogin && <DashboardSwitcher currentKind={kind} />}
+          </div>
           {/* BoardUI user menu */}
+          <div className={cx(topNav && "max-sm:order-[-1] max-sm:ms-auto")}>
           <Dropdown>
             <DropdownTrigger
               aria-label={`${name}, ${role}. Account menu`}
@@ -288,32 +323,15 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
               </DropdownItem>
             </DropdownPopover>
           </Dropdown>
+          </div>
+          {topNav && (
+            <div className="sm:hidden max-sm:order-[-1]">
+              <IconButton icon={menuOpen ? RiCloseLine : RiMenuLine} aria-label={menuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={menuOpen} aria-controls="ag-tabs" onClick={() => setMenuOpen((o) => !o)} />
+            </div>
+          )}
+          {topNav && <div aria-hidden className="hidden h-0 basis-full max-sm:order-[-1] max-sm:block" />}
         </div>
-        {topNav && (
-          // The menu as tabs (no sidebar): a navy bar whose marigold pill glides to the open page. Scrolls sideways on narrow screens.
-          <nav aria-label={NAV_LABEL[kind]} className="order-last w-full overflow-x-auto [scrollbar-width:none]">
-            <ul className="relative m-0 inline-flex list-none items-center gap-1 rounded-lg bg-accent-950 p-1">
-              <Glide className="rounded-md bg-marigold" />
-              {visibleNav.map((item) => {
-                const selected = isActive(item.to);
-                return (
-                  <li key={item.to} className="shrink-0">
-                    <Link
-                      href={item.to}
-                      aria-current={selected ? "page" : undefined}
-                      className={cx(
-                        "relative block whitespace-nowrap rounded-md px-4 py-2 text-headline-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-border-focus-ring",
-                        selected ? "text-accent-950" : "text-white hover:bg-white/10",
-                      )}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-        )}
       </header>
 
       <div className="min-[1101px]:flex min-[1101px]:items-start">

@@ -61,7 +61,8 @@ export interface PublicEvaluation {
   fieldErrors?: Record<string, string> | null;
 }
 export interface Receipt {
-  reference: string;
+  /** Null until the registration is confirmed (Events D-61). */
+  reference: string | null;
   status: string;
   total: number;
   currency: string;

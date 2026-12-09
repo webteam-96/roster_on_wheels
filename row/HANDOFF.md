@@ -4,6 +4,8 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-09 (committed): Events catch-up done in ROW (see `docs/plans/2026-12-09-events-catchup.md`); the Events instance package `_local/deploy-2026-12-09c/events` is built but NOT on the server yet (owner OK needed, 7 migrations). AG My Clubs is one page (membership, e-governance, projects merged); AG phone header has a menu button. Report builder: Contacts removed, Super Admin all-districts run (scope 0).**
+
 **2026-12-08 (UNCOMMITTED):** RIZones pull of 1-2 Dec ported (see `ROW-CHANGES.md` 2026-12-08): calendar spouse contact, deleted-member contacts, DSG no locks + By Club, CMR live preview, Word /doc links, Android build pin. api 1172 pass, admin 291 pass, tsc 0. Not yet clicked through in a browser.
 
 **2026-12-07 later (UNCOMMITTED):** app parity DONE: 74 of 78 built, 3 web-only, C43 waits for Stripe (rounds 5-7 +

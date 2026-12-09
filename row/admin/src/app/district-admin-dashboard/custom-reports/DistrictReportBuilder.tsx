@@ -180,13 +180,15 @@ export default function DistrictReportBuilder({ scopeId, scope: SCOPE = "distric
     <AgPage>
       <AgHero
         chips={<>
-          <HeroChip>{SCOPE === "club" ? "Club" : "District"}</HeroChip>
+          <HeroChip>{SCOPE === "club" ? "Club" : scopeId === 0 ? "All districts" : "District"}</HeroChip>
           {editingId != null && <HeroChip dot="#4ADE80">Editing a saved report</HeroChip>}
         </>}
         title="Report builder"
         lead={SCOPE === "club"
-          ? "Build a report on the club's members, attendance, dues, projects or contacts, then export it or email it to the officers every month."
-          : "Build a report across the district's clubs, then export it or email it to the district officers every month."}
+          ? "Build a report on the club's members, attendance, dues and projects, then export it or email it to the officers every month."
+          : scopeId === 0
+            ? "Build a report across every district's clubs and export it. Monthly emails go to one district's officers, so schedule them on a district."
+            : "Build a report across the district's clubs, then export it or email it to the district officers every month."}
         action={<Button variant="secondary" leadingIcon={RiAddLine} onClick={newReport}>New report</Button>}
       >
         <HeroTile label="Saved reports" value={saved ? saved.length : "-"} sub={saved?.length ? "Open one to run or edit it" : "None saved yet"} />

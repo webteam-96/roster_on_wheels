@@ -31,7 +31,7 @@ class MyRegistrationsScreen extends StatelessWidget {
               final r = items[i];
               return EventsTile(
                 title: r.eventName,
-                subtitle: '${r.reference}${r.total > 0 ? '  ·  ${eventsMoney(r.total, r.currency)}' : ''}',
+                subtitle: '${r.reference.isEmpty ? tr(context, 'Pending') : r.reference}${r.total > 0 ? '  ·  ${eventsMoney(r.total, r.currency)}' : ''}',
                 trailing: EventsStatusChip(r.status),
                 onTap: () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => RegistrationDetailScreen(registration: r))),
@@ -77,7 +77,7 @@ class RegistrationDetailScreen extends StatelessWidget {
           final r = rc.registration;
           final rows = <(String, String)>[
             ('Event', r.eventName),
-            ('Reference', r.reference),
+            ('Reference', r.reference.isEmpty ? tr(context, 'Given when confirmed') : r.reference),
             if (rc.name != null) ('Name', rc.name!),
             ('Total', r.total > 0 ? eventsMoney(r.total, r.currency) : tr(context, 'Free')),
             if (r.createdAt != null) ('Registered on', eventDateTime(r.createdAt)),
@@ -141,7 +141,7 @@ class _ReceiptInvoiceActionsState extends State<ReceiptInvoiceActions> {
     final r = widget.receipt.registration;
     try {
       final bytes = await (widget.service ?? EventsService()).invoicePdf(r.id, p.id);
-      final name = 'invoice-${r.reference.replaceAll(RegExp(r'[^A-Za-z0-9-]'), '-')}.pdf';
+      final name = 'invoice-${(r.reference.isEmpty ? r.id : r.reference).replaceAll(RegExp(r'[^A-Za-z0-9-]'), '-')}.pdf';
       await saveAndOpenBytes(bytes, name);
     } on FileOpenException catch (e) {
       if (mounted) showEventsSnack(context, e.message);

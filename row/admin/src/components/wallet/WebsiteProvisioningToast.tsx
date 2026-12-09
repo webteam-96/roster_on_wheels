@@ -1,4 +1,5 @@
 "use client";
+import { siteParent } from "@/lib/clubWebsite";
 import { Check, Hourglass } from "@/components/icons";
 
 /**
@@ -83,7 +84,7 @@ export default function WebsiteProvisioningToast() {
   const provisioning = order.status === "Provisioning";
   const active = order.status === "Active";
   const failed = order.status === "ActivationFailed";
-  const host = `${order.subdomain}.example.org`;
+  const host = `${order.subdomain}.${siteParent()}`;
 
   const dismiss = () => { rememberDismissed(order.websiteOrderId); stopPolling(); setOrder(null); };
 

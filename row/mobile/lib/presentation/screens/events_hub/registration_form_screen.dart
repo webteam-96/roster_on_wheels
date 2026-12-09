@@ -395,7 +395,8 @@ class _RegistrationFormScreenState extends State<RegistrationFormScreen> {
         Text(r.isPendingPayment ? 'Online payment coming soon' : 'You are registered',
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
-        Text(r.reference, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        // No reference until the registration is confirmed (Events D-61).
+        if (r.reference.isNotEmpty) Text(r.reference, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Text(
           r.isPendingPayment

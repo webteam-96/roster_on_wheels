@@ -11,6 +11,7 @@ import { BarChart3, FileSpreadsheet } from "@/components/icons";
 import { saveAs } from "file-saver";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDownloadProgress, DownloadProgressContext } from "@/lib/downloadProgress";
 import { downloadDistrictGoalExcel, downloadClubGoalExcel, downloadAllClubsGoalExcel, getDistrictClubs } from "@/services/api";
 import { downloadRotaryClubReport, downloadRotaryAllClubsReport } from "@/services/goalFlowApi";
@@ -84,13 +85,15 @@ export default function DistrictGoalReports({ districtId, yearId, mode = "both" 
       saveAs(await downloadDistrictSetGoalsAllClubsReport(districtId, yearId), `District_Set_Goals_All-Clubs_${fileTimestamp()}.xlsx`);
     }
   }
+  // Same club dropdown as the other report rows (owner 9 Dec: the browser's own select looked out of place).
   const clubPicker = (value: number | null, set: (v: number | null) => void) => (
-    <select
-      className="h-9 rounded-md border border-input bg-background px-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
-      value={value ?? ""} onChange={(e) => set(e.target.value ? Number(e.target.value) : null)}>
-      <option value="">All clubs</option>
-      {clubs.map((c) => <option key={c.clubId} value={c.clubId}>{c.clubName}</option>)}
-    </select>
+    <Select value={value == null ? "all" : String(value)} onValueChange={(v) => set(v === "all" ? null : Number(v))}>
+      <SelectTrigger className="w-40 h-8 text-xs"><SelectValue placeholder="All clubs" /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">All clubs</SelectItem>
+        {clubs.map((c) => <SelectItem key={c.clubId} value={String(c.clubId)}>{c.clubName}</SelectItem>)}
+      </SelectContent>
+    </Select>
   );
 
   // key = unique per button; only one report downloads at a time (all buttons disabled meanwhile).

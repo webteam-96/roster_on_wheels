@@ -20,6 +20,7 @@
  * Save/Cancel/Back on any sub-page lands here.
  */
 
+import { siteUrl } from "@/lib/clubWebsite";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -131,7 +132,7 @@ export default function MyDistrictWebsitePage() {
         lead="Edit what the public district website shows: banners, pages, menus, contact details and the design."
         action={publicUrl ? (
           <a
-            href={`https://${publicUrl}`}
+            href={siteUrl(publicUrl)}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-body-medium text-accent-950 hover:bg-accent-50"

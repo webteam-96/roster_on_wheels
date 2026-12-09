@@ -1,6 +1,7 @@
 "use client";
 
-// M06 events list of one Events org, with the org dashboard figures (M24).
+// M06 events list of one Events org, with the org dashboard figures (M24). Tick events to delete several at once
+// (Events D-69, 9 Dec catch-up): active ones are archived first; all go to the recycle bin.
 
 import { useState } from "react";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import { useParams } from "next/navigation";
 import { RiAddLine, RiSearchLine } from "@remixicon/react";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { Select, SelectItem } from "@/components/base/select/select";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
 import { Input } from "@/components/ui/input";
 import Pagination from "@/components/Pagination";
 import { AgCard, AgPage, AgPill, AgSectionHead, AgTable, agTd, agTh, type AgTone } from "@/components/ag/AgUi";
@@ -15,7 +17,9 @@ import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPage
 import DataState, { EventsErrorCard } from "@/components/events/EventsStates";
 import { useEventsData } from "@/components/events/useEventsData";
 import { useFormat } from "@/hooks/useFormat";
-import { EVENT_STATUSES, STATUS_LABEL, listEvents } from "@/lib/events/events";
+import { EVENT_STATUSES, STATUS_LABEL, bulkDeleteEvents, listEvents } from "@/lib/events/events";
+import { eventsErrorMessage } from "@/lib/events/http";
+import { confirmDialog } from "@/lib/confirm";
 import { getOrgDashboard } from "@/lib/events/orgs";
 import { cx } from "@/utils/cx";
 
@@ -36,6 +40,9 @@ export default function OrgEventsPage() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("created_desc");
   const [page, setPage] = useState(1);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
 
   const dash = useEventsData(() => getOrgDashboard(orgId), [orgId]);
   const list = useEventsData(
@@ -46,6 +53,35 @@ export default function OrgEventsPage() {
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
   const d = dash.data;
+  const items = list.data?.items ?? [];
+  const allPicked = items.length > 0 && items.every((ev) => picked.has(ev.id));
+  const toggle = (id: string, on: boolean) => setPicked((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
+
+  async function removePicked() {
+    const ids = [...picked];
+    const ok = await confirmDialog({
+      title: `Delete ${ids.length} event${ids.length === 1 ? "" : "s"}`,
+      message: "Active events are archived first: registrations close and they leave the app. All of them move to the recycle bin, where you can restore them.",
+      confirmLabel: "Delete", destructive: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      const r = await bulkDeleteEvents(ids);
+      const failed = r.results.filter((x) => x.outcome === "failed");
+      setNote(failed.length
+        ? { tone: "bad", text: `${r.deleted + r.alreadyDeleted} deleted. Not deleted: ${failed.map((x) => `${x.name ?? "an event"} (${x.message ?? x.code ?? "refused"})`).join("; ")}.` }
+        : { tone: "good", text: `${r.deleted + r.alreadyDeleted} event${ids.length === 1 ? "" : "s"} moved to the recycle bin.` });
+      setPicked(new Set(failed.map((x) => x.eventId)));
+      list.reload();
+      dash.reload();
+    } catch (e) {
+      setNote({ tone: "bad", text: eventsErrorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
   const tile = (n: number | undefined) => (d ? fmt.number(n ?? 0) : "-");
   return (
     <AgPage>
@@ -81,7 +117,13 @@ export default function OrgEventsPage() {
             {SORTS.map(([id, text]) => <SelectItem key={id} id={id} textValue={text}>{text}</SelectItem>)}
           </Select>
           <Button type="submit" variant="secondary" leadingIcon={RiSearchLine}>Search</Button>
+          {picked.size > 0 && (
+            <Button type="button" variant="danger" className="ms-auto" disabled={busy} onClick={removePicked}>
+              Delete selected ({fmt.number(picked.size)})
+            </Button>
+          )}
         </form>
+        {note && <p role="status" className={cx("mb-4 text-body-medium", note.tone === "bad" ? "text-[#B91C1C]" : "text-[#15803D]")}>{note.text}</p>}
 
         <DataState
           loading={list.loading}
@@ -94,6 +136,11 @@ export default function OrgEventsPage() {
           <AgTable label="Events">
             <thead>
               <tr>
+                <th scope="col" className={cx(agTh, "w-12")}>
+                  <Checkbox aria-label="Select every event on this page" isSelected={allPicked}
+                    isIndeterminate={!allPicked && items.some((ev) => picked.has(ev.id))}
+                    onChange={(on) => items.forEach((ev) => toggle(ev.id, on))} />
+                </th>
                 <th scope="col" className={agTh}>Event</th>
                 <th scope="col" className={agTh}>Status</th>
                 <th scope="col" className={agTh}>Dates</th>
@@ -104,6 +151,7 @@ export default function OrgEventsPage() {
             <tbody>
               {list.data?.items.map((ev) => (
                 <tr key={ev.id}>
+                  <td className={agTd}><Checkbox aria-label={`Select ${ev.name}`} isSelected={picked.has(ev.id)} onChange={(on) => toggle(ev.id, on)} /></td>
                   <td className={agTd}>
                     <Link href={`/events/${ev.id}`} className="text-body-semibold text-text-primary underline-offset-2 hover:underline">{ev.name}</Link>
                     <div className="text-caption-1-medium text-text-secondary">

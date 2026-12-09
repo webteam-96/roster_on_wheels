@@ -156,6 +156,13 @@ const MONTH_ORDER = [
 /** Headline CMR figures: wave-13A1 fields first, the legacy clubCompliance summary as fallback. */
 function cmrHeadline(data: EGovernancePayload) {
   const totalClubs = data.cmrTab?.totalClubs ?? data.district.totalClubs ?? data.clubCompliance?.length ?? 0;
+  // Owner 9 Dec: the banner said 4 pending / 56% while the ring said 19 pending of 24 due; count both from the months due.
+  const months = cmrMonths(data, totalClubs);
+  if (months.length) {
+    const t = cmrTotals(months);
+    const submitted = t.onTime + t.late;
+    return { totalClubs, submitted, pending: t.due - submitted, onTimePercent: t.due > 0 ? Math.round((submitted / t.due) * 100) : 0 };
+  }
   const submitted = data.cmrTab?.submitted ?? data.totalCmrSubmitted ?? 0;
   const pending = data.cmrTab?.pending ?? data.totalCmrPending ?? 0;
   const onTimePercent = data.cmrTab?.onTimePercent ?? (submitted + pending > 0 ? Math.round((submitted / (submitted + pending)) * 100) : 0);
@@ -241,6 +248,87 @@ export default function DistrictAdminEGovernancePage() {
   );
 }
 
+/** The months due so far (Jul first), from the API breakdown or the per-club grid. Banner and month list both use it. */
+function cmrMonths(data: EGovernancePayload, totalClubs: number): ApiCmrMonthlyRow[] {
+  const grid = data.cmrTab?.perClubGrid ?? [];
+  const apiMonths = data.cmrMonthBreakdown ?? [];
+  let full: ApiCmrMonthlyRow[];
+  if (apiMonths.length) {
+    // Preferred source — the API's per-month breakdown (label = full month name).
+    const byLabel = new Map(apiMonths.map((m) => [m.label, m] as const));
+    full = MONTH_ORDER.map((name) => {
+      const m = byLabel.get(name);
+      return m
+        ? { month: name, submitted: m.submitted, total: data.cmrTotalClubs ?? totalClubs, onTime: m.onTime, late: m.late, pending: m.pending, notStarted: m.notStarted }
+        : { month: name, submitted: 0, total: totalClubs, onTime: 0, late: 0, pending: totalClubs, notStarted: 0 };
+    });
+  } else if (data.cmrTab?.monthlyBreakdown?.length) {
+    // Re-order to Jul…Jun for consistency.
+    const byMonth = new Map(
+      data.cmrTab.monthlyBreakdown.map((m) => [m.month, m] as const),
+    );
+    full = MONTH_ORDER.map(
+      (m) =>
+        byMonth.get(m) ?? {
+          month: m,
+          submitted: 0,
+          total: totalClubs,
+          onTime: 0,
+          late: 0,
+          pending: totalClubs,
+          notStarted: 0,
+        },
+    );
+  } else if (grid.length) {
+    // Derive the by-month summary from the per-club monthly statuses (the same
+    // source the Per-Club Breakdown uses) when the backend omits monthlyBreakdown.
+    full = MONTH_ORDER.map((name, i) => {
+      let onTime = 0, late = 0, pending = 0, notStarted = 0;
+      for (const club of grid) {
+        const s = club.monthlyStatuses?.[i];
+        if (s === "submitted") onTime++;
+        else if (s === "late") late++;
+        else if (s === "pending") pending++;
+        else notStarted++;
+      }
+      return { month: name, submitted: onTime + late, total: grid.length, onTime, late, pending, notStarted };
+    });
+  } else {
+    return [];
+  }
+  // Month visibility by rotary year (July=index 0 … June=index 11):
+  //   • Past (completed) year  → all 12 months
+  //   • Current (ongoing) year → up to the current month only
+  //   • Future (not started)   → no months (the year hasn't begun yet)
+  const ym = /(\d{4})/.exec(data.district?.yearLabel || "");
+  const startYear = ym ? Number(ym[1]) : null;
+  let cap = 12;
+  if (startYear != null) {
+    const endYear = startYear + 1;
+    const now = new Date();
+    const y = now.getFullYear();
+    const mo = now.getMonth() + 1; // 1-12
+    // Rotary year runs 1 Jul (startYear) … 30 Jun (endYear).
+    const notStartedYet = y < startYear || (y === startYear && mo < 7);
+    const withinYear =
+      (y > startYear || (y === startYear && mo >= 7)) &&
+      (y < endYear || (y === endYear && mo <= 6));
+    if (notStartedYet) cap = 0;                              // future year → show nothing
+    else if (withinYear) cap = (mo >= 7 ? mo - 7 : mo + 5) + 1; // current year → up to current month
+    // else: completed past year → all 12
+  }
+  return full.slice(0, cap);
+}
+
+/** Every report due so far: the banner and the "Where reports stand" ring count the same thing. */
+function cmrTotals(months: ApiCmrMonthlyRow[]) {
+  const t = months.reduce(
+    (a, m) => ({ onTime: a.onTime + m.onTime, late: a.late + m.late, pending: a.pending + m.pending, notStarted: a.notStarted + m.notStarted }),
+    { onTime: 0, late: 0, pending: 0, notStarted: 0 },
+  );
+  return { ...t, due: t.onTime + t.late + t.pending + t.notStarted };
+}
+
 /* ================================================================== CMR */
 function CmrTab({
   data,
@@ -252,83 +340,11 @@ function CmrTab({
   const { totalClubs } = cmrHeadline(data);
   /* Try to derive a 12-month breakdown from the new API. Otherwise we hide
      the section behind a Pending chip. */
-  const monthlyBreakdown: ApiCmrMonthlyRow[] = useMemo(() => {
-    const grid = data.cmrTab?.perClubGrid ?? [];
-    const apiMonths = data.cmrMonthBreakdown ?? [];
-    let full: ApiCmrMonthlyRow[];
-    if (apiMonths.length) {
-      // Preferred source — the API's per-month breakdown (label = full month name).
-      const byLabel = new Map(apiMonths.map((m) => [m.label, m] as const));
-      full = MONTH_ORDER.map((name) => {
-        const m = byLabel.get(name);
-        return m
-          ? { month: name, submitted: m.submitted, total: data.cmrTotalClubs ?? totalClubs, onTime: m.onTime, late: m.late, pending: m.pending, notStarted: m.notStarted }
-          : { month: name, submitted: 0, total: totalClubs, onTime: 0, late: 0, pending: totalClubs, notStarted: 0 };
-      });
-    } else if (data.cmrTab?.monthlyBreakdown?.length) {
-      // Re-order to Jul…Jun for consistency.
-      const byMonth = new Map(
-        data.cmrTab.monthlyBreakdown.map((m) => [m.month, m] as const),
-      );
-      full = MONTH_ORDER.map(
-        (m) =>
-          byMonth.get(m) ?? {
-            month: m,
-            submitted: 0,
-            total: totalClubs,
-            onTime: 0,
-            late: 0,
-            pending: totalClubs,
-            notStarted: 0,
-          },
-      );
-    } else if (grid.length) {
-      // Derive the by-month summary from the per-club monthly statuses (the same
-      // source the Per-Club Breakdown uses) when the backend omits monthlyBreakdown.
-      full = MONTH_ORDER.map((name, i) => {
-        let onTime = 0, late = 0, pending = 0, notStarted = 0;
-        for (const club of grid) {
-          const s = club.monthlyStatuses?.[i];
-          if (s === "submitted") onTime++;
-          else if (s === "late") late++;
-          else if (s === "pending") pending++;
-          else notStarted++;
-        }
-        return { month: name, submitted: onTime + late, total: grid.length, onTime, late, pending, notStarted };
-      });
-    } else {
-      return [];
-    }
-    // Month visibility by rotary year (July=index 0 … June=index 11):
-    //   • Past (completed) year  → all 12 months
-    //   • Current (ongoing) year → up to the current month only
-    //   • Future (not started)   → no months (the year hasn't begun yet)
-    const ym = /(\d{4})/.exec(data.district?.yearLabel || "");
-    const startYear = ym ? Number(ym[1]) : null;
-    let cap = 12;
-    if (startYear != null) {
-      const endYear = startYear + 1;
-      const now = new Date();
-      const y = now.getFullYear();
-      const mo = now.getMonth() + 1; // 1-12
-      // Rotary year runs 1 Jul (startYear) … 30 Jun (endYear).
-      const notStartedYet = y < startYear || (y === startYear && mo < 7);
-      const withinYear =
-        (y > startYear || (y === startYear && mo >= 7)) &&
-        (y < endYear || (y === endYear && mo <= 6));
-      if (notStartedYet) cap = 0;                              // future year → show nothing
-      else if (withinYear) cap = (mo >= 7 ? mo - 7 : mo + 5) + 1; // current year → up to current month
-      // else: completed past year → all 12
-    }
-    return full.slice(0, cap);
-  }, [data.cmrMonthBreakdown, data.cmrTotalClubs, data.cmrTab?.monthlyBreakdown, data.cmrTab?.perClubGrid, totalClubs, data.district?.yearLabel]);
+  const monthlyBreakdown = useMemo(() => cmrMonths(data, totalClubs), [data, totalClubs]);
 
   // Where every report due so far stands, summed over the months on screen.
-  const t = monthlyBreakdown.reduce(
-    (a, m) => ({ onTime: a.onTime + m.onTime, late: a.late + m.late, pending: a.pending + m.pending, notStarted: a.notStarted + m.notStarted }),
-    { onTime: 0, late: 0, pending: 0, notStarted: 0 },
-  );
-  const due = t.onTime + t.late + t.pending + t.notStarted;
+  const t = cmrTotals(monthlyBreakdown);
+  const due = t.due;
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

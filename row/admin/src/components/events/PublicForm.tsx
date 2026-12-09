@@ -83,9 +83,14 @@ export default function PublicForm({ slug, form, tokens }: Props) {
     return (
       <Card>
         <CardContent className="space-y-2 p-6" role="status">
-          <h2 className="text-xl font-semibold text-primary">You are registered</h2>
-          <p>{receipt.name ? `Thank you, ${receipt.name}.` : "Thank you."} Your reference is <strong>{receipt.reference}</strong>.</p>
-          <p className="text-sm text-muted-foreground">Keep the reference. A confirmation is sent to your email when you gave one.</p>
+          {/* No reference until the registration is confirmed (Events D-61). */}
+          <h2 className="text-xl font-semibold text-primary">{receipt.reference ? "You are registered" : "Registration received"}</h2>
+          {receipt.reference ? <>
+            <p>{receipt.name ? `Thank you, ${receipt.name}.` : "Thank you."} Your reference is <strong>{receipt.reference}</strong>.</p>
+            <p className="text-sm text-muted-foreground">Keep the reference. A confirmation is sent to your email when you gave one.</p>
+          </> : (
+            <p>{receipt.name ? `Thank you, ${receipt.name}.` : "Thank you."} Your reference number is given once the registration is confirmed.</p>
+          )}
         </CardContent>
       </Card>
     );

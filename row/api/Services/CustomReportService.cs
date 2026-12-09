@@ -46,21 +46,22 @@ public class CustomReportService
         return c;
     }
 
-    private Task<bool> ContactsOnAsync() => FeatureGate.IsOnAsync("contacts_growth", _cs);
+    // Contacts is not a report source (owner 9 Dec: "no need to bring that back").
+    public Task<IReadOnlyList<CustomReportSourceInfo>> CatalogAsync(bool club = false) =>
+        Task.FromResult<IReadOnlyList<CustomReportSourceInfo>>(CustomReportQuery.Catalog(club).ToList());
 
-    public async Task<IReadOnlyList<CustomReportSourceInfo>> CatalogAsync()
-    {
-        var contacts = await ContactsOnAsync();
-        return CustomReportQuery.Catalog().Where(s => contacts || s.Key != "contacts").ToList();
-    }
+    /// <summary>District scope 0 = every district (Super Admin only; the controller checks).</summary>
+    public const int AllDistricts = 0;
 
-    /// <summary>The clubs a report in this scope may read: the club itself, or the district's live, non-Rotaract clubs.</summary>
+    /// <summary>The clubs a report in this scope may read: the club itself, or the district's (or, for
+    /// <see cref="AllDistricts"/>, every district's) live, non-Rotaract clubs.</summary>
     private static async Task<List<int>> ClubsAsync(MySqlConnection c, bool club, int scopeId)
     {
         if (club) return new List<int> { scopeId };
+        // shortcut: all districts passes every club id as parameters (a few thousand is fine); use a subquery if ROW grows past ~50,000 clubs.
         return (await c.QueryAsync<int>($@"
             SELECT c.pk_club_id FROM club_master c
-            WHERE c.fk_district_id = @scopeId AND IFNULL(c.isdeleted, 0) = 0
+            WHERE (@scopeId = 0 OR c.fk_district_id = @scopeId) AND IFNULL(c.isdeleted, 0) = 0
               AND {HierarchyScopeSql.ClubLive("c")} AND {ClubScopeSql.NotRotaract("c")}", new { scopeId })).ToList();
     }
 
@@ -68,7 +69,8 @@ public class CustomReportService
     public async Task<(CustomReportResult? Result, string? Problem)> RunAsync(bool club, int scopeId, CustomReportDefinition d)
     {
         if (CustomReportQuery.Validate(d) is { } problem) return (null, problem);
-        if (d.Source == "contacts" && !await ContactsOnAsync()) return (null, "Contacts are switched off.");
+        if (club && CustomReportQuery.FindSource(d.Source) is { } s0 && CustomReportQuery.IsDistrictOnly(s0))
+            return (null, "That data is only on district reports.");
         await using var c = await OpenAsync();
         string? table = null;
         if (d.Source == "projects")
@@ -80,7 +82,7 @@ public class CustomReportService
             if (table == null) return (null, "There are no projects for that year.");
         }
         var clubs = await ClubsAsync(c, club, scopeId);
-        var (sql, args, columns) = CustomReportQuery.Build(d, clubs, club ? 0 : scopeId, table);
+        var (sql, args, columns) = CustomReportQuery.Build(d, clubs, club ? 0 : scopeId, table, allDistricts: !club && scopeId == AllDistricts);
         var rows = (await c.QueryAsync(sql, args)).Cast<IDictionary<string, object?>>()
             .Select(r => Enumerable.Range(0, columns.Count).Select(i => Cell(r["c" + i])).ToArray()).ToList();
         var truncated = rows.Count > CustomReportQuery.RowCap;
@@ -157,7 +159,6 @@ public class CustomReportService
     public async Task<(int Id, string? Problem)> SaveAsync(bool club, int scopeId, int? id, SaveCustomReportDto dto, int memberId)
     {
         if (ValidateSave(dto) is { } problem) return (0, problem);
-        if (dto.Definition.Source == "contacts" && !await ContactsOnAsync()) return (0, "Contacts are switched off.");
         var args = new
         {
             id, s = Scope(club), scopeId, name = dto.Name.Trim(), def = JsonSerializer.Serialize(dto.Definition, Json),

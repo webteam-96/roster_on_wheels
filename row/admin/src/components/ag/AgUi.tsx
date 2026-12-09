@@ -2,7 +2,7 @@
 // styles. Look: BoardUI's semantic recipe (hairline-bordered rounded-2lg cards, composite type scale, Chip, Meter,
 // table tokens) on the ROW palette (Fellowship blues, marigold accent, ink text, cream ground). No drop shadows
 // (FRONTEND-RULES #18); motion is one-time entrances plus feedback only (owner, 1 Dec: nothing moves on hover).
-import type { ComponentType, ReactNode } from "react";
+import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 import { Meter as AriaMeter } from "react-aria-components";
 import { Chip, type ChipColor } from "@/components/base/badges/chip";
 import { ProgressTrack } from "@/components/base/progress/progress";
@@ -131,7 +131,19 @@ export function AgProgress({ value, label, dark = false, tone = "blue" }: AgProg
 }
 
 /** Page frame inside the AG shell: full width beside the sidebar; blocks rise in once. */
+/** Set when a page is shown inside another page (AG My Clubs, owner 9 Dec): its AgPage becomes a titled section. */
+export const AgEmbedded = createContext<{ id: string; title: string } | null>(null);
+
 export function AgPage({ children }: { children: ReactNode }) {
+  const embedded = useContext(AgEmbedded);
+  if (embedded) {
+    return (
+      <section id={embedded.id} aria-labelledby={`${embedded.id}-title`} className="flex w-full scroll-mt-28 flex-col gap-6 border-t border-separator-border pt-10">
+        <h2 id={`${embedded.id}-title`} className="m-0 text-title-1-medium text-text-primary">{embedded.title}</h2>
+        {children}
+      </section>
+    );
+  }
   return <div className={`flex w-full flex-col gap-6 ${m.page}`}>{children}</div>;
 }
 

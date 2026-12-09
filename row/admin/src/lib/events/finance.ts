@@ -83,7 +83,7 @@ export interface ManualExpected {
   payable: boolean;
   reason?: string;
 }
-export interface ManualOption { id: string; reference: string; status: string; name?: string; total: number }
+export interface ManualOption { id: string; reference: string | null; status: string; name?: string; total: number }
 export interface AddManualBody {
   registrationId: string;
   amountPaise: number;
