@@ -4,6 +4,25 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-10: Super Admin > Menus, a switch for every club and district menu entry (owner; uncommitted, done)
+
+- Owner: everything taken off the club / district admin menus must be switchable from Super Admin, and the current
+  entries too, so menus change without a build. New tab Settings > Menus (`admin/src/app/settings/menus/page.tsx`,
+  next to Modules / Features): one switch per entry, grouped by menu and section, built from the menu files.
+- Menu files list every entry again: the 46 removed on 9 Dec (28 club, 18 district) are back with `defaultOff: true`,
+  so with no saved change the menus look exactly as on 9 Dec. Logic: `admin/src/lib/menuSwitches.ts`, applied in both
+  dashboard layouts and the v2 shells.
+- API `GET/PUT /api/menu-switches` (`api/Controllers/MenuSwitchesController.cs`): read by any signed-in user, changed
+  by SuperAdmin only (403), audit-logged. Table `menu_switches` holds only changes; the API creates it on first use;
+  `database/maintenance/2026-12-10-menu-switches{,-down}.sql`.
+- Menu only: a hidden entry's page still opens by URL, and the module switches (Features, Modules) still apply on top
+  (e.g. Job Board also needs Features > Job postings on).
+- The 5 district pages deleted on 9 Dec are restored from 07b6b802d^: Member Map, Business Directory, Job Board, Youth
+  Programs, Service Hours (with their page titles).
+- Not covered: parts removed inside pages (district overview awards card, Rotary Network KPI cards, Clubs list
+  Meetings column, Member Insights age figures). Checked locally: tsc, vitest 295/295, api.Tests 1167, API calls,
+  Settings > Menus switches change the club and district menus in the browser.
+
 ## 2026-12-09: Events catch-up to e2d29aa9; report builder all districts; AG phone menu
 - Events (other developer's 387 commits): ROW admin and app follow D-56, D-57, D-59, D-61, D-69, D-70. See
   docs/plans/2026-12-09-events-catchup.md for what was done and what was left out. New instance build in
