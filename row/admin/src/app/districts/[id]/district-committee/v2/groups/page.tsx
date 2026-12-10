@@ -211,7 +211,6 @@ export default function GroupCommitteeV2Page() {
               <h2 className="m-0 text-title-1-medium text-text-primary">
                 {districtName ? `${districtName} - Group Committee` : "Group Committee"}
               </h2>
-              <p className="text-text-secondary text-base">Manage groups with members and sub-groups</p>
             </div>
           </div>
           {canManage && !loading && selectedYearId && (

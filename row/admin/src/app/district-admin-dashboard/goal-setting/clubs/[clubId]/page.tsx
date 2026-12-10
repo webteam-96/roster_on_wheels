@@ -61,7 +61,6 @@ export default function DistrictAdminGoalClubDetailPage() {
         </button>
         <div>
           <h2 className="text-sm font-semibold text-slate-800">Club Goals</h2>
-          <p className="text-xs text-slate-500">View and edit this club&apos;s goals for the year.</p>
         </div>
       </div>
 

@@ -16,7 +16,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import {
-  ArrowLeft, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Pencil, FileText, FileSpreadsheet, BarChart3,
+  ArrowLeft, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Pencil, FileText, FileSpreadsheet,
 } from "@/components/icons";
 import {
   getMonthlyReportYears,
@@ -322,22 +322,9 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
 
       {/* Month table */}
       <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
-        <div className="px-5 py-3 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h3 className="text-headline-semibold text-text-primary">Monthly Reports</h3>
-            <p className="text-xs text-text-secondary mt-0.5">
-              {selectedYear ? `RY ${selectedYear.yearLabel}` : "Select a year"}
-              {embedded && counts.total > 0 && ` · ${counts.submitted} submitted · ${counts.inProgress} in progress · ${counts.notStarted} not started`}
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-text-secondary">
-            <BarChart3 size={13} className="text-text-tertiary" />
-            <span>
-              {canManage
-                ? "Tap a month to create or edit its report"
-                : "Tap a month to read its report"}
-            </span>
-          </div>
+        {/* Title only (owner 10 Dec): no year / count line, no "tap a month" hint. */}
+        <div className="px-5 py-3 border-b border-separator-border">
+          <h3 className="text-headline-semibold text-text-primary">Monthly Reports</h3>
         </div>
 
         {isLoading ? (

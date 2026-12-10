@@ -16,6 +16,7 @@ import { useRotaryYears } from "@/hooks/useRotaryYears";
 import { ClubAdminDashboardCacheProvider, useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 import { getClubDuesOfficerClubs } from "@/services/api";
 import { CLUB_ADMIN_NAV, CLUB_ADMIN_PAGE_TITLES } from "./nav";
+import { applyMenuSwitches, useMenuSwitches } from "@/lib/menuSwitches";
 import { useEventsMenuVisible } from "@/components/events/useEventsMenu";
 import { keepNavItem } from "@/lib/events/menu";
 import SubscriptionLock, { isLockedPath, useSubscriptionLevel } from "@/components/subscriptions/SubscriptionLock";
@@ -93,11 +94,12 @@ function ClubAdminShell({ title, showYearSelector, officerClubIds, selectedClubI
   // KIS/ROW/SUB/01: under the District subscription alone, club features stay in the sidebar marked as locked.
   const subscription = useSubscriptionLevel("club", openClubId);
   const eventsVisible = useEventsMenuVisible();
+  const menuSwitches = useMenuSwitches();
   const nav = useMemo(
-    () => (isOfficer ? CLUB_ADMIN_NAV : CLUB_ADMIN_NAV.filter((n) => !n.officerOnly))
+    () => applyMenuSwitches("club", isOfficer ? CLUB_ADMIN_NAV : CLUB_ADMIN_NAV.filter((n) => !n.officerOnly), menuSwitches)
       .filter((n) => (!n.adminYearOnly || isAdminForSelectedYear) && keepNavItem(n.to, eventsVisible))
       .map((n) => (isLockedPath("club", subscription.level, n.to) ? { ...n, label: `${n.label} (locked)` } : n)),
-    [isOfficer, isAdminForSelectedYear, subscription.level, eventsVisible]
+    [isOfficer, isAdminForSelectedYear, subscription.level, eventsVisible, menuSwitches]
   );
   return (
     // Same shell as the AG dashboard (owner 2 Dec): logo, search and account in the header, navy sidebar.

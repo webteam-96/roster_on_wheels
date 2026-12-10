@@ -6,25 +6,36 @@ import type { NavItem } from "@/components/dashboard/DashboardShell";
 // one page left it is a direct link under the section's name (components/ag/navSections.ts).
 const B = "/district-admin-dashboard";
 export const DISTRICT_ADMIN_NAV: NavItem[] = [
+  // Owner 10 Dec: every entry can be shown or hidden by a Super Admin (Settings > Menus, lib/menuSwitches.ts).
+  // `defaultOff` = taken off the menu on 9 Dec (owner, RIZones shape): hidden until a Super Admin turns it on.
+  // Pages open by URL either way.
   { section: "Overview", to: `${B}/overview`, label: "Overview" },
 
   // Tab names and order as on RIZones (owner 7 Dec): Directory, District Committee, Assistant Governors, Clubs.
-  // Owner 9 Dec: no separate Committees tab (District Committee already shows them).
   { section: "Members & Clubs", to: `${B}/membership`, label: "Directory", moduleKey: "directory" },
   { section: "Members & Clubs", to: `${B}/district-committee`, label: "District Committee" },
   { section: "Members & Clubs", to: `${B}/ag`, label: "Assistant Governors" },
   { section: "Members & Clubs", to: `${B}/clubs`, label: "Clubs" },
-  // Owner 9 Dec: Contacts hidden from the menu (page stays reachable by URL).
+  { section: "Members & Clubs", to: `${B}/committees`, label: "Committees", defaultOff: true },
+  { section: "Members & Clubs", to: `${B}/contacts`, label: "Contacts", defaultOff: true },
 
-  // Owner 9 Dec: Goals & Awards keeps only RCC Goals (other pages stay reachable by URL, not in the menu).
+  { section: "Goals & Awards", to: `${B}/goal-setting`, label: "Goal Setting", moduleKey: "goal_setting", defaultOff: true },
+  { section: "Goals & Awards", to: `${B}/targets`, label: "Targets", defaultOff: true },
+  { section: "Goals & Awards", to: `${B}/rcc-goals`, label: "RCC & District Goals", moduleKey: "goal_setting", defaultOff: true },
   { section: "Goals & Awards", to: `${B}/rcc`, label: "RCC Goals", moduleKey: "goal_setting" },
+  { section: "Goals & Awards", to: `${B}/goal-setting-rotary`, label: "Rotary.org Goals", defaultOff: true },
+  { section: "Goals & Awards", to: `${B}/district-set-goals`, label: "District Set Goals", moduleKey: "goal_setting", defaultOff: true },
+  { section: "Goals & Awards", to: `${B}/escalation`, label: "Escalation Alerts", defaultOff: true },
 
   { section: "Club Reporting", to: `${B}/egovernance`, label: "E-Governance", moduleKey: "reports" },
-  // Owner 9 Dec: Report Builder opens from a button on E-Governance > Reports, not a tab (URL still works).
+  // Report Builder also opens from a button on E-Governance > Reports.
+  { section: "Club Reporting", to: `${B}/custom-reports`, label: "Report Builder", defaultOff: true },
 
   { section: "Projects & Events", to: `${B}/foundation`, label: "Projects / Events", moduleKey: "trf_contribution" },
   // Kaizen Events hub inside the district layout (also at /events/manage); shown per lib/events/menu.ts.
   { section: "Projects & Events", to: `${B}/events`, label: "Events" },
+  { section: "Projects & Events", to: `${B}/youth-programs`, label: "Youth Programs", defaultOff: true },
+  { section: "Projects & Events", to: `${B}/service-hours`, label: "Service Hours", defaultOff: true },
 
   { section: "Foundation & Giving", to: `${B}/foundation-designations`, label: "Foundation Designations", moduleKey: "directory" },
   { section: "Foundation & Giving", to: `${B}/donations`, label: "Donations" },
@@ -33,14 +44,20 @@ export const DISTRICT_ADMIN_NAV: NavItem[] = [
   { section: "Communication", to: `${B}/communication`, label: "Communication", moduleKey: "announcements" },
   // Web links, sub groups, mass email.
   { section: "Communication", to: `${B}/quick-links`, label: "Quick Links" },
-  // Owner 9 Dec: Surveys hidden from the menu (page stays reachable by URL).
+  { section: "Communication", to: `${B}/surveys`, label: "Surveys", defaultOff: true },
 
+  { section: "Engagement & Network", to: `${B}/engagement`, label: "Engagement", defaultOff: true },
+  { section: "Engagement & Network", to: `${B}/member-map`, label: "Member Map", defaultOff: true },
+  { section: "Engagement & Network", to: `${B}/business-directory`, label: "Business Directory", defaultOff: true },
+  { section: "Engagement & Network", to: `${B}/job-board`, label: "Job Board", defaultOff: true },
+  { section: "Engagement & Network", to: `${B}/speaker-bureau`, label: "Speaker Bureau", defaultOff: true },
+  { section: "Engagement & Network", to: `${B}/chat-moderation`, label: "Chat Moderation", defaultOff: true },
 
   // District admins edit their campaign's branding + email copy; amounts, dates, clubs and splits stay SuperAdmin-only.
   { section: "Dues & Payments", to: `${B}/club-dues`, label: "District Dues" },
   // Connect the district's own Stripe / PayPal account (instances without split payments).
   { section: "Dues & Payments", to: `${B}/payment-accounts`, label: "Payments", feature: "payments.connect" },
-  // Not in the change document's list; kept (no page is removed). Self-service credit top-up.
+  // Self-service credit top-up.
   { section: "Dues & Payments", to: `${B}/wallet`, label: "Wallet", feature: "modules.wallet" },
 
   { section: "District Website", to: `${B}/my-district-website`, label: "My District Website" },
@@ -60,6 +77,12 @@ export const DISTRICT_ADMIN_PAGE_TITLES: Record<string, string> = {
   "/district-admin-dashboard/membership":    "Membership",
   "/district-admin-dashboard/foundation-designations": "Foundation Designations",
   "/district-admin-dashboard/engagement":    "Engagement",
+  // Restored 10 Dec (Super Admin > Menus can show them again).
+  "/district-admin-dashboard/job-board":          "Job Board",
+  "/district-admin-dashboard/youth-programs":     "Youth Programs",
+  "/district-admin-dashboard/member-map":         "Member Map",
+  "/district-admin-dashboard/business-directory": "Business Directory",
+  "/district-admin-dashboard/service-hours":      "Service Hours",
   "/district-admin-dashboard/contacts":      "Contacts",
   "/district-admin-dashboard/rotary-network": "Rotary Network",
   "/district-admin-dashboard/foundation":    "Projects / Events",

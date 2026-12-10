@@ -180,7 +180,6 @@ export default function FoundationGoalsCard() {
             </div>
             <div>
               <h3 className="text-sm font-semibold text-slate-800">Set Foundation Collection Goals</h3>
-              <p className="text-xs text-slate-500">One goal per Rotary year · {data.clubName}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -379,7 +378,6 @@ function PastGoalsList({
     <div className="bg-card rounded-2xl border border-slate-200 overflow-hidden">
       <div className="px-5 py-3 border-b border-slate-100">
         <h3 className="text-sm font-semibold text-slate-800">Past Year Goals (Read Only)</h3>
-        <p className="text-xs text-slate-500">Historical foundation collection targets</p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 p-4">
         {past.map((g) => {

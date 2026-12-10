@@ -328,7 +328,6 @@ export function OcvGovV2View({ clubId: propClubId, embedded = false, yearId: glo
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="text-base font-semibold text-text-primary">Categories</h2>
-                  <p className="text-xs text-text-secondary mt-0.5">Manage uploads for each OCV/GOV section.</p>
                 </div>
               </div>
 

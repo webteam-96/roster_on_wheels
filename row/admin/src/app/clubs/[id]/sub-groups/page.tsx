@@ -341,7 +341,6 @@ export default function SubGroupsPage() {
               <h2 className="text-2xl font-bold tracking-tight text-primary">
                 {clubName ? `${clubName} - Sub Groups` : "Sub Groups"}
               </h2>
-              <p className="text-text-tertiary text-base">Manage club sub groups and their members</p>
             </div>
           </div>
           {canManage && !loading && selectedYearId && (

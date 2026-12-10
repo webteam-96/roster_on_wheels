@@ -70,10 +70,6 @@ export default function ParticipationPointsPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-primary">Participation Points</h2>
-          <p className="text-base text-muted-foreground">
-            Points add up from attendance, meeting duties, volunteering and service hours that ROW already records.
-            Set what each is worth, and award points for anything else. Members see their own points in the app.
-          </p>
         </div>
         {years && yearId && (
           <div className="flex items-center gap-2">

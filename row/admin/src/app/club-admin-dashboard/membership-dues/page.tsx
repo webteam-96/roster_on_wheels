@@ -25,7 +25,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { stackOnMobile } from "@/app/club-admin-dashboard/stackTable";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { RiAddLine, RiExternalLinkLine, RiFileCopyLine, RiFileExcel2Line, RiGroupLine, RiLinksLine, RiPencilLine } from "@remixicon/react";
 import { Button } from "@/components/base/buttons/button";
 import { Chip } from "@/components/base/badges/chip";
@@ -70,7 +70,6 @@ interface RotaryYearOption {
 
 export default function ClubAdminMembershipDuesPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { isSuperAdmin, isAdmin, user } = useAuth();
   const { overview, membershipDues, status, yearId: cacheYearId } = useClubAdminCache();
 
@@ -121,19 +120,6 @@ export default function ClubAdminMembershipDuesPage() {
     return () => { cancelled = true; };
   }, [clubId]);
 
-  // Year dropdown options = only rotary years that actually have a dues
-  // record for this club. Sorted DESC so most-recent year shows on top.
-  // Matches the data-only year-filter rule [[feedback-year-dropdown-data-only]].
-  const yearOptions = useMemo(() => {
-    if (duesSetups.length === 0 || allYears.length === 0) return [] as RotaryYearOption[];
-    const labelsWithData = new Set(
-      duesSetups.map((d) => d.rotaryYear).filter((v): v is string => !!v),
-    );
-    return allYears
-      .filter((y) => labelsWithData.has(y.label))
-      .sort((a, b) => b.label.localeCompare(a.label));
-  }, [duesSetups, allYears]);
-
   // Dues for the currently-selected year — what the table renders.
   const currentYearDues = useMemo(() => {
     if (!selectedYearLabel) return [] as DuesSetup[];
@@ -148,15 +134,6 @@ export default function ClubAdminMembershipDuesPage() {
     const match = allYears.find((y) => y.label === selectedYearLabel);
     return match?.id ?? 0;
   }, [cacheYearId, allYears, selectedYearLabel]);
-
-  const handleYearChange = (newYearId: number) => {
-    // Write to ?yearId= so the global ClubAdminDashboardCacheContext picks
-    // up the change and refetches membershipDues — KPIs and yearLabel both
-    // update without our page having to manage that state itself.
-    const sp = new URLSearchParams(searchParams.toString());
-    sp.set("yearId", String(newYearId));
-    router.replace(`/club-admin-dashboard/membership-dues?${sp.toString()}`);
-  };
 
   const handleCopyUrl = (item: DuesSetup) => {
     const url = `${window.location.origin}${BASE_PATH}${duesPayPath(item)}`;
@@ -238,7 +215,6 @@ export default function ClubAdminMembershipDuesPage() {
     : `/club-admin-dashboard/membership-dues`;
   const plural = (n: number) => `${n} member${n === 1 ? "" : "s"}`;
   const hasFigures = totalDue > 0 || totalCollected > 0;
-  const otherYears = yearOptions.filter((y) => y.label !== selectedYearLabel);
 
   return (
     <div className="flex flex-col gap-5">
@@ -309,28 +285,7 @@ export default function ClubAdminMembershipDuesPage() {
             />
           </AgCard>
         </div>
-      ) : !loadingExtras && currentYearDues.length === 0 && (
-        <AgCard className="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
-          <div className="min-w-0">
-            <h2 className="m-0 text-headline-semibold text-text-primary">No Club Dues for RY {selectedYearLabel ?? "this year"} yet</h2>
-            <p className="m-0 mt-1 max-w-[640px] text-body-regular text-text-secondary">
-              Once a dues record is set up for this year, members get a pay page, and this page shows the amount billed,
-              what has been collected, who is still pending and a downloadable report for each record.
-            </p>
-            {otherYears.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="text-body-medium text-text-secondary">Years with dues:</span>
-                {otherYears.map((y) => (
-                  <Button key={y.id} size="small" variant="secondary" onClick={() => handleYearChange(y.id)}>RY {y.label}</Button>
-                ))}
-              </div>
-            )}
-          </div>
-          {isSuperAdmin && (
-            <Button leadingIcon={RiAddLine} onClick={() => router.push("/settings/membership-dues/create")}>Create Dues Setup</Button>
-          )}
-        </AgCard>
-      )}
+      ) : null}
 
       <AgCard>
         <AgSectionHead

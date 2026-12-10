@@ -172,9 +172,6 @@ export default function AllQuestionsTab({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="m-0 text-headline-semibold text-text-primary">All questions</h2>
-          <p className="m-0 mt-1 max-w-2xl text-body-regular text-text-secondary">
-            Every question of the year by category. RCC questions come from Rotary.org and are in every district: only their points can be changed.
-          </p>
         </div>
         <div className="w-full overflow-x-auto sm:w-auto">
         <SegmentedControl aria-label="Question type" selectedKeys={[filter]} className="w-max"

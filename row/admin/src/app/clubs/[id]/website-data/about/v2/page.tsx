@@ -305,7 +305,6 @@ export default function AboutV2Page() {
               </div>
               <div>
                 <h3 className="text-headline-semibold text-text-primary">Tell visitors who you are</h3>
-                <p className="text-xs text-text-secondary">No about content yet · single record per club</p>
               </div>
             </div>
             <div className="p-10 flex flex-col items-center justify-center text-center">
@@ -365,7 +364,6 @@ export default function AboutV2Page() {
                   </div>
                   <div>
                     <h3 className="text-headline-semibold text-text-primary">About preview</h3>
-                    <p className="text-xs text-text-secondary">Rendered exactly as it appears on the public site</p>
                   </div>
                 </div>
                 {canManage && (

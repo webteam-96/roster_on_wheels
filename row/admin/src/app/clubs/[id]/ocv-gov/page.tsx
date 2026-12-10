@@ -361,7 +361,6 @@ export default function OcvGovPage() {
               <CardContent className="flex flex-col items-center text-center p-6 pt-8">
                 <div className="mb-4"><GenerateReportIcon /></div>
                 <h3 className="text-lg font-semibold text-foreground mb-2">Generate OCV Report</h3>
-                <p className="text-sm text-muted-foreground">Generate and download OCV compliance report</p>
               </CardContent>
             </Card>
           </div>

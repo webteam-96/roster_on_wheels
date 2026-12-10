@@ -147,7 +147,6 @@ function SectionShell({
               <Chip variant="bold" color="neutral" className="tabular-nums">{count}</Chip>
               {loading && <Spinner size="xs" />}
             </div>
-            {hint && <p className="m-0 mt-1 text-body-regular text-text-secondary">{hint}</p>}
           </div>
           {canAdd && <ButtonLink href={addHref} size="small" leadingIcon={RiAddLine}>Add</ButtonLink>}
         </div>

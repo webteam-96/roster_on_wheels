@@ -90,10 +90,6 @@ export default function ChatModerationQueue({ scope, ownerId }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 className="text-xl font-semibold">Chat moderation</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Messages that members reported in your {scope === "clubs" ? "club's" : "district's"} chats. Hide a message,
-            mute its sender in that chat, then resolve the report. You see the reported message only, never the whole chat.
-          </p>
         </div>
         <Button variant="outline" onClick={load} className="gap-1.5">
           <RefreshCw className="h-4 w-4" /> Refresh

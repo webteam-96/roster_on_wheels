@@ -140,9 +140,6 @@ export default function EventPaymentLinksV2ListingPage() {
             <div className="px-5 py-3 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <h3 className="text-headline-semibold text-text-primary">Payment Link Records</h3>
-                <p className="text-xs text-text-secondary mt-0.5">
-                  Edit configuration, view paid / unpaid members, copy report links
-                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative w-full sm:w-auto">

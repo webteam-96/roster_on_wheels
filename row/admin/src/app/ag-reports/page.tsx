@@ -365,7 +365,6 @@ export default function AgReportsPage() {
           </Button>
           <div>
             <h2 className="m-0 text-title-1-medium text-text-primary">My Reports</h2>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">Download reports for clubs you manage as Assistant Governor</p>
           </div>
         </div>
 

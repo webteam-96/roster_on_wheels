@@ -347,7 +347,6 @@ export default function DistrictCommitteeMembersV2Page() {
               <h2 className="text-2xl font-bold tracking-tight text-ink">
                 {districtName ? `${districtName} - District Committee` : "District Committee"}
               </h2>
-              <p className="text-text-secondary text-base">Manage committee members</p>
             </div>
           </div>
           {canManage && !loading && selectedYearId && (

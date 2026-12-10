@@ -15,6 +15,7 @@ export const CLUBS_TABS = [
 export const MODULES_FEATURES_TABS = [
   { href: "/admin/modules", label: "Modules" },
   { href: "/settings/features", label: "Features" },
+  { href: "/settings/menus", label: "Menus" },
   { href: "/settings/editions", label: "Editions" },
   { href: "/settings/module-master", label: "Module Master" },
 ];

@@ -4,7 +4,7 @@ import { clubWebsiteUrl, districtWebsiteUrl } from "@/lib/clubWebsite";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
-import { RiArrowRightSLine, RiDashboardLine, RiErrorWarningLine, RiSearchLine } from "@remixicon/react";
+import { RiArrowRightSLine, RiErrorWarningLine, RiSearchLine } from "@remixicon/react";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { globalSearchAll, type GlobalSearchResult, type GlobalSearchRow } from "@/services/api";
 import { AgCard, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
@@ -35,16 +35,8 @@ const ACTIVE_CLUB_KEY = "da_active_club";            // { id, name } of a club o
 const ACTIVE_DISTRICT_KEY = "sa_active_district";     // { id, name } of a district opened from here
 const CLUB_DASH_RETURN_KEY = "club_dash_return_to";  // where the borrowed dashboard's Back button returns
 
-function routeFor(row: ResultRow): string {
-  const ret = `returnTo=${encodeURIComponent(RETURN_TO)}`;
-  if (row.type === "zone")     return `/zones/${row.id}/districts?${ret}`;
-  if (row.type === "district") return `/districts/${row.id}/dashboard?${ret}`;
-  // club
-  const parts: string[] = [];
-  if (row.districtId != null) parts.push(`districtId=${row.districtId}`);
-  parts.push(ret);
-  return `/clubs/${row.id}/dashboard?${parts.join("&")}`;
-}
+// Only zones navigate by URL; clubs and districts open the new dashboards (openNewDashboard).
+const zoneRoute = (row: ResultRow) => `/zones/${row.id}/districts?returnTo=${encodeURIComponent(RETURN_TO)}`;
 
 const TYPE_LABEL: Record<ResultRow["type"], string> = { zone: "Zone", district: "District", club: "Club" };
 const TYPE_CHIP: Record<ResultRow["type"], "cyan" | "blue" | "lime"> = { zone: "cyan", district: "blue", club: "lime" };
@@ -90,7 +82,7 @@ export default function GlobalSearchPage() {
     const key = `${row.type}-${row.id}`;
     if (navigatingKey === key) return; // already going
     setNavigatingKey(key);
-    router.push(routeFor(row));
+    router.push(zoneRoute(row));
   };
 
   // Club + district rows — open in the NEW (V2) dashboard. Those dashboards are scoped by
@@ -308,17 +300,6 @@ export default function GlobalSearchPage() {
                         </td>
                         <td className={cx(agTd, "w-px whitespace-nowrap text-end")}>
                           <div className="flex items-center justify-end gap-1">
-                            {/* The row opens the new dashboard; this icon is the way back to the old one. */}
-                            {row.type !== "zone" && (
-                              isNavigating ? <Spinner size="sm" aria-label={`Opening the old ${row.type} dashboard`} /> : (
-                                <Button
-                                  size="small" variant="ghost" iconOnly leadingIcon={RiDashboardLine}
-                                  disabled={isNavigatingNew || isOtherNavigating}
-                                  onClick={(e) => { e.stopPropagation(); navigateTo(row); }}
-                                  title={`Open the old ${row.type} dashboard`} aria-label={`Open the old ${row.type} dashboard for ${row.label}`}
-                                />
-                              )
-                            )}
                             {busy ? <Spinner size="sm" aria-label={`Opening ${row.label}`} /> : (
                               <Button
                                 size="small" variant="ghost" trailingIcon={RiArrowRightSLine}

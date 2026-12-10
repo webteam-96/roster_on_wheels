@@ -48,7 +48,6 @@ export default function DistrictGrowthCard({ districtId, yearId }: { districtId:
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-800">Membership growth by club</h3>
-          <p className="text-xs text-slate-500">RY {growth.yearLabel}: club targets against members who joined minus members who left</p>
         </div>
         <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search clubs" aria-label="Search clubs" className="h-8 w-56" />
       </div>

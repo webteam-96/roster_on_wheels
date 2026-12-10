@@ -181,10 +181,6 @@ export default function VolunteerSheetPage() {
       </ButtonLink>
       <div>
         <h2 className="m-0 text-title-2-semibold text-text-primary">{isNew ? "New sign-up sheet" : sheet?.title}</h2>
-        <p className="m-0 mt-1 text-body-regular text-text-secondary">
-          Slots with a task, a time and a number of places. Each person gets an email reminder in the 24 hours before
-          their slot; members also see it in the app.
-        </p>
       </div>
       {notice && <p className="m-0 text-body-medium text-status-lime-text" role="status">{notice}</p>}
 

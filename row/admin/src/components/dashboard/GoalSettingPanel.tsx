@@ -356,9 +356,6 @@ export default function GoalSettingPanel({
       <div className="px-5 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-blue-50">
         <div>
           <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
-          <p className="text-xs text-slate-500">
-            {subtitle || (form ? `${form.entityName} · RY ${form.yearLabel}` : "")}
-          </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {form && !form.isEditable && (

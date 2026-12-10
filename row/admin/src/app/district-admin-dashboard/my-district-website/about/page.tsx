@@ -308,7 +308,6 @@ export default function DistrictAdminAboutPage() {
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-slate-800">About preview</h3>
-                    <p className="text-xs text-slate-500">Rendered exactly as it appears on the public site</p>
                   </div>
                 </div>
                 {canManage && (

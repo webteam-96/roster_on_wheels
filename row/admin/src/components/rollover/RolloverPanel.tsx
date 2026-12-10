@@ -14,6 +14,7 @@ import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPage
 import { Select, SelectItem } from "@/components/base/select/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import ErrorAlert from "@/components/ErrorAlert";
+import { confirmDialog } from "@/lib/confirm";
 import SuccessAlert from "@/components/SuccessAlert";
 import { Skeleton, TableSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useFormat } from "@/hooks/useFormat";
@@ -83,7 +84,20 @@ export default function RolloverPanel({ scope, scopeId, lead }: { scope: Rollove
     }
   };
 
-  const undo = async (runId: number) => {
+  // No card for earlier runs (owner 10 Dec): one button, the run and the undo rule shown in a Cancel / Continue popup.
+  const undo = async (run: RolloverPreview["runs"][number]) => {
+    const when = `${fmt.date(asUtc(run.createdUtc), "long")}${run.createdByName ? `, ${run.createdByName}` : ""}. ${summaryText(run.summary)}`;
+    const ok = await confirmDialog({
+      title: "Undo rollover",
+      message: `${when}
+
+Undo removes only what that run added. It is refused while anything added or edited since then hangs off it (for example a member added to a committee the run created); remove those first.`,
+      confirmLabel: "Continue",
+      cancelLabel: "Cancel",
+      destructive: true,
+    });
+    if (!ok) return;
+    const runId = run.runId;
     setBusy(true);
     try {
       const r = await undoRollover(runId);
@@ -96,6 +110,9 @@ export default function RolloverPanel({ scope, scopeId, lead }: { scope: Rollove
       setBusy(false);
     }
   };
+
+  // Newest run still applied (runs come newest first from the API).
+  const lastRun = preview?.runs.find((r) => r.status === "applied");
 
   const tick = (patch: Partial<RolloverSelection>) => setSel((s) => (s ? { ...s, ...patch } : s));
 
@@ -234,35 +251,12 @@ export default function RolloverPanel({ scope, scopeId, lead }: { scope: Rollove
                 <Button variant="outline" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
               </>
             )}
-          </div>
-
-          <AgCard className="space-y-3">
-            <h3 className="m-0 text-headline-semibold text-text-primary">Earlier rollovers</h3>
-            <p className="text-sm text-muted-foreground">
-              Undo removes only what that run added. It is refused while anything added or edited since then hangs off
-              it (for example a member added to a committee the run created); remove those first.
-            </p>
-            {preview.runs.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No rollover has been run yet.</p>
-            ) : (
-              <ul className="divide-y text-sm">
-                {preview.runs.map((r) => (
-                  <li key={r.runId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span>
-                      {fmt.date(asUtc(r.createdUtc), "long")}
-                      {r.createdByName && <>, <span data-no-translate>{r.createdByName}</span></>}. {summaryText(r.summary)}
-                      {r.status === "undone" && <span className="text-muted-foreground"> Undone {r.undoneUtc ? fmt.date(asUtc(r.undoneUtc), "long") : ""}.</span>}
-                    </span>
-                    {r.status === "applied" && (
-                      <Button variant="outline" size="sm" disabled={busy} onClick={() => undo(r.runId)}>
-                        <Undo2 className="mr-2 h-4 w-4" />Undo
-                      </Button>
-                    )}
-                  </li>
-                ))}
-              </ul>
+            {lastRun && (
+              <Button variant="outline" disabled={busy} onClick={() => undo(lastRun)}>
+                <Undo2 className="mr-2 h-4 w-4" />Undo last rollover
+              </Button>
             )}
-          </AgCard>
+          </div>
         </>
       )}
 

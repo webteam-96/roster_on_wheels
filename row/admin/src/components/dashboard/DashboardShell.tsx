@@ -26,6 +26,8 @@ import { getClub } from "@/services/api";
 export interface NavItem {
   to: string;
   label: string;
+  /** Side menu entry hidden unless a Super Admin turns it on (Settings > Menus, lib/menuSwitches.ts). */
+  defaultOff?: boolean;
   icon?: LucideIcon;
   /** Accepted for callers that still pass it; the menu is one flat list. */
   group?: string;

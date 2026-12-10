@@ -40,12 +40,6 @@ function designationChipColor(name: string): ChipColor {
   return "neutral";
 }
 
-// Display grouping only: the API's designation sort order stays the order inside each group.
-const ROLE_GROUPS: { title: string; test: (n: string) => boolean }[] = [
-  { title: "Office bearers", test: (n) => /president|secretary|treasurer|sergeant|vice/.test(n) },
-  { title: "Avenue directors and chairs", test: () => true },
-];
-
 function initials(name: string): string {
   return name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("");
 }
@@ -149,16 +143,6 @@ export default function DashboardBodPage() {
   const returnTo = encodeURIComponent("/club-admin-dashboard/board-of-directors");
   const addUrl = `/clubs/${clubId}/board-of-directors/v2/add?returnTo=${returnTo}`;
 
-  const directors = [...data.directors].sort(
-    (a, b) => (a.designationSortOrder ?? 9999) - (b.designationSortOrder ?? 9999) || a.sr - b.sr,
-  );
-  const groups = ROLE_GROUPS.map((g, gi) => ({
-    title: g.title,
-    rows: directors.filter((r) => {
-      const n = (r.designation || "").toLowerCase();
-      return ROLE_GROUPS.findIndex((x) => x.test(n)) === gi;
-    }),
-  })).filter((g) => g.rows.length > 0);
   const nonMembers = data.directors.filter((r) => !r.isMember).length;
   const roles = new Set(data.directors.map((r) => r.designation).filter(Boolean)).size;
   const yearLabel = data.selectedYearLabel || viewingYearLabel || "";
@@ -200,30 +184,6 @@ export default function DashboardBodPage() {
           </div>
         </AgCard>
       ) : (
-        <>
-          <AgCard>
-            <AgSectionHead title="Board line-up" hint={`${fmtInt(data.directors.length)} position${data.directors.length === 1 ? "" : "s"} by role`} />
-            <div className="flex flex-col gap-6">
-              {groups.map((g) => (
-                <section key={g.title}>
-                  <h3 className="m-0 mb-3 text-body-semibold text-text-secondary">{g.title}</h3>
-                  <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-4">
-                    {g.rows.map((r) => (
-                      <li key={r.id} className="flex min-w-0 items-center gap-3 rounded-2lg border border-separator-border p-4">
-                        <PersonAvatar row={r} size="size-12" />
-                        <div className="min-w-0">
-                          <p className="m-0 truncate text-body-semibold text-text-primary" title={r.name}>{r.name}</p>
-                          <p className="m-0 mt-0.5 truncate text-body-2-medium text-text-secondary" title={r.designation}>{r.designation || "–"}</p>
-                          {!r.isMember && <Chip variant="caption" color="neutral" className="mt-1.5">Non-Member</Chip>}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          </AgCard>
-
           <AgCard>
             <AgSectionHead
               title="Roster"
@@ -301,7 +261,6 @@ export default function DashboardBodPage() {
               {filtered.length} board position{filtered.length === 1 ? "" : "s"} · {data.selectedYearLabel}
             </p>
           </AgCard>
-        </>
       )}
 
       {/* Officer progression (gap agent): naming the nominee needs current-year rights; the API checks every step. */}

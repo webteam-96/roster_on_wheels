@@ -518,10 +518,6 @@ export function OcvCategoryV2View({
             <div className="px-5 py-3 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <h2 className="text-headline-semibold text-text-primary">Documents</h2>
-                <p className="text-xs text-text-secondary mt-0.5">
-                  {documents.length} record{documents.length === 1 ? "" : "s"} · {coveredTypes}/{activeTypes} types covered
-                  {embedded && ` · ${formatBytes(totalSize)} on disk`}
-                </p>
               </div>
               <div className="relative w-full sm:w-64">
                 <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary" />
@@ -555,7 +551,7 @@ export function OcvCategoryV2View({
                   <thead className={`${embedded ? "max-sm:hidden" : ""}`}>
                     <tr>
                       <th className={cx(agTh, "w-10")}>Sr</th>
-                      <th className={`px-4 py-3 border-t border-separator-border align-middle text-body-medium text-left ${embedded ? "min-w-40" : ""}`}>Document Type</th>
+                      <th className={cx(agTh, embedded && "min-w-40")}>Document Type</th>
                       <th className={agTh}>File Name</th>
                       <th className={cx(agTh, "w-24")}>Size</th>
                       {isDues && <th className={cx(agTh, "w-28")}>Amount</th>}

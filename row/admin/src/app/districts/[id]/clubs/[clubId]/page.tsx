@@ -227,7 +227,6 @@ export default function ClubDetailViewPage() {
               <div className="flex flex-col gap-3 px-4 pt-5 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:px-6">
                 <div className="min-w-0">
                   <h2 className="m-0 text-headline-semibold text-text-primary">{memberFilter === "rotarians" ? "Rotarians" : "Board of directors"}</h2>
-                  <p className="m-0 mt-1 text-body-regular text-text-secondary">{memberFilter === "rotarians" ? `${memberTotal || members.length} members. Open a row for contact and business details.` : "The board for the selected Rotary year."}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <SegmentedControl aria-label="Show" selectedKeys={[memberFilter]} onSelectionChange={(keys) => { const k = [...keys][0]; if (k === "rotarians" || k === "bod") setMemberFilter(k); }}>

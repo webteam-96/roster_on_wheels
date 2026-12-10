@@ -342,7 +342,6 @@ export default function ContactDetailsV2Page() {
               </div>
               <div>
                 <h3 className="text-headline-semibold text-text-primary">Public Contact Details</h3>
-                <p className="text-xs text-text-secondary">One contact per Rotary year · {clubName || "–"}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">

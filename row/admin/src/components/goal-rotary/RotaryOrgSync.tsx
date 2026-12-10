@@ -39,7 +39,7 @@ export function RotaryOrgAsOn({ districtId, className }: { districtId: number | 
   return <span className={className}>{t ? `Synced from Rotary.org as on ${t}` : "Not synced from Rotary.org yet"}</span>;
 }
 
-export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSynced, yearId, actions, alert = false, lead }: {
+export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSynced, yearId, actions, alert = false, lead, quiet = false }: {
   districtId?: number | null; clubId?: number | null; tone?: "dark" | "light"; onSynced?: () => void;
   /** Buttons shown right after "Sync from Rotary.org", on the same row (RCC Goals pages). */
   actions?: ReactNode;
@@ -47,6 +47,8 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
   alert?: boolean;
   /** Shown first on the button row (e.g. the page title), the sync buttons pushed to the right. */
   lead?: ReactNode;
+  /** Buttons only (RCC Goals header, owner 10 Dec): no "as on" date or notes; progress, login problems and errors still show. */
+  quiet?: boolean;
   /** The Rotary year the page shows: the sync fetches THAT year, for the admin of that year (past year = Achieved +
    *  a goal only where none is saved; next year = goals only). Leave out = current year. */
   yearId?: number | null;
@@ -100,9 +102,9 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
   if (!st.canSync) return alert || actions || lead ? (
     <div className="flex flex-col items-stretch gap-2">
       {(actions || lead) && <div className="flex flex-wrap items-center gap-2.5">{leadEl}{actions}</div>}
-      <p className={alert ? alertCls : `text-xs ${c.muted}`}>{asOnText}</p>
+      {(alert || !quiet) && <p className={alert ? alertCls : `text-xs ${c.muted}`}>{asOnText}</p>}
     </div>
-  ) : <p className={`text-xs ${c.muted}`}>{asOnText}</p>;
+  ) : !quiet ? <p className={`text-xs ${c.muted}`}>{asOnText}</p> : null;
 
   const login = st.savedLogin;
   const needsPassword = !login || login.status === "EXPIRED" || login.status === "DISABLED" || login.status === "MFA";
@@ -149,30 +151,30 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
             : `Fetch this ${isClub ? "club" : "district"}'s goals from Rotary.org (about ${st.estimateMinutes ?? (isClub ? 5 : 10)} min)`}>
           {run || busy ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Sync from Rotary.org
         </button>
-        {!alert && <span className={`text-xs ${c.muted}`}>{asOnText}</span>}
+        {!alert && !quiet && <span className={`text-xs ${c.muted}`}>{asOnText}</span>}
         {actions}
       </div>
       {/* alert: the status lines in one yellow box; otherwise "contents" keeps the old layout. */}
       <div className={alert ? alertCls : "contents"}>
       {alert && <p className="font-semibold">{asOnText}</p>}
-      {waitDays > 0 && (
+      {waitDays > 0 && !quiet && (
         <p className={`text-xs font-semibold ${alert ? "" : c.muted}`}>
           Next sync in {waitDays} {waitDays === 1 ? "day" : "days"} (on {nextOn}) - sync is allowed once every {st.syncGapDays ?? 15} days.
         </p>
       )}
-      {adminWait > 0 && (
+      {adminWait > 0 && !quiet && (
         <p className={`text-xs font-semibold ${alert ? "" : c.muted}`}>
           {isClub ? "Club Admin" : "DG / District Admin"} can sync next in {adminWait} {adminWait === 1 ? "day" : "days"} (on {adminOn}). As Super Admin you can sync any time.
         </p>
       )}
-      {yearKind !== "current" && !run && (
+      {yearKind !== "current" && !run && !quiet && (
         <p className={`text-xs ${c.muted}`}>
           {yearKind === "past"
             ? `Syncing ${currentYearLabel} (a past year) updates the Achieved figures; a goal is filled only where none is saved.`
             : `Syncing ${currentYearLabel} (next year) brings in the goals only. Achieved starts on 1 July.`}
         </p>
       )}
-      {isClub && st.districtAuto && !run && (
+      {isClub && st.districtAuto && !run && !quiet && (
         <p className={`text-xs ${c.muted}`}>Your district&apos;s weekly Rotary.org sync is on - it already updates this club every week. You can still sync any time.</p>
       )}
 

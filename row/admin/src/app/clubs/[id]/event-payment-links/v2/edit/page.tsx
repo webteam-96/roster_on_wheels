@@ -800,9 +800,6 @@ export default function EventPaymentLinkV2EditPage() {
                 <div className="px-6 py-4 border-b border-separator-border flex items-center justify-between gap-3">
                   <div>
                     <h3 className="text-headline-semibold text-text-primary">Vendor Splits</h3>
-                    <p className="text-xs text-text-secondary mt-0.5">
-                      Split each registration amount across vendors / KYCs
-                    </p>
                   </div>
                   <LoadingButton
                     onAction={handleSaveSplits}
@@ -862,9 +859,6 @@ export default function EventPaymentLinkV2EditPage() {
               <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
                 <div className="px-6 py-4 border-b border-separator-border">
                   <h3 className="text-headline-semibold text-text-primary">Designations</h3>
-                  <p className="text-xs text-text-secondary mt-0.5">
-                    Add designation options shown on the registration form
-                  </p>
                 </div>
                 <div className="p-5 space-y-4">
                   <div className="flex flex-col sm:flex-row gap-2">

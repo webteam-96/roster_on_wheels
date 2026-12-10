@@ -38,7 +38,6 @@ function Panel({ title, hint, action, children }: { title: string; hint?: string
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h3 className="text-lg font-semibold">{title}</h3>
-          {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
         </div>
         {action}
       </div>

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ClipboardCheck } from "@/components/icons";
 import {
-  AreaChart, Area, Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend,
+  Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer,
 } from "recharts";
 import { useClubAdminCache } from "@/contexts/ClubAdminDashboardCacheContext";
 import { fmtInt, fmtUsd, fmtUsdShort, fmtDate } from "@/components/dashboard/formatters";
@@ -16,7 +16,7 @@ import { Chip } from "@/components/base/badges/chip";
 import { AG, AgCard, AgError, AgPageSkeleton, AgProgress, AgSectionHead } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { appLocale } from "@/lib/appFormat";
-import { AgDonut, AgShareBar } from "@/components/ag/AgCharts";
+import { AgShareBar } from "@/components/ag/AgCharts";
 
 // Club overview, BoardUI edition: same design as the AG dashboard (owner 3 Dec): navy lead card with figure tiles,
 // donut, share bar, ranked award bars and date tiles. Same data and numbers as before.
@@ -79,6 +79,9 @@ export default function ClubAdminDashboardOverviewPage() {
     return !d || Number.isNaN(d.getTime()) ? null : { day: d.getDate(), month: d.toLocaleDateString(appLocale(), { month: "short" }) };
   };
   const awards = [...data.citationChecklist].sort((a, b) => b.earned - a.earned);
+  const onRecord = data.maleMembers + data.femaleMembers + data.honoraryMembers;
+  // Only series with joiners, so every colour in the chart means something.
+  const growthSeries = GROWTH_SERIES.filter((g) => data.memberGrowth.some((r) => Number(r[g.key]) > 0));
 
   return (
     <div className="flex flex-col gap-5">
@@ -119,13 +122,16 @@ export default function ClubAdminDashboardOverviewPage() {
           <HeroChip>Email credits {fmtInt(data.club.emailCreditBalance ?? 0)}</HeroChip>
         </>}
         title={data.club.clubName || "Club Dashboard"}
+        // Rotary.org sync as one line in the header (owner 10 Dec), not a card of its own.
+        action={adminsThisClub ? <SyncProjectsToRotaryOrgCard compact clubId={data.club.clubId} /> : undefined}
         lead={<>Members, attendance, The Rotary Foundation and district awards for RY {data.club.yearLabel}.</>}
       >
-        <HeroTile label="Active Members" value={fmtInt(data.totalMembers)} sub={`+${data.newMembersThisYear} this RY · honorary not counted`} />
-        <HeroTile label="Male" value={fmtInt(data.maleMembers)} sub="Members" />
-        <HeroTile label="Female" value={fmtInt(data.femaleMembers)} sub="Members" />
-        <HeroTile label="Honorary" value={fmtInt(data.honoraryMembers)} sub="Members" />
-        <HeroTile label="Total Members" value={fmtInt(data.totalMembers + data.honoraryMembers)} sub="Active plus honorary" />
+        {/* One member tile (owner 10 Dec): the male / female / honorary split is the Membership card below. */}
+        <HeroTile
+          label="Active Members"
+          value={fmtInt(data.totalMembers)}
+          sub={`${fmtInt(data.totalMembers + data.honoraryMembers)} total with ${fmtInt(data.honoraryMembers)} honorary · +${data.newMembersThisYear} this RY`}
+        />
         <HeroTile label="Avg Attendance" value={`${data.avgAttendance.toFixed(1)}%`} sub="From meeting records" />
         <HeroTile
           label="TRF Contribution"
@@ -140,23 +146,48 @@ export default function ClubAdminDashboardOverviewPage() {
         <HeroTile label="Awards Score" value={fmtInt(data.districtCitationScore)} sub="District awards" />
       </AgHero>
 
-      {adminsThisClub && <SyncProjectsToRotaryOrgCard clubId={data.club.clubId} />}
 
-      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
-        <AgCard>
-          <AgSectionHead title="Membership" hint={`RY ${data.club.yearLabel} · ${fmtInt(data.totalMembers)} members; chart counts those with a gender on record, plus honorary`} />
-          <AgDonut
-            metric="on record"
-            total={fmtInt(data.maleMembers + data.femaleMembers + data.honoraryMembers)}
-            items={[
-              { id: "male", name: "Male", value: data.maleMembers, display: fmtInt(data.maleMembers) },
-              { id: "female", name: "Female", value: data.femaleMembers, display: fmtInt(data.femaleMembers) },
-              { id: "honorary", name: "Honorary", value: data.honoraryMembers, display: fmtInt(data.honoraryMembers) },
-            ]}
-          />
+      {/* Bento grid (owner 10 Dec): one 12-column grid, cards sized by weight.
+          xl: Membership 8 + TRF 4 / Projects 4 + Awards 4 + Events 4. */}
+      <div className="grid grid-flow-row-dense grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-12">
+        {/* One Membership card (owner 10 Dec): the split as figures, joiners by month as stacked columns. */}
+        <AgCard className="lg:col-span-2 xl:col-span-8">
+          <AgSectionHead title="Membership" hint={`RY ${data.club.yearLabel} · split counts members with a gender on record, plus honorary`} />
+          <dl className="m-0 grid grid-cols-3 gap-3">
+            {GROWTH_SERIES.map((g) => {
+              const v = g.key === "male" ? data.maleMembers : g.key === "female" ? data.femaleMembers : data.honoraryMembers;
+              return (
+                <div key={g.key} className="rounded-2lg bg-background-secondary-default p-4">
+                  <dt className="flex items-center gap-2 text-body-medium text-text-secondary">
+                    <span aria-hidden className="size-2.5 rounded-full" style={{ background: g.color }} />{g.name}
+                  </dt>
+                  <dd className="m-0 mt-1 flex items-baseline gap-2">
+                    <span className="text-title-1-medium tabular-nums text-text-primary">{fmtInt(v)}</span>
+                    {onRecord > 0 && <span className="text-body-medium tabular-nums text-text-secondary">{Math.round((v / onRecord) * 100)}%</span>}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+          <p className="m-0 mt-6 mb-2 text-body-semibold text-text-primary">New joiners by month</p>
+          {growthSeries.length === 0 ? (
+            <p className="m-0 text-body-regular text-text-secondary">No one has joined this RY yet.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={data.memberGrowth} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} stroke={AG.line} />
+                <XAxis dataKey="month" tick={axisTick} axisLine={false} tickLine={false} />
+                <YAxis tick={axisTick} width={28} allowDecimals={false} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: AG.line, opacity: 0.4 }} />
+                {growthSeries.map((g, i) => (
+                  <Bar key={g.key} stackId="g" dataKey={g.key} name={g.name} fill={g.color} barSize={22} isAnimationActive={false}
+                    radius={i === growthSeries.length - 1 ? [4, 4, 0, 0] : 0} />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </AgCard>
-
-        <AgCard>
+        <AgCard className="xl:col-span-4">
           <AgSectionHead title="TRF Breakdown" hint={`By fund type · RY ${data.club.yearLabel}`} />
           <AgShareBar
             metric="TRF raised"
@@ -178,31 +209,27 @@ export default function ClubAdminDashboardOverviewPage() {
             </div>
           </dl>
         </AgCard>
-
-        <AgCard>
+        <AgCard className="xl:col-span-4">
           <AgSectionHead
             title="Total Projects"
             hint="By module this RY"
             action={<span className="text-headline-semibold tabular-nums text-accent-950">{fmtInt(data.serviceProjects)}</span>}
           />
+          {/* Figures only, no chart (owner 10 Dec). */}
           {data.avenues.length === 0 ? (
             <p className="m-0 text-body-regular text-text-secondary">No project data yet.</p>
           ) : (
-            <ResponsiveContainer width="100%" height={data.avenues.length * 40 + 16}>
-              <BarChart data={data.avenues} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }}>
-                <CartesianGrid horizontal={false} stroke={AG.line} />
-                <XAxis type="number" allowDecimals={false} hide />
-                <YAxis type="category" dataKey="avenue" width={150} tick={axisTick} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={tooltipStyle} cursor={false} />
-                <Bar dataKey="completed" name="Projects" fill={AG.blue} radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false}>
-                  <LabelList dataKey="completed" position="right" style={{ fontSize: 12, fill: AG.ink }} />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <dl className="m-0 grid grid-cols-2 gap-3">
+              {data.avenues.map((a) => (
+                <div key={a.avenue} className="min-w-0 rounded-2lg bg-background-secondary-default p-4">
+                  <dt className="truncate text-body-medium text-text-secondary" title={a.avenue}>{a.avenue}</dt>
+                  <dd className="m-0 mt-1 text-title-1-medium tabular-nums text-text-primary">{fmtInt(a.completed)}</dd>
+                </div>
+              ))}
+            </dl>
           )}
         </AgCard>
-
-        <AgCard>
+        <AgCard className="xl:col-span-4">
           <AgSectionHead
             title="District Awards"
             hint="Points by category, highest first"
@@ -228,31 +255,7 @@ export default function ClubAdminDashboardOverviewPage() {
             </ul>
           )}
         </AgCard>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <AgCard className="xl:col-span-2">
-          <AgSectionHead title="Membership: Monthly Growth" hint={`New joiners by month · RY ${data.club.yearLabel}`} />
-          {data.memberGrowth.length === 0 ? (
-            <p className="m-0 text-body-regular text-text-secondary">No data.</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={260}>
-              <AreaChart data={data.memberGrowth}>
-                <CartesianGrid vertical={false} stroke={AG.line} />
-                <XAxis dataKey="month" tick={axisTick} axisLine={false} tickLine={false} />
-                <YAxis tick={axisTick} width={28} allowDecimals={false} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={tooltipStyle} />
-                {/* Stacked, and only the series that have joiners, so every legend entry is a visible band. */}
-                {GROWTH_SERIES.filter((g) => data.memberGrowth.some((r) => Number(r[g.key]) > 0)).map((g) => (
-                  <Area key={g.key} type="monotone" stackId="g" dataKey={g.key} name={g.name} stroke={g.color} fill={g.color} fillOpacity={0.15} strokeWidth={2} isAnimationActive={false} />
-                ))}
-                {GROWTH_SERIES.filter((g) => data.memberGrowth.some((r) => Number(r[g.key]) > 0)).length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
-              </AreaChart>
-            </ResponsiveContainer>
-          )}
-        </AgCard>
-
-        <AgCard>
+        <AgCard className="flex flex-col lg:col-span-2 xl:col-span-4">
           <AgSectionHead title="Upcoming Events" hint="Next 8" />
           {data.upcomingEvents.length === 0 ? (
             <p className="m-0 py-8 text-center text-body-regular text-text-secondary">No upcoming events</p>

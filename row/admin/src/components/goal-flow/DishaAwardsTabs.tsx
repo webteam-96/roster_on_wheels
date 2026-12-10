@@ -24,7 +24,6 @@ export default function DishaAwardsTabs({ r }: { r: DishaAwardsModuleState }) {
       <div className="px-5 py-3 border-b border-slate-100 flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h3 className="text-sm font-semibold text-slate-800">Disha Goals - questions</h3>
-          <p className="text-xs text-slate-500 mt-0.5">Categories, Auto Fetch & Manual Entry questions for all your districts - same as District Awards</p>
         </div>
       </div>
       {/* No "not activated" banner here — this IS the add/edit District Awards area (the

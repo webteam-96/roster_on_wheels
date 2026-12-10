@@ -197,7 +197,6 @@ export default function AgTrfPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-semibold text-slate-800">TRF Giving Breakdown by Club</h3>
-              <p className="text-xs text-slate-400 mt-0.5">Stacked by fund type · clubs with giving only</p>
             </div>
             <BarChart2 size={18} className="text-slate-300" />
           </div>

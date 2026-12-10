@@ -399,9 +399,6 @@ export default function DistrictGoalSettingPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="m-0 text-headline-semibold text-text-primary">{title}</h2>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">
-              {subtitle || (form ? `${form.entityName} · RY ${form.yearLabel}` : "")}
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {form?.isLocked && <AgPill>Locked</AgPill>}

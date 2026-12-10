@@ -311,9 +311,6 @@ export default function DistrictAdminClubDetailPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-4">
                   <div>
                     <h2 className="m-0 text-headline-semibold text-text-primary">{memberFilter === "bod" ? "Board of directors" : "Rotarians"}</h2>
-                    <p className="m-0 mt-1 text-body-regular text-text-secondary">
-                      {memberFilter === "bod" ? "The board for the year in the top bar" : `${memberTotal || members.length} on the roll. Open a member for contact and business details.`}
-                    </p>
                   </div>
                   <SegmentedControl aria-label="Show" selectedKeys={[memberFilter]}
                     onSelectionChange={(keys) => { const k = [...keys][0]; if (k != null) startTransition(() => setMemberFilter(k as "rotarians" | "bod")); }}>

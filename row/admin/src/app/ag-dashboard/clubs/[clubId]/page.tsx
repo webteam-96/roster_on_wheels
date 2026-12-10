@@ -51,7 +51,6 @@ function CardHead({ icon: Icon, title, hint, action }: { icon: IconType; title: 
         </span>
         <div>
           <h2 className="m-0 text-headline-semibold text-text-primary">{title}</h2>
-          <p className="m-0 mt-1 text-body-regular text-text-secondary">{hint}</p>
         </div>
       </div>
       {action}

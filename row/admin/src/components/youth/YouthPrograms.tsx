@@ -129,10 +129,6 @@ export default function YouthPrograms({ scope: scopeProp }: { scope: YouthScope 
     <div className="space-y-6 p-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-primary">Youth Programs</h2>
-        <p className="text-base text-muted-foreground">
-          RYLA and RLI participants by program year, and Youth Protection clearances for volunteers. Youth data is
-          sensitive: only the appointed {role} sees these records.
-        </p>
       </div>
 
       <Card>

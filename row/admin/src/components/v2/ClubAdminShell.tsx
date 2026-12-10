@@ -18,6 +18,7 @@ import DashboardYearSelector from "@/components/dashboard/DashboardYearSelector"
 import DashboardYearFooterText from "@/components/dashboard/DashboardYearFooterText";
 import ClubScope from "@/components/dashboard/ClubScope";
 import { CLUB_ADMIN_NAV } from "@/app/club-admin-dashboard/nav";
+import { applyMenuSwitches, useMenuSwitches } from "@/lib/menuSwitches";
 import { CLUB_ADMIN_ICONS } from "@/app/club-admin-dashboard/navIcons";
 import { useEventsMenuVisible } from "@/components/events/useEventsMenu";
 import { keepNavItem } from "@/lib/events/menu";
@@ -38,7 +39,8 @@ export interface ClubAdminShellProps {
 export default function ClubAdminShell({ pageTitle, activeNavHref, hideYearSelector, children }: ClubAdminShellProps) {
   const eventsVisible = useEventsMenuVisible();
   // Goal Setting is always visible to club admins (no coming-soon gate), so its module key is not passed on.
-  const nav = CLUB_ADMIN_NAV
+  const menuSwitches = useMenuSwitches();
+  const nav = applyMenuSwitches("club", CLUB_ADMIN_NAV, menuSwitches)
     .filter((n) => keepNavItem(n.to, eventsVisible))
     .map((n) => (n.moduleKey === "goal_setting" ? { ...n, moduleKey: undefined } : n));
   return (

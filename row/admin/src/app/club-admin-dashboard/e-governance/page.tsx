@@ -21,7 +21,7 @@ import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPage
 import { fmtInt } from "@/components/dashboard/formatters";
 import { Chip } from "@/components/base/badges/chip";
 import { Button } from "@/components/base/buttons/button";
-import { Tab, TabList, Tabs } from "@/components/base/tabs/tabs";
+import PillTabs from "@/components/ag/PillTabs";
 
 // Tabs render their module inline (embedded) rather than navigating away.
 // Default tab = Club Monthly Report.
@@ -135,7 +135,7 @@ export default function ClubAdminEGovernancePage() {
   );
 }
 
-// ── Tab strip: BoardUI underline tabs; each tab swaps the section below inline ──
+// ── Tab strip: navy pill tabs (owner 10 Dec); each tab swaps the section below inline ──
 function useEGovTabsOn(): Record<EGovTab, boolean> {
   const cmr = useFeatureOn("club_monthly_report");
   const ocv = useFeatureOn("ocv");
@@ -145,13 +145,5 @@ function useEGovTabsOn(): Record<EGovTab, boolean> {
 
 function EGovTabBar({ active, onChange }: { active: EGovTab; onChange: (k: EGovTab) => void }) {
   const tabOn = useEGovTabsOn();
-  return (
-    <div className="min-w-0 overflow-x-auto">
-      <Tabs selectedKey={active} onSelectionChange={(k) => onChange(k as EGovTab)}>
-        <TabList aria-label="E-Governance sections" className="w-max">
-          {EGOV_TABS.filter((t) => tabOn[t.key]).map((t) => <Tab key={t.key} id={t.key}>{t.label}</Tab>)}
-        </TabList>
-      </Tabs>
-    </div>
-  );
+  return <PillTabs label="E-Governance sections" tabs={EGOV_TABS.filter((t) => tabOn[t.key])} active={active} onChange={onChange} />;
 }

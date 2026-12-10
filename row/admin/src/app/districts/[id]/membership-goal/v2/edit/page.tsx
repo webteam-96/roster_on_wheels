@@ -373,7 +373,6 @@ export default function DistrictMembershipGoalV2EditPage() {
             </div>
             <aside className="rounded-2lg bg-background-secondary-default p-5" aria-label="Current standing">
               <h2 className="m-0 text-headline-semibold text-text-primary">Current standing</h2>
-              <p className="m-0 mt-1 text-body-regular text-text-secondary">Live district-wide member count from the dashboard.</p>
               <p className="m-0 mt-5 text-caption-1-medium text-text-secondary">Current total members</p>
               <p className="m-0 mt-1 text-[40px] leading-none font-medium tabular-nums text-text-primary">{currentTotal == null ? "–" : currentTotal.toLocaleString()}</p>
               {targetTotal && currentTotal != null && Number(targetTotal) > 0 && (

@@ -90,10 +90,6 @@ function ClubReportV2PageStub() {
             </div>
             <div className="flex-1">
               <h2 className="text-title-3-medium text-text-primary">District Awards</h2>
-              <p className="text-sm text-text-secondary mt-1">
-                Download for this club only. Year is picked from the global search dropdown
-                (current year if none selected).
-              </p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
@@ -455,32 +451,21 @@ export function ClubReportV2PageImpl({ clubId: propClubId, embedded = false, yea
                 done on DistrictReportContent so the export-only workflow
                 isn't blocked by stat-card rendering. */}
 
-            {embedded && (
-              <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden mb-4">
-                <div className="px-5 py-3 border-b border-separator-border">
-                  <h3 className="text-headline-semibold text-text-primary">Communication Logs</h3>
-                  <p className="text-xs text-text-secondary mt-0.5">Delivery status of email sent to your club&apos;s members</p>
-                </div>
-                <div className="p-4 flex flex-wrap gap-3">
-                  <Link href="/club-admin-dashboard/custom-reports" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text hover:border-blue-200">
-                    <FileSpreadsheet size={14} /> Report Builder
-                  </Link>
-                  <Link href="/club-admin-dashboard/email-log" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text hover:border-blue-200">
-                    <Mail size={14} /> Email Log
-                  </Link>
-                </div>
-              </div>
-            )}
-
             {/* ── Per-section export rows ─────────────────────────────── */}
             <div className="bg-background-primary-default rounded-2lg border border-separator-border overflow-hidden">
-              <div className="px-5 py-3 border-b border-separator-border">
-                <h3 className="text-headline-semibold text-text-primary">
-                  Section Exports
-                </h3>
-                <p className="text-xs text-text-secondary mt-0.5">
-                  Download each module as a styled Excel workbook · RY {yearLabel}
-                </p>
+              {/* Communication Logs card merged in (owner 10 Dec): its two links sit on this header line. */}
+              <div className="px-5 py-3 border-b border-separator-border flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-headline-semibold text-text-primary">Section Exports</h3>
+                {embedded && (
+                  <div className="flex flex-wrap gap-3">
+                    <Link href="/club-admin-dashboard/custom-reports" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text hover:border-blue-200">
+                      <FileSpreadsheet size={14} /> Report Builder
+                    </Link>
+                    <Link href="/club-admin-dashboard/email-log" className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border border-separator-border text-text-primary hover:bg-background-secondary-default hover:text-status-blue-text hover:border-blue-200">
+                      <Mail size={14} /> Email Log
+                    </Link>
+                  </div>
+                )}
               </div>
 
               <ul className="divide-y divide-separator-border">

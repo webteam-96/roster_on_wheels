@@ -194,7 +194,6 @@ export default function PotentialMembersV2Page() {
           <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <h3 className="text-headline-semibold text-text-primary">Potential Members</h3>
-              <p className="text-xs text-text-secondary mt-0.5">Prospective members the club may invite to join</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-full sm:w-auto">

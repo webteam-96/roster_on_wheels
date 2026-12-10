@@ -11,7 +11,6 @@ export function Section({ title, hint, children }: { title: string; hint?: strin
       <CardContent className="space-y-4 p-6">
         <div>
           <h3 className="text-base font-semibold">{title}</h3>
-          {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
         </div>
         {children}
       </CardContent>

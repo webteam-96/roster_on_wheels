@@ -333,7 +333,6 @@ export default function AgMyClubs({ showMembers = true, showProjects = true }: {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="ag-your-clubs" className="m-0 text-title-2-semibold text-text-primary">Your clubs</h2>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">{SORT_OPTIONS.find((o) => o.key === sort)?.caption}</p>
           </div>
           <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
             <SearchField aria-label="Search clubs" placeholder="Search clubs or presidents" value={search}

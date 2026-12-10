@@ -216,7 +216,6 @@ export default function DistrictEventsV2Page() {
             <div className="flex flex-col gap-3 border-b border-separator-border px-6 py-4 xl:flex-row xl:items-center xl:justify-between">
               <div>
                 <h2 className="m-0 text-headline-semibold text-text-primary">Event records</h2>
-                <p className="m-0 mt-0.5 text-caption-1-regular text-text-secondary">District-executed events · {loading ? "..." : `Showing ${items.length} of ${totalCount}`}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <V2Select aria-label="Rotary year" value={yearId} onChange={(e) => { setYearId(e.target.value); setPage(1); }} className="w-full sm:w-44">

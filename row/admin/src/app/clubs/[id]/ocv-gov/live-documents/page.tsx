@@ -221,7 +221,6 @@ export default function LiveDocumentsPage() {
             </Button>
             <div>
               <h2 className="text-2xl font-bold tracking-tight text-primary">Live Documents</h2>
-              <p className="text-muted-foreground text-base">{clubName}: Download Excel reports module-wise</p>
             </div>
           </div>
           {!loading && years.length > 0 && (

@@ -817,7 +817,6 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
         <div className={cx("flex flex-wrap items-start justify-between gap-3 px-4 sm:px-6", hideLead ? "hidden" : "pt-5")}>
           <div className="min-w-0">
             <h2 className="m-0 text-headline-semibold text-text-primary">District Awards configuration</h2>
-            <p className="m-0 mt-1 text-body-regular text-text-secondary">{fe ? "Categories, description, Auto Fetch and Manual Entry questions, and the club leaderboard." : "Categories, description, auto and manual questions, and the club leaderboard."}</p>
           </div>
           {!hideLead && statusBlock}
         </div>

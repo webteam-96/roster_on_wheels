@@ -168,7 +168,6 @@ function MonthlyChart({
       <div className="flex items-center justify-between mb-3">
         <div>
           <h3 className="text-base font-semibold text-slate-800">{title}</h3>
-          <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
         </div>
       </div>
       {data.length === 0 ? (
@@ -336,7 +335,6 @@ export default function AgExcellencePage() {
 
         <div className="bg-card rounded-2lg border border-slate-200 p-5">
           <h3 className="text-base font-semibold text-slate-800 mb-1">District Awards Scores by Club</h3>
-          <p className="text-xs text-slate-400 mb-4">Stacked bar: each colour is a scoring category</p>
           {citationBarData.length === 0 ? (
             <p className="text-xs text-slate-400">No citation data yet.</p>
           ) : (

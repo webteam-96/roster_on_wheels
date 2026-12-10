@@ -7050,6 +7050,17 @@ export async function setFeature(key: string, enabled: boolean) {
   await api.put(`/api/features/${encodeURIComponent(key)}`, { enabled });
 }
 
+/** Super Admin changes to the club / district side menus (api/Controllers/MenuSwitchesController.cs). */
+export type MenuSwitch = { menu: "club" | "district"; path: string; visible: boolean };
+
+export async function getMenuSwitches(): Promise<MenuSwitch[]> {
+  return (await api.get("/api/menu-switches")).data;
+}
+
+export async function setMenuSwitch(s: MenuSwitch) {
+  await api.put("/api/menu-switches", s);
+}
+
 // ─── Grants (api/Controllers/GrantsController.cs; flagged module "grants") ───
 import type {
   GrantApplication, GrantApplicationListItem, GrantActionBody, GrantAttachment, GrantCashFlow, GrantClubOverview,

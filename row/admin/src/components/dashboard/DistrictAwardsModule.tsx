@@ -758,7 +758,6 @@ export default function DistrictAwardsModule({ districtId, rotarySections, fetch
         <div className="px-5 py-3 border-b border-slate-100 flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h3 className="text-sm font-semibold text-slate-800">District Awards Configuration</h3>
-            <p className="text-xs text-slate-500 mt-0.5">{fe ? "Categories, description, Auto Fetch & Manual Entry questions, and club leaderboard" : "Categories, description, auto & manual questions, and club leaderboard"}</p>
           </div>
           {/* Status + SuperAdmin-only enable/disable. Disabled ⇒ clubs are read-only (API-enforced). */}
           <div className="flex items-center gap-2 shrink-0">

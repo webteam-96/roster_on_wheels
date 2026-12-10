@@ -259,9 +259,6 @@ export default function BoardOfDirectorsV2Page() {
           <div className="px-6 py-4 border-b border-separator-border flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <h3 className="text-headline-semibold text-text-primary">Board of Directors</h3>
-              <p className="text-xs text-text-secondary mt-0.5">
-                {clubName || "–"} · executive board roster
-              </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <V2Select

@@ -90,18 +90,12 @@ function ClubRcc() {
     })();
     return () => { cancelled = true; };
   }, [fetchForm, selectedClubId, syncTick]);
-  // Same height and corners as the Sync button next to it.
+  // Report sits beside Sync in the navy header (owner 10 Dec), so the light button style.
   const reportBtn = (
-    <Button onClick={downloadReport} disabled={dl.busy || forms.length === 0}
+    <Button variant="secondary" onClick={downloadReport} disabled={dl.busy || forms.length === 0}
       leadingIcon={dl.is("report") ? undefined : RiDownloadLine}>
       {dl.is("report") ? dl.bar("report") : "Report"}
     </Button>
-  );
-  const title = (
-    <div className="min-w-0">
-      <h2 className="m-0 text-headline-semibold text-text-primary">Rotary Club Central</h2>
-      <div className="mt-1 text-body-regular text-text-secondary">Synced from Rotary.org, read only.</div>
-    </div>
   );
   // Membership / Foundation Quarterly + Month-wise on their section's heading bar (user 2026-11-20).
   const splitOf = (s: SectionView) => {
@@ -120,22 +114,17 @@ function ClubRcc() {
           <HeroChip>Read only</HeroChip>
         </>}
         title="RCC Goals"
+        // Sync from Rotary.org + Report beside the title (owner 10 Dec); the date is the Last Synced tile.
+        // Every year: the server decides who may sync that year (user 2026-11-23).
+        action={selectedClubId
+          ? <RotaryOrgSync yearId={yearId} clubId={selectedClubId} tone="dark" quiet onSynced={onSynced} actions={reportBtn} />
+          : reportBtn}
         lead={<>The goals {forms[0]?.entityName ?? "the club"} set in Rotary Club Central, with what it has achieved, straight from Rotary.org.</>}
       >
         <HeroTile label="Goals Tracked" value={sections ? sections.reduce((t, x) => t + x.cards.length, 0) : "–"} sub="From Rotary.org" />
         <HeroTile label="Sections" value={sections ? sections.length : "–"} sub="Rotary priorities" />
-        <HeroTile label="Last Synced" value={updatedOn ?? "Never"} sub="Sync below to refresh" />
+        <HeroTile label="Last Synced" value={updatedOn ?? "Never"} sub="Sync to refresh" />
       </AgHero>
-      {/* Header (user 2026-11-20): title + club / year left, Sync from Rotary.org + Report right, one line;
-          the info text under them in one yellow alert. */}
-      {selectedClubId ? (   // every year: the server decides who may sync that year (user 2026-11-23)
-        <RotaryOrgSync yearId={yearId} clubId={selectedClubId} tone="light" onSynced={onSynced} alert lead={title} actions={reportBtn} />
-      ) : (
-        <div className="flex flex-col items-stretch gap-2">
-          <div className="flex flex-wrap items-center gap-2.5">{title}<span className="flex-1" />{reportBtn}</div>
-          {updatedOn && <p className="m-0 rounded-2lg bg-status-orange-background px-4 py-3 text-body-semibold text-status-orange-text">Updated from Rotary.org as on {updatedOn}</p>}
-        </div>
-      )}
       {!selectedClubId && <p className="m-0 p-6 text-body-regular text-text-secondary">Select a club.</p>}
       {error && <AgError message={error} />}
       {selectedClubId && !sections && !error && (

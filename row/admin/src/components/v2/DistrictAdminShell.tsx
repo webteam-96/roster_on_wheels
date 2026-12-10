@@ -13,6 +13,7 @@ import DistrictAdminTopbarStatus from "@/components/dashboard/DistrictAdminTopba
 import DistrictAdminYearSelector from "@/components/dashboard/DistrictAdminYearSelector";
 import DistrictScope from "@/components/dashboard/DistrictScope";
 import { DISTRICT_ADMIN_NAV } from "@/app/district-admin-dashboard/nav";
+import { applyMenuSwitches, useMenuSwitches } from "@/lib/menuSwitches";
 import { DISTRICT_ADMIN_ICONS } from "@/app/district-admin-dashboard/navIcons";
 import { useEventsMenuVisible } from "@/components/events/useEventsMenu";
 import { keepNavItem } from "@/lib/events/menu";
@@ -30,7 +31,8 @@ export interface DistrictAdminShellProps {
 export default function DistrictAdminShell({ pageTitle, activeNavHref, children }: DistrictAdminShellProps) {
   const eventsVisible = useEventsMenuVisible();
   // Goal Setting is always visible (no coming-soon gate), so its module key is not passed on.
-  const nav = DISTRICT_ADMIN_NAV
+  const menuSwitches = useMenuSwitches();
+  const nav = applyMenuSwitches("district", DISTRICT_ADMIN_NAV, menuSwitches)
     .filter((n) => keepNavItem(n.to, eventsVisible))
     .map((n) => (n.moduleKey === "goal_setting" ? { ...n, moduleKey: undefined } : n));
   return (

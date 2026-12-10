@@ -208,9 +208,6 @@ export default function ChangeThemeV2Page() {
               </div>
               <div>
                 <h3 className="text-headline-semibold text-text-primary">Choose a theme</h3>
-                <p className="text-xs text-text-secondary">
-                  {themes.length} theme{themes.length === 1 ? "" : "s"} available · click a card to switch
-                </p>
               </div>
             </div>
 

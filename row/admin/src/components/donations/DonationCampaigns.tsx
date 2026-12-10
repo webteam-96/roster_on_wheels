@@ -118,10 +118,6 @@ export default function DonationCampaigns({ scope, scopeId, basePath }: { scope:
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-primary">Donations</h2>
-          <p className="text-base text-muted-foreground">
-            Fundraising campaigns with a goal and dates. Each has a public giving page and a QR code. Donors get a
-            receipt letter by email.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" className="gap-1.5">

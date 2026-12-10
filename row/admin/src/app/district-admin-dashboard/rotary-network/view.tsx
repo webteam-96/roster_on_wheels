@@ -332,7 +332,6 @@ export function DistrictRotaryNetworkView({ embedded = false }: { embedded?: boo
         <div className="px-5 py-4 border-b border-separator-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h3 className="m-0 text-headline-semibold text-text-primary">Members by club</h3>
-            <p className="m-0 mt-0.5 text-body-regular text-text-secondary">Terminated and prospective members across every club in the district</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {view === "terminated" && (

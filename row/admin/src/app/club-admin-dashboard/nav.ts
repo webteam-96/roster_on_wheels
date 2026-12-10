@@ -7,40 +7,67 @@ import type { NavItem } from "@/components/dashboard/DashboardShell";
 // one page left it is a direct link (components/ag/navSections.ts).
 const B = "/club-admin-dashboard";
 export const CLUB_ADMIN_NAV: NavItem[] = [
+  // Owner 10 Dec: every entry can be shown or hidden by a Super Admin (Settings > Menus, lib/menuSwitches.ts).
+  // `defaultOff` = taken off the menu on 9 Dec (owner, RIZones shape): hidden until a Super Admin turns it on.
+  // Pages open by URL either way.
   { section: "Dashboard", to: `${B}/dashboard/overview`, label: "Overview" },
-  // Owner 9 Dec, as on RIZones: Directory, Board of Directors and Past Presidents are tabs of Dashboard (no separate
-  // Members item). Member Lists (same list as Directory), Contacts, Profile Updates (the Directory row has an edit
-  // button) and RI Data are off the menu; their pages stay reachable by URL.
+  { section: "Dashboard", to: `${B}/member-insights`, label: "Member Insights", moduleKey: "directory", defaultOff: true },
+  // Owner 9 Dec, as on RIZones: Directory, Board of Directors and Past Presidents are tabs of Dashboard.
   { section: "Dashboard", to: `${B}/membership`, label: "Directory", moduleKey: "directory" },
   { section: "Dashboard", to: `${B}/board-of-directors`, label: "Board of Directors" },
   { section: "Dashboard", to: `${B}/past-presidents`, label: "Past Presidents" },
 
+  { section: "Members", to: `${B}/member-lists`, label: "Member Lists", moduleKey: "directory", defaultOff: true },
+  { section: "Members", to: `${B}/contacts`, label: "Contacts", defaultOff: true },
+  { section: "Members", to: `${B}/profile-updates`, label: "Profile Updates", defaultOff: true },
+  { section: "Members", to: `${B}/ri-data`, label: "RI Data", moduleKey: "directory", defaultOff: true },
+  { section: "Members", to: `${B}/committees`, label: "Committees", defaultOff: true },
+
+  { section: "Meetings & Events", to: `${B}/attendance`, label: "Attendance", defaultOff: true },
+  { section: "Meetings & Events", to: `${B}/speakers`, label: "Speakers & Duties", defaultOff: true },
+  { section: "Meetings & Events", to: `${B}/speaker-bureau`, label: "Speaker Bureau", defaultOff: true },
   // Kaizen Events hub inside the club layout (also at /events/manage); shown per lib/events/menu.ts.
   { section: "Meetings & Events", to: `${B}/events`, label: "Events" },
 
   { section: "Projects", to: `${B}/service-projects-and-public-image`, label: "Service Projects & Public Image", moduleKey: "community_service" },
+  { section: "Projects", to: `${B}/volunteers`, label: "Volunteers", defaultOff: true },
+  { section: "Projects", to: `${B}/service-hours`, label: "Service Hours", defaultOff: true },
+  { section: "Projects", to: `${B}/youth-programs`, label: "Youth Programs", defaultOff: true },
 
   { section: "Foundation & Giving", to: `${B}/foundation`, label: "The Rotary Foundation", moduleKey: "trf_contribution" },
   { section: "Foundation & Giving", to: `${B}/foundation-designations`, label: "Foundation Designations", moduleKey: "directory" },
   { section: "Foundation & Giving", to: `${B}/donations`, label: "Donations" },
   { section: "Foundation & Giving", to: `${B}/grants`, label: "Grants" },
 
-  // Owner 9 Dec: Goals keeps only RCC Goals (other goal pages stay reachable by URL, not in the menu).
+  { section: "Goals", to: `${B}/goal-setting`, label: "Goal Setting", moduleKey: "goal_setting", defaultOff: true },
+  { section: "Goals", to: `${B}/targets`, label: "Targets", defaultOff: true },
+  { section: "Goals", to: `${B}/rcc-goals`, label: "RCC & District Goals", moduleKey: "goal_setting", defaultOff: true },
   { section: "Goals", to: `${B}/rcc`, label: "RCC Goals", moduleKey: "goal_setting" },
+  { section: "Goals", to: `${B}/district-set-goals`, label: "District Set Goals", moduleKey: "goal_setting", defaultOff: true },
 
-  // Named as in the district menu. Report Builder opens from a button on E-Governance > Reports (URL still works).
+  // Named as in the district menu. Report Builder also opens from a button on E-Governance > Reports.
   { section: "Club Reporting", to: `${B}/e-governance`, label: "E-Governance", moduleKey: "reports" },
+  { section: "Club Reporting", to: `${B}/custom-reports`, label: "Report Builder", defaultOff: true },
 
   { section: "Communication", to: `${B}/communication`, label: "Communication", moduleKey: "announcements" },
+  { section: "Communication", to: `${B}/surveys`, label: "Surveys", defaultOff: true },
 
-  // Owner 9 Dec, same clean-up as the district menu: Committees, Speaker Bureau, Service Hours, Youth Programs, Surveys
-  // and the whole Engagement item (Engagement, Anniversaries, Participation Points, Member Map, Business Directory,
-  // Chat Moderation) are off the menu, and so are Member Insights, Attendance, Speakers & Duties, Volunteers and
-  // Accounts. Pages stay reachable by URL.
+  { section: "Engagement", to: `${B}/engagement`, label: "Engagement", defaultOff: true },
+  { section: "Engagement", to: `${B}/anniversaries`, label: "Anniversaries", defaultOff: true },
+  { section: "Engagement", to: `${B}/participation-points`, label: "Participation Points", defaultOff: true },
+  { section: "Engagement", to: `${B}/member-map`, label: "Member Map", defaultOff: true },
+  { section: "Engagement", to: `${B}/business-directory`, label: "Business Directory", defaultOff: true },
+  { section: "Engagement", to: `${B}/chat-moderation`, label: "Chat Moderation", defaultOff: true },
 
-  // Owner 9 Dec: one item, "Club Dues", with only the Club Dues page. Payments, District Dues and Wallet are off the
-  // menu (pages stay reachable by URL). Club Admin sees own club only, SuperAdmin creates from /settings.
+  // Club Admin sees own club only, SuperAdmin creates from /settings.
   { section: "Club Dues", to: `${B}/membership-dues`, label: "Club Dues", moduleKey: "membership_dues" },
+  // Club accounts: chart, journal, P&L, balance sheet, budget.
+  { section: "Club Dues", to: `${B}/accounts`, label: "Accounts", defaultOff: true },
+  // Connect the club's own Stripe / PayPal account (instances without split payments).
+  { section: "Club Dues", to: `${B}/payment-accounts`, label: "Payments", feature: "payments.connect", defaultOff: true },
+  // District Dues: office bearers only (the layout filters it for everyone else; the API re-checks).
+  { section: "Club Dues", to: `${B}/club-dues`, label: "District Dues", officerOnly: true, defaultOff: true },
+  { section: "Club Dues", to: `${B}/wallet`, label: "Wallet", feature: "modules.wallet", defaultOff: true },
 
   { section: "Club Website", to: `${B}/my-club-website`, label: "My Club Website", moduleKey: "website_data" },
 

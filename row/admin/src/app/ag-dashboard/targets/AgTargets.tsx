@@ -198,7 +198,7 @@ export default function AgTargets({ districtId, districtNumber, yearId, ready, c
             <AgTable label="Targets by club">
               <thead>
                 <tr>
-                  <th scope="col" className={cx(agTh, stickyCol, "bg-background-secondary-default")}>Club</th>
+                  <th scope="col" className={cx(agTh, stickyCol, "bg-accent-950")}>Club</th>
                   <th scope="col" className={agTh}>Status</th>
                   {cols.map((m) => <th key={m.key} scope="col" className={cx(agTh, "text-end!")} title={m.hint}>{m.label}</th>)}
                 </tr>

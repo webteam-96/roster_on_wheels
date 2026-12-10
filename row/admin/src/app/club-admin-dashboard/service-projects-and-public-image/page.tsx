@@ -35,9 +35,8 @@ import type {
 } from "@/types/clubAdminDashboard";
 import { fmtInt, fmtDate } from "@/components/dashboard/formatters";
 import { ListPageSkeleton } from "@/components/row/AppKit";
-import { AG, AgCard, AgError, AgKpi, AgPageSkeleton, AgPill, AgProgress, AgSectionHead, AgTable, agTd, agTh, type AgTone } from "@/components/ag/AgUi";
+import { AgCard, AgError, AgPageSkeleton, AgPill, AgTable, agTd, agTh, type AgTone } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button, ButtonLink } from "@/components/base/buttons/button";
 import { Chip, type ChipColor } from "@/components/base/badges/chip";
 import { Counter } from "@/components/base/badges/counter";
@@ -45,7 +44,7 @@ import { Pagination } from "@/components/base/pagination/pagination";
 import { SearchField } from "@/components/base/search-field/search-field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { Spinner } from "@/components/base/spinner/spinner";
-import { Tab, TabList, Tabs } from "@/components/base/tabs/tabs";
+import PillTabs from "@/components/ag/PillTabs";
 import { cx } from "@/utils/cx";
 // Base URL the RI Flow-Bot export uses to build absolute photo URLs for the extension.
 const SYNC_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -228,17 +227,12 @@ export default function ServiceProjectsAndPublicImagePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader overview={overview} />
-      {/* "Sync Projects to Rotary.org" also here (user 2026-11-26; the Dashboard keeps its card): to the right of the tabs,
-          only on the avenues the extension syncs. The space is kept on every tab so nothing moves (phones: no empty gap). */}
-      <div className="flex flex-wrap items-center gap-3">
-        <AvenueTabBar active={activeTab} onChange={handleTabChange} />
-        <div className="ml-auto flex items-center sm:min-h-13 max-sm:empty:hidden">
-          {(isSuperAdmin || isAdmin) && activeTab in AVENUE_LABELS && activeTab !== "club_service" && (selectedClubId ?? (overview.club as any)?.clubId) && (
-            <SyncProjectsToRotaryOrgCard compact clubId={Number(selectedClubId ?? (overview.club as any)?.clubId)} />
-          )}
-        </div>
-      </div>
+      {/* Sync button in the header (owner 10 Dec), only on the avenues the extension syncs. */}
+      <PageHeader overview={overview} tab={activeTab} avenue={avenueData}
+        action={(isSuperAdmin || isAdmin) && activeTab in AVENUE_LABELS && activeTab !== "club_service" && Number(selectedClubId ?? (overview.club as any)?.clubId) ? (
+          <SyncProjectsToRotaryOrgCard compact clubId={Number(selectedClubId ?? (overview.club as any)?.clubId)} />
+        ) : undefined} />
+      <AvenueTabBar active={activeTab} onChange={handleTabChange} />
 
       <AgTabSwap id={activeTab}>
         {activeTab === "all" ? (
@@ -261,8 +255,33 @@ export default function ServiceProjectsAndPublicImagePage() {
 // ── Top header ─────────────────────────────────────────────────────────
 
 // AG design (owner 3 Dec): navy lead card with the year's totals; the avenue tabs and tables follow.
-function PageHeader({ overview }: { overview: ServiceProjectsOverviewResponse }) {
+// Owner 10 Dec: an avenue tab's figures replace the totals here; no separate figure card under the tabs.
+function PageHeader({ overview, tab, avenue, action }: {
+  overview: ServiceProjectsOverviewResponse; tab: AvenueTab; avenue: ServiceProjectsAvenueDetailResponse | null; action?: ReactNode;
+}) {
   const k = overview.kpis;
+  const a = avenue?.kpis;
+  const dash = "–"; // the tab's figures are still loading
+  const tiles = tab === "all" ? (
+    <>
+      <HeroTile label="Projects" value={fmtInt(k.totalProjects)} sub="Across all avenues" />
+      <HeroTile label="Beneficiaries" value={fmtInt(k.totalBeneficiaries)} sub="Lives impacted" />
+      <HeroTile label="Project Cost" value={shortMoney(Number(k.totalCost), overview.targetCurrency)} sub="Amount invested" />
+      <HeroTile label="Man Hours" value={fmtInt(k.totalManHours)} sub="Volunteer time" />
+    </>
+  ) : tab === "club_service" ? (
+    <>
+      <HeroTile label="Meetings Held" value={a ? fmtInt(a.meetingsHeld ?? 0) : dash} sub={`RY ${avenue?.selectedYearLabel || overview.club.yearLabel}`} />
+      <HeroTile label="Avg Attendance" value={a ? `${Math.round(Number(a.avgAttendancePercent ?? 0))}%` : dash} sub="Across meetings" />
+    </>
+  ) : (
+    <>
+      <HeroTile label="Projects" value={a ? fmtInt(a.projects ?? 0) : dash} sub={avenue?.avenueName ?? AVENUE_TABS.find((t) => t.key === tab)?.label} />
+      <HeroTile label="Beneficiaries" value={a ? fmtInt(a.beneficiaries ?? 0) : dash} sub="Lives impacted" />
+      <HeroTile label="Amount Spent" value={a ? shortMoney(Number(a.amountSpent ?? 0), avenue!.targetCurrency) : dash} sub="Project investment" />
+      <HeroTile label="Man Hours" value={a ? fmtInt(a.manHours ?? 0) : dash} sub="Volunteer time" />
+    </>
+  );
   return (
     <AgHero
       chips={<>
@@ -270,12 +289,10 @@ function PageHeader({ overview }: { overview: ServiceProjectsOverviewResponse })
         <HeroChip>Meetings held {fmtInt(k.meetingsHeld)}</HeroChip>
       </>}
       title="Service Projects & Public Image"
+      action={action}
       lead={<>Every project {overview.club.clubName} ran this Rotary year across the avenues of service, and the people it reached.</>}
     >
-      <HeroTile label="Projects" value={fmtInt(k.totalProjects)} sub="Across all avenues" />
-      <HeroTile label="Beneficiaries" value={fmtInt(k.totalBeneficiaries)} sub="Lives impacted" />
-      <HeroTile label="Project Cost" value={shortMoney(Number(k.totalCost), overview.targetCurrency)} sub="Amount invested" />
-      <HeroTile label="Man Hours" value={fmtInt(k.totalManHours)} sub="Volunteer time" />
+      {tiles}
     </AgHero>
   );
 }
@@ -283,39 +300,15 @@ function PageHeader({ overview }: { overview: ServiceProjectsOverviewResponse })
 // ── Horizontal tab bar ─────────────────────────────────────────────────
 
 function AvenueTabBar({ active, onChange }: { active: AvenueTab; onChange: (k: AvenueTab) => void }) {
-  // BoardUI underline tabs; each tab only switches the section below (no panels), the URL keeps ?tab=.
-  return (
-    <div className="min-w-0 overflow-x-auto">
-      <Tabs selectedKey={active} onSelectionChange={(k) => onChange(k as AvenueTab)}>
-        <TabList aria-label="Avenues" className="w-max">
-          {AVENUE_TABS.map((t) => <Tab key={t.key} id={t.key}>{t.label}</Tab>)}
-        </TabList>
-      </Tabs>
-    </div>
-  );
+  // Navy pill tabs (owner 10 Dec); each tab only switches the section below, the URL keeps ?tab=.
+  return <PillTabs label="Avenues" tabs={AVENUE_TABS} active={active} onChange={onChange} />;
 }
 
-/** One card with the figures side by side, hairline dividers between them (not a row of separate boxes). */
-function KpiGrid({ items, className }: { items: { label: string; value: string; sub: string }[]; className: string }) {
-  return (
-    <AgCard padded={false}>
-      <div className={cx("grid", className)}>
-        {items.map((i) => (
-          <div key={i.label} className="border-separator-border p-5 [&:not(:first-child)]:border-s max-sm:[&:nth-child(odd)]:border-s-0 max-sm:[&:nth-child(n+3)]:border-t">
-            <AgKpi label={i.label} value={i.value} sub={i.sub} />
-          </div>
-        ))}
-      </div>
-    </AgCard>
-  );
-}
-
-function SectionBar({ title, hint, children }: { title: string; hint: string; children?: ReactNode }) {
+function SectionBar({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h3 className="m-0 text-headline-semibold text-text-primary">{title}</h3>
-        <p className="m-0 mt-1 text-body-regular text-text-secondary">{hint}</p>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
@@ -325,64 +318,11 @@ function SectionBar({ title, hint, children }: { title: string; hint: string; ch
 // ── "All" — overview KPIs + per-avenue summary table ────────────────────
 
 function OverviewSection({ overview }: { overview: ServiceProjectsOverviewResponse }) {
-  const k = overview.kpis;
-  const byProjects = [...overview.avenues].sort((a, b) => b.projects - a.projects);
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <AgCard className="lg:col-span-7">
-          <AgSectionHead title="Projects by Avenue" hint={`Highest first · ${overview.selectedYearLabel}`} />
-          {byProjects.every((a) => a.projects === 0) ? (
-            <p className="m-0 py-12 text-center text-body-regular text-text-secondary">No projects entered for this year yet.</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={byProjects.length * 40 + 16}>
-              <BarChart data={byProjects} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }}>
-                <CartesianGrid horizontal={false} stroke={AG.line} />
-                <XAxis type="number" allowDecimals={false} hide />
-                <YAxis type="category" dataKey="avenueName" width={130} tick={{ fontSize: 12, fill: AG.muted }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: `1px solid ${AG.line}`, boxShadow: "none" }} cursor={false} />
-                <Bar dataKey="projects" name="Projects" fill={AG.blue} radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false}>
-                  <LabelList dataKey="projects" position="right" style={{ fontSize: 12, fill: AG.ink }} />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </AgCard>
-        <AgCard className="lg:col-span-5">
-          <AgSectionHead title="Where the money went" hint="Project cost by avenue" />
-          {Number(k.totalCost) > 0 ? (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-baseline gap-2">
-                <span className="text-display-4-medium tabular-nums text-text-primary">{shortMoney(Number(k.totalCost), overview.targetCurrency)}</span>
-                <span className="text-body-medium text-text-secondary">in total</span>
-              </div>
-              {/* Ranked list, not a legend: avenue names are long and must not truncate. */}
-              <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
-                {[...overview.avenues].filter((a) => a.cost > 0).sort((x, y) => y.cost - x.cost).map((a) => {
-                  const share = (Number(a.cost) / Number(k.totalCost)) * 100;
-                  return (
-                    <li key={a.avenueKey} className="flex flex-col gap-1.5">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="truncate text-body-medium text-text-primary">{a.avenueName}</span>
-                        <span className="shrink-0 text-body-semibold tabular-nums text-text-primary">
-                          {shortMoney(Number(a.cost), overview.targetCurrency)}
-                          <span className="ms-2 inline-block w-10 text-end text-body-2-medium text-text-secondary">{share < 1 ? "<1" : Math.round(share)}%</span>
-                        </span>
-                      </div>
-                      <AgProgress value={share} label={`${a.avenueName}: ${Math.round(share)}% of project cost`} />
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ) : (
-            <p className="m-0 py-12 text-center text-body-regular text-text-secondary">No project cost recorded this year.</p>
-          )}
-        </AgCard>
-      </div>
-
+      {/* "Projects by Avenue" and "Where the money went" cards removed (owner 10 Dec): the table below has both. */}
       <AgCard padded={false}>
-        <SectionBar title="All Avenues" hint={`Summary by avenue · ${overview.selectedYearLabel}`} />
+        <SectionBar title="All Avenues" />
         <div className="px-6 pb-6">
           <AgTable label="All Avenues">
             <thead>
@@ -528,7 +468,6 @@ function ClubServiceSection({
 }) {
   const { canManage, editableYears, viewingYearLabel } =
     useAvenuePermissions(clubId, data.selectedYearId ?? yearId, data.availableYears);
-  const k = data.kpis;
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
@@ -593,18 +532,8 @@ function ClubServiceSection({
       {!canManage && (
         <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
       )}
-      {/* Club Service KPIs — "Avg Attendance Stayed" and "Members on Roll"
-          removed per user request 2026-06-12 (item #10). */}
-      <KpiGrid
-        className="grid-cols-2"
-        items={[
-          { label: "Meetings Held",  value: fmtInt(k.meetingsHeld ?? 0),                           sub: `RY ${data.selectedYearLabel || "–"}` },
-          { label: "Avg Attendance", value: `${Math.round(Number(k.avgAttendancePercent ?? 0))}%`, sub: "Across meetings" },
-        ]}
-      />
-
       <AgCard padded={false}>
-        <SectionBar title="Club Service" hint={`Meeting record · ${data.selectedYearLabel}`}>
+        <SectionBar title="Club Service">
           {/* Local YearSelect removed — use global topbar year selector. */}
           <SearchBox value={search} onChange={setSearch} />
           {canManage && (
@@ -743,7 +672,6 @@ function NonClubAvenueSection({
 }) {
   const { canManage, editableYears, viewingYearLabel } =
     useAvenuePermissions(clubId, data.selectedYearId ?? yearId, data.availableYears);
-  const k = data.kpis;
   const [subTab, setSubTab] = useState<"one_time" | "ongoing">("one_time");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -902,18 +830,8 @@ function NonClubAvenueSection({
       {!canManage && (
         <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />
       )}
-      <KpiGrid
-        className="grid-cols-2 lg:grid-cols-4"
-        items={[
-          { label: "Projects",      value: fmtInt(k.projects ?? 0),      sub: data.avenueName },
-          { label: "Beneficiaries", value: fmtInt(k.beneficiaries ?? 0), sub: "Lives impacted" },
-          { label: "Amount Spent",  value: shortMoney(Number(k.amountSpent ?? 0), data.targetCurrency), sub: "Project investment" },
-          { label: "Man Hours",     value: fmtInt(k.manHours ?? 0),      sub: "Volunteer time" },
-        ]}
-      />
-
       <AgCard padded={false}>
-        <SectionBar title={data.avenueName} hint={`Project records · ${data.selectedYearLabel}`}>
+        <SectionBar title={data.avenueName}>
           {showTypeFilter && (
             <SegmentedControl
               aria-label="Project type"
