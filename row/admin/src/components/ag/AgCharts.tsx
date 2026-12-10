@@ -37,7 +37,7 @@ export function AgShareBar({ items, metric, total, extra }: { items: AgShareItem
   const sum = items.reduce((s, i) => s + i.value, 0);
   const pct = (v: number) => (sum > 0 ? (v / sum) * 100 : 0);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <div className="flex items-baseline gap-2">
         <span className="text-display-4-medium tabular-nums text-text-primary">{total}</span>
         <span className="text-body-medium text-text-secondary">{metric} in total</span>
@@ -51,7 +51,8 @@ export function AgShareBar({ items, metric, total, extra }: { items: AgShareItem
           <span key={i.id} className="h-full first:rounded-s-full last:rounded-e-full" style={{ width: `${pct(i.value)}%`, background: clubColor(idx) }} />
         ))}
       </div>
-      <ul className="m-0 grid list-none gap-x-6 gap-y-3 p-0 sm:grid-cols-2">
+      {/* Two legend columns only when the card is wide enough (container width, not screen width). */}
+      <ul className="m-0 grid list-none gap-x-6 gap-y-3 p-0 @lg:grid-cols-2">
         {items.map((i, idx) => (
           <li key={i.id} className="flex min-w-0 items-center gap-2.5">
             <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: clubColor(idx) }} />

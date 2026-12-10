@@ -130,8 +130,10 @@ export default function DistrictAdminOverviewPage() {
       </AgHero>
 
 
-      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12">
-        <AgCard className="xl:col-span-5">
+      {/* Bento grid, same as the club overview (owner 10 Dec): one 12-column grid, cards sized by weight.
+          xl: Membership 8 + TRF 4 / Top Clubs 4 + Total Projects 8. */}
+      <div className="grid grid-flow-row-dense grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-12">
+        <AgCard className="lg:col-span-2 xl:col-span-8">
           <AgSectionHead title="Membership" hint={`${fmtInt(totalClubs)} clubs${yearLabel ? ` · RY ${yearLabel}` : ""}`} />
           <AgDonut
             metric="Members"
@@ -149,7 +151,7 @@ export default function DistrictAdminOverviewPage() {
           />
         </AgCard>
 
-        <AgCard className="xl:col-span-7">
+        <AgCard className="xl:col-span-4">
           <AgSectionHead title="TRF Contribution" hint="By fund type · district aggregate of all clubs" />
           {fundRows.length === 0 ? (
             <p className="m-0 text-body-regular text-text-secondary">No fund types configured.</p>
@@ -166,10 +168,8 @@ export default function DistrictAdminOverviewPage() {
             />
           )}
         </AgCard>
-      </div>
 
-      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12">
-        <AgCard className="xl:col-span-5">
+        <AgCard className="xl:col-span-4">
           <AgSectionHead
             title="Top Clubs"
           />
@@ -202,7 +202,7 @@ export default function DistrictAdminOverviewPage() {
           )}
         </AgCard>
 
-        <AgCard className="xl:col-span-7">
+        <AgCard className="lg:col-span-1 xl:col-span-8">
           <AgSectionHead
             title="Total Projects"
             hint="Projects completed by avenue this RY"
