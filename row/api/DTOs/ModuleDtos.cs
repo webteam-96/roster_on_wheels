@@ -14,6 +14,7 @@ public class CreateModuleCategoryDto
 {
     [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string CategoryName { get; set; } = "";
+    [Count]
     public int SortOrder { get; set; }
 }
 
@@ -21,6 +22,7 @@ public class UpdateModuleCategoryDto
 {
     [Required(AllowEmptyStrings = false), MaxLength(100)]
     public string CategoryName { get; set; } = "";
+    [Count]
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 }

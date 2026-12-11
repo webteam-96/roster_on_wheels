@@ -36,6 +36,8 @@ export default function DistrictEngagement({ scopeId }: { scopeId: number }) {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [preview, setPreview] = useState<SpotlightCard | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // The district's saved milestone years, for the header tile (it used to show the defaults whatever was saved).
+  const [milestoneYears, setMilestoneYears] = useState<number[] | null>(null);
   const previewId = preview?.id;
 
   useEffect(() => {
@@ -117,12 +119,12 @@ export default function DistrictEngagement({ scopeId }: { scopeId: number }) {
         lead="Spotlight cards for membership milestones, new Paul Harris Fellows and club targets reached. Approve a card, then download it as an image to share."
       >
         <HeroTile label={status ? CARD_STATUS_LABELS[status] : "All cards"} value={cards ? cards.length : "-"} sub="Cards in this view" />
-        <HeroTile label="Anniversary years" value="1, 3, 5, 10" sub="Default years; the district sets its own below" />
+        <HeroTile label="Anniversary years" value={milestoneYears ? (milestoneYears.join(", ") || "None") : "-"} sub="Set below" />
         <HeroTile label="Paul Harris Fellows" value="90 days" sub="Designations awarded recently" />
         <HeroTile label="Checked" value="Hourly" sub="From 08:00 district time" />
       </AgHero>
 
-      <MilestoneSettings districtId={scopeId} />
+      <MilestoneSettings districtId={scopeId} onYears={setMilestoneYears} />
 
       <AgCard padded={false} className="overflow-hidden">
         <div className="flex flex-wrap items-start justify-between gap-3 px-6 pt-5">
@@ -211,7 +213,7 @@ export default function DistrictEngagement({ scopeId }: { scopeId: number }) {
 }
 
 /** District milestone years and the Governor's message (same calls and validation as EngagementPanel's MilestoneSettings). */
-function MilestoneSettings({ districtId }: { districtId: number }) {
+function MilestoneSettings({ districtId, onYears }: { districtId: number; onYears: (years: number[]) => void }) {
   const [years, setYears] = useState("");
   const [message, setMessage] = useState("");
   const [governor, setGovernor] = useState<string | null>(null);
@@ -228,13 +230,14 @@ function MilestoneSettings({ districtId }: { districtId: number }) {
       .then((s) => {
         if (!live) return;
         setYears(s.milestoneYears.join(", "));
+        onYears(s.milestoneYears);
         setMessage(s.governorMessage ?? "");
         setGovernor(s.governorName ?? null);
         setLoaded(true);
       })
       .catch((err) => live && setError(apiMessage(err, "Could not load the milestone settings.")));
     return () => { live = false; };
-  }, [districtId]);
+  }, [districtId, onYears]);
 
   const save = async () => {
     if (!parsed) return;
@@ -244,6 +247,7 @@ function MilestoneSettings({ districtId }: { districtId: number }) {
     try {
       const s = await saveEngagementSettings(districtId, { milestoneYears: parsed, governorMessage: message.trim() || null });
       setYears(s.milestoneYears.join(", "));
+      onYears(s.milestoneYears);
       setSaved(true);
     } catch (err) {
       setError(apiMessage(err, "Could not save the milestone settings."));

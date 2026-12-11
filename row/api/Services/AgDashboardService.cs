@@ -925,54 +925,51 @@ public class AgDashboardService : IAgDashboardService
         var (start, _) = await ResolveYearRangeAsync(conn, yearId);
         if (start == null) return new List<AgMonthlyPointDto>();
 
-        var points = new List<AgMonthlyPointDto>();
-        for (int i = 0; i < 12; i++)
+        // PERF-007: each source is read once for the twelve months and bucketed by month here (was 3+ queries per month).
+        var yearStart = start.Value;
+        var range = new { ClubId = clubId, Start = yearStart, End = yearStart.AddMonths(12) };
+        var clubService = new int[12];
+        var projects = new int[12];
+        var trf = new decimal[12];
+        foreach (var t in await GetTargetTablesAsync(conn, yearId))
         {
-            var monthStart = start.Value.AddMonths(i);
-            var monthEnd = monthStart.AddMonths(1);
-            var label = $"{MONTH_LABELS[i]} {monthStart:yyyy}";
-
             // Club Service filed in this month, not attendance rows (user 2026-10-01) - the per-month
             // slice of GetClubServiceCountsAsync, so the chart adds up to the club's yearly figure.
-            int clubServiceThisMonth = 0;
-            foreach (var ct in await GetTargetTablesAsync(conn, yearId))
-            {
-                clubServiceThisMonth += await conn.ExecuteScalarAsync<int>(
-                    $@"SELECT COUNT(*) FROM `{ct.ProjectsTable}` p
-                       JOIN module_master m ON m.pk_module_id = p.fk_module_id
-                       WHERE p.fk_club_id = @ClubId AND p.isdeleted = 0
-                         AND m.ModuleKey = 'club_service'
-                         AND p.project_date >= @Start AND p.project_date < @End",
-                    new { ClubId = clubId, Start = monthStart, End = monthEnd });
-            }
-
-            var trf = await conn.ExecuteScalarAsync<decimal?>(@"
-                SELECT COALESCE(SUM(AmountUSD),0) FROM trf_contributions
-                WHERE fk_club_id = @ClubId AND isdeleted = 0
-                  AND TrfDate >= @Start AND TrfDate < @End",
-                new { ClubId = clubId, Start = monthStart, End = monthEnd }) ?? 0;
-
-            int projects = 0;
-            var tables = await GetTargetTablesAsync(conn, yearId);
-            foreach (var t in tables)
-            {
-                projects += await conn.ExecuteScalarAsync<int>(
-                    $@"SELECT COUNT(*) FROM `{t.ProjectsTable}` p
-                       {ProjectAvenueOnly}
-                       WHERE p.fk_club_id = @ClubId AND p.isdeleted = 0
-                         AND p.project_date >= @Start AND p.project_date < @End",
-                    new { ClubId = clubId, Start = monthStart, End = monthEnd });
-            }
-
-            points.Add(new AgMonthlyPointDto
-            {
-                Month = label,
-                ClubService = clubServiceThisMonth,
-                Projects = projects,
-                TrfInr = trf * USD_INR,
-            });
+            foreach (var d in await conn.QueryAsync<DateTime>(
+                $@"SELECT p.project_date FROM `{t.ProjectsTable}` p
+                   JOIN module_master m ON m.pk_module_id = p.fk_module_id
+                   WHERE p.fk_club_id = @ClubId AND p.isdeleted = 0
+                     AND m.ModuleKey = 'club_service'
+                     AND p.project_date >= @Start AND p.project_date < @End", range))
+                if (MonthIndex(yearStart, d) is >= 0 and var ci) clubService[ci]++;
+            foreach (var d in await conn.QueryAsync<DateTime>(
+                $@"SELECT p.project_date FROM `{t.ProjectsTable}` p
+                   {ProjectAvenueOnly}
+                   WHERE p.fk_club_id = @ClubId AND p.isdeleted = 0
+                     AND p.project_date >= @Start AND p.project_date < @End", range))
+                if (MonthIndex(yearStart, d) is >= 0 and var pi) projects[pi]++;
         }
-        return points;
+        foreach (var r in await conn.QueryAsync<(DateTime date, decimal amount)>(@"
+            SELECT TrfDate, COALESCE(AmountUSD, 0) FROM trf_contributions
+            WHERE fk_club_id = @ClubId AND isdeleted = 0
+              AND TrfDate >= @Start AND TrfDate < @End", range))
+            if (MonthIndex(yearStart, r.date) is >= 0 and var ti) trf[ti] += r.amount;
+
+        return Enumerable.Range(0, 12).Select(i => new AgMonthlyPointDto
+        {
+            Month = $"{MONTH_LABELS[i]} {yearStart.AddMonths(i):yyyy}",
+            ClubService = clubService[i],
+            Projects = projects[i],
+            TrfInr = (trf[i] + 0.00m) * USD_INR, // + 0.00m: a month with no rows prints as 0.00, as the SQL sum did
+        }).ToList();
+    }
+
+    /// <summary>Which of the months counted from <paramref name="start"/> holds the date: [start + n months, start + n + 1 months). -1 when outside.</summary>
+    internal static int MonthIndex(DateTime start, DateTime date, int months = 12)
+    {
+        for (int n = 0; n < months; n++)
+            if (date >= start.AddMonths(n) && date < start.AddMonths(n + 1)) return n;
+        return -1;
     }
 
     private async Task<(DateTime? start, DateTime? end)> ResolveYearRangeAsync(MySqlConnection conn, int yearId)
@@ -1227,44 +1224,48 @@ public class AgDashboardService : IAgDashboardService
         var (start, _) = await ResolveYearRangeAsync(conn, resolvedYearId);
         if (start != null)
         {
+            // PERF-007: each source is read once for all clubs and the twelve months, then bucketed here
+            // (was three or more queries per club per month).
+            var yearStart = start.Value;
+            var range = new { ClubIds = clubIds, Start = yearStart, End = yearStart.AddMonths(12) };
+            var projCount = new Dictionary<(int club, int month), int>();
+            var meetCount = new Dictionary<(int club, int month), int>();
+            var trfUsd = new Dictionary<(int club, int month), decimal>();
+            if (clubIds.Count > 0)
+            {
+                foreach (var tbl in await GetTargetTablesAsync(conn, resolvedYearId))
+                    foreach (var r in await conn.QueryAsync<(int club, DateTime date)>(
+                        $@"SELECT p.fk_club_id, p.project_date FROM `{tbl.ProjectsTable}` p
+                           {ProjectAvenueOnly}
+                           WHERE p.fk_club_id IN @ClubIds AND p.isdeleted = 0
+                             AND p.project_date >= @Start AND p.project_date < @End", range))
+                        if (MonthIndex(yearStart, r.date) is >= 0 and var pi)
+                            projCount[(r.club, pi)] = projCount.GetValueOrDefault((r.club, pi)) + 1;
+                foreach (var r in await conn.QueryAsync<(int club, DateTime date)>(@"
+                    SELECT fk_club_id, EventDateTime FROM club_attendance
+                    WHERE fk_club_id IN @ClubIds AND isdeleted = 0
+                      AND EventDateTime >= @Start AND EventDateTime < @End", range))
+                    if (MonthIndex(yearStart, r.date) is >= 0 and var mi)
+                        meetCount[(r.club, mi)] = meetCount.GetValueOrDefault((r.club, mi)) + 1;
+                foreach (var r in await conn.QueryAsync<(int club, DateTime date, decimal amount)>(@"
+                    SELECT fk_club_id, TrfDate, COALESCE(AmountUSD, 0) FROM trf_contributions
+                    WHERE fk_club_id IN @ClubIds AND isdeleted = 0
+                      AND TrfDate >= @Start AND TrfDate < @End", range))
+                    if (MonthIndex(yearStart, r.date) is >= 0 and var ti)
+                        trfUsd[(r.club, ti)] = trfUsd.GetValueOrDefault((r.club, ti)) + r.amount;
+            }
             for (int i = 0; i < 12; i++)
             {
-                var monthStart = start.Value.AddMonths(i);
-                var monthEnd = monthStart.AddMonths(1);
-                var label = $"{MONTH_LABELS[i]} {monthStart:yyyy}";
-
+                var label = $"{MONTH_LABELS[i]} {yearStart.AddMonths(i):yyyy}";
                 var p = new AgMonthlyTrackingPointDto { Month = label };
                 var me = new AgMonthlyTrackingPointDto { Month = label };
                 var tr = new AgMonthlyTrackingPointDto { Month = label };
-
                 foreach (var cid in clubIds)
                 {
                     var name = clubMeta.GetValueOrDefault(cid, $"Club {cid}");
-                    int projCount = 0;
-                    var tables = await GetTargetTablesAsync(conn, resolvedYearId);
-                    foreach (var tbl in tables)
-                    {
-                        projCount += await conn.ExecuteScalarAsync<int>(
-                            $@"SELECT COUNT(*) FROM `{tbl.ProjectsTable}` p
-                               {ProjectAvenueOnly}
-                               WHERE p.fk_club_id = @ClubId AND p.isdeleted = 0
-                                 AND p.project_date >= @Start AND p.project_date < @End",
-                            new { ClubId = cid, Start = monthStart, End = monthEnd });
-                    }
-                    var meet = await conn.ExecuteScalarAsync<int>(@"
-                        SELECT COUNT(*) FROM club_attendance
-                        WHERE fk_club_id = @ClubId AND isdeleted = 0
-                          AND EventDateTime >= @Start AND EventDateTime < @End",
-                        new { ClubId = cid, Start = monthStart, End = monthEnd });
-                    var trfUsd = await conn.ExecuteScalarAsync<decimal?>(@"
-                        SELECT COALESCE(SUM(AmountUSD),0) FROM trf_contributions
-                        WHERE fk_club_id = @ClubId AND isdeleted = 0
-                          AND TrfDate >= @Start AND TrfDate < @End",
-                        new { ClubId = cid, Start = monthStart, End = monthEnd }) ?? 0;
-
-                    p.ByClub[name] = projCount;
-                    me.ByClub[name] = meet;
-                    tr.ByClub[name] = trfUsd * USD_INR;
+                    p.ByClub[name] = projCount.GetValueOrDefault((cid, i));
+                    me.ByClub[name] = meetCount.GetValueOrDefault((cid, i));
+                    tr.ByClub[name] = (trfUsd.GetValueOrDefault((cid, i)) + 0.00m) * USD_INR; // 0.00 for an empty month, as the SQL sum did
                 }
                 monthlyProjects.Add(p);
                 monthlyMeetings.Add(me);

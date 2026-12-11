@@ -23,7 +23,7 @@ import { RecordHero } from "@/app/clubs/[id]/recordParts";
 import { Button as BoardButton } from "@/components/base/buttons/button";
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2, Upload } from "@/components/icons";
 import {
-  DATA_WIDGETS, HOME_SLUG, SECTION_TYPES, isImageMedia, isValidSlug, moveItem, newSection, pagePath, pickable, sectionLabel, slugify,
+  DATA_WIDGETS, HOME_SLUG, SECTION_TYPES, isImageMedia, isValidSlug, mediaInUseMessage, moveItem, newSection, pagePath, pickable, sectionLabel, slugify,
 } from "@/lib/websiteBuilder";
 
 type PickInto = "image" | "richtext" | "file";
@@ -444,7 +444,17 @@ function MediaLibrary({ scope, ownerId, embedded, onPick, pickInto }: {
 
   const remove = async (m: WebsiteMedia) => {
     if (!(await confirmDialog({ message: `Delete ${m.fileName}? Pages that show it will lose the picture.`, destructive: true }))) return;
-    try { await deleteWebsiteMedia(scope, ownerId, m.id); setItems((l) => (l ?? []).filter((x) => x.id !== m.id)); }
+    try {
+      try { await deleteWebsiteMedia(scope, ownerId, m.id); }
+      catch (e) {
+        // A published page still uses the file: the server names the pages. Confirm, then delete with force.
+        const message = mediaInUseMessage(e);
+        if (message === null) throw e;
+        if (!(await confirmDialog({ title: "File in use", message, confirmLabel: "Delete anyway", destructive: true }))) return;
+        await deleteWebsiteMedia(scope, ownerId, m.id, true);
+      }
+      setItems((l) => (l ?? []).filter((x) => x.id !== m.id));
+    }
     catch (e) { setError(errMessage(e, "Could not delete the picture.")); }
   };
 

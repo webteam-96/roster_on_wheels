@@ -135,7 +135,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to create payment link: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to create payment link: {ex.Message}" });
         }
     }
 
@@ -156,7 +156,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to create payment link: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to create payment link: {ex.Message}" });
         }
     }
 
@@ -177,7 +177,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to update payment link: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to update payment link: {ex.Message}" });
         }
     }
 
@@ -198,7 +198,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to update payment link: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to update payment link: {ex.Message}" });
         }
     }
 
@@ -217,7 +217,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to delete payment link: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to delete payment link: {ex.Message}" });
         }
     }
 
@@ -236,7 +236,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to toggle: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to toggle: {ex.Message}" });
         }
     }
 
@@ -315,7 +315,8 @@ public class EventPaymentLinksController : ControllerBase
 
         if (!await CanReadLinkAsync(linkId)) return StatusCode(403, new { message = "Access denied." });
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
-        await _service.SaveVendorSplitsAsync(linkId, dto, GetUserId());
+        try { await _service.SaveVendorSplitsAsync(linkId, dto, GetUserId()); }
+        catch (ArgumentException ex) { return BadRequest(new { message = ex.Message }); }
         return Ok(new { message = "Vendor splits saved." });
     }
 
@@ -404,7 +405,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed: {ex.Message}" });
+            return BadRequest(new { message = $"Failed: {ex.Message}" });
         }
     }
 
@@ -444,7 +445,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed: {ex.Message}" });
+            return BadRequest(new { message = $"Failed: {ex.Message}" });
         }
     }
 
@@ -463,7 +464,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed: {ex.Message}" });
+            return BadRequest(new { message = $"Failed: {ex.Message}" });
         }
     }
 
@@ -482,7 +483,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed: {ex.Message}" });
+            return BadRequest(new { message = $"Failed: {ex.Message}" });
         }
     }
 
@@ -501,7 +502,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed: {ex.Message}" });
+            return BadRequest(new { message = $"Failed: {ex.Message}" });
         }
     }
 
@@ -596,7 +597,7 @@ public class EventPaymentLinksController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed: {ex.Message}" });
+            return BadRequest(new { message = $"Failed: {ex.Message}" });
         }
     }
 }

@@ -330,7 +330,7 @@ public static class MemberScopesHelper
             var districtIds = accessibleDistricts.Keys.ToList();
             var districtCounts = await conn.QueryAsync<dynamic>($@"
                 SELECT fk_district_id AS districtId,
-                       COUNT(*) AS totalClubs,
+                       SUM(CASE WHEN {ClubScopeSql.NotRotaract("club_master")} THEN 1 ELSE 0 END) AS totalClubs,   -- Rotary clubs only, as RIZones
                        SUM(CASE WHEN IsSyncedFromRotaryOrg = 1 THEN 1 ELSE 0 END) AS syncedClubs
                 FROM club_master WHERE fk_district_id IN @Ids AND isdeleted = 0 AND {HierarchyScopeSql.ClubLive("club_master")}
                 GROUP BY fk_district_id", new { Ids = districtIds });
@@ -339,7 +339,7 @@ public static class MemberScopesHelper
                 int dId = (int)dc.districtId;
                 if (accessibleDistricts.ContainsKey(dId))
                 {
-                    accessibleDistricts[dId].TotalClubs = (int)(long)dc.totalClubs;
+                    accessibleDistricts[dId].TotalClubs = Convert.ToInt32(dc.totalClubs ?? 0);   // SUM() comes back as DECIMAL
                     accessibleDistricts[dId].IsSynced = Convert.ToInt64(dc.syncedClubs ?? 0L) > 0;
                 }
             }

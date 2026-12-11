@@ -114,7 +114,8 @@ try:
         st, _ = call("GET", path)
         check(f"{path}: anonymous is refused", st == 401, st)
         st, _ = call("GET", path, OUTSIDER)
-        check(f"{path}: an Admin of nothing here is refused", st == 403, st)
+        # 401 since 11 Dec 2026: OUTSIDER's member id does not exist, and a token for no real member is not a sign-in.
+        check(f"{path}: an Admin of nothing here is refused", st in (401, 403), st)
         st, _ = call("GET", path, SA)
         check(f"{path}: SuperAdmin reads it", st == 200, st)
     for path in (f"/api/public/membership-dues/{md}/report", f"/api/public/membership-dues/{md}/report/export", f"/api/public/event-payment/{ev}/report"):

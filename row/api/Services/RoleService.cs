@@ -103,7 +103,7 @@ public class RoleService : IRoleService
             var passwordHash = BCrypt.Net.BCrypt.HashPassword(tempPassword);
             await connection.ExecuteAsync(@"
                 UPDATE member_credentials
-                SET PasswordHash = @Hash, IsTemporaryPassword = 1, IsActive = 1, isdeleted = 0,
+                SET PasswordHash = @Hash, IsTemporaryPassword = 1, LastPasswordChangeDate = NOW(), IsActive = 1, isdeleted = 0,
                     modified_by = @ModifiedBy, modified_date = NOW()
                 WHERE fk_member_master_profile_id = @MemberId",
                 new { MemberId = request.MemberId, Hash = passwordHash, ModifiedBy = assignedBy });

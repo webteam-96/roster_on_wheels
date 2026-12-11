@@ -47,6 +47,7 @@ import {
   getDistrictAdminEGovernance,
 } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRotaryYears } from "@/hooks/useRotaryYears";
 
 import type {
   DistrictAdminOverviewResponse,
@@ -90,7 +91,12 @@ export function DistrictAdminDashboardCacheProvider({ children }: { children: Re
   const { selectedDistrictId } = useAuth();
   const searchParams = useSearchParams();
   const yearIdParam = searchParams.get("yearId");
-  const yearId = yearIdParam ? parseInt(yearIdParam, 10) || null : null;
+  const urlYearId = yearIdParam ? parseInt(yearIdParam, 10) || null : null;
+  // A fresh load has no ?yearId yet: the year picker writes the current year a moment later. Asking for that
+  // year from the start (same answer as "no year") loads the 5 tabs once, not once without and once with it.
+  const { currentYearId, loaded: yearsLoaded } = useRotaryYears();
+  const yearId = urlYearId ?? currentYearId ?? null;
+  const yearKnown = urlYearId != null || yearsLoaded;
   const [state, setState] =
     useState<Omit<DistrictAdminCacheState, "refresh">>(EMPTY_STATE);
   // Guard against state updates after unmount.
@@ -157,11 +163,11 @@ export function DistrictAdminDashboardCacheProvider({ children }: { children: Re
   useEffect(() => {
     mountedRef.current = true;
     setState(EMPTY_STATE);
-    fetchAll(yearId);
+    if (yearKnown) fetchAll(yearId);
     return () => {
       mountedRef.current = false;
     };
-  }, [yearId, fetchAll]);
+  }, [yearId, yearKnown, fetchAll]);
 
   const refresh = useCallback(async () => {
     await fetchAll(yearId);

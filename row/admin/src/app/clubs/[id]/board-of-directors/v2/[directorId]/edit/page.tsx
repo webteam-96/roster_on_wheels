@@ -307,6 +307,7 @@ export default function BoardOfDirectorsV2EditPage() {
                   placeholder="Full name"
                   value={nonMemberName}
                   onChange={(e) => setNonMemberName(e.target.value)}
+                  maxLength={200}
                   className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>
@@ -317,6 +318,7 @@ export default function BoardOfDirectorsV2EditPage() {
                   placeholder="Mobile number"
                   value={nonMemberMobile}
                   onChange={(e) => setNonMemberMobile(e.target.value)}
+                  maxLength={20}
                   className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />
               </div>

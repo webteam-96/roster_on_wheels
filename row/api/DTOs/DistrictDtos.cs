@@ -48,6 +48,7 @@ public class DistrictDetailDto
 public class CreateDistrictDto
 {
     [Required(AllowEmptyStrings = false), MaxLength(50)]
+    [RegularExpression(@"^[0-9]{1,10}$", ErrorMessage = "District number must be digits only.")]
     public string DistrictNumber { get; set; } = string.Empty;
     [MaxLength(500)]
     public string? DistrictLogoPath { get; set; }
@@ -65,6 +66,7 @@ public class CreateDistrictDto
 public class UpdateDistrictDto
 {
     [Required(AllowEmptyStrings = false), MaxLength(50)]
+    [RegularExpression(@"^[0-9]{1,10}$", ErrorMessage = "District number must be digits only.")]
     public string DistrictNumber { get; set; } = string.Empty;
     [MaxLength(500)]
     public string? DistrictLogoPath { get; set; }

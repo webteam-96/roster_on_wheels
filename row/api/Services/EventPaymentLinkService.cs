@@ -277,6 +277,9 @@ public class EventPaymentLinkService : IEventPaymentLinkService
 
     public async Task<int> CreateFullPaymentLinkAsync(CreateFullEventPaymentLinkDto dto, IFormFile? logo, IFormFile? bgImage, IFormFile? emailLogo, int userId, IWebHostEnvironment env)
     {
+        // The wizard routes take the same split rule as SaveVendorSplitsAsync, before anything is written.
+        if (dto.VendorSplits.Select(v => ValueRules.Split(v.SplitAmount, dto.AmountType == 2)).FirstOrDefault(e => e != null) is { } badSplit)
+            throw new ArgumentException(badSplit);
         using var conn = GetConnection();
         await conn.OpenAsync();
         using var tx = await conn.BeginTransactionAsync();
@@ -408,6 +411,9 @@ public class EventPaymentLinkService : IEventPaymentLinkService
 
     public async Task UpdateFullPaymentLinkAsync(int linkId, CreateFullEventPaymentLinkDto dto, IFormFile? logo, IFormFile? bgImage, IFormFile? emailLogo, int userId, IWebHostEnvironment env)
     {
+        // The wizard routes take the same split rule as SaveVendorSplitsAsync, before anything is written.
+        if (dto.VendorSplits.Select(v => ValueRules.Split(v.SplitAmount, dto.AmountType == 2)).FirstOrDefault(e => e != null) is { } badSplit)
+            throw new ArgumentException(badSplit);
         using var conn = GetConnection();
         await conn.OpenAsync();
         using var tx = await conn.BeginTransactionAsync();
@@ -666,6 +672,11 @@ public class EventPaymentLinkService : IEventPaymentLinkService
     public async Task SaveVendorSplitsAsync(int linkId, SaveVendorSplitsDto dto, int userId)
     {
         using var conn = GetConnection();
+        // Checked before the old rows are dropped: SplitAmount is a percentage on an AmountType 2 link.
+        var isPercentage = await conn.ExecuteScalarAsync<int?>(
+            "SELECT AmountType FROM event_payment_links WHERE pk_id=@Id", new { Id = linkId }) == 2;
+        if (dto.Splits.Select(s => ValueRules.Split(s.SplitAmount, isPercentage)).FirstOrDefault(e => e != null) is { } bad)
+            throw new ArgumentException(bad);
         // Soft-delete existing
         await conn.ExecuteAsync(
             "UPDATE event_payment_vendor_splits SET isdeleted=1 WHERE fk_payment_link_id=@Id", new { Id = linkId });
@@ -842,15 +853,31 @@ public class EventPaymentLinkService : IEventPaymentLinkService
         }
     }
 
+    // DEEP-MNY-EPL-34 / 35: an offline payment names a registration type of THIS link (its amount is the price), and
+    // a member is paid once per registration type, so a repeated request cannot make a second paid row.
+    private static async Task<decimal> OfflineRegistrationAmountAsync(MySqlConnection conn, int linkId, RecordOfflinePaymentDto dto, int exceptPaymentId)
+    {
+        var amount = await conn.ExecuteScalarAsync<decimal?>(
+            "SELECT Amount FROM event_payment_registrations WHERE pk_id=@Id AND fk_payment_link_id=@LinkId AND COALESCE(isdeleted,0)=0",
+            new { Id = dto.FkRegistrationId, LinkId = linkId });
+        if (amount == null) throw new InvalidOperationException("Choose a registration type of this payment link.");
+        if (dto.FkMemberProfileId is > 0 && await conn.ExecuteScalarAsync<int>(@"
+                SELECT COUNT(*) FROM event_payment_members
+                WHERE fk_payment_link_id=@LinkId AND fk_registration_id=@RegId AND fk_member_profile_id=@MemberId
+                  AND IsPaid=1 AND COALESCE(isdeleted,0)=0 AND pk_id<>@Except",
+                new { LinkId = linkId, RegId = dto.FkRegistrationId, MemberId = dto.FkMemberProfileId, Except = exceptPaymentId }) > 0)
+            throw new InvalidOperationException("This member already has a paid entry for this registration type.");
+        return amount.Value;
+    }
+
     public async Task<int> RecordOfflinePaymentAsync(int linkId, RecordOfflinePaymentDto dto, IFormFile? attachment, int userId, IWebHostEnvironment env)
     {
         using var conn = GetConnection();
         var link = await conn.QueryFirstAsync<dynamic>("SELECT fk_club_id FROM event_payment_links WHERE pk_id=@Id", new { Id = linkId });
         int clubIdForPath = 0;
         try { clubIdForPath = (int)(link.fk_club_id ?? 0); } catch { }
+        var regAmount = await OfflineRegistrationAmountAsync(conn, linkId, dto, exceptPaymentId: 0);
         var attachPath = attachment != null ? await PrivateFiles.SaveAsync(attachment, "event-payments") : null;
-        var regAmount = await conn.ExecuteScalarAsync<decimal>(
-            "SELECT Amount FROM event_payment_registrations WHERE pk_id=@Id", new { Id = dto.FkRegistrationId });
 
         DateTime? payDate = null;
         if (!string.IsNullOrWhiteSpace(dto.PaymentDate))
@@ -925,8 +952,7 @@ public class EventPaymentLinkService : IEventPaymentLinkService
         try { var link = await conn.QueryFirstAsync<dynamic>("SELECT fk_club_id FROM event_payment_links WHERE pk_id=@Id", new { Id = (int)existing.fk_payment_link_id }); clubIdForPath = (int)(link.fk_club_id ?? 0); } catch { }
         var attachPath = attachment != null ? await PrivateFiles.SaveAsync(attachment, "event-payments") : (string?)existing.Attachment;
 
-        var regAmount = await conn.ExecuteScalarAsync<decimal>(
-            "SELECT Amount FROM event_payment_registrations WHERE pk_id=@Id", new { Id = dto.FkRegistrationId });
+        var regAmount = await OfflineRegistrationAmountAsync(conn, (int)existing.fk_payment_link_id, dto, memberPaymentId);
 
         DateTime? payDate = null;
         if (!string.IsNullOrWhiteSpace(dto.PaymentDate) && DateTime.TryParse(dto.PaymentDate, out var parsedDate))

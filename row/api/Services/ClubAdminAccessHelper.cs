@@ -136,10 +136,12 @@ public static class ClubAdminAccessHelper
             new { Id = existingPk.Value, By = assignedBy }, tx);
     }
 
-    public static async Task EnsureActiveClubAdminRoleAsync(MySqlConnection conn, int memberId, int clubId, int assignedBy, MySqlTransaction? tx = null)
+    public static async Task EnsureActiveClubAdminRoleAsync(MySqlConnection conn, int memberId, int clubId, int assignedBy, MySqlTransaction? tx = null, bool officeHolder = false)
     {
         // Every club Admin grant passes here: refuse a grant past the per-club limit before writing anything.
-        await ClubAdminLimit.EnsureCanGrantAsync(conn, memberId, clubId, tx);
+        // Not for a President / Secretary / Executive Secretary entered on the Board: as in RIZones, the office
+        // always carries the role.
+        if (!officeHolder) await ClubAdminLimit.EnsureCanGrantAsync(conn, memberId, clubId, tx);
 
         // Newest existing role-2 row for this member+club, whatever state it is in.
         var keepPk = await conn.ExecuteScalarAsync<int?>(@"

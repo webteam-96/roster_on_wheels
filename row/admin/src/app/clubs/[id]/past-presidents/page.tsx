@@ -530,6 +530,7 @@ export default function PastPresidentsPage() {
                             placeholder="Non-Member full name"
                             value={nonMemberName}
                             onChange={(e) => setNonMemberName(e.target.value)}
+                            maxLength={200}
                           />
                         </div>
 

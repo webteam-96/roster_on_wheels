@@ -51,6 +51,8 @@ public class TrfContributionsController : ControllerBase
     [HttpPut("settings/funds/{fundId}")]
     public async Task<ActionResult> UpdateFund(int clubId, int fundId, [FromBody] UpdateTrfFundDto dto)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
         if (GetRoleName() != "SuperAdmin")
             return Forbid();
 
@@ -61,6 +63,8 @@ public class TrfContributionsController : ControllerBase
     [HttpDelete("settings/funds/{fundId}")]
     public async Task<ActionResult> DeleteFund(int clubId, int fundId)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
         if (GetRoleName() != "SuperAdmin")
             return Forbid();
 

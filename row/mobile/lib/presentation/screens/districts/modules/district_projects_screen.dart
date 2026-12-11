@@ -112,6 +112,7 @@ class _Project {
   final int? manHours;
   final int? rotariansInvolved;
   final int? rotaractorsInvolved;
+  final int? rccInvolved;
   // List endpoint returns this (a name, not an id) — used to recover the
   // dropdown selection by name when the detail endpoint is unavailable.
   final String? areaOfFocusName;
@@ -136,6 +137,7 @@ class _Project {
     this.manHours,
     this.rotariansInvolved,
     this.rotaractorsInvolved,
+    this.rccInvolved,
     this.areaOfFocusName,
     this.primaryPhoto,
     this.isJointProject = false,
@@ -156,6 +158,7 @@ class _Project {
         manHours: (j['manHours'] as num?)?.toInt(),
         rotariansInvolved: (j['rotariansInvolved'] as num?)?.toInt(),
         rotaractorsInvolved: (j['rotaractorsInvolved'] as num?)?.toInt(),
+        rccInvolved: (j['rccInvolved'] as num?)?.toInt(),
         areaOfFocusName: j['areaOfFocusName'] as String?,
         primaryPhoto: j['primaryPhoto'] as String?,
         isJointProject: j['isJointProject'] as bool? ?? false,
@@ -797,6 +800,7 @@ class _ProjectFormPageState extends State<_ProjectFormPage> {
   final _manHoursCtrl = TextEditingController();
   final _rotariansCtrl = TextEditingController();
   final _rotaractorsCtrl = TextEditingController();
+  final _rccCtrl = TextEditingController();
 
   // Funding-conditional fields (shown only for Global Grant / CSR funding).
   final _ggNumberCtrl = TextEditingController();
@@ -905,6 +909,7 @@ class _ProjectFormPageState extends State<_ProjectFormPage> {
     _manHoursCtrl.text = _numToCtrl(e.manHours);
     _rotariansCtrl.text = _numToCtrl(e.rotariansInvolved);
     _rotaractorsCtrl.text = _numToCtrl(e.rotaractorsInvolved);
+    _rccCtrl.text = _numToCtrl(e.rccInvolved);
   }
 
   /// Recover the Area-of-Focus dropdown selection (by name) and the primary
@@ -1056,6 +1061,7 @@ class _ProjectFormPageState extends State<_ProjectFormPage> {
       _manHoursCtrl.text = _numToCtrl(d['manHours']);
       _rotariansCtrl.text = _numToCtrl(d['rotariansInvolved']);
       _rotaractorsCtrl.text = _numToCtrl(d['rotaractorsInvolved']);
+      _rccCtrl.text = _numToCtrl(d['rccInvolved']);
 
       _existingIsJointProject = d['isJointProject'] == true;
       _existingIsActive = d['isActive'] != false;
@@ -1217,6 +1223,7 @@ class _ProjectFormPageState extends State<_ProjectFormPage> {
       _manHoursCtrl,
       _rotariansCtrl,
       _rotaractorsCtrl,
+      _rccCtrl,
       _ggNumberCtrl,
       _amtSanctionedCtrl,
       _amtReceivedCtrl,
@@ -1284,6 +1291,7 @@ class _ProjectFormPageState extends State<_ProjectFormPage> {
       'manHours': _parseInt(_manHoursCtrl.text),
       'rotariansInvolved': _parseInt(_rotariansCtrl.text),
       'rotaractorsInvolved': _parseInt(_rotaractorsCtrl.text),
+      'rccInvolved': _parseInt(_rccCtrl.text),
       'photos': [
         for (var i = 0; i < _photos.length; i++)
           {
@@ -1535,6 +1543,18 @@ class _ProjectFormPageState extends State<_ProjectFormPage> {
                           child: CustomTextField(
                             label: 'Rotaractors Involved',
                             controller: _rotaractorsCtrl,
+                            hint: '0',
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: CustomTextField(
+                            label: 'RCC Involved',
+                            controller: _rccCtrl,
                             hint: '0',
                             keyboardType: TextInputType.number,
                             inputFormatters: [
@@ -2114,6 +2134,7 @@ class _ProjectDetailScreenState extends State<_ProjectDetailScreen> {
       'manHours': fb.manHours,
       'rotariansInvolved': fb.rotariansInvolved,
       'rotaractorsInvolved': fb.rotaractorsInvolved,
+      'rccInvolved': fb.rccInvolved,
       'areaOfFocusName': fb.areaOfFocusName,
       'isJointProject': fb.isJointProject,
       'coHostName': fb.coHostName,
@@ -2150,6 +2171,7 @@ class _ProjectDetailScreenState extends State<_ProjectDetailScreen> {
         final manHours = _count(p['manHours']);
         final rotarians = _count(p['rotariansInvolved']);
         final rotaractors = _count(p['rotaractorsInvolved']);
+        final rcc = _count(p['rccInvolved']);
         final aofRaw = _text(p['areaOfFocusName']) ??
             _text(p['areaOfFocus']) ??
             _text(p['otherAreaOfFocus']);
@@ -2221,6 +2243,7 @@ class _ProjectDetailScreenState extends State<_ProjectDetailScreen> {
                     DetailKV('Man Hours', manHours),
                     DetailKV('Rotarians Involved', rotarians),
                     DetailKV('Rotaractors Involved', rotaractors),
+                    DetailKV('RCC Involved', rcc),
                   ]),
                 ],
               ),

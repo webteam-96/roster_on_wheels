@@ -265,6 +265,7 @@ export default function PotentialMembersPage() {
                   placeholder="Full name"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
+                  maxLength={200}
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -282,6 +283,7 @@ export default function PotentialMembersPage() {
                   placeholder="+1 555 123 4567"
                   value={formMobile}
                   onChange={(e) => setFormMobile(e.target.value)}
+                  maxLength={20}
                 />
               </div>
               <div className="flex flex-col gap-1.5 sm:col-span-2">

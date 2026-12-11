@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyText } from "@/lib/money";
 import { SaBack } from "@/app/settings/_ag/SaParts";
 import DOMPurify from "dompurify";
 
@@ -848,7 +849,7 @@ function CreateEditPaymentLinkPage() {
           </div>
           <div className="w-40">
             <Label>Amount</Label>
-            <Input type="number" value={regAmount} onChange={e => setRegAmount(e.target.value)} placeholder="1000" />
+            <Input type="number" min="0" step="0.01" value={regAmount} onChange={e => setRegAmount(moneyText(e.target.value))} placeholder="1000" />
           </div>
           <Button onClick={handleAddReg} disabled={!regName.trim()}>
             <Plus className="h-4 w-4 mr-1" />{editingRegTempId !== null ? "Update" : "Add"}

@@ -53,8 +53,10 @@ public class DailyStatsReportController : ControllerBase
         if (!IsSuperAdmin()) return Forbid();
         try
         {
-            var r = await _service.BuildReportAsync(HttpContext.RequestAborted);
-            if (string.Equals(format, "counts", StringComparison.OrdinalIgnoreCase))
+            // The counts screen shows no Excel: skip the sheets' per-club queries and the workbook (most of the time).
+            bool countsOnly = string.Equals(format, "counts", StringComparison.OrdinalIgnoreCase);
+            var r = await _service.BuildReportAsync(includeAttachment: !countsOnly, HttpContext.RequestAborted);
+            if (countsOnly)
                 return Ok(new
                 {
                     subject = r.Subject,

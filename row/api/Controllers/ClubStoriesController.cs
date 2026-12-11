@@ -64,9 +64,9 @@ public class ClubStoriesController : ControllerBase
     [HttpDelete("api/club-stories/{clubId:int}/{id:int}")]
     public async Task<ActionResult> Withdraw(int clubId, int id)
     {
-        var (deny, _) = await AccessAsync(clubId);
+        var (deny, editor) = await AccessAsync(clubId);
         if (deny != null) return deny;
-        return await _service.WithdrawAsync(clubId, id, UserId) ? Ok(new { id }) : NotFound(new { message = "Story not found." });
+        return await _service.WithdrawAsync(clubId, id, UserId, editor) ? Ok(new { id }) : NotFound(new { message = "Story not found." });
     }
 
     [HttpPost("api/club-stories/{clubId:int}/{id:int}/review")]

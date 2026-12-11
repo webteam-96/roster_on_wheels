@@ -28,11 +28,11 @@ export default async function ContactUsPage() {
           <li>
             <strong>Operating entity:</strong> {MERCHANT.legalName}
           </li>
-          <li>
+          {MERCHANT.email && <li>
             <strong>Email:</strong>{" "}
             <a href={`mailto:${MERCHANT.email}`}>{MERCHANT.email}</a>
-          </li>
-          <li>
+          </li>}
+          {MERCHANT.phones.length > 0 && <li>
             <strong>Help line:</strong>{" "}
             {MERCHANT.phones.map((phone, i) => (
               <span key={phone}>
@@ -40,10 +40,10 @@ export default async function ContactUsPage() {
                 <a href={telHref(phone)}>{phone}</a>
               </span>
             ))}
-          </li>
-          <li>
+          </li>}
+          {MERCHANT.workingHours && <li>
             <strong>Working hours:</strong> {MERCHANT.workingHours}
-          </li>
+          </li>}
         </ul>
       </section>
 

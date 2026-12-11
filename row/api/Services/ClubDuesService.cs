@@ -249,7 +249,18 @@ public class ClubDuesService : IClubDuesService
     public async Task DeleteAsync(int duesId, int userId)
     {
         using var conn = GetConnection();
-        await conn.ExecuteAsync("UPDATE club_dues SET isdeleted=1, modified_by=@UserId, modified_date=NOW() WHERE pk_club_dues_id=@Id",
+        var paid = await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM club_dues_payments WHERE fk_club_dues_id=@Id AND IsPaid=1 AND isdeleted=0", new { Id = duesId });
+        if (paid > 0) throw new InvalidOperationException("These dues have payments, so they cannot be deleted. Turn them off instead.");
+        // DEEP-MNY-CDU-44: the unique key is (district, year, isdeleted), so a second deleted plan of the same district
+        // and year cannot also hold isdeleted=1. Each deleted plan takes the next free value; every read tests isdeleted=0.
+        // shortcut: tinyint holds 127 deleted plans per district and year; drop isdeleted from the key if that is ever reached.
+        await conn.ExecuteAsync(@"
+            UPDATE club_dues d
+            JOIN (SELECT COALESCE(MAX(x.isdeleted),0)+1 AS n FROM club_dues x
+                  JOIN club_dues me ON me.pk_club_dues_id=@Id AND x.fk_district_id=me.fk_district_id AND x.RotaryYear=me.RotaryYear) t
+            SET d.isdeleted=t.n, d.modified_by=@UserId, d.modified_date=NOW()
+            WHERE d.pk_club_dues_id=@Id AND d.isdeleted=0",
             new { Id = duesId, UserId = userId });
     }
 
@@ -1310,11 +1321,12 @@ own separate approval request.</p>
     //  Receipts & reminders
     // ═══════════════════════════════════════════════════════════════
 
-    public async Task SendReceiptEmailAsync(int paymentId)
+    // Returns false when nobody could be e-mailed (no payer email and no officer email).
+    public async Task<bool> SendReceiptEmailAsync(int paymentId)
     {
         using var conn = GetConnection();
         var info = await conn.QueryFirstOrDefaultAsync<dynamic>(@"
-            SELECT p.Amount, p.MemberCountCovered, p.PaymentDate, cd.Purpose, cd.RotaryYear, cd.EmailCC,
+            SELECT p.fk_club_id AS ClubId, p.Amount, p.MemberCountCovered, p.PaymentDate, cd.Purpose, cd.RotaryYear, cd.EmailCC,
                    cd.EmailSubject, cd.EmailBody, cd.EmailHeaderLogo, cd.NotifyEmail, cd.Currency, d.DistrictNumber, c.ClubName,
                    mm.EmailId AS OfficerEmail, mm.MemberName AS OfficerName
             FROM club_dues_payments p
@@ -1323,15 +1335,27 @@ own separate approval request.</p>
             LEFT JOIN club_master c ON p.fk_club_id = c.pk_club_id
             LEFT JOIN member_master_profile mm ON mm.pk_member_master_profile_id = p.PaidByMemberId
             WHERE p.pk_club_dues_payment_id=@Id", new { Id = paymentId });
-        if (info == null) return;
+        if (info == null) return false;
         if (!Convert.ToBoolean(info.NotifyEmail))   // email switched off for this dues (RIZones 2026-11-09)
             throw new InvalidOperationException("Email is switched off for this dues - receipt email not sent.");
         var currency = (string?)info.Currency;
         var toEmail = (string?)info.OfficerEmail;
-        if (string.IsNullOrWhiteSpace(toEmail)) return;
+        var officerName = (string?)info.OfficerName ?? "";
+        var extraCc = new List<string>();
+        if (string.IsNullOrWhiteSpace(toEmail))
+        {
+            // No payer recorded (e.g. paid from the public pay link): send to the club's President /
+            // Secretary / Treasurer for the campaign year instead - first one To, the others CC.
+            var officers = (await GetClubOfficerRecipientsAsync(conn, (int)info.ClubId, (string?)info.RotaryYear))
+                .Where(o => !string.IsNullOrWhiteSpace(o.Email))
+                .GroupBy(o => o.Email.Trim().ToLowerInvariant()).Select(g => g.First()).ToList();
+            if (officers.Count == 0) return false;
+            toEmail = officers[0].Email.Trim();
+            officerName = string.Join(" / ", officers.Select(o => o.Name).Where(n => !string.IsNullOrWhiteSpace(n)));
+            extraCc.AddRange(officers.Skip(1).Select(o => o.Email.Trim()));
+        }
 
         var clubName = (string?)info.ClubName ?? "";
-        var officerName = (string?)info.OfficerName ?? "";
         var year = (string?)info.RotaryYear ?? "";
         var amount = (decimal)info.Amount;
         var covered = (int)info.MemberCountCovered;
@@ -1371,11 +1395,14 @@ own separate approval request.</p>
         }
         var body = $"<div style='font-family:Figtree, Arial,sans-serif'>{EmailLogoHtml((string?)info.EmailHeaderLogo)}{inner}</div>";
 
-        var cc = (string?)info.EmailCC;
-        if (!string.IsNullOrWhiteSpace(cc)) await _emailService.SendGenericEmailWithCcAsync(toEmail, cc, subject, body);
-        else await _emailService.SendGenericEmailAsync(toEmail, subject, body);
+        var ccList = extraCc.ToList();
+        if (!string.IsNullOrWhiteSpace((string?)info.EmailCC)) ccList.Add(((string)info.EmailCC).Trim());
+        var cc = string.Join(",", ccList);
+        if (!string.IsNullOrWhiteSpace(cc)) await _emailService.SendGenericEmailWithCcAsync(toEmail!, cc, subject, body);
+        else await _emailService.SendGenericEmailAsync(toEmail!, subject, body);
 
         await conn.ExecuteAsync("UPDATE club_dues_payments SET IsReceiptSent=1 WHERE pk_club_dues_payment_id=@Id", new { Id = paymentId });
+        return true;
     }
 
     private static string ReceiptSummaryHtml(string clubName, int membersCovered, decimal amount, string year, string? currency = null) => $@"

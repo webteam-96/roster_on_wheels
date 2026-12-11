@@ -66,6 +66,11 @@ export function getWebsiteExtras(clubId) {
   return getOrAddRequest('api:' + clubId + ':extras', () => getOrNull('/public/website-extras/club/' + clubId))
 }
 
+/** The site's texts in its default language; the club's search title and description are the 'site' item. */
+export function getWebsiteTexts(clubId) {
+  return getOrAddRequest('api:' + clubId + ':texts', () => getOrNull('/public/website-languages/club/' + clubId))
+}
+
 export function searchSite(clubId, q) {
   return getOrNull('/public/website-extras/club/' + clubId + '/search?q=' + encodeURIComponent(q))
 }

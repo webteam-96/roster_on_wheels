@@ -247,6 +247,11 @@ public class EmailLogController : ControllerBase
                 OR (email_type IN ('District Dues','Monthly Report')
                     AND (fk_district_id = @ScopeId OR fk_club_id IN (SELECT pk_club_id FROM club_master WHERE fk_district_id = @ScopeId)
                          OR recipient_email IN ({memberEmails}))))");
+        // Club / district logs: only the types that use that wallet's credits (RIZones 2026-11-03) - same
+        // lists as CLUB_EMAIL_TYPES / DISTRICT_EMAIL_TYPES in EmailLogPanel.tsx.
+        c.Add(scopeKind == "club"
+            ? "email_type IN ('Announcement','Upcoming Event','Club Service','Project','Newsletter','Reminder','Club Dues','Mass Email')"
+            : "email_type IN ('Announcement','Upcoming Event','Club Service','Project','Newsletter','Reminder','District Dues','Monthly Report','Mass Email')");
         var p = new DynamicParameters(); p.Add("ScopeId", scopeId);
         if (DateTime.TryParse(from, out var fromDt)) { c.Add("sent_at >= @From"); p.Add("From", fromDt.Date); }
         if (DateTime.TryParse(to, out var toDt))    { c.Add("sent_at < @To");    p.Add("To",   toDt.Date.AddDays(1)); }

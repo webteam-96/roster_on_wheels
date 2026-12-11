@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customPageMenuOptions, isValidSlug, moveItem, newSection, pickable, slugify } from "./websiteBuilder";
+import { customPageMenuOptions, isValidSlug, mediaInUseMessage, moveItem, newSection, pickable, slugify } from "./websiteBuilder";
 
 describe("website builder helpers", () => {
   it("slugify matches the API's address rule", () => {
@@ -40,5 +40,14 @@ describe("website builder helpers", () => {
       { slug: "history", title: "History", isPublished: true },
       { slug: "draft", title: "Draft", isPublished: false },
     ])).toEqual([{ value: "/p/history", label: "Custom page: History" }]);
+  });
+
+  it("mediaInUseMessage reads only the 409 of a file still used on a published page", () => {
+    const err = (status: number, data?: object) => ({ response: { status, data } });
+    expect(mediaInUseMessage(err(409, { message: "Used on \"Home\".", pages: ["Home"] }))).toBe("Used on \"Home\".");
+    expect(mediaInUseMessage(err(409, { pages: ["Home", "About"] }))).toBe("A published page still uses this file: Home, About.");
+    expect(mediaInUseMessage(err(409))).toBe("A published page still uses this file.");
+    expect(mediaInUseMessage(err(404, { message: "File not found." }))).toBeNull();
+    expect(mediaInUseMessage(new Error("Network Error"))).toBeNull();
   });
 });

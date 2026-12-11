@@ -120,7 +120,7 @@ public class GlobalMemberSearchController : ControllerBase
             ORDER BY cm.IsActive DESC, c.ClubName");
 
         // Roles
-        var rolesBy = await BatchAsync(@"
+        var rolesBy = await BatchAsync($@"
             SELECT mr.fk_member_master_profile_id AS __mid, r.RoleName AS roleName,
                    CASE
                        WHEN r.RoleName = 'Admin' AND mr.fk_district_id > 0 AND (mr.fk_club_id IS NULL OR mr.fk_club_id = 0) THEN 'District Admin'
@@ -131,7 +131,8 @@ public class GlobalMemberSearchController : ControllerBase
                    mr.IsActive AS isActive
             FROM member_roles mr
             JOIN roles r ON r.pk_role_id = mr.fk_role_id
-            WHERE mr.fk_member_master_profile_id IN @Ids AND mr.isdeleted = 0 AND mr.IsActive = 1");
+            WHERE mr.fk_member_master_profile_id IN @Ids AND mr.isdeleted = 0 AND mr.IsActive = 1
+              AND {RoleScopeLive("mr")}");
 
         // BOD designations (all years)
         var designationsBy = await BatchAsync($@"

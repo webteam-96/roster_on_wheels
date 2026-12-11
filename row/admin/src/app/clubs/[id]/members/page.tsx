@@ -18,7 +18,7 @@ import Pagination from "@/components/Pagination";
 import MemberRemovalDialog from "@/components/MemberRemovalDialog";
 import SuccessAlert from "@/components/SuccessAlert";
 import ErrorAlert from "@/components/ErrorAlert";
-import { Search, User, Users, MoreVertical, MoreHorizontal, Pencil, Trash2, ShieldCheck, ShieldOff, Mail, Phone, IdCard, Calendar, LayoutGrid, List, X, MapPin, FileSpreadsheet, Printer, CalendarDays } from "@/components/icons";
+import { Search, User, Users, MoreVertical, MoreHorizontal, Pencil, Trash2, ShieldCheck, ShieldOff, Mail, Phone, IdCard, Calendar, LayoutGrid, List, X, MapPin, FileSpreadsheet, Printer, CalendarDays, ChevronDown, ChevronUp, ChevronsUpDown } from "@/components/icons";
 import RotaryLoader from "@/components/RotaryLoader";
 import Link from "next/link";
 import Image from "next/image";
@@ -160,14 +160,42 @@ export default function ClubMembersPage() {
       : undefined
   ), [isCog, filterYear, filterEmail, filterRotaryId, filterDistrictNumber, filterDesignation, filterClassification, filterFamilyMemberName]);
 
+  // Column sort, done by the API across all pages: "" (the API's own order), "name", "-name", "type" or "-type".
+  const [sort, setSort] = useState("");
+  const memberOptions = useCallback((sortKey: string = sort) => ({ ...(cogFilterOptions() ?? {}), sort: sortKey || undefined }), [cogFilterOptions, sort]);
+
   const fetchMembers = useCallback(async (pageNum?: number) => {
     setLoading(true);
     try {
-      const result = await getClubMembers(clubId, pageNum || page, 20, search || undefined, cogFilterOptions());
+      const result = await getClubMembers(clubId, pageNum || page, 20, search || undefined, memberOptions());
       setData(result);
     } catch { /* ignore */ }
     finally { setLoading(false); }
-  }, [clubId, page, search, cogFilterOptions]);
+  }, [clubId, page, search, memberOptions]);
+
+  /** A heading click: ascending, then descending, then back to the API's own order. Starts again at page 1. */
+  const sortBy = (key: string) => {
+    const next = sort === key ? `-${key}` : sort === `-${key}` ? "" : key;
+    setSort(next);
+    setPage(1);
+    setLoading(true);
+    getClubMembers(clubId, 1, 20, search || undefined, memberOptions(next))
+      .then(result => setData(result))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  };
+  const sortHead = (key: string, label: string) => {
+    const dir = sort === key ? "ascending" : sort === `-${key}` ? "descending" : undefined;
+    const Icon = dir === "ascending" ? ChevronUp : dir === "descending" ? ChevronDown : ChevronsUpDown;
+    return (
+      <TableHead aria-sort={dir ?? "none"}>
+        <button type="button" className="inline-flex items-center gap-1 [font:inherit] [letter-spacing:inherit] [text-transform:inherit] text-inherit" onClick={() => sortBy(key)}>
+          {label}
+          <Icon size={12} aria-hidden />
+        </button>
+      </TableHead>
+    );
+  };
 
   // Load members on page load
   useEffect(() => { fetchMembers(); }, []);
@@ -241,7 +269,7 @@ export default function ClubMembersPage() {
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
     setLoading(true);
-    getClubMembers(clubId, newPage, 20, search || undefined, cogFilterOptions())
+    getClubMembers(clubId, newPage, 20, search || undefined, memberOptions())
       .then(result => setData(result))
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -529,7 +557,7 @@ export default function ClubMembersPage() {
                     // synchronously here.
                     setLoading(true);
                     try {
-                      const result = await getClubMembers(clubId, 1, 20, search || undefined);
+                      const result = await getClubMembers(clubId, 1, 20, search || undefined, { sort: sort || undefined });
                       setData(result);
                     } catch { /* ignore */ }
                     finally { setLoading(false); }
@@ -713,14 +741,14 @@ export default function ClubMembersPage() {
                   <TableHeader>
                     <TableRow className="bg-primary hover:bg-primary">
                       <TableHead className="w-12"></TableHead>
-                      <TableHead>Member Name</TableHead>
+                      {sortHead("name", "Member Name")}
                       <TableHead className="hidden md:table-cell">Rotary ID</TableHead>
                       <TableHead className="hidden md:table-cell">Email</TableHead>
                       <TableHead className="hidden lg:table-cell">Phone</TableHead>
                       {isCog && <TableHead>District</TableHead>}
                       {isCog && <TableHead>Year</TableHead>}
                       <TableHead>Roles</TableHead>
-                      <TableHead>Status</TableHead>
+                      {sortHead("type", "Status")}
                       <TableHead className="w-12"></TableHead>
                     </TableRow>
                   </TableHeader>

@@ -31,4 +31,14 @@ public class MemberInsightsService
                    m.LastMobileVisit AS LastAppVisit" + ActiveMembers + @"
             ORDER BY m.MemberName", new { clubId })).ToList();
     }
+
+    public static string LoginsCsv(IEnumerable<LoginActivityRow> rows)
+    {
+        static string When(DateTime? t) => t?.ToString("yyyy-MM-dd HH:mm") ?? "";
+        var sb = new System.Text.StringBuilder("Member,Email,Last web sign-in (UTC),Last app visit (UTC)\r\n");
+        foreach (var r in rows)
+            sb.Append(ContactMergeRules.CsvCell(r.MemberName)).Append(',').Append(ContactMergeRules.CsvCell(r.Email)).Append(',')
+              .Append(When(r.LastWebLogin)).Append(',').Append(When(r.LastAppVisit)).Append("\r\n");
+        return sb.ToString();
+    }
 }

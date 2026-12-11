@@ -1486,6 +1486,18 @@ export async function getAuditLog(filter: AuditLogFilter = {}) {
   return data as { items: any[]; totalCount: number; page: number; pageSize: number; entityTypes: string[] };
 }
 
+// Documentation and QA (/document) — SuperAdmin only. The files are large (up to 1.4 MB), so each is fetched on demand.
+export async function getQaDoc<T = unknown>(name: string) {
+  const { data } = await api.get(`/api/qa-docs/${name}`);
+  return data as T;
+}
+
+/** An evidence file (screenshot or JSON) of a failed case. A blob, because the request needs the auth header. */
+export async function getQaEvidence(path: string) {
+  const { data } = await api.get(`/api/qa-docs/evidence/${path.split("/").map(encodeURIComponent).join("/")}`, { responseType: "blob" });
+  return data as Blob;
+}
+
 // Email Log (Brevo) — SuperAdmin only
 export interface EmailLogFilter {
   page?: number;
@@ -1961,6 +1973,8 @@ export interface ClubMemberSearchOptions {
   designation?: string;
   classification?: string;
   familyMemberName?: string;
+  /** Sort key the API knows: name, joined or type; a leading "-" is descending. */
+  sort?: string;
 }
 
 export async function getClubMembers(
@@ -1979,6 +1993,7 @@ export async function getClubMembers(
   if (options?.designation) params.designation = options.designation;
   if (options?.classification) params.classification = options.classification;
   if (options?.familyMemberName) params.familyMemberName = options.familyMemberName;
+  if (options?.sort) params.sort = options.sort;
   const response = await api.get(`/api/clubs/${clubId}/members`, { params });
   return response.data;
 }
@@ -2235,9 +2250,14 @@ export async function getClubDashboard(clubId: number): Promise<ClubDashboard> {
 
 // ===== ROTARY YEAR APIs =====
 
+// The year picker, the footer, the layout and the page all ask for the years at the same moment on one screen:
+// callers that overlap share one request (nothing is kept once it has answered). Each gets its own array.
+let rotaryYearsInFlight: Promise<RotaryYear[]> | null = null;
 export async function getRotaryYears(): Promise<RotaryYear[]> {
-  const response = await api.get("/api/rotary-years");
-  return response.data;
+  rotaryYearsInFlight ??= api.get("/api/rotary-years")
+    .then((response) => response.data as RotaryYear[])
+    .finally(() => { rotaryYearsInFlight = null; });
+  return [...(await rotaryYearsInFlight)];
 }
 
 export async function addNextRotaryYear(): Promise<{ id: number; yearLabel: string; message: string }> {
@@ -5496,6 +5516,15 @@ export async function getDistrictGovernors(districtId?: number, yearId?: number)
   const { data } = await api.get("/api/district-governors", { params: { districtId, yearId } });
   return data;
 }
+// Districts / years that have at least one governor record (the list page filters).
+export async function getDistrictGovernorFilterDistricts() {
+  const { data } = await api.get("/api/district-governors/filter-districts");
+  return data;
+}
+export async function getDistrictGovernorFilterYears() {
+  const { data } = await api.get("/api/district-governors/filter-years");
+  return data;
+}
 export async function getDistrictGovernor(id: number) {
   const { data } = await api.get(`/api/district-governors/${id}`);
   return data;
@@ -7213,6 +7242,9 @@ export async function getMeetingDuties(clubId: number, params: { from?: string; 
 export async function addMeetingDuty(clubId: number, body: SaveMeetingDuty): Promise<MeetingDuty> {
   return (await api.post(`/api/clubs/${clubId}/meeting-duties`, body)).data;
 }
+export async function updateMeetingDuty(clubId: number, id: number, body: SaveMeetingDuty): Promise<MeetingDuty> {
+  return (await api.put(`/api/clubs/${clubId}/meeting-duties/${id}`, body)).data;
+}
 export async function deleteMeetingDuty(clubId: number, id: number): Promise<void> {
   await api.delete(`/api/clubs/${clubId}/meeting-duties/${id}`);
 }
@@ -8386,12 +8418,22 @@ export async function getMassEmailNonOpeners(clubId: number, id: number): Promis
 export async function resendMassEmailToNonOpeners(clubId: number, id: number, subject: string | null): Promise<{ id: number; message: string }> {
   return (await api.post(`/api/clubs/${clubId}/mass-emails/${id}/resend-non-openers`, { subject })).data;
 }
+export async function getDistrictMassEmailNonOpeners(districtId: number, id: number): Promise<{ count: number }> {
+  return (await api.get(`/api/districts/${districtId}/mass-emails/${id}/non-openers`)).data;
+}
+export async function resendDistrictMassEmailToNonOpeners(districtId: number, id: number, subject: string | null): Promise<{ id: number; message: string }> {
+  return (await api.post(`/api/districts/${districtId}/mass-emails/${id}/resend-non-openers`, { subject })).data;
+}
 export interface ClubStory {
   id: number; title: string; body: string; status: "Pending" | "Approved" | "Rejected" | "ChangesRequested";
   authorId: number; authorName: string | null; submittedDate: string; reviewerName: string | null; reviewNote: string | null; reviewedDate: string | null;
 }
 export async function getClubStories(clubId: number, status?: string): Promise<{ canReview: boolean; items: ClubStory[] }> {
   return (await api.get(`/api/club-stories/${clubId}`, { params: status ? { status } : undefined })).data;
+}
+/** Takes a story down (an approved one leaves the club website). */
+export async function deleteClubStory(clubId: number, id: number): Promise<void> {
+  await api.delete(`/api/club-stories/${clubId}/${id}`);
 }
 export async function reviewClubStory(clubId: number, id: number, decision: "approve" | "reject" | "changes", note: string | null): Promise<void> {
   await api.post(`/api/club-stories/${clubId}/${id}/review`, { decision, note });
@@ -8656,6 +8698,10 @@ export async function addYouthParticipant(clubId: number, body: { program: Youth
 }
 export async function setYouthParticipantStatus(s: YouthScope, id: number, status: YouthStatus): Promise<YouthParticipant> {
   return (await api.put(`${youthBase(s)}/participants/${id}/status`, { status })).data;
+}
+/** Removes a participant added by mistake (the API refuses once the entry is approved, attended or completed). */
+export async function deleteYouthParticipant(clubId: number, id: number): Promise<void> {
+  await api.delete(`/api/youth/clubs/${clubId}/participants/${id}`);
 }
 export async function getYouthClearances(s: YouthScope): Promise<YouthClearance[]> {
   return (await api.get(`${youthBase(s)}/clearances`)).data;
@@ -9072,8 +9118,9 @@ export async function uploadWebsiteMedia(scope: WebsiteScope, ownerId: number, f
   fd.append("membersOnly", membersOnly ? "true" : "false");
   return (await api.post(`/api/${scope}/${ownerId}/website-media`, fd, { headers: { "Content-Type": "multipart/form-data" } })).data;
 }
-export async function deleteWebsiteMedia(scope: WebsiteScope, ownerId: number, id: number): Promise<void> {
-  await api.delete(`/api/${scope}/${ownerId}/website-media/${id}`);
+// Without force the API answers 409 { message, pages } when a published page still uses the file.
+export async function deleteWebsiteMedia(scope: WebsiteScope, ownerId: number, id: number, force = false): Promise<void> {
+  await api.delete(`/api/${scope}/${ownerId}/website-media/${id}`, force ? { params: { force: true } } : undefined);
 }
 
 // ===== Website extras (gap agent) =====
@@ -9452,12 +9499,19 @@ export async function deletePointAward(clubId: number, id: number): Promise<void
 export async function getMemberLogins(clubId: number): Promise<LoginActivityRow[]> {
   return (await api.get(`/api/clubs/${clubId}/member-insights/logins`)).data;
 }
+/** The login activity list as a CSV file. */
+export async function exportMemberLogins(clubId: number): Promise<Blob> {
+  return (await api.get(`/api/clubs/${clubId}/member-insights/logins/export`, { responseType: "blob" })).data;
+}
 
 export async function getEventTypes(clubId: number): Promise<EventType[]> {
   return (await api.get(`/api/clubs/${clubId}/event-types`)).data;
 }
 export async function addEventType(clubId: number, name: string): Promise<EventType> {
   return (await api.post(`/api/clubs/${clubId}/event-types`, { name })).data;
+}
+export async function renameEventType(clubId: number, id: number, name: string): Promise<EventType> {
+  return (await api.put(`/api/clubs/${clubId}/event-types/${id}`, { name })).data;
 }
 export async function deleteEventType(clubId: number, id: number): Promise<void> {
   await api.delete(`/api/clubs/${clubId}/event-types/${id}`);

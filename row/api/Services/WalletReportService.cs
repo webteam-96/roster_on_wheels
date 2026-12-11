@@ -232,6 +232,8 @@ public class WalletReportService : IWalletReportService
                        l.created_by AS ByUserId, {PackStatusSql} AS PackStatus, l.Note
                 FROM club_credit_offline_log l
                 LEFT JOIN club_credits cc ON cc.pk_credit_id = l.fk_credit_id
+                -- DEEP-MNY-SUB-09: entries of a deleted pack are neither listed nor counted in the page total.
+                WHERE COALESCE(cc.isdeleted, 0) = 0
 
                 UNION ALL
 

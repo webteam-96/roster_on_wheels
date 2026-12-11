@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/api_exceptions.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -480,7 +481,8 @@ class _RecordPaymentDialogState extends State<_RecordPaymentDialog> {
       }
     } catch (e) {
       if (mounted) {
-        SnackbarUtils.showError(context, 'Failed to record payment');
+        SnackbarUtils.showError(context,
+            e is ApiException ? e.message : 'Failed to record payment');
       }
     } finally {
       if (mounted) setState(() => _saving = false);

@@ -28,7 +28,8 @@ export function merchantFrom(brand: Brand): Merchant {
   const { support } = brand;
   return {
     brand: brand.productName,
-    legalName: support.legalName,
+    // Until the operating company is set (Brand:Support:LegalName) the product name stands in, so no sentence reads blank.
+    legalName: support.legalName || brand.productName,
     email: support.email,
     privacyEmail: support.privacyEmail || support.email,
     phone: support.phones[0] ?? "",

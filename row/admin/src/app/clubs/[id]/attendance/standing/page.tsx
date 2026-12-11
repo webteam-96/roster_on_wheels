@@ -79,6 +79,8 @@ export default function AttendanceStandingPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The open tab is kept here: a save reloads the lists (skeleton), and the tabs must come back on the same tab.
+  const [tab, setTab] = useState<string | null>(null);
 
   const isOfficer = isSuperAdmin || isAdmin;
   const canManage = isOfficer && canEditYear(yearRights, yearId, isSuperAdmin);
@@ -166,7 +168,7 @@ export default function AttendanceStandingPage() {
           <SaEmpty title="No Rotary years yet" body="Attendance standing is counted per Rotary year. Set up the club's Rotary years first, then meetings and makeups appear here." />
         ) : (
           <>
-            <Tabs defaultValue={pending.length ? "makeups" : "standing"} className="min-w-0">
+            <Tabs value={tab ?? (pending.length ? "makeups" : "standing")} onValueChange={setTab} className="min-w-0">
               <div className="max-w-full overflow-x-auto">
               <TabsList>
                 <TabsTrigger value="standing">Standing</TabsTrigger>

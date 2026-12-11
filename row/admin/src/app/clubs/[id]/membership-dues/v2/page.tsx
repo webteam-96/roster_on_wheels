@@ -130,7 +130,7 @@ export default function ClubMembershipDuesV2Page() {
       const url = window.URL.createObjectURL(new Blob([blob]));
       const a = document.createElement("a");
       a.href = url;
-      a.download = `membership-dues-${item.id}_${fileTimestamp()}.csv`;
+      a.download = `membership-dues-${item.id}_${fileTimestamp()}.xlsx`;
       a.click();
       window.URL.revokeObjectURL(url);
     } catch {
@@ -356,8 +356,8 @@ export default function ClubMembershipDuesV2Page() {
                               type="button"
                               onClick={() => handleDownloadReport(item)}
                               className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-separator-border text-status-rose-text hover:bg-status-rose-background hover:border-rose-200"
-                              aria-label="Download CSV report"
-                              title="Download CSV"
+                              aria-label="Download Excel report"
+                              title="Download Excel report"
                             >
                               <FileSpreadsheet size={14} />
                             </button>

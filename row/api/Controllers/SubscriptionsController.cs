@@ -31,6 +31,9 @@ public class SubscriptionsController : ControllerBase
     public async Task<IActionResult> GetClub(int clubId)
     {
         await using var conn = RowDb.Connect(_connectionString);
+        await conn.OpenAsync();
+        // Owner rule 10 Dec: another club's subscription is not the caller's to read.
+        if (!(await ViewerScope.ResolveAsync(conn, User)).SeesClub(clubId)) return StatusCode(403, new { message = "You do not have access to this club." });
         var access = await SubscriptionAccess.GetClubAccessAsync(conn, clubId);
         if (access == null) return NotFound(new { message = "Club not found." });
         var clubName = await conn.ExecuteScalarAsync<string?>("SELECT ClubName FROM club_master WHERE pk_club_id = @clubId", new { clubId });
@@ -54,6 +57,8 @@ public class SubscriptionsController : ControllerBase
     public async Task<IActionResult> GetDistrict(int districtId)
     {
         await using var conn = RowDb.Connect(_connectionString);
+        await conn.OpenAsync();
+        if (!(await ViewerScope.ResolveAsync(conn, User)).SeesDistrict(districtId)) return StatusCode(403, new { message = "You do not have access to this district." });
         var (state, termEnd) = await SubscriptionAccess.GetDistrictStateAsync(conn, districtId);
         var districtNumber = await conn.ExecuteScalarAsync<string?>(
             "SELECT DistrictNumber FROM district_master WHERE pk_district_id = @districtId AND isdeleted = 0", new { districtId });

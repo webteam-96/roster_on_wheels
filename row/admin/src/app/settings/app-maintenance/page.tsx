@@ -381,7 +381,7 @@ function RouteRow({ row, locked, onSaved, onError }: RowProps) {
 
   return (
     <div
-      className={`self-start rounded-lg border ${
+      className={`min-w-0 self-start rounded-lg border ${
         isGlobal
           ? "border-red-300 bg-status-rose-background"
           : isOn

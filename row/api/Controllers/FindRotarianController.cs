@@ -62,6 +62,9 @@ public class FindRotarianController : ControllerBase
             WHERE m.isdeleted = 0 AND {HierarchyScopeSql.ClubLive("c")}";
 
         var p = new DynamicParameters();
+        // Owner rule 10 Dec: a member finds only members of their own club(s); admins and AGs, of the clubs they manage.
+        var scope = await ViewerScope.ResolveAsync(conn, User);
+        if (!scope.All) { whereSql += " AND c.pk_club_id IN @ScopeClubs"; p.Add("ScopeClubs", scope.ClubList()); }
 
         if (!string.IsNullOrEmpty(nm)) { whereSql += " AND m.MemberName LIKE @Nm"; p.Add("Nm", $"%{nm}%"); }
         if (!string.IsNullOrEmpty(kw))
@@ -186,6 +189,8 @@ public class FindRotarianController : ControllerBase
     {
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if (!await (await ViewerScope.ResolveAsync(conn, User)).SeesMemberAsync(conn, memberId))
+            return StatusCode(403, new { message = "You can open only members of your own club." });
 
         var member = await conn.QueryFirstOrDefaultAsync<dynamic>(@"
             SELECT m.pk_member_master_profile_id AS memberId,

@@ -126,13 +126,16 @@ public class ClubAdvertisementService : IClubAdvertisementService
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
+        var was = await connection.QueryFirstOrDefaultAsync<(bool Active, string? Doc, string? Link)>(
+            "SELECT is_active, document_path, link_url FROM club_website_advertisement WHERE pk_club_website_advertisement_id = @id", new { id });
         await connection.ExecuteAsync(
             "sp_club_advertisement_update",
             new
             {
                 p_Id = id,
                 p_AdvertisementImagePath = dto.AdvertisementImagePath,
-                p_DocumentPath = dto.DocumentPath,
+                // DEEP-COM-WAD-11: a status flip that leaves the document or link out keeps them
+                p_DocumentPath = dto.DocumentPath == null && was.Active != dto.IsActive ? was.Doc : dto.DocumentPath,
                 p_Description = dto.Description,
                 p_SortOrder = dto.SortOrder,
                 p_IsActive = dto.IsActive ? 1 : 0,
@@ -142,7 +145,7 @@ public class ClubAdvertisementService : IClubAdvertisementService
         // link_url isn't in the SP — write it (and clear it when a document is used) in a follow-up UPDATE.
         await connection.ExecuteAsync(
             "UPDATE club_website_advertisement SET link_url = @Link WHERE pk_club_website_advertisement_id = @Id",
-            new { Link = string.IsNullOrWhiteSpace(dto.LinkUrl) ? null : dto.LinkUrl.Trim(), Id = id });
+            new { Link = ClubBannerService.KeepOnStatusFlip(was.Active, dto.IsActive, dto.LinkUrl, was.Link), Id = id });
     }
 
     public async Task DeleteAsync(int id, int deletedBy)

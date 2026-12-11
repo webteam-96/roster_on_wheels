@@ -66,7 +66,7 @@ public class MemberAppQaFixesTests
     [Theory]
     [InlineData("", true)]
     [InlineData("/", true)]
-    [InlineData("members", true)]
+    [InlineData("members", false)] // owner rule 10 Dec: a member sees member lists of their own club(s) only
     [InlineData("board-of-directors", true)]
     [InlineData("board-of-directors/years", true)]
     [InlineData("upcoming-events", true)]

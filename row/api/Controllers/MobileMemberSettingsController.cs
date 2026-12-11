@@ -74,20 +74,20 @@ public class MobileMemberSettingsController : ControllerBase
 
         var rows = await conn.ExecuteAsync(@"
             UPDATE member_master_profile SET
-                ShowPhoneInMyClub   = @ShowPhoneInMyClub,
-                ShowPhoneInAllClubs = @ShowPhoneInAllClubs,
-                ShowEmailInMyClub   = @ShowEmailInMyClub,
-                ShowEmailInAllClubs = @ShowEmailInAllClubs,
+                ShowPhoneInMyClub   = COALESCE(@ShowPhoneInMyClub, ShowPhoneInMyClub),
+                ShowPhoneInAllClubs = COALESCE(@ShowPhoneInAllClubs, ShowPhoneInAllClubs),
+                ShowEmailInMyClub   = COALESCE(@ShowEmailInMyClub, ShowEmailInMyClub),
+                ShowEmailInAllClubs = COALESCE(@ShowEmailInAllClubs, ShowEmailInAllClubs),
                 modified_by = @MemberId,
                 modified_date = NOW()
             WHERE pk_member_master_profile_id = @MemberId AND isdeleted = 0",
             new
             {
                 MemberId = memberId,
-                ShowPhoneInMyClub   = dto.ShowPhoneInMyClub   ? 1 : 0,
-                ShowPhoneInAllClubs = dto.ShowPhoneInAllClubs ? 1 : 0,
-                ShowEmailInMyClub   = dto.ShowEmailInMyClub   ? 1 : 0,
-                ShowEmailInAllClubs = dto.ShowEmailInAllClubs ? 1 : 0,
+                ShowPhoneInMyClub   = dto.ShowPhoneInMyClub   ,
+                ShowPhoneInAllClubs = dto.ShowPhoneInAllClubs ,
+                ShowEmailInMyClub   = dto.ShowEmailInMyClub   ,
+                ShowEmailInAllClubs = dto.ShowEmailInAllClubs ,
             });
 
         if (rows == 0) return NotFound(new { message = "Member profile not found." });
@@ -108,20 +108,20 @@ public class MobileMemberSettingsController : ControllerBase
 
         var rows = await conn.ExecuteAsync(@"
             UPDATE member_master_profile SET
-                NotifyUpcomingEvents = @NotifyUpcomingEvents,
-                NotifyAnnouncements  = @NotifyAnnouncements,
-                NotifyNewsletters    = @NotifyNewsletters,
-                NotifyDocuments      = @NotifyDocuments,
+                NotifyUpcomingEvents = COALESCE(@NotifyUpcomingEvents, NotifyUpcomingEvents),
+                NotifyAnnouncements  = COALESCE(@NotifyAnnouncements, NotifyAnnouncements),
+                NotifyNewsletters    = COALESCE(@NotifyNewsletters, NotifyNewsletters),
+                NotifyDocuments      = COALESCE(@NotifyDocuments, NotifyDocuments),
                 modified_by = @MemberId,
                 modified_date = NOW()
             WHERE pk_member_master_profile_id = @MemberId AND isdeleted = 0",
             new
             {
                 MemberId = memberId,
-                NotifyUpcomingEvents = dto.NotifyUpcomingEvents ? 1 : 0,
-                NotifyAnnouncements  = dto.NotifyAnnouncements  ? 1 : 0,
-                NotifyNewsletters    = dto.NotifyNewsletters    ? 1 : 0,
-                NotifyDocuments      = dto.NotifyDocuments      ? 1 : 0,
+                NotifyUpcomingEvents = dto.NotifyUpcomingEvents ,
+                NotifyAnnouncements  = dto.NotifyAnnouncements  ,
+                NotifyNewsletters    = dto.NotifyNewsletters    ,
+                NotifyDocuments      = dto.NotifyDocuments      ,
             });
 
         if (rows == 0) return NotFound(new { message = "Member profile not found." });

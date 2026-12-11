@@ -11,6 +11,7 @@
  * v2 reads ONLY `?returnTo=` — never any other param name.
  */
 
+import { moneyText } from "@/lib/money";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Info, FileText, DollarSign, Calendar } from "@/components/icons";
@@ -320,7 +321,7 @@ export default function TrfV2AddPage() {
                 <input
                   type="number"
                   value={amountUSD}
-                  onChange={(e) => setAmountUSD(e.target.value)}
+                  onChange={(e) => setAmountUSD(moneyText(e.target.value))}
                   placeholder="0.00"
                   min={0}
                   step="0.01"

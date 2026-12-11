@@ -98,21 +98,32 @@ builder.Services.AddControllers(o =>
         // Script / executable types refused and file content checked against its extension, before anything else.
         o.Filters.Add<RotaryApi.Services.UploadContentFilter>();
         o.Filters.Add<RotaryApi.Services.PhotoUploadOptimizeFilter>();
+        // SEC-API-002: page / pageSize / limit / take of every action are clamped (100; more only where bounded).
+        o.Filters.Add<RotaryApi.Services.PageClampFilter>();
     })
     .ConfigureApiBehaviorOptions(o =>
     {
         // Outside Development a body that does not parse says so in plain words, without .NET type names or
         // byte offsets (pen test 4 Dec). Validation messages written for people (DataAnnotations) are kept.
-        if (builder.Environment.IsDevelopment()) return;
+        var development = builder.Environment.IsDevelopment();
         var standard = o.InvalidModelStateResponseFactory;
         o.InvalidModelStateResponseFactory = ctx =>
         {
             foreach (var entry in ctx.ModelState.Values)
-                if (entry.Errors.Any(RotaryApi.Services.SafeErrors.IsInternal))
+            {
+                if (!development && entry.Errors.Any(RotaryApi.Services.SafeErrors.IsInternal))
                 {
                     entry.Errors.Clear();
                     entry.Errors.Add("The value is not valid.");
                 }
+                // The framework's "must be a string or array type with a maximum length" text, in plain words.
+                var plain = entry.Errors.Select(e => RotaryApi.Services.SafeErrors.Plain(e.ErrorMessage)).ToList();
+                if (!plain.SequenceEqual(entry.Errors.Select(e => e.ErrorMessage)))
+                {
+                    entry.Errors.Clear();
+                    foreach (var text in plain) entry.Errors.Add(text);
+                }
+            }
             return standard(ctx);
         };
     })
@@ -138,6 +149,7 @@ const long MaxRequestBodyBytes = 55L * 1024 * 1024;
 builder.WebHost.ConfigureKestrel(o =>
 {
     o.Limits.MaxRequestBodySize = MaxRequestBodyBytes;
+    o.AddServerHeader = false; // BUG-142: no "Server: Kestrel". Behind IIS the Server header is IIS's own (removeServerHeader).
 });
 builder.Services.Configure<Microsoft.AspNetCore.Builder.IISServerOptions>(o =>
 {
@@ -147,9 +159,11 @@ builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
 {
     o.MultipartBodyLengthLimit = MaxRequestBodyBytes;
     o.ValueLengthLimit = int.MaxValue;
-    o.MemoryBufferThreshold = int.MaxValue;
+    // SEC-S-010 / PERF-024: no MemoryBufferThreshold override, so an upload over 64 KB is spooled to a temp file
+    // (framework default) and 55 MB bodies no longer sit in the app pool's memory.
 });
 
+var corsHttpOwnHosts = builder.Configuration.GetValue("Cors:AllowHttpOwnHosts", false);
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
@@ -171,7 +185,10 @@ builder.Services.AddCors(options =>
                   {
                       if (string.IsNullOrEmpty(origin)) return false;
                       if (!Uri.TryCreate(origin, UriKind.Absolute, out var u)) return false;
-                      if (u.Scheme != "https" && u.Scheme != "http") return false;
+                      // SEC-S-017: own hosts over https only; plain http is for a browser on this machine.
+                      // Cors:AllowHttpOwnHosts=true keeps plain http club / district sites working until their certificates are attached.
+                      if (u.Scheme == "http" && corsHttpOwnHosts) return RotaryApi.Services.Brand.IsOwnHost(u.Host.ToLowerInvariant());
+                      if (u.Scheme != "https" && !(u.Scheme == "http" && u.IsLoopback)) return false;
                       var host = u.Host.ToLowerInvariant();
                       return RotaryApi.Services.Brand.IsOwnHost(host);
                   })
@@ -224,6 +241,15 @@ builder.Services.AddAuthentication(options =>
             if (string.IsNullOrEmpty(ctx.Token) && ctx.HttpContext.Request.Path.StartsWithSegments("/api/chat/hub"))
                 ctx.Token = ctx.Request.Query["access_token"];
             return Task.CompletedTask;
+        },
+        // A token from before a password change, or of a removed account, stops working (SEC-S-002 / SEC-S-004).
+        OnTokenValidated = async ctx =>
+        {
+            var services = ctx.HttpContext.RequestServices;
+            if (ctx.Principal != null && await RotaryApi.Services.TokenFreshness.IsStaleAsync(ctx.Principal,
+                    services.GetRequiredService<IConfiguration>(),
+                    services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>()))
+                ctx.Fail("Session ended. Please sign in again.");
         }
     };
 });
@@ -639,7 +665,15 @@ app.Use((ctx, next) =>
     headers["X-Content-Type-Options"] = "nosniff";
     headers["X-Frame-Options"] = "SAMEORIGIN";
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    headers["Content-Security-Policy"] = "frame-ancestors 'self'; object-src 'self'; base-uri 'none'";
+    // BUG-143: set here too, so it does not depend on the server's web.config (same value as the template).
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    headers["Content-Security-Policy"] = RotaryApi.Services.ApiHeaders.DefaultCsp;
+    // SEC-S-019 (API half of SEC-S-009 / BUG-030): a JSON answer opened as a page can load and run nothing.
+    ctx.Response.OnStarting(() =>
+    {
+        headers["Content-Security-Policy"] = RotaryApi.Services.ApiHeaders.CspFor(ctx.Response.ContentType, headers["Content-Security-Policy"]);
+        return Task.CompletedTask;
+    });
     if (app.Environment.IsProduction() && !ctx.Request.IsHttps && !RotaryApi.Services.TemporaryPasswordGuard.IsLocal(ctx))
     {
         ctx.Response.StatusCode = StatusCodes.Status308PermanentRedirect;
@@ -913,7 +947,8 @@ if (app.Environment.IsDevelopment())
 app.Use(async (ctx, next) =>
 {
     try { await next(); }
-    catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or UnauthorizedAccessException)
+    catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException or UnauthorizedAccessException
+                               && (app.Environment.IsDevelopment() || RotaryApi.Services.SafeErrors.IsOurMessage(ex)))
     {
         ctx.Response.StatusCode = ex is KeyNotFoundException ? 404 : ex is UnauthorizedAccessException ? 403
             : ex is RotaryApi.Services.ClubAdminLimitException ? 409 : 400;
@@ -1084,6 +1119,13 @@ app.UseStaticFiles(new Microsoft.AspNetCore.Builder.StaticFileOptions
         // An uploaded SVG can carry script; sandbox it so opening it on this origin runs nothing.
         if (ctx.File.Name.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
             ctx.Context.Response.Headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
+        // SEC-FILE-001: any other stored file that is not a plain picture or PDF (an .xht / .xml / .html uploaded before
+        // the allow list existed) is sandboxed and downloads, so it can never run as a page on this origin.
+        else if (!RotaryApi.Services.UploadContentFilter.OpensInTab(ctx.File.Name))
+        {
+            ctx.Context.Response.Headers["Content-Security-Policy"] = "default-src 'none'; sandbox";
+            ctx.Context.Response.Headers["Content-Disposition"] = "attachment";
+        }
     }
 });
 app.MapControllers();

@@ -130,6 +130,12 @@ export default function ClubMonthlyReportWizardPage() {
   // Initialize report on mount
   useEffect(() => {
     async function init() {
+      // A URL without a numeric club, year and month has no report: do not ask the API for it.
+      if (![clubId, yearId, month].every(Number.isInteger)) {
+        setError("Report not found.");
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
         setError(null);

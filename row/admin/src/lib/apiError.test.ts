@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ensureErrorMessage } from "./apiError";
+import { ensureErrorMessage, plainValidationText } from "./apiError";
 
 // What the pages do with an error, in one line: it must always end up as text.
 const shown = (data: unknown) => {
@@ -13,6 +13,15 @@ describe("ensureErrorMessage", () => {
   it("uses the first validation error of an ASP.NET problem", () => {
     expect(shown({ type: "t", title: "One or more validation errors occurred.", status: 400, errors: { AmountType: ["The value '' is invalid."] }, traceId: "x" }))
       .toBe("The value '' is invalid.");
+  });
+
+  it("puts the framework's validation sentences in plain words", () => {
+    expect(shown({ title: "One or more validation errors occurred.", errors: { NonMemberName: ["The field NonMemberName must be a string or array type with a maximum length of '200'."] } }))
+      .toBe("Non member name must be at most 200 characters.");
+    expect(plainValidationText("The GroupName field is required.")).toBe("Group name is required.");
+    expect(plainValidationText("NonMemberEmail must be a valid email address.")).toBe("Non member email must be a valid email address.");
+    expect(plainValidationText("Phone number is not valid.")).toBe("Phone number is not valid.");
+    expect(plainValidationText("Title is required.")).toBe("Title is required.");
   });
 
   it("uses the title when a problem has no field errors", () => {

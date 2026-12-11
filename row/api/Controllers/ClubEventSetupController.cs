@@ -87,6 +87,27 @@ public class ClubEventSetupController : ControllerBase
         return Ok(new EventTypeDto(id, name));
     }
 
+    /// <summary>DEEP-MTG-EVT-05: rename a type. Events keep the name they were saved with.</summary>
+    [HttpPut(Types + "/{id:int}")]
+    public async Task<IActionResult> RenameType(int clubId, int id, [FromBody] SaveEventTypeDto dto)
+    {
+        if (await _guard.ClubYearlessAsync(User, clubId) is { } denied) return denied;
+        var name = Clean(dto.Name, 60, "The type name");
+        await using var c = RowDb.Connect(_cs);
+        if (await c.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM upcoming_event_types WHERE fk_club_id = @clubId AND isdeleted = 0 AND name = @name AND pk_event_type_id <> @id",
+                new { clubId, name, id }) > 0)
+            return BadRequest(new { message = "This club already has that type." });
+        // the SELECT, not the affected-row count, says whether it exists: saving the same name changes no row
+        if (await c.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM upcoming_event_types WHERE pk_event_type_id = @id AND fk_club_id = @clubId AND isdeleted = 0",
+                new { id, clubId }) == 0)
+            return NotFound(new { message = "Type not found." });
+        await c.ExecuteAsync("UPDATE upcoming_event_types SET name = @name WHERE pk_event_type_id = @id AND fk_club_id = @clubId",
+            new { name, id, clubId });
+        return Ok(new EventTypeDto(id, name));
+    }
+
     [HttpDelete(Types + "/{id:int}")]
     public async Task<IActionResult> DeleteType(int clubId, int id)
     {

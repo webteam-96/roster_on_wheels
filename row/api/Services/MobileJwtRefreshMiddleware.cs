@@ -81,6 +81,7 @@ public class MobileJwtRefreshMiddleware
             // Drop reserved time claims so the new token can set fresh ones
             var reserved = new HashSet<string> { "exp", "nbf", "iat", "iss", "aud" };
             var newClaims = jwt.Claims.Where(c => !reserved.Contains(c.Type)).ToList();
+            newClaims.Add(TokenFreshness.IssuedNow());
 
             var newToken = new JwtSecurityToken(
                 issuer: issuer,
@@ -115,9 +116,8 @@ public class MobileJwtRefreshMiddleware
 
             // From the validated token rather than the Authorization header, so the chat hub's query-string token
             // (Program.cs, /api/chat/hub) is checked too.
-            var iatClaim = context.User.FindFirst("iat")?.Value;
-            if (!long.TryParse(iatClaim, out var iatUnix)) return false;
-            var jwtIssuedAtUtc = DateTimeOffset.FromUnixTimeSeconds(iatUnix).UtcDateTime;
+            // A token from before the iat claim existed is dated from its expiry (it was never checked before: SEC-S-002).
+            if (TokenFreshness.IssuedAtUtc(context.User, TokenFreshness.MobileLifetime) is not { } jwtIssuedAtUtc) return false;
 
             var connStr = configuration.GetConnectionString("DefaultConnection");
             if (string.IsNullOrEmpty(connStr)) return false;
@@ -130,7 +130,7 @@ public class MobileJwtRefreshMiddleware
 
             // No marker → token is fine.
             // Marker present + later than JWT iat → token is stale, force re-login.
-            return forceAt.HasValue && forceAt.Value > jwtIssuedAtUtc;
+            return forceAt.HasValue && TokenFreshness.IssuedBefore(jwtIssuedAtUtc, forceAt.Value);
         }
         catch
         {

@@ -165,7 +165,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         // user 2026-10-08: Rotaract clubs hidden from District Admin screens (counts + lists).
         var totalClubs = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(*) FROM club_master
-            WHERE fk_district_id = @DistrictId AND isdeleted = 0 AND COALESCE(ClubType,'') <> 'Rotaract Club'",
+            WHERE fk_district_id = @DistrictId AND isdeleted = 0 AND COALESCE(IsActive,1) = 1 AND COALESCE(ClubType,'') <> 'Rotaract Club'",
             new { DistrictId = districtId });
 
         return new DistrictAdminIdentityDto
@@ -183,12 +183,19 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
     {
         var rows = await conn.QueryAsync<int>(@"
             SELECT pk_club_id FROM club_master
-            WHERE fk_district_id = @DistrictId AND isdeleted = 0 AND COALESCE(ClubType,'') <> 'Rotaract Club'",
+            WHERE fk_district_id = @DistrictId AND isdeleted = 0 AND COALESCE(IsActive,1) = 1 AND COALESCE(ClubType,'') <> 'Rotaract Club'",
             new { DistrictId = districtId });
         return rows.ToList();
     }
 
     // ─── OVERVIEW ───────────────────────────────────────────────────────
+
+    /// <summary>Mean of each meeting's present / members percent, one decimal; meetings of a club with no members are left out.</summary>
+    internal static decimal AverageAttendancePercent(IEnumerable<(int total, int present)> meetings)
+    {
+        var list = meetings.Where(r => r.total > 0).ToList();
+        return list.Count == 0 ? 0 : Math.Round(list.Average(r => (decimal)r.present / r.total * 100m), 1);
+    }
 
     public async Task<DistrictAdminOverviewResponse?> GetOverviewAsync(int memberId, int? yearId, int? requestedDistrictId = null)
     {
@@ -213,7 +220,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         // 2026-08-25) — an honorary member is not an active member of the club.
         int totalMembers = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(*) FROM club_members cm
-            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
             WHERE c.fk_district_id = @DistrictId AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0
               AND cm.IsHonoraryMember = 0",
@@ -225,13 +232,13 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         {
             newMembers = await conn.ExecuteScalarAsync<int>(@"
                 SELECT COUNT(*) FROM club_members cm
-                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
+                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                 WHERE c.fk_district_id = @DistrictId AND cm.isdeleted = 0
                   AND cm.JoinedDate >= @Start AND cm.JoinedDate <= @End",
                 new { DistrictId = districtId, Start = start, End = end });
             terminated = await conn.ExecuteScalarAsync<int>(@"
                 SELECT COUNT(*) FROM club_members cm
-                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
+                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                 WHERE c.fk_district_id = @DistrictId AND cm.isdeleted = 1
                   AND cm.deleted_date >= @Start AND cm.deleted_date <= @End",
                 new { DistrictId = districtId, Start = start, End = end });
@@ -239,7 +246,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
 
         int totalMeetings = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(*) FROM club_attendance a
-            JOIN club_master c ON c.pk_club_id = a.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = a.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND a.isdeleted = 0
               AND (@YearId = 0 OR a.fk_year_id = @YearId)",
             new { DistrictId = districtId, YearId = resolvedYearId });
@@ -254,7 +261,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             var rows = await conn.QueryAsync<(int clubId, int cnt)>(
                 $@"SELECT p.fk_club_id, COUNT(*) AS cnt
                    FROM `{t.ProjectsTable}` p
-                   JOIN club_master c ON c.pk_club_id = p.fk_club_id AND c.isdeleted = 0
+                   JOIN club_master c ON c.pk_club_id = p.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                    LEFT JOIN module_master md ON md.pk_module_id = p.fk_module_id
                    WHERE c.fk_district_id = @DistrictId AND p.isdeleted = 0
                      AND IFNULL(md.ModuleKey, '') <> 'club_service'
@@ -269,7 +276,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
 
         decimal trfTotal = await conn.ExecuteScalarAsync<decimal?>(@"
             SELECT COALESCE(SUM(t.AmountUSD), 0) FROM trf_contributions t
-            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND t.isdeleted = 0
               AND (@YearId = 0 OR t.fk_year_id = @YearId)",
             new { DistrictId = districtId, YearId = resolvedYearId }) ?? 0;
@@ -286,17 +293,17 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
 
         int annCount = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(*) FROM announcements a
-            JOIN club_master c ON c.pk_club_id = a.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = a.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND a.isdeleted = 0",
             new { DistrictId = districtId });
         int newsCount = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(*) FROM newsletters n
-            JOIN club_master c ON c.pk_club_id = n.fk_club_id AND COALESCE(c.isdeleted, 0) = 0
+            JOIN club_master c ON c.pk_club_id = n.fk_club_id AND COALESCE(c.isdeleted, 0) = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND COALESCE(n.isdeleted, 0) = 0",
             new { DistrictId = districtId });
         int evCount = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(*) FROM upcoming_events e
-            JOIN club_master c ON c.pk_club_id = e.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = e.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND e.isdeleted = 0
               AND e.EventDate >= CURDATE()",
             new { DistrictId = districtId });
@@ -307,13 +314,13 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                    (SELECT COUNT(*) FROM club_members cm JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id WHERE cm.fk_club_id = c.pk_club_id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0 AND cm.IsHonoraryMember = 0) AS members,
                    (SELECT COUNT(*) FROM club_attendance a WHERE a.fk_club_id = c.pk_club_id AND a.isdeleted = 0 AND (@YearId = 0 OR a.fk_year_id = @YearId)) AS meetings
             FROM club_master c
-            WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.ClubType,'') <> 'Rotaract Club'",
+            WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1 AND COALESCE(c.ClubType,'') <> 'Rotaract Club'",
             new { DistrictId = districtId, YearId = resolvedYearId })).ToList();
 
         var perClubTrf = (await conn.QueryAsync<(int clubId, decimal totalUsd)>(@"
             SELECT t.fk_club_id, COALESCE(SUM(t.AmountUSD), 0) AS totalUsd
             FROM trf_contributions t
-            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND t.isdeleted = 0
               AND (@YearId = 0 OR t.fk_year_id = @YearId)
             GROUP BY t.fk_club_id",
@@ -355,7 +362,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                 SUM(CASE WHEN cm.IsActive = 0 THEN 1 ELSE 0 END) AS inactive
             FROM club_members cm
             JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND cm.isdeleted = 0",
             new { DistrictId = districtId });
         int male = (int)(long)(memBreakdown?.male ?? 0L);
@@ -369,14 +376,14 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         // AmountUSD ≥ 1000 (single receipt).
         int phfMembers = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(DISTINCT t.DonorName) FROM trf_contributions t
-            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND t.isdeleted = 0
               AND (@YearId = 0 OR t.fk_year_id = @YearId)
               AND t.AmountUSD > 0",
             new { DistrictId = districtId, YearId = resolvedYearId });
         int majorDonors = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(DISTINCT t.DonorName) FROM trf_contributions t
-            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND t.isdeleted = 0
               AND (@YearId = 0 OR t.fk_year_id = @YearId)
               AND t.AmountUSD >= 1000",
@@ -416,7 +423,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                       SELECT 1 FROM club_master c
                       WHERE c.pk_club_id = t.fk_club_id
                         AND c.fk_district_id = @DistrictId
-                        AND c.isdeleted = 0
+                        AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                   )
             WHERE f.IsActive = 1 AND f.isdeleted = 0
             GROUP BY f.pk_fund_id, f.FundName, f.SortOrder
@@ -487,7 +494,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                 (SELECT COUNT(*) FROM club_members cm JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id WHERE cm.fk_club_id = a.fk_club_id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0) AS total,
                 (SELECT COUNT(*) FROM club_attendance_members m WHERE m.fk_attendance_id = a.pk_attendance_id) AS present
             FROM club_attendance a
-            JOIN club_master c ON c.pk_club_id = a.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = a.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND a.isdeleted = 0
               AND (@YearId = 0 OR a.fk_year_id = @YearId)",
             new { DistrictId = districtId, YearId = yearId });
@@ -520,7 +527,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                    SUM(CASE WHEN cm.IsHonoraryMember = 1 THEN 1 ELSE 0 END) AS honorary
             FROM club_members cm
             JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND cm.IsActive = 1 AND cm.isdeleted = 0",
             new { DistrictId = districtId });
 
@@ -535,13 +542,13 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         {
             newMembers = await conn.ExecuteScalarAsync<int>(@"
                 SELECT COUNT(*) FROM club_members cm
-                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
+                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                 WHERE c.fk_district_id = @DistrictId AND cm.isdeleted = 0
                   AND cm.JoinedDate >= @Start AND cm.JoinedDate <= @End",
                 new { DistrictId = districtId, Start = start, End = end });
             terminated = await conn.ExecuteScalarAsync<int>(@"
                 SELECT COUNT(*) FROM club_members cm
-                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
+                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                 WHERE c.fk_district_id = @DistrictId AND cm.isdeleted = 1
                   AND cm.deleted_date >= @Start AND cm.deleted_date <= @End",
                 new { DistrictId = districtId, Start = start, End = end });
@@ -552,37 +559,22 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                    (SELECT COUNT(*) FROM club_members cm JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id WHERE cm.fk_club_id = c.pk_club_id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0 AND cm.IsHonoraryMember = 0) AS members,
                    0 AS meetings, 0 AS projects, 0 AS trfInr
             FROM club_master c
-            WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.ClubType,'') <> 'Rotaract Club'
+            WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1 AND COALESCE(c.ClubType,'') <> 'Rotaract Club'
             ORDER BY members DESC",
             new { DistrictId = districtId })).ToList();
 
         var trend = new List<ClubAdminMemberGrowthPoint>();
         if (start != null)
         {
-            for (int i = 0; i < 9; i++)
-            {
-                var ms = start.Value.AddMonths(i);
-                var me = ms.AddMonths(1);
-                var label = $"{MONTH_LABELS[i]} {ms:yyyy}";
-                var gRow = await conn.QueryFirstOrDefaultAsync<dynamic>(@"
-                    SELECT
-                        SUM(CASE WHEN m.Gender = 'Male' THEN 1 ELSE 0 END) AS male,
-                        SUM(CASE WHEN m.Gender = 'Female' THEN 1 ELSE 0 END) AS female,
-                        SUM(CASE WHEN cm.IsHonoraryMember = 1 THEN 1 ELSE 0 END) AS honorary
-                    FROM club_members cm
-                    JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-                    JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
-                    WHERE c.fk_district_id = @DistrictId AND cm.isdeleted = 0
-                      AND cm.JoinedDate >= @Start AND cm.JoinedDate < @End",
-                    new { DistrictId = districtId, Start = ms, End = me });
-                trend.Add(new ClubAdminMemberGrowthPoint
-                {
-                    Month = label,
-                    Male = (int)(long)(gRow?.male ?? 0L),
-                    Female = (int)(long)(gRow?.female ?? 0L),
-                    Honorary = (int)(long)(gRow?.honorary ?? 0L),
-                });
-            }
+            // PERF-007: the nine months from one query (was one query per month); same buckets as the club dashboard.
+            trend = ClubAdminDashboardService.MemberGrowthPoints(start.Value, await conn.QueryAsync<(DateTime joined, string? gender, long honorary)>(@"
+                SELECT cm.JoinedDate AS joined, m.Gender AS gender, CAST(COALESCE(cm.IsHonoraryMember, 0) AS SIGNED) AS honorary
+                FROM club_members cm
+                JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
+                JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
+                WHERE c.fk_district_id = @DistrictId AND cm.isdeleted = 0
+                  AND cm.JoinedDate >= @Start AND cm.JoinedDate < @End",
+                new { DistrictId = districtId, Start = start.Value, End = start.Value.AddMonths(9) }));
         }
 
         int totalCnt = (int)(long)(stats?.total ?? 0L);
@@ -624,7 +616,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             SELECT t.fk_club_id, c.ClubName, COALESCE(f.FundName, t.OtherFundName, 'Other') AS fundName,
                    COALESCE(SUM(t.AmountUSD), 0) AS totalUsd
             FROM trf_contributions t
-            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             LEFT JOIN trf_fund_master f ON f.pk_fund_id = t.fk_fund_id
             WHERE c.fk_district_id = @DistrictId AND t.isdeleted = 0
               AND (@YearId = 0 OR t.fk_year_id = @YearId)
@@ -652,14 +644,14 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
 
         int majorDonors = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(DISTINCT t.DonorName) FROM trf_contributions t
-            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND t.isdeleted = 0
               AND (@YearId = 0 OR t.fk_year_id = @YearId)
               AND t.AmountUSD >= 1000",
             new { DistrictId = districtId, YearId = resolvedYearId });
         int phf = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(DISTINCT t.DonorName) FROM trf_contributions t
-            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND t.isdeleted = 0
               AND (@YearId = 0 OR t.fk_year_id = @YearId)
               AND t.AmountUSD > 0",
@@ -851,24 +843,23 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                              AND (@YearId = 0 OR a.fk_year_id = @YearId)), 0) AS meetingsHeld,
                    0 AS avgAttendance
             FROM club_master c
-            WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.ClubType,'') <> 'Rotaract Club'
+            WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1 AND COALESCE(c.ClubType,'') <> 'Rotaract Club'
             ORDER BY c.ClubName",
             new { DistrictId = districtId, YearId = resolvedYearId })).ToList();
 
-        // Compute attendance per club (lightweight loop, max 100 clubs/district)
+        // PERF-007: attendance of every club in one query (was one query per club).
+        var attByClub = (await conn.QueryAsync<(int clubId, int total, int present)>(@"
+            SELECT a.fk_club_id AS clubId,
+                (SELECT COUNT(*) FROM club_members cm JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id WHERE cm.fk_club_id = a.fk_club_id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0) AS total,
+                (SELECT COUNT(*) FROM club_attendance_members m WHERE m.fk_attendance_id = a.pk_attendance_id) AS present
+            FROM club_attendance a
+            JOIN club_master c ON c.pk_club_id = a.fk_club_id
+            WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND a.isdeleted = 0
+              AND (@YearId = 0 OR a.fk_year_id = @YearId)",
+            new { DistrictId = districtId, YearId = resolvedYearId }))
+            .ToLookup(r => r.clubId, r => (r.total, r.present));
         foreach (var row in clubRows)
-        {
-            var attRows = await conn.QueryAsync<(int total, int present)>(@"
-                SELECT
-                    (SELECT COUNT(*) FROM club_members cm JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id WHERE cm.fk_club_id = a.fk_club_id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0) AS total,
-                    (SELECT COUNT(*) FROM club_attendance_members m WHERE m.fk_attendance_id = a.pk_attendance_id) AS present
-                FROM club_attendance a
-                WHERE a.fk_club_id = @ClubId AND a.isdeleted = 0
-                  AND (@YearId = 0 OR a.fk_year_id = @YearId)",
-                new { ClubId = row.ClubId, YearId = resolvedYearId });
-            var list = attRows.Where(r => r.total > 0).ToList();
-            row.AvgAttendance = list.Count == 0 ? 0 : Math.Round(list.Average(r => (decimal)r.present / r.total * 100m), 1);
-        }
+            row.AvgAttendance = AverageAttendancePercent(attByClub[row.ClubId]);
 
         int totalSubmitted = clubRows.Sum(r => r.CmrsSubmitted);
         int totalPending = clubRows.Sum(r => r.CmrsPending);
@@ -883,7 +874,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             SELECT r.ReportMonth AS reportMonth,
                    SUM(CASE WHEN r.IsUploadedToDistrict = 1 THEN 1 ELSE 0 END) AS submitted
             FROM club_monthly_reports r
-            JOIN club_master c ON c.pk_club_id = r.fk_club_id AND c.isdeleted = 0 AND c.fk_district_id = @DistrictId
+            JOIN club_master c ON c.pk_club_id = r.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1 AND c.fk_district_id = @DistrictId
             WHERE r.isdeleted = 0 AND (@YearId = 0 OR r.fk_year_id = @YearId)
             GROUP BY r.ReportMonth",
             new { DistrictId = districtId, YearId = resolvedYearId })).ToList();
@@ -970,7 +961,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             FROM member_master_profile m
             JOIN club_members cm ON cm.fk_member_master_profile_id = m.pk_member_master_profile_id
                 AND cm.IsActive = 1 AND cm.isdeleted = 0
-            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND m.isdeleted = 0
               AND (@Like IS NULL OR m.MemberName LIKE @Like OR m.EmailId LIKE @Like
                    OR m.PrimaryMobileNumber LIKE @Like OR m.RotaryId LIKE @Like
@@ -1014,7 +1005,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             FROM member_master_profile m
             JOIN club_members cm ON cm.fk_member_master_profile_id = m.pk_member_master_profile_id
                 AND cm.IsActive = 1 AND cm.isdeleted = 0
-            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND m.isdeleted = 0
               AND (@Like IS NULL OR m.MemberName LIKE @Like OR m.EmailId LIKE @Like
                    OR m.PrimaryMobileNumber LIKE @Like OR m.RotaryId LIKE @Like
@@ -1090,7 +1081,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                        pm.reference_details AS referenceDetails,
                        DATE_FORMAT(pm.created_date, '%Y-%m-%d') AS admissionDate
                 FROM potential_members pm
-                JOIN club_master c ON c.pk_club_id = pm.fk_club_id AND c.fk_district_id = @DistrictId AND c.isdeleted = 0
+                JOIN club_master c ON c.pk_club_id = pm.fk_club_id AND c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                 WHERE COALESCE(pm.isdeleted, 0) = 0
                   AND (@ClubId IS NULL OR c.pk_club_id = @ClubId)
                   AND (@Like IS NULL OR pm.name LIKE @Like OR pm.email LIKE @Like
@@ -1152,7 +1143,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                    m.EmailId AS email
             FROM club_members cm
             JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.fk_district_id = @DistrictId AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE (cm.IsActive = 0 OR cm.isdeleted = 1)
               AND cm.TerminationDate IS NOT NULL
               AND cm.TerminationReason IS NOT NULL AND cm.TerminationReason <> ''
@@ -1183,7 +1174,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                    COALESCE(t.TerminationReason, '') AS terminationReason
             FROM rotary_org_terminated_cache t
             JOIN club_master c ON c.ClubRotaryId REGEXP '^[0-9]+$' AND CAST(c.ClubRotaryId AS UNSIGNED) = t.fk_rotary_club_id
-                              AND c.fk_district_id = @DistrictId AND c.isdeleted = 0
+                              AND c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE (@ClubId IS NULL OR c.pk_club_id = @ClubId)
               AND (@AllClubs OR c.pk_club_id IN @Only)
               AND (@Like IS NULL OR t.FirstName LIKE @Like OR t.LastName LIKE @Like OR t.LocalizedName LIKE @Like
@@ -1360,7 +1351,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             SELECT COALESCE(f.FundName, t.OtherFundName, 'Other') AS fundName,
                    COALESCE(SUM(t.AmountUSD), 0) AS totalUsd
             FROM trf_contributions t
-            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = t.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             LEFT JOIN trf_fund_master f ON f.pk_fund_id = t.fk_fund_id
             WHERE c.fk_district_id = @DistrictId AND t.isdeleted = 0
               AND (@YearId = 0 OR t.fk_year_id = @YearId)
@@ -1477,7 +1468,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             var rows = await conn.QueryAsync<(string? key, int cnt)>(
                 $@"SELECT md.ModuleKey AS k, COUNT(*) AS cnt
                    FROM `{t.ProjectsTable}` p
-                   JOIN club_master c ON c.pk_club_id = p.fk_club_id AND c.isdeleted = 0
+                   JOIN club_master c ON c.pk_club_id = p.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                    LEFT JOIN module_master md ON md.pk_module_id = p.fk_module_id
                    WHERE c.fk_district_id = @DistrictId AND p.isdeleted = 0
                    GROUP BY md.ModuleKey",
@@ -1648,7 +1639,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                            COALESCE(SUM(e.points_earned), 0) + COALESCE(SUM(e.bonus_earned), 0) AS earned
                     FROM district_citation_club_entry e
                     JOIN district_citation_auto_question q ON q.pk_id = e.fk_question_id
-                    JOIN club_master c ON c.pk_club_id = e.fk_club_id AND c.isdeleted = 0
+                    JOIN club_master c ON c.pk_club_id = e.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                     WHERE e.fk_district_id = @DistrictId AND e.isdeleted = 0
                       AND c.fk_district_id = @DistrictId
                       AND (@YearId = 0 OR e.fk_year_id = @YearId)
@@ -1693,7 +1684,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
 
             qualifiedClubs = await conn.ExecuteScalarAsync<int>(@"
                 SELECT COUNT(DISTINCT e.fk_club_id) FROM district_citation_club_entry e
-                JOIN club_master c ON c.pk_club_id = e.fk_club_id AND c.isdeleted = 0
+                JOIN club_master c ON c.pk_club_id = e.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                 WHERE e.fk_district_id = @DistrictId AND c.fk_district_id = @DistrictId
                   AND e.isdeleted = 0
                   AND (@YearId = 0 OR e.fk_year_id = @YearId)
@@ -1802,18 +1793,18 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
 
         int bodTotal = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(*) FROM board_of_directors b
-            JOIN club_master c ON c.pk_club_id = b.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = b.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND b.isdeleted = 0
               AND (@YearId = 0 OR b.fk_year_id = @YearId)",
             new { DistrictId = districtId, YearId = yearId });
         int activeClubsForBod = await conn.ExecuteScalarAsync<int>(@"
             SELECT COUNT(DISTINCT b.fk_club_id) FROM board_of_directors b
-            JOIN club_master c ON c.pk_club_id = b.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = b.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND b.isdeleted = 0
               AND (@YearId = 0 OR b.fk_year_id = @YearId)",
             new { DistrictId = districtId, YearId = yearId });
         int totalDistrictClubs = await conn.ExecuteScalarAsync<int>(@"
-            SELECT COUNT(*) FROM club_master WHERE fk_district_id = @DistrictId AND isdeleted = 0 AND COALESCE(ClubType,'') <> 'Rotaract Club'",
+            SELECT COUNT(*) FROM club_master WHERE fk_district_id = @DistrictId AND isdeleted = 0 AND COALESCE(IsActive,1) = 1 AND COALESCE(ClubType,'') <> 'Rotaract Club'",
             new { DistrictId = districtId });
         tabs.Add(new DistrictAdminMembershipTabCount
         {
@@ -1895,7 +1886,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             var rows = await conn.QueryAsync<(string? key, string? name, int cnt)>(
                 $@"SELECT md.ModuleKey, md.ModuleName, COUNT(*) AS cnt
                    FROM `{t.ProjectsTable}` p
-                   JOIN club_master c ON c.pk_club_id = p.fk_club_id AND c.isdeleted = 0
+                   JOIN club_master c ON c.pk_club_id = p.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                    LEFT JOIN module_master md ON md.pk_module_id = p.fk_module_id
                    WHERE c.fk_district_id = @DistrictId AND p.isdeleted = 0
                    GROUP BY md.ModuleKey, md.ModuleName",
@@ -1957,7 +1948,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                    e.EventDate AS eventDate, e.EventVenue AS venue, c.ClubName AS clubName,
                    CASE WHEN e.EventDate >= CURDATE() THEN 'Upcoming' ELSE 'Past' END AS status
             FROM upcoming_events e
-            JOIN club_master c ON c.pk_club_id = e.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = e.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND e.isdeleted = 0
             ORDER BY e.EventDate DESC
             LIMIT @Limit",
@@ -1990,7 +1981,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                 $@"SELECT p.fk_club_id AS clubId, c.ClubName AS clubName,
                           COALESCE(md.ModuleName, 'Other') AS moduleName, COUNT(*) AS cnt
                    FROM `{t.ProjectsTable}` p
-                   JOIN club_master c ON c.pk_club_id = p.fk_club_id AND c.isdeleted = 0
+                   JOIN club_master c ON c.pk_club_id = p.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                    LEFT JOIN module_master md ON md.pk_module_id = p.fk_module_id
                    WHERE c.fk_district_id = @DistrictId AND p.isdeleted = 0
                    GROUP BY p.fk_club_id, c.ClubName, COALESCE(md.ModuleName, 'Other')",
@@ -2022,7 +2013,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                           COALESCE(p.man_hours, 0) AS mh,
                           md.ModuleName AS avenue, af.name AS aof
                    FROM `{t.ProjectsTable}` p
-                   JOIN club_master c ON c.pk_club_id = p.fk_club_id AND c.isdeleted = 0
+                   JOIN club_master c ON c.pk_club_id = p.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                    LEFT JOIN module_master md ON md.pk_module_id = p.fk_module_id
                    LEFT JOIN area_of_focus_master af ON af.pk_area_of_focus_id = p.fk_area_of_focus_id
                    WHERE c.fk_district_id = @DistrictId AND p.isdeleted = 0
@@ -2067,7 +2058,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
             FROM member_master_profile m
             JOIN club_members cm ON cm.fk_member_master_profile_id = m.pk_member_master_profile_id
                 AND cm.IsActive = 1 AND cm.isdeleted = 0
-            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND m.isdeleted = 0
               AND (m.BirthDate IS NOT NULL OR m.AnniversaryDate IS NOT NULL)",
             new { DistrictId = districtId })).ToList();
@@ -2184,7 +2175,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                                                LAST_DAY(STR_TO_DATE(CONCAT('1-', r.ReportMonth, '-2024'), '%d-%m-%Y'))) > 14
                                  THEN 1 ELSE 0 END) AS late
                     FROM club_monthly_reports r
-                    JOIN club_master c ON c.pk_club_id = r.fk_club_id AND c.isdeleted = 0
+                    JOIN club_master c ON c.pk_club_id = r.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                     WHERE c.fk_district_id = @DistrictId AND r.isdeleted = 0
                       AND (@YearId = 0 OR r.fk_year_id = @YearId)
                       AND r.ReportMonth = @Cm",
@@ -2217,7 +2208,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
     {
         var clubs = (await conn.QueryAsync<(int clubId, string clubName)>(@"
             SELECT pk_club_id, ClubName FROM club_master
-            WHERE fk_district_id = @DistrictId AND isdeleted = 0 AND COALESCE(ClubType,'') <> 'Rotaract Club'
+            WHERE fk_district_id = @DistrictId AND isdeleted = 0 AND COALESCE(IsActive,1) = 1 AND COALESCE(ClubType,'') <> 'Rotaract Club'
             ORDER BY ClubName",
             new { DistrictId = districtId })).ToList();
 
@@ -2226,7 +2217,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                    COALESCE(r.IsUploadedToDistrict, 0) AS uploaded,
                    r.uploaded_to_district_date AS uploadedDate
             FROM club_monthly_reports r
-            JOIN club_master c ON c.pk_club_id = r.fk_club_id AND c.isdeleted = 0
+            JOIN club_master c ON c.pk_club_id = r.fk_club_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE c.fk_district_id = @DistrictId AND r.isdeleted = 0
               AND (@YearId = 0 OR r.fk_year_id = @YearId)",
             new { DistrictId = districtId, YearId = yearId })).ToList();
@@ -2290,7 +2281,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
                 LEFT JOIN district_citation_club_entry e ON e.fk_club_id = c.pk_club_id
                     AND e.isdeleted = 0
                     AND (@YearId = 0 OR e.fk_year_id = @YearId)
-                WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.ClubType,'') <> 'Rotaract Club'
+                WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1 AND COALESCE(c.ClubType,'') <> 'Rotaract Club'
                 GROUP BY c.pk_club_id, c.ClubName
                 ORDER BY totalScore DESC, c.ClubName",
                 new { DistrictId = districtId, YearId = yearId });
@@ -2384,7 +2375,10 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         await conn.OpenAsync();
         // N7: the governor-elect (or district secretary / treasurer elect) sets the goals of the year being planned
         if (!await PlanningAccess.ElectPlansYearAsync(conn, _connectionString, memberId, false, dto.FkDistrictId, dto.FkYearId))
+        {
             await EnsureDistrictAdminAsync(conn, memberId, dto.FkDistrictId);
+            await EnsureDistrictYearAsync(conn, memberId, dto.FkDistrictId, dto.FkYearId);
+        }
         if (dto.FkYearId <= 0)
             throw new ArgumentException("YearId is required.", nameof(dto));
         await PlanningAccess.EnsureYearWritableAsync(conn, _connectionString, dto.FkDistrictId, dto.FkYearId);
@@ -2440,7 +2434,10 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         using var conn = CreateConnection();
         await conn.OpenAsync();
         if (!await PlanningAccess.ElectPlansYearAsync(conn, _connectionString, memberId, false, districtId, yearId))
+        {
             await EnsureDistrictAdminAsync(conn, memberId, districtId);
+            await EnsureDistrictYearAsync(conn, memberId, districtId, yearId);
+        }
         if (yearId <= 0)
             throw new ArgumentException("YearId is required.", nameof(yearId));
         await PlanningAccess.EnsureYearWritableAsync(conn, _connectionString, districtId, yearId);
@@ -2484,7 +2481,10 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         using var conn = CreateConnection();
         await conn.OpenAsync();
         if (!await PlanningAccess.ElectPlansYearAsync(conn, _connectionString, memberId, false, dto.FkDistrictId, dto.FkYearId))
+        {
             await EnsureDistrictAdminAsync(conn, memberId, dto.FkDistrictId);
+            await EnsureDistrictYearAsync(conn, memberId, dto.FkDistrictId, dto.FkYearId);
+        }
         if (dto.FkYearId <= 0)
             throw new ArgumentException("YearId is required.", nameof(dto));
         await PlanningAccess.EnsureYearWritableAsync(conn, _connectionString, dto.FkDistrictId, dto.FkYearId);
@@ -2564,6 +2564,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         using var conn = CreateConnection();
         await conn.OpenAsync();
         await EnsureDistrictAdminAsync(conn, memberId, req.DistrictId);
+        await EnsureDistrictYearAsync(conn, memberId, req.DistrictId, req.YearId);
         if (req.YearId <= 0)
             throw new ArgumentException("YearId is required.", nameof(req));
 
@@ -2633,6 +2634,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         if (clubDistrictId == null || clubDistrictId == 0)
             throw new ArgumentException("Club not found.", nameof(dto));
         await EnsureDistrictAdminAsync(conn, memberId, clubDistrictId.Value);
+        await EnsureDistrictYearAsync(conn, memberId, clubDistrictId.Value, dto.FkYearId);
         if (dto.FkYearId <= 0)
             throw new ArgumentException("YearId is required.", nameof(dto));
 
@@ -2706,6 +2708,7 @@ public class DistrictAdminDashboardService : IDistrictAdminDashboardService
         if (clubDistrictId == null || clubDistrictId == 0)
             throw new ArgumentException("Club not found.", nameof(dto));
         await EnsureDistrictAdminAsync(conn, memberId, clubDistrictId.Value);
+        await EnsureDistrictYearAsync(conn, memberId, clubDistrictId.Value, dto.FkYearId);
         if (dto.FkYearId <= 0)
             throw new ArgumentException("YearId is required.", nameof(dto));
 

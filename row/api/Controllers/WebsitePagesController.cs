@@ -212,9 +212,16 @@ public class WebsitePagesController : ControllerBase
 
     [Authorize]
     [HttpDelete("api/{scope:regex(^(clubs|districts)$)}/{ownerId:int}/website-media/{id:int}")]
-    public async Task<ActionResult> DeleteMedia(string scope, int ownerId, int id)
+    public async Task<ActionResult> DeleteMedia(string scope, int ownerId, int id, [FromQuery] bool force = false)
     {
         if (await DenyAsync(scope, ownerId) is { } denied) return denied;
+        // DEEP-COM-IMG-04: a file a published page still shows is not deleted without ?force=true
+        if (!force && await _pages.MediaUsedByAsync(Owner(scope)!, ownerId, id) is { Count: > 0 } pages)
+            return Conflict(new
+            {
+                message = $"This file is used on the published page{(pages.Count == 1 ? "" : "s")} {string.Join(", ", pages.Select(t => $"\"{t}\""))}. Take it off the page first, or delete it anyway.",
+                pages,
+            });
         var url = await _pages.DeleteMediaAsync(Owner(scope)!, ownerId, id);
         if (url == null) return NotFound(new { message = "File not found." });
         var path = DiskPath(url); // url is one this controller built, so the path stays in its folder

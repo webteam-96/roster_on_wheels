@@ -109,6 +109,12 @@ function OfflinePaymentContent() {
   // Fetch link detail, registrations, and lookup data on mount
   useEffect(() => {
     (async () => {
+      // No numeric link id in the URL: nothing to ask the API for.
+      if (!Number.isInteger(linkId)) {
+        setErrorMessage("Payment link not found.");
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
         const [detail, regs] = await Promise.all([

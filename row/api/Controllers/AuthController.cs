@@ -70,6 +70,7 @@ public class AuthController : ControllerBase
 
     [Authorize]
     [HttpPost("change-password")]
+    [EnableRateLimiting("auth")] // the current password is checked here: same guess limit as sign-in
     public async Task<ActionResult<object>> ChangePassword([FromBody] ChangePasswordRequestDto request)
     {
         try

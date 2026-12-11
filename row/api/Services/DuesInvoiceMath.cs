@@ -114,7 +114,7 @@ public static class DuesInvoiceMath
     public sealed record PricedLine(int? ProductId, string Description, decimal Quantity, decimal UnitAmount, decimal Amount);
 
     /// <summary>Checks and prices invoice lines: 1 to 50 lines, a description of at most 300 characters, quantity
-    /// above 0 (at most 10000), unit amount 0 to 10,000,000, and a total above 0. Amounts round to 2 decimals.</summary>
+    /// above 0 (at most 10000), unit amount 0 to 10,000,000 with at most 2 decimals, and a total above 0.</summary>
     public static IReadOnlyList<PricedLine> PriceLines(IEnumerable<LineInput>? lines)
     {
         var list = lines?.ToList() ?? new();
@@ -125,6 +125,8 @@ public static class DuesInvoiceMath
             if (desc.Length is 0 or > 300) throw new ArgumentException("Each line needs a description of up to 300 characters.");
             if (l.Quantity <= 0 || l.Quantity > 10000) throw new ArgumentException("Quantity must be above 0 and at most 10000.");
             if (l.UnitAmount < 0 || l.UnitAmount > 10_000_000) throw new ArgumentException("Unit amount must be between 0 and 10,000,000.");
+            // Refused like the ledger and receipts do, never rounded without telling (DEEP-MNY-INV-43).
+            if (decimal.Round(l.UnitAmount, 2) != l.UnitAmount) throw new ArgumentException("Unit amount can have at most two decimal places.");
             var q = Math.Round(l.Quantity, 2, MidpointRounding.AwayFromZero);
             var u = Math.Round(l.UnitAmount, 2, MidpointRounding.AwayFromZero);
             return new PricedLine(l.ProductId, desc, q, u, Math.Round(q * u, 2, MidpointRounding.AwayFromZero));

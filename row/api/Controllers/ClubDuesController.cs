@@ -170,7 +170,8 @@ public class ClubDuesController : ControllerBase
         if (denied != null) return denied;
 
         if (!IsSuperAdmin()) return Denied();
-        await _service.DeleteAsync(id, GetUserId());
+        try { await _service.DeleteAsync(id, GetUserId()); }
+        catch (InvalidOperationException ex) { return Conflict(new { message = ex.Message }); }
         return Ok(new { message = "Deleted." });
     }
 
@@ -263,7 +264,11 @@ public class ClubDuesController : ControllerBase
         if (denied != null) return denied;
 
         if (!IsSuperAdmin()) return Denied();
-        try { await _service.SendReceiptEmailAsync(paymentId); }
+        try
+        {
+            if (!await _service.SendReceiptEmailAsync(paymentId))
+                return BadRequest(new { message = "Receipt not sent: no email found for the payer or the club President / Secretary / Treasurer." });
+        }
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
         return Ok(new { message = "Receipt sent." });
     }

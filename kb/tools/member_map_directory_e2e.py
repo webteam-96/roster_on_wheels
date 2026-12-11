@@ -82,7 +82,17 @@ try:
           and float(mine[0]["latitude"]) == 6.91 and mine[0]["area"] == "Kollupitiya", (s, m))
     check("map: no address or member id in the map payload", s == 200 and all(
         set(x) == {"name", "clubName", "city", "area", "latitude", "longitude"} for x in m["members"]), m.get("members", [])[:1])
+    # Owner rule 10 Dec 2026: the district-wide map and business directory are for the district's Admin and Super Admin;
+    # a plain member reads only their own club's.
+    manager = token(int(sql("SELECT fk_member_master_profile_id FROM member_roles WHERE fk_role_id = 3 AND IsActive = 1 LIMIT 1")), ["SuperAdmin"])
+    # 11 Dec 2026: the app calls the district routes for every member, so a plain member gets 200 with own-club rows only.
     s, d = call("GET", f"/api/districts/{DISTRICT}/member-map", member)
+    own_clubs = set(sql(f"SELECT c.ClubName FROM club_members cm JOIN club_master c ON c.pk_club_id = cm.fk_club_id "
+                        f"WHERE cm.fk_member_master_profile_id = {MEMBER} AND cm.IsActive = 1 AND IFNULL(cm.isdeleted, 0) = 0").splitlines())
+    check("map: a plain member gets the district map with own-club rows only", s == 200
+          and any(x["name"] == name for x in d["members"])
+          and all(x["clubName"] in own_clubs for x in d["members"] + d["meetingPlaces"]), (s, str(d)[:200]))
+    s, d = call("GET", f"/api/districts/{DISTRICT}/member-map", manager)
     check("map: district map has the pin and meeting places", s == 200 and any(x["name"] == name for x in d["members"])
           and isinstance(d["meetingPlaces"], list), (s, str(d)[:200]))
     s1, _ = call("GET", f"/api/clubs/{CLUB}/member-map", outsider)
@@ -103,7 +113,12 @@ try:
     lid = (mine.get("listing") or {}).get("id") if s == 200 else None
     check("directory: member's listing saved as pending", s == 200 and mine["listing"]["status"] == "pending", (s, mine))
     q = urllib.parse.quote("tea export")
-    s, r = call("GET", f"/api/districts/{DISTRICT}/business-directory?q={q}", member)
+    own_ids = set(sql(f"SELECT fk_club_id FROM club_members WHERE fk_member_master_profile_id = {MEMBER} "
+                      f"AND IsActive = 1 AND IFNULL(isdeleted, 0) = 0").split())
+    s, r = call("GET", f"/api/districts/{DISTRICT}/business-directory", member)
+    check("directory: a plain member's district search holds own-club listings only", s == 200
+          and all(str(x["clubId"]) in own_ids for x in r), (s, str(r)[:200]))
+    s, r = call("GET", f"/api/districts/{DISTRICT}/business-directory?q={q}", manager)
     check("directory: pending listing not in the district search", s == 200 and all(x["id"] != lid for x in r), (s, r))
     s, r = call("GET", f"/api/public/club/{CLUB}/business-directory?q={q}")
     check("directory: pending listing not on the website", s == 200 and all(x["id"] != lid for x in r), (s, r))
@@ -125,7 +140,7 @@ try:
     check("directory: rejecting needs a reason", s == 400, s)
     s, r = call("POST", f"/api/business-directory/{lid}/review", admin, {"approve": True})
     check("directory: club admin approves", s == 200 and r["status"] == "approved", (s, r))
-    s, r = call("GET", f"/api/districts/{DISTRICT}/business-directory?q={q}", member)
+    s, r = call("GET", f"/api/districts/{DISTRICT}/business-directory?q={q}", manager)
     check("directory: approved listing found by classification", s == 200 and any(x["id"] == lid for x in r), (s, r))
     s, r = call("GET", f"/api/public/club/{CLUB}/business-directory?q=e2e%20tea")
     check("directory: approved listing on the club website", s == 200 and any(
@@ -137,7 +152,7 @@ try:
     s, _ = call("GET", "/api/public/club/999999999/business-directory")
     check("directory: unknown club on the website is 404", s == 404, s)
     s, mine = call("PUT", "/api/business-directory/me", member, {**listing, "description": "Edited"})
-    s2, r = call("GET", f"/api/districts/{DISTRICT}/business-directory?q={q}", member)
+    s2, r = call("GET", f"/api/districts/{DISTRICT}/business-directory?q={q}", manager)
     check("directory: an edit goes back to pending and leaves the search", s == 200 and mine["listing"]["status"] == "pending"
           and all(x["id"] != lid for x in r), (s, s2))
     s, _ = call("DELETE", "/api/business-directory/me", member)

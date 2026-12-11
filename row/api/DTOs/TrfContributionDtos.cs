@@ -43,7 +43,7 @@ public class CreateTrfContributionDto
     public DateTime TrfDate { get; set; }
     [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string DonorName { get; set; } = "";
-    [Range(typeof(decimal), "0.01", "9999999999999.99")] // decimal(15,2)
+    [Money(ZeroAllowed = false)] // sane ceiling (DEEP-MNY-TRF-04) and at most two decimals; column is decimal(15,2)
     public decimal AmountUSD { get; set; }
     [Range(1, int.MaxValue, ErrorMessage = "Fund is required.")]
     public int FundId { get; set; }
@@ -56,7 +56,7 @@ public class UpdateTrfContributionDto
     public DateTime TrfDate { get; set; }
     [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string DonorName { get; set; } = "";
-    [Range(typeof(decimal), "0.01", "9999999999999.99")] // decimal(15,2)
+    [Money(ZeroAllowed = false)] // sane ceiling (DEEP-MNY-TRF-04) and at most two decimals; column is decimal(15,2)
     public decimal AmountUSD { get; set; }
     [Range(1, int.MaxValue, ErrorMessage = "Fund is required.")]
     public int FundId { get; set; }

@@ -7,6 +7,7 @@
  * (the Communication → Mass Email tab).
  */
 
+import { rotaryYearOf } from "@/lib/format";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -104,7 +105,7 @@ export default function ClubAdminComposeMassEmailPage() {
     if (!clubId || !subGroupsOn) return;
     getClubSubGroupAvailableYears(clubId).then((years) => {
       setRotaryYears(years.map((y: any) => ({ id: y.id, yearLabel: y.yearLabel, isCurrent: false })));
-      if (years.length > 0) setSelectedYearId(String(years[0].id));
+      if (years.length > 0) setSelectedYearId(String((years.find((y: { yearLabel: string }) => y.yearLabel === rotaryYearOf(new Date())) ?? years[0]).id));
     }).catch(() => {});
   }, [clubId, subGroupsOn]);
 

@@ -20,6 +20,7 @@ public class ZonesController : ControllerBase
     }
 
     [HttpGet]
+    [MaxPageSize(1000)] // small reference list: zone pickers load it whole
     public async Task<ActionResult<PagedResult<ZoneListDto>>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 12,
@@ -28,14 +29,14 @@ public class ZonesController : ControllerBase
         [FromQuery] bool includeInactive = false)
     {
         // includeInactive = Zone master listing only (SuperAdmin); everyone else sees live zones.
-        var result = await _zoneService.GetAllAsync(page, pageSize, search, isActive, includeInactive && IsSuperAdmin());
+        var result = await _zoneService.GetAllAsync(page, pageSize, search, isActive, includeInactive && IsSuperAdmin(), User);
         return Ok(result);
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<ZoneDetailDto>> GetById(int id)
     {
-        var zone = await _zoneService.GetByIdAsync(id);
+        var zone = await _zoneService.GetByIdAsync(id, User);
         if (zone == null)
             return NotFound(new { message = "Zone not found" });
         return Ok(zone);

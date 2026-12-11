@@ -28,13 +28,12 @@ public class MembershipDuesController : ControllerBase
 
     private bool IsSuperAdminOrAdmin()
     {
-        var roles = User.FindFirst("roles")?.Value ?? "";
-        return roles.Contains("SuperAdmin") || roles.Contains("Admin");
+        return UserPermissionHelper.IsSuperAdmin(User) || UserPermissionHelper.IsAdmin(User);
     }
 
     private bool IsSuperAdmin()
     {
-        return User.FindFirst("roles")?.Value?.Contains("SuperAdmin") == true;
+        return UserPermissionHelper.IsSuperAdmin(User);
     }
 
     // Reads need a manager of the club that owns the campaign (its admins and AGs, its district's admins) or, for a
@@ -44,10 +43,26 @@ public class MembershipDuesController : ControllerBase
         ? await ScopeWriteGuardMiddleware.ReadAllowedAsync(_connectionString, GetUserId(), true, clubId, members: false)
         : districtId > 0 && await ScopeWriteGuardMiddleware.AllowedAsync(_connectionString, GetUserId(), false, districtId);
 
-    private async Task<bool> ManagesDuesAsync(int duesId) =>
-        await _service.GetDetailAsync(duesId) is { } d && await ManagesOwnerAsync(d.FkClubId, d.FkDistrictId);
+    // 404 for a campaign that does not exist, 403 for one the caller does not manage.
+    private async Task<ActionResult?> ReadDeniedAsync(int duesId) =>
+        await _service.GetDetailAsync(duesId) is not { } d ? NotFound(new { message = "Club dues not found." })
+        : await ManagesOwnerAsync(d.FkClubId, d.FkDistrictId) ? null : Denied();
 
     private ObjectResult Denied() => StatusCode(403, new { message = "Access denied." });
+
+    // SEC-IDOR-004: every action on a campaign, member fee or payment first proves the id exists (404) and that the
+    // caller manages the club or district that owns it (403), by the same rule as the reads. No year rule here.
+    private async Task<ActionResult?> WriteDeniedAsync(int id, MembershipDuesIdKind kind = MembershipDuesIdKind.Setup, int? routeDuesId = null)
+    {
+        var owner = await _guard.MembershipDuesOwnerAsync(id, kind);
+        return AdminYearGuard.MembershipDuesDenial(owner?.DuesId, routeDuesId,
+                owner is { } o && await ManagesOwnerAsync(o.ClubId, o.DistrictId)) switch
+        {
+            404 => NotFound(new { message = "Club dues not found." }),
+            403 => Denied(),
+            _ => null,
+        };
+    }
 
     // Email / currency flags are Super Admin only (RIZones 2026-11-09): anyone else's values are dropped,
     // so a club admin save keeps what Super Admin set.
@@ -110,7 +125,7 @@ public class MembershipDuesController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to create club dues: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to create club dues: {ex.Message}" });
         }
     }
 
@@ -131,7 +146,7 @@ public class MembershipDuesController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to update club dues: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to update club dues: {ex.Message}" });
         }
     }
 
@@ -141,7 +156,10 @@ public class MembershipDuesController : ControllerBase
         [FromForm] string? emailReminderSubject, [FromForm] string? emailReminderBody,
         IFormFile? logo, IFormFile? bgImage, IFormFile? emailLogo)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(id) is { } denied) return denied;
         var imgErr = ValidateImageFile(logo) ?? ValidateImageFile(bgImage) ?? ValidateImageFile(emailLogo);
         if (imgErr != null) return BadRequest(new { message = imgErr });
         try
@@ -152,14 +170,17 @@ public class MembershipDuesController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to update: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to update: {ex.Message}" });
         }
     }
 
     [HttpDelete("{id}")]
     public async Task<ActionResult> Delete(int id)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(id) is { } denied) return denied;
         try
         {
             await _service.DeleteAsync(id, GetUserId());
@@ -178,7 +199,10 @@ public class MembershipDuesController : ControllerBase
     [HttpPatch("{id}/toggle-active")]
     public async Task<ActionResult> ToggleActive(int id)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(id) is { } denied) return denied;
         try
         {
             await _service.ToggleActiveAsync(id, GetUserId());
@@ -186,7 +210,7 @@ public class MembershipDuesController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to toggle: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to toggle: {ex.Message}" });
         }
     }
 
@@ -196,7 +220,7 @@ public class MembershipDuesController : ControllerBase
     public async Task<ActionResult> GetMemberFees(int id, [FromQuery] string? search, [FromQuery] string? filter)
     {
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
-        if (!await ManagesDuesAsync(id)) return Denied();
+        if (await ReadDeniedAsync(id) is { } no) return no;
         var result = await _service.GetMemberFeesAsync(id, search, filter);
         return Ok(result);
     }
@@ -204,7 +228,10 @@ public class MembershipDuesController : ControllerBase
     [HttpPost("{id}/allocate")]
     public async Task<ActionResult> AllocateDefaultFees(int id)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(id) is { } denied) return denied;
         try
         {
             await _service.AllocateDefaultFeesAsync(id, GetUserId());
@@ -212,14 +239,17 @@ public class MembershipDuesController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to allocate fees: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to allocate fees: {ex.Message}" });
         }
     }
 
     [HttpPut("{id}/members/{memberFeeId}")]
     public async Task<ActionResult> UpdateMemberFee(int id, int memberFeeId, [FromBody] UpdateMemberFeeDto dto)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(memberFeeId, MembershipDuesIdKind.MemberFee, id) is { } denied) return denied;
         try
         {
             Console.WriteLine($"[UpdateMemberFee] id={id}, memberFeeId={memberFeeId}, Cat={dto.CategoryType}, Annual={dto.AnnualAmount}, Semi1={dto.Semi1Amount}, Semi2={dto.Semi2Amount}");
@@ -228,7 +258,7 @@ public class MembershipDuesController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to update member fee: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to update member fee: {ex.Message}" });
         }
     }
 
@@ -237,7 +267,10 @@ public class MembershipDuesController : ControllerBase
     [HttpPost("{id}/members/{memberFeeId}/offline-payment")]
     public async Task<ActionResult> RecordOfflinePayment(int id, int memberFeeId, [FromForm] RecordOfflineDuesPaymentDto dto, IFormFile? attachment)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(memberFeeId, MembershipDuesIdKind.MemberFee, id) is { } denied) return denied;
 
         if (attachment != null && attachment.Length > 0)
         {
@@ -254,7 +287,7 @@ public class MembershipDuesController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed: {ex.Message}" });
+            return BadRequest(new { message = $"Failed: {ex.Message}" });
         }
     }
 
@@ -272,7 +305,7 @@ public class MembershipDuesController : ControllerBase
         var duesId = await Dapper.SqlMapper.ExecuteScalarAsync<int?>(conn,
             "SELECT fk_membership_dues_id FROM membership_dues_payments WHERE pk_id = @Id AND isdeleted = 0", new { Id = paymentId });
         if (duesId == null) return NotFound(new { message = "Payment not found." });
-        if (!await ManagesDuesAsync(duesId.Value)) return Denied();
+        if (await ReadDeniedAsync(duesId.Value) is { } no) return no;
         var row = await Dapper.SqlMapper.QueryFirstOrDefaultAsync<dynamic>(conn, @"
             SELECT pk_id                      AS paymentId,
                    fk_member_fee_id           AS memberFeeId,
@@ -337,7 +370,7 @@ public class MembershipDuesController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed: {ex.Message}" });
+            return BadRequest(new { message = $"Failed: {ex.Message}" });
         }
     }
 
@@ -414,7 +447,7 @@ public class MembershipDuesController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed to revert payment: {ex.Message}" });
+            return BadRequest(new { message = $"Failed to revert payment: {ex.Message}" });
         }
     }
 
@@ -425,6 +458,8 @@ public class MembershipDuesController : ControllerBase
     public async Task<ActionResult> GetPendingOfflineApprovals(int clubId)
     {
         if (clubId <= 0) return BadRequest(new { message = "clubId is required." });
+        // DEEP-MNY-MEM-17: same rule as the other reads here (was open to any signed-in member of the club).
+        if (!IsSuperAdminOrAdmin() || !await ManagesOwnerAsync(clubId, 0)) return Denied();
         using var conn = new MySqlConnector.MySqlConnection(_connectionString);
         await conn.OpenAsync();
         var rows = await Dapper.SqlMapper.QueryAsync<dynamic>(conn, @"
@@ -448,7 +483,10 @@ public class MembershipDuesController : ControllerBase
     [HttpPost("payments/{paymentId}/approve-reject")]
     public async Task<ActionResult> ApproveRejectPayment(int paymentId, [FromBody] ApproveDuesPaymentDto dto)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, paymentId, MembershipDuesIdKind.Payment);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(paymentId, MembershipDuesIdKind.Payment) is { } denied) return denied;
         try
         {
             await _service.ApproveRejectPaymentAsync(paymentId, dto, GetUserId());
@@ -470,7 +508,7 @@ public class MembershipDuesController : ControllerBase
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            return StatusCode(500, new { message = $"Failed: {ex.Message}" });
+            return BadRequest(new { message = $"Failed: {ex.Message}" });
         }
     }
 
@@ -483,7 +521,10 @@ public class MembershipDuesController : ControllerBase
     [HttpPost("payments/{paymentId}/receipt")]
     public async Task<ActionResult> SendReceipt(int paymentId)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, paymentId, MembershipDuesIdKind.Payment);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(paymentId, MembershipDuesIdKind.Payment) is { } denied) return denied;
         try
         {
             await _service.SendReceiptEmailAsync(paymentId);
@@ -520,7 +561,10 @@ public class MembershipDuesController : ControllerBase
     [HttpPost("{id}/members/{memberFeeId}/reminder-email")]
     public async Task<ActionResult> SendReminderEmail(int id, int memberFeeId, [FromBody] SendDuesReminderDto dto)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(memberFeeId, MembershipDuesIdKind.MemberFee, id) is { } denied) return denied;
         if (!await _service.EmailOnAsync(id)) return BadRequest(new { message = "Email is switched off for this dues." });
         BackgroundWork.Run("SendReminderEmailAsync", () => _service.SendReminderEmailAsync(memberFeeId, dto.FeeType, dto.Remark));
         return Ok(new { message = "Reminder email is being sent." });
@@ -529,7 +573,10 @@ public class MembershipDuesController : ControllerBase
     [HttpPost("{id}/bulk-reminder-email")]
     public async Task<ActionResult> BulkSendReminderEmail(int id, [FromBody] BulkDuesReminderDto? dto = null)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(id) is { } denied) return denied;
         if (!await _service.EmailOnAsync(id)) return BadRequest(new { message = "Email is switched off for this dues." });
         BackgroundWork.Run("BulkSendReminderEmailAsync", () => _service.BulkSendReminderEmailAsync(id, dto?.Remark));
         return Ok(new { message = "Bulk email reminders are being sent in background." });
@@ -540,7 +587,10 @@ public class MembershipDuesController : ControllerBase
     [HttpPost("{id}/settlement-refresh")]
     public async Task<ActionResult> RefreshSettlements(int id)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(id) is { } denied) return denied;
         try
         {
             await _service.RefreshSettlementsAsync(id);
@@ -556,7 +606,7 @@ public class MembershipDuesController : ControllerBase
     public async Task<ActionResult> GetSettlementReport(int id)
     {
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
-        if (!await ManagesDuesAsync(id)) return Denied();
+        if (await ReadDeniedAsync(id) is { } no) return no;
         try
         {
             var result = await _service.GetSettlementReportAsync(id);
@@ -575,7 +625,7 @@ public class MembershipDuesController : ControllerBase
     public async Task<ActionResult> GetReport(int id)
     {
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
-        if (!await ManagesDuesAsync(id)) return Denied();
+        if (await ReadDeniedAsync(id) is { } no) return no;
         var result = await _service.GetPublicReportAsync(id);
         if (result == null) return NotFound(new { message = "Club dues not found." });
         return Ok(result);
@@ -585,7 +635,7 @@ public class MembershipDuesController : ControllerBase
     public async Task<ActionResult> ExportMembers(int id)
     {
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
-        if (!await ManagesDuesAsync(id)) return Denied();
+        if (await ReadDeniedAsync(id) is { } no) return no;
         try
         {
             var bytes = await _service.ExportMembersCsvAsync(id);
@@ -613,7 +663,10 @@ public class MembershipDuesController : ControllerBase
     [HttpPost("{id}/create-google-sheet")]
     public async Task<ActionResult> CreateGoogleSheet(int id)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(id) is { } denied) return denied;
         try
         {
             var sheetId = await _service.CreateGoogleSheetAsync(id);
@@ -632,7 +685,10 @@ public class MembershipDuesController : ControllerBase
     [HttpDelete("{id}/delete-google-sheet")]
     public async Task<ActionResult> DeleteGoogleSheet(int id)
     {
+        var yearDenied = await _guard.MembershipDuesYearAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin()) return StatusCode(403, new { message = "Access denied." });
+        if (await WriteDeniedAsync(id) is { } denied) return denied;
         try
         {
             await _service.DeleteGoogleSheetAsync(id);

@@ -47,6 +47,11 @@ public class ClubMemberSweepWorker
     private DateTime? _admissionDateFilter;
     private bool _isDailyDelta = false;
     private bool _isMismatchReconcile = false;   // morning member-count reconcile (mismatch-only)
+    // Clubs Rotary.org confirmed unchanged in this run (user 2026-11-03: "no change = today's date").
+    // _confirmAllSynced = the daily delta (every club NOT in /clubs/updates is unchanged);
+    // _confirmRids = the reconcile's clubs whose counts matched /clubs.
+    private bool _confirmAllSynced = false;
+    private HashSet<string>? _confirmRids;
 
     // Failed-list mode flags. When set, RunAsync:
     //   1. Iterates ONLY the clubs that appear as keys in _restrictedClubMemberPairs
@@ -276,9 +281,11 @@ public class ClubMemberSweepWorker
             if (_restrictedClubRotaryIds.Count == 0)
             {
                 Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] No clubs changed in window — nothing to sync");
+                await SaveClubSyncStatusAsync(null, true, null, new(), ct);
                 return;
             }
 
+            _confirmAllSynced = true;
             await RunAsync(specificClubId: null, ct: ct);
         }
         finally
@@ -286,6 +293,7 @@ public class ClubMemberSweepWorker
             _restrictedClubRotaryIds = null;
             _admissionDateFilter = null;
             _isDailyDelta = false;
+            _confirmAllSynced = false;
         }
     }
 
@@ -338,11 +346,13 @@ public class ClubMemberSweepWorker
         //    re-admitted as regular after an honorary termination), which leave the total unchanged
         //    and never appear in the /clubs/updates feed. Clubs not in /clubs are left to the terminator.
         var mismatched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var checkedRids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int checkedCount = 0, notInClubs = 0, totalMismatch = 0, honoraryOnlyMismatch = 0;
         foreach (var r in rizClubs)
         {
             if (!orgCountByRid.TryGetValue(r.clubRotaryId, out var org)) { notInClubs++; continue; }
             checkedCount++;
+            checkedRids.Add(r.clubRotaryId);
             if (r.localCount != org.Total) { mismatched.Add(r.clubRotaryId); totalMismatch++; }
             else if (r.localHonorary != org.Honorary) { mismatched.Add(r.clubRotaryId); honoraryOnlyMismatch++; }
         }
@@ -352,6 +362,7 @@ public class ClubMemberSweepWorker
         if (mismatched.Count == 0)
         {
             Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] Nothing to reconcile — all sync clubs match the /clubs count.");
+            await SaveClubSyncStatusAsync(checkedRids, false, null, new(), ct);
             return;
         }
 
@@ -361,12 +372,14 @@ public class ClubMemberSweepWorker
         {
             _restrictedClubRotaryIds = mismatched;
             _isMismatchReconcile = true;
+            _confirmRids = checkedRids;   // matched clubs are confirmed; a failed mismatched one is excluded
             await RunAsync(specificClubId: null, ct: ct);
         }
         finally
         {
             _restrictedClubRotaryIds = null;
             _isMismatchReconcile = false;
+            _confirmRids = null;
         }
     }
 
@@ -1156,6 +1169,57 @@ public class ClubMemberSweepWorker
         return pairs;
     }
 
+    /// Last GOOD member sync per club, for the "Updated from Rotary.org on …" date on the new Goal
+    /// Setting cards (user 2026-11-03). Synced OK or confirmed unchanged = now; a failed club keeps its
+    /// old LastOkUtc (only LastFailUtc / LastError move). `allSynced` = every sync club (daily delta).
+    /// Times are UTC. Never breaks the sync: any error here is only logged.
+    private async Task SaveClubSyncStatusAsync(IReadOnlyCollection<string>? okRids, bool allSynced,
+        IReadOnlyCollection<string>? districtNumbers, List<(int ClubId, string Error)> failed, CancellationToken ct)
+    {
+        try
+        {
+            await using var conn = CreateConnection();
+            await conn.OpenAsync(ct);
+            // Same definition as the API's DatabaseInitializer; kept for databases the API has not initialised.
+            await conn.ExecuteAsync(@"
+                CREATE TABLE IF NOT EXISTS rotary_org_club_member_sync_status (
+                    fk_club_id INT NOT NULL PRIMARY KEY,
+                    LastOkUtc DATETIME NULL,
+                    LastFailUtc DATETIME NULL,
+                    LastError VARCHAR(500) NULL,
+                    modified_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)");
+
+            var failedPks = failed.Select(f => f.ClubId).Distinct().ToList();
+            if (failedPks.Count == 0) failedPks.Add(0);
+            bool filterDistricts = districtNumbers is { Count: > 0 };
+            if (allSynced || okRids is { Count: > 0 })
+            {
+                var ok = await conn.ExecuteAsync(@"
+                    INSERT INTO rotary_org_club_member_sync_status (fk_club_id, LastOkUtc)
+                    SELECT c.pk_club_id, UTC_TIMESTAMP() FROM club_master c" +
+                    (filterDistricts ? " JOIN district_master d ON d.pk_district_id = c.fk_district_id AND d.isdeleted = 0" : "") + @"
+                    WHERE c.isdeleted = 0 AND IFNULL(c.IsSyncedFromRotaryOrg,0) = 1
+                      AND c.ClubRotaryId IS NOT NULL AND c.ClubRotaryId <> ''
+                      AND c.pk_club_id NOT IN @Failed" +
+                    (allSynced ? "" : " AND c.ClubRotaryId IN @Rids") +
+                    (filterDistricts ? " AND d.DistrictNumber IN @Districts" : "") + @"
+                    ON DUPLICATE KEY UPDATE LastOkUtc = VALUES(LastOkUtc)",
+                    new { Failed = failedPks, Rids = okRids?.ToList() ?? new List<string>(), Districts = districtNumbers });
+                Console.WriteLine($"[{DateTime.UtcNow:HH:mm:ss}] Club sync dates: {ok} row(s) marked today, {failed.Count} failed club(s) keep their old date");
+            }
+            if (failed.Count > 0)
+                await conn.ExecuteAsync(@"
+                    INSERT INTO rotary_org_club_member_sync_status (fk_club_id, LastFailUtc, LastError)
+                    VALUES (@ClubId, UTC_TIMESTAMP(), LEFT(@Error, 500))
+                    ON DUPLICATE KEY UPDATE LastFailUtc = VALUES(LastFailUtc), LastError = VALUES(LastError)",
+                    failed.Select(f => new { f.ClubId, f.Error }));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not save per-club member sync dates");
+        }
+    }
+
     public async Task RunAsync(int? specificClubId = null, IReadOnlyCollection<string>? districtNumbers = null, CancellationToken ct = default)
     {
         var startedAt = DateTime.UtcNow;
@@ -1473,6 +1537,17 @@ public class ClubMemberSweepWorker
             Console.WriteLine($"  Members updated:       {totalUpdated}");
             Console.WriteLine($"  Members terminated:    {totalTerminated}");
             Console.WriteLine($"  Errors:                {totalErrors}");
+
+            // Per-club date for the new Goal Setting cards (user 2026-11-03). A targeted retry
+            // (failed-list mode) touches only some members, so it never moves a club's date.
+            if (!_isFailedListMode)
+            {
+                var failedClubs = perClub.Where(p => p.Errors > 0)
+                    .Select(p => (p.ClubId, errors.FirstOrDefault(e => e.ClubId == p.ClubId)?.Reason ?? p.Status)).ToList();
+                var okRids = perClub.Where(p => p.Errors == 0).Select(p => p.ClubRotaryId)
+                    .Concat(_confirmRids ?? Enumerable.Empty<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                await SaveClubSyncStatusAsync(okRids, _confirmAllSynced, filterDistricts ? districtNumbers : null, failedClubs, ct);
+            }
 
             await dbConn.ExecuteAsync(@"
                 UPDATE rotary_org_sync_log
@@ -2359,7 +2434,8 @@ public class ClubMemberSweepWorker
             if (a == null) continue;
             string? mappedType = a.AddressType?.Trim() switch
             {
-                var t when string.Equals(t, "Home", StringComparison.OrdinalIgnoreCase) => "Residential",
+                // Only "Business" and "Residence" are stored (user 2026-11-02).
+                var t when string.Equals(t, "Home", StringComparison.OrdinalIgnoreCase) => "Residence",
                 var t when string.Equals(t, "Business", StringComparison.OrdinalIgnoreCase) => "Business",
                 _ => null,
             };
@@ -2382,9 +2458,10 @@ public class ClubMemberSweepWorker
             // Per project memory rule: UPSERT per AddressType (one row per type per member, isdeleted=0)
             var existingId = await conn.ExecuteScalarAsync<int?>(@"
                 SELECT pk_member_address_details_id FROM member_address_details
-                WHERE fk_member_master_profile_id = @M AND AddressType = @T AND isdeleted = 0
+                WHERE fk_member_master_profile_id = @M AND isdeleted = 0
+                  AND (AddressType = @T OR (@T IN ('Residence','Residential') AND AddressType IN ('Residence','Residential')))
                 ORDER BY pk_member_address_details_id DESC LIMIT 1",
-                new { M = memberId, T = mappedType }, tx);
+                new { M = memberId, T = mappedType }, tx);   // Residence = Residential: one home row (user 2026-11-02)
 
             // Pincode normalization (post-incident 2026-06-30): rotary.org sends dirty values
             // like 'chennai-12345', 'chennai/123456', 'chennai  123456', 'chennai -- 12456'.

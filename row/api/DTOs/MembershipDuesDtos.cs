@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 // ── Membership Dues List ────────────────────────────────────────
@@ -83,6 +84,7 @@ public class CreateMembershipDuesDto
     public int FkDistrictId { get; set; }
     public int FkClubId { get; set; }
     public string RotaryYear { get; set; } = "";
+    [Required(AllowEmptyStrings = false), MaxLength(500)]
     public string? Purpose { get; set; }
     public string? PurposeDescription { get; set; }
     public string? PurposeLogo { get; set; }
@@ -100,12 +102,17 @@ public class CreateMembershipDuesDto
     // Default amounts — the ONE true amount (also charged offline). Online
     // amount is always derived as DefaultXAmount * (1 + OnlineSurchargePercent/100).
     public string? DefaultCategoryType { get; set; }
+    [Money]
     public decimal DefaultAnnualAmount { get; set; }
+    [Money]
     public decimal DefaultSemi1Amount { get; set; }
+    [Money]
     public decimal DefaultSemi2Amount { get; set; }
+    [Range(0, 100)]
     public decimal OnlineSurchargePercent { get; set; }
     // Amount type / percentage
     public int AmountType { get; set; }
+    [Range(0, 100)]
     public decimal DefaultPercentage { get; set; }
     // Offline bank details
     public string? OfflineBankName { get; set; }
@@ -113,6 +120,7 @@ public class CreateMembershipDuesDto
     public string? OfflineIfscCode { get; set; }
     // Email
     public string? EmailHeaderLogo { get; set; }
+    [EmailList]
     public string? EmailCC { get; set; }
     public string? EmailSubject { get; set; }
     public string? EmailBody { get; set; }
@@ -120,6 +128,7 @@ public class CreateMembershipDuesDto
     public string? EmailReminderBody { get; set; }
     // Google Sheet
     public string? GoogleSheetId { get; set; }
+    [OptionalEmail]
     public string? GoogleSheetEmail { get; set; }
     // Super Admin flags (user 2026-11-09). Null = keep the stored value (the controller nulls them for
     // anyone but Super Admin); a new dues defaults to email on + the district currency.
@@ -230,8 +239,11 @@ public class UpdateMemberFeeDto
     public string? CategoryType { get; set; }
     // The ONE true amount per fee type — online amount is always derived at
     // payment time via baseAmount * (1 + OnlineSurchargePercent/100).
+    [Money]
     public decimal? AnnualAmount { get; set; }
+    [Money]
     public decimal? Semi1Amount { get; set; }
+    [Money]
     public decimal? Semi2Amount { get; set; }
     public string? VendorsJson { get; set; }
 }

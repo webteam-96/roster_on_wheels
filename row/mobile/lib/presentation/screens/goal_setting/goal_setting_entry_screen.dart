@@ -8,7 +8,10 @@ import '../../../data/models/district_admin_dashboard_models.dart' show RotaryYe
 import '../../../data/models/goal_setting_models.dart';
 import '../../widgets/common/custom_app_bar.dart';
 import '../../widgets/common/rotary_year_bar.dart';
+import 'widgets/goal_club_matrix_sheet.dart';
 import 'widgets/goal_form_fields.dart';
+import 'widgets/goal_month_wise_sheet.dart';
+import 'widgets/goal_target_split_sheet.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import 'package:rotary_flutter_app/core/theme/app_fonts.dart';
 import 'package:rotary_flutter_app/core/i18n/text.dart';
@@ -264,6 +267,7 @@ class _GoalSettingEntryScreenState extends State<GoalSettingEntryScreen> {
         ),
         _headerCard(),
         _categoryPills(),
+        _sheetButtons(),
         Expanded(
           child: _loadingForm
               ? const RowSkeletonList()
@@ -327,6 +331,81 @@ class _GoalSettingEntryScreenState extends State<GoalSettingEntryScreen> {
                 onTap: _saving ? null : () => _onCategory(c.id),
               ),
               const SizedBox(width: 8),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Quarterly / Month-wise target split (as on the RIZones entry screen), and
+  /// for a district the read-only Month-wise Collection and club matrix sheets
+  /// (RIZones opens those two from its oversight screen, which ROW does not have).
+  /// The split is open to every club and district in ROW; if the server is set
+  /// to a pilot list it refuses the save with its own message.
+  Widget _sheetButtons() {
+    final cat = _activeCategoryId;
+    final year = _yearId;
+    if (cat == null || year == null) return const SizedBox.shrink();
+    final isDistrict = !widget._isClub;
+
+    void openSplit(SplitPeriod p) => showGoalTargetSplitSheet(
+          context,
+          period: p,
+          isDistrict: isDistrict,
+          categoryId: cat,
+          yearId: year,
+          clubId: isDistrict ? null : widget.entityId,
+          districtId: isDistrict ? widget.entityId : null,
+          readOnly: !_isEditable,
+        );
+
+    // The form names the district "District 5656" or just "5656".
+    final districtNumber = (_form?.entityName ?? '')
+        .replaceFirst(RegExp(r'^District\s+', caseSensitive: false), '');
+
+    Widget button(String label, IconData icon, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: OutlinedButton.icon(
+            onPressed: onTap,
+            icon: Icon(icon, size: 16),
+            label: Text(label),
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            button('Quarterly', Icons.calendar_view_week_outlined,
+                () => openSplit(SplitPeriod.quarter)),
+            button('Month-wise', Icons.calendar_month_outlined,
+                () => openSplit(SplitPeriod.month)),
+            if (isDistrict) ...[
+              button(
+                'Month-wise Collection',
+                Icons.table_chart_outlined,
+                () => showGoalMonthWiseSheet(
+                  context,
+                  districtId: widget.entityId,
+                  districtNumber: districtNumber,
+                  yearId: year,
+                  categories: _categories,
+                ),
+              ),
+              button(
+                'Club Goals',
+                Icons.groups_2_outlined,
+                () => showGoalClubMatrixSheet(
+                  context,
+                  districtId: widget.entityId,
+                  districtNumber: districtNumber,
+                  yearId: year,
+                  categories: _categories,
+                ),
+              ),
             ],
           ],
         ),

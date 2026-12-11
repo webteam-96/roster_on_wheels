@@ -285,6 +285,8 @@ export default function AdvertisementsPage() {
       await updateClubAdvertisement(clubId, ad.id, {
         advertisementImagePath: ad.advertisementImagePath,
         documentPath: ad.documentPath || undefined,
+        // The link too: the API stores what it is sent, so leaving it out cleared it.
+        linkUrl: ad.linkUrl || undefined,
         description: ad.description,
         sortOrder: ad.sortOrder,
         isActive: !ad.isActive,

@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyText } from "@/lib/money";
 import { useState, useEffect, useRef, useCallback } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams } from "next/navigation";
@@ -397,7 +398,7 @@ export default function OcvCategoryPage() {
                       step="0.01"
                       placeholder="Enter amount"
                       value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
+                      onChange={(e) => setAmount(moneyText(e.target.value))}
                     />
                   </div>
                 )}
@@ -654,7 +655,7 @@ export default function OcvCategoryPage() {
                       step="0.01"
                       placeholder="Enter amount"
                       value={editAmount}
-                      onChange={(e) => setEditAmount(e.target.value)}
+                      onChange={(e) => setEditAmount(moneyText(e.target.value))}
                     />
                   </div>
                   <div className="space-y-2">

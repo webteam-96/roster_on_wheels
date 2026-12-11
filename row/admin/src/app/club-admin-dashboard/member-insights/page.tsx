@@ -6,13 +6,16 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { RiDownloadLine } from "@remixicon/react";
 import ErrorAlert from "@/components/ErrorAlert";
+import { Button } from "@/components/base/buttons/button";
 import { AgCard, AgPage, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { AgHero, FilterSelect, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFormat } from "@/hooks/useFormat";
-import { getMemberLogins } from "@/services/api";
+import { exportMemberLogins, getMemberLogins } from "@/services/api";
+import { saveBlob } from "@/lib/serviceHours";
 import type { LoginActivityRow } from "@/types/clubGaps";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -40,6 +43,20 @@ export default function MemberInsightsPage() {
   const fmt = useFormat();
   const [error, setError] = useState<string | null>(null);
   const [rows, setRows] = useState<LoginActivityRow[] | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  const exportCsv = async () => {
+    if (!clubId) return;
+    setExporting(true);
+    try {
+      saveBlob(await exportMemberLogins(clubId), `login-activity-${clubId}.csv`);
+    } catch {
+      // The failed answer is a file body, so there is no message to read from it.
+      setError("Could not export the login activity.");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   useEffect(() => {
     if (!clubId) return;
@@ -68,10 +85,11 @@ export default function MemberInsightsPage() {
       </AgHero>
 
       <AgCard>
-        <AgSectionHead title="Login activity" hint="Last web sign-in and last app visit, in your time zone." />
+        <AgSectionHead title="Login activity" hint="Last web sign-in and last app visit, in your time zone."
+          action={<Button variant="secondary" size="small" leadingIcon={RiDownloadLine} disabled={exporting || !rows?.length} onClick={exportCsv}>Export CSV</Button>} />
         <Logins rows={rows} />
       </AgCard>
-      <ErrorAlert open={!!error} title="Could not load" description={error || ""} onOk={() => setError(null)} />
+      <ErrorAlert open={!!error} title="Error" description={error || ""} onOk={() => setError(null)} />
     </AgPage>
   );
 }

@@ -161,6 +161,36 @@ public class ClubAdminDashboardService : IClubAdminDashboardService
         };
     }
 
+    // PERF-007: the nine months (Jul to Mar) from one query; was one query per month, in the overview and in membership.
+    private static async Task<List<ClubAdminMemberGrowthPoint>> MemberGrowthAsync(MySqlConnection conn, int clubId, DateTime start)
+    {
+        var joins = await conn.QueryAsync<(DateTime joined, string? gender, long honorary)>(@"
+            SELECT cm.JoinedDate AS joined, m.Gender AS gender, CAST(COALESCE(cm.IsHonoraryMember, 0) AS SIGNED) AS honorary
+            FROM club_members cm
+            JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
+            WHERE cm.fk_club_id = @ClubId AND cm.isdeleted = 0
+              AND cm.JoinedDate >= @Start AND cm.JoinedDate < @End",
+            new { ClubId = clubId, Start = start, End = start.AddMonths(9) });
+        return MemberGrowthPoints(start, joins);
+    }
+
+    /// <summary>One point per month from <paramref name="start"/>: who joined in [month start, next month start), by gender and honorary flag.</summary>
+    internal static List<ClubAdminMemberGrowthPoint> MemberGrowthPoints(DateTime start, IEnumerable<(DateTime joined, string? gender, long honorary)> joins)
+    {
+        var points = Enumerable.Range(0, 9)
+            .Select(i => new ClubAdminMemberGrowthPoint { Month = $"{MONTH_LABELS[i]} {start.AddMonths(i):yyyy}" }).ToList();
+        foreach (var j in joins)
+        {
+            var i = Enumerable.Range(0, 9).Cast<int?>().FirstOrDefault(n => j.joined >= start.AddMonths(n!.Value) && j.joined < start.AddMonths(n.Value + 1));
+            if (i == null) continue;
+            // same comparisons as the SQL it replaces (the column collation is case-insensitive)
+            if (string.Equals(j.gender?.TrimEnd(), "Male", StringComparison.OrdinalIgnoreCase)) points[i.Value].Male++;
+            if (string.Equals(j.gender?.TrimEnd(), "Female", StringComparison.OrdinalIgnoreCase)) points[i.Value].Female++;
+            if (j.honorary == 1) points[i.Value].Honorary++;
+        }
+        return points;
+    }
+
     private async Task<(DateTime? start, DateTime? end)> YearRangeAsync(MySqlConnection conn, int yearId)
     {
         if (yearId <= 0) return (null, null);
@@ -320,29 +350,7 @@ public class ClubAdminDashboardService : IClubAdminDashboardService
         var memberGrowth = new List<ClubAdminMemberGrowthPoint>();
         if (start != null)
         {
-            for (int i = 0; i < 9; i++)
-            {
-                var ms = start.Value.AddMonths(i);
-                var me = ms.AddMonths(1);
-                var label = $"{MONTH_LABELS[i]} {ms:yyyy}";
-                var gRow = await conn.QueryFirstOrDefaultAsync<dynamic>(@"
-                    SELECT
-                        SUM(CASE WHEN m.Gender = 'Male' THEN 1 ELSE 0 END) AS male,
-                        SUM(CASE WHEN m.Gender = 'Female' THEN 1 ELSE 0 END) AS female,
-                        SUM(CASE WHEN cm.IsHonoraryMember = 1 THEN 1 ELSE 0 END) AS honorary
-                    FROM club_members cm
-                    JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-                    WHERE cm.fk_club_id = @ClubId AND cm.isdeleted = 0
-                      AND cm.JoinedDate >= @Start AND cm.JoinedDate < @End",
-                    new { ClubId = clubId, Start = ms, End = me });
-                memberGrowth.Add(new ClubAdminMemberGrowthPoint
-                {
-                    Month = label,
-                    Male = (int)(long)(gRow?.male ?? 0L),
-                    Female = (int)(long)(gRow?.female ?? 0L),
-                    Honorary = (int)(long)(gRow?.honorary ?? 0L),
-                });
-            }
+            memberGrowth.AddRange(await MemberGrowthAsync(conn, clubId, start.Value));
         }
 
         var upcoming = new List<ClubAdminEventRow>();
@@ -558,29 +566,7 @@ public class ClubAdminDashboardService : IClubAdminDashboardService
                 ORDER BY cm.JoinedDate DESC LIMIT 10",
                 new { ClubId = clubId, Start = start, End = end })).ToList();
 
-            for (int i = 0; i < 9; i++)
-            {
-                var ms = start.Value.AddMonths(i);
-                var me = ms.AddMonths(1);
-                var label = $"{MONTH_LABELS[i]} {ms:yyyy}";
-                var gRow = await conn.QueryFirstOrDefaultAsync<dynamic>(@"
-                    SELECT
-                        SUM(CASE WHEN m.Gender = 'Male' THEN 1 ELSE 0 END) AS male,
-                        SUM(CASE WHEN m.Gender = 'Female' THEN 1 ELSE 0 END) AS female,
-                        SUM(CASE WHEN cm.IsHonoraryMember = 1 THEN 1 ELSE 0 END) AS honorary
-                    FROM club_members cm
-                    JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-                    WHERE cm.fk_club_id = @ClubId AND cm.isdeleted = 0
-                      AND cm.JoinedDate >= @Start AND cm.JoinedDate < @End",
-                    new { ClubId = clubId, Start = ms, End = me });
-                trend.Add(new ClubAdminMemberGrowthPoint
-                {
-                    Month = label,
-                    Male = (int)(long)(gRow?.male ?? 0L),
-                    Female = (int)(long)(gRow?.female ?? 0L),
-                    Honorary = (int)(long)(gRow?.honorary ?? 0L),
-                });
-            }
+            trend.AddRange(await MemberGrowthAsync(conn, clubId, start.Value));
         }
 
         // Honorary members are never counted as part of "Total Members" (business rule

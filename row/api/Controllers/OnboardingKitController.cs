@@ -32,6 +32,17 @@ public class OnboardingKitController : ControllerBase
 
     private int Me => int.TryParse(User.FindFirst("memberId")?.Value, out var id) ? id : 0;
 
+    /// <summary>The district's managers, and a district elect officer (DGE, DS, DT) holding the live planning role while
+    /// the district is planning: the governor-elect onboards the clubs and was refused here. Not
+    /// PlanningAccess.ElectMayWriteAsync: that one only passes the planning write routes, and these are not among them.</summary>
+    private async Task<bool> ManagesAsync(int districtId)
+    {
+        if (await ScopeWriteGuardMiddleware.AllowedAsync(_cs, Me, false, districtId)) return true;
+        if (Me <= 0 || !await FeatureGate.IsOnAsync(PlanningAccess.FeatureKey, _cs)) return false;
+        await using var c = RowDb.Connect(_cs);
+        return await PlanningAccess.ElectYearAsync(c, Me, false, districtId) != null;
+    }
+
     private string[] Steps => _config.GetSection("Brand:Onboarding:RiAuthorisationSteps").Get<string[]>() is { Length: > 0 } s ? s : new[]
     {
         "Sign in to My Rotary as the club president or secretary.",
@@ -61,7 +72,7 @@ public class OnboardingKitController : ControllerBase
     [HttpGet("api/districts/{districtId:int}/onboarding-kit/clubs/{clubId:int}")]
     public async Task<IActionResult> Kit(int districtId, int clubId)
     {
-        if (!await ScopeWriteGuardMiddleware.AllowedAsync(_cs, Me, false, districtId))
+        if (!await ManagesAsync(districtId))
             return StatusCode(403, new { message = "Only the district's managers open onboarding kits." });
         await using var c = RowDb.Connect(_cs);
         if (await ClubAsync(c, districtId, clubId) is not { } k) return NotFound(new { message = "Club not found in this district." });
@@ -75,7 +86,7 @@ public class OnboardingKitController : ControllerBase
     [HttpPost("api/districts/{districtId:int}/onboarding-kit/clubs/{clubId:int}/nudge")]
     public async Task<IActionResult> Nudge(int districtId, int clubId)
     {
-        if (!await ScopeWriteGuardMiddleware.AllowedAsync(_cs, Me, false, districtId))
+        if (!await ManagesAsync(districtId))
             return StatusCode(403, new { message = "Only the district's managers send onboarding nudges." });
         await using var c = RowDb.Connect(_cs);
         if (await ClubAsync(c, districtId, clubId) is not { } k) return NotFound(new { message = "Club not found in this district." });

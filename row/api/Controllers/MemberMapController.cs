@@ -32,6 +32,26 @@ public class MemberMapController : ControllerBase
     private Task<bool> ManagesAsync(bool isClub, int scopeId) =>
         MemberId > 0 ? ScopeWriteGuardMiddleware.AllowedAsync(_cs, MemberId, isClub, scopeId) : Task.FromResult(false);
 
+    /// <summary>Owner rule 10 Dec: the district-wide map and directory are for whoever manages the district. A member,
+    /// AG or club admin of the district gets the same routes narrowed to the clubs they belong to or manage; a caller
+    /// outside the district is refused (a live cross-district grant reads the whole district, as before).
+    /// OnlyClubs null = no narrowing.</summary>
+    internal static (bool Allowed, List<int>? OnlyClubs) DistrictReadScope(bool manages, bool reads, ViewerScope viewer, int districtId) =>
+        manages ? (true, null)
+        : !reads ? (false, null)
+        : viewer.SeesDistrict(districtId) ? (true, viewer.ClubList())
+        : (true, null);
+
+    private async Task<(bool Allowed, List<int>? OnlyClubs)> DistrictReadScopeAsync(int districtId)
+    {
+        if (MemberId <= 0) return (false, null);
+        if (await ManagesAsync(false, districtId)) return (true, null);
+        if (!await ReadsAsync(false, districtId)) return (false, null);
+        await using var conn = RowDb.Connect(_cs);
+        await conn.OpenAsync();
+        return DistrictReadScope(false, true, await ViewerScope.ResolveAsync(conn, MemberId), districtId);
+    }
+
     private ObjectResult Forbidden(string what) => StatusCode(403, new { message = what });
     private ObjectResult NoMember() => StatusCode(403, new { message = "Sign in as a member to do this." });
 
@@ -50,7 +70,8 @@ public class MemberMapController : ControllerBase
 
     [HttpGet("api/districts/{districtId:int}/member-map")]
     public async Task<IActionResult> DistrictMap(int districtId) =>
-        await ReadsAsync(false, districtId) ? Ok(await _map.MapAsync(false, districtId)) : Forbidden("Only the district's members can see its map.");
+        await DistrictReadScopeAsync(districtId) is (true, var only)
+            ? Ok(await _map.MapAsync(false, districtId, only)) : Forbidden("Only the district's members can see its map.");
 
     // ───────────── business directory ─────────────
 
@@ -70,7 +91,8 @@ public class MemberMapController : ControllerBase
 
     [HttpGet("api/districts/{districtId:int}/business-directory")]
     public async Task<IActionResult> Search(int districtId, [FromQuery] string? q) =>
-        await ReadsAsync(false, districtId) ? Ok(await _map.SearchAsync(districtId, q)) : Forbidden("Only the district's members can search its directory.");
+        await DistrictReadScopeAsync(districtId) is (true, var only)
+            ? Ok(await _map.SearchAsync(districtId, q, only)) : Forbidden("Only the district's members can search its directory.");
 
     [HttpGet("api/clubs/{clubId:int}/business-directory/review")]
     public async Task<IActionResult> ClubReview(int clubId, [FromQuery] string? status) =>

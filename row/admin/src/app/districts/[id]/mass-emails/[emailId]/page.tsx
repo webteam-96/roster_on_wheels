@@ -10,6 +10,7 @@ import AlertModal from "@/components/AlertModal";
 import { RefreshCw, CheckCircle2, XCircle, Clock } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import CampaignTrackingCard from "@/components/comms/CampaignTrackingCard";
+import ResendNonOpenersCard from "@/components/comms/ResendNonOpenersCard";
 import { AgPage, AgCard, AgSectionHead, AgProgress, AgTable, agTh, agTd } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
 import { Button as AgButton, ButtonLink as AgButtonLink } from "@/components/base/buttons/button";
@@ -101,6 +102,11 @@ export default function DistrictMassEmailViewPage() {
         </div>
 
         <CampaignTrackingCard scope="districts" ownerId={districtId} emailId={emailId} />
+
+        {canManage && detail.status === "Sent" && (
+          <ResendNonOpenersCard scope="districts" ownerId={districtId} emailId={emailId} subject={detail.subject} onError={setErrorMessage}
+            onResent={(id) => router.push(`/districts/${districtId}/mass-emails/${id}`)} />
+        )}
 
         <AgCard>
           <AgSectionHead title="Recipients" hint={`${detail.recipients.length.toLocaleString()} people`} />

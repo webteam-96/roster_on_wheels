@@ -179,6 +179,14 @@ public class BoardDirectorService : IBoardDirectorService
             }
         }
 
+        // DEEP-MEM-BOD-04: the same member holds one office once per year (a repeated Save made a second row).
+        if (memberId.HasValue && await connection.ExecuteScalarAsync<int>(@"
+                SELECT COUNT(*) FROM board_of_directors
+                WHERE fk_club_id = @ClubId AND fk_year_id = @YearId AND fk_member_master_profile_id = @MemberId
+                  AND fk_designation_id = @DesignationId AND COALESCE(custom_designation,'') = COALESCE(@Custom,'') AND isdeleted = 0",
+                new { ClubId = clubId, dto.YearId, MemberId = memberId.Value, dto.DesignationId, Custom = customDesignation }) > 0)
+            throw new InvalidOperationException("This member already holds this office for the selected year.");
+
         var newId = await connection.ExecuteScalarAsync<int>(@"
             INSERT INTO board_of_directors
                 (fk_club_id, fk_member_master_profile_id, non_member_name, non_member_mobile, non_member_email,
@@ -266,6 +274,15 @@ public class BoardDirectorService : IBoardDirectorService
                     throw new InvalidOperationException("Same member cannot be both Club President and Club Secretary for the same year.");
             }
         }
+
+        // DEEP-MEM-BOD-04 on edit: the same member, office and year as another row is refused, as on create.
+        if (memberId.HasValue && await connection.ExecuteScalarAsync<int>(@"
+                SELECT COUNT(*) FROM board_of_directors
+                WHERE fk_club_id = @ClubId AND fk_year_id = @YearId AND fk_member_master_profile_id = @MemberId
+                  AND fk_designation_id = @DesignationId AND COALESCE(custom_designation,'') = COALESCE(@Custom,'') AND isdeleted = 0
+                  AND pk_board_director_id <> @Id",
+                new { ClubId = clubId, dto.YearId, MemberId = memberId.Value, dto.DesignationId, Custom = customDesignation, Id = id }) > 0)
+            throw new InvalidOperationException("This member already holds this office for the selected year.");
 
         var bodRowsUpdated = await connection.ExecuteAsync(@"
             UPDATE board_of_directors

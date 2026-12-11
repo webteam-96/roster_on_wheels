@@ -69,11 +69,19 @@ public static class WebsiteDomainHelper
         return null;
     }
 
-    // Optional; length only.
+    // Labels of letters, digits and hyphens (not at either end), joined by dots, ending in a top-level part of letters.
+    private static readonly System.Text.RegularExpressions.Regex HostShape = new(
+        @"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    // Optional. Length, and (DEEP-COM-WDM-04) the host inside must be a real domain name: "not a domain", a bare
+    // word, spaces or an IP address were all stored. Older rows hold a full address ("https://www.club.org/", product
+    // decision above), so a scheme and a trailing path are still let through and stored as typed; only the host is judged.
     public static string? ValidateClientDomain(string? value, string fieldName = "Client Domain")
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         if (value.Length > 253) return $"{fieldName} is too long (max 253 characters).";
+        if (value.Trim().Any(char.IsWhiteSpace) || !HostShape.IsMatch(StripToHost(value)))
+            return $"{fieldName} must be a domain name such as www.yourclub.org.";
         return null;
     }
 
@@ -84,7 +92,7 @@ public static class WebsiteDomainHelper
     public static string? ValidatePurchaseSubdomainInput(string? input)
     {
         var v = (input ?? "").Trim().ToLowerInvariant();
-        if (v.Length < 3 || v.Length > 30) return "Subdomain must be 3–30 characters.";
+        if (v.Length < 3 || v.Length > 30) return "Subdomain must be 3 to 30 characters.";
         if (!System.Text.RegularExpressions.Regex.IsMatch(v, "^[a-z0-9]+$"))
             return "Only lowercase letters a–z and digits 0–9 are allowed.";
         return null;

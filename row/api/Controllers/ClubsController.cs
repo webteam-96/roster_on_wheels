@@ -46,6 +46,7 @@ public class ClubsController : ControllerBase
     }
 
     [HttpGet]
+    [MaxPageSize(PageClamp.TenantMax)] // only with districtId or zoneId (one district's or zone's clubs, for pickers); see below
     public async Task<ActionResult<PagedResult<ClubListDto>>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 12,
@@ -57,11 +58,12 @@ public class ClubsController : ControllerBase
         [FromQuery] int? zoneId = null,
         [FromQuery] bool includeInactive = false)
     {
+        if (districtId is not > 0 && zoneId is not > 0) pageSize = PageClamp.Size(pageSize); // SEC-API-002: was every club in one response
         // user 2026-10-08: Rotaract clubs only for SuperAdmin (District / Club Admin screens hide them).
         var result = await _clubService.GetAllAsync(page, pageSize, search, districtId, city, meetingDay, isActive, zoneId,
             excludeRotaract: ClubScopeSql.HideRotaract(UserPermissionHelper.IsSuperAdmin(User)),
             // includeInactive = Club master listing only (SuperAdmin); everyone else sees live clubs.
-            includeInactive: includeInactive && IsSuperAdmin());
+            includeInactive: includeInactive && IsSuperAdmin(), viewer: User);
         return Ok(result);
     }
 
@@ -86,8 +88,12 @@ public class ClubsController : ControllerBase
         [FromQuery] string? districtNumber = null,
         [FromQuery] string? designation = null,
         [FromQuery] string? classification = null,
-        [FromQuery] string? familyMemberName = null)
+        [FromQuery] string? familyMemberName = null,
+        [FromQuery] string? sort = null)
     {
+        if (!string.IsNullOrWhiteSpace(sort) && ClubService.MemberSortSql(sort) == null)
+            return BadRequest(new { message = "Sort must be one of: name, joined, type (a leading - for descending)." });
+
         var club = await _clubService.GetByIdAsync(id);
         if (club == null)
             return NotFound(new { message = "Club not found" });
@@ -100,7 +106,7 @@ public class ClubsController : ControllerBase
 
         var result = await _clubService.GetMembersAsync(id, page, pageSize, search, year,
             email, rotaryId, districtNumber, designation, classification, familyMemberName,
-            MemberPrivacyHelper.GetViewerMemberId(User));
+            MemberPrivacyHelper.GetViewerMemberId(User), sort);
         return Ok(result);
     }
 
@@ -291,6 +297,9 @@ public class ClubsController : ControllerBase
         [FromQuery] int pageSize = 20,
         [FromQuery] string? search = null)
     {
+        // Inactive club / district / zone hides its members (terminated list too); Super Admin may still see them (RIZones 2026-10-21).
+        if (!IsSuperAdmin() && !await IsClubDrillReachableAsync(id))
+            return StatusCode(403, new { message = "This club, its district, or its zone is inactive. Reactivate it first to access members." });
         var result = await _clubService.GetTerminatedMembersAsync(id, page, pageSize, search);
         return Ok(result);
     }
@@ -353,6 +362,8 @@ public class ClubsController : ControllerBase
     [HttpPost("{id}/members")]
     public async Task<ActionResult<object>> AddMember(int id, [FromBody] AddClubMemberDto dto)
     {
+        var denied = await _guard.ClubYearlessAsync(User, id);
+        if (denied != null) return denied;
         if (!IsSuperAdmin())
             return StatusCode(403, new { message = "Only SuperAdmin can add members to clubs." });
 
@@ -385,8 +396,15 @@ public class ClubsController : ControllerBase
             return NotFound(new { message = "Club not found" });
 
         await using (var conn = new MySqlConnector.MySqlConnection(_connectionString))
+        {
+            // DEEP-MEM-MBD-01: someone who is not a member of this club answered 204 as if removed
+            if (await conn.ExecuteScalarAsync<int>(
+                    "SELECT COUNT(*) FROM club_members WHERE fk_club_id = @id AND fk_member_master_profile_id = @memberId AND isdeleted = 0",
+                    new { id, memberId }) == 0)
+                return NotFound(new { message = "This person is not a member of this club." });
             if (!await RiCodes.IsValidAsync(conn, "termination_reason", reasonCode))
                 return BadRequest(new { message = "Pick a termination reason from the RI list." });
+        }
         await _clubService.RemoveMemberAsync(id, memberId, GetCurrentMemberId(), reason, reasonCode);
         return NoContent();
     }
@@ -464,6 +482,8 @@ public class ClubsController : ControllerBase
     [HttpPut("{id:int}/logos")]
     public async Task<ActionResult> SetLogos(int id, [FromBody] SetClubLogosDto dto)
     {
+        var yearDenied = await _guard.ClubYearlessAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin())
             return StatusCode(403, new { message = "Access denied." });
         await _clubService.SetLogosAsync(id, dto.ClubLogoPath, dto.RotaryLogoPath, GetCurrentMemberId());
@@ -477,6 +497,8 @@ public class ClubsController : ControllerBase
     [HttpPost("{id:int}/upload-club-logo")]
     public async Task<ActionResult<object>> UploadClubLogo(int id, IFormFile file)
     {
+        var yearDenied = await _guard.ClubYearlessAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin())
             return StatusCode(403, new { message = "Access denied." });
         var (err, _) = ValidateImage(file);
@@ -490,6 +512,8 @@ public class ClubsController : ControllerBase
     [HttpPost("{id:int}/upload-rotary-logo")]
     public async Task<ActionResult<object>> UploadRotaryLogo(int id, IFormFile file)
     {
+        var yearDenied = await _guard.ClubYearlessAsync(User, id);
+        if (yearDenied != null) return yearDenied;
         if (!IsSuperAdminOrAdmin())
             return StatusCode(403, new { message = "Access denied." });
         var (err, _) = ValidateImage(file);
@@ -536,13 +560,12 @@ public class ClubsController : ControllerBase
 
     private bool IsSuperAdmin()
     {
-        return User.FindFirst("roles")?.Value?.Contains("SuperAdmin") == true;
+        return UserPermissionHelper.IsSuperAdmin(User);
     }
 
     private bool IsSuperAdminOrAdmin()
     {
-        var roles = User.FindFirst("roles")?.Value ?? string.Empty;
-        return roles.Contains("SuperAdmin") || roles.Contains("Admin");
+        return UserPermissionHelper.IsSuperAdmin(User) || UserPermissionHelper.IsAdmin(User);
     }
 
     private int GetCurrentMemberId()

@@ -24,7 +24,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFormat, useToday } from "@/hooks/useFormat";
 import {
   addMeetingDuty, deleteMeetingDuty, deleteSpeaker, getClubMembersForAttendance, getMeetingDuties, getSpeakers, saveSpeaker,
-  shareSpeakerToBureau, uploadSpeakerPhoto,
+  shareSpeakerToBureau, updateMeetingDuty, uploadSpeakerPhoto,
 } from "@/services/api";
 import type { ClubMemberSimple } from "@/types/attendance";
 import type { MeetingDuty, SaveSpeaker, Speaker } from "@/types/volunteers";
@@ -222,6 +222,8 @@ function DutiesSection({ clubId, onError, onLoaded }: { clubId: number; onError:
   const [members, setMembers] = useState<ClubMemberSimple[]>([]);
   const [form, setForm] = useState({ meetingDate: "", duty: "", memberId: "", note: "" });
   const [busy, setBusy] = useState(false);
+  // The duty being changed in the form; null while the form adds a new one.
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const load = useCallback(() => {
     getMeetingDuties(clubId, { from: today })
@@ -237,20 +239,33 @@ function DutiesSection({ clubId, onError, onLoaded }: { clubId: number; onError:
     e.preventDefault();
     setBusy(true);
     try {
-      await addMeetingDuty(clubId, { meetingDate: form.meetingDate, duty: form.duty.trim(), memberId: Number(form.memberId), note: orNull(form.note) });
+      const body = { meetingDate: form.meetingDate, duty: form.duty.trim(), memberId: Number(form.memberId), note: orNull(form.note) };
+      if (editingId) await updateMeetingDuty(clubId, editingId, body);
+      else await addMeetingDuty(clubId, body);
       setForm({ ...form, duty: "", memberId: "", note: "" });
+      setEditingId(null);
       load();
     } catch (err) {
-      onError(message(err, "Could not add the duty."));
+      onError(message(err, editingId ? "Could not save the duty." : "Could not add the duty."));
     } finally {
       setBusy(false);
     }
+  };
+
+  const edit = (d: MeetingDuty) => {
+    setEditingId(d.id);
+    setForm({ meetingDate: d.meetingDate.slice(0, 10), duty: d.duty, memberId: String(d.memberId), note: d.note ?? "" });
+  };
+  const cancelEdit = () => {
+    setEditingId(null);
+    setForm({ meetingDate: "", duty: "", memberId: "", note: "" });
   };
 
   const remove = async (d: MeetingDuty) => {
     if (!(await confirmDialog({ message: `Remove ${d.memberName ?? "this member"} as ${d.duty}?`, destructive: true }))) return;
     try {
       await deleteMeetingDuty(clubId, d.id);
+      if (editingId === d.id) cancelEdit();
       load();
     } catch (err) {
       onError(message(err, "Could not remove the duty."));
@@ -260,7 +275,7 @@ function DutiesSection({ clubId, onError, onLoaded }: { clubId: number; onError:
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
       <AgCard className="lg:col-span-4">
-        <AgSectionHead title="Assign a duty" hint="The member gets a reminder two days before." />
+        <AgSectionHead title={editingId ? "Change the duty" : "Assign a duty"} hint="The member gets a reminder two days before." />
         <form className="grid grid-cols-1 gap-4" onSubmit={add}>
           <FieldInput label="Meeting date" type="date" isRequired min={today} value={form.meetingDate} onChange={(v) => setForm({ ...form, meetingDate: v })} />
           <div>
@@ -273,9 +288,10 @@ function DutiesSection({ clubId, onError, onLoaded }: { clubId: number; onError:
             ...members.map((m) => ({ value: String(m.id), label: m.memberName })),
           ]} />
           <Input label="Note (optional)" maxLength={300} value={form.note} onChange={(v) => setForm({ ...form, note: v })} />
-          <div className="flex justify-end border-t border-separator-border pt-4">
-            <Button type="submit" disabled={busy} leadingIcon={busy ? undefined : RiAddLine}>
-              {busy && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}Assign duty
+          <div className="flex justify-end gap-2 border-t border-separator-border pt-4">
+            {editingId && <Button type="button" variant="secondary" disabled={busy} onClick={cancelEdit}>Cancel</Button>}
+            <Button type="submit" disabled={busy} leadingIcon={busy ? undefined : editingId ? RiSaveLine : RiAddLine}>
+              {busy && <SpinnerGlyph size="xs" className="me-1.5 text-current" />}{editingId ? "Save duty" : "Assign duty"}
             </Button>
           </div>
         </form>
@@ -298,7 +314,7 @@ function DutiesSection({ clubId, onError, onLoaded }: { clubId: number; onError:
                 <th className={agTh}>Duty</th>
                 <th className={agTh}>Member</th>
                 <th className={agTh}>Reminder</th>
-                <th className={agTh}><span className="sr-only">Remove</span></th>
+                <th className={agTh}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -310,7 +326,8 @@ function DutiesSection({ clubId, onError, onLoaded }: { clubId: number; onError:
                     <span className="flex items-center gap-2"><PersonMark name={d.memberName ?? "?"} className="size-7" /><span className="whitespace-nowrap">{d.memberName}</span></span>
                   </td>
                   <td className={agTd}>{d.reminderSentAt ? <AgPill tone="good">Sent {fmt.date(d.reminderSentAt.slice(0, 10))}</AgPill> : <AgPill>Not yet</AgPill>}</td>
-                  <td className={`${agTd} text-end`}>
+                  <td className={`${agTd} whitespace-nowrap text-end`}>
+                    <Button variant="ghost" size="small" iconOnly leadingIcon={RiPencilLine} aria-label={`Edit ${d.duty}`} onClick={() => edit(d)} />
                     <Button variant="ghost" size="small" iconOnly leadingIcon={RiDeleteBinLine} aria-label={`Remove ${d.duty}`} onClick={() => remove(d)} />
                   </td>
                 </tr>

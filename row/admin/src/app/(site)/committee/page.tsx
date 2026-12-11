@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageBanner } from "@/components/site/PageBanner";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { CommitteeCard, type Member } from "@/components/pages/committee/CommitteeCard";
+import { getServerBrand, hostOf } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: "Committee | ROW",
@@ -61,13 +62,15 @@ function SectionHeader({
   );
 }
 
-export default function CommitteePage() {
+export default async function CommitteePage() {
+  // The portal's own host from the brand settings (as on the Terms page); left out when none is set.
+  const host = hostOf((await getServerBrand()).domains.adminOrigin);
   return (
     <>
       {/* Standard split-serif banner — text only, no portrait cluster. */}
       <PageBanner
         eyebrow="ROW"
-        subtitle="Five advisors and a six-member team behind portal.example.org: the website of ROW."
+        subtitle={`Five advisors and a six-member team behind ${host ? `${host}: ` : ""}the website of ROW.`}
       >
         The Web <span className="text-gold">Committee</span>
       </PageBanner>

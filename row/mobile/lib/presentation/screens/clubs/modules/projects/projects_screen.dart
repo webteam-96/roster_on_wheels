@@ -369,6 +369,7 @@ class _Project {
   final int? manHours;
   final int? rotariansInvolved;
   final int? rotaractorsInvolved;
+  final int? rccInvolved;
   final String? yearLabel;
   final int? yearId;
   final String? primaryPhotoPath;
@@ -411,6 +412,7 @@ class _Project {
     this.manHours,
     this.rotariansInvolved,
     this.rotaractorsInvolved,
+    this.rccInvolved,
     this.yearLabel,
     this.yearId,
     this.primaryPhotoPath,
@@ -476,6 +478,7 @@ class _Project {
         manHours: (j['manHours'] as num?)?.toInt(),
         rotariansInvolved: (j['rotariansInvolved'] as num?)?.toInt(),
         rotaractorsInvolved: (j['rotaractorsInvolved'] as num?)?.toInt(),
+        rccInvolved: (j['rccInvolved'] as num?)?.toInt(),
         yearLabel: (j['yearLabel'])?.toString(),
         yearId: j['yearId'] as int?,
         primaryPhotoPath: primary,
@@ -1875,6 +1878,10 @@ class _ProjectDetailScreenState extends State<_ProjectDetailScreen> {
           caps.showManHoursRotarians &&
           p.rotaractorsInvolved != null)
         DetailKV('Rotaractors Involved', _num(p.rotaractorsInvolved!)),
+      if (!isClubService &&
+          caps.showManHoursRotarians &&
+          p.rccInvolved != null)
+        DetailKV('RCC Involved', _num(p.rccInvolved!)),
     ];
 
     return ListView(
@@ -2092,6 +2099,11 @@ class _ProjectFormScreen extends StatefulWidget {
 }
 
 class _ProjectFormScreenState extends State<_ProjectFormScreen> {
+  // Rotaractors Involved is optional on every avenue except New Generation
+  // Service (same rule as the web form). Rotarians stays as it was.
+  bool get _rotaractorsRequired =>
+      _canonicalModuleKey(widget.moduleType) == 'new_generation_service';
+
   final _api = ApiClient();
   final _formKey = GlobalKey<FormState>();
   final _displayDf = DateFormat('dd MMM yyyy');
@@ -2108,6 +2120,7 @@ class _ProjectFormScreenState extends State<_ProjectFormScreen> {
   final _manHoursCtrl = TextEditingController();
   final _rotariansCtrl = TextEditingController();
   final _rotaractorsCtrl = TextEditingController();
+  final _rccCtrl = TextEditingController();
   final _ongoingGroupTitleCtrl = TextEditingController();
   final _otherAofCtrl = TextEditingController();
 
@@ -2293,6 +2306,14 @@ class _ProjectFormScreenState extends State<_ProjectFormScreen> {
       final savedCur = (e.currency ?? '').trim().toUpperCase();
       if (_kCurrencyOptions.any((c) => c.code == savedCur)) _currency = savedCur;
       _beneficiariesCtrl.text = e.directBeneficiaries?.toString() ?? '';
+      // Without this the fields open blank on edit and the save body sends 0,
+      // wiping the stored numbers. Gate mirrors the submit gate.
+      if (_caps.showManHoursRotarians) {
+        _manHoursCtrl.text = e.manHours?.toString() ?? '';
+        _rotariansCtrl.text = e.rotariansInvolved?.toString() ?? '';
+        _rotaractorsCtrl.text = e.rotaractorsInvolved?.toString() ?? '';
+        _rccCtrl.text = e.rccInvolved?.toString() ?? '';
+      }
       _coHostCtrl.text = e.coHostName ?? '';
       _projectDate = e.projectDate;
       _isJointProject = e.isJointProject;
@@ -2538,6 +2559,7 @@ class _ProjectFormScreenState extends State<_ProjectFormScreen> {
         'manHours': _manHoursCtrl.text,
         'rotariansInvolved': _rotariansCtrl.text,
         'rotaractorsInvolved': _rotaractorsCtrl.text,
+        'rccInvolved': _rccCtrl.text,
         'projectType': _projectType,
         'ongoingMode': _ongoingMode,
         'ongoingGroupTitle': _ongoingGroupTitleCtrl.text,
@@ -2580,6 +2602,7 @@ class _ProjectFormScreenState extends State<_ProjectFormScreen> {
       _manHoursCtrl.text = s('manHours');
       _rotariansCtrl.text = s('rotariansInvolved');
       _rotaractorsCtrl.text = s('rotaractorsInvolved');
+      _rccCtrl.text = s('rccInvolved');
     }
     if (_caps.showOngoingType) {
       final pt = s('projectType');
@@ -2774,7 +2797,7 @@ class _ProjectFormScreenState extends State<_ProjectFormScreen> {
     for (final c in [
       _titleCtrl, _descCtrl, _locationCtrl, _costCtrl, _beneficiariesCtrl,
       _attendanceCtrl, _attendancePctCtrl, _coHostCtrl, _manHoursCtrl,
-      _rotariansCtrl, _rotaractorsCtrl, _ongoingGroupTitleCtrl, _otherAofCtrl,
+      _rotariansCtrl, _rotaractorsCtrl, _rccCtrl, _ongoingGroupTitleCtrl, _otherAofCtrl,
       _classSearchCtrl,
       _ggNumberCtrl, _amtSanctionedCtrl, _amtReceivedCtrl, _amtSpentCtrl,
       _hostCtrl, _partnerCtrl, _csrCompanyCtrl,
@@ -3040,6 +3063,7 @@ class _ProjectFormScreenState extends State<_ProjectFormScreen> {
       body['manHours'] = int.tryParse(_manHoursCtrl.text) ?? 0;
       body['rotariansInvolved'] = int.tryParse(_rotariansCtrl.text) ?? 0;
       body['rotaractorsInvolved'] = int.tryParse(_rotaractorsCtrl.text) ?? 0;
+      body['rccInvolved'] = int.tryParse(_rccCtrl.text) ?? 0;
     }
 
     // Club Service meeting block (lean: no classification/funding/etc).
@@ -3442,16 +3466,27 @@ class _ProjectFormScreenState extends State<_ProjectFormScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: CustomTextField(
-                                label: _caps.financialImpactOptional ? 'Rotaractors' : 'Rotaractors *',
+                                label: _rotaractorsRequired ? 'Rotaractors *' : 'Rotaractors',
                                 controller: _rotaractorsCtrl,
                                 hint: '0',
                                 keyboardType: TextInputType.number,
                                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                validator: (v) => !_caps.financialImpactOptional && (v == null || v.trim().isEmpty) ? 'Rotaractors is required' : null,
+                                validator: (v) => _rotaractorsRequired && (v == null || v.trim().isEmpty) ? 'Rotaractors is required' : null,
                               ),
                             ),
                           ],
                         ),
+                      if (_caps.showManHoursRotarians) ...[
+                        const SizedBox(height: 12),
+                        // Optional everywhere, defaults to 0.
+                        CustomTextField(
+                          label: 'RCC Involved',
+                          controller: _rccCtrl,
+                          hint: '0',
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        ),
+                      ],
                     ]));
                   }
 

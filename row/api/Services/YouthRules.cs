@@ -22,6 +22,9 @@ public static class YouthRules
         _ => false,
     };
 
+    /// <summary>A participant can be removed only before approval or after it fell through; approved onwards is a record.</summary>
+    public static bool MayDelete(string status) => status is "applied" or "withdrawn" or "declined";
+
     /// <summary>incomplete (a date missing) | expired | expiring (within 60 days) | cleared.</summary>
     public static string ClearanceState(DateTime? training, DateTime? check, DateTime? expiry, DateTime today)
     {

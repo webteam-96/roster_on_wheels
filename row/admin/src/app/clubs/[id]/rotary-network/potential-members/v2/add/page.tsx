@@ -160,6 +160,7 @@ export default function PotentialMembersV2AddPage() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                maxLength={200}
                 placeholder="Full name"
                 className="w-full px-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
               />
@@ -188,6 +189,7 @@ export default function PotentialMembersV2AddPage() {
                   type="text"
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
+                  maxLength={20}
                   placeholder="+1 555 123 4567"
                   className="w-full pl-7 pr-3 py-2 text-sm border border-separator-border rounded-2lg outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                 />

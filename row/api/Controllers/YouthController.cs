@@ -149,6 +149,18 @@ public class YouthController : ControllerBase
         return await _youth.SetStatusAsync(d, clubId, id, dto.Status, false, MemberId) is { } p ? Ok(p) : Missing("Participant");
     }
 
+    [HttpDelete(Club + "/participants/{id:int}")]
+    public async Task<IActionResult> DeleteParticipant(int clubId, int id)
+    {
+        if (await OfficerDistrictAsync(clubId) is not int d) return NotOfficer;
+        return await _youth.DeleteParticipantAsync(d, clubId, id) switch
+        {
+            null => Missing("Participant"),
+            false => Conflict(new { message = "An approved or attended participant cannot be removed. Withdraw it instead." }),
+            _ => NoContent(),
+        };
+    }
+
     [HttpGet(Club + "/clearances")]
     public async Task<IActionResult> ClubClearances(int clubId) =>
         await OfficerDistrictAsync(clubId) is int d ? Ok(await _youth.ClearancesAsync(d, clubId)) : NotOfficer;

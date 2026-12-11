@@ -65,6 +65,7 @@ public class CreateBoardDirectorDto
     [MaxLength(200)]
     public string? NonMemberName { get; set; }
     [MaxLength(20)]
+    [PhoneText]
     public string? NonMemberMobile { get; set; }
     [OptionalEmail, MaxLength(200)]
     public string? NonMemberEmail { get; set; }
@@ -81,6 +82,7 @@ public class UpdateBoardDirectorDto
     [MaxLength(200)]
     public string? NonMemberName { get; set; }
     [MaxLength(20)]
+    [PhoneText]
     public string? NonMemberMobile { get; set; }
     [OptionalEmail, MaxLength(200)]
     public string? NonMemberEmail { get; set; }

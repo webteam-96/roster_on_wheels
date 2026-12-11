@@ -48,6 +48,10 @@ public partial class ClubAccountsService
             notes = Opt(dto.Notes, 500, "note"), active = dto.IsActive, memberId,
         };
         await using var c = new MySqlConnection(_cs);
+        // DEEP-MNY-ACC-14: two payees with one name cannot be told apart on a voucher (the column collation ignores case).
+        if (await c.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM acct_vendors WHERE fk_club_id = @clubId AND name = @name AND (@vendorId IS NULL OR pk_vendor_id <> @vendorId)", p) > 0)
+            throw new AccountsException("A payee with this name already exists.");
         if (vendorId == null)
             vendorId = await c.ExecuteScalarAsync<int>(@"
                 INSERT INTO acct_vendors (fk_club_id, name, email, phone, address, notes, is_active, created_by)
@@ -337,6 +341,17 @@ public partial class ClubAccountsService
             r.MemberId, r.MemberName ?? $"Member {r.MemberId}", string.Join(" ", new[] { r.Purpose, r.RotaryYear }.Where(x => !string.IsNullOrWhiteSpace(x))),
             r.IsFees1, r.IsFees2, r.IsFees3, r.Fees1Text, r.Fees2Text, r.Fees3Text, r.AnnualAmount, r.Semi1Amount, r.Semi2Amount,
             r.RaisedOn, r.PaidTypes)));
+        // DEEP-MNY-MEA-09: invoices raised by hand (items, meals) are owed too. Dues invoices are left out: their fee
+        // row is already counted above.
+        var invoices = await c.QueryAsync<(int MemberId, string? MemberName, string InvoiceNo, decimal Owed, DateTime DueDate)>(@"
+            SELECT i.fk_member_profile_id, m.MemberName, i.invoice_no, i.amount - i.paid_amount, i.due_date
+            FROM dues_invoices i
+            LEFT JOIN member_master_profile m ON m.pk_member_master_profile_id = i.fk_member_profile_id
+            WHERE i.fk_club_id = @clubId AND i.fk_member_fee_id IS NULL AND i.status IN ('open', 'part_paid')
+              AND i.amount > i.paid_amount AND i.issue_date <= @asOf",
+            new { clubId, asOf = asOf.Date });
+        charges = charges.Concat(invoices.Select(i => new ClubAccountsTools.Charge(
+            i.MemberId, i.MemberName ?? $"Member {i.MemberId}", $"Invoice {i.InvoiceNo}", i.Owed, i.DueDate)));
         return ClubAccountsTools.BuildAging(charges, asOf);
     }
 }

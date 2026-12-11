@@ -97,7 +97,7 @@ export default function ClubMembershipDuesPage() {
       const url = window.URL.createObjectURL(new Blob([blob]));
       const a = document.createElement("a");
       a.href = url;
-      a.download = `membership-dues-${item.id}_${fileTimestamp()}.csv`;
+      a.download = `membership-dues-${item.id}_${fileTimestamp()}.xlsx`;
       a.click();
       window.URL.revokeObjectURL(url);
     } catch { setErrorMessage("Failed to download report."); }

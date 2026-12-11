@@ -4,6 +4,33 @@ The NestJS backend is a faithful port of the RIZones API. These are places
 where ROW will probably want different behaviour. They are **not** made yet
 unless marked "done"; decide them when the area is worked on.
 
+## 2026-12-11: QA bug-fix round (uncommitted, not deployed)
+
+Decisions made while fixing (details per bug in `qa/fix/*.md`, states in `qa/bugs.md`):
+
+- Plain typed money takes at most two decimals and no negatives on the server (`Services/ValueRules.cs`, `[Money]`).
+  Goal figures and percentage splits keep any decimals; goals refuse negatives and values past 999,999,999.
+- A token issued before the member's last password change answers 401 (`Services/TokenFreshness.cs`, 10 s slack).
+  Logout does not end a token: that needs a token version column, not built.
+- Uploads go through an allow list (`Services/UploadContentFilter.cs`); `.jfif`, `.tif`, `.avif` and files with no
+  extension are refused.
+- A plain member calling the district member map or business directory gets own-club rows, not 403, so the app
+  build in store review keeps working. `districts/{id}/members` and `api/district-directory/{n}` are managers only.
+- API takes own-host origins over https only; `Cors:AllowHttpOwnHosts=true` keeps plain http test sites working.
+- Email log times are now written in UTC. Old rows stay 5.5 hours ahead until the correction script is run.
+- Club website: saved search title and description apply at runtime. Contact details stay hidden (17 Nov decision);
+  the "Find us" footer heading hides when there is no social link.
+- Wallet top-up: no maximum (owner 11 Dec evening: follow RIZones; the 100,000 ceiling added earlier that day was removed). Website languages limited to the eight product languages. A youth participant can
+  be deleted only before approval. Deleting a library image used on a published page asks first (409, then force).
+
+Owner decisions open: club admin add / remove own members; legal company details (`Brand:Support:*` unset) and the
+removed Terms "zones" phrase; OCV and committee group documents public by link or sign-in; PDF / Word on a draft
+monthly report preview; whether a switched-off club module also closes its page and API (today menu only);
+whether an Attendance meeting counts in the club monthly report; mass emails in the Email log; second paid offline
+entry for the same member and registration type; a message when a member's own identity fields are not changed;
+saved Website Data contact details on the public site; district business directory district-wide for members;
+index and email-log SQL on live; reset link lifetime (8 h); a screen for the cross-district grantee.
+
 ## 2026-12-10: Super Admin > Menus, a switch for every club and district menu entry (owner; uncommitted, done)
 
 - Owner: everything taken off the club / district admin menus must be switchable from Super Admin, and the current

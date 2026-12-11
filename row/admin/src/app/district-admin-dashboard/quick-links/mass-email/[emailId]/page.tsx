@@ -31,6 +31,7 @@ import ErrorAlert from "@/components/ErrorAlert";
 import AlertModal from "@/components/AlertModal";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import CampaignTrackingCard from "@/components/comms/CampaignTrackingCard";
+import ResendNonOpenersCard from "@/components/comms/ResendNonOpenersCard";
 import { Send, AlertTriangle } from "@/components/icons";
 import Pagination from "@/components/Pagination";
 import { RiArrowLeftLine, RiDeleteBinLine, RiPencilLine, RiSendPlaneLine } from "@remixicon/react";
@@ -237,6 +238,11 @@ export default function DistrictAdminMassEmailDetailPage() {
         </div>
 
         <CampaignTrackingCard scope="districts" ownerId={districtId} emailId={emailId} />
+
+        {canManage && detail.status === "Sent" && (
+          <ResendNonOpenersCard scope="districts" ownerId={districtId} emailId={emailId} subject={detail.subject} onError={setErrorMessage}
+            onResent={(id) => router.push(withSearch(`${BASE}/${id}`, { returnTo, yearId }))} />
+        )}
 
         <AgCard>
           <AgSectionHead title={`Recipients (${fmt(detail.recipients.length)})`} />

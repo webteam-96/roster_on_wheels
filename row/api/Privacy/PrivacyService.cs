@@ -500,6 +500,8 @@ public class PrivacyService
             throw new PrivacyException(400, "Type the member's name exactly to confirm the erasure.");
         // A District Admin's request waits for a second District Admin (or a SuperAdmin) to approve it.
         var immediate = mode == EraseMode.Immediate;
+        // DEEP-MEM-PRV-12: asking again while an erasure is waiting returns that request; it does not add a second one.
+        if (!immediate && await OpenSelfErasureAsync(conn, memberId) is { } open) return ToDto(open);
         var id = await InsertRequestAsync(conn, "erase", m, user.Id, immediate ? "processing" : "awaiting_approval", Trunc(reason.Trim(), 500));
         if (immediate) await RunErasureAsync(conn, id, m, user.Id, reason.Trim());
         return await LoadRequestAsync(conn, id);
@@ -507,6 +509,10 @@ public class PrivacyService
 
     /// <summary>Statuses of an erasure that has not finished yet: a second request returns this one instead.</summary>
     public static readonly string[] OpenErasureStatuses = { "awaiting_approval", "pending", "processing" };
+
+    public const string CloseOtherErasuresSql = @"
+        UPDATE privacy_requests SET status = 'rejected', error = @Note, completed_at = @Now
+        WHERE fk_member_id = @Member AND request_type = 'erase' AND pk_request_id <> @Id AND status IN ('awaiting_approval', 'pending')";
 
     private Task<RequestRow?> OpenSelfErasureAsync(MySqlConnection conn, int memberId, MySqlTransaction? tx = null) =>
         conn.QueryFirstOrDefaultAsync<RequestRow?>(
@@ -623,6 +629,8 @@ public class PrivacyService
                         new { Hash = RotaryIdHash(TombstoneSalt(), m.RotaryId), Club = m.ClubId, Now = UtcNow, By = byId, Reason = Trunc(reason, 500) }, tx);
                 }
                 await conn.ExecuteAsync("UPDATE privacy_requests SET status = 'completed', completed_at = @Now WHERE pk_request_id = @Id", new { Id = requestId, Now = UtcNow }, tx);
+                // DEEP-MEM-PRV-12: nothing is left to erase, so other erasure requests still waiting for this member are closed
+                await conn.ExecuteAsync(CloseOtherErasuresSql, new { Id = requestId, Member = m.Id, Now = UtcNow, Note = $"Closed: the member was erased by request {requestId}." }, tx);
                 await tx.CommitAsync();
             }
             DeletePhotos(m.PhotoPaths);

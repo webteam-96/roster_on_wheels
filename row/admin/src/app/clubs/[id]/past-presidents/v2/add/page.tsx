@@ -326,6 +326,7 @@ export default function PastPresidentsV2AddPage() {
                     type="text"
                     value={nonMemberName}
                     onChange={(e) => setNonMemberName(e.target.value)}
+                    maxLength={200}
                     className="w-full bg-transparent text-sm font-medium text-text-primary border-0 border-b border-border-button-default focus:outline-hidden focus:border-separator-border0"
                     placeholder="Non-member name"
                   />

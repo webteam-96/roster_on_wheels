@@ -109,7 +109,7 @@ function NewDistrictForm() {
   return (
     <>
       <DistrictForm
-        title="New district" lead="Create a new Rotary district" backUrl={backUrl} submitLabel="Create district" countryHint="Country is required"
+        title="New district" lead="Create a new Rotary district" backUrl={backUrl} submitLabel="Create district" countryHint={country ? "" : "Country is required"}
         onSubmit={handleSubmit} onCancel={() => router.push(backUrl)} loading={loading} uploading={uploading}
         logoPath={logoPath} onLogoUpload={handleLogoUpload} zoneLocked={!!paramZoneId} zoneName={zoneName} zones={zones}
         zoneId={zoneId} setZoneId={setZoneId} country={country} setCountry={setCountry}

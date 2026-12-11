@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyText } from "@/lib/money";
 import { confirmDialog } from "@/lib/confirm";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -511,11 +512,12 @@ export default function TrfContributionPage() {
                   id="amountUSD"
                   type="number"
                   min={0}
+                  step="0.01"
                   value={form.amountUSD}
                   onChange={(e) =>
                     setForm((prev) => ({
                       ...prev,
-                      amountUSD: parseFloat(e.target.value) || 0,
+                      amountUSD: parseFloat(moneyText(e.target.value)) || 0,
                     }))
                   }
                   placeholder="0.00"

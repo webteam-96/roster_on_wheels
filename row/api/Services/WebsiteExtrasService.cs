@@ -196,9 +196,8 @@ public class WebsiteExtrasService : IWebsiteExtrasService
         string? siteUrl = null;
         if (site.Sub != null || site.Client != null)
         {
-            var parent = scope == "club"
-                ? await conn.ExecuteScalarAsync<string?>("SELECT SettingValue FROM system_settings WHERE SettingKey = 'ClubWebsiteParentDomain' LIMIT 1") ?? _parentDomain
-                : _parentDomain;
+            // District sites sit under the same parent domain as club sites (d5656.<parent>), so both read the saved setting first.
+            var parent = await conn.ExecuteScalarAsync<string?>("SELECT SettingValue FROM system_settings WHERE SettingKey = 'ClubWebsiteParentDomain' LIMIT 1") ?? _parentDomain;
             siteUrl = await WebsiteReachability.ResolveAsync(site.Client, site.Sub, parent, _useHttps);
         }
         return new WebsiteExtrasView(settings, siteUrl, scope == "club" ? ClubPages : DistrictPages);

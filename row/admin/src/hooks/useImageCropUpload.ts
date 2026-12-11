@@ -6,7 +6,7 @@
 // reading the file to a data URL before handing off to the crop dialog.
 
 import { useState } from "react";
-import { tryValidateAndProcessUpload } from "@/lib/uploadValidate";
+import { isImageUpload, NOT_AN_IMAGE, tryValidateAndProcessUpload } from "@/lib/uploadValidate";
 
 export function useImageCropUpload() {
   const [open, setOpen] = useState(false);
@@ -15,6 +15,7 @@ export function useImageCropUpload() {
 
   const startCrop = async (file: File) => {
     setError(null);
+    if (!isImageUpload(file)) { setError(NOT_AN_IMAGE); return; }
     const result = await tryValidateAndProcessUpload(file, /* treatAsImage */ true);
     if (!result.ok) {
       setError(result.error);

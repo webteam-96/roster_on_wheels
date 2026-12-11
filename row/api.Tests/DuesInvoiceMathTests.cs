@@ -59,9 +59,11 @@ public class DuesInvoiceMathTests
     [Fact]
     public void PriceLines_rounds_and_validates()
     {
-        var p = PriceLines(new[] { new LineInput(null, " Dinner ", 3, 12.345m) });
+        var p = PriceLines(new[] { new LineInput(null, " Dinner ", 3, 12.35m) });
         Assert.Equal("Dinner", p[0].Description);
         Assert.Equal(37.05m, p[0].Amount); // 3 x 12.35
+        // 11 Dec (DEEP-MNY-INV-43): a third decimal is refused, never rounded without telling.
+        Assert.Throws<ArgumentException>(() => PriceLines(new[] { new LineInput(null, "Dinner", 1, 1.005m) }));
         Assert.Throws<ArgumentException>(() => PriceLines(Array.Empty<LineInput>()));
         Assert.Throws<ArgumentException>(() => PriceLines(new[] { new LineInput(null, "", 1, 5) }));
         Assert.Throws<ArgumentException>(() => PriceLines(new[] { new LineInput(null, "x", 0, 5) }));

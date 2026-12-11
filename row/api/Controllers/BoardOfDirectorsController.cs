@@ -139,6 +139,7 @@ public class BoardOfDirectorsController : ControllerBase
         try
         {
             var id = await _boardDirectorService.CreateAsync(clubId, dto, GetUserId());
+            await EnsureOfficeHolderIsClubAdminAsync(dto.MemberId, clubId, dto.DesignationId);
             _purger.PurgeByClub(clubId);
             return Ok(new { id });
         }
@@ -167,6 +168,7 @@ public class BoardOfDirectorsController : ControllerBase
         try
         {
             await _boardDirectorService.UpdateAsync(id, dto, GetUserId());
+            await EnsureOfficeHolderIsClubAdminAsync(dto.MemberId, clubId, dto.DesignationId);
             _purger.PurgeByClub(clubId);
             return Ok(new { message = "Board director updated successfully." });
         }
@@ -251,6 +253,7 @@ public class BoardOfDirectorsController : ControllerBase
 
         await using var conn = new MySqlConnector.MySqlConnection(_connectionString);
         await conn.OpenAsync();
-        await ClubAdminAccessHelper.EnsureActiveClubAdminRoleAsync(conn, mid, clubId, GetUserId());
+        // As RIZones: the office always carries the role, so ROW's club admin limit does not apply here.
+        await ClubAdminAccessHelper.EnsureActiveClubAdminRoleAsync(conn, mid, clubId, GetUserId(), officeHolder: true);
     }
 }

@@ -68,6 +68,7 @@ export default function ClassificationAssist({
   const [matches, setMatches] = useState<ClassificationSearchResult[]>([]);
   const [better, setBetter] = useState<ClassificationSearchResult | null>(null);
   const [needText, setNeedText] = useState(false); // pressed with too little text to suggest
+  const [aiMessage, setAiMessage] = useState<string | null>(null); // the server's own reason when the call is refused
   const aiLastRef = useRef<string | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -103,8 +104,10 @@ export default function ClassificationAssist({
     } catch (e) {
       setMatches([]); setBetter(null);
       // 501 = no AI key on the server (a setup state, not an outage).
-      const status = (e as { response?: { status?: number } })?.response?.status;
-      setAiStatus(status === 501 ? "off" : "error");
+      const response = (e as { response?: { status?: number; data?: { message?: unknown } } })?.response;
+      const message = response?.data?.message;
+      setAiMessage(typeof message === "string" && message.trim() ? message.trim() : null);
+      setAiStatus(response?.status === 501 ? "off" : "error");
     }
   };
 
@@ -172,8 +175,11 @@ export default function ClassificationAssist({
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             Auto-Suggest
           </button>
-          {aiStatus === "error" && <span className="text-xs text-rose-600">AI unavailable. Use the search or dropdowns.</span>}
-          {aiStatus === "off" && <span className="text-xs text-slate-500">AI suggestions are not set up. Use the search or dropdowns.</span>}
+          <span role="status" className="text-xs">
+            {aiStatus === "error" && <span className="text-rose-600">{aiMessage ?? "Suggestions are not available right now."} Use the search or the dropdowns.</span>}
+            {aiStatus === "off" && <span className="text-slate-500">{aiMessage ?? "Suggestions are not set up."} Use the search or the dropdowns.</span>}
+            {aiStatus === "done" && matches.length === 0 && !better && <span className="text-slate-500">No suggestion for this text. Use the search or the dropdowns.</span>}
+          </span>
           {needText && <span className="text-xs text-amber-600">Add a longer description for AI suggestions.</span>}
         </div>
       )}

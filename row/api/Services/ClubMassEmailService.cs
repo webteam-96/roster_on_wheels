@@ -470,36 +470,48 @@ public class ClubMassEmailService : IClubMassEmailService
         r.Status == "Sent" && r.DeliveryStatus == "Delivered" && r.OpenCount == 0 && r.ClickCount == 0
         && !r.Suppressed && !r.OptedOut && !string.IsNullOrWhiteSpace(r.Email);
 
-    /// <summary>Non-openers of a sent club campaign, one per address; members who left the club are dropped.</summary>
-    private static async Task<List<ResendCandidate>> NonOpenersAsync(MySqlConnection connection, int id, int clubId)
+    /// <summary>SQL for "this campaign row belongs to the club, or (DEEP-COM-DME-08) to the district": a district
+    /// campaign is stored with club id 0.</summary>
+    private static string OwnedSql(string alias, int? districtId) => districtId.HasValue
+        ? $"{alias}.fk_club_id = 0 AND {alias}.fk_district_id = @DistrictId"
+        : $"{alias}.fk_club_id = @ClubId AND {alias}.fk_club_id > 0";
+
+    /// <summary>Non-openers of a sent club (or district) campaign, one per address; members who left the club
+    /// (district: who are in none of its active clubs any more) are dropped.</summary>
+    private static async Task<List<ResendCandidate>> NonOpenersAsync(MySqlConnection connection, int id, int clubId, int? districtId = null)
     {
-        var rows = await connection.QueryAsync<ResendCandidate>(@"
+        var suppressedFor = districtId.HasValue ? "s.fk_club_id = 0 AND s.fk_district_id = @DistrictId" : "s.fk_club_id = @ClubId AND s.fk_district_id = 0";
+        var stillMember = districtId.HasValue
+            ? @"SELECT 1 FROM club_members cm JOIN club_master cl ON cl.pk_club_id = cm.fk_club_id AND cl.IsActive = 1 AND cl.isdeleted = 0
+                   WHERE cm.fk_member_master_profile_id = r.fk_member_id AND cl.fk_district_id = @DistrictId AND cm.IsActive = 1 AND cm.isdeleted = 0"
+            : @"SELECT 1 FROM club_members cm WHERE cm.fk_member_master_profile_id = r.fk_member_id
+                   AND cm.fk_club_id = @ClubId AND cm.IsActive = 1 AND cm.isdeleted = 0";
+        var rows = await connection.QueryAsync<ResendCandidate>($@"
             SELECT r.fk_member_id AS MemberId, r.fk_contact_id AS ContactId, r.MemberName, r.Email, r.Status, r.DeliveryStatus,
                    IFNULL(r.OpenCount, 0) AS OpenCount, IFNULL(r.ClickCount, 0) AS ClickCount,
                    EXISTS (SELECT 1 FROM comm_suppressions s WHERE s.email = LOWER(TRIM(r.Email))
-                           AND ((s.fk_club_id = @ClubId AND s.fk_district_id = 0) OR (s.fk_club_id = 0 AND s.fk_district_id = 0))) AS Suppressed,
+                           AND (({suppressedFor}) OR (s.fk_club_id = 0 AND s.fk_district_id = 0))) AS Suppressed,
                    EXISTS (SELECT 1 FROM member_channel_consents c WHERE c.fk_member_id = r.fk_member_id
                            AND c.channel = 'email' AND c.consented = 0) AS OptedOut
             FROM club_mass_email_recipients r
             JOIN club_mass_emails me ON me.pk_mass_email_id = r.fk_mass_email_id
-            WHERE r.fk_mass_email_id = @Id AND r.isdeleted = 0 AND me.fk_club_id = @ClubId AND me.fk_club_id > 0 AND me.isdeleted = 0
-              AND (IFNULL(r.fk_member_id, 0) = 0 OR EXISTS (SELECT 1 FROM club_members cm WHERE cm.fk_member_master_profile_id = r.fk_member_id
-                   AND cm.fk_club_id = @ClubId AND cm.IsActive = 1 AND cm.isdeleted = 0))",
-            new { Id = id, ClubId = clubId });
+            WHERE r.fk_mass_email_id = @Id AND r.isdeleted = 0 AND {OwnedSql("me", districtId)} AND me.isdeleted = 0
+              AND (IFNULL(r.fk_member_id, 0) = 0 OR EXISTS ({stillMember}))",
+            new { Id = id, ClubId = clubId, DistrictId = districtId });
         return rows.Where(IsNonOpener)
             .GroupBy(r => r.Email!.Trim().ToLowerInvariant()).Select(g => g.First()).ToList();
     }
 
-    public async Task<int> CountNonOpenersAsync(int id, int clubId)
+    public async Task<int> CountNonOpenersAsync(int id, int clubId, int? districtId = null)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
-        return (await NonOpenersAsync(connection, id, clubId)).Count;
+        return (await NonOpenersAsync(connection, id, clubId, districtId)).Count;
     }
 
     /// <summary>Copies the campaign (content, sender, template) into a new campaign addressed to the non-openers and
     /// sends it through <see cref="SendAsync"/>. Returns the new campaign id; it stays a Draft if the send is refused.</summary>
-    public async Task<int> ResendToNonOpenersAsync(int id, int clubId, string? subject, int userId)
+    public async Task<int> ResendToNonOpenersAsync(int id, int clubId, string? subject, int userId, int? districtId = null)
     {
         subject = string.IsNullOrWhiteSpace(subject) ? null : subject.Trim();
         if (subject?.Length > 500) throw new ArgumentException("The subject can be at most 500 characters.");
@@ -508,10 +520,10 @@ public class ClubMassEmailService : IClubMassEmailService
         {
             await connection.OpenAsync();
             var status = await connection.ExecuteScalarAsync<string?>(
-                "SELECT Status FROM club_mass_emails WHERE pk_mass_email_id = @Id AND fk_club_id = @ClubId AND fk_club_id > 0 AND isdeleted = 0",
-                new { Id = id, ClubId = clubId });
+                $"SELECT Status FROM club_mass_emails e WHERE pk_mass_email_id = @Id AND {OwnedSql("e", districtId)} AND isdeleted = 0",
+                new { Id = id, ClubId = clubId, DistrictId = districtId });
             if (status != "Sent") throw new InvalidOperationException("Only a sent email can be resent to members who did not open it.");
-            var targets = await NonOpenersAsync(connection, id, clubId);
+            var targets = await NonOpenersAsync(connection, id, clubId, districtId);
             if (targets.Count == 0) throw new InvalidOperationException("Everyone who received this email has opened it, or cannot be emailed again.");
 
             await using var tx = await connection.BeginTransactionAsync();
@@ -634,7 +646,7 @@ public class ClubMassEmailService : IClubMassEmailService
                            COUNT(DISTINCT CASE WHEN m.EmailId IS NOT NULL AND m.EmailId != '' THEN LOWER(TRIM(m.EmailId)) END) AS MembersWithEmail
                     FROM member_master_profile m
                     INNER JOIN sub_group_members sgm ON sgm.fk_member_master_profile_id = m.pk_member_master_profile_id
-                    WHERE sgm.fk_sub_group_id IN @SubgroupIds AND sgm.isdeleted = 0 AND m.isdeleted = 0";
+                    WHERE sgm.fk_sub_group_id IN @SubgroupIds AND sgm.isdeleted = 0 AND m.isdeleted = 0" + MemberLiveSql;
             param = new { SubgroupIds = subgroupIds };
         }
         else if (recipientType == 3 && subgroupIds != null && subgroupIds.Count > 0) // Subgroups (district level)
@@ -643,7 +655,7 @@ public class ClubMassEmailService : IClubMassEmailService
                            COUNT(DISTINCT CASE WHEN m.EmailId IS NOT NULL AND m.EmailId != '' THEN LOWER(TRIM(m.EmailId)) END) AS MembersWithEmail
                     FROM member_master_profile m
                     INNER JOIN sub_group_members sgm ON sgm.fk_member_master_profile_id = m.pk_member_master_profile_id
-                    WHERE sgm.fk_sub_group_id IN @SubgroupIds AND sgm.isdeleted = 0 AND m.isdeleted = 0";
+                    WHERE sgm.fk_sub_group_id IN @SubgroupIds AND sgm.isdeleted = 0 AND m.isdeleted = 0" + MemberLiveSql;
             param = new { SubgroupIds = subgroupIds };
         }
         else if (recipientType == 3 && memberIds != null && memberIds.Count > 0) // Manual (club level)
@@ -651,7 +663,7 @@ public class ClubMassEmailService : IClubMassEmailService
             sql = @"SELECT COUNT(*) AS TotalMembers,
                            COUNT(DISTINCT CASE WHEN m.EmailId IS NOT NULL AND m.EmailId != '' THEN LOWER(TRIM(m.EmailId)) END) AS MembersWithEmail
                     FROM member_master_profile m
-                    WHERE m.pk_member_master_profile_id IN @MemberIds AND m.isdeleted = 0";
+                    WHERE m.pk_member_master_profile_id IN @MemberIds AND m.isdeleted = 0" + MemberLiveSql;
             param = new { MemberIds = memberIds };
         }
         else
@@ -751,7 +763,7 @@ public class ClubMassEmailService : IClubMassEmailService
                 @"SELECT DISTINCT m.pk_member_master_profile_id AS MemberId, m.MemberName, m.EmailId AS Email
                   FROM member_master_profile m
                   INNER JOIN sub_group_members sgm ON sgm.fk_member_master_profile_id = m.pk_member_master_profile_id
-                  WHERE sgm.fk_sub_group_id IN @SubgroupIds AND sgm.isdeleted = 0 AND m.isdeleted = 0",
+                  WHERE sgm.fk_sub_group_id IN @SubgroupIds AND sgm.isdeleted = 0 AND m.isdeleted = 0" + MemberLiveSql,
                 new { SubgroupIds = subgroupIds })).ToList();
         }
         else if (recipientType == 3 && subgroupIds != null && subgroupIds.Count > 0) // Subgroups (district level)
@@ -760,7 +772,7 @@ public class ClubMassEmailService : IClubMassEmailService
                 @"SELECT DISTINCT m.pk_member_master_profile_id AS MemberId, m.MemberName, m.EmailId AS Email
                   FROM member_master_profile m
                   INNER JOIN sub_group_members sgm ON sgm.fk_member_master_profile_id = m.pk_member_master_profile_id
-                  WHERE sgm.fk_sub_group_id IN @SubgroupIds AND sgm.isdeleted = 0 AND m.isdeleted = 0",
+                  WHERE sgm.fk_sub_group_id IN @SubgroupIds AND sgm.isdeleted = 0 AND m.isdeleted = 0" + MemberLiveSql,
                 new { SubgroupIds = subgroupIds })).ToList();
         }
         else if (recipientType == 3 && memberIds != null && memberIds.Count > 0) // Manual
@@ -768,7 +780,7 @@ public class ClubMassEmailService : IClubMassEmailService
             members = (await connection.QueryAsync<dynamic>(
                 @"SELECT m.pk_member_master_profile_id AS MemberId, m.MemberName, m.EmailId AS Email
                   FROM member_master_profile m
-                  WHERE m.pk_member_master_profile_id IN @MemberIds AND m.isdeleted = 0",
+                  WHERE m.pk_member_master_profile_id IN @MemberIds AND m.isdeleted = 0" + MemberLiveSql,
                 new { MemberIds = memberIds })).ToList();
         }
         else

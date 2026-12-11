@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cx } from "@/utils/cx";
@@ -52,12 +52,19 @@ export default function HeroTabs({ tabs, label }: { tabs: { href: string; label:
     const t = setTimeout(() => setRipple(false), 1200);
     return () => clearTimeout(t);
   }, [pathname]);
+  // On a narrow screen the strip scrolls: bring the open tab into view (no change when every tab already fits).
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    list.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [pathname]);
 
   return (
-    <nav aria-label={label} className="absolute -start-px -top-px rounded-ee-[20px] bg-background-full pe-2 pb-2">
+    // max-w: on a narrow screen the strip stays inside the hero (room left for the 20px corner) and scrolls sideways.
+    <nav aria-label={label} className="absolute -start-px -top-px max-w-[calc(100%-19px)] rounded-ee-[20px] bg-background-full pe-2 pb-2">
       <span aria-hidden className="pointer-events-none absolute start-full top-0 size-5" style={{ background: CORNER }} />
       <span aria-hidden className="pointer-events-none absolute start-0 top-full size-5" style={{ background: CORNER }} />
-      <ul className="m-0 flex list-none items-center gap-1 p-0">
+      {/* -m/p: room for the focus ring, which the scroll box would clip. */}
+      <ul ref={list} className="scrollbar-none -m-0.5 flex list-none items-center gap-1 overflow-x-auto p-0.5">
         {tabs.map((t, i) => {
           const selected = pathname === t.href;
           return (

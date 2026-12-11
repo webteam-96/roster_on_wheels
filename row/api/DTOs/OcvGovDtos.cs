@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 // Category
@@ -60,6 +61,7 @@ public class UploadOcvDocumentDto
     public int CategoryId { get; set; }
     public int TypeId { get; set; }
     public string? CustomTypeName { get; set; }
+    [Money]
     public decimal? Amount { get; set; }
     public DateTime? PaidOn { get; set; }
 }
@@ -69,6 +71,7 @@ public class UpdateOcvDocumentDto
 {
     public int TypeId { get; set; }
     public string? CustomTypeName { get; set; }
+    [Money]
     public decimal? Amount { get; set; }
     public DateTime? PaidOn { get; set; }
 }

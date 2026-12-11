@@ -349,7 +349,7 @@ export default function ClubAdminMembershipDuesPage() {
                   </td>
                   <td className={agTd}>
                     <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="small" className={rowIconBtn} title="Download CSV report" aria-label="Download CSV report"
+                      <Button variant="ghost" size="small" className={rowIconBtn} title="Download Excel report" aria-label="Download Excel report"
                         disabled={reportDownloadingId === item.id} onClick={() => handleDownloadReport(item)}>
                         {reportDownloadingId === item.id ? <Spinner size="sm" aria-hidden /> : <RiFileExcel2Line className="size-[18px]" aria-hidden />}
                       </Button>

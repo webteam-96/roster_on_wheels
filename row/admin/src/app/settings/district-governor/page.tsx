@@ -12,6 +12,7 @@ import {
   getDistrictGovernors, createDistrictGovernor, updateDistrictGovernor,
   deleteDistrictGovernor, searchDistrictGovernorMembers,
   getDistricts, getRotaryYears,
+  getDistrictGovernorFilterDistricts, getDistrictGovernorFilterYears,
   uploadDistrictGovernorPhoto, districtGovernorPhotoUrl, DISTRICT_GOVERNOR_PHOTO_PREFIX,
 } from "@/services/api";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,9 @@ export default function DistrictGovernorPage() {
   // Every district and year
   const [districts, setDistricts] = useState<any[]>([]);
   const [years, setYears] = useState<any[]>([]);
+  // Lists for the page filters: only districts / years that have a governor record.
+  const [filterDistricts, setFilterDistricts] = useState<any[]>([]);
+  const [filterYears, setFilterYears] = useState<any[]>([]);
   const [filterDistrictId, setFilterDistrictId] = useState<string>("all");
   // Year filter defaults to the CURRENT rotary year — set once the years load.
   // "All Years" option intentionally removed; the list is always year-scoped.
@@ -96,17 +100,29 @@ export default function DistrictGovernorPage() {
     }
   }, [filterDistrictId, filterYearId]);
 
-  useEffect(() => {
-    // Every district and year, for the filters and the Add/Edit dialog.
-    Promise.all([getDistricts(1, 1000), getRotaryYears()]).then(([d, y]) => {
-      setDistricts((Array.isArray(d) ? d : (d as any).items || []).sort((a: any, b: any) => String(a.districtNumber).localeCompare(String(b.districtNumber), undefined, { numeric: true })));
-      const list = Array.isArray(y) ? y : [];
-      setYears(list);
+  // Districts / years that have governor records. Run again after a save or delete.
+  const refreshFilterDropdowns = useCallback(async () => {
+    try {
+      const [fd, fy] = await Promise.all([getDistrictGovernorFilterDistricts(), getDistrictGovernorFilterYears()]);
+      setFilterDistricts(Array.isArray(fd) ? fd : []);
+      const list: any[] = Array.isArray(fy) ? fy : [];
+      setFilterYears(list);
+      // Start on the current year when it has records, else the latest year that has. Never
+      // overwrite a year the user picked.
       const start = list.find((x) => x.isCurrent) ?? list[0];
       if (start) setFilterYearId((prev) => prev || String(start.id));
       else setLoading(false);
-    }).catch(() => { setLoading(false); setErrorMessage("Failed to load districts and Rotary years."); });
+    } catch { setLoading(false); setErrorMessage("Failed to load the district and year filters."); }
   }, []);
+
+  useEffect(() => {
+    // Every district and year, for the Add/Edit dialog.
+    Promise.all([getDistricts(1, 1000), getRotaryYears()]).then(([d, y]) => {
+      setDistricts((Array.isArray(d) ? d : (d as any).items || []).sort((a: any, b: any) => String(a.districtNumber).localeCompare(String(b.districtNumber), undefined, { numeric: true })));
+      setYears(Array.isArray(y) ? y : []);
+    }).catch(() => { setErrorMessage("Failed to load districts and Rotary years."); });
+    refreshFilterDropdowns();
+  }, [refreshFilterDropdowns]);
 
   useEffect(() => { if (filterYearId) fetchItems(); }, [fetchItems, filterYearId]);
 
@@ -233,7 +249,7 @@ export default function DistrictGovernorPage() {
         setSuccessMessage("District Governor added.");
       }
       setDialogOpen(false);
-      await fetchItems();
+      await Promise.all([fetchItems(), refreshFilterDropdowns()]);
     } catch (err: any) {
       setErrorMessage(err?.response?.data?.message || "Failed to save.");
     } finally {
@@ -247,7 +263,7 @@ export default function DistrictGovernorPage() {
       await deleteDistrictGovernor(deleteTarget.id);
       setDeleteTarget(null);
       setSuccessMessage("District Governor deleted.");
-      await fetchItems();
+      await Promise.all([fetchItems(), refreshFilterDropdowns()]);
     } catch (err: any) {
       setErrorMessage(err?.response?.data?.message || "Failed to delete.");
       setDeleteTarget(null);
@@ -289,7 +305,7 @@ export default function DistrictGovernorPage() {
                 <SearchableCombo
                   value={filterDistrictId === "all" ? "" : filterDistrictId}
                   onChange={(v) => setFilterDistrictId(v || "all")}
-                  options={districts.map((d: any) => ({ value: String(d.id), label: String(d.districtNumber) }))}
+                  options={filterDistricts.map((d: any) => ({ value: String(d.id), label: String(d.districtNumber) }))}
                   placeholder="All districts" className="h-10 !bg-background-primary-default !text-text-primary"
                   searchPlaceholder="District number"
                   emptyText="No district matches."
@@ -300,7 +316,7 @@ export default function DistrictGovernorPage() {
                 <SearchableCombo
                   value={filterYearId}
                   onChange={(v) => { if (v) setFilterYearId(v); }}
-                  options={years.map((y: any) => ({ value: String(y.id), label: `${y.yearLabel}${y.isCurrent ? " (Current)" : ""}` }))}
+                  options={filterYears.map((y: any) => ({ value: String(y.id), label: `${y.yearLabel}${y.isCurrent ? " (Current)" : ""}` }))}
                   placeholder="Select year" className="h-10 !bg-background-primary-default !text-text-primary"
                   searchPlaceholder="Rotary year"
                   emptyText="No year matches."

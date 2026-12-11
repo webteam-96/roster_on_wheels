@@ -190,7 +190,7 @@ export default function DistrictAdvertisementsPage() {
   const handleToggleActive = async (ad: AdvertisementItem) => {
     if (!ad.isActive && activeCount >= maxActive) { setErrorMessage(`Maximum ${maxActive} active advertisements allowed per year.`); return; }
     try {
-      await updateDistrictAdvertisement(districtId, ad.id, { advertisementImagePath: ad.advertisementImagePath, documentPath: ad.documentPath || undefined, description: ad.description, sortOrder: ad.sortOrder, isActive: !ad.isActive });
+      await updateDistrictAdvertisement(districtId, ad.id, { advertisementImagePath: ad.advertisementImagePath, documentPath: ad.documentPath || undefined, linkUrl: ad.linkUrl || undefined, description: ad.description, sortOrder: ad.sortOrder, isActive: !ad.isActive });
       setSuccessMessage(ad.isActive ? "Advertisement deactivated." : "Advertisement activated."); fetchAdvertisements(Number(selectedYearId));
     } catch { setErrorMessage("Failed to update advertisement status."); }
   };

@@ -6,6 +6,7 @@
  * provider's page). Back from the checkout, ?order=...&checkout=... shows the result and the receipt download.
  */
 
+import { moneyText } from "@/lib/money";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -148,7 +149,7 @@ function DonatePage() {
                     {c.allowCustom && (
                       <div className="space-y-1.5 pt-1 sm:w-1/2">
                         <Label htmlFor="dn-amount">Other amount</Label>
-                        <Input id="dn-amount" type="number" inputMode="decimal" min={c.minAmount} step="0.01" value={custom} onChange={(e) => setCustom(e.target.value)} />
+                        <Input id="dn-amount" type="number" inputMode="decimal" min={c.minAmount} step="0.01" value={custom} onChange={(e) => setCustom(moneyText(e.target.value))} />
                       </div>
                     )}
                   </fieldset>

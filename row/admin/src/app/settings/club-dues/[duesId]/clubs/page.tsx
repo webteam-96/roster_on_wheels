@@ -1,4 +1,5 @@
 "use client";
+import { moneyText } from "@/lib/money";
 import { AgCard, AgProgress, AgSectionHead, agTd, agTh } from "@/components/ag/AgUi";
 import { AgShareBar } from "@/components/ag/AgCharts";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
@@ -91,6 +92,7 @@ export default function ClubDuesClubsPage() {
   const [currency, setCurrency] = useState<string | null>(null);
   const cur = getCurrencySymbol(currency);
   useEffect(() => {
+    if (!Number.isInteger(duesId)) return; // no numeric dues id in the URL: nothing to ask the API for
     getClubDuesDetail(duesId).then((d: any) => {
       setNotifyEmail(d?.notifyEmail !== false);
       setCurrency(d?.currency || null);
@@ -98,6 +100,11 @@ export default function ClubDuesClubsPage() {
   }, [duesId]);
 
   const load = useCallback(async () => {
+    if (!Number.isInteger(duesId)) {
+      setError("Dues not found.");
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const data = await getClubDuesClubs(duesId, { search, includeNonSynced });
@@ -129,7 +136,7 @@ export default function ClubDuesClubsPage() {
       await updateClubDuesRate(duesId, r.clubDuesClubId, Number(v), undefined, Number(v));
       setOfflineRateEdits((p) => { const n = { ...p }; delete n[r.clubDuesClubId]; return n; });
       load();
-    } catch { setError("Failed to update rate."); }
+    } catch (err) { setError((err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to update rate."); }
   };
   const saveOnlineRate = async (r: ClubRow) => {
     const v = onlineRateEdits[r.clubDuesClubId];
@@ -138,7 +145,7 @@ export default function ClubDuesClubsPage() {
       await updateClubDuesRate(duesId, r.clubDuesClubId, r.perMemberRate, Number(v), undefined);
       setOnlineRateEdits((p) => { const n = { ...p }; delete n[r.clubDuesClubId]; return n; });
       load();
-    } catch { setError("Failed to update rate."); }
+    } catch (err) { setError((err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to update rate."); }
   };
 
   const copyLink = async (r: ClubRow) => {
@@ -310,8 +317,8 @@ export default function ClubDuesClubsPage() {
                       <td className={cx(agTd, "tabular-nums text-center")} title={`${r.paidCount} paid + ${r.unpaidCount} pending`}>{r.paidCount}+{r.unpaidCount}</td>
                       <td className={cx(agTd, "tabular-nums text-right")}>
                         <div className="flex items-center justify-end gap-1">
-                          <Input className="h-8 w-20" type="number" value={offlineRateEdits[r.clubDuesClubId] ?? String(r.offlinePerMemberRate)}
-                            onChange={(e) => setOfflineRateEdits((p) => ({ ...p, [r.clubDuesClubId]: e.target.value }))} />
+                          <Input className="h-8 w-20" type="number" min="0" step="0.01" value={offlineRateEdits[r.clubDuesClubId] ?? String(r.offlinePerMemberRate)}
+                            onChange={(e) => setOfflineRateEdits((p) => ({ ...p, [r.clubDuesClubId]: moneyText(e.target.value) }))} />
                           {offlineRateEdits[r.clubDuesClubId] != null && offlineRateEdits[r.clubDuesClubId] !== String(r.offlinePerMemberRate) && (
                             <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => saveOfflineRate(r)}><Check className="h-4 w-4" /></Button>
                           )}
@@ -336,8 +343,8 @@ export default function ClubDuesClubsPage() {
                       <td className={cx(agTd, "tabular-nums text-right")}>{r.paidOnline === true ? "-" : `${cur}${Number(r.offlinePaid).toLocaleString(appLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</td>
                       <td className={cx(agTd, "tabular-nums text-right")}>
                         <div className="flex items-center justify-end gap-1">
-                          <Input className="h-8 w-20" type="number" value={onlineRateEdits[r.clubDuesClubId] ?? String(r.onlinePerMemberRate)}
-                            onChange={(e) => setOnlineRateEdits((p) => ({ ...p, [r.clubDuesClubId]: e.target.value }))} />
+                          <Input className="h-8 w-20" type="number" min="0" step="0.01" value={onlineRateEdits[r.clubDuesClubId] ?? String(r.onlinePerMemberRate)}
+                            onChange={(e) => setOnlineRateEdits((p) => ({ ...p, [r.clubDuesClubId]: moneyText(e.target.value) }))} />
                           {onlineRateEdits[r.clubDuesClubId] != null && onlineRateEdits[r.clubDuesClubId] !== String(r.onlinePerMemberRate) && (
                             <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => saveOnlineRate(r)}><Check className="h-4 w-4" /></Button>
                           )}

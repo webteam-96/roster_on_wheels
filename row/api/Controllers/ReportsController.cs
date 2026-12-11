@@ -14,11 +14,13 @@ public class ReportsController : ControllerBase
 {
     private readonly string _connectionString;
     private readonly IYearTableResolver _yearTables;
+    private readonly IProjectCountRules _projectRules;
 
-    public ReportsController(IConfiguration config, IYearTableResolver yearTables)
+    public ReportsController(IConfiguration config, IYearTableResolver yearTables, IProjectCountRules projectRules)
     {
         _connectionString = config.GetConnectionString("DefaultConnection")!;
         _yearTables = yearTables;
+        _projectRules = projectRules;
     }
 
     private MySqlConnection CreateConnection() => RowDb.Connect(_connectionString);
@@ -323,6 +325,78 @@ public class ReportsController : ControllerBase
         sql += " ORDER BY w.Status, w.EndDate";
         var rows = await conn.QueryAsync<dynamic>(sql, p);
         return Ok(rows);
+    }
+
+    // "Project Count" (RIZones 2026-10-14): one row per club - club, district, zone, its website
+    // (latest club_websites row: Subdomain + EndDate as Valid Till), the year's President /
+    // Secretary / Public Image Chair from the Board of Directors, and the year's project count.
+    // The count uses ProjectCountRules (the website / daily-email definition): Club Service left
+    // out, an ongoing project counted once. No year picked = the current year.
+    // ROW: every zone (RIZones kept this to its India zones 4-8), and the three seats are found
+    // by designation name, because ROW's designation ids are not RIZones' 1 / 2 / 34.
+    [HttpGet("club-project-count")]
+    public async Task<ActionResult> ClubProjectCount([FromQuery] int? yearId, [FromQuery] int? districtId)
+    {
+        if (!IsSuperAdmin()) return Forbid();
+        using var conn = CreateConnection();
+        await conn.OpenAsync();
+
+        int yr = yearId ?? await conn.ExecuteScalarAsync<int?>(
+            "SELECT pk_year_id FROM rotary_year_master WHERE IsCurrent = 1 AND isdeleted = 0 LIMIT 1") ?? 0;
+        var table = yr > 0 ? await _yearTables.ResolveByYearIdAsync(conn, yr) : null;
+        var filter = table != null ? await _projectRules.GetFilterAsync(conn) : null;
+
+        var p = new DynamicParameters();
+        p.Add("Y", yr);
+        if (districtId.HasValue) p.Add("DistrictId", districtId.Value);
+        var rows = await conn.QueryAsync<dynamic>(
+            ClubProjectCountSql(table?.ProjectsTable, filter, districtId.HasValue), p, commandTimeout: 300);
+        return Ok(rows);
+    }
+
+    internal static string ClubProjectCountSql(string? projectsTable, ProjectCountFilter? f, bool byDistrict)
+    {
+        bool counted = projectsTable != null && f != null;
+        string projectJoin = counted ? $@"
+            LEFT JOIN (SELECT p.fk_club_id, COUNT(*) AS cnt
+                       FROM `{projectsTable}` p
+                       JOIN module_master md ON md.pk_module_id = p.fk_module_id
+                       WHERE md.ModuleKey IN ({ProjectCountFilter.ProjectModuleKeys})
+                         AND {f!.CountsAsProject(projectsTable!)}
+                       GROUP BY p.fk_club_id) pc ON pc.fk_club_id = c.pk_club_id" : "";
+
+        // One person per seat: the first BOD row of the year for that designation.
+        string Seat(string alias, string designation) => $@"
+            LEFT JOIN board_of_directors {alias} ON {alias}.pk_board_director_id = (
+                SELECT MIN(b.pk_board_director_id) FROM board_of_directors b
+                JOIN designation_master bd ON bd.pk_designation_id = b.fk_designation_id
+                WHERE b.fk_club_id = c.pk_club_id AND b.fk_year_id = @Y
+                  AND bd.designation_name = '{designation}' AND b.isdeleted = 0)
+            LEFT JOIN member_master_profile {alias}m ON {alias}m.pk_member_master_profile_id = {alias}.fk_member_master_profile_id";
+        string Name(string a) => $"COALESCE({a}m.MemberName, {a}.non_member_name)";
+        string Mobile(string a) => $"COALESCE({a}m.PrimaryMobileNumber, {a}.non_member_mobile)";
+        string Email(string a) => $"COALESCE({a}m.EmailId, {a}.non_member_email)";
+
+        return $@"
+            SELECT c.ClubName AS clubName, c.pk_club_id AS clubId, c.ClubRotaryId AS clubNo,
+                   d.DistrictNumber AS districtNumber, z.ZoneName AS zoneName,
+                   w.Subdomain AS subdomain, w.EndDate AS validTill,
+                   {Name("pr")} AS presidentName, {Mobile("pr")} AS presidentMobile, {Email("pr")} AS presidentEmail,
+                   {Name("se")} AS secretaryName, {Mobile("se")} AS secretaryMobile, {Email("se")} AS secretaryEmail,
+                   {Name("pi")} AS piChairName, {Mobile("pi")} AS piChairMobile, {Email("pi")} AS piChairEmail,
+                   {(counted ? "COALESCE(pc.cnt, 0)" : "0")} AS projectCount
+            FROM club_master c
+            LEFT JOIN district_master d ON d.pk_district_id = c.fk_district_id
+            LEFT JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id
+            LEFT JOIN club_websites w ON w.pk_id = (
+                SELECT MAX(w2.pk_id) FROM club_websites w2 WHERE w2.fk_club_id = c.pk_club_id AND COALESCE(w2.isdeleted, 0) = 0)
+            {Seat("pr", "Club President")}
+            {Seat("se", "Club Secretary")}
+            {Seat("pi", "Club Public Image Chair")}
+            {projectJoin}
+            WHERE c.isdeleted = 0 AND {HierarchyScopeSql.ClubLive("c")}
+            {(byDistrict ? "AND c.fk_district_id = @DistrictId" : "")}
+            ORDER BY CAST(d.DistrictNumber AS UNSIGNED), d.DistrictNumber, c.ClubName";
     }
 
     [HttpGet("district-websites")]
@@ -1054,7 +1128,8 @@ public class ReportsController : ControllerBase
         return Ok(rows);
     }
 
-    // Members' addresses — both residential and business, one row per address
+    // One row per member with the residence and the business address side by side, plus the contact
+    // and profile columns (RIZones 2026-11-02). Members with no address are listed too.
     [HttpGet("members-addresses")]
     public async Task<ActionResult> MembersAddresses([FromQuery] int? districtId)
     {
@@ -1066,34 +1141,41 @@ public class ReportsController : ControllerBase
                    c.ClubName AS clubName,
                    m.MemberName AS memberName,
                    m.RotaryId AS rotaryId,
-                   a.AddressType AS addressType,
-                   a.Address AS address,
-                   a.City AS city, a.State AS state, a.PinCode AS pincode,
-                   co.CountryName AS country,
-                   a.PhoneNumber AS phone,
-                   a.BusinessName AS businessName,
-                   a.BusinessEmailId AS businessEmail,
-                   cmd.Designation AS designation,
-                   cmd.ClassificationProfession AS profession,
-                   a.Keywords AS keywords
-            FROM member_address_details a
-            JOIN member_master_profile m ON m.pk_member_master_profile_id = a.fk_member_master_profile_id AND m.isdeleted = 0
-            JOIN club_members cm ON cm.fk_member_master_profile_id = m.pk_member_master_profile_id AND cm.isdeleted = 0 AND cm.IsActive = 1
+                   m.EmailId AS email, m.PrimaryMobileNumber AS mobile,
+                   m.SecondaryMobileNumber AS secondaryMobile,
+                   m.Gender AS gender, m.BirthDate AS birthDate, m.AnniversaryDate AS anniversaryDate,
+                   m.BloodGroup AS bloodGroup, (SELECT ts.SizeName FROM event_tshirt_sizes ts WHERE ts.pk_id = m.fk_tshirt_size_id) AS tshirtSize, m.PrimaryLanguage AS language,
+                   CASE WHEN cm.IsHonoraryMember = 1 THEN 'Yes' ELSE 'No' END AS isHonorary,
+                   CASE WHEN m.IsYouth = 1 THEN 'Yes' ELSE 'No' END AS isYouth,
+                   " + CogDesignationHelper.JoinedDateExpr("cm") + @" AS joinedDate,
+                   cm.Designation AS designation,
+                   cm.ClassificationProfession AS profession,
+                   r.Address AS resAddress, r.City AS resCity, r.State AS resState, r.PinCode AS resPincode,
+                   rco.CountryName AS resCountry, r.PhoneNumber AS resPhone,
+                   b.BusinessName AS businessName, b.BusinessEmailId AS businessEmail,
+                   b.Address AS busAddress, b.City AS busCity, b.State AS busState, b.PinCode AS busPincode,
+                   bco.CountryName AS busCountry, b.PhoneNumber AS busPhone,
+                   b.Keywords AS keywords
+            FROM club_members cm
+            JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
             JOIN club_master c ON c.pk_club_id = cm.fk_club_id AND c.isdeleted = 0
             JOIN district_master d ON d.pk_district_id = c.fk_district_id
-            LEFT JOIN country_master co ON co.pk_country_id = a.fk_country_id
             LEFT JOIN (
                 SELECT fk_member_master_profile_id,
-                       MAX(Designation) AS Designation,
-                       MAX(ClassificationProfession) AS ClassificationProfession
-                FROM club_members
-                WHERE COALESCE(isdeleted, 0) = 0
+                       MAX(CASE WHEN AddressType IN ('Residence', 'Residential') THEN pk_member_address_details_id END) AS ResId,
+                       MAX(CASE WHEN AddressType = 'Business' THEN pk_member_address_details_id END) AS BusId
+                FROM member_address_details
+                WHERE isdeleted = 0
                 GROUP BY fk_member_master_profile_id
-            ) cmd ON cmd.fk_member_master_profile_id = m.pk_member_master_profile_id
-            WHERE a.isdeleted = 0 AND " + HierarchyScopeSql.ClubLive("c");
+            ) la ON la.fk_member_master_profile_id = m.pk_member_master_profile_id
+            LEFT JOIN member_address_details r ON r.pk_member_address_details_id = la.ResId
+            LEFT JOIN member_address_details b ON b.pk_member_address_details_id = la.BusId
+            LEFT JOIN country_master rco ON rco.pk_country_id = r.fk_country_id
+            LEFT JOIN country_master bco ON bco.pk_country_id = b.fk_country_id
+            WHERE cm.isdeleted = 0 AND cm.IsActive = 1 AND " + HierarchyScopeSql.ClubLive("c");
         var p = new DynamicParameters();
         if (districtId.HasValue) { sql += " AND c.fk_district_id = @DistrictId"; p.Add("DistrictId", districtId.Value); }
-        sql += " ORDER BY CAST(d.DistrictNumber AS UNSIGNED), d.DistrictNumber, c.ClubName, m.MemberName, a.AddressType";
+        sql += " ORDER BY CAST(d.DistrictNumber AS UNSIGNED), d.DistrictNumber, c.ClubName, m.MemberName";
         var rows = await conn.QueryAsync<dynamic>(sql, p);
         return Ok(rows);
     }

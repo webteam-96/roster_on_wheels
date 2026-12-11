@@ -29,4 +29,12 @@ public class MemberInsightsController : ControllerBase
     [HttpGet(Club + "/logins")]
     public async Task<IActionResult> Logins(int clubId) =>
         await ManagesAsync(clubId) ? Ok(await _insights.LoginsAsync(clubId)) : NotManager();
+
+    /// <summary>DEEP-MEM-INS-04: the same report as a CSV file. Times are UTC, as in the JSON.</summary>
+    [HttpGet(Club + "/logins/export")]
+    public async Task<IActionResult> LoginsCsv(int clubId) =>
+        await ManagesAsync(clubId)
+            ? File(System.Text.Encoding.UTF8.GetBytes("\uFEFF" + MemberInsightsService.LoginsCsv(await _insights.LoginsAsync(clubId))),
+                "text/csv", $"login-activity-{clubId}.csv")
+            : NotManager();
 }

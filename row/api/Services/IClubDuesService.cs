@@ -39,7 +39,7 @@ public interface IClubDuesService
     Task<IEnumerable<ClubDuesOfflineAccountOptionDto>> GetOfflineAccountOptionsAsync(int duesId, int clubId);
 
     // ── Receipts & reminders ────────────────────────────────────
-    Task SendReceiptEmailAsync(int paymentId);
+    Task<bool> SendReceiptEmailAsync(int paymentId);
     Task<bool> EmailOnAsync(int duesId);
     Task SendReminderEmailAsync(int duesId, int clubId, string? remark);
     Task BulkSendReminderEmailAsync(int duesId, string? remark);

@@ -43,6 +43,7 @@ function stripYearFromBirthAnnivRows<T extends Record<string, unknown>>(rows: T[
   });
 }
 import { exportToCSV } from "@/utils/csvExport";
+import { withNumericColumns } from "@/lib/reportNumeric";
 
 import { appLocale } from "@/lib/appFormat";
 
@@ -198,17 +199,33 @@ const sections: ReportSection[] = [
           { key: "clubName", label: "Club", width: 30 },
           { key: "memberName", label: "Member Name", width: 30 },
           { key: "rotaryId", label: "Rotary ID", width: 15 },
-          { key: "addressType", label: "Type", width: 15 },
-          { key: "address", label: "Address", width: 50 },
-          { key: "city", label: "City", width: 20 },
-          { key: "state", label: "State", width: 20 },
-          { key: "pincode", label: "Postal code", width: 12 },
-          { key: "country", label: "Country", width: 15 },
-          { key: "phone", label: "Phone", width: 18 },
-          { key: "businessName", label: "Business Name", width: 30 },
-          { key: "businessEmail", label: "Business Email", width: 28 },
+          { key: "email", label: "Email", width: 28 },
+          { key: "mobile", label: "Mobile", width: 18 },
+          { key: "secondaryMobile", label: "Secondary Mobile", width: 18 },
+          { key: "gender", label: "Gender", width: 10 },
+          { key: "birthDate", label: "Birthday", width: 15 },
+          { key: "anniversaryDate", label: "Anniversary", width: 15 },
+          { key: "bloodGroup", label: "Blood Group", width: 12 }, { key: "tshirtSize", label: "T-Shirt Size", width: 12 },
+          { key: "language", label: "Language", width: 12 },
+          { key: "isHonorary", label: "Honorary", width: 10 },
+          { key: "isYouth", label: "Youth", width: 10 },
+          { key: "joinedDate", label: "Joined Date", width: 15 },
           { key: "designation", label: "Designation", width: 25 },
           { key: "profession", label: "Classification", width: 25 },
+          { key: "resAddress", label: "Residence Address", width: 50 },
+          { key: "resCity", label: "Residence City", width: 20 },
+          { key: "resState", label: "Residence State", width: 20 },
+          { key: "resPincode", label: "Residence Postal code", width: 12 },
+          { key: "resCountry", label: "Residence Country", width: 15 },
+          { key: "resPhone", label: "Residence Phone", width: 18 },
+          { key: "businessName", label: "Business Name", width: 30 },
+          { key: "businessEmail", label: "Business Email", width: 28 },
+          { key: "busAddress", label: "Business Address", width: 50 },
+          { key: "busCity", label: "Business City", width: 20 },
+          { key: "busState", label: "Business State", width: 20 },
+          { key: "busPincode", label: "Business Postal code", width: 12 },
+          { key: "busCountry", label: "Business Country", width: 15 },
+          { key: "busPhone", label: "Business Phone", width: 18 },
           { key: "keywords", label: "Keywords", width: 30 },
         ] },
     ],
@@ -316,6 +333,27 @@ const sections: ReportSection[] = [
           { key: "amountPaid", label: "Amount", width: 12 },
           { key: "transactionId", label: "Transaction ID", width: 20 },
           { key: "paymentDate", label: "Payment Date", width: 15 },
+        ] },
+      // One row per club; the year picker sets the BOD year + project year ("All" = current year).
+      { id: "club-project-count", title: "Project Count", endpoint: "club-project-count", fileName: "Project_Count", yearScoped: true, districtScoped: true,
+        columns: [
+          { key: "clubName", label: "ClubName", width: 35 },
+          { key: "clubId", label: "ClubId", width: 10 },
+          { key: "clubNo", label: "ClubNo", width: 12 },
+          { key: "districtNumber", label: "DistrictNumber", width: 14 },
+          { key: "zoneName", label: "ZoneName", width: 14 },
+          { key: "subdomain", label: "Subdomain", width: 35 },
+          { key: "validTill", label: "ValidTill", width: 14 },
+          { key: "presidentName", label: "PresidentName", width: 28 },
+          { key: "presidentMobile", label: "PresidentMobile", width: 16 },
+          { key: "presidentEmail", label: "PresidentEmail", width: 30 },
+          { key: "secretaryName", label: "SecretaryName", width: 28 },
+          { key: "secretaryMobile", label: "SecretaryMobile", width: 16 },
+          { key: "secretaryEmail", label: "SecretaryEmail", width: 30 },
+          { key: "piChairName", label: "PIChairName", width: 28 },
+          { key: "piChairMobile", label: "PIChairMobile", width: 16 },
+          { key: "piChairEmail", label: "PIChairEmail", width: 30 },
+          { key: "projectCount", label: "ProjectCount", width: 12 },
         ] },
       { id: "district-websites", title: "District Websites", endpoint: "district-websites", fileName: "District_Websites", districtScoped: true,
         columns: [
@@ -676,7 +714,7 @@ export default function ReportsPage() {
       const subtitleParts: string[] = [`Exported ${new Date().toLocaleString(appLocale())}`];
       if (item.yearScoped && selectedYearId !== "all") subtitleParts.push(`Year ${selectedYearLabel}`);
       if (item.districtScoped && selectedDistrictId !== "all") subtitleParts.push(`District ${selectedDistrictLabel}`);
-      exportToCSV(rows, `${item.fileName}${suffix}`, item.columns,
+      exportToCSV(rows, `${item.fileName}${suffix}`, withNumericColumns(item.columns, rows),
         { title: item.title, subtitle: subtitleParts.join(" · ") });
       setSuccessMessage(`${item.title} exported (${rows.length} rows).`);
     } catch (err: any) {
@@ -776,7 +814,7 @@ export default function ReportsPage() {
                 <div key={section.id} id={`rep-${section.id}`} className="scroll-mt-4">
                 <AgCard ariaLabel={section.title}>
                   <AgSectionHead title={section.title} hint={`${section.items.length} reports`} />
-                  <div className="grid gap-x-8 sm:grid-cols-2 [&>div]:border-t [&>div]:border-separator-border">
+                  <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 [&>div]:border-t [&>div]:border-separator-border">
                       {section.items.map((item) => {
                         const dlKey = `report-${item.id}`;
                         const yearInfo = item.yearScoped

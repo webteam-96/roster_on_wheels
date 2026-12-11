@@ -75,6 +75,8 @@ public class ClubMassEmailsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult> Update(int clubId, int id, [FromBody] CreateMassEmailDto dto)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
         if (!await _service.BelongsToAsync(id, clubId, null)) return NotFound(new { message = "Mass email not found." });
         try
         {
@@ -90,6 +92,8 @@ public class ClubMassEmailsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<ActionResult> Delete(int clubId, int id)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
         if (!await _service.BelongsToAsync(id, clubId, null)) return NotFound(new { message = "Mass email not found." });
         try
         {
@@ -105,6 +109,8 @@ public class ClubMassEmailsController : ControllerBase
     [HttpPost("{id}/send")]
     public async Task<ActionResult> Send(int clubId, int id)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
         if (!await _service.BelongsToAsync(id, clubId, null)) return NotFound(new { message = "Mass email not found." });
         try
         {

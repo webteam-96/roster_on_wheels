@@ -403,6 +403,11 @@ public class ProjectService : IProjectService
             }
         }
 
+        // DEEP-MTG-PRX-01: a project under a module that does not exist is listed on no screen.
+        if (await conn.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM module_master WHERE pk_module_id = @Id AND IFNULL(isdeleted, 0) = 0", new { Id = dto.ModuleId }) == 0)
+            throw new InvalidOperationException("Choose a valid project type.");
+
         // Determine year from project date (RotaryYearHelper auto-creates year row + year-wise tables if missing).
         var yearId = await RotaryYearHelper.EnsureRotaryYearAsync(conn, dto.ProjectDate);
         var info = await _yearTables.ResolveByYearIdAsync(conn, yearId)

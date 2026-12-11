@@ -16,20 +16,24 @@ const fmt = (v: number | null | undefined) =>
 
 // % Achievement, same formula as the District Goal Setting report / oversight matrix:
 // membership metrics (have a baseline) → (achieved − baseline)/(target − baseline); others → achieved/target.
-function pctAchieved(baseline: number | null | undefined, target: number | null | undefined, achieved: number | null): string {
+// Rounded like the yearly screens and the Excel (upstream 2026-10-16): Membership whole (367%),
+// Foundation 2 decimals with a whole figure kept whole (3.35%, 100%).
+function pctAchieved(baseline: number | null | undefined, target: number | null | undefined, achieved: number | null, decimals = 0): string {
   if (achieved === null || target === null || target === undefined) return "–";
   const b = baseline ?? null;
   const denom = b === null ? target : target - b;
   const numer = b === null ? achieved : achieved - b;
   if (!denom) return "–";
   const p = (numer / denom) * 100;
-  return `${(Math.round(p * 100) / 100).toString()}%`;
+  const f = 10 ** decimals;
+  return `${(Math.round(p * f) / f).toString()}%`;
 }
 
 // Running monthly TARGET (user 2026-10-09) - same rule as the "Month wise" Excel sheet: the year's
 // growth (Target − As on July 1st; the Target itself for Foundation) split over the months in whole
-// numbers, the whole leftover in the LAST month (June), as a running total. 122 → 135: Jul 123 …
-// May 133, Jun 135; 10 → 13: Jul–May 10, Jun 13. A split the admin saved (pilot) is used as it is.
+// numbers, the leftover one each from July (2026-10-16), as a running total. From 2026-10-15 the total
+// starts at 0, As on July 1st is NOT added: 122 → 135 gives Jul 1 … May 11, Jun 13. A split the
+// admin saved (pilot) is used as it is.
 function runningTargets(f: GoalMonthlyForm["fields"][number], months: { month: number }[]): (number | null)[] {
   const start = f.baseline ?? 0;
   const saved = !f.targetsAreSuggested && Object.values(f.monthlyTargets ?? {}).some((v) => v != null);
@@ -37,13 +41,25 @@ function runningTargets(f: GoalMonthlyForm["fields"][number], months: { month: n
   if (saved) shares = months.map((mo) => f.monthlyTargets?.[mo.month] ?? 0);
   else if (f.annualTarget != null && months.length > 0) {
     const growth = Math.round(f.annualTarget - start);
-    if (growth <= 0) return months.map(() => f.annualTarget);
+    if (growth <= 0) return months.map(() => 0);
+    // Same rule as the API's SpreadTarget (upstream 2026-10-16): less than 12 → one per month from July
+    // (3 → 1, 2, 3, 3 … 3); otherwise equal per month, the leftover in June (13 → 1, 2 … 11, 13).
     const each = Math.floor(growth / months.length);
     const extra = growth - each * months.length;
-    shares = months.map((_, i) => each + (i === months.length - 1 ? extra : 0));
+    shares = months.map((_, i) => each === 0 ? (i < extra ? 1 : 0) : each + (i === months.length - 1 ? extra : 0));
   } else return months.map(() => null);
-  let run = start;
+  let run = 0;
   return shares.map((x) => (run += x));
+}
+
+// Colour (upstream 2026-10-15), compared on the whole numbers shown: Achieved below Target = red,
+// equal = yellow, above = green. Same rule as the Excel report and the API's MonthlyStatus.
+function statusClass(target: number | null | undefined, achieved: number | null): string {
+  if (achieved === null || target === null || target === undefined) return "text-slate-800";
+  const t = Math.round(target), a = Math.round(achieved);
+  if (a < t) return "bg-red-100 text-red-700 font-semibold";
+  if (a === t) return "bg-amber-100 text-amber-800 font-semibold";
+  return "bg-emerald-100 text-emerald-700 font-semibold";
 }
 
 // `categoryId` = the category the district list behind the popup is showing. Given it, the popup
@@ -84,6 +100,8 @@ export default function DistrictMonthWiseReport(
       {cats.map((c) => {
         const form = forms[c.id];
         const months = form?.months ?? [];
+        // upstream 2026-10-15: Membership keeps "As on July 1st"; Foundation drops it.
+        const hasBase = c.name.toLowerCase() === "membership";
         return (
           <div key={c.id}>
             <div className="text-sm font-semibold text-white px-3 py-1.5 rounded-t-lg" style={{ backgroundColor: "#17458f" }}>{c.name}</div>
@@ -96,11 +114,13 @@ export default function DistrictMonthWiseReport(
                   <thead>
                     <tr style={{ backgroundColor: "#17458f" }} className="text-white">
                       <th rowSpan={2} className="px-2 py-1.5 text-left sticky left-0 z-10" style={{ backgroundColor: "#17458f" }}>Particulars</th>
-                      <th rowSpan={2} className="px-2 py-1.5 text-right">As on July 1st</th>
+                      {hasBase && <th rowSpan={2} className="px-2 py-1.5 text-right leading-tight">As on<br />July 1st</th>}
                       <th rowSpan={2} className="px-2 py-1.5 text-right">Target</th>
+                      {/* Target − As on July 1st (upstream 2026-10-16), Membership only. */}
+                      {hasBase && <th rowSpan={2} className="px-2 py-1.5 text-right leading-tight">Target<br />Details</th>}
+                      <th rowSpan={2} className="px-2 py-1.5 text-right">Achieved</th>
+                      <th rowSpan={2} className="px-2 py-1.5 text-right" title="% Achievement">% Ach.</th>
                       {months.map((mo) => <th key={mo.month} colSpan={2} className={`px-2 py-1 text-center border-l border-white/20 ${mo.isAvailable ? "" : "text-white/50"}`}>{mo.label}</th>)}
-                      <th rowSpan={2} className="px-2 py-1.5 text-right border-l border-white/20">Achieved</th>
-                      <th rowSpan={2} className="px-2 py-1.5 text-right">% Achievement</th>
                     </tr>
                     <tr style={{ backgroundColor: "#17458f" }} className="text-white/90 text-[14px]">
                       {months.map((mo) => [
@@ -119,16 +139,19 @@ export default function DistrictMonthWiseReport(
                         return (
                           <tr key={f.fieldId} className="border-b border-slate-100 hover:bg-slate-50">
                             <td className="px-2 py-1.5 font-medium text-slate-800 sticky left-0 z-10 bg-card">{monthlyFieldLabel(f)}</td>
-                            <td className="px-2 py-1.5 text-right text-slate-500">–</td>
+                            {hasBase && <td className="px-2 py-1.5 text-right text-slate-500">–</td>}
                             <td className="px-2 py-1.5 text-right text-slate-700 whitespace-pre-line">{f.displayText ?? fmt(f.annualTarget)}</td>
+                            {hasBase && <td className="px-2 py-1.5 text-right text-slate-400">–</td>}
+                            <td className="px-2 py-1.5 text-right text-slate-400">–</td>
+                            <td className="px-2 py-1.5 text-right text-slate-400">–</td>
                             {months.map((mo) => <td key={mo.month} colSpan={2} className="px-2 py-1.5 border-l border-slate-100" />)}
-                            <td className="px-2 py-1.5 text-right text-slate-400">–</td>
-                            <td className="px-2 py-1.5 text-right text-slate-400">–</td>
                           </tr>
                         );
                       }
-                      // Cumulative Achieved to each month = baseline + Σ additions so far (matches the report).
-                      let run = f.baseline ?? 0;
+                      // Cumulative Achieved to each month = Σ additions so far, from 0: As on July 1st is
+                      // NOT added (upstream 2026-10-15). The yearly Achieved = the sum of the months too, and
+                      // % = that sum ÷ (Target − As on July 1st), i.e. ÷ Target for Foundation.
+                      let run = 0;
                       let last: number | null = null;
                       const cells = months.map((mo) => {
                         if (!mo.isAvailable) return null;
@@ -137,18 +160,20 @@ export default function DistrictMonthWiseReport(
                         last = run;
                         return run;
                       });
+                      const growthTarget = f.annualTarget == null ? null : f.annualTarget - (f.baseline ?? 0);
                       const tgts = runningTargets(f, months);
                       return (
                         <tr key={f.fieldId} className="border-b border-slate-100 hover:bg-slate-50">
                           <td className="px-2 py-1.5 font-medium text-slate-800 sticky left-0 z-10 bg-card">{monthlyFieldLabel(f)}</td>
-                          <td className="px-2 py-1.5 text-right text-slate-500">{fmt(f.baseline)}</td>
+                          {hasBase && <td className="px-2 py-1.5 text-right text-slate-500">{fmt(f.baseline)}</td>}
                           <td className="px-2 py-1.5 text-right text-slate-700">{fmt(f.annualTarget)}</td>
+                          {hasBase && <td className="px-2 py-1.5 text-right font-semibold text-slate-800">{fmt(growthTarget)}</td>}
+                          <td className={`px-2 py-1.5 text-right font-semibold ${statusClass(growthTarget, last)}`}>{fmt(last)}</td>
+                          <td className="px-2 py-1.5 text-right font-semibold text-slate-700">{pctAchieved(null, growthTarget, last, hasBase ? 0 : 2)}</td>
                           {cells.map((v, j) => [
                             <td key={`${j}t`} className="px-2 py-1.5 text-right text-slate-500 border-l border-slate-100">{fmt(tgts[j])}</td>,
-                            <td key={`${j}a`} className="px-2 py-1.5 text-right text-slate-800">{v === null ? "–" : fmt(v)}</td>,
+                            <td key={`${j}a`} className={`px-2 py-1.5 text-right ${statusClass(tgts[j], v)}`}>{v === null ? "–" : fmt(v)}</td>,
                           ])}
-                          <td className="px-2 py-1.5 text-right font-semibold text-slate-800">{last === null ? "–" : fmt(last)}</td>
-                          <td className="px-2 py-1.5 text-right font-semibold text-emerald-700">{pctAchieved(f.baseline, f.annualTarget, last)}</td>
                         </tr>
                       );
                     })}

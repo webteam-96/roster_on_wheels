@@ -508,6 +508,7 @@ export default function SubGroupsPage() {
                   placeholder="Enter group name"
                   value={groupName}
                   onChange={(e) => setGroupName(e.target.value)}
+                  maxLength={300}
                 />
               </div>
 

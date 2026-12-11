@@ -110,9 +110,11 @@ public partial class MemberMapService
     }
 
     /// <summary>The opted-in members and the meeting places of one club (isClub) or of a district's live clubs.</summary>
-    public async Task<MemberMapDto> MapAsync(bool isClub, int scopeId)
+    /// <summary>onlyClubs: the district map narrowed to these clubs (a plain member's own clubs); null = all.</summary>
+    public async Task<MemberMapDto> MapAsync(bool isClub, int scopeId, IReadOnlyCollection<int>? onlyClubs = null)
     {
-        var scope = isClub ? "c.pk_club_id = @scopeId" : "c.fk_district_id = @scopeId";
+        var scope = (isClub ? "c.pk_club_id = @scopeId" : "c.fk_district_id = @scopeId")
+            + (onlyClubs == null ? "" : " AND c.pk_club_id IN @onlyClubs");
         var live = $"IFNULL(c.isdeleted, 0) = 0 AND {HierarchyScopeSql.ClubLive("c")}";
         await using var c = new MySqlConnection(_cs);
         // A member of two clubs in the district shows once, under the first club.
@@ -126,7 +128,7 @@ public partial class MemberMapService
             JOIN club_master c ON c.pk_club_id = cm.fk_club_id
             WHERE {scope} AND {live}
             GROUP BY p.fk_member_id, m.MemberName, p.city, p.area, p.latitude, p.longitude
-            ORDER BY p.city, m.MemberName LIMIT 5000", new { scopeId })).ToList();
+            ORDER BY p.city, m.MemberName LIMIT 5000", new { scopeId, onlyClubs })).ToList();
         var places = (await c.QueryAsync<MeetingPlaceDto>($@"
             SELECT c.pk_club_id AS ClubId, c.ClubName, c.MeetingAddress, c.MeetingDay,
                    TIME_FORMAT(c.MeetingFromTime, '%H:%i') AS MeetingFromTime, TIME_FORMAT(c.MeetingToTime, '%H:%i') AS MeetingToTime,
@@ -134,7 +136,7 @@ public partial class MemberMapService
             FROM club_master c
             WHERE {scope} AND {live} AND c.Latitude IS NOT NULL AND c.Longitude IS NOT NULL
               AND NOT (c.Latitude = 0 AND c.Longitude = 0)
-            ORDER BY c.ClubName", new { scopeId })).ToList();
+            ORDER BY c.ClubName", new { scopeId, onlyClubs })).ToList();
         return new MemberMapDto(members, places);
     }
 
@@ -183,7 +185,8 @@ public partial class MemberMapService
     }
 
     /// <summary>Approved listings of a district, newest first, matching q in any text field.</summary>
-    public async Task<List<BusinessListingDto>> SearchAsync(int districtId, string? q)
+    /// <summary>onlyClubs: the district search narrowed to listings of these clubs; null = all.</summary>
+    public async Task<List<BusinessListingDto>> SearchAsync(int districtId, string? q, IReadOnlyCollection<int>? onlyClubs = null)
     {
         q = q?.Trim();
         if (q?.Length > 100) q = q[..100];
@@ -192,10 +195,11 @@ public partial class MemberMapService
         return (await c.QueryAsync<BusinessListingDto>(ListingSelect + $@"
             WHERE b.fk_district_id = @districtId AND b.status = 'approved' AND IFNULL(m.isdeleted, 0) = 0
               AND IFNULL(c.isdeleted, 0) = 0 AND {HierarchyScopeSql.ClubLive("c")}
+              {(onlyClubs == null ? "" : "AND b.fk_club_id IN @onlyClubs")}
               AND (@like IS NULL OR b.business_name LIKE @like OR b.classification LIKE @like OR b.description LIKE @like
                    OR m.MemberName LIKE @like OR c.ClubName LIKE @like)
             ORDER BY b.business_name LIMIT 200",
-            new { districtId, like = string.IsNullOrEmpty(q) ? null : "%" + EscapeLike(q) + "%" })).ToList();
+            new { districtId, onlyClubs, like = string.IsNullOrEmpty(q) ? null : "%" + EscapeLike(q) + "%" })).ToList();
     }
 
     private static string EscapeLike(string s) => s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");

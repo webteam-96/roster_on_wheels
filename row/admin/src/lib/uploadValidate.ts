@@ -44,6 +44,12 @@ function isLikelyImageByName(name: string): boolean {
 }
 
 // Load an HTMLImageElement from a File. Cleans up the object URL when done.
+/** For pickers that open the crop box: only a picture can be cropped (a PDF picked through "All files" is refused). */
+export const NOT_AN_IMAGE = "Please choose an image file: JPG, PNG, GIF or WEBP.";
+export function isImageUpload(file: { type: string; name: string }): boolean {
+  return file.type.startsWith("image/") || (file.type === "" && isLikelyImageByName(file.name));
+}
+
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);

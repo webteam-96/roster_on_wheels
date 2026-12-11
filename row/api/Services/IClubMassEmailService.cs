@@ -14,7 +14,8 @@ public interface IClubMassEmailService
     Task SendAsync(int id, int userId);
     Task<List<MassEmailRecipientDto>> GetRecipientsAsync(int id);
     // Gap #6: recipients of a sent club campaign that were delivered but never opened, and a follow-up send to them.
-    Task<int> CountNonOpenersAsync(int id, int clubId);
-    Task<int> ResendToNonOpenersAsync(int id, int clubId, string? subject, int userId);
+    // districtId set (clubId 0): the same for a district campaign (DEEP-COM-DME-08).
+    Task<int> CountNonOpenersAsync(int id, int clubId, int? districtId = null);
+    Task<int> ResendToNonOpenersAsync(int id, int clubId, string? subject, int userId, int? districtId = null);
     Task<RecipientCountDto> GetRecipientCountAsync(int clubId, int recipientType, List<int>? subgroupIds, List<int>? memberIds, int? districtId = null, List<int>? clubIds = null, List<int>? contactGroupIds = null);
 }

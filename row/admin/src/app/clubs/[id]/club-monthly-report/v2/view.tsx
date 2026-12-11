@@ -30,6 +30,7 @@ import {
   ReportYear,
 } from "@/types/clubMonthlyReport";
 import { downloadPDF } from "@/utils/reportDownload";
+import { withBase } from "@/lib/basePath";
 import { fmtDate, fmtInt } from "@/components/dashboard/formatters";
 import { cmrUploadDate } from "@/components/cmr/cmrLabels";
 import RotaryLoader from "@/components/RotaryLoader";
@@ -315,7 +316,7 @@ export function ClubMonthlyReportV2View({ clubId: propClubId, embedded = false, 
           title="CMR PDF"
           aria-hidden
           tabIndex={-1}
-          src={`/clubs/${clubId}/club-monthly-report/v3/${selectedYearId}/${pdfMonth}/preview?embed=1&${pdfKind === "word" ? "word" : "download"}=1`}
+          src={withBase(`/clubs/${clubId}/club-monthly-report/v3/${selectedYearId}/${pdfMonth}/preview?embed=1&${pdfKind === "word" ? "word" : "download"}=1`)}
           style={{ position: "fixed", left: -10000, top: 0, width: 1100, height: 1400, border: 0 }}
         />
       )}

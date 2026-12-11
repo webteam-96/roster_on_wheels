@@ -4,6 +4,8 @@
 // us when it is done. Resolves when the file is saved, rejects on an error or after 5 minutes.
 // Used by the District "Club Monthly Report" page and the old club CMR list; one file at a time.
 
+import { withBase } from "@/lib/basePath";
+
 export type CmrFileKind = "pdf" | "word";
 
 export function downloadCmrFile(clubId: number, yearId: number, month: number, kind: CmrFileKind): Promise<void> {
@@ -14,7 +16,7 @@ export function downloadCmrFile(clubId: number, yearId: number, month: number, k
     frame.tabIndex = -1;
     // Off-screen, not display:none - the report must be laid out to be drawn.
     Object.assign(frame.style, { position: "fixed", left: "-10000px", top: "0", width: "1100px", height: "1400px", border: "0" });
-    frame.src = `/clubs/${clubId}/club-monthly-report/v3/${yearId}/${month}/preview?embed=1&${kind === "word" ? "word" : "download"}=1`;
+    frame.src = withBase(`/clubs/${clubId}/club-monthly-report/v3/${yearId}/${month}/preview?embed=1&${kind === "word" ? "word" : "download"}=1`);
 
     const done = (err?: string) => {
       window.removeEventListener("message", onMsg);

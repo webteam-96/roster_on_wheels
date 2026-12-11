@@ -13,7 +13,7 @@ interface DashboardGuardProps {
   children: ReactNode;
 }
 
-function isAuthorized(
+export function isAuthorized(
   kind: DashboardKind,
   roles: string[],
   scopedRoles: RoleScopeDto[] | undefined,

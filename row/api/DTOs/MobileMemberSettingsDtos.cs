@@ -24,19 +24,20 @@ public class MobileMemberSettingsDto
 }
 
 // 4 visibility flags — PUT body for /api/mobile/member-settings/privacy
+// API-SELF-001: a flag that is not sent stays as it was (was: saved as off).
 public class UpdateMobileMemberPrivacyDto
 {
-    public bool ShowPhoneInMyClub { get; set; }
-    public bool ShowPhoneInAllClubs { get; set; }
-    public bool ShowEmailInMyClub { get; set; }
-    public bool ShowEmailInAllClubs { get; set; }
+    public bool? ShowPhoneInMyClub { get; set; }
+    public bool? ShowPhoneInAllClubs { get; set; }
+    public bool? ShowEmailInMyClub { get; set; }
+    public bool? ShowEmailInAllClubs { get; set; }
 }
 
 // 4 notification flags — PUT body for /api/mobile/member-settings/notifications
 public class UpdateMobileMemberNotificationsDto
 {
-    public bool NotifyUpcomingEvents { get; set; }
-    public bool NotifyAnnouncements { get; set; }
-    public bool NotifyNewsletters { get; set; }
-    public bool NotifyDocuments { get; set; }
+    public bool? NotifyUpcomingEvents { get; set; }
+    public bool? NotifyAnnouncements { get; set; }
+    public bool? NotifyNewsletters { get; set; }
+    public bool? NotifyDocuments { get; set; }
 }

@@ -1,8 +1,10 @@
 import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart';
 import 'package:rotary_flutter_app/core/utils/money_format.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/network/api_client.dart';
+import '../../../../../core/network/api_exceptions.dart';
 import '../../../../providers/auth_provider.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
@@ -519,7 +521,10 @@ class _TrfContributionFormScreenState
         widget.onSaved();
       }
     } catch (e) {
-      if (mounted) SnackbarUtils.showError(context, 'Failed to save');
+      if (mounted) {
+        SnackbarUtils.showError(
+            context, e is ApiException ? e.message : 'Failed to save');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -596,7 +601,9 @@ class _TrfContributionFormScreenState
                       CustomTextField(
                         controller: _amountCtrl,
                         label: 'Amount USD *',
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        // The API refuses a third decimal and a minus sign.
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) return 'Required';
                           final parsed = double.tryParse(v.trim());

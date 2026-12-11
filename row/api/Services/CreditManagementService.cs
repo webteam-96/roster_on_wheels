@@ -117,10 +117,25 @@ public class CreditManagementService : ICreditManagementService
         return (items, totalCount);
     }
 
+    /// <summary>Null when the pack size and expiry are acceptable, else the message.</summary>
+    public static string? CreditPackError(int creditCount, DateTime toDate, DateTime utcNow) =>
+        ValueRules.Count(creditCount, "Credits", min: 1)
+        ?? (toDate.Date < utcNow.Date.AddDays(-1) ? "The expiry date is in the past." : null);
+
     public async Task<int> AddCreditAsync(AddCreditDto dto, IFormFile? proofDocument, int userId, IWebHostEnvironment env)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
+
+        // DEEP-MNY-CRE-01..07: a pack is 1 or more credits, not expired on arrival, for a district (and club) that exists.
+        if (CreditPackError(dto.CreditCount, dto.ToDate, DateTime.UtcNow) is { } bad) throw new ArgumentException(bad);
+        if (await connection.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM district_master WHERE pk_district_id = @D AND COALESCE(isdeleted,0) = 0", new { D = dto.FkDistrictId }) == 0)
+            throw new ArgumentException("Choose a district that exists.");
+        if (dto.FkClubId != 0 && await connection.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM club_master WHERE pk_club_id = @C AND fk_district_id = @D AND COALESCE(isdeleted,0) = 0",
+                new { C = dto.FkClubId, D = dto.FkDistrictId }) == 0)
+            throw new ArgumentException("Choose a club of that district.");
 
         // Save proof document if provided
         string? proofPath = null;
@@ -273,6 +288,7 @@ public class CreditManagementService : ICreditManagementService
             throw new InvalidOperationException("Cannot edit an expired or inactive credit pack.");
         if (dto.CreditCount < (int)row.UsedCount)
             throw new InvalidOperationException($"New count ({dto.CreditCount}) cannot be less than already used credits ({(int)row.UsedCount}).");
+        if (CreditPackError(dto.CreditCount, dto.ToDate, DateTime.UtcNow) is { } bad) throw new InvalidOperationException(bad);
 
         string? proofPath = null;
         if (proofDocument != null)
@@ -297,6 +313,12 @@ public class CreditManagementService : ICreditManagementService
                 dto.CreditCount - countBefore, countBefore, dto.CreditCount, dto.ToDate, dto.TransactionId, dto.PaymentDate, proofPath, userId);
     }
 
+    /// <summary>Why a pack cannot be deleted, or null. Inactive: never. Expired: only when no credit was used from it.</summary>
+    public static string? DeleteRefusal(bool isActive, DateTime toDate, int usedCount, DateTime nowUtc) =>
+        !isActive ? "Cannot delete an inactive credit pack."
+        : nowUtc > toDate && usedCount > 0 ? "Cannot delete an expired credit pack that has used credits."
+        : null;
+
     public async Task DeleteCreditAsync(int id, int userId)
     {
         using var connection = CreateConnection();
@@ -307,8 +329,9 @@ public class CreditManagementService : ICreditManagementService
             new { Id = id });
         if (row == null) throw new InvalidOperationException("Credit entry not found.");
         if (Convert.ToBoolean(row.isdeleted)) throw new InvalidOperationException("Credit entry already deleted.");
-        if (!Convert.ToBoolean(row.IsActive) || DateTime.UtcNow > (DateTime)row.ToDate)
-            throw new InvalidOperationException("Cannot delete an expired or inactive credit pack.");
+        // DEEP-MNY-CRE-28: an expired pack nobody drew from can be removed (a mistyped expiry); it is in no balance.
+        if (DeleteRefusal(Convert.ToBoolean(row.IsActive), (DateTime)row.ToDate, (int)row.UsedCount, DateTime.UtcNow) is { } refused)
+            throw new InvalidOperationException(refused);
         if ((int)row.UsedCount > 0)
             throw new InvalidOperationException($"Cannot delete: {(int)row.UsedCount} credit(s) already used from this pack.");
 

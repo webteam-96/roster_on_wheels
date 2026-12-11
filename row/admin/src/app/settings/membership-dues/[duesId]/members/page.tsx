@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyText } from "@/lib/money";
 import { confirmDialog } from "@/lib/confirm";
 import { useState, useCallback, useEffect, useRef } from "react";
 import DateField from "@/components/DateField";
@@ -250,6 +251,12 @@ export default function MembershipDuesMembersPage() {
   // Fetch dues detail + auto-allocate new club members
   useEffect(() => {
     (async () => {
+      // No numeric dues id in the URL: nothing to ask the API for (and nothing to allocate).
+      if (!Number.isInteger(duesId)) {
+        setErrorMessage("Dues not found.");
+        setDetailLoading(false);
+        return;
+      }
       try {
         setDetailLoading(true);
         const detail = await getMembershipDuesDetail(duesId);
@@ -267,6 +274,10 @@ export default function MembershipDuesMembersPage() {
 
   // Fetch members
   const fetchMembers = useCallback(async () => {
+    if (!Number.isInteger(duesId)) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const filter = activeTab === "all" ? undefined : activeTab;
@@ -1375,7 +1386,7 @@ export default function MembershipDuesMembersPage() {
                 <>
                   <div>
                     <Label>{fees1Label} Amount</Label>
-                    <Input type="number" value={editFees1Amount} onChange={e => setEditFees1Amount(e.target.value)} />
+                    <Input type="number" min="0" step="0.01" value={editFees1Amount} onChange={e => setEditFees1Amount(moneyText(e.target.value))} />
                   </div>
                   {!offlineOnly && editMember?.annualVendors && editMember.annualVendors.length > 0 && (
                     <div className="border rounded-md p-3 bg-muted/30 space-y-2">
@@ -1409,7 +1420,7 @@ export default function MembershipDuesMembersPage() {
                 <>
                   <div>
                     <Label>{fees2Label} Amount</Label>
-                    <Input type="number" value={editFees2Amount} onChange={e => setEditFees2Amount(e.target.value)} />
+                    <Input type="number" min="0" step="0.01" value={editFees2Amount} onChange={e => setEditFees2Amount(moneyText(e.target.value))} />
                   </div>
                   {!offlineOnly && editMember?.semi1Vendors && editMember.semi1Vendors.length > 0 && (
                     <div className="border rounded-md p-3 bg-muted/30 space-y-2">
@@ -1443,7 +1454,7 @@ export default function MembershipDuesMembersPage() {
                 <>
                   <div>
                     <Label>{fees3Label} Amount</Label>
-                    <Input type="number" value={editFees3Amount} onChange={e => setEditFees3Amount(e.target.value)} />
+                    <Input type="number" min="0" step="0.01" value={editFees3Amount} onChange={e => setEditFees3Amount(moneyText(e.target.value))} />
                   </div>
                   {!offlineOnly && editMember?.semi2Vendors && editMember.semi2Vendors.length > 0 && (
                     <div className="border rounded-md p-3 bg-muted/30 space-y-2">

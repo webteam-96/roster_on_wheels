@@ -7,7 +7,7 @@ namespace RotaryApi.Services;
 // Applies the open "PublicOpen" CORS policy to ONLY the CLUB-WEBSITE public controllers, so the React
 // club websites (served from ~1000 un-enumerable domains) can call them from the browser. Deliberately
 // scoped — it does NOT touch the mobile API, the admin web API, or the other api/public/* endpoints
-// (pay links, directory, project-stats, dues, wallet), which keep the strict default CORS policy.
+// (pay links, directory, dues, wallet), which keep the strict default CORS policy.
 public sealed class PublicCorsControllerConvention : IControllerModelConvention
 {
     // Exact route templates that belong to the club website only.
@@ -19,6 +19,14 @@ public sealed class PublicCorsControllerConvention : IControllerModelConvention
         "api/public/club",
         "api/public/club-website",
         "api/public/join", // the join form on club websites posts from the browser (PublicJoinController)
+        // Anonymous GET-only feeds the club and district sites read from the browser. The test sites run on
+        // plain http until certificates are attached, which the strict policy refuses (SEC-S-017).
+        // A controller with a write or an authorised action must not be listed here (PublicCorsConventionTests).
+        "api/public/district",
+        "api/public/project-stats",
+        "api/public/brand",
+        "api/public/website-extras",
+        "api/public/website-languages",
     };
 
     public void Apply(ControllerModel controller)

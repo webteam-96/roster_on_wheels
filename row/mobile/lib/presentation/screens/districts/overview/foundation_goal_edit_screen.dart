@@ -672,7 +672,7 @@ class _FundField extends StatelessWidget {
           keyboardType:
               const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
           ],
           style: AppFonts.body(
               fontSize: 14, color: AppColors.textPrimary),

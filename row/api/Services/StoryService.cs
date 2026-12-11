@@ -106,13 +106,17 @@ public class StoryService
             new { id, clubId, memberId, Title = dto.Title.Trim(), Body = dto.Body.Trim() }) > 0;
     }
 
-    public async Task<bool> WithdrawAsync(int clubId, int id, int memberId)
+    /// <summary>The author withdraws an own story that is not approved; an editor removes any story of the club,
+    /// approved ones too, which takes it off the public feed (DEEP-COM-STO-14).</summary>
+    public async Task<bool> WithdrawAsync(int clubId, int id, int memberId, bool editor = false)
     {
         await using var c = Conn();
-        return await c.ExecuteAsync(@"UPDATE club_stories SET isdeleted = 1
-            WHERE pk_story_id = @id AND fk_club_id = @clubId AND fk_author_id = @memberId AND isdeleted = 0 AND status <> 'Approved'",
+        return await c.ExecuteAsync($@"UPDATE club_stories SET isdeleted = 1
+            WHERE pk_story_id = @id AND fk_club_id = @clubId AND isdeleted = 0 AND {WithdrawRule(editor)}",
             new { id, clubId, memberId }) > 0;
     }
+
+    public static string WithdrawRule(bool editor) => editor ? "1 = 1" : "fk_author_id = @memberId AND status <> 'Approved'";
 
     /// <summary>Only a Pending story is decided. False when there is no such story in this club.</summary>
     public async Task<bool> ReviewAsync(int clubId, int id, StoryReviewDto dto, int reviewerId)

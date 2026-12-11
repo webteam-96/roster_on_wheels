@@ -744,6 +744,11 @@ public partial class GoalSettingService : IGoalSettingService
             new { CategoryId = categoryId }))
             .ToDictionary(f => (int)f.id, f => f);
 
+        // A typed goal figure is never negative (DEEP-DST-GOL-02). Computed fields are not stored from the request,
+        // so a negative one sent back by a client (a net change) is ignored, not refused. Checked before any write.
+        if (entries.Any(e => e.NumericValue < 0 && fieldDefs.TryGetValue(e.FieldId, out var d) && (string)d.role != "Computed"))
+            throw new InvalidOperationException("A goal figure cannot be negative.");
+
         foreach (var entry in entries)
         {
             if (!fieldDefs.TryGetValue(entry.FieldId, out var def)) continue;
@@ -876,16 +881,23 @@ public partial class GoalSettingService : IGoalSettingService
     private static decimal Whole(decimal v) => Math.Round(v, 0, MidpointRounding.AwayFromZero);
     private static decimal? Whole(decimal? v) => v.HasValue ? Whole(v.Value) : (decimal?)null;
 
-    internal static List<decimal> SpreadTarget(decimal total, int slots, bool whole = false)
+    internal static List<decimal> SpreadTarget(decimal total, int slots, bool whole = false)   // also the Disha month sheets (2026-11-19)
     {
         var outv = new List<decimal>(slots);
         if (slots <= 0) return outv;
         // `whole` is now always true in practice (see Whole above) - the parameter stays so the
         // intent is readable at the call sites.
         decimal each = Math.Truncate(total / slots);                 // never rounds UP past the total
-        decimal used = 0m;
-        for (int i = 0; i < slots - 1; i++) { outv.Add(each); used += each; }
-        outv.Add(total - used);                                      // the last slot takes what is left
+        // user 2026-10-16:
+        //  * less than one per slot (3 over 12 months): ONE each from the first slot until it is used up
+        //    → Jul 1, Aug 1, Sep 1, rest 0 = running 1, 2, 3, 3 … 3 (a target of 1 → 1, 1 … 1);
+        //  * otherwise equal per slot, the leftover in the LAST slot → 13 = 1 x 11 + 2 = running 1, 2 … 11, 13.
+        decimal rem = total - each * slots;
+        int extra = each == 0m ? (int)Math.Truncate(rem) : 0;
+        decimal step = Math.Sign(extra);
+        for (int i = 0; i < slots; i++) outv.Add(each + (i < Math.Abs(extra) ? step : 0m));
+        rem -= extra;
+        outv[slots - 1] += rem;                                      // the leftover (or a fraction) stays last
         return outv;
     }
 
@@ -1079,7 +1091,7 @@ public partial class GoalSettingService : IGoalSettingService
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var clubId = await ResolveClubIdAsync(conn, memberId, requestedClubId);
-        if (clubId == 0) return null;
+        if (clubId == 0 || await GoalClubHiddenAsync(conn, clubId)) return null;
 
         var (resolvedYearId, yearLabel, isEditable) = await ResolveYearAsync(conn, yearId);
         if (resolvedYearId == 0) return null;
@@ -1109,6 +1121,7 @@ public partial class GoalSettingService : IGoalSettingService
         await conn.OpenAsync();
         var clubId = await ResolveClubIdAsync(conn, memberId, requestedClubId);
         if (clubId == 0) throw new UnauthorizedAccessException("No club admin assignment found.");
+        await EnsureYearRightsAsync(conn, memberId, clubId, 0, request.YearId);
 
         var (_, _, isEditable) = await ResolveYearAsync(conn, request.YearId);
         if (!isEditable) throw new InvalidOperationException("Past years are read-only and cannot be edited.");
@@ -1149,7 +1162,7 @@ public partial class GoalSettingService : IGoalSettingService
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var districtId = await ResolveDistrictIdAsync(conn, memberId, requestedDistrictId);
-        if (districtId == 0) return null;
+        if (districtId == 0 || await GoalDistrictHiddenAsync(conn, districtId)) return null;
 
         var (resolvedYearId, yearLabel, isEditable) = await ResolveYearAsync(conn, yearId);
         if (resolvedYearId == 0) return null;
@@ -1230,6 +1243,7 @@ public partial class GoalSettingService : IGoalSettingService
         await conn.OpenAsync();
         var districtId = await ResolveDistrictIdAsync(conn, memberId, requestedDistrictId);
         if (districtId == 0) throw new UnauthorizedAccessException("No district admin assignment found.");
+        await EnsureYearRightsAsync(conn, memberId, 0, districtId, request.YearId);
 
         var (_, _, isEditable) = await ResolveYearAsync(conn, request.YearId);
         if (!isEditable) throw new InvalidOperationException("Past years are read-only and cannot be edited.");
@@ -1578,14 +1592,24 @@ public partial class GoalSettingService : IGoalSettingService
             monthTargetByField.TryGetValue(fld.FieldId, out var savedTargets);
             ApplyTargetSplit(fld, months, savedTargets);
             RoundToWhole(fld);
+            // Running Target and Achieved both start from 0 - As on July 1st is NOT added (user 2026-10-15):
+            // Jul share 5 -> Jul 5, Aug share 3 -> Aug 8. MonthlyStatus colours each imported month.
             if (fld.MonthlyTargets.Values.Any(v => v.HasValue))
             {
-                decimal run = fld.Baseline ?? 0m;
+                decimal run = 0m;
                 foreach (var mo in months)
                 {
                     run += fld.MonthlyTargets.TryGetValue(mo.Month, out var t) && t.HasValue ? t.Value : 0m;
                     fld.MonthlyTargetsRunning[mo.Month] = run;
                 }
+            }
+            decimal achRun = 0m;
+            foreach (var mo in months)
+            {
+                if (!mo.IsAvailable) { fld.MonthlyAchievedRunning[mo.Month] = null; fld.MonthlyStatus[mo.Month] = null; continue; }
+                achRun += fld.Monthly.TryGetValue(mo.Month, out var a) && a.HasValue ? a.Value : 0m;
+                fld.MonthlyAchievedRunning[mo.Month] = achRun;
+                fld.MonthlyStatus[mo.Month] = fld.MonthlyTargetsRunning.TryGetValue(mo.Month, out var rt) ? MonthStatus(rt, achRun) : null;
             }
         }
 
@@ -2033,6 +2057,7 @@ public partial class GoalSettingService : IGoalSettingService
             new { F = fieldIds["existing_women_members"], Y = yearId })).ToDictionary(x => x.d, x => x.v);
 
         var result = new GoalFoundationImportResultDto { YearId = yearId };
+        int targetsRaised = 0;
         foreach (var (did, num) in districts)
         {
             if (!members.TryGetValue(num.Trim(), out var m))
@@ -2060,6 +2085,9 @@ public partial class GoalSettingService : IGoalSettingService
                     new { F = fieldIds[key], Y = yearId, D = did, V = value, By = memberId });
                 result.ValuesWritten++;
             }
+            // Target blank or below "as on July 1st" → raised automatically (user 2026-10-16):
+            // Clubs = July 1st + 10%, Members = July 1st + 3%, rounded up. Women are left as they are.
+            targetsRaised += await RaiseLowMembershipTargetsAsync(conn, yearId, did, m.Jul1Clubs, m.Jul1Members, memberId);
             foreach (var (achKey, baseKey) in MembershipBaselineKey)
             {
                 int fid = fieldIds[achKey];
@@ -2104,8 +2132,65 @@ public partial class GoalSettingService : IGoalSettingService
         result.Message = $"Membership as on {asOf:d MMM yyyy}: {result.ImportedDistricts} district(s) updated"
                        + (result.SkippedRows.Count > 0 ? $", {result.SkippedRows.Count} not in the file" : "")
                        + (rotaract != null ? $"; Rotaract clubs + Rotaractors (July 1st + Achieved) set for {racWritten} district(s)" : "")
-                       + (interact != null ? $"; Interact clubs (July 1st + Achieved) set for {intWritten} district(s)" : "") + ".";
+                       + (interact != null ? $"; Interact clubs (July 1st + Achieved) set for {intWritten} district(s)" : "")
+                       + (targetsRaised > 0 ? $"; {targetsRaised} blank / low target(s) raised (Clubs +10%, Members +3% of July 1st)" : "") + ".";
         return result;
+    }
+
+    // Membership targets that are blank or below "as on July 1st" (user 2026-10-16, automatic on every
+    // Membership import): Clubs → July 1st + 10%, Members → July 1st + 3%, rounded up (122 → 135). Women
+    // are not touched. Every raise is logged in goal_target_autoraise_log (old value kept) - nothing deleted.
+    private static readonly (string TargetKey, decimal Pct)[] MembershipTargetRaise =
+    {
+        ("new_clubs", 0.10m),
+        ("new_members", 0.03m),
+    };
+
+    // The raised target, or null when the target stays: no July 1st figure, or a target already at / above it.
+    internal static decimal? RaisedMembershipTarget(decimal jul1, decimal? current, decimal pct) =>
+        jul1 <= 0 || (current.HasValue && current.Value >= jul1) ? null : Math.Ceiling(jul1 * (1m + pct));
+
+    private static async Task<int> RaiseLowMembershipTargetsAsync(
+        MySqlConnection conn, int yearId, int districtId, decimal jul1Clubs, decimal jul1Members, int memberId)
+    {
+        await conn.ExecuteAsync(@"
+            CREATE TABLE IF NOT EXISTS goal_target_autoraise_log (
+                pk_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                fk_field_id INT NOT NULL,
+                fk_year_id INT NOT NULL,
+                fk_district_id INT NOT NULL,
+                Jul1Value DECIMAL(18,2) NOT NULL,
+                OldValue DECIMAL(18,2) NULL,
+                NewValue DECIMAL(18,2) NOT NULL,
+                created_by INT NULL,
+                created_date DATETIME NOT NULL
+            )");
+        int raised = 0;
+        foreach (var (key, pct) in MembershipTargetRaise)
+        {
+            decimal jul1 = key == "new_clubs" ? jul1Clubs : jul1Members;
+            var fid = await conn.ExecuteScalarAsync<int?>(@"
+                SELECT f.pk_field_id FROM goal_fields f
+                JOIN goal_categories c ON c.pk_category_id = f.fk_category_id AND c.Name = 'Membership'
+                WHERE f.FieldKey = @K AND f.isdeleted = 0 LIMIT 1", new { K = key });
+            if (fid == null) continue;
+            var current = await conn.ExecuteScalarAsync<decimal?>(@"
+                SELECT NumericValue FROM goal_entries
+                WHERE fk_field_id = @F AND fk_year_id = @Y AND EntityType = 'District' AND fk_club_id = 0
+                  AND fk_district_id = @D AND COALESCE(isdeleted, 0) = 0", new { F = fid, Y = yearId, D = districtId });
+            if (RaisedMembershipTarget(jul1, current, pct) is not decimal target) continue;
+            await conn.ExecuteAsync(@"
+                INSERT INTO goal_target_autoraise_log (fk_field_id, fk_year_id, fk_district_id, Jul1Value, OldValue, NewValue, created_by, created_date)
+                VALUES (@F, @Y, @D, @J, @O, @N, @By, NOW())",
+                new { F = fid, Y = yearId, D = districtId, J = jul1, O = current, N = target, By = memberId });
+            await conn.ExecuteAsync(@"
+                INSERT INTO goal_entries (fk_field_id, fk_year_id, EntityType, fk_club_id, fk_district_id, NumericValue, created_by, created_date, isdeleted)
+                VALUES (@F, @Y, 'District', 0, @D, @V, @By, NOW(), 0)
+                ON DUPLICATE KEY UPDATE NumericValue = VALUES(NumericValue), modified_by = @By, modified_date = NOW(), isdeleted = 0",
+                new { F = fid, Y = yearId, D = districtId, V = target, By = memberId });
+            raised++;
+        }
+        return raised;
     }
 
     // Overwrite the 3 Membership monthly fields with date-derived buckets + an "As on Jul 1" baseline.
@@ -2314,7 +2399,7 @@ public partial class GoalSettingService : IGoalSettingService
         // Youth Service / Public Image have no month-wise concept at all (user 2026-09-25).
         if (await IsAnnualOnlyCategoryAsync(conn, categoryId)) return null;
         var districtId = await ResolveDistrictIdAsync(conn, memberId, requestedDistrictId);
-        if (districtId == 0) return null;
+        if (districtId == 0 || await GoalDistrictHiddenAsync(conn, districtId)) return null;
         var (resolvedYearId, _, _) = await ResolveYearAsync(conn, yearId);
         if (resolvedYearId == 0) return null;
         var name = await conn.ExecuteScalarAsync<string>(
@@ -2329,6 +2414,7 @@ public partial class GoalSettingService : IGoalSettingService
         if (districtId <= 0) return null;
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if (await GoalDistrictHiddenAsync(conn, districtId)) return null;
         // Youth Service / Public Image have no month-wise concept at all (user 2026-09-25).
         if (await IsAnnualOnlyCategoryAsync(conn, categoryId)) return null;
 
@@ -2352,6 +2438,7 @@ public partial class GoalSettingService : IGoalSettingService
             throw new InvalidOperationException("This category is annual only - it has no month-wise entry.");
         var districtId = await ResolveDistrictIdAsync(conn, memberId, requestedDistrictId);
         if (districtId == 0) throw new UnauthorizedAccessException("No district admin assignment found.");
+        await EnsureYearRightsAsync(conn, memberId, 0, districtId, request.YearId);
         var isSuperAdmin = await ClubAdminAccessHelper.IsSuperAdminAsync(conn, memberId);
         await SaveMonthlyCoreAsync(conn, categoryId, request.YearId, "District", 0, districtId, request.Month, request.Entries, memberId, restrictToCurrentMonth: !isSuperAdmin);
         return (await GetDistrictMonthlyGoalFormAsync(memberId, categoryId, request.YearId, districtId))!;
@@ -2460,6 +2547,7 @@ public partial class GoalSettingService : IGoalSettingService
             throw new InvalidOperationException(GoalTargetSplitPilot.NotInPilotMessage);
         var (resolvedYearId, _, isEditable) = await ResolveYearAsync(conn, req.YearId);
         if (!isEditable) throw new InvalidOperationException("Past years are read-only and cannot be edited.");
+        await EnsureYearRightsAsync(conn, memberId, 0, districtId, resolvedYearId);
         if ((await GetLockAsync(conn, "District", 0, districtId, categoryId, resolvedYearId)).IsLocked) throw new InvalidOperationException("This category is locked and cannot be edited.");
 
         var form = await GetDistrictMonthlyGoalFormAsync(memberId, categoryId, resolvedYearId, districtId)
@@ -2482,6 +2570,7 @@ public partial class GoalSettingService : IGoalSettingService
             throw new InvalidOperationException(GoalTargetSplitPilot.NotInPilotMessage);
         var (resolvedYearId, _, isEditable) = await ResolveYearAsync(conn, req.YearId);
         if (!isEditable) throw new InvalidOperationException("Past years are read-only and cannot be edited.");
+        await EnsureYearRightsAsync(conn, memberId, clubId, 0, resolvedYearId);
         if ((await GetLockAsync(conn, "Club", clubId, 0, categoryId, resolvedYearId)).IsLocked) throw new InvalidOperationException("This category is locked and cannot be edited.");
 
         var form = await GetClubMonthlyGoalFormAsync(memberId, categoryId, resolvedYearId, clubId)
@@ -2498,7 +2587,7 @@ public partial class GoalSettingService : IGoalSettingService
         // Youth Service / Public Image have no month-wise concept at all (user 2026-09-25).
         if (await IsAnnualOnlyCategoryAsync(conn, categoryId)) return null;
         var clubId = await ResolveClubIdAsync(conn, memberId, requestedClubId);
-        if (clubId == 0) return null;
+        if (clubId == 0 || await GoalClubHiddenAsync(conn, clubId)) return null;
         var (resolvedYearId, _, _) = await ResolveYearAsync(conn, yearId);
         if (resolvedYearId == 0) return null;
         var name = await conn.ExecuteScalarAsync<string>(
@@ -2516,6 +2605,7 @@ public partial class GoalSettingService : IGoalSettingService
             throw new InvalidOperationException("This category is annual only - it has no month-wise entry.");
         var clubId = await ResolveClubIdAsync(conn, memberId, requestedClubId);
         if (clubId == 0) throw new UnauthorizedAccessException("No club admin assignment found.");
+        await EnsureYearRightsAsync(conn, memberId, clubId, 0, request.YearId);
         var isSuperAdmin = await ClubAdminAccessHelper.IsSuperAdminAsync(conn, memberId);
         await SaveMonthlyCoreAsync(conn, categoryId, request.YearId, "Club", clubId, 0, request.Month, request.Entries, memberId, restrictToCurrentMonth: !isSuperAdmin);
         return (await GetClubMonthlyGoalFormAsync(memberId, categoryId, request.YearId, clubId))!;
@@ -2640,7 +2730,7 @@ public partial class GoalSettingService : IGoalSettingService
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var districtId = await ResolveDistrictIdAsync(conn, memberId, requestedDistrictId);
-        if (districtId == 0) return null;
+        if (districtId == 0 || await GoalDistrictHiddenAsync(conn, districtId)) return null;
         var (resolvedYearId, yearLabel, isEditable) = await ResolveYearAsync(conn, yearId);
         if (resolvedYearId == 0) return null;
         var num = await conn.ExecuteScalarAsync<string>(
@@ -2658,6 +2748,7 @@ public partial class GoalSettingService : IGoalSettingService
         if (districtId <= 0) return null;
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if (await GoalDistrictHiddenAsync(conn, districtId)) return null;
 
         if (!await ClubAdminAccessHelper.IsSuperAdminAsync(conn, memberId))
             throw new UnauthorizedAccessException("This district is outside your goal-setting scope.");
@@ -2677,7 +2768,7 @@ public partial class GoalSettingService : IGoalSettingService
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var clubId = await ResolveClubIdAsync(conn, memberId, requestedClubId);
-        if (clubId == 0) return null;
+        if (clubId == 0 || await GoalClubHiddenAsync(conn, clubId)) return null;
         var (resolvedYearId, yearLabel, isEditable) = await ResolveYearAsync(conn, yearId);
         if (resolvedYearId == 0) return null;
         var row = await conn.QueryFirstOrDefaultAsync<dynamic>(
@@ -2896,6 +2987,16 @@ public partial class GoalSettingService : IGoalSettingService
                 Monthly = form.Months.ToDictionary(m => m.Month, _ => (decimal?)null),
                 ClosedMonths = closedMonths,
             });
+        }
+
+        // TRF: when the "Highest" of ALL five funds (Annual Fund, Polio Plus, Endowment, CSR, Total Giving)
+        // is blank or 0, the reports drop the Highest column (user 2026-10-16). One of them filled in
+        // keeps the column for all five. Display only - % never used Highest.
+        if (IsTrfCategory(form.CategoryName))
+        {
+            var refRows = rows.Where(x => x.BaselineIsReferenceOnly).ToList();
+            if (refRows.Count > 0 && refRows.All(x => (x.Baseline ?? 0m) == 0m))
+                foreach (var x in refRows) x.HasBaseline = false;
         }
 
         // PUBLIC IMAGE ONLY: the month-wise form carries just the 8 "Activities" counts, so the reports
@@ -3344,9 +3445,9 @@ public partial class GoalSettingService : IGoalSettingService
     }
 
     // Running monthly TARGET (user 2026-10-09): the year's growth (Target - As on July 1st; the Target
-    // itself for Foundation) split over the 12 months in whole numbers, the whole leftover in the LAST
-    // month (June), shown as a running total from July 1st. 122 -> 135: Jul 123 ... May 133, Jun 135;
-    // 10 -> 13: Jul..May 10, Jun 13. A split the admin saved (pilot) is used as it is.
+    // itself for Foundation) split over the 12 months in whole numbers, the leftover one each from July
+    // (2026-10-16), shown as a running total. From 2026-10-15 the total starts at 0 - As on July 1st is
+    // NOT added: 122 -> 135 gives Jul 1 ... May 11, Jun 13. A split the admin saved (pilot) is used as it is.
     private static Dictionary<int, decimal?> RunningMonthTargets(GoalMetricComputed m, List<GoalMonthPeriodDto> months)
     {
         var outv = new Dictionary<int, decimal?>();
@@ -3358,13 +3459,11 @@ public partial class GoalSettingService : IGoalSettingService
         else if (m.Target.HasValue && months.Count > 0)
         {
             decimal growth = Math.Round(m.Target.Value - start, 0, MidpointRounding.AwayFromZero);
-            if (growth <= 0m) { foreach (var mo in months) outv[mo.Month] = m.Target; return outv; }
-            decimal each = Math.Floor(growth / months.Count);
-            decimal extra = growth - each * months.Count;
-            shares = months.Select((_, i) => each + (i == months.Count - 1 ? extra : 0m)).ToList();
+            if (growth <= 0m) { foreach (var mo in months) outv[mo.Month] = 0m; return outv; }
+            shares = SpreadTarget(growth, months.Count, true);   // see SpreadTarget for the rule (2026-10-16)
         }
         else { foreach (var mo in months) outv[mo.Month] = null; return outv; }
-        decimal run = start;
+        decimal run = 0m;
         for (int i = 0; i < months.Count; i++) { run += shares[i]; outv[months[i].Month] = run; }
         return outv;
     }
@@ -3381,19 +3480,29 @@ public partial class GoalSettingService : IGoalSettingService
         foreach (var (name, rows, months) in perCat)
         {
             if (IsAnnualOnlyCategory(name)) continue;
-            int blockCols = 3 + per * months.Count + 2;
+            // user 2026-10-15: Membership keeps "As on July 1st"; Foundation drops it. The yearly
+            // Achieved + % Achievement sit right after Target, then the months.
+            bool hasBase = name.Equals("Membership", StringComparison.OrdinalIgnoreCase);
+            // "Target Details" = Target − As on July 1st (user 2026-10-16), Membership only, right after Target.
+            int tCol = hasBase ? 3 : 2, dCol = hasBase ? tCol + 1 : 0;
+            int aCol = (hasBase ? dCol : tCol) + 1, pCol = aCol + 1, firstMonthCol = pCol + 1;
+            int blockCols = firstMonthCol - 1 + per * months.Count;
             RenderSectionBand(s, blockCols, name, ref r);
             int hr = r;   // header row (a ref parameter cannot be used inside the local function)
             void TallHeader(int col, string txt)
             {
                 int r = hr;
                 var hc = s.Cell(r, col); hc.Value = txt; StyleHeaderCell(hc); StyleHeaderCell(s.Cell(r + 1, col));
+                hc.Style.Alignment.WrapText = true;   // "As on / July 1st", "Target / Details" on two lines
                 s.Range(r, col, r + 1, col).Merge().Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
             }
             TallHeader(1, "Particulars");
-            TallHeader(2, "As on Jul 1 / Value");
-            TallHeader(3, TargetHeader(name));
-            int c = 4;
+            if (hasBase) TallHeader(2, "As on\nJuly 1st");
+            TallHeader(tCol, TargetHeader(name));
+            if (hasBase) TallHeader(dCol, "Target\nDetails");
+            TallHeader(aCol, "Achieved");
+            TallHeader(pCol, "% Ach.");
+            int c = firstMonthCol;
             foreach (var mo in months)
             {
                 var hc = s.Cell(r, c); hc.Value = mo.Label; StyleHeaderCell(hc);
@@ -3404,8 +3513,6 @@ public partial class GoalSettingService : IGoalSettingService
                 if (per == 3) { var pc = s.Cell(r + 1, c + 2); pc.Value = "Achieved (%)"; StyleHeaderCell(pc); }
                 c += per;
             }
-            TallHeader(c, "Achieved"); c++;
-            TallHeader(c, "% Achievement");
             BorderRow(s, r, blockCols); BorderRow(s, r + 1, blockCols);
             r += 2;
 
@@ -3417,29 +3524,41 @@ public partial class GoalSettingService : IGoalSettingService
                 s.Cell(r, 1).Value = QualifiedLabel(m, rows);
                 if (!m.MonthlyTracked)
                 {
-                    if (m.DisplayText != null) { var dc = s.Cell(r, 3); ExcelFigure.Set(dc, m.DisplayText); dc.Style.Alignment.WrapText = true; }
-                    else SetNumCell(s.Cell(r, 3), m.Target ?? m.Baseline);
+                    if (m.DisplayText != null) { var dc = s.Cell(r, tCol); ExcelFigure.Set(dc, m.DisplayText); dc.Style.Alignment.WrapText = true; }
+                    else SetNumCell(s.Cell(r, tCol), m.Target ?? m.Baseline);
                     BorderRow(s, r, blockCols); r++;
                     continue;
                 }
-                SetNumCell(s.Cell(r, 2), m.BaselineIsReferenceOnly || !m.HasBaseline ? null : m.Baseline);
-                SetNumCell(s.Cell(r, 3), m.Target);
+                if (hasBase) SetNumCell(s.Cell(r, 2), m.BaselineIsReferenceOnly || !m.HasBaseline ? null : m.Baseline);
+                SetNumCell(s.Cell(r, tCol), m.Target);
                 var tgt = RunningMonthTargets(m, months);
-                decimal run = m.BaselineIsReferenceOnly ? 0m : (m.Baseline ?? 0m);
+                // Month cells run from 0 - As on July 1st is NOT added (user 2026-10-15).
+                decimal yearStart = m.BaselineIsReferenceOnly ? 0m : (m.Baseline ?? 0m);
+                if (hasBase) { var dc = s.Cell(r, dCol); SetNumCell(dc, m.Target.HasValue ? m.Target.Value - yearStart : null); dc.Style.Font.Bold = true; }
+                decimal run = 0m;
                 decimal? last = null;
-                c = 4;
+                c = firstMonthCol;
                 foreach (var mo in months)
                 {
-                    SetNumCell(s.Cell(r, c), tgt.TryGetValue(mo.Month, out var tv) ? tv : null);
-                    decimal? ach = null;
-                    if (mo.IsAvailable) { run += (m.Monthly.TryGetValue(mo.Month, out var v) && v.HasValue) ? v.Value : 0m; ach = run; last = run; }
-                    SetNumCell(s.Cell(r, c + 1), ach);
-                    // RCC Goals report (rccOnly): the month's Achieved (%) against its running goal.
-                    if (per == 3) SetPctCell(s.Cell(r, c + 2), ach.HasValue && tv is decimal tgv && tgv > 0 ? Math.Round(ach.Value * 100m / tgv, m.TwoDecimalPct ? 2 : 0, MidpointRounding.AwayFromZero) : null, m.TwoDecimalPct);
+                    tgt.TryGetValue(mo.Month, out var tv);
+                    SetNumCell(s.Cell(r, c), tv);
+                    var achCell = s.Cell(r, c + 1);
+                    if (mo.IsAvailable)
+                    {
+                        run += (m.Monthly.TryGetValue(mo.Month, out var v) && v.HasValue) ? v.Value : 0m;
+                        last = run;
+                        SetNumCell(achCell, run);
+                        ColourStatusCell(achCell, MonthStatus(tv, run));
+                        if (per == 3) SetPctCell(s.Cell(r, c + 2), tv is decimal tgv && tgv > 0 ? Math.Round(run * 100m / tgv, m.TwoDecimalPct ? 2 : 0, MidpointRounding.AwayFromZero) : null, m.TwoDecimalPct);
+                    }
+                    else { SetNumCell(achCell, (decimal?)null); if (per == 3) SetNumCell(s.Cell(r, c + 2), (decimal?)null); }
                     c += per;
                 }
-                var ac = s.Cell(r, c); SetNumCell(ac, last); ac.Style.Font.Bold = true; c++;
-                SetPctCell(s.Cell(r, c), last.HasValue ? PctAtMonth(m, last.Value) : (decimal?)null, m.TwoDecimalPct);
+                // Yearly Achieved = the sum of the months (user 2026-10-15); % = that sum ÷ (Target − As on
+                // July 1st), ÷ Target for Foundation - PctAtMonth on (As on July 1st + sum) is exactly that.
+                var ac = s.Cell(r, aCol); SetNumCell(ac, last); ac.Style.Font.Bold = true;
+                if (last.HasValue) ColourStatusCell(ac, MonthStatus(m.Target.HasValue ? m.Target.Value - yearStart : null, last.Value));
+                SetPctCell(s.Cell(r, pCol), last.HasValue ? PctAtMonth(m, yearStart + last.Value) : (decimal?)null, m.TwoDecimalPct);
                 BorderRow(s, r, blockCols); r++;
             }
             r++; // spacer between categories
@@ -3493,7 +3612,7 @@ public partial class GoalSettingService : IGoalSettingService
     private async Task<byte[]?> BuildAllClubsMonthlyExcelCoreAsync(MySqlConnection conn, int districtId, int? yearId,
         bool excludeRotaract = false)
     {
-        if (districtId == 0) return null;
+        if (districtId == 0 || await GoalDistrictHiddenAsync(conn, districtId)) return null;
         var (resolvedYearId, yearLabel, isEditable) = await ResolveYearAsync(conn, yearId);
         if (resolvedYearId == 0) return null;
         var num = await conn.ExecuteScalarAsync<string>(
@@ -3619,6 +3738,9 @@ public partial class GoalSettingService : IGoalSettingService
                 if (!catMetricLabels.TryGetValue(cat, out var lbls)) { lbls = new(); catMetricLabels[cat] = lbls; catOrder.Add(cat); }
                 for (int i = lbls.Count; i < rows.Count; i++)
                     lbls.Add((rows[i].GroupName, ReportLabel(rows[i].Label), rows[i].BaselineLabel, rows[i].HasBaseline, rows[i].SingleValue));
+                // The TRF Highest column stays when ANY entity has a Highest (user 2026-10-16).
+                for (int i = 0; i < Math.Min(lbls.Count, rows.Count); i++)
+                    if (rows[i].HasBaseline && !lbls[i].HasBaseline) lbls[i] = lbls[i] with { HasBaseline = true };
                 // Youth Service / Public Image are annual only (user 2026-09-25): leave their month
                 // label list EMPTY and every Month wise block for them collapses to zero width, while
                 // their Till Date columns on sheet 1 stay exactly as they are.
@@ -3933,7 +4055,10 @@ public partial class GoalSettingService : IGoalSettingService
                    (SELECT DATE_FORMAT(MAX(COALESCE(e.modified_date, e.created_date)), '%Y-%m-%d %H:%i')
                       FROM goal_entries e JOIN goal_fields f ON f.pk_field_id = e.fk_field_id AND f.isdeleted = 0
                      WHERE f.fk_category_id = @CategoryId AND e.fk_year_id = @YearId
-                       AND e.EntityType = 'Club' AND e.fk_club_id = c.pk_club_id AND e.isdeleted = 0) AS lastUpdatedDate
+                       AND e.EntityType = 'Club' AND e.fk_club_id = c.pk_club_id AND e.isdeleted = 0) AS lastUpdatedDate,
+                   (SELECT l.IsLocked FROM goal_locks l
+                     WHERE l.EntityType = 'Club' AND l.fk_club_id = c.pk_club_id AND l.fk_district_id = 0
+                       AND l.fk_category_id = @CategoryId AND l.fk_year_id = @YearId) AS isLocked
             FROM club_master c
             WHERE c.fk_district_id = @DistrictId AND c.isdeleted = 0 AND c.IsActive = 1
               AND {HierarchyScopeSql.ClubLive("c")}
@@ -3946,6 +4071,7 @@ public partial class GoalSettingService : IGoalSettingService
             ClubName = (string)r.clubName,
             HasAnyGoalSet = Convert.ToInt32(r.entryCount ?? 0L) > 0,
             LastUpdatedDate = r.lastUpdatedDate as string,
+            IsLocked = r.isLocked != null && Convert.ToBoolean(r.isLocked),
         }).ToList();
     }
 
@@ -4679,7 +4805,10 @@ public partial class GoalSettingService : IGoalSettingService
                    (SELECT DATE_FORMAT(MAX(COALESCE(e.modified_date, e.created_date)), '%Y-%m-%d %H:%i')
                       FROM goal_entries e JOIN goal_fields f ON f.pk_field_id = e.fk_field_id AND f.isdeleted = 0
                      WHERE f.fk_category_id = @CategoryId AND e.fk_year_id = @YearId
-                       AND e.EntityType = 'District' AND e.fk_district_id = d.pk_district_id AND e.isdeleted = 0) AS lastUpdatedDate
+                       AND e.EntityType = 'District' AND e.fk_district_id = d.pk_district_id AND e.isdeleted = 0) AS lastUpdatedDate,
+                   (SELECT l.IsLocked FROM goal_locks l
+                     WHERE l.EntityType = 'District' AND l.fk_district_id = d.pk_district_id AND l.fk_club_id = 0
+                       AND l.fk_category_id = @CategoryId AND l.fk_year_id = @YearId) AS isLocked
             FROM district_master d
             LEFT JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id
             WHERE d.isdeleted = 0 AND d.IsActive = 1 AND {HierarchyScopeSql.DistrictLive("d")}
@@ -4695,6 +4824,7 @@ public partial class GoalSettingService : IGoalSettingService
             ZoneName = r.zoneName as string,
             HasAnyGoalSet = Convert.ToInt32(r.entryCount ?? 0L) > 0,
             LastUpdatedDate = r.lastUpdatedDate as string,
+            IsLocked = r.isLocked != null && Convert.ToBoolean(r.isLocked),
         }).ToList();
     }
 
@@ -5056,18 +5186,23 @@ public partial class GoalSettingService : IGoalSettingService
         var wb = new XLWorkbook();
         var ws = wb.Worksheets.Add("Messages");
         ws.Column(1).Width = 6; ws.Column(2).Width = 18; ws.Column(3).Width = 16; ws.Column(4).Width = 20;
-        ws.Column(5).Width = 28; ws.Column(6).Width = 70; ws.Column(7).Width = 22;
+        ws.Column(5).Width = 28; ws.Column(6).Width = 70; ws.Column(7).Width = 22; ws.Column(8).Width = 24;
         int r = 1;
-        RenderTitleBand(ws, 7, "Goal Messages Report",
+        RenderTitleBand(ws, 8, "Goal Messages Report",
             $"{zoneName}   ·   Rotary Year {yearLabel}   ·   Generated {DateTime.UtcNow:dd MMM yyyy, hh:mm tt}", ref r);
-        string[] hs = { "Sr No", "Category", "District", "Role", "From", "Message", "Date & Time" };
+        // "Entered by" (upstream 2026-10-16): who really typed it - a district message shows the DG as "From".
+        string[] hs = { "Sr No", "Category", "District", "Role", "From", "Message", "Date & Time", "Entered by" };
         for (int c = 0; c < hs.Length; c++) { var cell = ws.Cell(r, c + 1); cell.Value = hs[c]; StyleHeaderCell(cell); }
         r++;
         // The District Admin / DG messages (user 2026-10-09).
         var all = (await DistrictSideReportRowsAsync(conn, memberId, yearId, zoneId, categoryId, districtId))
             .Select(d => (Sort: d.CategorySort, Cat: d.CategoryName, Did: d.DistrictId, Dnum: d.DistrictNumber,
                 Role: d.FromRole ?? "District Admin", From: d.FromName, Msg: d.Text,
-                Dt: ZoneTime.Print(d.Created, "dd MMM yyyy, hh:mm tt"), Raw: d.Created)).ToList();
+                Dt: ZoneTime.Print(d.Created, "dd MMM yyyy, hh:mm tt"), Raw: d.Created, Entered: d.FromName)).ToList();
+        // One-to-one chats are PRIVATE - not in the report (upstream 2026-10-19). Group messages are;
+        // "From" reads "Sender → Group".
+        foreach (var d in await GroupReportRowsAsync(conn, zoneId, yearId, categoryId, districtId))
+            all.Add((d.Sort, d.Cat, d.Did, d.Dnum ?? "", d.Role, d.From, d.Msg, d.Dt, d.Raw, d.Entered));
         int sr = 1;
         foreach (var row in all.OrderBy(x => x.Sort).ThenBy(x => x.Raw))
         {
@@ -5079,6 +5214,7 @@ public partial class GoalSettingService : IGoalSettingService
             ws.Cell(r, 6).Value = row.Msg;
             ws.Cell(r, 6).Style.Alignment.WrapText = true;
             ws.Cell(r, 7).Value = row.Dt;
+            ws.Cell(r, 8).Value = row.Entered;
             r++;
         }
         if (sr == 1) ws.Cell(r, 1).Value = "No messages for this filter.";
@@ -5309,17 +5445,23 @@ public partial class GoalSettingService : IGoalSettingService
     // Validates the uploaded club sheet is the Monthly Contribution Report — the first-row headers
     // must match the fixed layout. Throws a clear error on any column mismatch (comparison is
     // whitespace/newline-insensitive and substring-based to tolerate "Annual Fund\nYTD" / "-- Total --").
-    private static void ValidateMcrHeader(ClosedXML.Excel.IXLWorksheet ws)
+    // Returns the header row. Some Rotary exports ("MCR Report Detail") leave row 1 empty and put the
+    // headers on row 2 (user 2026-10-16) - the first row (within 10) whose column 1 reads "Club No" is used.
+    private static int ValidateMcrHeader(ClosedXML.Excel.IXLWorksheet ws)
     {
         static string Norm(string? s) => System.Text.RegularExpressions.Regex.Replace((s ?? "").ToLowerInvariant(), @"[^a-z0-9]", "");
+        int hdr = 1;
+        for (int r = 1; r <= 10; r++)
+            if (Norm(ws.Row(r).Cell(1).GetString()).Contains("clubno")) { hdr = r; break; }
         for (int i = 0; i < McrExpectedHeaders.Length; i++)
         {
-            var actual = Norm(ws.Row(1).Cell(i + 1).GetString());
+            var actual = Norm(ws.Row(hdr).Cell(i + 1).GetString());
             var expected = Norm(McrExpectedHeaders[i]);
             if (!actual.Contains(expected))
                 throw new InvalidOperationException(
                     $"This file doesn't match the Monthly Contribution Report format — column {i + 1} should be \"{McrExpectedHeaders[i]}\". Please upload the exact MCR Excel from Rotary.");
         }
+        return hdr;
     }
 
     // CLUB Foundation import — Year only. The MCR Excel carries EVERY district's clubs in one file;
@@ -5354,15 +5496,24 @@ public partial class GoalSettingService : IGoalSettingService
             foreach (var pr in priorRows) monthPriorCum[((int)pr.f, (int)pr.c)] = Convert.ToDecimal(pr.s);
         }
 
-        // SYNCED clubs only, every district: ClubRotaryId -> pk_club_id (the file is not district-scoped).
-        // Non-synced clubs (test/manual) are intentionally excluded — only Rotary.org-synced clubs import.
+        // Every ACTIVE club, synced or not (user 2026-10-16): ClubRotaryId -> (club, synced, district).
+        // A SYNCED club gets its own Foundation figures; EVERY matched Rotary club (synced or not) counts
+        // towards its district's total, so a district with non-synced clubs is no longer short (3292 was 0
+        // with 1 of 166 clubs synced). A synced row wins when one Club No is on two rows.
         var clubMap = (await conn.QueryAsync<dynamic>(@"
-            SELECT pk_club_id AS id, ClubRotaryId AS rid FROM club_master
-            WHERE COALESCE(isdeleted, 0) = 0 AND COALESCE(IsSyncedFromRotaryOrg, 0) = 1
-              AND ClubRotaryId IS NOT NULL AND ClubRotaryId <> ''"))
+            SELECT pk_club_id AS id, ClubRotaryId AS rid, COALESCE(IsSyncedFromRotaryOrg, 0) AS sy, COALESCE(fk_district_id, 0) AS d
+            FROM club_master
+            WHERE COALESCE(isdeleted, 0) = 0 AND ClubRotaryId IS NOT NULL AND ClubRotaryId <> ''"))
             .GroupBy(c => ((string)c.rid).Trim())
             .Where(g => !string.IsNullOrEmpty(g.Key))
-            .ToDictionary(g => g.Key, g => (int)g.First().id);
+            .ToDictionary(g => g.Key, g =>
+            {
+                var c = g.OrderByDescending(x => Convert.ToInt32(x.sy)).First();
+                return (Id: (int)c.id, Synced: Convert.ToInt32(c.sy) == 1, District: Convert.ToInt32(c.d));
+            });
+        // District totals straight from the file: (district, club field) -> sum over its Rotary clubs.
+        var districtSums = new Dictionary<(int d, string k), decimal>();
+        int nonSyncedClubs = 0, rotaractRows = 0;
 
         var fieldIds = (await conn.QueryAsync<dynamic>(
             "SELECT FieldKey AS k, pk_field_id AS id FROM goal_fields WHERE FieldKey IN @Keys AND isdeleted = 0",
@@ -5371,7 +5522,7 @@ public partial class GoalSettingService : IGoalSettingService
 
         using var workbook = new ClosedXML.Excel.XLWorkbook(excelStream);
         var ws = workbook.Worksheets.First();
-        ValidateMcrHeader(ws); // throws with the bad column number on a format mismatch
+        int headerRow = ValidateMcrHeader(ws); // throws with the bad column number on a format mismatch
         int lastRow = ws.LastRowUsed()?.RowNumber() ?? 1;
 
         var result = new GoalFoundationImportResultDto { YearId = yearId };
@@ -5427,12 +5578,14 @@ public partial class GoalSettingService : IGoalSettingService
             monthly.Clear();
         }
 
-        for (int row = 2; row <= lastRow; row++)
+        for (int row = headerRow + 1; row <= lastRow; row++)
         {
             var no = ws.Row(row).Cell(1).GetString().Trim();
             var name = ws.Row(row).Cell(2).GetString().Trim();
             if (string.IsNullOrEmpty(no) && string.IsNullOrEmpty(name)) continue; // blank spacer row
             if (IsNonClubRow(name)) continue;                                     // district / grand total row
+            // Rotaract clubs are not Rotary clubs: never imported, never counted (user 2026-10-16).
+            if (name.Contains("rotaract club", StringComparison.OrdinalIgnoreCase)) { rotaractRows++; continue; }
             if (string.IsNullOrEmpty(no))                                         // club row with no id → list it
             {
                 result.SkippedRows.Add(new GoalFoundationImportSkippedRowDto
@@ -5443,16 +5596,20 @@ public partial class GoalSettingService : IGoalSettingService
                 continue;
             }
 
-            if (!clubMap.TryGetValue(no, out int clubId))
+            if (!clubMap.TryGetValue(no, out var club))
             {
-                // Club No not matched to a SYNCED club (either not in the system, or not Rotary.org-synced) — skip but list it.
+                // Club No not in the system as an active club - skip but list it.
                 result.SkippedRows.Add(new GoalFoundationImportSkippedRowDto
                 {
                     Row = row, ClubNo = no, ClubName = name,
-                    Reason = "Club No not found or club is not synced from Rotary.org — skipped.",
+                    Reason = "Club No not found among the active clubs - skipped.",
                 });
                 continue;
             }
+            int clubId = club.Id;
+            if (!club.Synced) nonSyncedClubs++;
+            if (club.District > 0)
+                foreach (var m in ClubToDistrictFoundation) districtSums.TryAdd((club.District, m.ClubKey), 0m);
 
             foreach (var (col, key) in McrClubColumns)
             {
@@ -5475,6 +5632,11 @@ public partial class GoalSettingService : IGoalSettingService
                 // Money and % are kept to 2 decimals (21.2765957446809 -> 21.28; user 2026-10-06).
                 value = Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
+                // The district total counts every matched Rotary club, synced or not.
+                if (club.District > 0 && districtSums.ContainsKey((club.District, key)))
+                    districtSums[(club.District, key)] += value;
+                if (!club.Synced) continue;   // a non-synced club's own figures are not stored
+
                 annual.Add((fieldId, clubId, value));
                 if (writeMonthly && MonthlyCollectedToTarget.ContainsKey(key))
                 {
@@ -5496,13 +5658,16 @@ public partial class GoalSettingService : IGoalSettingService
         // Club imports move independently of the district ones - see RecordFoundationImportMonthAsync.
         if (writeMonthly) await RecordFoundationImportMonthAsync(conn, yearId, "Club", month, memberId);
 
-        // Districts follow their clubs: each district's Foundation Achieved = the sum of its SYNCED clubs.
-        var districtsRolledUp = await RollUpClubFoundationToDistrictsAsync(conn, yearId, month, memberId, clubsTouched);
+        // Districts: each district's Foundation Achieved = the sum of ALL its Rotary clubs in this file,
+        // synced and non-synced (user 2026-10-16). Rotaract rows and the district's own row are not added.
+        var districtsRolledUp = await RollUpClubFoundationToDistrictsAsync(conn, yearId, month, memberId, clubsTouched, districtSums);
 
         result.ImportedDistricts = clubsTouched.Count; // reused as the club count for the UI
         result.Message = $"Imported {clubsTouched.Count} synced club(s), {result.ValuesWritten} value(s). "
-                       + $"{result.SkippedRows.Count} club row(s) skipped (not found or not synced from Rotary.org). "
-                       + $"{districtsRolledUp} district(s) updated with the sum of their synced clubs.";
+                       + $"{nonSyncedClubs} non-synced club(s) counted in their district only. "
+                       + $"{rotaractRows} Rotaract row(s) left out. "
+                       + $"{result.SkippedRows.Count} club row(s) skipped (not among the active clubs). "
+                       + $"{districtsRolledUp} district(s) updated with the sum of all their Rotary clubs.";
         return result;
     }
 
@@ -5524,14 +5689,17 @@ public partial class GoalSettingService : IGoalSettingService
     // amount for that month is also stored the way the district import does it:
     // district YTD - the earlier Rotary-year months already recorded. 2 decimals, like the clubs.
     private async Task<int> RollUpClubFoundationToDistrictsAsync(
-        MySqlConnection conn, int yearId, int month, int memberId, HashSet<int> clubsTouched)
+        MySqlConnection conn, int yearId, int month, int memberId, HashSet<int> clubsTouched,
+        Dictionary<(int d, string k), decimal>? fileSums = null)
     {
-        if (clubsTouched.Count == 0) return 0;
         bool writeMonthly = month is >= 1 and <= 12;
-
-        var districtIds = (await conn.QueryAsync<int>(
-            "SELECT DISTINCT fk_district_id FROM club_master WHERE pk_club_id IN @Ids AND COALESCE(fk_district_id, 0) > 0",
-            new { Ids = clubsTouched })).ToList();
+        // fileSums (user 2026-10-16): the totals worked out from the file over every Rotary club,
+        // synced and non-synced. Without it: the old sum of the synced clubs' stored figures.
+        var districtIds = fileSums != null
+            ? fileSums.Keys.Select(x => x.d).Distinct().ToList()
+            : clubsTouched.Count == 0 ? new List<int>() : (await conn.QueryAsync<int>(
+                "SELECT DISTINCT fk_district_id FROM club_master WHERE pk_club_id IN @Ids AND COALESCE(fk_district_id, 0) > 0",
+                new { Ids = clubsTouched })).ToList();
         if (districtIds.Count == 0) return 0;
 
         var keys = ClubToDistrictFoundation.SelectMany(m => new[] { m.ClubKey, m.DistrictKey }).ToArray();
@@ -5539,7 +5707,7 @@ public partial class GoalSettingService : IGoalSettingService
             "SELECT FieldKey AS k, pk_field_id AS id FROM goal_fields WHERE FieldKey IN @Keys AND isdeleted = 0",
             new { Keys = keys })).ToDictionary(x => x.k, x => x.id);
 
-        var sums = (await conn.QueryAsync<(int d, string k, decimal s)>(@"
+        var sums = fileSums ?? (await conn.QueryAsync<(int d, string k, decimal s)>(@"
             SELECT c.fk_district_id AS d, f.FieldKey AS k, COALESCE(SUM(e.NumericValue), 0) AS s
             FROM goal_entries e
             JOIN goal_fields f ON f.pk_field_id = e.fk_field_id

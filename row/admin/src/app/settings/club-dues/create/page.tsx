@@ -1,5 +1,6 @@
 "use client";
 
+import { moneyText } from "@/lib/money";
 import { useEffect, useState, useRef, Suspense } from "react";
 import dynamic from "next/dynamic";
 import "react-quill-new/dist/quill.snow.css";
@@ -831,7 +832,7 @@ function CreateClubDuesInner() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Offline per-member Rate ({cur})<span className="text-destructive ml-1">*</span></Label>
-              <Input type="number" value={offlineRate} onChange={(e) => setOfflineRate(e.target.value)} placeholder="e.g. 100" />
+              <Input type="number" min="0" step="0.01" value={offlineRate} onChange={(e) => setOfflineRate(moneyText(e.target.value))} placeholder="e.g. 100" />
             </div>
             {SPLITS_ON && renderVendorSection("Offline Split", offlineVendorRows, updateOfflineRow, addOfflineRow, removeOfflineRow, offlineFilledRows, offlineSplitTotal, offlineSplitOk, offlineRate)}
             <div className="space-y-2">
@@ -859,7 +860,7 @@ function CreateClubDuesInner() {
             <h3 className="m-0 text-body-medium text-text-primary">Online payment</h3>
             <div className="space-y-2 sm:max-w-[calc(50%-0.5rem)]">
               <Label>Online per-member Rate ({cur})<span className="text-destructive ml-1">*</span></Label>
-              <Input type="number" value={onlineRate} onChange={(e) => setOnlineRate(e.target.value)} placeholder="e.g. 103" />
+              <Input type="number" min="0" step="0.01" value={onlineRate} onChange={(e) => setOnlineRate(moneyText(e.target.value))} placeholder="e.g. 103" />
             </div>
             {SPLITS_ON && renderVendorSection("Online Split (Razorpay Route)", onlineVendorRows, updateOnlineRow, addOnlineRow, removeOnlineRow, onlineFilledRows, onlineSplitTotal, onlineSplitOk, onlineRate)}
           </div>
@@ -875,7 +876,7 @@ function CreateClubDuesInner() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-xl">
           <div className="space-y-2">
             <Label>Per-member Rate ({cur})<span className="text-destructive ml-1">*</span></Label>
-            <Input type="number" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="e.g. 100" />
+            <Input type="number" min="0" step="0.01" value={rate} onChange={(e) => setRate(moneyText(e.target.value))} placeholder="e.g. 100" />
             <p className="text-xs text-text-secondary">Default for all clubs; override per club in the next step.</p>
           </div>
           <div className="space-y-2">
@@ -1022,7 +1023,7 @@ function CreateClubDuesInner() {
                   <tr key={c.id} className="border-t">
                     <td className="p-2">{c.clubName}{!c.isSyncedFromRotaryOrg && <span className="ms-2 rounded bg-status-orange-background px-1.5 py-0.5 text-caption-1-regular text-status-orange-text">non-sync</span>}</td>
                     <td className="p-2 text-center">{c.totalMembers}</td>
-                    {isOffline && <td className="p-2"><Input type="number" className="h-8" value={clubOfflineOverrides[c.id] ?? offlineRate} onChange={(e) => setClubOfflineOverrides((p) => ({ ...p, [c.id]: e.target.value }))} /></td>}
+                    {isOffline && <td className="p-2"><Input type="number" min="0" step="0.01" className="h-8" value={clubOfflineOverrides[c.id] ?? offlineRate} onChange={(e) => setClubOfflineOverrides((p) => ({ ...p, [c.id]: moneyText(e.target.value) }))} /></td>}
                     {isOffline && selectedOfflineVendors.map((sv) => (
                       <td key={`off-${sv.routeAccountId}`} className="p-2">
                         <Input type="number" className={`h-8 ${!clubOfflineBalanced(c) ? "ring-2! ring-status-rose-text!" : ""}`} value={clubOfflineSplits[c.id]?.[sv.routeAccountId] ?? sv.value}
@@ -1034,7 +1035,7 @@ function CreateClubDuesInner() {
                         {amountType === "2" ? `${clubOfflineBalance(c)}%` : `${cur}${clubOfflineBalance(c)}`}
                       </td>
                     )}
-                    {isOnline && <td className="p-2"><Input type="number" className="h-8" value={clubOnlineOverrides[c.id] ?? onlineRate} onChange={(e) => setClubOnlineOverrides((p) => ({ ...p, [c.id]: e.target.value }))} /></td>}
+                    {isOnline && <td className="p-2"><Input type="number" min="0" step="0.01" className="h-8" value={clubOnlineOverrides[c.id] ?? onlineRate} onChange={(e) => setClubOnlineOverrides((p) => ({ ...p, [c.id]: moneyText(e.target.value) }))} /></td>}
                     {isOnline && selectedOnlineVendors.map((sv) => (
                       <td key={`on-${sv.routeAccountId}`} className="p-2">
                         <Input type="number" className={`h-8 ${!clubOnlineBalanced(c) ? "ring-2! ring-status-rose-text!" : ""}`} value={clubOnlineSplits[c.id]?.[sv.routeAccountId] ?? sv.value}
@@ -1091,7 +1092,7 @@ function CreateClubDuesInner() {
                   <tr key={c.id} className="border-t">
                     <td className="p-2">{c.clubName}{!c.isSyncedFromRotaryOrg && <span className="ms-2 rounded bg-status-orange-background px-1.5 py-0.5 text-caption-1-regular text-status-orange-text">non-sync</span>}</td>
                     <td className="p-2 text-center">{c.totalMembers}</td>
-                    <td className="p-2"><Input type="number" className="h-8" value={clubOverrides[c.id] ?? rate} onChange={(e) => setClubOverrides((p) => ({ ...p, [c.id]: e.target.value }))} /></td>
+                    <td className="p-2"><Input type="number" min="0" step="0.01" className="h-8" value={clubOverrides[c.id] ?? rate} onChange={(e) => setClubOverrides((p) => ({ ...p, [c.id]: moneyText(e.target.value) }))} /></td>
                     {selectedVendors.map((sv) => (
                       <td key={sv.routeAccountId} className="p-2">
                         <Input type="number" className={`h-8 ${!clubBalanced(c) ? "ring-2! ring-status-rose-text!" : ""}`} value={clubSplits[c.id]?.[sv.routeAccountId] ?? sv.value}

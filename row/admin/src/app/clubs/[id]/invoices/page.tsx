@@ -2,6 +2,7 @@
 
 // Club invoices and statements (gap #7): dues and item invoices, recorded payments, balances, statements, products
 // and the QuickBooks export. All rules (numbering, splits, validation) live in the API; this page only collects input.
+import { moneyText } from "@/lib/money";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -367,7 +368,7 @@ function ProductsTab({ clubId, state, money, onError }: { clubId: number; state:
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5"><Label htmlFor="p-name">Name</Label><Input id="p-name" maxLength={150} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
               <div className="flex flex-col gap-1.5 sm:col-span-2"><Label htmlFor="p-desc">Description</Label><Input id="p-desc" maxLength={300} value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} /></div>
-              <div className="flex flex-col gap-1.5"><Label htmlFor="p-price">Price</Label><Input id="p-price" type="number" min="0" step="0.01" value={edit.unitAmount} onChange={(e) => setEdit({ ...edit, unitAmount: e.target.value })} /></div>
+              <div className="flex flex-col gap-1.5"><Label htmlFor="p-price">Price</Label><Input id="p-price" type="number" min="0" step="0.01" value={edit.unitAmount} onChange={(e) => setEdit({ ...edit, unitAmount: moneyText(e.target.value) })} /></div>
               <label className="flex items-center gap-2 self-end pb-2 text-body-regular text-text-primary"><Checkbox checked={edit.isActive} onCheckedChange={(c) => setEdit({ ...edit, isActive: c === true })} />Active (offered on new invoices)</label>
             </div>
             <DialogFooter className="flex-row justify-end">
@@ -523,7 +524,7 @@ function NewInvoiceDialog({ clubId, today, members, products, money, onClose, on
               </select>
               <Input aria-label="Description" className="col-span-4" maxLength={300} placeholder="Description" value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} />
               <Input aria-label="Quantity" className="col-span-2" type="number" min="0" step="1" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} />
-              <Input aria-label="Unit price" className="col-span-2" type="number" min="0" step="0.01" placeholder="Price" value={l.unitAmount} onChange={(e) => setLine(i, { unitAmount: e.target.value })} />
+              <Input aria-label="Unit price" className="col-span-2" type="number" min="0" step="0.01" placeholder="Price" value={l.unitAmount} onChange={(e) => setLine(i, { unitAmount: moneyText(e.target.value) })} />
               <Button variant="ghost" className="col-span-1" aria-label="Remove line" disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>x</Button>
             </div>
           ))}
@@ -584,7 +585,7 @@ function PaymentDialog({ clubId, today, members, money, onClose, onDone }: {
             {members.map((m) => <option key={m.id} value={m.id}>{m.memberName}</option>)}
           </select></div>
         <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5"><Label htmlFor="pay-amount">Amount</Label><Input id="pay-amount" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label htmlFor="pay-amount">Amount</Label><Input id="pay-amount" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(moneyText(e.target.value))} /></div>
           <div className="flex flex-col gap-1.5"><Label htmlFor="pay-date">Date received</Label><Input id="pay-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div className="flex flex-col gap-1.5"><Label htmlFor="pay-method">Method</Label>
             <select id="pay-method" className={SELECT} value={method} onChange={(e) => setMethod(e.target.value as "cash" | "cheque" | "bank")}>
@@ -603,7 +604,7 @@ function PaymentDialog({ clubId, today, members, money, onClose, onDone }: {
                 <span className="col-span-5 truncate" title={i.description ?? ""}>{i.description}</span>
                 <span className="col-span-2 text-right">{money(i.balance)}</span>
                 <Input aria-label={`Amount for ${i.invoiceNo}`} className="col-span-2" type="number" min="0" step="0.01" value={split[i.id] ?? ""}
-                  onChange={(e) => setSplit((s) => ({ ...s, [i.id]: e.target.value }))} />
+                  onChange={(e) => setSplit((s) => ({ ...s, [i.id]: moneyText(e.target.value) }))} />
               </div>
             ))}
             <p className="text-right text-sm">Applied {money(applied)}, credit {money(Math.max(0, (Number(amount) || 0) - applied))}</p>

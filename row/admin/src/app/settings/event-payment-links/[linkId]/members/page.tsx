@@ -77,6 +77,7 @@ export default function EventMembersPage() {
 
   useEffect(() => {
     (async () => {
+      if (!Number.isInteger(linkId)) return; // no numeric link id in the URL: nothing to ask the API for
       try {
         const detail = await getEventPaymentLinkDetail(linkId);
         setLinkDetail(detail);
@@ -85,6 +86,11 @@ export default function EventMembersPage() {
   }, [linkId]);
 
   const fetchPaid = useCallback(async () => {
+    if (!Number.isInteger(linkId)) {
+      setPaidLoading(false);
+      setErrorMessage("Payment link not found.");
+      return;
+    }
     try {
       setPaidLoading(true);
       const data = await getEventMembers(linkId, true, search || undefined);
@@ -94,6 +100,10 @@ export default function EventMembersPage() {
   }, [linkId, search]);
 
   const fetchUnpaid = useCallback(async () => {
+    if (!Number.isInteger(linkId)) {
+      setUnpaidLoading(false);
+      return;
+    }
     try {
       setUnpaidLoading(true);
       const data = await getEventMembers(linkId, false, search || undefined);

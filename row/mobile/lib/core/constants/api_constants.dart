@@ -198,4 +198,25 @@ class ApiConstants {
       '$goalSettingBase/districts/$categoryId${_q({'yearId': yearId, 'districtId': districtId})}';
   static String goalDistrictSave(int categoryId, {int? districtId}) =>
       '$goalSettingBase/districts/$categoryId${_q({'districtId': districtId})}';
+
+  // -- Month-wise forms and the quarterly / month-wise target split (own club / district) --
+  static String goalMonthlyClubForm(int categoryId, {int? yearId, int? clubId}) =>
+      '$goalSettingBase/monthly/clubs/$categoryId${_q({'yearId': yearId, 'clubId': clubId})}';
+  static String goalMonthlyDistrictForm(int categoryId, {int? yearId, int? districtId}) =>
+      '$goalSettingBase/monthly/districts/$categoryId${_q({'yearId': yearId, 'districtId': districtId})}';
+  static String goalTargetSplitClub(int categoryId, {int? clubId}) =>
+      '$goalSettingBase/targets/split/clubs/$categoryId${_q({'clubId': clubId})}';
+  static String goalTargetSplitDistrict(int categoryId, {int? districtId}) =>
+      '$goalSettingBase/targets/split/districts/$categoryId${_q({'districtId': districtId})}';
+
+  // -- Read-only matrices. Served by the web controller only; the app's login carries the same roles. --
+  static const String goalSettingWebBase = '/api/goal-setting';
+  // District Admin's own "all my clubs" matrices (Rotaract clubs left out by the server).
+  static String goalDistrictClubsMatrix(int categoryId, int districtId, int yearId) =>
+      '$goalSettingWebBase/districts/$categoryId/clubs-matrix?yearId=$yearId&districtId=$districtId';
+  static String goalDistrictClubsMonthlyMatrix(int categoryId, int districtId, int yearId) =>
+      '$goalSettingWebBase/districts/$categoryId/clubs-monthly-matrix?yearId=$yearId&districtId=$districtId';
+  // Districts of one zone as rows. The server answers Super Admin only (an empty matrix for anyone else).
+  static String goalDistrictSummaryMatrix(int zoneId, int yearId) =>
+      '$goalSettingWebBase/district-summary-matrix?zoneId=$zoneId&yearId=$yearId';
 }

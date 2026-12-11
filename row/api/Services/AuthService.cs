@@ -401,9 +401,16 @@ public class AuthService : IAuthService
             "sp_auth_mark_token_used",
             new { p_TokenId = tokenId },
             commandType: CommandType.StoredProcedure);
+        await CloseOpenResetLinksAsync(connection, memberId);
 
         return new { message = "Password reset successfully." };
     }
+
+    // SEC-S-013: once the password is set, older reset links of this member (up to 8 hours old) stop working.
+    internal const string CloseOpenResetLinksSql =
+        "UPDATE password_reset_tokens SET IsUsed = 1, UsedDate = NOW() WHERE fk_member_master_profile_id = @Id AND IsUsed = 0";
+    private static Task CloseOpenResetLinksAsync(MySqlConnection connection, int memberId) =>
+        connection.ExecuteAsync(CloseOpenResetLinksSql, new { Id = memberId });
 
     public async Task<object> ChangePasswordAsync(int memberId, ChangePasswordRequestDto request)
     {
@@ -441,6 +448,7 @@ public class AuthService : IAuthService
             "sp_auth_change_password",
             new { p_CredId = credId, p_Hash = newHash },
             commandType: CommandType.StoredProcedure);
+        await CloseOpenResetLinksAsync(connection, memberId);
 
         // Send password changed confirmation email
         var member = await connection.QueryFirstOrDefaultAsync<dynamic>(
@@ -508,7 +516,8 @@ public class AuthService : IAuthService
             new("memberId", memberId.ToString()),
             new("name", name),
             new("email", email),
-            new("roles", string.Join(",", roles))
+            new("roles", string.Join(",", roles)),
+            TokenFreshness.IssuedNow()
         };
         if (mustChangePassword) claims.Add(new Claim(TemporaryPasswordGuard.Claim, "1"));
 

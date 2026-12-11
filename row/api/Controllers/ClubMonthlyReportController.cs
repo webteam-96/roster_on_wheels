@@ -195,6 +195,11 @@ public class ClubMonthlyReportController : ControllerBase
             var preview = await _service.GetPreviewAsync(clubId, yearId, month, GetUserId(), live);
             return Ok(preview);
         }
+        // a month with no report yet is not a server error (found while checking DEEP-MTG-CMR-02)
+        catch (InvalidOperationException ex) when (ex.Message.StartsWith("Report not found", StringComparison.Ordinal))
+        {
+            return NotFound(new { message = "There is no report for this month yet." });
+        }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
             return StatusCode(500, new { message = $"Failed to load preview: {ex.Message}" });

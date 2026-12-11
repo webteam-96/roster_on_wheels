@@ -10,6 +10,7 @@
 import { startTransition, useCallback, useEffect, useState } from "react";
 import { RiAddLine, RiDeleteBinLine, RiPencilLine, RiSaveLine, RiSearchLine, RiShieldUserLine } from "@remixicon/react";
 import ErrorAlert from "@/components/ErrorAlert";
+import { confirmDialog } from "@/lib/confirm";
 import AgTabSwap from "@/components/ag/AgTabSwap";
 import { AgCard, AgError, AgPill, AgSectionHead, AgTable, agTd, agTh, type AgTone } from "@/components/ag/AgUi";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
@@ -22,7 +23,7 @@ import { PersonMark } from "../clubAvatar";
 import { useFormat } from "@/hooks/useFormat";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  addYouthOfficer, addYouthParticipant, getYouthClearances, getYouthOfficers, getYouthParticipants, getYouthYears,
+  addYouthOfficer, addYouthParticipant, deleteYouthParticipant, getYouthClearances, getYouthOfficers, getYouthParticipants, getYouthYears,
   removeYouthOfficer, saveYouthClearance, searchYouthMembers, setYouthParticipantStatus,
   type YouthClearance, type YouthMemberPick, type YouthOfficer, type YouthParticipant, type YouthProgram, type YouthScope, type YouthYear,
 } from "@/services/api";
@@ -113,6 +114,11 @@ export default function ClubYouthPrograms({ clubId }: { clubId: number }) {
   const act = async (work: () => Promise<unknown>, after: () => void, fallback: string) => {
     setBusy(true);
     try { await work(); after(); } catch (err) { setError(message(err, fallback)); } finally { setBusy(false); }
+  };
+  // A wrong entry can be removed until it is approved (the API refuses after that: Withdraw is the way then).
+  const removeParticipant = async (p: YouthParticipant) => {
+    if (!(await confirmDialog({ title: "Remove participant?", message: `${p.fullName} is removed from this program year.`, confirmLabel: "Remove", destructive: true }))) return;
+    await act(() => deleteYouthParticipant(scope.id, p.id), loadPeople, "Could not remove the participant.");
   };
   const reloadAll = () => { loadOfficers(); loadPeople(); loadClearances(); };
 
@@ -238,6 +244,10 @@ export default function ClubYouthPrograms({ clubId }: { clubId: number }) {
                                       <Button key={s} type="button" size="small" variant="secondary" disabled={busy}
                                         onClick={() => act(() => setYouthParticipantStatus(scope, p.id, s), loadPeople, "Could not change the status.")}>{ACTION_LABEL[s]}</Button>
                                     ))}
+                                    {["applied", "withdrawn", "declined"].includes(p.status) && (
+                                      <Button type="button" size="small" variant="ghost" iconOnly leadingIcon={RiDeleteBinLine} disabled={busy}
+                                        aria-label={`Remove ${p.fullName}`} onClick={() => removeParticipant(p)} />
+                                    )}
                                   </div>
                                 </td>
                               </tr>

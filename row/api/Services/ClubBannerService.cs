@@ -93,10 +93,20 @@ public class ClubBannerService : IClubBannerService
         return newId;
     }
 
+    /// <summary>DEEP-COM-WBN-11 / WAD-11: the list's Activate / Deactivate button sends the row without its link or
+    /// document, and the save then wiped them. A request that flips the status and leaves a field out keeps the stored
+    /// value; an empty string still clears it. (The edit form leaves a cleared field out too, so "left out" alone
+    /// cannot mean "keep": that is why the status flip is the test.)</summary>
+    public static string? KeepOnStatusFlip(bool storedActive, bool sentActive, string? sent, string? stored) =>
+        sent == null && storedActive != sentActive ? stored
+        : string.IsNullOrWhiteSpace(sent) ? null : sent.Trim();
+
     public async Task UpdateAsync(int id, UpdateClubBannerDto dto, int modifiedBy)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
+        var was = await connection.QueryFirstOrDefaultAsync<(bool Active, string? Doc, string? Link)>(
+            "SELECT is_active, document_path, link_url FROM club_website_banner WHERE pk_club_website_banner_id = @id", new { id });
         await connection.ExecuteAsync(
             "sp_club_banner_update",
             new
@@ -115,8 +125,8 @@ public class ClubBannerService : IClubBannerService
               WHERE pk_club_website_banner_id = @Id",
             new
             {
-                Doc = string.IsNullOrWhiteSpace(dto.DocumentPath) ? null : dto.DocumentPath.Trim(),
-                Link = string.IsNullOrWhiteSpace(dto.LinkUrl) ? null : dto.LinkUrl.Trim(),
+                Doc = KeepOnStatusFlip(was.Active, dto.IsActive, dto.DocumentPath, was.Doc),
+                Link = KeepOnStatusFlip(was.Active, dto.IsActive, dto.LinkUrl, was.Link),
                 Id = id
             });
     }

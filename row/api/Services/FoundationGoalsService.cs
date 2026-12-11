@@ -239,6 +239,7 @@ public class FoundationGoalsService : IFoundationGoalsService
         await conn.OpenAsync();
         var clubId = await ResolveClubIdAsync(conn, memberId, requestedClubId);
         if (clubId == 0) return null;
+        await EnsureYearRightsAsync(conn, memberId, clubId, request.YearId);
 
         // Server-side enforcement of the past-year read-only rule.
         var editable = await conn.ExecuteScalarAsync<int>(@"
@@ -302,6 +303,7 @@ public class FoundationGoalsService : IFoundationGoalsService
         await conn.OpenAsync();
         var clubId = await ResolveClubIdAsync(conn, memberId, requestedClubId);
         if (clubId == 0) return false;
+        await EnsureYearRightsAsync(conn, memberId, clubId, yearId);
 
         var editable = await conn.ExecuteScalarAsync<int>(@"
             SELECT COALESCE((EndDate >= CURDATE()), 0)

@@ -68,6 +68,9 @@ public class WalletService : IWalletService
         decimal BaseAmount, decimal Gst, decimal Total, long TotalPaise, int RatePaise,
         decimal Rate = 0, decimal Platform = 0, decimal Provider = 0);
 
+    public static bool TooLargeToStore(decimal baseAmount, decimal rate) =>
+        baseAmount > ValueRules.MaxMoney || baseAmount / rate > int.MaxValue;
+
     private Priced Compute(string creditType, decimal baseAmount)
     {
         // Email credits are the only top-up.
@@ -78,6 +81,10 @@ public class WalletService : IWalletService
         if (baseAmount < min)
             return new Priced(false, $"Minimum top-up for {creditType} is {Brand.Money(min)}.", 0, min, 0, baseAmount, 0, 0, 0, ratePaise, rate, platform, provider);
         if (rate <= 0) return new Priced(false, "Email credit pricing is not set.", 0, min, 0, baseAmount, 0, 0, 0, 0);
+        // DEEP-MNY-WAL-21: a huge amount overflowed the credit count (500). No top-up maximum, as RIZones: only
+        // what the columns hold (DECIMAL(12,2) amounts, INT credit count).
+        if (TooLargeToStore(baseAmount, rate))
+            return new Priced(false, "This amount is too large.", 0, min, 0, baseAmount, 0, 0, 0, ratePaise, rate, platform, provider);
 
         long basePaise = (long)Math.Round(baseAmount * 100m, MidpointRounding.AwayFromZero);
         int credits = (int)Math.Floor(baseAmount / rate);                 // floor; tax excluded

@@ -5,6 +5,7 @@
  * the create / edit dialog. Used by the club and the district admin dashboards.
  */
 
+import { moneyText } from "@/lib/money";
 import { confirmDialog } from "@/lib/confirm";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -199,7 +200,7 @@ export default function DonationCampaigns({ scope, scopeId, basePath }: { scope:
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="dc-goal">Goal ({data?.currency})</Label>
-                  <Input id="dc-goal" type="number" min={0} step="0.01" value={editing.form.goalAmount} onChange={(e) => set({ goalAmount: Number(e.target.value) })} />
+                  <Input id="dc-goal" type="number" min={0} step="0.01" value={editing.form.goalAmount} onChange={(e) => set({ goalAmount: Number(moneyText(e.target.value)) })} />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="dc-tiers">Suggested amounts</Label>
@@ -222,7 +223,7 @@ export default function DonationCampaigns({ scope, scopeId, basePath }: { scope:
               {editing.form.allowCustom && (
                 <div className="space-y-1.5 sm:w-1/2">
                   <Label htmlFor="dc-min">Smallest amount ({data?.currency})</Label>
-                  <Input id="dc-min" type="number" min={0.01} step="0.01" value={editing.form.minAmount} onChange={(e) => set({ minAmount: Number(e.target.value) })} />
+                  <Input id="dc-min" type="number" min={0.01} step="0.01" value={editing.form.minAmount} onChange={(e) => set({ minAmount: Number(moneyText(e.target.value)) })} />
                 </div>
               )}
               <label className="flex items-center gap-2 text-sm">

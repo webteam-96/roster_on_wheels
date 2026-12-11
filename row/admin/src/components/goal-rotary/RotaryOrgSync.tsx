@@ -73,16 +73,20 @@ export default function RotaryOrgSync({ districtId, clubId, tone = "dark", onSyn
   const { years, currentYearId } = useRotaryYears();
   const [err, setErr] = useState<string | null>(null);
   const wasRunning = useRef(false);
+  // Pages pass onSynced as a new function on every render: kept in a ref so a re-render of the page does not
+  // ask for the sync status again.
+  const onSyncedRef = useRef(onSynced);
+  onSyncedRef.current = onSynced;
 
   const load = useCallback(async () => {
     if (!districtId && !isClub) return;
     try {
       const s = await getRotaryOrgSyncStatus(districtId ?? 0, clubId ?? 0, yearId);
       setSt(s);
-      if (wasRunning.current && !s.current) { wasRunning.current = false; if (s.last?.status === "DONE") onSynced?.(); }
+      if (wasRunning.current && !s.current) { wasRunning.current = false; if (s.last?.status === "DONE") onSyncedRef.current?.(); }
       if (s.current) wasRunning.current = true;
     } catch { /* keep the last state */ }
-  }, [districtId, clubId, isClub, onSynced, yearId]);
+  }, [districtId, clubId, isClub, yearId]);
 
   useEffect(() => { load(); }, [load]);
   // Poll while a sync is queued / running.

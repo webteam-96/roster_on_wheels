@@ -134,6 +134,11 @@ public class WebsitePageService
     public async Task<bool> PublishAsync(string ownerType, int ownerId, int id, bool publish, int by)
     {
         await using var c = Conn();
+        // DEEP-COM-WHL-01: an empty home layout replaced the theme's home page with nothing in one click
+        if (publish && await c.QueryFirstOrDefaultAsync<string?>(
+                "SELECT IFNULL(sections_json, '') FROM website_pages WHERE pk_website_page_id = @Id AND owner_type = @T AND owner_id = @O",
+                new { Id = id, T = ownerType, O = ownerId }) is { } json && Parse(json).Count == 0)
+            throw new InvalidOperationException("Add at least one section before you publish this page.");
         var sql = publish
             ? @"UPDATE website_pages SET published_title = title, published_sections_json = sections_json,
                    published_at = UTC_TIMESTAMP(), updated_by = @By
@@ -204,6 +209,31 @@ public class WebsitePageService
         public string FileName { get; set; } = "";
         public bool MembersOnly { get; set; }
         public string? ContentType { get; set; }
+    }
+
+    /// <summary>True when a page's stored sections point at this library file: by its file name (pictures and links
+    /// in sections and inside rich text carry the path) or by its "media:id" reference (members-only files).</summary>
+    public static bool UsesMedia(string? sectionsJson, string mediaUrl, int mediaId)
+    {
+        if (string.IsNullOrEmpty(sectionsJson)) return false;
+        var file = mediaUrl[(mediaUrl.LastIndexOf('/') + 1)..];
+        return (file.Length > 0 && sectionsJson.Contains(file, StringComparison.OrdinalIgnoreCase))
+            || System.Text.RegularExpressions.Regex.IsMatch(sectionsJson, $@"media:{mediaId}(?![0-9])");
+    }
+
+    /// <summary>DEEP-COM-IMG-04: titles of this site's published pages that still show the file; empty when none
+    /// (or when the file is not on this site: the delete then answers 404 itself).</summary>
+    public async Task<List<string>> MediaUsedByAsync(string ownerType, int ownerId, int id)
+    {
+        await using var c = Conn();
+        var url = await c.ExecuteScalarAsync<string?>(
+            "SELECT url FROM website_media WHERE pk_website_media_id = @Id AND owner_type = @T AND owner_id = @O",
+            new { Id = id, T = ownerType, O = ownerId });
+        if (url == null) return new();
+        var pages = await c.QueryAsync<(string? Title, string? Sections)>(
+            @"SELECT published_title, published_sections_json FROM website_pages
+              WHERE owner_type = @T AND owner_id = @O AND published_at IS NOT NULL", new { T = ownerType, O = ownerId });
+        return pages.Where(p => UsesMedia(p.Sections, url, id)).Select(p => string.IsNullOrWhiteSpace(p.Title) ? "Home" : p.Title!).ToList();
     }
 
     /// <summary>Removes the row and returns its URL so the caller can delete the file; null when not on this site.</summary>

@@ -146,16 +146,41 @@ public partial class SpeakerService
             ORDER BY d.meeting_date, d.duty, d.pk_duty_id LIMIT 500", new { clubId, from = from?.Date, to = to?.Date })).ToList();
     }
 
-    public async Task<MeetingDutyDto> AddDutyAsync(int clubId, SaveMeetingDutyDto dto, int memberId)
+    /// <summary>DEEP-MTG-DUT-05: a roster entry is for a recent or coming meeting, not for one long past.</summary>
+    public static bool DutyDateOk(DateTime meetingDate, DateTime utcNow) =>
+        meetingDate.Date >= utcNow.Date.AddDays(-31) && meetingDate.Date <= utcNow.Date.AddYears(2);
+
+    public Task<MeetingDutyDto> AddDutyAsync(int clubId, SaveMeetingDutyDto dto, int memberId) =>
+        SaveDutyAsync(clubId, null, dto, memberId)!;
+
+    /// <summary>Adds a duty (id null) or changes one (DEEP-MTG-DUT-12). Null: no such duty in this club.
+    /// A changed date or member means a fresh reminder, so reminder_sent_at is cleared then.</summary>
+    public async Task<MeetingDutyDto?> SaveDutyAsync(int clubId, int? dutyId, SaveMeetingDutyDto dto, int memberId)
     {
         if (dto.MeetingDate == default) throw new InvalidOperationException("Pick the meeting date.");
         var duty = VolunteerService.Clean(dto.Duty, 100, "The duty") ?? throw new InvalidOperationException("Name the duty.");
         var note = VolunteerService.Clean(dto.Note, 300, "The note");
         await using var c = RowDb.Connect(_cs);
+        // an older duty can still have its note or member corrected: the window applies when the date is new or changed
+        var storedDate = dutyId == null ? null : await c.ExecuteScalarAsync<DateTime?>(
+            "SELECT meeting_date FROM meeting_duties WHERE pk_duty_id = @dutyId AND fk_club_id = @clubId", new { dutyId, clubId });
+        if (dutyId != null && storedDate == null) return null;
+        if (storedDate?.Date != dto.MeetingDate.Date && !DutyDateOk(dto.MeetingDate, DateTime.UtcNow))
+            throw new InvalidOperationException("Pick a meeting date from the last 31 days or the next two years.");
         if (await c.ExecuteScalarAsync<int>(@"
                 SELECT COUNT(*) FROM club_members WHERE fk_member_master_profile_id = @MemberId AND fk_club_id = @clubId
                   AND IsActive = 1 AND IFNULL(isdeleted, 0) = 0", new { dto.MemberId, clubId }) == 0)
             throw new InvalidOperationException("Pick a member of this club.");
+        if (dutyId is int existing)
+        {
+            await c.ExecuteAsync(@"
+                UPDATE meeting_duties
+                SET reminder_sent_at = IF(meeting_date = @date AND fk_member_id = @MemberId, reminder_sent_at, NULL),
+                    meeting_date = @date, duty = @duty, fk_member_id = @MemberId, note = @note
+                WHERE pk_duty_id = @existing AND fk_club_id = @clubId",
+                new { existing, clubId, date = dto.MeetingDate.Date, duty, dto.MemberId, note });
+            return await c.QueryFirstAsync<MeetingDutyDto>(DutySelect + " WHERE d.pk_duty_id = @existing", new { existing });
+        }
         var id = await c.ExecuteScalarAsync<int>(@"
             INSERT INTO meeting_duties (fk_club_id, meeting_date, duty, fk_member_id, note, created_by)
             VALUES (@clubId, @date, @duty, @MemberId, @note, @createdBy);

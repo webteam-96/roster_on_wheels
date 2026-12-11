@@ -277,6 +277,9 @@ export default function BannerPhotosPage() {
     try {
       await updateClubBanner(clubId, banner.id, {
         bannerImagePath: banner.bannerImagePath,
+        // Send the link and document back too: the API stores what it is sent, so leaving them out cleared them.
+        documentPath: banner.documentPath || undefined,
+        linkUrl: banner.linkUrl || undefined,
         description: banner.description,
         sortOrder: banner.sortOrder,
         isActive: !banner.isActive,

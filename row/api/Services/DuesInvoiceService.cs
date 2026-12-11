@@ -458,6 +458,7 @@ public sealed partial class DuesInvoiceService
         var d = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
         if (d is { Length: > 300 }) throw new ArgumentException("Description can be up to 300 characters.");
         if (unitAmount < 0 || unitAmount > 10_000_000) throw new ArgumentException("Price must be between 0 and 10,000,000.");
+        if (decimal.Round(unitAmount, 2) != unitAmount) throw new ArgumentException("Price can have at most two decimal places.");
         return (n, d);
     }
 

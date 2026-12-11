@@ -589,6 +589,7 @@ export default function WeblinksPage() {
                   id="wl-title"
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
+                  maxLength={300}
                   placeholder="Weblink title"
                 />
               </div>

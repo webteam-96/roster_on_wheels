@@ -13,6 +13,7 @@ import 'package:vsc_quill_delta_to_html/vsc_quill_delta_to_html.dart';
 import '../../../../../core/constants/api_constants.dart';
 import '../../../../../core/constants/feature_flags.dart';
 import '../../../../../core/network/api_client.dart';
+import '../../../../../core/network/api_exceptions.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/file_download_utils.dart';
@@ -959,7 +960,10 @@ class _DueFormScreenState extends State<_DueFormScreen> {
         widget.onSaved();
       }
     } catch (e) {
-      if (mounted) SnackbarUtils.showError(context, 'Failed to save');
+      if (mounted) {
+        SnackbarUtils.showError(
+            context, e is ApiException ? e.message : 'Failed to save');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

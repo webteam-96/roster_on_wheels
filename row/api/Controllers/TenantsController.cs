@@ -273,6 +273,9 @@ public class TenantsController : ControllerBase
     public async Task<IActionResult> GetState(int districtId)
     {
         await using var conn = RowDb.Connect(_connectionString);
+        await conn.OpenAsync();
+        // Owner rule 10 Dec: only for the caller's own district(s).
+        if (!(await ViewerScope.ResolveAsync(conn, User)).SeesDistrict(districtId)) return StatusCode(403, new { message = "You do not have access to this district." });
         var state = await conn.ExecuteScalarAsync<string?>(
             "SELECT state FROM tenant_subscriptions WHERE fk_district_id = @districtId AND fk_club_id = 0", new { districtId });
         return Ok(new { districtId, state = state ?? "live" });

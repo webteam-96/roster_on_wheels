@@ -16,6 +16,7 @@
  * across the app still link to it. Migrating those references is a follow-up.
  */
 
+import { MEMBER_FIELD_MAX } from "@/lib/inputLimits";
 import { sameAddressType, onePerAddressType, isHomeAddressType } from "@/lib/memberAddress";
 import TshirtSizeSelect from "@/components/TshirtSizeSelect";
 import { useBrand, useFeature } from "@/contexts/BrandContext";
@@ -472,6 +473,7 @@ function AddMemberV2Form() {
         <input
           type={type}
           value={value}
+          maxLength={MEMBER_FIELD_MAX[field as string]}
           placeholder={placeholder}
           onChange={(e) =>
             updateField(

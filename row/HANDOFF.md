@@ -4,6 +4,53 @@ Last session: **2026-11-17** (audit fixes, UTC storage, legal pages, translation
 below and `ROW-CHANGES.md`). A new session starts here, then continues with **"Next task"** below without
 re-reading whole codebases (use `kb/README.md` and the graphify commands in the root `CLAUDE.md`).
 
+**2026-12-11 evening (UNCOMMITTED, NOT DEPLOYED): ROW vs RIZones parity round.** Owner standard (11 Dec): what came
+from RIZones must behave in ROW as in RIZones. Two read-only comparisons (`qa/fix/rizones-compare-api.md`,
+`qa/fix/rizones-compare-clients.md`); unintended differences ported. Notes per fixer in `qa/fix/`: `port-a.md` (board
+officer becomes Club Admin, dues receipt fallback, hidden filters, year guards), `port-b.md` (citation manual criteria
+upsert, inactive club / district rule in 57 places), `port-c.md` (goal month-wise from 0, monthly status, SpreadTarget,
+membership target auto-raise, MCR import rules), `port-d.md` (sync worker: member sync date, one home address row; no
++330 min on goal source dates), `web-rizones.md` (Project Count report all zones, governor filters, Members | Addresses
+33 columns, report numbers as numbers), `mobile.md` (RCC Involved on app project forms, menu active route, server
+messages, 2-decimal amounts), `perf.md` (daily stats counts-only, district dashboard single load), `missing-files.md`
+(old media never copied from RIZones; server steps for certificate and headers).
+- Checks on the combined code: api tests 1614 passed / 0 failed / 4 skipped; worker build 0 errors; admin tsc 0, vitest
+  326 passed, eslint 0 errors; flutter analyze 0 errors, flutter test 256 passed. Screen check on the local stack: goal
+  month-wise dialog, governor settings, reports, members (`qa/evidence/rizones-port/`).
+- Not done: nothing run on a phone; no real Rotary.org sync or import; bug list / document data not rebuilt;
+  `bash kb/rebuild.sh` not run; `row/mobile/pubspec.lock` rewritten by flutter (leave out of a commit).
+- Owner ruling (11 Dec evening) on the open decisions: "all these things are in RIZones already so follow that only, no
+  new thing". Done (`qa/fix/match-rizones.md`): Board office holder becomes Club Admin past the club admin limit
+  (`adminNote` removed; Leadership, planning, executive sign-in and Rotary.org board sync still keep the limit); Rotaract
+  clubs out of scope totalClubs; wallet top-up has no maximum; non-synced club dues already same as RIZones. In progress:
+  app Rotaractors field optional, app goal sheets (month-wise, split, club matrix). Old media: copy from the RIZones
+  site folder on the server (needs server disk access).
+
+**2026-12-11 (UNCOMMITTED, NOT DEPLOYED): full QA round and bug-fix round.** Detailed tests on the test site
+(5 groups, 1,943 DEEP- cases in `qa/results.csv`: 1,719 pass, 166 fail, 58 blocked), then parallel fixers on this PC.
+Bug list `qa/bugs.md` / `qa/bugs.json`: 382 distinct bugs, each with a state from `qa/fix/status.json` (293 fixed,
+5 not a bug, 25 owner decision, 44 server or data, 15 not fixed, 12 of those slow pages). What each fixer did:
+`qa/fix/*.md` (round1-api, money-api, firstpass-api, modules-api, final-api, round1-admin, round2-admin, clubsite,
+replay). Checks on the combined tree: `dotnet test row/api.Tests` 1515 passed / 0 failed / 4 skipped; admin
+`tsc` 0, vitest 321 passed, eslint 0 errors; club-website 7 node tests + vite build. The test site still has every
+bug until api + admin + club-websites are deployed together. No load or stress testing: owner stopped it on 11 Dec.
+Deploy notes for this round:
+- Server `api\web.config`: add `Cors__AllowHttpOwnHosts=true` while the club / district test sites are on plain
+  http (the API now takes own hosts over https only; without the setting those sites lose stories, campaigns,
+  subscribe and members-only sign-in). Remove it when certificates are attached.
+- Server admin `web.config`: Permissions-Policy must say `geolocation=(self)` or the map picker's "use my
+  location" stops (template `row/admin/web.config` is corrected; uploads leave web.config out).
+- SQL written, NOT run on live: `database/maintenance/2026-12-11-scale-indexes.sql` (13 indexes) and
+  `2026-12-11-email-log-utc.sql` (old email log rows are 5.5 h ahead; needs the last row id before the deploy).
+- After deploy check by hand: district + club test sites load data with no CORS errors; an app session from before
+  the deploy; temporary password then sign-in on the app; one photo, one PDF and one .xlsx upload; app Business
+  directory and Member map as a plain member (now own club only, not an error).
+- Side effects: changing your own password signs you out; app users with an older force-relogin stamp are signed
+  out once; a club admin cannot record a second paid offline entry for the same member and registration type.
+- `/document` (Super Admin): new section "ClubRunner and DACdb features", bug list shows the state of each bug.
+  Data: `python -I qa/tools/build_doc_data.py` writes `api/App_Data/qa-docs/`.
+- Owner decisions open: list at the end of `qa/fix/modules-api.md` and in the 11 Dec entry of `ROW-CHANGES.md`.
+
 **2026-12-10 (uncommitted, not deployed): Super Admin > Menus: a switch for every club / district menu entry; the 46 entries removed on 9 Dec are back but hidden by default; 5 deleted district pages restored. See ROW-CHANGES 2026-12-10. Deploy api + admin together.**
 
 **2026-12-10: full fresh package in the ONE deploy folder `deploy/` (repo root, gitignored; owner: update it in place, no dated folders) (api, admin, root, club-websites, workers; README inside). District sites were blank on the server because `club-websites\district\` held an old build (inline script blocked by CSP, no row-api meta); the 9 Dec package shipped the district build as a separate folder. RULE: the district build always goes INSIDE `club-websites\district\` (the club web.config routes `d<number>.` hosts there). Not uploaded yet.**

@@ -19,6 +19,7 @@ public class CreateAreaOfFocusDto
     public string Name { get; set; } = "";
     [MaxLength(500)]
     public string? ImagePath { get; set; }
+    [Count]
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 }
@@ -30,6 +31,7 @@ public class UpdateAreaOfFocusDto
     public string Name { get; set; } = "";
     [MaxLength(500)]
     public string? ImagePath { get; set; }
+    [Count]
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
 }

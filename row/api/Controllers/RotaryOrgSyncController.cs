@@ -67,9 +67,10 @@ public class RotaryOrgSyncController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Rotary.org ping failed");
-            return StatusCode(500, new
+            // Rotary.org not answering (or its sign-in not set up here) is not a fault of this server: 502, plain words.
+            return StatusCode(502, new
             {
-                message = "Ping failed: see server logs for details.",
+                message = "Rotary.org did not answer, or its sign-in is not set up on this server. Details are in the server log.",
             });
         }
     }

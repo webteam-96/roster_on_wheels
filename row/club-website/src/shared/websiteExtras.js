@@ -42,6 +42,17 @@ export function safeSitePath(path) {
   return typeof path === 'string' && /^\/(?!\/)[^\s\\]*$/.test(path) ? path : null
 }
 
+/**
+ * The search title and description the club saved under Website Data > Languages ("Home page and whole site"),
+ * from the public website-languages response. Blank strings when none are saved.
+ */
+export function siteSearchText(texts) {
+  const items = texts && Array.isArray(texts.items) ? texts.items : []
+  const site = items.find((i) => i && i.type === 'site' && Number(i.id) === 0)
+  const text = (v) => (typeof v === 'string' ? v.trim() : '')
+  return { title: text(site && site.seoTitle), description: text(site && site.seoDescription) }
+}
+
 // ── Consent: third-party feeds and analytics load only after the visitor allows them ──
 export const CONSENT_KEY = 'row_third_party_consent'
 export const CONSENT_EVENT = 'row-consent-change'

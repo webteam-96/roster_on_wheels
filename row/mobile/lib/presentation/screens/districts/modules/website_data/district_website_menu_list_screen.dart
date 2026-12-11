@@ -259,21 +259,17 @@ class _DistrictWebsiteMenuListScreenState extends State<DistrictWebsiteMenuListS
     }
   }
 
+  // The /active route works on default menus too; the edit route refuses them.
   Future<void> _toggleMenuActive(_Menu menu) async {
     try {
       await _api.put(
-        '/api/districts/${widget.districtId}/website-data/menus/${menu.id}',
-        body: {
-          'menuName': menu.menuName,
-          'linkType': menu.linkType,
-          'linkValue': menu.linkValue,
-          'sortOrder': menu.sortOrder,
-          'isActive': !menu.isActive,
-        },
+        '/api/districts/${widget.districtId}/website-data/menus/${menu.id}/active',
+        body: {'isActive': !menu.isActive},
       );
       await _fetchMenus();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e')));
+      final msg = e is ApiException ? e.message : 'Update failed. Please try again.';
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     }
   }
 

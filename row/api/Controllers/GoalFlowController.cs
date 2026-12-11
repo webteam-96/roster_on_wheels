@@ -783,12 +783,16 @@ public class GoalFlowController : ControllerBase, IAsyncActionFilter
         }
     }
 
+    public const decimal MaxGoalValue = 999_999_999m;
+
     [HttpPut("api/goal-flow/district-set-goals/district/{districtId:int}")]
     public async Task<ActionResult> SaveDistrictSetGoals(int districtId, [FromBody] SaveGoalsRequest req)
     {
         var denied = await _guard.DistrictYearAsync(User, districtId, req.YearId);
         if (denied != null) return denied;
         if (req.Goals.Any(g => g.GoalValue < 0)) return BadRequest(new { message = "A goal cannot be negative." });
+        // DEEP-DST-CGL-03: 99999999999999 was saved; same ceiling as the goal targets (ValueRules.Money)
+        if (req.Goals.Any(g => g.GoalValue > MaxGoalValue)) return BadRequest(new { message = "A goal cannot be more than 999,999,999." });
         await using var conn = await OpenAsync();
         // Only lines that belong to this district + year, and only Number / auto lines take a number.
         var numLines = (await LoadLinesAsync(conn, districtId, req.YearId)).Where(l => l.AnswerType == "number").ToList();

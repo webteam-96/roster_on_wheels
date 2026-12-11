@@ -235,6 +235,7 @@ export default function SiteGold({ children }) {
   const contacts = (about ? about.contacts : null) || []
   const email = (contacts.map((c) => (c ? c.email : null)).find((e) => e && String(e).trim()) || '').trim()
   const phone = (contacts.map((c) => (c ? c.phone : null)).find((p) => p && String(p).trim()) || '').trim()
+  const socialsHtml = renderSocials(about)
 
   return (
     <>
@@ -359,9 +360,11 @@ export default function SiteGold({ children }) {
 
             {/* Socials only. Admin login lives in the header and in the hero —
                 a third copy down here was the fourth on the page. */}
-            <div className="reveal">
+            {/* Hidden, not unmounted, while the club has no social links: no empty heading, and the
+                footer's reveal observer (attached once, on mount) keeps its element. */}
+            <div className="reveal" hidden={!socialsHtml}>
               <h4>Find us</h4>
-              <div className="gld-ft__soc" dangerouslySetInnerHTML={{ __html: renderSocials(about) }} />
+              <div className="gld-ft__soc" dangerouslySetInnerHTML={{ __html: socialsHtml }} />
             </div>
           </div>
 

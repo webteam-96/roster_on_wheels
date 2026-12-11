@@ -16,6 +16,7 @@ import {
   type BulletinOption,
 } from "@/services/api";
 import { appLocale } from "@/lib/appFormat";
+import { rotaryYearOf } from "@/lib/format";
 
 const EMPTY: BulletinDraft = {
   title: "", intro: "", presidentMessage: "", layout: "classic",
@@ -36,7 +37,9 @@ function Recipients({ clubId, toGroups, setToGroups, picked, setPicked }: {
   useEffect(() => {
     if (!toGroups || years) return;
     getClubSubGroupAvailableYears(clubId)
-      .then((ys: { id: number; yearLabel: string }[]) => { setYears(ys); if (ys.length > 0) setYearId(String(ys[0].id)); })
+      .then((ys: { id: number; yearLabel: string }[]) => { setYears(ys); // Open on today's Rotary year when the club has groups in it, else the newest year.
+        if (ys.length > 0) setYearId(String((ys.find((y) => y.yearLabel === rotaryYearOf(new Date())) ?? ys[0]).id));
+      })
       .catch(() => setFailed(true));
   }, [toGroups, years, clubId]);
 

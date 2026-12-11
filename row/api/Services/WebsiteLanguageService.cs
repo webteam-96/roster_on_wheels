@@ -73,6 +73,8 @@ public class WebsiteLanguageService : IWebsiteLanguageService
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (languages.Any(l => !Language.IsMatch(l))) return "Use language codes such as en, fr or pt-BR.";
         if (languages.Count > MaxLanguages) return $"A website can have {MaxLanguages} languages at most.";
+        // DEEP-COM-WLN-03: only the product's languages; "xx" or "tlh" passed the shape check and went public
+        if (languages.Any(l => !CommsTemplates.IsSupported(l))) return "Pick from the languages ROW supports: English, French, German, Italian, Japanese, Korean, Portuguese, Spanish.";
 
         await using var conn = RowDb.Connect(_connectionString);
         await conn.ExecuteAsync(@"

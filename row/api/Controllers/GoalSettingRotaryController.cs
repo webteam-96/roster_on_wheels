@@ -250,7 +250,7 @@ public class GoalSettingRotaryController : ControllerBase
         if (yearId <= 0) return BadRequest(new { message = "yearId is required." });
 
         var sync = await conn.ExecuteScalarAsync<DateTime?>(@"
-            SELECT MAX(DATE_ADD(FinishedAtUtc, INTERVAL 330 MINUTE)) FROM rotary_org_sync_log
+            SELECT MAX(FinishedAtUtc) FROM rotary_org_sync_log
             WHERE SyncType = 'ClubMemberSweep' AND Status = 'Completed' AND isdeleted = 0");
         // Per field (user 2026-11-03): members / women = this club's last GOOD member sync; a district =
         // its OLDEST club (a club that failed keeps its old date). Clubs / Rotaract / Interact counts =
@@ -260,18 +260,18 @@ public class GoalSettingRotaryController : ControllerBase
         {
             if ((clubId ?? 0) > 0)
                 memberSync = await conn.ExecuteScalarAsync<DateTime?>(@"
-                    SELECT DATE_ADD(LastOkUtc, INTERVAL 330 MINUTE) FROM rotary_org_club_member_sync_status
+                    SELECT LastOkUtc FROM rotary_org_club_member_sync_status
                     WHERE fk_club_id = @C", new { C = clubId });
             else if ((districtId ?? 0) > 0)
                 memberSync = await conn.ExecuteScalarAsync<DateTime?>(@"
-                    SELECT MIN(DATE_ADD(s.LastOkUtc, INTERVAL 330 MINUTE))
+                    SELECT MIN(s.LastOkUtc)
                     FROM club_master c JOIN rotary_org_club_member_sync_status s ON s.fk_club_id = c.pk_club_id
                     WHERE c.fk_district_id = @D AND c.isdeleted = 0 AND IFNULL(c.IsSyncedFromRotaryOrg,0) = 1",
                     new { D = districtId });
         }
         catch (MySqlException) { /* table not created yet by the sync worker - keep the run date */ }
         var clubSync = await conn.ExecuteScalarAsync<DateTime?>(@"
-            SELECT MAX(DATE_ADD(FinishedAtUtc, INTERVAL 330 MINUTE)) FROM rotary_org_sync_log
+            SELECT MAX(FinishedAtUtc) FROM rotary_org_sync_log
             WHERE SyncType = 'CountrySync' AND Status = 'Completed' AND isdeleted = 0");
         // A monthly import is dated by the MONTH it covers (user 2026-10-30): Jul + Aug + Sep imported
         // = "30 Sep 2026" - the last day of the latest imported month of the rotary year.

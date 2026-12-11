@@ -115,6 +115,9 @@ public class ClubAdvertisementController : ControllerBase
     [HttpPost("api/clubs/{clubId}/website-data/advertisements/upload-document")]
     public async Task<ActionResult<object>> UploadDocument(int clubId, IFormFile file)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
+
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "No file uploaded" });
 

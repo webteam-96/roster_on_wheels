@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 // Grants module (ROW build spec 3.8).
@@ -301,6 +302,7 @@ public class GrantLightProjectDto
 public class SaveGrantLightDto
 {
     public decimal? GrantAmount { get; set; }
+    [Range(typeof(DateTime), "2000-01-01", "2100-12-31", ErrorMessage = "Report date must be between 2000 and 2100.")]
     public DateTime? ReportDate { get; set; }
 }
 

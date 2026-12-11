@@ -161,6 +161,8 @@ public class ClubMenuController : ControllerBase
     [HttpDelete("api/clubs/{clubId}/website-data/menu_list/{id}")]
     public async Task<ActionResult> DeleteMenu(int clubId, int id)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
         var existing = await _service.GetMenuByIdAsync(id);
         if (existing == null) return NotFound(new { message = "Menu not found." });
         if (existing.IsDefault)
@@ -216,6 +218,8 @@ public class ClubMenuController : ControllerBase
     [HttpPost("api/clubs/{clubId}/website-data/menu_list/{menuId}/submenus")]
     public async Task<ActionResult> CreateSubMenu(int clubId, int menuId, [FromBody] CreateClubSubMenuDto dto)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
         var linkErr = ValidateExternalLink(dto.LinkType, dto.LinkValue);
         if (linkErr != null) return BadRequest(new { message = linkErr });
         var id = await _service.CreateSubMenuAsync(menuId, dto, GetUserId());
@@ -226,6 +230,8 @@ public class ClubMenuController : ControllerBase
     [HttpPut("api/clubs/{clubId}/website-data/menu_list/{menuId}/submenus/{id}")]
     public async Task<ActionResult> UpdateSubMenu(int clubId, int menuId, int id, [FromBody] UpdateClubSubMenuDto dto)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
         var linkErr = ValidateExternalLink(dto.LinkType, dto.LinkValue);
         if (linkErr != null) return BadRequest(new { message = linkErr });
         try

@@ -93,7 +93,9 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
         public int Id { get; set; }
         public string? BannerImagePath { get; set; }
         public string? DocumentPath { get; set; }
-        public string? LinkUrl { get; set; }
+        // DEEP-COM-WAD-03: rows saved before the link rule never send an unsafe link to the public site
+        private string? _linkUrl;
+        public string? LinkUrl { get => _linkUrl; set => _linkUrl = RotaryApi.DTOs.SafeLinkAttribute.OrNull(value); }
         public string? Description { get; set; }
         public int SortOrder { get; set; }
     }
@@ -163,7 +165,9 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
         public int Id { get; set; }
         public string? AdvertisementImagePath { get; set; }
         public string? DocumentPath { get; set; }
-        public string? LinkUrl { get; set; }
+        // DEEP-COM-WAD-03: rows saved before the link rule never send an unsafe link to the public site
+        private string? _linkUrl;
+        public string? LinkUrl { get => _linkUrl; set => _linkUrl = RotaryApi.DTOs.SafeLinkAttribute.OrNull(value); }
         public string? Description { get; set; }
         public int SortOrder { get; set; }
     }
@@ -884,7 +888,7 @@ public class ClubWebsitePublicDataV2Controller : ControllerBase
             ModuleKey        = (string?)r.ModuleKey ?? "",
             ModuleName       = (string?)r.ModuleName ?? "",
             Title            = (string?)r.Title ?? "",
-            Description      = (string?)r.Description,
+            Description      = RotaryApi.Services.PublicHtml.CleanIfMarkup((string?)r.Description),
             Location         = (string?)r.Location,
             ProjectDate      = r.ProjectDate is DateTime pd ? pd.ToString("yyyy-MM-dd") : null,
             AreaOfFocus      = (string?)r.AreaOfFocus,

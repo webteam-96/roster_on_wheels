@@ -16,6 +16,7 @@ import { appLocale } from "@/lib/appFormat";
 import { districtYearRights, canEditYear, heldYearLabels } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
 import ViewOnlyBadge from "@/components/ViewOnlyBadge";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 import RotaryOrgSync from "@/components/goal-rotary/RotaryOrgSync";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -42,11 +43,15 @@ export default function DistrictRccGoalsPage() {
   const [awards, setAwards] = useState<AwardsStats | null>(null);
   const { selectedDistrictId, user, isSuperAdmin } = useAuth();
   const searchParams = useSearchParams();
-  const yearId = searchParams.get("yearId") ? Number(searchParams.get("yearId")) : null;
+  const urlYearId = searchParams.get("yearId") ? Number(searchParams.get("yearId")) : null;
+  // A fresh load has no ?yearId yet: the year picker adds the current year a moment later. The page waits for
+  // that year and asks once, where it used to load every form without a year and again with it (same answer).
+  const { years, currentYearId, loaded: yearsLoaded } = useRotaryYears();
+  const yearId = urlYearId ?? currentYearId ?? null;
+  const yearKnown = urlYearId != null || yearsLoaded;
   // RIZones links goal-setting-rotary/clubs (club cards), not in ROW: the existing club goals view instead.
   const clubGoalsHref = `/district-admin-dashboard/goal-setting/clubs${yearId ? `?yearId=${yearId}` : ""}`;
 
-  const { years, currentYearId } = useRotaryYears();
   const yearRights = useMemo(
     () => districtYearRights(user?.scopedRoles, selectedDistrictId ?? 0),
     [user?.scopedRoles, selectedDistrictId]);
@@ -72,6 +77,7 @@ export default function DistrictRccGoalsPage() {
   const [monthly, setMonthly] = useState<Record<number, GoalMonthlyForm>>({});
   useEffect(() => {
     if (!selectedDistrictId) { setMonthly({}); return; }
+    if (!yearKnown) return;
     let cancelled = false;
     Promise.allSettled(SPLIT_CATEGORIES.map((c) => getDistrictMonthlyGoals(c, yearId, selectedDistrictId)))
       .then((res) => {
@@ -81,7 +87,7 @@ export default function DistrictRccGoalsPage() {
         setMonthly(next);
       });
     return () => { cancelled = true; };
-  }, [selectedDistrictId, yearId]);
+  }, [selectedDistrictId, yearId, yearKnown]);
   const saveSplit = useCallback(async (categoryId: number, body: SaveGoalTargetSplitRequest) => {
     const m = await saveDistrictTargetSplit(categoryId, body, selectedDistrictId);
     setMonthly((prev) => ({ ...prev, [categoryId]: m }));
@@ -177,7 +183,14 @@ export default function DistrictRccGoalsPage() {
           <AgTabSwap>
             <div className="flex flex-col gap-4">
               {!canEditThisYear && <ViewOnlyBadge yearLabel={viewingYearLabel} editableYears={editableYears} />}
-              <GoalSettingPanel
+              {!yearKnown ? (
+                <AgCard>
+                  <div className="flex flex-col gap-3" aria-busy="true">
+                    <Skeleton className="h-14 rounded-lg" />
+                    {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-24 rounded-lg" />)}
+                  </div>
+                </AgCard>
+              ) : <GoalSettingPanel
                 highlightEmpty
                 readOnly={!canEditThisYear}
                 fetchForm={fetchForm}
@@ -190,7 +203,7 @@ export default function DistrictRccGoalsPage() {
                   ? <GoalTargetSplitPanelRotary form={monthly[f.categoryId]} onSave={(b) => saveSplit(f.categoryId, b)} onDownload={downloadReport} reloadKey={`${f.categoryId}-${yearId ?? "cur"}`} />
                   : null}
                 reloadKey={`${yearId ?? "current"}-${syncTick}`}
-              />
+              />}
             </div>
           </AgTabSwap>
         </TabPanel>

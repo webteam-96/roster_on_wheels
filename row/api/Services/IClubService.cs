@@ -4,14 +4,15 @@ namespace RotaryApi.Services;
 
 public interface IClubService
 {
-    Task<PagedResult<ClubListDto>> GetAllAsync(int page, int pageSize, string? search, int? districtId, string? city, string? meetingDay, int? isActive, int? zoneId = null, bool excludeRotaract = false, bool includeInactive = false);
+    Task<PagedResult<ClubListDto>> GetAllAsync(int page, int pageSize, string? search, int? districtId, string? city, string? meetingDay, int? isActive, int? zoneId = null, bool excludeRotaract = false, bool includeInactive = false, System.Security.Claims.ClaimsPrincipal? viewer = null);
     Task<ClubDetailDto?> GetByIdAsync(int id);
     Task<int> CreateAsync(CreateClubDto dto, int createdBy);
     Task UpdateAsync(int id, UpdateClubDto dto, int modifiedBy);
     Task DeleteAsync(int id, int deletedBy);
     Task<PagedResult<ClubMemberDto>> GetMembersAsync(int clubId, int page, int pageSize, string? search, int? year = null,
         string? email = null, string? rotaryId = null, string? districtNumber = null, string? designation = null,
-        string? classification = null, string? familyMemberName = null, int? viewerMemberId = null);
+        string? classification = null, string? familyMemberName = null, int? viewerMemberId = null,
+        string? sort = null);
     Task<List<int>> GetMemberDesignationYearsAsync(int clubId);
     Task<(string? DistrictNumber, string? YearLabel)> GetCogDesignationAsync(int clubId, int memberId);
     Task<bool> UpdateCogDesignationAsync(int clubId, int memberId, string districtNumber, string yearLabel, int modifiedBy);

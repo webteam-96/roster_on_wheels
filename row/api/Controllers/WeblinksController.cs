@@ -105,6 +105,10 @@ public class WeblinksController : ControllerBase
     [HttpPut("{weblinkId}")]
     public async Task<ActionResult> UpdateWeblink(int clubId, int weblinkId, [FromForm] UpdateWeblinkDto dto, IFormFile? logo, IFormFile? banner, IFormFile? pdf)
     {
+        // Same year-rights rule as create, delete and the active switch (RIZones has it on edit too).
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
+
         // Validate logo
         if (logo != null)
         {

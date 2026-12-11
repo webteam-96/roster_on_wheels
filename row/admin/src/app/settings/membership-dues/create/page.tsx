@@ -1,4 +1,5 @@
 ﻿"use client";
+import { moneyText } from "@/lib/money";
 import { toast } from "@/hooks/use-toast";
 
 import DOMPurify from "dompurify";
@@ -1283,7 +1284,7 @@ function CreateEditMembershipDuesPage() {
                 <div key={ft.type} className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-2lg border border-separator-border bg-background-secondary-default p-4">
                   <div>
                     <Label>Default {ft.label} Amount ({cur}) *</Label>
-                    <Input type="number" step="0.01" value={amountVal} onChange={e => setAmount(e.target.value)} placeholder="Enter amount" />
+                    <Input type="number" step="0.01" value={amountVal} onChange={e => setAmount(moneyText(e.target.value))} placeholder="Enter amount" />
                   </div>
                   {diverged && (
                     <p className="md:col-span-2 text-xs text-text-secondary -mt-2">
@@ -2009,7 +2010,7 @@ function CreateEditMembershipDuesPage() {
                               <Input
                                 type="number" step="0.01" className="w-24 h-8 text-xs"
                                 value={feeAmt || ""}
-                                onChange={e => setMemberFee(mId, ft.type, Number(e.target.value))}
+                                onChange={e => setMemberFee(mId, ft.type, Number(moneyText(e.target.value)))}
                               />
                             </TableCell>
                             {/* Editable Vendor Amounts */}
@@ -2161,7 +2162,7 @@ function CreateEditMembershipDuesPage() {
                                   ) : (
                                     <Input type="number" step="0.01" className="w-24 h-8 text-xs"
                                       value={editMemberChanges[`${m.memberFeeId}_fee_${ft.type}`] ?? (feeAmt || "")}
-                                      onChange={e => setEditMemberFee(m, ft.type, e.target.value)}
+                                      onChange={e => setEditMemberFee(m, ft.type, moneyText(e.target.value))}
                                     />
                                   )}
                                 </TableCell>

@@ -70,6 +70,13 @@ public class SpeakersController : ControllerBase
     public async Task<IActionResult> AddDuty(int clubId, [FromBody] SaveMeetingDutyDto dto) =>
         await ManagesAsync(clubId) ? Ok(await _speakers.AddDutyAsync(clubId, dto, MemberId)) : NotClubAdmin();
 
+    [HttpPut(Duties + "/{id:int}")]
+    public async Task<IActionResult> UpdateDuty(int clubId, int id, [FromBody] SaveMeetingDutyDto dto)
+    {
+        if (!await ManagesAsync(clubId)) return NotClubAdmin();
+        return await _speakers.SaveDutyAsync(clubId, id, dto, MemberId) is { } d ? Ok(d) : NotFound(new { message = "Meeting duty not found." });
+    }
+
     [HttpDelete(Duties + "/{id:int}")]
     public async Task<IActionResult> DeleteDuty(int clubId, int id)
     {

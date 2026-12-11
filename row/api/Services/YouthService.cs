@@ -173,6 +173,18 @@ public class YouthService
         return await ParticipantAsync(c, districtId, clubId, id);
     }
 
+    /// <summary>DEEP-MTG-YTH-12: removes a participant entered by mistake. Only while the entry has not been approved
+    /// (applied, withdrawn or declined); an approved, attended or completed one is a record and stays. Null: not found.</summary>
+    public async Task<bool?> DeleteParticipantAsync(int districtId, int clubId, int id)
+    {
+        await using var c = RowDb.Connect(_cs);
+        if (await ParticipantAsync(c, districtId, clubId, id) is not { } p) return null;
+        if (!YouthRules.MayDelete(p.Status)) return false;
+        // conditional on the status read above, like SetStatusAsync
+        return await c.ExecuteAsync("DELETE FROM youth_participants WHERE pk_participant_id = @id AND status = @from",
+            new { id, from = p.Status }) > 0;
+    }
+
     // ===== Youth Protection clearances =====
 
     private sealed class ClearanceRow

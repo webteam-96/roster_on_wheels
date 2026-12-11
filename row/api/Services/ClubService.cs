@@ -24,7 +24,7 @@ public class ClubService : IClubService
 
     private MySqlConnection CreateConnection() => RowDb.Connect(_connectionString);
 
-    public async Task<PagedResult<ClubListDto>> GetAllAsync(int page, int pageSize, string? search, int? districtId, string? city, string? meetingDay, int? isActive, int? zoneId = null, bool excludeRotaract = false, bool includeInactive = false)
+    public async Task<PagedResult<ClubListDto>> GetAllAsync(int page, int pageSize, string? search, int? districtId, string? city, string? meetingDay, int? isActive, int? zoneId = null, bool excludeRotaract = false, bool includeInactive = false, System.Security.Claims.ClaimsPrincipal? viewer = null)
     {
         // Inline SQL (was sp_club_get_all_paginated / sp_club_get_all_count).
         // Switched 2026-07-03 to add IsSyncedFromRotaryOrg to the listing —
@@ -57,6 +57,9 @@ public class ClubService : IClubService
         // User 2026-10-21: inactive clubs (or clubs of an inactive district / zone) are hidden
         // everywhere; only the Club master listing (includeInactive, SuperAdmin) still shows them.
         if (!includeInactive) whereSql += " AND " + HierarchyScopeSql.ClubLive("c");
+        // Owner rule 10 Dec: only Super Admin lists clubs outside the viewer's own district(s).
+        var onlyDistricts = viewer == null ? null : (await ViewerScope.ResolveAsync(connection, viewer)) is var scope ? scope.Only(scope.Districts) : null;
+        if (onlyDistricts != null) whereSql += " AND c.fk_district_id IN @OnlyDistricts";
 
         var countSql = $@"
             SELECT COUNT(*)
@@ -71,7 +74,8 @@ public class ClubService : IClubService
                 City = cityParam,
                 MeetingDay = meetingDayParam,
                 IsActive = isActive,
-                ZoneId = zoneId
+                ZoneId = zoneId,
+                OnlyDistricts = onlyDistricts
             });
 
         page = Math.Max(page, 1);
@@ -128,6 +132,7 @@ public class ClubService : IClubService
                 MeetingDay = meetingDayParam,
                 IsActive = isActive,
                 ZoneId = zoneId,
+                OnlyDistricts = onlyDistricts,
                 PageSize = pageSize,
                 Offset = offset
             })).ToList();
@@ -393,18 +398,39 @@ public class ClubService : IClubService
             new { Id = id });
     }
 
+    /// <summary>DEEP-MEM-SRT-02: the member list's sort choices. The ORDER BY text comes only from this list, never from
+    /// the request; a leading "-" is descending. Null: not one of the choices.</summary>
+    public static string? MemberSortSql(string? sort)
+    {
+        var key = (sort ?? "").Trim().ToLowerInvariant();
+        var desc = key.StartsWith('-');
+        var column = (desc ? key[1..] : key) switch
+        {
+            "name" => "m.MemberName",
+            "joined" => "cm.JoinedDate",
+            "type" => "IFNULL(cm.IsHonoraryMember, 0)",
+            _ => null,
+        };
+        return column == null ? null : column + (desc ? " DESC" : " ASC") + ", ";
+    }
+
     public async Task<PagedResult<ClubMemberDto>> GetMembersAsync(int clubId, int page, int pageSize, string? search, int? year = null,
         string? email = null, string? rotaryId = null, string? districtNumber = null, string? designation = null,
-        string? classification = null, string? familyMemberName = null, int? viewerMemberId = null)
+        string? classification = null, string? familyMemberName = null, int? viewerMemberId = null, string? sort = null)
     {
+        // a chosen sort goes first; the usual order (admins first, then by name) breaks ties
+        var sortSql = MemberSortSql(sort) ?? "";
+
+        // PERF-005: asked before this method takes its own connection, so one request never holds two.
+        var viewerManagesClub = viewerMemberId.HasValue
+            && await ScopeWriteGuardMiddleware.AllowedAsync(_connectionString, viewerMemberId.Value, true, clubId);
+
         using var connection = CreateConnection();
         await connection.OpenAsync();
 
         // Single-club scope: the viewer is a "MyClub" peer only if they hold an active
         // membership in THIS club; anyone else falls under the AllClubs flags.
         var viewerSharesClub = await MemberPrivacyHelper.ViewerSharesClubAsync(connection, viewerMemberId, clubId);
-        var viewerManagesClub = viewerMemberId.HasValue
-            && await ScopeWriteGuardMiddleware.AllowedAsync(_connectionString, viewerMemberId.Value, true, clubId);
 
         page = Math.Max(page, 1);
         pageSize = Math.Max(pageSize, 1);
@@ -467,7 +493,9 @@ public class ClubService : IClubService
               AND m.isdeleted = 0
               AND (@Search IS NULL
                    OR m.MemberName LIKE CONCAT('%', @Search, '%')
-                   OR m.PrimaryMobileNumber LIKE CONCAT('%', @Search, '%'))
+                   OR m.PrimaryMobileNumber LIKE CONCAT('%', @Search, '%')
+                   OR m.EmailId LIKE CONCAT('%', @Search, '%')
+                   OR m.RotaryId LIKE CONCAT('%', @Search, '%'))
               AND (@Email IS NULL OR m.EmailId LIKE CONCAT('%', @Email, '%'))
               AND (@RotaryId IS NULL OR m.RotaryId LIKE CONCAT('%', @RotaryId, '%'))
               AND (@DistrictNumber IS NULL
@@ -551,7 +579,9 @@ public class ClubService : IClubService
               AND m.isdeleted = 0
               AND (@Search IS NULL
                    OR m.MemberName LIKE CONCAT('%', @Search, '%')
-                   OR m.PrimaryMobileNumber LIKE CONCAT('%', @Search, '%'))
+                   OR m.PrimaryMobileNumber LIKE CONCAT('%', @Search, '%')
+                   OR m.EmailId LIKE CONCAT('%', @Search, '%')
+                   OR m.RotaryId LIKE CONCAT('%', @Search, '%'))
               AND (@Email IS NULL OR m.EmailId LIKE CONCAT('%', @Email, '%'))
               AND (@RotaryId IS NULL OR m.RotaryId LIKE CONCAT('%', @RotaryId, '%'))
               AND (@DistrictNumber IS NULL
@@ -572,7 +602,7 @@ public class ClubService : IClubService
                      m.ShowPhoneInMyClub, m.ShowPhoneInAllClubs,
                      m.ShowEmailInMyClub, m.ShowEmailInAllClubs, m.IsPersonalDetailsVisible,
                      cm.JoinedDate, cm.pk_club_member_id, cm.IsActive, cm.IsHonoraryMember
-            ORDER BY
+            ORDER BY " + sortSql + @"
                 CASE
                     WHEN @ClubId = " + CogDesignationHelper.CogClubId + @" THEN 0
                     WHEN MAX(CASE WHEN r.RoleName = 'Admin' THEN 1 ELSE 0 END) = 1 THEN 0

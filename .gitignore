@@ -46,3 +46,9 @@ row/api/wwwroot/tempdocument/
 
 # local DB credential notes
 row/db.txt
+
+# QA audit: screenshots and network logs hold member data
+/qa/evidence/
+/qa/.env
+/qa/tmp/
+/qa/.results.lock

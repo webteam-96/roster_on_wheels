@@ -145,12 +145,14 @@ public class SurveyService
         return dto;
     }
 
-    private static async Task CheckSubGroupAsync(MySqlConnection c, Owner o, int? subGroupId)
+    // tx: the caller's open transaction (DEEP-MTG-SUR-06: without it MySqlConnector refuses the command and editing a
+    // draft with a sub group answered 400).
+    private static async Task CheckSubGroupAsync(MySqlConnection c, Owner o, int? subGroupId, MySqlTransaction? tx = null)
     {
         if (subGroupId is null) return;
         if (o.ClubId is null) throw new InvalidOperationException("District surveys go to the district's officers; they take no sub group.");
         if (await c.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM sub_groups WHERE pk_sub_group_id = @subGroupId AND fk_club_id = @ClubId AND isdeleted = 0",
-                new { subGroupId, o.ClubId }) == 0)
+                new { subGroupId, o.ClubId }, tx) == 0)
             throw new InvalidOperationException("That sub group is not one of this club's.");
     }
 
@@ -211,7 +213,7 @@ public class SurveyService
             d.OpensAt = new DateTimeOffset(DateTime.SpecifyKind(r.OpensAt, DateTimeKind.Utc));
         }
         if (SurveyRules.ValidateSurvey(d) is { } error) throw new InvalidOperationException(error);
-        if (draft) await CheckSubGroupAsync(c, o, d.SubGroupId);
+        if (draft) await CheckSubGroupAsync(c, o, d.SubGroupId, tx);
         await c.ExecuteAsync(@"
             UPDATE surveys SET title = @Title, description = @Description, fk_sub_group_id = @SubGroupId, is_anonymous = @IsAnonymous,
                    show_results = @ShowResults, opens_at = @OpensAt, closes_at = @ClosesAt

@@ -431,7 +431,11 @@ export default function AgShell({ nav, topbarEnd, kind = "ag", roleLabel = "Assi
                 <AgHero chips={<HeroChip>Not switched on</HeroChip>} title={currentItem.label}
                   lead={`This section is not available on ${brandInfo.productName}.`}>{null}</AgHero>
                 <AgCard>
-                  <AgSectionHead title="Why you see this" hint={`${currentItem.label} is turned off for ${brandInfo.productName}. Ask ROW support if your club or district needs it.`} />
+                  <AgSectionHead title="Why you see this" />
+                  {/* Body text, not a heading hint: hints are hidden everywhere, which left this card empty (DWL-02). */}
+                  <p className="m-0 text-body-regular text-text-secondary">
+                    {`${currentItem.label} is turned off for ${brandInfo.productName}. Ask ROW support if your club or district needs it.`}
+                  </p>
                 </AgCard>
               </div>
             ) : currentIsComingSoon && currentItem ? (

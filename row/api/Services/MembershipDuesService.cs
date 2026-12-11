@@ -121,6 +121,7 @@ public class MembershipDuesService : IMembershipDuesService
         if (districtId.HasValue) sql.Append(" AND md.fk_district_id=@DistrictId");
         if (!string.IsNullOrWhiteSpace(search)) sql.Append(" AND (md.Purpose LIKE @Search OR c.ClubName LIKE @Search)");
         if (!string.IsNullOrWhiteSpace(year)) sql.Append(" AND md.RotaryYear=@Year");
+        sql.Append(DuesLiveSql());
         sql.Append(" ORDER BY md.created_date DESC");
 
         var results = await conn.QueryAsync<MembershipDuesListDto>(sql.ToString(),
@@ -752,7 +753,7 @@ public class MembershipDuesService : IMembershipDuesService
                 AND cm.IsActive = 1
                 AND COALESCE(cm.isdeleted, 0) = 0
                 AND COALESCE(cm.IsHonoraryMember, 0) = 0
-            WHERE f.fk_membership_dues_id=@DuesId AND f.isdeleted=0");
+            WHERE f.fk_membership_dues_id=@DuesId AND f.isdeleted=0" + DuesLiveSql());
 
         if (!string.IsNullOrWhiteSpace(search))
             sql.Append(" AND m.MemberName LIKE @Search");
@@ -2108,7 +2109,7 @@ public class MembershipDuesService : IMembershipDuesService
                 AND COALESCE(cm.IsHonoraryMember, 0) = 0
             LEFT JOIN district_master d ON md.fk_district_id = d.pk_district_id
             LEFT JOIN club_master c ON md.fk_club_id = c.pk_club_id
-            WHERE f.pk_id=@Id AND f.isdeleted=0", new { Id = memberFeeId });
+            WHERE f.pk_id=@Id AND f.isdeleted=0" + DuesLiveSql(), new { Id = memberFeeId });
         // data == null also covers an honorary member's fee row (the club_members join above
         // excludes them) — same defense-in-depth as the payment endpoint, in case a stale link
         // or a future caller ever reaches here without going through the (already-filtered)
@@ -2227,7 +2228,7 @@ public class MembershipDuesService : IMembershipDuesService
                 AND COALESCE(cm.IsHonoraryMember, 0) = 0
             LEFT JOIN district_master d ON md.fk_district_id = d.pk_district_id
             LEFT JOIN club_master c ON md.fk_club_id = c.pk_club_id
-            WHERE f.fk_membership_dues_id=@DuesId AND f.isdeleted=0",
+            WHERE f.fk_membership_dues_id=@DuesId AND f.isdeleted=0" + DuesLiveSql(),
             new { DuesId = duesId });
 
         var frontendUrl = _config["FrontendUrl"] ?? "http://localhost:3000";
@@ -2390,7 +2391,7 @@ public class MembershipDuesService : IMembershipDuesService
             FROM membership_dues md
             LEFT JOIN district_master d ON md.fk_district_id = d.pk_district_id
             LEFT JOIN club_master c ON md.fk_club_id = c.pk_club_id
-            WHERE md.pk_membership_dues_id=@Id AND md.isdeleted=0 AND md.IsActive=1",
+            WHERE md.pk_membership_dues_id=@Id AND md.isdeleted=0 AND md.IsActive=1" + DuesLiveSql(),
             new { Id = duesId });
 
         return dues;
@@ -2402,7 +2403,7 @@ public class MembershipDuesService : IMembershipDuesService
     {
         using var conn = GetConnection();
         var clubId = await conn.ExecuteScalarAsync<int?>(
-            "SELECT fk_club_id FROM membership_dues WHERE pk_membership_dues_id=@Id AND isdeleted=0", new { Id = duesId });
+            "SELECT fk_club_id FROM membership_dues WHERE pk_membership_dues_id=@Id AND isdeleted=0" + DuesLiveSql("membership_dues"), new { Id = duesId });
         if (!clubId.HasValue) return Enumerable.Empty<dynamic>();
 
         // Honorary members are excluded from the /pay/dues member search — they
@@ -3053,7 +3054,7 @@ public class MembershipDuesService : IMembershipDuesService
             FROM membership_dues md
             LEFT JOIN district_master d ON md.fk_district_id = d.pk_district_id
             LEFT JOIN club_master c ON md.fk_club_id = c.pk_club_id
-            WHERE md.pk_membership_dues_id=@Id AND md.isdeleted=0",
+            WHERE md.pk_membership_dues_id=@Id AND md.isdeleted=0" + DuesLiveSql(),
             new { Id = duesId });
         if (dues == null) return null;
         decimal surchargePercent = (decimal)dues.OnlineSurchargePercent;
@@ -3196,7 +3197,7 @@ public class MembershipDuesService : IMembershipDuesService
             FROM membership_dues md
             LEFT JOIN district_master d ON md.fk_district_id = d.pk_district_id
             LEFT JOIN club_master c ON md.fk_club_id = c.pk_club_id
-            WHERE md.pk_membership_dues_id=@Id AND md.isdeleted=0",
+            WHERE md.pk_membership_dues_id=@Id AND md.isdeleted=0" + DuesLiveSql(),
             new { Id = duesId });
         if (dues == null) throw new KeyNotFoundException("Club dues not found.");
         decimal surchargePercent = (decimal)dues.OnlineSurchargePercent;

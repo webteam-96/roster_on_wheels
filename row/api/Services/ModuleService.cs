@@ -27,10 +27,20 @@ public class ModuleService : IModuleService
             "sp_module_category_get_all", commandType: CommandType.StoredProcedure)).ToList();
     }
 
+    // DEEP-DST-CAT-05: one live category per name (the global handler answers 400 for InvalidOperationException).
+    private static async Task RefuseDuplicateCategoryAsync(MySqlConnection connection, string name, int exceptId)
+    {
+        if (await connection.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM module_categories WHERE LOWER(TRIM(CategoryName)) = LOWER(@Name) AND COALESCE(isdeleted,0) = 0 AND pk_category_id <> @Id",
+                new { Name = name.Trim(), Id = exceptId }) > 0)
+            throw new InvalidOperationException("A category with this name already exists.");
+    }
+
     public async Task<int> CreateCategoryAsync(CreateModuleCategoryDto dto, int createdBy)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
+        await RefuseDuplicateCategoryAsync(connection, dto.CategoryName, 0);
         return await connection.ExecuteScalarAsync<int>(
             "sp_module_category_create",
             new { p_CategoryName = dto.CategoryName.Trim(), p_SortOrder = dto.SortOrder, p_CreatedBy = createdBy },
@@ -41,6 +51,7 @@ public class ModuleService : IModuleService
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
+        await RefuseDuplicateCategoryAsync(connection, dto.CategoryName, id);
         await connection.ExecuteAsync(
             "sp_module_category_update",
             new { p_Id = id, p_CategoryName = dto.CategoryName.Trim(), p_SortOrder = dto.SortOrder, p_IsActive = dto.IsActive ? 1 : 0, p_ModifiedBy = modifiedBy },
@@ -449,6 +460,7 @@ public class ModuleService : IModuleService
             commandType: CommandType.StoredProcedure);
 
         if (district == null) return null;
+        if (await IsDistrictHiddenAsync(connection, districtId)) return null;
 
         var modules = await QueryDistrictModulesAsync(connection, districtId);
 
@@ -493,6 +505,7 @@ public class ModuleService : IModuleService
             commandType: CommandType.StoredProcedure);
 
         if (club == null) return null;
+        if (await IsClubHiddenAsync(connection, clubId)) return null;
 
         var modules = await QueryClubModulesAsync(connection, clubId);
 
@@ -582,6 +595,7 @@ public class ModuleService : IModuleService
             new { p_DistrictId = districtId },
             commandType: CommandType.StoredProcedure);
         if (district == null) return null;
+        if (await IsDistrictHiddenAsync(connection, districtId)) return null;
 
         bool isAdmin = await IsAdminOfDistrictAsync(connection, districtId, memberId);
         var modules = await QueryDistrictModulesAsync(connection, districtId);
@@ -636,6 +650,7 @@ public class ModuleService : IModuleService
             new { p_ClubId = clubId },
             commandType: CommandType.StoredProcedure);
         if (club == null) return null;
+        if (await IsClubHiddenAsync(connection, clubId)) return null;
 
         bool isAdmin = await IsAdminOfClubAsync(connection, clubId, memberId);
         var modules = await QueryClubModulesAsync(connection, clubId);

@@ -126,6 +126,7 @@ public class CreateEventPaymentLinkDto
     public int RecipientType { get; set; }
     public string? SubgroupIds { get; set; }
     public string? SubgroupYear { get; set; }
+    [Required(AllowEmptyStrings = false, ErrorMessage = "Title is required."), MaxLength(500)]
     public string? Title { get; set; }
     public string? Description { get; set; }
     public string? WeblinkUrl { get; set; }
@@ -153,6 +154,7 @@ public class CreateEventPaymentLinkDto
     public bool IsPersonalEmail { get; set; }
     public bool IsPersonalDistrict { get; set; }
     public bool IsPersonalClub { get; set; }
+    [EmailList]
     public string? EmailCc { get; set; }
     public string? EmailSubject { get; set; }
     public string? EmailBody { get; set; }
@@ -173,6 +175,7 @@ public class CreateFullEventPaymentLinkDto
     public bool IsForAllDistricts { get; set; }
     public string? DistrictIdsList { get; set; }
     public int RecipientType { get; set; }
+    [Required(AllowEmptyStrings = false, ErrorMessage = "Title is required."), MaxLength(500)]
     public string? Title { get; set; }
     public string? Description { get; set; }
     public bool IsHideCharges { get; set; }
@@ -201,14 +204,17 @@ public class CreateFullEventPaymentLinkDto
     public bool IsPersonalDistrict { get; set; }
     public bool IsPersonalClub { get; set; }
     // Email
+    [EmailList]
     public string? EmailCc { get; set; }
     public string? EmailSubject { get; set; }
     public string? EmailBody { get; set; }
     public string? EmailReminderSubject { get; set; }
     public string? EmailReminderBody { get; set; }
     // Google Sheet
+    [OptionalEmail]
     public string? GoogleSheetEmail { get; set; }
     // Registrations
+    [MinLength(1, ErrorMessage = "Add at least one registration type.")]
     public List<CreateEventRegistrationDto> Registrations { get; set; } = new();
     // Vendor Splits
     public List<VendorSplitItem> VendorSplits { get; set; } = new();
@@ -227,7 +233,7 @@ public class CreateEventRegistrationDto
 {
     [Required(AllowEmptyStrings = false), MaxLength(200)]
     public string RegistrationName { get; set; } = "";
-    [Range(typeof(decimal), "0", "9999999999.99")] // decimal(12,2), not negative
+    [Money]
     public decimal Amount { get; set; }
 }
 
@@ -250,6 +256,7 @@ public class VendorSplitItem
 {
     public int FkRegistrationId { get; set; }
     public int FkKycId { get; set; }
+    // An amount, or a percentage when the link's AmountType is 2: checked in SaveVendorSplitsAsync (ValueRules.Split).
     public decimal SplitAmount { get; set; }
 }
 

@@ -1576,6 +1576,7 @@ public class ClubWebsitesController : ControllerBase
     // Clubs with their effective (row-or-default) price + gateway for the selected year, website status,
     // and current-year President/Secretary contact. Paginated (district/search filters).
     [HttpGet("pricing")]
+    [MaxPageSize(500)] // Super Admin only; the wallet Pricing Reminders tab loads 500 without paging
     public async Task<ActionResult> GetPricing([FromQuery] int? yearId, [FromQuery] int? districtId,
         [FromQuery] string? search, [FromQuery] int? expiringInDays,
         [FromQuery] DateTime? expiryFrom, [FromQuery] DateTime? expiryTo,

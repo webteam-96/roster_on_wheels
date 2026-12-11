@@ -38,6 +38,10 @@ public class GoalFieldWithValueDto
 public class GoalEntrySaveDto
 {
     public int FieldId { get; set; }
+    // Every numeric goal type (whole number, decimal, percentage, currency) with any number of decimals, so this is
+    // not [Money]: only an absurd size is refused here (same ceiling as GoalFlowController.MaxGoalValue). A negative
+    // typed figure is refused in GoalSettingService.SaveEntriesAsync, which knows which fields are typed.
+    [Range(typeof(decimal), "-999999999", "999999999", ErrorMessage = "A goal figure cannot be more than 999,999,999.")]
     public decimal? NumericValue { get; set; }
     public string? TextValue { get; set; }
     public bool? BoolValue { get; set; }
@@ -79,6 +83,7 @@ public class GoalClubSummaryDto
     public int ClubId { get; set; }
     public string ClubName { get; set; } = "";
     public bool HasAnyGoalSet { get; set; }
+    public bool IsLocked { get; set; }
     public string? LastUpdatedDate { get; set; }
     public string? LastUpdatedBy { get; set; }
 }
@@ -159,6 +164,7 @@ public class GoalDistrictSummaryDto
     public int ZoneId { get; set; }
     public string? ZoneName { get; set; }
     public bool HasAnyGoalSet { get; set; }
+    public bool IsLocked { get; set; }
     public string? LastUpdatedDate { get; set; }
 }
 
@@ -368,10 +374,15 @@ public class GoalMonthlyFieldDto
     // AnnualTarget above is still the single figure the club typed. These 12 must add up to it
     // exactly. A quarter is never stored: QuarterlyTargets is the sum of each quarter's 3 months.
     public Dictionary<int, decimal?> MonthlyTargets { get; set; } = new();  // month(7..6) -> target
-    // The same split as a RUNNING total from July 1st (user 2026-10-09: month-wise Target | Achieved):
-    // As on July 1st (0 for Foundation) + every month's share up to that month. 122 -> 135 gives
-    // Jul 123 ... May 133, Jun 135 (the leftover sits in June). Used by the mobile app; the web works it out itself.
+    // The same split as a RUNNING total from 0 (user 2026-10-15: As on July 1st is NOT added): every
+    // month's share up to that month. 122 -> 135 (growth 13) gives Jul 1 ... May 11, Jun 13 (the
+    // leftover sits in June). Used by the mobile app; the web works it out itself.
     public Dictionary<int, decimal?> MonthlyTargetsRunning { get; set; } = new();
+    // Running Achieved from 0 (As on July 1st NOT added): Jul +5 -> 5, Aug +3 -> 8. Null for months
+    // not imported/collected yet (future months).
+    public Dictionary<int, decimal?> MonthlyAchievedRunning { get; set; } = new();
+    // Per month: "red" (achieved below target), "yellow" (equal), "green" (above); null for future months.
+    public Dictionary<int, string?> MonthlyStatus { get; set; } = new();
     public Dictionary<int, decimal?> QuarterlyTargets { get; set; } = new();// quarter(1..4) -> target
     public Dictionary<int, decimal?> QuarterlyAchieved { get; set; } = new();// quarter(1..4) -> collected
     public decimal TargetTotal { get; set; }                      // sum of the 12 monthly targets
@@ -407,6 +418,7 @@ public class GoalMonthlyFormDto
 public class GoalMonthlySaveDto
 {
     public int FieldId { get; set; }
+    [Range(typeof(decimal), "-999999999.99", "999999999.99")]
     public decimal? NumericValue { get; set; }
 }
 

@@ -6,7 +6,7 @@
 
 import { ReactNode } from "react";
 import Link from "next/link";
-import { useParams, usePathname } from "next/navigation";
+import { notFound, useParams, usePathname } from "next/navigation";
 import { Skeleton } from "@/components/dashboard/DashboardSkeleton";
 import { ArrowLeft } from "@/components/icons";
 import DataState from "@/components/events/EventsStates";
@@ -39,10 +39,16 @@ const SECTIONS: { path: string; label: string }[] = [
     : []),
 ];
 
+// /events/manage and /events/org/.. are pages of their own, so a deeper URL such as /events/manage/analytics lands
+// here with "manage" as the event id. That is no event: show Page Not Found and do not ask Events for it.
+const NOT_EVENT_IDS = ["manage", "org"];
+
 export default function EventLayout({ children }: { children: ReactNode }) {
   const { eventId } = useParams<{ eventId: string }>();
   const pathname = usePathname() ?? "";
-  const ev = useEventsData(() => getEvent(eventId), [eventId]);
+  const isEvent = !NOT_EVENT_IDS.includes(eventId);
+  const ev = useEventsData(isEvent ? () => getEvent(eventId) : null, [eventId]);
+  if (!isEvent) notFound();
   const base = `/events/${eventId}`;
   const rest = pathname.slice(pathname.indexOf(base) + base.length).replace(/^\//, "");
   const section = rest.split("/")[0];

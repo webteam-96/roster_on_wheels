@@ -95,6 +95,12 @@ export default function AttendanceEditPage() {
 
   useEffect(() => {
     async function init() {
+      // A URL without a numeric club and attendance id has no record: do not ask the API for it.
+      if (!Number.isInteger(clubId) || !Number.isInteger(attendanceId)) {
+        setErrorMessage("Attendance record not found.");
+        setLoading(false);
+        return;
+      }
       try {
         const [club, detail] = await Promise.all([
           getClub(clubId),

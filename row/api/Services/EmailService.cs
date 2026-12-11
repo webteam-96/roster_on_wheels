@@ -814,8 +814,10 @@ internal static class BrevoEmailLog
             if (string.IsNullOrWhiteSpace(connStr)) return null;
             using var conn = new MySqlConnector.MySqlConnection(connStr);
             await conn.OpenAsync();
+            // UTC_TIMESTAMP, not NOW(): these three statements use a plain connection (not RowDb.Connect), so NOW() was the
+            // database server's clock (India time on production) while every reader takes sent_at as UTC: 5.5 hours ahead.
             var sql = @"INSERT INTO email_log (recipient_email, cc_emails, subject, body_html, email_type, status, fk_club_id, fk_district_id, sent_at)
-                        VALUES (@To, @Cc, @Subject, @Body, @Type, 'Pending', @ClubId, @DistrictId, NOW());
+                        VALUES (@To, @Cc, @Subject, @Body, @Type, 'Pending', @ClubId, @DistrictId, UTC_TIMESTAMP());
                         SELECT LAST_INSERT_ID();";
             var id = await Dapper.SqlMapper.ExecuteScalarAsync<long>(conn, sql, new
             {
@@ -846,7 +848,7 @@ internal static class BrevoEmailLog
             using var conn = new MySqlConnector.MySqlConnection(connStr);
             await conn.OpenAsync();
             await Dapper.SqlMapper.ExecuteAsync(conn,
-                "UPDATE email_log SET status='Sent', brevo_message_id=@Mid, sent_at=NOW() WHERE pk_id=@Id",
+                "UPDATE email_log SET status='Sent', brevo_message_id=@Mid, sent_at=UTC_TIMESTAMP() WHERE pk_id=@Id",
                 new { Mid = brevoMessageId, Id = logId.Value });
         }
         catch (Exception ex) { logger.LogWarning(ex, "email_log: MarkSent failed for id={Id}", logId); }
@@ -863,7 +865,7 @@ internal static class BrevoEmailLog
             await conn.OpenAsync();
             var trimmed = error.Length > 1000 ? error[..1000] : error;
             await Dapper.SqlMapper.ExecuteAsync(conn,
-                "UPDATE email_log SET status='Failed', error_message=@Err, sent_at=NOW() WHERE pk_id=@Id",
+                "UPDATE email_log SET status='Failed', error_message=@Err, sent_at=UTC_TIMESTAMP() WHERE pk_id=@Id",
                 new { Err = trimmed, Id = logId.Value });
         }
         catch (Exception ex) { logger.LogWarning(ex, "email_log: MarkFailed failed for id={Id}", logId); }

@@ -38,10 +38,21 @@ public class AreaOfFocusService : IAreaOfFocusService
             commandType: CommandType.StoredProcedure);
     }
 
+    // DEEP-DST-AOF-04: one live area of focus per name within a module (InvalidOperationException = 400).
+    private static async Task RefuseDuplicateAsync(MySqlConnection connection, int moduleId, string? name, int exceptId)
+    {
+        if (await connection.ExecuteScalarAsync<int>(
+                @"SELECT COUNT(*) FROM area_of_focus_master
+                  WHERE fk_module_id = @ModuleId AND LOWER(TRIM(name)) = LOWER(@Name) AND COALESCE(isdeleted,0) = 0 AND pk_area_of_focus_id <> @Id",
+                new { ModuleId = moduleId, Name = (name ?? "").Trim(), Id = exceptId }) > 0)
+            throw new InvalidOperationException("An area of focus with this name already exists.");
+    }
+
     public async Task<int> CreateAsync(CreateAreaOfFocusDto dto, int createdBy)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
+        await RefuseDuplicateAsync(connection, dto.ModuleId, dto.Name, 0);
         return await connection.ExecuteScalarAsync<int>(
             "sp_area_of_focus_create",
             new { p_ModuleId = dto.ModuleId, p_Name = dto.Name, p_ImagePath = dto.ImagePath, p_SortOrder = dto.SortOrder, p_IsActive = dto.IsActive, p_CreatedBy = createdBy },
@@ -52,6 +63,7 @@ public class AreaOfFocusService : IAreaOfFocusService
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
+        await RefuseDuplicateAsync(connection, dto.ModuleId, dto.Name, id);
         await connection.ExecuteAsync(
             "sp_area_of_focus_update",
             new { p_Id = id, p_ModuleId = dto.ModuleId, p_Name = dto.Name, p_ImagePath = dto.ImagePath, p_SortOrder = dto.SortOrder, p_IsActive = dto.IsActive, p_ModifiedBy = modifiedBy },

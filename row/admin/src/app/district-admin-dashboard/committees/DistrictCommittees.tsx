@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle } from "@/components/icons";
 import { RiDeleteBinLine, RiDownloadLine, RiSendPlaneLine, RiUploadLine } from "@remixicon/react";
 import AlertModal from "@/components/AlertModal";
+import { withBase } from "@/lib/basePath";
 import { AgCard, AgPage, AgPageSkeleton, AgProgress, AgSectionHead, AgTable, agTd, agTh } from "@/components/ag/AgUi";
 import { useAgData } from "@/components/ag/useAgData";
 import { AgHero, HeroChip, HeroTile } from "@/app/ag-dashboard/membership/agPageParts";
@@ -95,7 +96,7 @@ export default function DistrictCommittees({ scopeId }: { scopeId: number }) {
       {all.length === 0 && !loadError ? (
         <AgCard>
           <AgSectionHead title="No committees in this year yet" hint="Committees and their members are edited under District Committee. Once they exist they show here as a tree, with private documents and committee email for each." />
-          <a href="/district-admin-dashboard/district-committee" className="text-body-medium text-accent-500 underline-offset-2 hover:underline">Open District Committee</a>
+          <a href={withBase("/district-admin-dashboard/district-committee")} className="text-body-medium text-accent-500 underline-offset-2 hover:underline">Open District Committee</a>
         </AgCard>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">

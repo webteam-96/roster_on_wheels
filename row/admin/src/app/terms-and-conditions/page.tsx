@@ -38,8 +38,7 @@ export default async function TermsPage() {
         <h2>2. Eligibility</h2>
         <p>
           The Platform is intended for use by members and office-bearers of
-          Rotary clubs in Rotary International Districts that fall within
-          the zones (as defined by Rotary International), authorised
+          Rotary clubs in Rotary International Districts, authorised
           representatives of those districts, and persons making voluntary
           contributions to Rotary projects, events, or The Rotary Foundation.
         </p>

@@ -22,6 +22,7 @@ public class CreateClubAdvertisementDto
     public string AdvertisementImagePath { get; set; } = "";
     [MaxLength(500)]
     public string? DocumentPath { get; set; }
+    [SafeLink]
     public string? LinkUrl { get; set; }   // external URL alternative to an uploaded document (mutually exclusive)
     [MaxLength(500)]
     public string? Description { get; set; }
@@ -35,6 +36,7 @@ public class UpdateClubAdvertisementDto
     public string AdvertisementImagePath { get; set; } = "";
     [MaxLength(500)]
     public string? DocumentPath { get; set; }
+    [SafeLink]
     public string? LinkUrl { get; set; }   // external URL alternative to an uploaded document (mutually exclusive)
     [MaxLength(500)]
     public string? Description { get; set; }

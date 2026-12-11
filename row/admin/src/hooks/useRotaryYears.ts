@@ -19,8 +19,10 @@ import type { RotaryYear } from "@/types/rotaryYear";
 let cached: RotaryYear[] | null = null;
 let inflight: Promise<RotaryYear[]> | null = null;
 
-export function useRotaryYears(): { years: RotaryYear[]; currentYearId: number | undefined } {
+/** loaded = the request has answered (or failed): a caller that waits for the current year can stop waiting. */
+export function useRotaryYears(): { years: RotaryYear[]; currentYearId: number | undefined; loaded: boolean } {
   const [years, setYears] = useState<RotaryYear[]>(cached ?? []);
+  const [loaded, setLoaded] = useState(cached != null);
 
   useEffect(() => {
     if (cached) return;
@@ -28,10 +30,10 @@ export function useRotaryYears(): { years: RotaryYear[]; currentYearId: number |
     // One request even when several sections mount at once.
     inflight ??= getRotaryYears().then((y) => { cached = y; return y; });
     inflight
-      .then((y) => { if (!cancelled) setYears(y); })
-      .catch(() => { inflight = null; /* leave empty — the server still enforces */ });
+      .then((y) => { if (!cancelled) { setYears(y); setLoaded(true); } })
+      .catch(() => { inflight = null; if (!cancelled) setLoaded(true); /* leave empty — the server still enforces */ });
     return () => { cancelled = true; };
   }, []);
 
-  return { years, currentYearId: years.find((y) => y.isCurrent)?.id };
+  return { years, currentYearId: years.find((y) => y.isCurrent)?.id, loaded };
 }

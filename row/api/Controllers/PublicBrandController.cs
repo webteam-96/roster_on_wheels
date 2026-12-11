@@ -39,6 +39,10 @@ public class HealthController : ControllerBase
 
     public HealthController(IConfiguration config) => _connectionString = config.GetConnectionString("DefaultConnection") ?? "";
 
+    /// <summary>PERF-028: "the process is up", no database call. For a load balancer's liveness probe; GET api/health stays the readiness check.</summary>
+    [HttpGet("live")]
+    public IActionResult Live() => Ok(new { status = "ok" });
+
     [HttpGet]
     public async Task<IActionResult> Get()
     {

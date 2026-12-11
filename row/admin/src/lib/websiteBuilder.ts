@@ -66,6 +66,17 @@ export function pickable<T extends { contentType: string | null; fileName: strin
   return items.filter((m) => isImageMedia(m) && (into === "image" || !m.membersOnly));
 }
 
+/**
+ * A library delete refused because a published page still uses the file (409 { message, pages }): the text for the
+ * "delete anyway" confirm. Null for any other error, which keeps its normal handling.
+ */
+export function mediaInUseMessage(error: unknown): string | null {
+  const res = (error as { response?: { status?: number; data?: { message?: string; pages?: unknown } } } | null)?.response;
+  if (res?.status !== 409) return null;
+  const pages = Array.isArray(res.data?.pages) ? res.data.pages.map(String) : [];
+  return res.data?.message || `A published page still uses this file${pages.length ? `: ${pages.join(", ")}` : ""}.`;
+}
+
 /** Where a published custom page lives on the public site; menus link here. */
 export const pagePath = (slug: string): string => `/p/${slug}`;
 

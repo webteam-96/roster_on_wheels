@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  facebookEmbedSrc, hasFeeds, instagramProfileUrl, readConsent, safeSitePath, saveConsent, validGaId, xTimelineHref,
+  facebookEmbedSrc, hasFeeds, instagramProfileUrl, readConsent, safeSitePath, saveConsent, siteSearchText, validGaId,
+  xTimelineHref,
 } from './websiteExtras.js'
 
 test('Facebook page becomes the page plugin address', () => {
@@ -30,6 +31,16 @@ test('feeds present only when one is set', () => {
   assert.equal(hasFeeds(none), false)
   assert.equal(hasFeeds({ ...none, xUsername: 'rotary' }), true)
   assert.equal(hasFeeds(null), false)
+})
+
+test('the club search title and description come from the site item', () => {
+  const texts = { items: [
+    { type: 'about', id: 0, seoTitle: 'About' },
+    { type: 'site', id: 0, seoTitle: '  Rotary Club of X  ', seoDescription: 'Service in X.' },
+  ] }
+  assert.deepEqual(siteSearchText(texts), { title: 'Rotary Club of X', description: 'Service in X.' })
+  assert.deepEqual(siteSearchText({ items: [{ type: 'site', id: 0, seoTitle: null }] }), { title: '', description: '' })
+  assert.deepEqual(siteSearchText(null), { title: '', description: '' })
 })
 
 test('search result links stay on the site', () => {

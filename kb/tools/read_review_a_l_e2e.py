@@ -183,8 +183,11 @@ try:
          f"/api/club-award-status?clubId={club_a}", t_admin_a)
     pair("club-myrotary", f"/api/club-myrotary?clubId={club_b}", t_admin_a,
          f"/api/club-myrotary?clubId={club_a}", t_admin_a)
+    # Managers only since 11 Dec 2026 (owner rule: a member sees only the members of their own club).
+    expect("district-directory: a plain member of the district is refused",
+           f"/api/district-directory/{num_a}?rotaryYear={year_label}", t_plain_a, DENIED)
     body = pair("district-directory", f"/api/district-directory/{num_b}?rotaryYear={year_label}", t_plain_a,
-                f"/api/district-directory/{num_a}?rotaryYear={year_label}", t_plain_a)
+                f"/api/district-directory/{num_a}?rotaryYear={year_label}", t_sa)
     check("district-directory: no device token or IMEI", "LastDeviceToken" not in body and "LastImei" not in body)
     expect("district-governors/search-members: a club Admin is refused", "/api/district-governors/search-members?search=ra", t_admin_a, DENIED)
     expect("district-governors/search-members: SuperAdmin answers", "/api/district-governors/search-members?search=ra", t_sa, OK)
@@ -251,14 +254,15 @@ try:
         sql(f"UPDATE member_master_profile SET IsPersonalDetailsVisible = 0 WHERE pk_member_master_profile_id = {target}")
         code, m = profile(path, t_plain_b)
         hidden = [k for k in ("email", "primaryMobile", "secondaryMobile", "birthDate", "anniversaryDate") if m.get(k)]
-        check(f"{name}: another club's member gets no contacts or dates when personal details are off", code == 200 and not hidden, f"{code} {hidden}")
+        # Owner rule 10 Dec 2026: a member opens only members of their own club; another club's member is refused outright.
+        check(f"{name}: another club's member is refused (403), no contacts or dates", code == 403 and not hidden, f"{code} {hidden}")
         code, m = profile(path, t_target)
         check(f"{name}: the member still sees their own", code == 200 and m.get("email"), f"{code}")
         sql(f"""UPDATE member_master_profile SET IsPersonalDetailsVisible = 1, ShowPhoneInAllClubs = 0
                 WHERE pk_member_master_profile_id = {target}""")
         code, m = profile(path, t_plain_b)
-        check(f"{name}: a hidden phone hides the second mobile too", code == 200 and not m.get("primaryMobile")
-              and not m.get("secondaryMobile") and m.get("email"), f"{code} {m.get('secondaryMobile') is not None}")
+        check(f"{name}: another club's member is still refused when details are on (no phone leaks)", code == 403
+              and not m.get("primaryMobile") and not m.get("secondaryMobile"), f"{code} {m.get('secondaryMobile') is not None}")
         sql(f"""UPDATE member_master_profile SET IsPersonalDetailsVisible = {orig_personal}, ShowPhoneInAllClubs = {orig_phone_all}
                 WHERE pk_member_master_profile_id = {target}""")
 

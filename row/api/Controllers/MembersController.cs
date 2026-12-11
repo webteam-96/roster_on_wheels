@@ -30,6 +30,24 @@ public class MembersController : ControllerBase
         public int Id { get; set; }
         public string? MemberName { get; set; }
         public string? ClubName { get; set; }
+        public int ClubId { get; set; }
+    }
+
+    // SEC-S-008: the holder's name and club are told only to someone who manages that club; anyone else
+    // (a member editing their own card) could otherwise turn any phone number or email into a name.
+    internal static string DuplicateMessage(string what, string? holderName, string? holderClub, bool callerManagesHolder) =>
+        callerManagesHolder && !string.IsNullOrEmpty(holderName)
+            ? $"This {what} is already used by {holderName}" + (string.IsNullOrEmpty(holderClub) ? "" : $" in {holderClub}") + $". Please use a different {what}."
+            : $"This {what} is already in use. Please use a different {what}.";
+
+    // SEC-S-006: identity fields nobody but Super Admin changes on their own card (Rotary ID is the Rotary.org
+    // match key; donor level and joining date are shown as verified facts). Same rule on web and app.
+    internal static void LockSelfIdentityFields(UpdateMemberDto dto, MemberDetailDto existing)
+    {
+        dto.RotaryId = existing.RotaryId;
+        dto.DonorRecognition = existing.DonorRecognition;
+        dto.IsYouth = existing.IsYouth;
+        dto.JoinedDate = existing.JoinedDate;
     }
 
     // Body for POST {id}/device-token. DeviceToken may be null/blank — the endpoint
@@ -38,6 +56,10 @@ public class MembersController : ControllerBase
     {
         public string? DeviceToken { get; set; }
     }
+
+    private async Task<bool> ManagesHolderAsync(int holderClubId) =>
+        UserPermissionHelper.CanCrudDirectoryMember(User)
+        || (holderClubId > 0 && await ScopeWriteGuardMiddleware.AllowedAsync(_connectionString, GetCurrentMemberId(), true, holderClubId));
 
     private int GetCurrentMemberId() => int.TryParse(User.FindFirst("memberId")?.Value, out var id) ? id : 0;
 
@@ -102,7 +124,9 @@ public class MembersController : ControllerBase
         [FromQuery] string? bloodGroup = null,
         [FromQuery] string? gender = null)
     {
-        var result = await _memberService.GetAllAsync(page, pageSize, search, bloodGroup, gender);
+        // SEC-IDOR-001/002: only Super Admin lists the whole platform.
+        var result = await _memberService.GetAllAsync(page, pageSize, search, bloodGroup, gender,
+            MemberService.ListViewer(UserPermissionHelper.IsSuperAdmin(User), GetCurrentMemberId()));
         await ApplyContactPrivacyAsync(result.Items
             .Select(m => (m.Id, (Action)(() => m.PrimaryMobileNumber = null), (Action)(() => m.EmailId = null)))
             .ToList());
@@ -297,7 +321,7 @@ public class MembersController : ControllerBase
                 // and re-added under a NEW RotaryId (same mobile) leaves an orphan twin that blocks the
                 // active member's mobile forever. Real active-vs-active clashes are still caught.
                 var other = await Dapper.SqlMapper.QueryFirstOrDefaultAsync<DupRow>(dupConn,
-                    @"SELECT m.pk_member_master_profile_id AS Id, m.MemberName, c.ClubName
+                    @"SELECT m.pk_member_master_profile_id AS Id, m.MemberName, c.ClubName, COALESCE(cm.fk_club_id, 0) AS ClubId
                       FROM member_master_profile m
                       INNER JOIN club_members cm ON cm.fk_member_master_profile_id = m.pk_member_master_profile_id
                                                 AND cm.IsActive = 1 AND cm.isdeleted = 0
@@ -308,12 +332,7 @@ public class MembersController : ControllerBase
                     new { Mobile = dto.PrimaryMobileNumber, SelfId = id });
                 if (other != null)
                 {
-                    return Conflict(new
-                    {
-                        message = $"This mobile number is already used by {other.MemberName}"
-                                  + (string.IsNullOrEmpty(other.ClubName) ? "" : $" in {other.ClubName}")
-                                  + ". Please use a different mobile number."
-                    });
+                    return Conflict(new { message = DuplicateMessage("mobile number", other.MemberName, other.ClubName, await ManagesHolderAsync(other.ClubId)) });
                 }
             }
             // EmailId duplicate check (when changed) — case-insensitive
@@ -324,7 +343,7 @@ public class MembersController : ControllerBase
                 // (with a live club membership) blocks the email. A terminated twin under an old
                 // RotaryId keeps its email but must not block the active member's edit.
                 var other = await Dapper.SqlMapper.QueryFirstOrDefaultAsync<DupRow>(dupConn,
-                    @"SELECT m.pk_member_master_profile_id AS Id, m.MemberName, c.ClubName
+                    @"SELECT m.pk_member_master_profile_id AS Id, m.MemberName, c.ClubName, COALESCE(cm.fk_club_id, 0) AS ClubId
                       FROM member_master_profile m
                       INNER JOIN club_members cm ON cm.fk_member_master_profile_id = m.pk_member_master_profile_id
                                                 AND cm.IsActive = 1 AND cm.isdeleted = 0
@@ -335,12 +354,7 @@ public class MembersController : ControllerBase
                     new { Email = dto.EmailId, SelfId = id });
                 if (other != null)
                 {
-                    return Conflict(new
-                    {
-                        message = $"This email is already used by {other.MemberName}"
-                                  + (string.IsNullOrEmpty(other.ClubName) ? "" : $" in {other.ClubName}")
-                                  + ". Please use a different email."
-                    });
+                    return Conflict(new { message = DuplicateMessage("email", other.MemberName, other.ClubName, await ManagesHolderAsync(other.ClubId)) });
                 }
             }
 
@@ -372,6 +386,8 @@ public class MembersController : ControllerBase
             if (mLocked.Contains(nameof(UpdateMemberDto.EmailId)))             dto.EmailId             = existing.EmailId;
             // IsHonoraryMember moved to club_members per-club 2026-06-26 — no longer on UpdateMemberDto.
         }
+
+        if (isSelf && !isSA) LockSelfIdentityFields(dto, existing);
 
         try
         {

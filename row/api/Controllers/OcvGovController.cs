@@ -327,6 +327,8 @@ public class OcvGovController : ControllerBase
     [HttpPut("settings/document-types/{typeId}")]
     public async Task<ActionResult> UpdateDocumentType(int clubId, int typeId, [FromBody] UpdateOcvDocumentTypeDto dto)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
         if (GetRoleName() != "SuperAdmin")
             return Forbid();
 
@@ -337,6 +339,8 @@ public class OcvGovController : ControllerBase
     [HttpDelete("settings/document-types/{typeId}")]
     public async Task<ActionResult> DeleteDocumentType(int clubId, int typeId)
     {
+        var denied = await _guard.ClubYearlessAsync(User, clubId);
+        if (denied != null) return denied;
         if (GetRoleName() != "SuperAdmin")
             return Forbid();
 

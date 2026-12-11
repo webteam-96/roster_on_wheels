@@ -75,6 +75,14 @@ public class SubGroupService : ISubGroupService
         using var connection = CreateConnection();
         await connection.OpenAsync();
 
+        // DEEP-MTG-COM-04: one committee per name in a club (or district) and year.
+        if (await connection.ExecuteScalarAsync<int>(
+                @"SELECT COUNT(*) FROM sub_groups
+                  WHERE fk_club_id = @ClubId AND fk_district_id <=> @DistrictId AND fk_year_id = @YearId
+                    AND IFNULL(isdeleted, 0) = 0 AND LOWER(TRIM(GroupName)) = LOWER(TRIM(@GroupName))",
+                new { ClubId = districtId.HasValue ? 0 : clubId, DistrictId = districtId, dto.YearId, dto.GroupName }) > 0)
+            throw new InvalidOperationException("A committee with this name already exists for this year.");
+
         var groupId = await connection.ExecuteScalarAsync<int>(
             @"INSERT INTO sub_groups (fk_club_id, fk_district_id, fk_year_id, GroupName, created_by, created_date)
               VALUES (@ClubId, @DistrictId, @YearId, @GroupName, @UserId, NOW());
@@ -118,6 +126,16 @@ public class SubGroupService : ISubGroupService
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
+
+        // DEEP-MTG-COM-04 on edit: a rename (or a move to another year) onto another committee's name is refused, as on create.
+        if (await connection.ExecuteScalarAsync<int>(
+                @"SELECT COUNT(*) FROM sub_groups me
+                  JOIN sub_groups o ON o.fk_club_id = me.fk_club_id AND o.fk_district_id <=> me.fk_district_id
+                       AND o.fk_year_id = COALESCE(@YearId, me.fk_year_id) AND IFNULL(o.isdeleted, 0) = 0
+                       AND o.pk_sub_group_id <> me.pk_sub_group_id AND LOWER(TRIM(o.GroupName)) = LOWER(TRIM(@GroupName))
+                  WHERE me.pk_sub_group_id = @SubGroupId",
+                new { dto.GroupName, YearId = dto.YearId > 0 ? dto.YearId : (int?)null, SubGroupId = subGroupId }) > 0)
+            throw new InvalidOperationException("A committee with this name already exists for this year.");
 
         // Update group name and year
         await connection.ExecuteAsync(

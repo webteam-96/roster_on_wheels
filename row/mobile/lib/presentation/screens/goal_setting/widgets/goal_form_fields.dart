@@ -332,7 +332,11 @@ class GoalFieldRow extends StatelessWidget {
         enabled: enabled,
         textAlign: TextAlign.right,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+        inputFormatters: [
+          field.isCurrency
+              ? FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))
+              : FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+        ],
         onChanged: onText,
         style: AppFonts.body(
           fontSize: 13,

@@ -67,7 +67,7 @@ public class ProjectClassificationController : ControllerBase
     {
         var apiKey = _config["Gemini:ApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey) || apiKey.Contains("PLACEHOLDER", StringComparison.OrdinalIgnoreCase))
-            return StatusCode(501, new { message = "AI suggestions are not configured (missing Gemini API key)." });
+            return StatusCode(501, new { message = "Auto-suggest is not switched on for this site. Pick the area of focus from the list." });
 
         var title = (req.Title ?? "").Trim();
         var desc = (req.Description ?? "").Trim();

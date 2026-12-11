@@ -50,7 +50,7 @@ export default function DistrictForm(p: DistrictFormProps) {
           <AgCard className="lg:col-span-8">
             <AgSectionHead title="District details" hint="Fields marked * are required." />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="District number" value={p.districtNumber} onChange={p.setDistrictNumber} placeholder="e.g., 3131" isRequired hint="District Number is required" />
+              <Input label="District number" value={p.districtNumber} onChange={p.setDistrictNumber} placeholder="e.g., 3131" isRequired hint={p.districtNumber.trim() ? undefined : "District Number is required"} />
               <div>
                 {p.zoneLocked ? (
                   <Input label="Zone *" value={p.zoneName} isDisabled />
@@ -59,13 +59,13 @@ export default function DistrictForm(p: DistrictFormProps) {
                     {p.zones.map((z) => <SelectItem key={z.id} id={String(z.id)} textValue={z.zoneName}>{z.zoneName}</SelectItem>)}
                   </Select>
                 )}
-                <p className={hint}>Zone is required</p>
+                {!p.zoneLocked && !p.zoneId && <p className={hint}>Zone is required</p>}
               </div>
               <div>
                 <Select label="Country *" placeholder="Select a country" selectedKey={p.country || null} onSelectionChange={(k) => p.setCountry(k == null ? "" : String(k))}>
                   {COUNTRIES.map((c) => <SelectItem key={c} id={c} textValue={c}>{c}</SelectItem>)}
                 </Select>
-                <p className={hint}>{p.countryHint}</p>
+                {p.countryHint && <p className={hint}>{p.countryHint}</p>}
               </div>
               <div>
                 <Select label="Default currency" placeholder="Select a default currency" selectedKey={p.defaultCurrency || null} onSelectionChange={(k) => p.setDefaultCurrency(k == null ? "" : String(k))}>

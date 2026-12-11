@@ -9,8 +9,7 @@ import DOMPurify from "dompurify";
 
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { getMassEmailDetail, sendMassEmail, getClub, getMassEmailNonOpeners, resendMassEmailToNonOpeners } from "@/services/api";
-import { Input } from "@/components/base/input/input";
+import { getMassEmailDetail, sendMassEmail, getClub } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { clubYearRights, canEditYearless } from "@/lib/adminYears";
 import { useRotaryYears } from "@/hooks/useRotaryYears";
@@ -31,6 +30,7 @@ import AlertModal from "@/components/AlertModal";
 import { RefreshCw } from "@/components/icons";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import CampaignTrackingCard from "@/components/comms/CampaignTrackingCard";
+import ResendNonOpenersCard from "@/components/comms/ResendNonOpenersCard";
 
 import { appLocale } from "@/lib/appFormat";
 interface Recipient { memberId: number; memberName: string; email: string; status: string; sentDate: string | null; errorMessage: string | null; }
@@ -69,29 +69,6 @@ export default function ClubAdminMassEmailViewPage() {
   const [confirmRetry, setConfirmRetry] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // Resend to members who did not open it, as on the club page (gap #6). null = still counting, -1 = count failed.
-  const [nonOpeners, setNonOpeners] = useState<number | null>(null);
-  const [resendSubject, setResendSubject] = useState("");
-  const [confirmResend, setConfirmResend] = useState(false);
-  const [resending, setResending] = useState(false);
-
-  useEffect(() => {
-    if (!canManage || !clubId || detail?.status !== "Sent") return;
-    getMassEmailNonOpeners(clubId, emailId).then((r) => setNonOpeners(r.count)).catch(() => setNonOpeners(-1));
-  }, [canManage, detail?.status, clubId, emailId]);
-
-  const handleResend = async () => {
-    setConfirmResend(false);
-    setResending(true);
-    try {
-      const res = await resendMassEmailToNonOpeners(clubId, emailId, resendSubject.trim() || null);
-      router.push(`/club-admin-dashboard/communication/mass-email/${res.id}?returnTo=${encodeURIComponent(returnTo)}`);
-    } catch (err: any) {
-      setErrorMessage(err?.response?.data?.message || "The follow-up could not be sent.");
-    }
-    setResending(false);
-  };
-
   useEffect(() => {
     if (!clubId) { setLoading(false); return; }
     Promise.all([getClub(clubId), getMassEmailDetail(clubId, emailId)])
@@ -215,31 +192,8 @@ export default function ClubAdminMassEmailViewPage() {
         <CampaignTrackingCard scope="clubs" ownerId={clubId} emailId={emailId} />
 
         {canManage && detail.status === "Sent" && (
-          <AgCard>
-            <AgSectionHead title="Resend to members who did not open it" />
-            {nonOpeners === null ? <SkeletonRows rows={2} /> : nonOpeners < 0 ? (
-              <p className="m-0 text-body-regular text-text-error-primary">The number of members who did not open it could not be counted.</p>
-            ) : nonOpeners === 0 ? (
-              <p className="m-0 text-body-regular text-text-tertiary">
-                Everyone it was delivered to has opened it, or nobody can be emailed again. Opens are counted only when open tracking is on.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-4">
-                <p className="m-0 text-body-regular text-text-secondary">
-                  {nonOpeners} {nonOpeners === 1 ? "member was" : "members were"} delivered this email and did not open it.
-                  Bounced, unsubscribed and blocked addresses are left out.
-                </p>
-                <div className="max-w-xl">
-                  <Input label="New subject (optional)" maxLength={500} value={resendSubject} placeholder={detail.subject} onChange={setResendSubject} />
-                </div>
-                <div>
-                  <Button size="small" onClick={() => setConfirmResend(true)} disabled={resending}>
-                    {resending ? "Sending..." : `Resend to ${nonOpeners}`}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </AgCard>
+          <ResendNonOpenersCard scope="clubs" ownerId={clubId} emailId={emailId} subject={detail.subject} onError={setErrorMessage}
+            onResent={(id) => router.push(`/club-admin-dashboard/communication/mass-email/${id}?returnTo=${encodeURIComponent(returnTo)}`)} />
         )}
 
         <AgCard>
@@ -271,9 +225,6 @@ export default function ClubAdminMassEmailViewPage() {
       <AlertModal open={confirmRetry} icon={RefreshCw} iconClassName="text-ink" title="Retry Failed Emails"
         description="This will retry sending to all failed recipients. Credits will be deducted." confirmLabel="Retry" cancelLabel="Cancel"
         onConfirm={handleRetry} onCancel={() => setConfirmRetry(false)} />
-      <AlertModal open={confirmResend} icon={RefreshCw} iconClassName="text-ink" title="Resend to members who did not open it"
-        description="The same email goes out again as a new mass email to these members only. Credits are used as for any mass email."
-        confirmLabel="Resend" cancelLabel="Cancel" onConfirm={handleResend} onCancel={() => setConfirmResend(false)} />
       <SuccessAlert open={!!successMessage} title="Success" description={successMessage || ""} onOk={() => setSuccessMessage(null)} />
       <ErrorAlert open={!!errorMessage} title="Error" description={errorMessage || ""} onOk={() => setErrorMessage(null)} />
     </ProtectedRoute>

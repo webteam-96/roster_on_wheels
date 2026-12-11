@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { mediaUrl, avenueFromModuleKey } from '../lib/media.js'
 import { appSettings } from '../config.js'
+import { getWebsiteTexts } from '../api/clubService.js'
+import { siteSearchText } from './websiteExtras.js'
 
 /** API base URL for client scripts that call the API directly (it is CORS-enabled). */
 export const apiBase = appSettings.ApiBaseUrl
@@ -154,6 +156,10 @@ export function avenueColor(moduleKey) {
 let titleClaimedFor = null
 let pageTitle = ''
 let siteName = ''
+// The club's own search title (home page only) and description (every page), the same rule as the API's
+// link-preview page. Blank until loaded, and blank when the club saved none.
+let seo = { title: '', description: '' }
+const homeTitle = (pathname, fallback) => (pathname === '/' && seo.title) || fallback
 
 /* <meta name="description"> for search results: the page's title and the club's name (both known only at run time) */
 function describePage() {
@@ -161,7 +167,7 @@ function describePage() {
   let m = document.querySelector('meta[name="description"]')
   if (!m) { m = document.createElement('meta'); m.name = 'description'; document.head.appendChild(m) }
   const lead = pageTitle && pageTitle !== siteName ? pageTitle + ', ' + siteName : siteName
-  m.content = lead + '. The club’s projects, events, newsletters and leadership.'
+  m.content = seo.description || lead + '. The club’s projects, events, newsletters and leadership.'
 }
 
 /** RotaryPage.SetTitle — the document title for this page. */
@@ -169,7 +175,7 @@ export function usePageTitle(title) {
   const { pathname } = useLocation()
   useEffect(() => {
     if (!title) return
-    document.title = title
+    document.title = homeTitle(pathname, title)
     titleClaimedFor = pathname
     pageTitle = title
     describePage()
@@ -184,10 +190,25 @@ export function usePageTitle(title) {
 export function useDefaultPageTitle(clubName) {
   const { pathname } = useLocation()
   useEffect(() => {
-    if (clubName && titleClaimedFor !== pathname) { document.title = clubName; pageTitle = '' }
+    if (clubName && titleClaimedFor !== pathname) { document.title = homeTitle(pathname, clubName); pageTitle = '' }
     siteName = clubName || ''
     describePage()
   }, [clubName, pathname])
+}
+
+/** Loads the club's saved search title and description and applies them to <title> and the meta description. */
+export function useSiteSearchText(clubId) {
+  useEffect(() => {
+    if (!clubId) return undefined
+    let cancelled = false
+    getWebsiteTexts(clubId).then((texts) => {
+      if (cancelled) return
+      seo = siteSearchText(texts)
+      if (seo.title && window.location.pathname === '/') document.title = seo.title
+      describePage()
+    })
+    return () => { cancelled = true }
+  }, [clubId])
 }
 
 /**

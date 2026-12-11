@@ -41,6 +41,7 @@ public class DistrictsController : ControllerBase
     }
 
     [HttpGet]
+    [MaxPageSize(1000)] // small reference list: district pickers load it whole
     public async Task<ActionResult<PagedResult<DistrictListDto>>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 12,
@@ -53,7 +54,7 @@ public class DistrictsController : ControllerBase
         [FromQuery] bool includeInactive = false)
     {
         // includeInactive = District master listing only (SuperAdmin); everyone else sees live districts.
-        var result = await _districtService.GetAllAsync(page, pageSize, search, isActive, zoneId, hasClubs, hasMembers, hasSyncClubs, includeInactive && IsSuperAdmin());
+        var result = await _districtService.GetAllAsync(page, pageSize, search, isActive, zoneId, hasClubs, hasMembers, hasSyncClubs, includeInactive && IsSuperAdmin(), User);
         return Ok(result);
     }
 

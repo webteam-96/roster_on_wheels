@@ -63,6 +63,13 @@ public class AdminYearGuard
     private static ObjectResult Denied(string message) =>
         new(new { message }) { StatusCode = 403 };
 
+    // DEEP-DST-DCM-04: a record cannot be filed under a Rotary year that does not exist (400, for every guarded write).
+    private static async Task<ObjectResult?> UnknownYearAsync(MySqlConnection conn, int yearId) =>
+        await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM rotary_year_master WHERE pk_year_id = @Y AND COALESCE(isdeleted,0) = 0", new { Y = yearId }) > 0
+            ? null
+            : new ObjectResult(new { message = "Choose a valid Rotary year." }) { StatusCode = 400 };
+
     /// <summary>
     /// May this caller change something belonging to <paramref name="clubId"/> in
     /// <paramref name="yearId"/>? Returns null when allowed, or the 403 to return.
@@ -92,6 +99,7 @@ public class AdminYearGuard
             return Denied("You are not an admin of this club.");
 
         if (yearId <= 0) return Denied("No Rotary year specified.");
+        if (await UnknownYearAsync(conn, yearId) is { } unknown) return unknown;
         if (rights.Covers(yearId)) return null;
 
         var label = await YearLabelAsync(conn, yearId);
@@ -188,6 +196,7 @@ public class AdminYearGuard
 
         await using var conn = await OpenAsync();
         var rights = await _years.GetDistrictRightsAsync(conn, memberId, districtId);
+        if (yearId > 0 && rights.Any && await UnknownYearAsync(conn, yearId) is { } unknown) return unknown;
         if (yearId > 0 && !rights.Covers(yearId) && await WriteGrantCoversAsync(conn, memberId, districtId, yearId)) return null;
         if (!rights.Any) return Denied("You are not an admin of this district.");
         if (yearId <= 0) return Denied("No Rotary year specified.");
@@ -374,6 +383,38 @@ public class AdminYearGuard
         if (setup.ClubId == 0 && setup.RotaryYear == null) return null;
         return await ClubYearByLabelAsync(user, setup.ClubId, setup.RotaryYear);
     }
+
+    /// <summary>
+    /// SEC-IDOR-004: the campaign a membership-dues id belongs to and who owns it, or null when the setup,
+    /// member-fee or payment row does not exist (soft-deleted rows included). No year rule: callers decide access.
+    /// </summary>
+    public async Task<(int DuesId, int ClubId, int DistrictId)?> MembershipDuesOwnerAsync(
+        int id, MembershipDuesIdKind idKind = MembershipDuesIdKind.Setup)
+    {
+        await using var conn = await OpenAsync();
+        var duesId = idKind switch
+        {
+            MembershipDuesIdKind.MemberFee => await conn.ExecuteScalarAsync<int?>(
+                "SELECT fk_membership_dues_id FROM membership_dues_member_fees WHERE pk_id = @Id AND COALESCE(isdeleted,0) = 0", new { Id = id }),
+            MembershipDuesIdKind.Payment => await conn.ExecuteScalarAsync<int?>(
+                "SELECT fk_membership_dues_id FROM membership_dues_payments WHERE pk_id = @Id AND COALESCE(isdeleted,0) = 0", new { Id = id }),
+            _ => id,
+        };
+        if (duesId is not > 0) return null;
+        var row = await conn.QueryFirstOrDefaultAsync<(int DuesId, int ClubId, int DistrictId)>(
+            "SELECT pk_membership_dues_id AS DuesId, COALESCE(fk_club_id,0) AS ClubId, COALESCE(fk_district_id,0) AS DistrictId " +
+            "FROM membership_dues WHERE pk_membership_dues_id = @Id AND COALESCE(isdeleted,0) = 0", new { Id = duesId });
+        return row.DuesId > 0 ? row : null;
+    }
+
+    /// <summary>
+    /// The answer for a dues action: 404 when the id does not exist, or is a member-fee / payment that is not under
+    /// the campaign the URL names (<paramref name="routeDuesId"/>); 403 when the caller does not manage the owner;
+    /// null to go ahead.
+    /// </summary>
+    internal static int? MembershipDuesDenial(int? ownerDuesId, int? routeDuesId, bool manages) =>
+        ownerDuesId is not > 0 || (routeDuesId != null && routeDuesId != ownerDuesId) ? 404
+        : manages ? null : 403;
 
     /// <summary>
     /// Event Payment Links carry NO Rotary year — a link is live now and takes

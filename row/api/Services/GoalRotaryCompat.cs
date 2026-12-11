@@ -20,7 +20,7 @@ public partial class GoalSettingService
 
     // Month colour (user 2026-10-15), compared on the whole numbers shown: Achieved below Target = red,
     // equal = yellow, above = green. Null when there is no target.
-    private static string? MonthStatus(decimal? target, decimal achieved)
+    internal static string? MonthStatus(decimal? target, decimal achieved)
     {
         if (!target.HasValue) return null;
         decimal t = Math.Round(target.Value, 0, MidpointRounding.AwayFromZero), a = Math.Round(achieved, 0, MidpointRounding.AwayFromZero);

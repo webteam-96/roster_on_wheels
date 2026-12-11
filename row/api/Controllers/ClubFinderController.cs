@@ -319,6 +319,9 @@ public class ClubFinderController : ControllerBase
         (page, pageSize) = NormalizePaging(page, pageSize);
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        // Owner rule 10 Dec: a club's member list only for its own members and managers (was any signed-in user).
+        if (!(await ViewerScope.ResolveAsync(conn, User)).SeesClub(clubId))
+            return StatusCode(403, new { message = "You can see only the members of your own club." });
 
         var currentYearId = await conn.ExecuteScalarAsync<int?>(
             "SELECT pk_year_id FROM rotary_year_master WHERE IsCurrent = 1 LIMIT 1");
@@ -418,6 +421,8 @@ public class ClubFinderController : ControllerBase
     {
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if (!await (await ViewerScope.ResolveAsync(conn, User)).SeesMemberAsync(conn, memberId))
+            return StatusCode(403, new { message = "You can open only members of your own club." });
 
         var member = await conn.QueryFirstOrDefaultAsync<dynamic>($@"
             SELECT m.pk_member_master_profile_id AS memberId,

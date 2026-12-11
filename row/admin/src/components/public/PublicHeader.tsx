@@ -42,7 +42,7 @@ export default function PublicHeader() {
       <div className="border-b" style={{ background: BRAND_NAVY, borderColor: "rgba(247,168,27,0.25)" }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 text-[14px] sm:text-xs text-slate-200">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="flex items-center gap-1.5">
+            {MERCHANT.phones.length > 0 && <span className="flex items-center gap-1.5">
               <Phone size={12} style={{ color: BRAND_GOLD }} />
               <span className="font-medium">Help line:</span>
               {MERCHANT.phones.map((phone, i) => (
@@ -51,16 +51,16 @@ export default function PublicHeader() {
                   <a href={telHref(phone)} className="hover:text-white">{phone}</a>
                 </span>
               ))}
-            </span>
-            <span className="hidden sm:flex items-center gap-1.5">
+            </span>}
+            {MERCHANT.workingHours && <span className="hidden sm:flex items-center gap-1.5">
               <Clock size={12} style={{ color: BRAND_GOLD }} />
               <span>{MERCHANT.workingHours}</span>
-            </span>
+            </span>}
           </div>
-          <span className="flex items-center gap-1.5">
+          {MERCHANT.email && <span className="flex items-center gap-1.5">
             <Mail size={12} style={{ color: BRAND_GOLD }} />
             <a href={`mailto:${MERCHANT.email}`} className="hover:text-white">{MERCHANT.email}</a>
-          </span>
+          </span>}
         </div>
       </div>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

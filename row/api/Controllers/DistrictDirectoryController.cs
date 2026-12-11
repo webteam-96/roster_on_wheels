@@ -53,9 +53,10 @@ public class DistrictDirectoryController : ControllerBase
             new { Num = districtNumber });
         if (district == null) return NotFound(new { message = $"District '{districtNumber}' not found." });
         int districtId = (int)district.pk_district_id;
-        // Every member's profile in the district: the same readers as /api/districts/{id} (its members and managers).
+        // Every member's profile in the district: managers only, like /api/districts/{id}/members (owner rule 10 Dec,
+        // a member sees only the members of their own club).
         var me = MemberPrivacyHelper.GetViewerMemberId(User) ?? 0;
-        if (me <= 0 || !await ScopeWriteGuardMiddleware.ReadAllowedAsync(_connectionString, me, false, districtId))
+        if (me <= 0 || !await ScopeWriteGuardMiddleware.ReadAllowedAsync(_connectionString, me, false, districtId, members: false))
             return StatusCode(403, new { message = "You do not have access to this district." });
 
         // ── Rotary Year info (lookup by YearLabel e.g. "2025-2026") ──
@@ -474,6 +475,42 @@ public class DistrictDirectoryController : ControllerBase
             ORDER BY c.ClubName",
             new { DistrictId = districtId })).ToList();
 
+        // PERF-007: board and members of every club in two queries (was two queries per club), split per club here.
+        var clubIdList = clubs.Select(c => (int)c.pk_club_id).ToList();
+        static int RowClub(dynamic row) => Convert.ToInt32(((IDictionary<string, object?>)row)["__clubId"]);
+        List<object> WithoutClubKey(List<object> rows)
+        {
+            foreach (var r in rows) ((IDictionary<string, object?>)r).Remove("__clubId");
+            return rows;
+        }
+        var bodByClub = (await conn.QueryAsync<dynamic>(@"
+            SELECT b.pk_board_director_id AS id, b.fk_designation_id AS designationId,
+                   b.fk_year_id AS effectiveYearId,
+                   d.designation_name AS designationName, d.sort_order AS designationSortOrder,
+                   m.*, b.fk_club_id AS __clubId
+            FROM board_of_directors b
+            JOIN member_master_profile m ON m.pk_member_master_profile_id = b.fk_member_master_profile_id AND m.isdeleted = 0
+            LEFT JOIN designation_master d ON d.pk_designation_id = b.fk_designation_id
+            WHERE b.fk_club_id IN @ClubIds AND b.isdeleted = 0
+              AND b.fk_year_id = (
+                  SELECT MAX(bb.fk_year_id) FROM board_of_directors bb
+                  WHERE bb.fk_club_id = b.fk_club_id
+                    AND bb.fk_year_id <= @YearId
+                    AND bb.isdeleted = 0
+              )
+            ORDER BY d.sort_order, d.designation_name",
+            new { ClubIds = clubIdList, YearId = yearId })).ToLookup(r => (int)RowClub(r));
+        var membersByClub = (await conn.QueryAsync<dynamic>(@"
+            SELECT cm.pk_club_member_id AS clubMemberId, " + CogDesignationHelper.JoinedDateExpr("cm") + @" AS joinedDate,
+               " + CogDesignationHelper.SelectColumns("cm") + @",
+                   cm.IsActive AS membershipActive, cm.TerminationDate, cm.TerminationReason,
+                   m.*, cm.fk_club_id AS __clubId
+            FROM club_members cm
+            JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
+            WHERE cm.fk_club_id IN @ClubIds AND cm.IsActive = 1 AND cm.isdeleted = 0
+            ORDER BY m.MemberName",
+            new { ClubIds = clubIdList })).ToLookup(r => (int)RowClub(r));
+
         var clubResult = new List<object>();
         foreach (var club in clubs)
         {
@@ -483,24 +520,8 @@ public class DistrictDirectoryController : ControllerBase
             // year (e.g. 2026-27 hasn't been entered yet), use the LATEST year ≤
             // requested that does have data. The inner subquery picks the effective year
             // per club, so each club independently chooses its best-available year.
-            var bodRaw = (await conn.QueryAsync<dynamic>(@"
-                SELECT b.pk_board_director_id AS id, b.fk_designation_id AS designationId,
-                       b.fk_year_id AS effectiveYearId,
-                       d.designation_name AS designationName, d.sort_order AS designationSortOrder,
-                       m.*
-                FROM board_of_directors b
-                JOIN member_master_profile m ON m.pk_member_master_profile_id = b.fk_member_master_profile_id AND m.isdeleted = 0
-                LEFT JOIN designation_master d ON d.pk_designation_id = b.fk_designation_id
-                WHERE b.fk_club_id = @ClubId AND b.isdeleted = 0
-                  AND b.fk_year_id = (
-                      SELECT MAX(bb.fk_year_id) FROM board_of_directors bb
-                      WHERE bb.fk_club_id = @ClubId
-                        AND bb.fk_year_id <= @YearId
-                        AND bb.isdeleted = 0
-                  )
-                ORDER BY d.sort_order, d.designation_name",
-                new { ClubId = clubId, YearId = yearId })).ToList();
-            var bod = WithAddresses(bodRaw);
+            var bodRaw = bodByClub[clubId].ToList();
+            var bod = WithoutClubKey(WithAddresses(bodRaw));
 
             // Pull the actually-used year off the first BOD row (NULL if no data exists
             // for this club in any year ≤ requested).
@@ -517,17 +538,7 @@ public class DistrictDirectoryController : ControllerBase
             bool bodIsFallback = bodEffectiveYearId.HasValue && bodEffectiveYearId.Value != yearId;
 
             // All active members for this club — m.* gives AnniversaryDate, BirthDate, etc.
-            var membersRaw = await conn.QueryAsync<dynamic>(@"
-                SELECT cm.pk_club_member_id AS clubMemberId, " + CogDesignationHelper.JoinedDateExpr("cm") + @" AS joinedDate,
-                   " + CogDesignationHelper.SelectColumns("cm") + @",
-                       cm.IsActive AS membershipActive, cm.TerminationDate, cm.TerminationReason,
-                       m.*
-                FROM club_members cm
-                JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-                WHERE cm.fk_club_id = @ClubId AND cm.IsActive = 1 AND cm.isdeleted = 0
-                ORDER BY m.MemberName",
-                new { ClubId = clubId });
-            var members = WithAddresses(membersRaw);
+            var members = WithoutClubKey(WithAddresses(membersByClub[clubId]));
 
             // Attach AG per club (from district_ag).
             var agInfo         = agByClub.TryGetValue(clubId, out var ag)  ? ag  : null;

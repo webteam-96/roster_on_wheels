@@ -5,7 +5,8 @@ import { useParams } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ErrorAlert from "@/components/ErrorAlert";
 import { Button, Textarea, Label } from "@/components/sa/SaUi";
-import { getClubStories, reviewClubStory, type ClubStory } from "@/services/api";
+import { deleteClubStory, getClubStories, reviewClubStory, type ClubStory } from "@/services/api";
+import { confirmDialog } from "@/lib/confirm";
 import { appLocale } from "@/lib/appFormat";
 import { Chip } from "@/components/base/badges/chip";
 import { AgCard } from "@/components/ag/AgUi";
@@ -23,8 +24,9 @@ const STATUS_LABEL: Record<ClubStory["status"], string> = {
 };
 
 /** One story with the editor's decision controls (only while it waits for review). */
-function StoryCard({ story, onReview }: {
+function StoryCard({ story, onReview, onRemove }: {
   story: ClubStory; onReview: (decision: "approve" | "reject" | "changes", note: string | null) => Promise<void>;
+  onRemove: () => Promise<void>;
 }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,6 +59,11 @@ function StoryCard({ story, onReview }: {
             <Button variant="outline" onClick={() => decide("changes")} disabled={busy || !note.trim()}>Ask for changes</Button>
             <Button variant="destructive" onClick={() => decide("reject")} disabled={busy || !note.trim()}>Reject</Button>
           </div>
+        </div>
+      )}
+      {story.status === "Approved" && (
+        <div className="flex justify-end border-t border-separator-border pt-3">
+          <Button variant="destructive" disabled={busy} onClick={async () => { setBusy(true); await onRemove(); setBusy(false); }}>Remove story</Button>
         </div>
       )}
     </AgCard>
@@ -93,6 +100,16 @@ export default function ClubStoriesPage() {
     }
   };
 
+  const remove = async (story: ClubStory) => {
+    if (!(await confirmDialog({ title: "Remove story?", message: `"${story.title}" comes off the club website and can no longer go into a bulletin.`, confirmLabel: "Remove", destructive: true }))) return;
+    try {
+      await deleteClubStory(clubId, story.id);
+      await load();
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "The story could not be removed.");
+    }
+  };
+
   return (
     <ProtectedRoute>
       <div className="flex flex-col gap-5">
@@ -120,7 +137,7 @@ export default function ClubStoriesPage() {
             />
           ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {data.items.map((s) => <StoryCard key={s.id} story={s} onReview={(d, n) => review(s.id, d, n)} />)}
+              {data.items.map((s) => <StoryCard key={s.id} story={s} onReview={(d, n) => review(s.id, d, n)} onRemove={() => remove(s)} />)}
             </div>
           )}
       </div>

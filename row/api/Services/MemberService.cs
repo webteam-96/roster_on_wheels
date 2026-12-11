@@ -230,10 +230,34 @@ public class MemberService : IMemberService
             SecondaryEmailId = EmailId,
             EmailId = NULL";
 
-    public async Task<PagedResult<MemberListDto>> GetAllAsync(int page, int pageSize, string? search, string? bloodGroup, string? gender)
+    // SEC-IDOR-001/002: what a viewer who is not Super Admin may list. The viewer's clubs are resolved once
+    // (ViewerScope), so the member query filters on club_members by club id instead of a per-row subquery.
+    // Managed clubs (Admin of the club, Admin of its district, AG) show former members too: the add-member search
+    // must find them or admins re-create people. A plain member sees only active members of their own club(s).
+    internal const string ViewerScopeSql = @"
+              AND m.pk_member_master_profile_id IN (
+                    SELECT scm.fk_member_master_profile_id FROM club_members scm
+                    WHERE COALESCE(scm.isdeleted, 0) = 0
+                      AND (scm.fk_club_id IN @ManagedClubs OR (scm.fk_club_id IN @OwnClubs AND scm.IsActive = 1)))"; // = ViewerScope.SeesClubRow
+
+    /// <summary>Null = no scope (Super Admin); otherwise the member id the list is scoped to (0 matches nobody).</summary>
+    internal static int? ListViewer(bool isSuperAdmin, int memberId) => isSuperAdmin ? null : Math.Max(memberId, 0);
+
+    public async Task<PagedResult<MemberListDto>> GetAllAsync(int page, int pageSize, string? search, string? bloodGroup, string? gender, int? viewerMemberId = null)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
+
+        // Super Admin (viewerMemberId null): no scope clause at all.
+        var scopeSql = "";
+        List<int> ownClubs = new(), managedClubs = new();
+        if (viewerMemberId is int viewer)
+        {
+            var scope = await ViewerScope.ResolveAsync(connection, viewer);
+            if (scope.OwnClubs.Count == 0 && scope.ManagedClubs.Count == 0)
+                return new PagedResult<MemberListDto> { Page = page, PageSize = pageSize };
+            (ownClubs, managedClubs, scopeSql) = (ViewerScope.InList(scope.OwnClubs), ViewerScope.InList(scope.ManagedClubs), ViewerScopeSql);
+        }
 
         // Hierarchy scope (2026-10-21): a member whose only active club rows sit in an inactive
         // club / district / zone is hidden. Members with no active club row stay visible.
@@ -257,8 +281,8 @@ public class MemberService : IMemberService
                    OR m.PrimaryMobileNumber LIKE CONCAT('%', @Search, '%')
                    OR m.RotaryId LIKE CONCAT('%', @Search, '%'))
               AND (@BloodGroup IS NULL OR m.BloodGroup = @BloodGroup)
-              AND (@Gender IS NULL OR m.Gender = @Gender)" + hiddenMemberFilter,
-            new { Search = string.IsNullOrWhiteSpace(search) ? null : search, BloodGroup = string.IsNullOrWhiteSpace(bloodGroup) ? null : bloodGroup, Gender = string.IsNullOrWhiteSpace(gender) ? null : gender });
+              AND (@Gender IS NULL OR m.Gender = @Gender)" + scopeSql + hiddenMemberFilter,
+            new { Search = string.IsNullOrWhiteSpace(search) ? null : search, BloodGroup = string.IsNullOrWhiteSpace(bloodGroup) ? null : bloodGroup, Gender = string.IsNullOrWhiteSpace(gender) ? null : gender, OwnClubs = ownClubs, ManagedClubs = managedClubs });
 
         var offset = (page - 1) * pageSize;
 
@@ -311,10 +335,11 @@ public class MemberService : IMemberService
                    OR m.PrimaryMobileNumber LIKE CONCAT('%', @Search, '%')
                    OR m.RotaryId LIKE CONCAT('%', @Search, '%'))
               AND (@BloodGroup IS NULL OR m.BloodGroup = @BloodGroup)
-              AND (@Gender IS NULL OR m.Gender = @Gender)
+              AND (@Gender IS NULL OR m.Gender = @Gender)" + scopeSql + hiddenMemberFilter + @"
             ORDER BY m.pk_member_master_profile_id DESC
             LIMIT @PageSize OFFSET @Offset",
             new {
+                OwnClubs = ownClubs, ManagedClubs = managedClubs,
                 Search = string.IsNullOrWhiteSpace(search) ? null : search,
                 BloodGroup = string.IsNullOrWhiteSpace(bloodGroup) ? null : bloodGroup,
                 Gender = string.IsNullOrWhiteSpace(gender) ? null : gender,

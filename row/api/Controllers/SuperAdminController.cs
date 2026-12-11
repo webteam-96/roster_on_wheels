@@ -335,7 +335,7 @@ public class SuperAdminController : ControllerBase
                     var hash = BCrypt.Net.BCrypt.HashPassword(tempPassword);
                     var credUpdated = await conn.ExecuteAsync(@"
                         UPDATE member_credentials
-                        SET IsActive = 1, isdeleted = 0, PasswordHash = @Hash, IsTemporaryPassword = 1, modified_date = NOW()
+                        SET IsActive = 1, isdeleted = 0, PasswordHash = @Hash, IsTemporaryPassword = 1, LastPasswordChangeDate = NOW(), modified_date = NOW()
                         WHERE fk_member_master_profile_id = @Id",
                         new { Id = req.MemberId, Hash = hash }, tx);
                     if (credUpdated == 0)

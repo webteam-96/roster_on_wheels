@@ -16,7 +16,7 @@ public class ZoneService : IZoneService
 
     private MySqlConnection CreateConnection() => RowDb.Connect(_connectionString);
 
-    public async Task<PagedResult<ZoneListDto>> GetAllAsync(int page, int pageSize, string? search, int? isActive, bool includeInactive = false)
+    public async Task<PagedResult<ZoneListDto>> GetAllAsync(int page, int pageSize, string? search, int? isActive, bool includeInactive = false, System.Security.Claims.ClaimsPrincipal? viewer = null)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
@@ -24,13 +24,16 @@ public class ZoneService : IZoneService
         // User 2026-10-21: inactive zones are hidden everywhere; only the Zone master listing
         // (includeInactive, SuperAdmin) still shows them so they can be switched back on.
         var liveClause = includeInactive ? "" : $" AND {HierarchyScopeSql.ZoneLive("z")}";
+        // Owner rule 10 Dec: only Super Admin lists zones other than those of the viewer's own district(s).
+        var onlyZones = viewer == null ? null : (await ViewerScope.ResolveAsync(connection, viewer)) is var scope ? scope.Only(scope.Zones) : null;
+        if (onlyZones != null) liveClause += " AND z.pk_zone_id IN @OnlyZones";
 
         var totalCount = await connection.ExecuteScalarAsync<int>($@"
             SELECT COUNT(*) FROM zone_master z
             WHERE z.isdeleted = 0
               AND (@Search IS NULL OR z.ZoneName LIKE CONCAT('%', @Search, '%'))
               AND (@IsActive IS NULL OR z.IsActive = @IsActive){liveClause}",
-            new { Search = string.IsNullOrWhiteSpace(search) ? null : search, IsActive = isActive });
+            new { Search = string.IsNullOrWhiteSpace(search) ? null : search, IsActive = isActive, OnlyZones = onlyZones });
 
         var offset = (page - 1) * pageSize;
 
@@ -40,15 +43,15 @@ public class ZoneService : IZoneService
                 z.ZoneName,
                 z.IsActive,
                 z.created_date AS CreatedDate,
-                (SELECT COUNT(*) FROM district_master d WHERE d.fk_zone_id = z.pk_zone_id AND d.isdeleted = 0) AS TotalDistricts,
+                (SELECT COUNT(*) FROM district_master d WHERE d.fk_zone_id = z.pk_zone_id AND d.isdeleted = 0 AND COALESCE(d.IsActive,1) = 1) AS TotalDistricts,
                 (SELECT COUNT(*) FROM club_master c
-                 JOIN district_master d2 ON d2.pk_district_id = c.fk_district_id AND d2.isdeleted = 0
-                 WHERE d2.fk_zone_id = z.pk_zone_id AND c.isdeleted = 0
+                 JOIN district_master d2 ON d2.pk_district_id = c.fk_district_id AND d2.isdeleted = 0 AND COALESCE(d2.IsActive,1) = 1
+                 WHERE d2.fk_zone_id = z.pk_zone_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
                    AND COALESCE(c.ClubType,'') <> 'Rotaract Club') AS TotalClubs,
                 (SELECT COUNT(DISTINCT cm.fk_member_master_profile_id)
                  FROM club_members cm
-                 JOIN club_master c2 ON c2.pk_club_id = cm.fk_club_id AND c2.isdeleted = 0
-                 JOIN district_master d3 ON d3.pk_district_id = c2.fk_district_id AND d3.isdeleted = 0
+                 JOIN club_master c2 ON c2.pk_club_id = cm.fk_club_id AND c2.isdeleted = 0 AND COALESCE(c2.IsActive,1) = 1
+                 JOIN district_master d3 ON d3.pk_district_id = c2.fk_district_id AND d3.isdeleted = 0 AND COALESCE(d3.IsActive,1) = 1
                  JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id
                  WHERE d3.fk_zone_id = z.pk_zone_id AND cm.IsActive = 1 AND cm.isdeleted = 0 AND m.isdeleted = 0
                    AND cm.IsHonoraryMember = 0) AS TotalMembers
@@ -58,7 +61,7 @@ public class ZoneService : IZoneService
               AND (@IsActive IS NULL OR z.IsActive = @IsActive){liveClause}
             ORDER BY z.pk_zone_id DESC
             LIMIT @PageSize OFFSET @Offset",
-            new { Search = string.IsNullOrWhiteSpace(search) ? null : search, IsActive = isActive, PageSize = pageSize, Offset = offset })).ToList();
+            new { Search = string.IsNullOrWhiteSpace(search) ? null : search, IsActive = isActive, OnlyZones = onlyZones, PageSize = pageSize, Offset = offset })).ToList();
 
         return new PagedResult<ZoneListDto>
         {
@@ -69,10 +72,12 @@ public class ZoneService : IZoneService
         };
     }
 
-    public async Task<ZoneDetailDto?> GetByIdAsync(int id)
+    public async Task<ZoneDetailDto?> GetByIdAsync(int id, System.Security.Claims.ClaimsPrincipal? viewer = null)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
+        // Owner rule 10 Dec: a zone outside the viewer's own district(s) answers as not found.
+        if (viewer != null && !(await ViewerScope.ResolveAsync(connection, viewer)).SeesZone(id)) return null;
 
         return await connection.QueryFirstOrDefaultAsync<ZoneDetailDto>(
             "sp_zone_get_by_id",

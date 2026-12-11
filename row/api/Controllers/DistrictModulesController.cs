@@ -68,8 +68,15 @@ public class DistrictAboutDto { public string Content { get; set; } = ""; public
 public class DistrictContactDetailDto { public int YearId { get; set; } [System.ComponentModel.DataAnnotations.MaxLength(200)] [OptionalEmail] public string Email { get; set; } = ""; [System.ComponentModel.DataAnnotations.MaxLength(20)] public string Phone { get; set; } = ""; public int SortOrder { get; set; } public bool IsActive { get; set; } = true; }
 
 // District Committee DTOs
-public class DistrictCommitteeMemberDto
+public class DistrictCommitteeMemberDto : System.ComponentModel.DataAnnotations.IValidatableObject
 {
+    // The phone rule is for a typed non-member only (as on the board DTO): a picked member's stored number goes back as it is.
+    public IEnumerable<System.ComponentModel.DataAnnotations.ValidationResult> Validate(System.ComponentModel.DataAnnotations.ValidationContext context)
+    {
+        if ((!IsMember || MemberId is not > 0) && RotaryApi.Services.ValueRules.Phone(Mobile) != null)
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult("Mobile is not a valid phone number.", new[] { nameof(Mobile) });
+    }
+
     public int YearId { get; set; }
     public int? MemberId { get; set; }
     public bool IsMember { get; set; } = true;
@@ -309,6 +316,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/announcements/upload")]
     public async Task<ActionResult<object>> UploadDistrictAnnouncementImage(int districtId, IFormFile file)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "No file uploaded" });
 
@@ -475,6 +484,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/documents/upload")]
     public async Task<ActionResult<object>> UploadDistrictDocumentFile(int districtId, IFormFile file)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "No file uploaded" });
 
@@ -583,6 +594,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPut("api/districts/{districtId}/weblinks/{weblinkId}")]
     public async Task<ActionResult> UpdateDistrictWeblink(int districtId, int weblinkId, [FromForm] UpdateWeblinkDto dto, IFormFile? logo, IFormFile? banner, IFormFile? pdf)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         // Validate logo
         if (logo != null)
         {
@@ -798,6 +811,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPut("api/districts/{districtId}/mass-emails/{id}")]
     public async Task<ActionResult> UpdateDistrictMassEmail(int districtId, int id, [FromBody] CreateMassEmailDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         if (!await _massEmailService.BelongsToAsync(id, null, districtId)) return NotFound(new { message = "Mass email not found." });
         try
         {
@@ -813,6 +828,8 @@ public class DistrictModulesController : ControllerBase
     [HttpDelete("api/districts/{districtId}/mass-emails/{id}")]
     public async Task<ActionResult> DeleteDistrictMassEmail(int districtId, int id)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         if (!await _massEmailService.BelongsToAsync(id, null, districtId)) return NotFound(new { message = "Mass email not found." });
         try
         {
@@ -828,6 +845,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/mass-emails/{id}/send")]
     public async Task<ActionResult> SendDistrictMassEmail(int districtId, int id)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         if (!await _massEmailService.BelongsToAsync(id, null, districtId)) return NotFound(new { message = "Mass email not found." });
         try
         {
@@ -835,6 +854,35 @@ public class DistrictModulesController : ControllerBase
             return Ok(new { message = "Mass email is being sent." });
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) // validation text only; anything else is a generic 500
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>DEEP-COM-DME-08: how many recipients a resend to non-openers would reach (the club screen has the same).</summary>
+    [HttpGet("api/districts/{districtId}/mass-emails/{id}/non-openers")]
+    public async Task<ActionResult> GetDistrictMassEmailNonOpeners(int districtId, int id)
+    {
+        if (!await RotaryApi.Services.KillSwitchHelper.IsDistrictDrillReachableAsync(_connectionString, districtId)) return StatusCode(403, new { message = "This district or its zone is inactive. Reactivate it first to access this data." });
+        if (await DenyMassEmailReadAsync(districtId) is { } deny) return deny;
+        if (!await _massEmailService.BelongsToAsync(id, null, districtId)) return NotFound(new { message = "Mass email not found." });
+        return Ok(new { count = await _massEmailService.CountNonOpenersAsync(id, 0, districtId) });
+    }
+
+    /// <summary>Sends the same content (optionally a new subject) as a new district campaign to recipients who were
+    /// delivered it and never opened it.</summary>
+    [HttpPost("api/districts/{districtId}/mass-emails/{id}/resend-non-openers")]
+    public async Task<ActionResult> ResendDistrictMassEmailNonOpeners(int districtId, int id, [FromBody] ResendNonOpenersDto? dto)
+    {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
+        if (!await _massEmailService.BelongsToAsync(id, null, districtId)) return NotFound(new { message = "Mass email not found." });
+        try
+        {
+            var newId = await _massEmailService.ResendToNonOpenersAsync(id, 0, dto?.Subject, GetUserId(), districtId);
+            return Ok(new { id = newId, message = "The follow-up email is being sent." });
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
             return BadRequest(new { message = ex.Message });
         }
@@ -1057,7 +1105,7 @@ public class DistrictModulesController : ControllerBase
             var passwordHash = BCrypt.Net.BCrypt.HashPassword(tempPassword);
             await connection.ExecuteAsync(@"
                 UPDATE member_credentials
-                SET PasswordHash = @Hash, IsTemporaryPassword = 1, IsActive = 1, isdeleted = 0,
+                SET PasswordHash = @Hash, IsTemporaryPassword = 1, LastPasswordChangeDate = NOW(), IsActive = 1, isdeleted = 0,
                     modified_by = @ModifiedBy, modified_date = NOW()
                 WHERE fk_member_master_profile_id = @MemberId",
                 new { MemberId = memberId, Hash = passwordHash, ModifiedBy = assignedBy }, transaction: tx);
@@ -1897,6 +1945,8 @@ public class DistrictModulesController : ControllerBase
     [HttpDelete("api/districts/{districtId}/district-events/{yearId}/{id}")]
     public async Task<ActionResult> DeleteDistrictEventItem(int districtId, int yearId, int id)
     {
+        var denied = await _guard.DistrictYearAsync(User, districtId, yearId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var info = await _yearTables.ResolveByYearIdAsync(conn, yearId);
@@ -1909,6 +1959,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/district-events/upload")]
     public async Task<ActionResult> UploadDistrictEventPhoto(int districtId, IFormFile file, [FromQuery] bool strict = false)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         // Compress oversized (mobile-raw) photos to ≤5 MB before the size guard; web uploads pass through.
         file = RotaryApi.Services.ImageCompressor.EnsureWithinLimit(file);
         var v = RotaryApi.Services.ImageQualityValidator.Validate(file, strict);
@@ -2266,6 +2318,9 @@ public class DistrictModulesController : ControllerBase
     [HttpDelete("api/districts/{districtId}/website-data/banners/{id}")]
     public async Task<ActionResult> DeleteDistrictBanner(int districtId, int id)
     {
+        var denied = await _guard.DistrictRecordYearByTableAsync(
+            User, districtId, "club_website_banner", "pk_club_website_banner_id", id);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         await conn.ExecuteAsync(@"
@@ -2298,6 +2353,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/website-data/banners/upload")]
     public async Task<ActionResult> UploadDistrictBannerImage(int districtId, IFormFile file, [FromQuery] bool strict = false)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         // Compress oversized (mobile-raw) photos to ≤5 MB before the size guard; web uploads pass through.
         file = RotaryApi.Services.ImageCompressor.EnsureWithinLimit(file);
         var v = RotaryApi.Services.ImageQualityValidator.Validate(file, strict);
@@ -2381,6 +2438,10 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/website-data/advertisements")]
     public async Task<ActionResult> CreateDistrictAdvertisement(int districtId, [FromBody] DistrictAdvertisementDto dto)
     {
+        var denied = dto.YearId is > 0
+            ? await _guard.DistrictYearAsync(User, districtId, dto.YearId.Value)
+            : await _guard.DistrictYearlessAsync(User, districtId);   // no year sent: checked on the current year, never refused for the missing year
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         int yearId = (int)(dto.YearId ?? await conn.ExecuteScalarAsync<int>(
@@ -2433,6 +2494,9 @@ public class DistrictModulesController : ControllerBase
     [HttpDelete("api/districts/{districtId}/website-data/advertisements/{id}")]
     public async Task<ActionResult> DeleteDistrictAdvertisement(int districtId, int id)
     {
+        var denied = await _guard.DistrictRecordYearByTableAsync(
+            User, districtId, "club_website_advertisement", "pk_club_website_advertisement_id", id);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         await conn.ExecuteAsync(@"
@@ -2446,6 +2510,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/website-data/advertisements/upload-document")]
     public async Task<ActionResult> UploadDistrictAdvertisementDocument(int districtId, IFormFile file)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         if (file == null || file.Length == 0) return BadRequest(new { message = "No file uploaded" });
         var allowed = new[] { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".jpg", ".jpeg", ".png" };
         if (!allowed.Contains(Path.GetExtension(file.FileName).ToLower()))
@@ -2462,6 +2528,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/website-data/advertisements/upload")]
     public async Task<ActionResult> UploadDistrictAdvertisementImage(int districtId, IFormFile file)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "No file uploaded" });
         var uploadsPath = Path.Combine(_env.WebRootPath, "uploads", "advertisement");
@@ -2561,6 +2629,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPut("api/districts/{districtId}/website-data/social-links/{id}")]
     public async Task<ActionResult> UpdateDistrictSocialLink(int districtId, int id, [FromBody] DistrictSocialLinkDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         string platform = dto.Platform;
@@ -2593,6 +2663,8 @@ public class DistrictModulesController : ControllerBase
     [HttpDelete("api/districts/{districtId}/website-data/social-links/{id}")]
     public async Task<ActionResult> DeleteDistrictSocialLink(int districtId, int id)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         await conn.ExecuteAsync(@"
@@ -2646,6 +2718,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/website-data/logo/upload")]
     public async Task<ActionResult> UploadDistrictLogo(int districtId, IFormFile file)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "No file uploaded" });
         var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
@@ -2707,6 +2781,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/website-data/menus")]
     public async Task<ActionResult> CreateDistrictMenu(int districtId, [FromBody] DistrictMenuDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         string menuName = dto.MenuName;
@@ -2740,6 +2816,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPut("api/districts/{districtId}/website-data/menus/{id}")]
     public async Task<ActionResult> UpdateDistrictMenu(int districtId, int id, [FromBody] DistrictMenuDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         // Block edits on default-seeded menus (is_default=1) — they're protected like the club side.
@@ -2791,6 +2869,8 @@ public class DistrictModulesController : ControllerBase
     [HttpDelete("api/districts/{districtId}/website-data/menus/{id}")]
     public async Task<ActionResult> DeleteDistrictMenu(int districtId, int id)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         // Block delete on default-seeded menus (is_default=1).
@@ -2817,6 +2897,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/website-data/menus/reorder")]
     public async Task<ActionResult> ReorderDistrictMenus(int districtId, [FromBody] DistrictReorderDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         // Swap sort_order values between the two menus
@@ -2862,6 +2944,8 @@ public class DistrictModulesController : ControllerBase
     [OwnedBy(Owns.DistrictMenu, "menuId", "districtId")]
     public async Task<ActionResult> CreateDistrictSubMenu(int districtId, int menuId, [FromBody] DistrictSubMenuDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var id = await conn.ExecuteScalarAsync<int>(@"
@@ -2877,6 +2961,8 @@ public class DistrictModulesController : ControllerBase
     [OwnedBy(Owns.SubMenuInMenu, "id", "menuId")]
     public async Task<ActionResult> UpdateDistrictSubMenu(int districtId, int menuId, int id, [FromBody] DistrictSubMenuDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         // System-managed sub-menus (the 6 avenues under Club Projects + the 2 Newsletter items)
@@ -2896,6 +2982,8 @@ public class DistrictModulesController : ControllerBase
     [OwnedBy(Owns.SubMenuInMenu, "id", "menuId")]
     public async Task<ActionResult> DeleteDistrictSubMenu(int districtId, int menuId, int id)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         // System-managed sub-menus can be deleted too — the seeders key on link_value and count
@@ -2911,6 +2999,8 @@ public class DistrictModulesController : ControllerBase
     [OwnedBy(Owns.DistrictMenu, "menuId", "districtId")]
     public async Task<ActionResult> ReorderDistrictSubMenus(int districtId, int menuId, [FromBody] DistrictReorderDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         await conn.ExecuteAsync(@"
@@ -2926,6 +3016,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPut("api/districts/{districtId}/website-data/menus/reorder-bulk")]
     public async Task<ActionResult> ReorderDistrictMenusBulk(int districtId, [FromBody] DistrictBulkReorderDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var ids = dto.OrderedIds ?? new List<int>();
@@ -2944,6 +3036,8 @@ public class DistrictModulesController : ControllerBase
     [OwnedBy(Owns.DistrictMenu, "menuId", "districtId")]
     public async Task<ActionResult> ReorderDistrictSubMenusBulk(int districtId, int menuId, [FromBody] DistrictBulkReorderDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var ids = dto.OrderedIds ?? new List<int>();
@@ -3019,6 +3113,9 @@ public class DistrictModulesController : ControllerBase
     [HttpDelete("api/districts/{districtId}/website-data/contact-details/{id}")]
     public async Task<ActionResult> DeleteDistrictContactDetail(int districtId, int id)
     {
+        var denied = await _guard.DistrictRecordYearByTableAsync(
+            User, districtId, "club_website_contact_detail", "pk_club_website_contact_detail_id", id);
+        if (denied != null) return denied;
         using var conn = CreateConnection(); await conn.OpenAsync();
         await conn.ExecuteAsync("UPDATE club_website_contact_detail SET isdeleted = 1, deleted_by = @UserId, deleted_date = NOW() WHERE pk_club_website_contact_detail_id = @Id AND fk_district_id = @DistrictId",
             new { Id = id, DistrictId = districtId, UserId = GetUserId() });
@@ -3105,6 +3202,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/website-data/about")]
     public async Task<ActionResult> CreateDistrictAbout(int districtId, [FromBody] DistrictAboutDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var id = await conn.ExecuteScalarAsync<int>(@"
@@ -3118,6 +3217,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPut("api/districts/{districtId}/website-data/about/{id}")]
     public async Task<ActionResult> UpdateDistrictAbout(int districtId, int id, [FromBody] DistrictAboutDto dto)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         await conn.ExecuteAsync(@"
@@ -3131,6 +3232,8 @@ public class DistrictModulesController : ControllerBase
     [HttpDelete("api/districts/{districtId}/website-data/about/{id}")]
     public async Task<ActionResult> DeleteDistrictAbout(int districtId, int id)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         await conn.ExecuteAsync("UPDATE club_website_about SET isdeleted = 1, deleted_by = @UserId, deleted_date = NOW() WHERE pk_club_website_about_id = @Id AND fk_district_id = @DistrictId",
@@ -3141,6 +3244,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/website-data/about/upload-image")]
     public async Task<ActionResult> UploadDistrictAboutImage(int districtId, IFormFile file)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "No file uploaded" });
         var uploadsPath = Path.Combine(_env.WebRootPath, "uploads", "about");
@@ -3160,6 +3265,8 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/districts/{districtId}/website-data/menus/upload")]
     public async Task<ActionResult> UploadDistrictMenuDocument(int districtId, IFormFile file)
     {
+        var denied = await _guard.DistrictYearlessAsync(User, districtId);
+        if (denied != null) return denied;
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "No file uploaded" });
         var uploadsPath = Path.Combine(_env.WebRootPath, "uploads", "menu");
@@ -3957,7 +4064,7 @@ public class DistrictModulesController : ControllerBase
         {
             tempPassword = "AG@" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(5));
             var hash = BCrypt.Net.BCrypt.HashPassword(tempPassword);
-            var updated = await conn.ExecuteAsync("UPDATE member_credentials SET IsActive = 1, isdeleted = 0, PasswordHash = @Hash, IsTemporaryPassword = 1 WHERE fk_member_master_profile_id = @Id", new { Id = dto.MemberId, Hash = hash });
+            var updated = await conn.ExecuteAsync("UPDATE member_credentials SET IsActive = 1, isdeleted = 0, PasswordHash = @Hash, IsTemporaryPassword = 1, LastPasswordChangeDate = NOW() WHERE fk_member_master_profile_id = @Id", new { Id = dto.MemberId, Hash = hash });
             if (updated == 0)
                 await conn.ExecuteAsync("INSERT INTO member_credentials (fk_member_master_profile_id, PasswordHash, IsTemporaryPassword) VALUES (@Id, @Hash, 1)", new { Id = dto.MemberId, Hash = hash });
         }
@@ -4103,8 +4210,17 @@ public class DistrictModulesController : ControllerBase
         public int YearId { get; set; }
         [Required(AllowEmptyStrings = false), MaxLength(300)]
         public string CategoryName { get; set; } = "";
+        [RotaryApi.DTOs.Count] // DEEP-DST-CIT-04: -5 was stored
         public int SortOrder { get; set; }
     }
+
+    /// <summary>DEEP-DST-CIT-05: one category name per district and year (id = the row being edited, 0 on create).</summary>
+    private static async Task<bool> CitationCategoryNameTakenAsync(MySqlConnection conn, int districtId, int yearId, string name, int id) =>
+        await conn.ExecuteScalarAsync<int>(@"SELECT COUNT(*) FROM district_citation_category
+            WHERE fk_district_id = @districtId AND fk_year_id = @yearId AND isdeleted = 0 AND category_name = @name AND pk_id <> @id",
+            new { districtId, yearId, name = name.Trim(), id }) > 0;
+
+    private const string CitationCategoryTaken = "This year already has an award category with that name.";
 
     [HttpPost("api/district-modules/{districtId}/citation/categories")]
     public async Task<ActionResult> CreateCitationCategory(int districtId, [FromBody] CitationCategoryDto dto)
@@ -4116,6 +4232,7 @@ public class DistrictModulesController : ControllerBase
 
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if (await CitationCategoryNameTakenAsync(conn, districtId, dto.YearId, dto.CategoryName, 0)) return BadRequest(new { message = CitationCategoryTaken });
         var id = await conn.ExecuteScalarAsync<int>(@"
             INSERT INTO district_citation_category (fk_district_id, fk_year_id, category_name, sort_order, created_by)
             VALUES (@DistrictId, @YearId, @Name, @Sort, @UserId); SELECT LAST_INSERT_ID()",
@@ -4135,6 +4252,9 @@ public class DistrictModulesController : ControllerBase
 
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        // the update leaves the row in its year, so the name is checked against the row's own year
+        var rowYear = await conn.ExecuteScalarAsync<int?>("SELECT fk_year_id FROM district_citation_category WHERE pk_id=@Id AND fk_district_id=@DistrictId AND isdeleted=0", new { Id = id, DistrictId = districtId });
+        if (rowYear is int y && await CitationCategoryNameTakenAsync(conn, districtId, y, dto.CategoryName, id)) return BadRequest(new { message = CitationCategoryTaken });
         await conn.ExecuteAsync(@"UPDATE district_citation_category SET category_name=@Name, sort_order=@Sort, modified_by=@UserId WHERE pk_id=@Id AND fk_district_id=@DistrictId AND isdeleted=0",
             new { Id = id, DistrictId = districtId, Name = dto.CategoryName, Sort = dto.SortOrder, UserId = GetUserId() });
         return Ok(new { message = "Category updated." });
@@ -4181,6 +4301,10 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/district-modules/{districtId}/citation/description")]
     public async Task<ActionResult> SaveCitationDescription(int districtId, [FromBody] CitationDescriptionDto dto)
     {
+        var denied = dto.YearId > 0
+            ? await _guard.DistrictYearAsync(User, districtId, dto.YearId)
+            : await _guard.DistrictYearlessAsync(User, districtId);   // no year sent: checked on the current year, never refused for the missing year
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var existing = await conn.ExecuteScalarAsync<int?>("SELECT pk_id FROM district_citation_description WHERE fk_district_id=@DistrictId AND fk_year_id=@YearId AND isdeleted=0",
@@ -4281,10 +4405,22 @@ public class DistrictModulesController : ControllerBase
     [HttpPost("api/district-modules/{districtId}/citation/auto-questions")]
     public async Task<ActionResult> CreateCitationAutoQuestion(int districtId, [FromBody] CitationAutoQuestionDto dto)
     {
+        var denied = dto.YearId > 0
+            ? await _guard.DistrictYearAsync(User, districtId, dto.YearId)
+            : await _guard.DistrictYearlessAsync(User, districtId);   // no year sent: checked on the current year, never refused for the missing year
+        if (denied != null) return denied;
         // Goal-figure activities (goal flow): Annual Fund / PolioPlus are RCC goals; CSR / New Clubs are district-only (Disha).
         if (dto.ActivityId is 16 or 17 or 22 or 23) return BadRequest(new { message = "This item cannot be a club Auto question." });
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if ((CitationAutoError(dto) ?? await CitationSetupErrorAsync(conn, districtId, dto.YearId, dto.CategoryId)
+                ?? await CitationActivityErrorAsync(conn, dto.ActivityId)) is { } bad)
+            return BadRequest(new { message = bad });
+        // DEEP-MNY-CIT-57: the same item twice in one category would be scored twice.
+        if (await conn.ExecuteScalarAsync<int>(@"SELECT COUNT(*) FROM district_citation_auto_question
+                WHERE fk_district_id = @DistrictId AND fk_year_id = @YearId AND fk_category_id = @CategoryId AND fk_activity_id = @ActivityId AND isdeleted = 0",
+                new { DistrictId = districtId, dto.YearId, dto.CategoryId, dto.ActivityId }) > 0)
+            return BadRequest(new { message = "This item is already an Auto question in this category." });
         var userId = GetUserId();
         var id = await conn.ExecuteScalarAsync<int>(@"
             INSERT INTO district_citation_auto_question (fk_district_id, fk_year_id, fk_category_id, fk_activity_id, points, is_bonus, bonus_points, min_bonus, max_bonus, sort_order, per_unit, created_by)
@@ -4314,6 +4450,18 @@ public class DistrictModulesController : ControllerBase
 
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if ((CitationAutoError(dto) ?? await CitationSetupErrorAsync(conn, districtId, dto.YearId, dto.CategoryId)
+                ?? await CitationActivityErrorAsync(conn, dto.ActivityId)) is { } bad)
+            return BadRequest(new { message = bad });
+        // DEEP-MNY-CIT-57 (edit): moving a question onto an item its category already scores would score it twice.
+        if (await conn.ExecuteScalarAsync<int>(@"SELECT COUNT(*) FROM district_citation_auto_question o
+                JOIN district_citation_auto_question me ON me.pk_id = @Id AND me.fk_year_id = o.fk_year_id
+                     -- only when the edit moves it: older years hold same-item questions that must stay editable
+                     AND (me.fk_activity_id <> @ActivityId OR me.fk_category_id <> @CategoryId)
+                WHERE o.fk_district_id = @DistrictId AND o.fk_category_id = @CategoryId AND o.fk_activity_id = @ActivityId
+                  AND o.isdeleted = 0 AND o.pk_id <> @Id",
+                new { Id = id, DistrictId = districtId, dto.CategoryId, dto.ActivityId }) > 0)
+            return BadRequest(new { message = "This item is already an Auto question in this category." });
         var userId = GetUserId();
         await conn.ExecuteAsync(@"UPDATE district_citation_auto_question SET fk_category_id=@CategoryId, fk_activity_id=@ActivityId,
             points=@Points, is_bonus=@IsBonus, bonus_points=@BonusPoints, min_bonus=@MinBonus, max_bonus=@MaxBonus, sort_order=@Sort, per_unit=@PerUnit, modified_by=@UserId
@@ -4444,11 +4592,49 @@ public class DistrictModulesController : ControllerBase
         public int SortOrder { get; set; }
     }
 
+    // District Awards setup (DEEP-MNY-CIT-22..27, 50..57): the category must be this district's and of the same year,
+    // the year must exist, points are never negative and a bonus range runs low to high.
+    private static async Task<string?> CitationSetupErrorAsync(MySqlConnection conn, int districtId, int yearId, int categoryId)
+    {
+        if (await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM rotary_year_master WHERE pk_year_id=@Y AND isdeleted=0", new { Y = yearId }) == 0)
+            return "Choose a valid Rotary year.";
+        if (await conn.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM district_citation_category WHERE pk_id=@C AND fk_district_id=@D AND fk_year_id=@Y AND isdeleted=0",
+                new { C = categoryId, D = districtId, Y = yearId }) == 0)
+            return "Choose one of this district's categories for the selected year.";
+        return null;
+    }
+
+    // The activity must exist (CIT-53).
+    private static async Task<string?> CitationActivityErrorAsync(MySqlConnection conn, int activityId)
+    {
+        if (await conn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM district_citation_activity_master WHERE pk_id=@A", new { A = activityId }) == 0)
+            return "Choose a valid activity.";
+        return null;
+    }
+
+    private static string? CitationManualError(CitationManualCriteriaDto dto) =>
+        ValueRules.First(dto.SubCriteria.SelectMany(s => new[]
+        {
+            CitationRules.KnownAnswerType(s.AnswerType) ? null : "Choose a valid answer type.",
+            CitationRules.Setup(s.Points, s.BonusPoints, s.MinBonus, s.MaxBonus),
+        }.Concat(s.Options.Select(o => ValueRules.Count(o.OptionPoints, "Option points")))).ToArray());
+
+    private static string? CitationAutoError(CitationAutoQuestionDto dto) =>
+        ValueRules.First(new[] { CitationRules.Setup(dto.Points, dto.BonusPoints, dto.MinBonus, dto.MaxBonus) }
+            .Concat(dto.SubItems.Select(s => CitationRules.Setup(s.Points, s.BonusPoints, s.MinBonus, s.MaxBonus))).ToArray());
+
     [HttpPost("api/district-modules/{districtId}/citation/manual-criteria")]
     public async Task<ActionResult> CreateCitationManualCriteria(int districtId, [FromBody] CitationManualCriteriaDto dto)
     {
+        var denied = dto.YearId > 0
+            ? await _guard.DistrictYearAsync(User, districtId, dto.YearId)
+            : await _guard.DistrictYearlessAsync(User, districtId);   // no year sent: checked on the current year, never refused for the missing year
+        if (denied != null) return denied;
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if ((CitationManualError(dto) ?? await CitationSetupErrorAsync(conn, districtId, dto.YearId, dto.CategoryId)) is { } bad)
+            return BadRequest(new { message = bad });
         var userId = GetUserId();
         var id = await conn.ExecuteScalarAsync<int>(@"
             INSERT INTO district_citation_manual_criteria (fk_district_id, fk_year_id, fk_category_id, criteria_name, sort_order, created_by)
@@ -4485,32 +4671,58 @@ public class DistrictModulesController : ControllerBase
 
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        if ((CitationManualError(dto) ?? await CitationSetupErrorAsync(conn, districtId, dto.YearId, dto.CategoryId)) is { } bad)
+            return BadRequest(new { message = bad });
         var userId = GetUserId();
         await conn.ExecuteAsync("UPDATE district_citation_manual_criteria SET fk_category_id=@CategoryId, criteria_name=@Name, sort_order=@Sort, modified_by=@UserId WHERE pk_id=@Id AND fk_district_id=@DistrictId AND isdeleted=0",
             new { Id = id, DistrictId = districtId, dto.CategoryId, Name = dto.CriteriaName, Sort = dto.SortOrder, UserId = userId });
 
-        // Soft-delete old subs and options, re-insert
-        var oldSubIds = (await conn.QueryAsync<int>("SELECT pk_id FROM district_citation_manual_sub_criteria WHERE fk_criteria_id=@Id AND isdeleted=0", new { Id = id })).ToList();
-        if (oldSubIds.Count > 0)
-        {
-            await conn.ExecuteAsync("UPDATE district_citation_manual_sub_criteria SET isdeleted=1 WHERE fk_criteria_id=@Id", new { Id = id });
-            await conn.ExecuteAsync($"UPDATE district_citation_manual_sub_criteria_option SET isdeleted=1 WHERE fk_sub_criteria_id IN ({string.Join(",", oldSubIds)})");
-        }
-
+        // Keep the ids (user 2026-11-17 bug fix): editing used to soft-delete every sub-criteria and option and insert
+        // new rows, so each club's saved answer (keyed by sub-criteria id; a Choose-one answer = option id) vanished
+        // from the screen. Now a sub-criteria / option sent back with its id is UPDATED in place; new ones (no id) are
+        // inserted; ones no longer sent are soft-deleted. A caller sending no ids gets the old behaviour.
+        var oldSubIds = (await conn.QueryAsync<int>("SELECT pk_id FROM district_citation_manual_sub_criteria WHERE fk_criteria_id=@Id AND isdeleted=0", new { Id = id })).ToHashSet();
+        var keptSubIds = new HashSet<int>();
         foreach (var sub in dto.SubCriteria)
         {
-            var subId = await conn.ExecuteScalarAsync<int>(@"
-                INSERT INTO district_citation_manual_sub_criteria (fk_criteria_id, sub_criteria_title, answer_type, points, is_bonus, bonus_points, min_bonus, max_bonus, remark, sort_order, created_by)
-                VALUES (@CriteriaId, @Title, @AnswerType, @Points, @IsBonus, @BonusPoints, @MinBonus, @MaxBonus, @Remark, @Sort, @UserId); SELECT LAST_INSERT_ID()",
-                new { CriteriaId = id, Title = sub.SubCriteriaTitle, sub.AnswerType, sub.Points, IsBonus = sub.IsBonus ? 1 : 0, sub.BonusPoints, sub.MinBonus, sub.MaxBonus, sub.Remark, Sort = sub.SortOrder, UserId = userId });
+            var subParams = new { CriteriaId = id, SId = sub.Id, Title = sub.SubCriteriaTitle, sub.AnswerType, sub.Points, IsBonus = sub.IsBonus ? 1 : 0, sub.BonusPoints, sub.MinBonus, sub.MaxBonus, sub.Remark, Sort = sub.SortOrder, UserId = userId };
+            int subId;
+            if (sub.Id > 0 && oldSubIds.Contains(sub.Id) && keptSubIds.Add(sub.Id))
+            {
+                subId = sub.Id;
+                await conn.ExecuteAsync(@"UPDATE district_citation_manual_sub_criteria SET sub_criteria_title=@Title, answer_type=@AnswerType, points=@Points,
+                    is_bonus=@IsBonus, bonus_points=@BonusPoints, min_bonus=@MinBonus, max_bonus=@MaxBonus, remark=@Remark, sort_order=@Sort, modified_by=@UserId
+                    WHERE pk_id=@SId AND fk_criteria_id=@CriteriaId", subParams);
+            }
+            else
+                subId = await conn.ExecuteScalarAsync<int>(@"
+                    INSERT INTO district_citation_manual_sub_criteria (fk_criteria_id, sub_criteria_title, answer_type, points, is_bonus, bonus_points, min_bonus, max_bonus, remark, sort_order, created_by)
+                    VALUES (@CriteriaId, @Title, @AnswerType, @Points, @IsBonus, @BonusPoints, @MinBonus, @MaxBonus, @Remark, @Sort, @UserId); SELECT LAST_INSERT_ID()", subParams);
 
+            var oldOptIds = (await conn.QueryAsync<int>("SELECT pk_id FROM district_citation_manual_sub_criteria_option WHERE fk_sub_criteria_id=@S AND isdeleted=0", new { S = subId })).ToHashSet();
+            var keptOptIds = new HashSet<int>();
             if (sub.AnswerType == "choose_one")
             {
                 foreach (var opt in sub.Options)
-                    await conn.ExecuteAsync(@"INSERT INTO district_citation_manual_sub_criteria_option (fk_sub_criteria_id, option_text, option_points, sort_order, created_by)
-                        VALUES (@SubId, @Text, @Points, @Sort, @UserId)",
-                        new { SubId = subId, Text = opt.OptionText, Points = opt.OptionPoints, Sort = opt.SortOrder, UserId = userId });
+                {
+                    var optParams = new { SubId = subId, OId = opt.Id, Text = opt.OptionText, Points = opt.OptionPoints, Sort = opt.SortOrder, UserId = userId };
+                    if (opt.Id > 0 && oldOptIds.Contains(opt.Id) && keptOptIds.Add(opt.Id))
+                        await conn.ExecuteAsync(@"UPDATE district_citation_manual_sub_criteria_option SET option_text=@Text, option_points=@Points, sort_order=@Sort, modified_by=@UserId
+                            WHERE pk_id=@OId AND fk_sub_criteria_id=@SubId", optParams);
+                    else
+                        await conn.ExecuteAsync(@"INSERT INTO district_citation_manual_sub_criteria_option (fk_sub_criteria_id, option_text, option_points, sort_order, created_by)
+                            VALUES (@SubId, @Text, @Points, @Sort, @UserId)", optParams);
+                }
             }
+            var removedOpts = oldOptIds.Where(o => !keptOptIds.Contains(o)).ToList();
+            if (removedOpts.Count > 0)
+                await conn.ExecuteAsync("UPDATE district_citation_manual_sub_criteria_option SET isdeleted=1 WHERE pk_id IN @Ids", new { Ids = removedOpts });
+        }
+        var removedSubs = oldSubIds.Where(s => !keptSubIds.Contains(s)).ToList();
+        if (removedSubs.Count > 0)
+        {
+            await conn.ExecuteAsync("UPDATE district_citation_manual_sub_criteria SET isdeleted=1 WHERE pk_id IN @Ids", new { Ids = removedSubs });
+            await conn.ExecuteAsync("UPDATE district_citation_manual_sub_criteria_option SET isdeleted=1 WHERE fk_sub_criteria_id IN @Ids", new { Ids = removedSubs });
         }
         return Ok(new { message = "Manual criteria updated." });
     }
@@ -5278,20 +5490,46 @@ public class DistrictModulesController : ControllerBase
         var currentYear = await conn.QueryFirstOrDefaultAsync<dynamic>("SELECT pk_year_id AS id FROM rotary_year_master WHERE IsCurrent = 1 LIMIT 1");
         if (currentYear == null) return BadRequest(new { message = "No current year." });
         int yearId = (int)currentYear.id;
-        int districtId = entries[0].DistrictId;
+        // The district is the club's own, never the one in the request: a club cannot file a claim under another
+        // district, nor name an enabled district to get past the "disabled" lock (DEEP-MNY-CIT-34).
+        int districtId = await conn.ExecuteScalarAsync<int?>("SELECT fk_district_id FROM club_master WHERE pk_club_id=@ClubId", new { ClubId = clubId }) ?? 0;
+        if (districtId <= 0) return NotFound(new { message = "Club not found." });
+        if (entries.Any(e => e.DistrictId != 0 && e.DistrictId != districtId))
+            return BadRequest(new { message = "This club does not belong to that district." });
 
         // Gate: if a SuperAdmin has DISABLED District Awards for this district+year, clubs are
         // read-only — reject the save server-side so it can't be bypassed from the UI.
         if (!await RotaryApi.Services.DistrictAwardsConfigHelper.IsEnabledAsync(conn, districtId, yearId))
             return StatusCode(403, new { message = "District Awards is currently disabled by the administrator. Point entry is read-only." });
 
-        // No negative figures (user 2026-10-08) - same rule as the Save button on the club form.
-        if (entries.Any(e => e.PointsEarned < 0 || e.BonusEarned < 0
-                || (decimal.TryParse(e.AnswerValue, System.Globalization.NumberStyles.Number,
-                        System.Globalization.CultureInfo.InvariantCulture, out var n) && n < 0)))
-            return BadRequest(new { message = "Points cannot be negative. Please enter 0 or more." });
+        // Every item must be one of this district's manual items of the current year; its points are worked out
+        // here from the district's rule, the pointsEarned / bonusEarned in the request are ignored (DEEP-MNY-CIT-43).
+        var ids = entries.Select(e => e.SubCriteriaId).Distinct().ToList();
+        var rules = (await conn.QueryAsync<(int Id, string? AnswerType, decimal Points, bool IsBonus, decimal BonusPoints, int MinBonus, int MaxBonus)>(@"
+            SELECT sc.pk_id, sc.answer_type, COALESCE(sc.points,0), COALESCE(sc.is_bonus,0), COALESCE(sc.bonus_points,0),
+                   COALESCE(sc.min_bonus,0), COALESCE(sc.max_bonus,0)
+            FROM district_citation_manual_sub_criteria sc
+            INNER JOIN district_citation_manual_criteria mc ON mc.pk_id = sc.fk_criteria_id
+            WHERE sc.pk_id IN @Ids AND sc.isdeleted=0 AND mc.isdeleted=0 AND mc.fk_district_id=@DistrictId AND mc.fk_year_id=@YearId",
+            new { Ids = ids, DistrictId = districtId, YearId = yearId })).ToDictionary(r => r.Id);
+        if (rules.Count != ids.Count)
+            return BadRequest(new { message = "One of the items is not part of this district's awards for the current year." });
+        var options = (await conn.QueryAsync<(int SubId, int Id, decimal Points)>(
+            "SELECT fk_sub_criteria_id, pk_id, COALESCE(option_points,0) FROM district_citation_manual_sub_criteria_option WHERE fk_sub_criteria_id IN @Ids AND isdeleted=0",
+            new { Ids = ids })).ToLookup(o => o.SubId);
 
+        var scored = new List<(ClubManualEntryDto Entry, decimal Points, decimal Bonus)>();
         foreach (var e in entries)
+        {
+            var r = rules[e.SubCriteriaId];
+            var opts = options[r.Id].ToDictionary(o => o.Id.ToString(), o => o.Points);
+            var (points, bonus) = CitationRules.Score(CitationRules.AnswerType(r.AnswerType, opts.Count > 0), r.Points, r.IsBonus,
+                r.BonusPoints, r.MinBonus, r.MaxBonus, opts, e.AnswerValue, out var scoreError);
+            if (scoreError != null) return BadRequest(new { message = scoreError });
+            scored.Add((e, points, bonus));
+        }
+
+        foreach (var (e, points, bonus) in scored)
         {
             var existing = await conn.ExecuteScalarAsync<int?>(
                 @"SELECT pk_id FROM district_citation_club_entry
@@ -5301,12 +5539,12 @@ public class DistrictModulesController : ControllerBase
             if (existing.HasValue)
                 await conn.ExecuteAsync(
                     "UPDATE district_citation_club_entry SET answer_value=@Answer, points_earned=@Points, bonus_earned=@Bonus, modified_by=@UserId, modified_date=NOW() WHERE pk_id=@Id",
-                    new { Id = existing.Value, Answer = e.AnswerValue, Points = e.PointsEarned, Bonus = e.BonusEarned, UserId = userId });
+                    new { Id = existing.Value, Answer = e.AnswerValue, Points = points, Bonus = bonus, UserId = userId });
             else
                 await conn.ExecuteAsync(
                     @"INSERT INTO district_citation_club_entry (fk_district_id, fk_year_id, fk_club_id, entry_type, fk_question_id, answer_value, points_earned, bonus_earned, created_by, created_date)
                       VALUES (@DistrictId, @YearId, @ClubId, 'manual', @QId, @Answer, @Points, @Bonus, @UserId, NOW())",
-                    new { DistrictId = districtId, YearId = yearId, ClubId = clubId, QId = e.SubCriteriaId, Answer = e.AnswerValue, Points = e.PointsEarned, Bonus = e.BonusEarned, UserId = userId });
+                    new { DistrictId = districtId, YearId = yearId, ClubId = clubId, QId = e.SubCriteriaId, Answer = e.AnswerValue, Points = points, Bonus = bonus, UserId = userId });
         }
         return Ok(new { message = "Manual entries saved." });
     }
@@ -5940,6 +6178,11 @@ public class DistrictModulesController : ControllerBase
 
         using var conn = CreateConnection();
         await conn.OpenAsync();
+        // DEEP-DST-DCG-04: the same group name twice in one year gave two rows nobody could tell apart
+        if (await conn.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM district_committee_group WHERE fk_district_id=@DistrictId AND fk_year_id=@YearId AND isdeleted=0 AND group_name=@Name",
+                new { DistrictId = districtId, dto.YearId, Name = (dto.GroupName ?? "").Trim() }) > 0)
+            return BadRequest(new { message = "This district already has a committee group with that name for the year." });
         // Append to the END of the manually-sorted group list (per district + year).
         var nextSort = await conn.ExecuteScalarAsync<int>(
             "SELECT COALESCE(MAX(sort_order),-1)+1 FROM district_committee_group WHERE fk_district_id=@DistrictId AND fk_year_id=@YearId AND isdeleted=0",
@@ -5955,9 +6198,10 @@ public class DistrictModulesController : ControllerBase
     [HttpPut("api/districts/{districtId}/committee/groups/{id}")]
     public async Task<ActionResult> UpdateCommitteeGroup(int districtId, int id, [FromBody] DistrictCommitteeGroupDto dto)
     {
-        // Both ends — a group edit can carry a different year.
+        // Both ends — a group edit can carry a different year. DEEP-DST-DCG-16: the inline rename sends no year
+        // (YearId = 0, the group keeps its own, see below), and checking year 0 refused every rename with 403.
         var denied = await CommitteeGuardAsync(districtId, "group", id)
-                     ?? await _guard.DistrictYearAsync(User, districtId, dto.YearId);
+                     ?? (dto.YearId > 0 ? await _guard.DistrictYearAsync(User, districtId, dto.YearId) : null);
         if (denied != null) return denied;
 
         using var conn = CreateConnection();
@@ -5967,6 +6211,15 @@ public class DistrictModulesController : ControllerBase
         if (existingReject != null) return existingReject;
         var nameReject = RejectIfAutoManagedGroupByName(dto.GroupName);
         if (nameReject != null) return nameReject;
+
+        // DEEP-DST-DCG-04 on edit: a rename (or a move to another year) onto another group's name is refused, as on create.
+        if (await conn.ExecuteScalarAsync<int>(@"
+                SELECT COUNT(*) FROM district_committee_group me
+                JOIN district_committee_group o ON o.fk_district_id = me.fk_district_id
+                     AND o.fk_year_id = IF(@YearId > 0, @YearId, me.fk_year_id) AND o.isdeleted = 0 AND o.id <> me.id AND o.group_name = @Name
+                WHERE me.id = @Id AND me.fk_district_id = @DistrictId",
+                new { Id = id, DistrictId = districtId, dto.YearId, Name = (dto.GroupName ?? "").Trim() }) > 0)
+            return BadRequest(new { message = "This district already has a committee group with that name for the year." });
 
         // Only overwrite the year when a real one is supplied. An inline rename sends
         // just the name (YearId = 0); preserve the group's existing year so it doesn't

@@ -7,7 +7,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
 import { useClub } from './context/ClubProvider.jsx'
 import { useTheme } from './theme/ThemeProvider.jsx'
-import { useDefaultPageTitle } from './shared/rotaryPage.js'
+import { useDefaultPageTitle, useSiteSearchText } from './shared/rotaryPage.js'
 import RotaryLoader from './components/RotaryLoader/RotaryLoader.jsx'
 import { ALL_ROUTES } from './routes.js'
 
@@ -212,6 +212,7 @@ export default function App() {
   // RotaryMasterBase.OnLoad defaults the title to the club name; only pages that
   // never call usePageTitle/Breadcrumb fall through to it.
   useDefaultPageTitle(club.clubDisplayName)
+  useSiteSearchText(club.clubId)
 
   // Don't mount a themed shell until the theme is actually known and its
   // stylesheet has loaded — otherwise a non-classic club gets ~300-450ms of the

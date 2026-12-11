@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../../core/network/api_client.dart';
+import '../../../../../core/network/api_exceptions.dart';
 import '../../../../../core/constants/api_constants.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
@@ -513,7 +514,10 @@ class _PaymentLinkFormScreenState extends State<_PaymentLinkFormScreen> {
         widget.onSaved();
       }
     } catch (e) {
-      SnackbarUtils.showError(context, 'Failed to save');
+      if (mounted) {
+        SnackbarUtils.showError(
+            context, e is ApiException ? e.message : 'Failed to save');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

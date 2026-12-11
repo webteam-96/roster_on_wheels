@@ -12,4 +12,8 @@ public static class PublicHtml
     private static readonly HtmlSanitizer Sanitizer = new();
 
     public static string? Clean(string? html) => string.IsNullOrEmpty(html) ? html : Sanitizer.Sanitize(html);
+
+    /// <summary>For a field that is plain text or rich text (event / project descriptions): the public sites inject it
+    /// as HTML only when it holds a tag, so only then is it cleaned; plain text is left exactly as typed.</summary>
+    public static string? CleanIfMarkup(string? text) => text != null && text.Contains('<') ? Clean(text) : text;
 }

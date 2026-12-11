@@ -19,7 +19,8 @@ public interface IDailyStatsReportService
 {
     // Compute everything and build the Excel + email body — WITHOUT sending. Used by the
     // preview/download endpoint (works on dev, no email) and by the scheduled send below.
-    Task<DailyStatsResult> BuildReportAsync(CancellationToken ct = default);
+    /// <summary>includeAttachment false = the counts only (the on-screen preview): the Excel sheets' queries and the workbook are skipped.</summary>
+    Task<DailyStatsResult> BuildReportAsync(bool includeAttachment = true, CancellationToken ct = default);
     // Build + email to the configured recipients. On a dev/remote-DB machine the SCHEDULED job is
     // suppressed (force=false) so it can't spam recipients while developing; a manual admin trigger
     // passes force=true to actually send (and log) for on-demand testing.
@@ -140,7 +141,7 @@ public class DailyStatsReportService : IDailyStatsReportService
     private static bool IsProjectAvenue(AvenueRow r) => r.Label != ClubServiceLabel;
     private static List<AvenueRow> ProjectAvenues(List<AvenueRow> rows) => rows.Where(IsProjectAvenue).ToList();
 
-    public async Task<DailyStatsResult> BuildReportAsync(CancellationToken ct = default)
+    public async Task<DailyStatsResult> BuildReportAsync(bool includeAttachment = true, CancellationToken ct = default)
     {
         await using var conn = RowDb.Connect(_conn);
         await conn.OpenAsync(ct);
@@ -235,7 +236,7 @@ public class DailyStatsReportService : IDailyStatsReportService
         // counts, and the District Summary sync/non-sync TOTALs == headline. (Exempt + inactive
         // districts, Other Zones and null-zone districts are all excluded here too.)
         var pExcel = new { Exempt = ExemptDistrictNumbers, Zones = ScopeZones, AllZones };
-        var summary = (await conn.QueryAsync<SyncSummaryRow>($@"
+        var summary = !includeAttachment ? new List<SyncSummaryRow>() : (await conn.QueryAsync<SyncSummaryRow>($@"
             SELECT z.ZoneName AS ZoneName, d.DistrictNumber AS DistrictNumber,
                    CAST(SUM(c.IsSyncedFromRotaryOrg = 1) AS SIGNED) AS SyncClubs,
                    CAST(SUM(c.IsSyncedFromRotaryOrg = 0 OR c.IsSyncedFromRotaryOrg IS NULL) AS SIGNED) AS NonSyncClubs,
@@ -243,10 +244,11 @@ public class DailyStatsReportService : IDailyStatsReportService
                     FROM club_members cm
                     JOIN club_master c2 ON c2.pk_club_id = cm.fk_club_id AND c2.isdeleted = 0 AND c2.IsSyncedFromRotaryOrg = 1
                     JOIN member_master_profile m ON m.pk_member_master_profile_id = cm.fk_member_master_profile_id AND m.isdeleted = 0
-                    WHERE c2.fk_district_id = d.pk_district_id AND cm.IsActive = 1 AND cm.isdeleted = 0) AS MemberCount
+                    WHERE c2.fk_district_id = d.pk_district_id AND cm.IsActive = 1 AND cm.isdeleted = 0
+                      AND COALESCE(c2.IsActive,1) = 1) AS MemberCount
             FROM district_master d
             JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id
-            LEFT JOIN club_master c ON c.fk_district_id = d.pk_district_id AND c.isdeleted = 0
+            LEFT JOIN club_master c ON c.fk_district_id = d.pk_district_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1
             WHERE d.isdeleted = 0 AND d.DistrictNumber NOT IN @Exempt AND d.IsActive = 1
               AND {HierarchyScopeSql.DistrictLive("d")}
               AND (@AllZones = 1 OR z.ZoneName IN @Zones)
@@ -255,7 +257,7 @@ public class DailyStatsReportService : IDailyStatsReportService
             ORDER BY z.ZoneName, CAST(d.DistrictNumber AS UNSIGNED), d.DistrictNumber",
             new { Exempt = ExemptDistrictNumbers, Zones = ScopeZones, AllZones })).ToList();
 
-        const string clubListSql = @"
+        string clubListSql = $@"
             SELECT z.ZoneName AS ZoneName, d.DistrictNumber AS DistrictNumber, c.ClubName AS ClubName,
                    c.ClubRotaryId AS ClubRotaryId, c.City AS City, c.State AS State,
                    (SELECT COUNT(DISTINCT cm.fk_member_master_profile_id)
@@ -266,11 +268,12 @@ public class DailyStatsReportService : IDailyStatsReportService
             JOIN district_master d ON d.pk_district_id = c.fk_district_id
             JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id
             WHERE c.isdeleted = 0 AND d.DistrictNumber NOT IN @Exempt AND d.IsActive = 1
-              AND (@AllZones = 1 OR z.ZoneName IN @Zones) AND {0}
+              AND {HierarchyScopeSql.ClubLive("c")}
+              AND (@AllZones = 1 OR z.ZoneName IN @Zones) AND {{0}}
             ORDER BY z.ZoneName, CAST(d.DistrictNumber AS UNSIGNED), d.DistrictNumber, c.ClubName";
-        var syncList = (await conn.QueryAsync<SyncClubRow>(
+        var syncList = !includeAttachment ? new List<SyncClubRow>() : (await conn.QueryAsync<SyncClubRow>(
             string.Format(clubListSql, "c.IsSyncedFromRotaryOrg = 1"), pExcel)).ToList();
-        var nonSyncList = (await conn.QueryAsync<SyncClubRow>(
+        var nonSyncList = !includeAttachment ? new List<SyncClubRow>() : (await conn.QueryAsync<SyncClubRow>(
             string.Format(clubListSql, "(c.IsSyncedFromRotaryOrg = 0 OR c.IsSyncedFromRotaryOrg IS NULL)"), pExcel)).ToList();
 
         // ── Metrics (headline counts) — used by both the Summary sheet and the email body ──
@@ -296,10 +299,11 @@ public class DailyStatsReportService : IDailyStatsReportService
         // ── Build the Excel (Summary sheet first, then the existing detail sheets) ──────
         // totalMembers is the DISTINCT-overall member count (a multi-club/district member counted
         // once) — used for the District Summary TOTAL so it ties out to the preview exactly.
-        byte[] excel = BuildWorkbook(metrics, summary, syncList, nonSyncList, yesterdayRows, curRows, curYearLabel, totalMembers);
+        byte[] excel = !includeAttachment ? Array.Empty<byte>()
+            : BuildWorkbook(metrics, summary, syncList, nonSyncList, yesterdayRows, curRows, curYearLabel, totalMembers);
 
         // ── Email body (counts) + return ─────────────────────────────────────
-        string html = BuildEmailBody(metrics, summary.Count, yesterdayRows, curRows, curYearLabel);
+        string html = !includeAttachment ? "" : BuildEmailBody(metrics, summary.Count, yesterdayRows, curRows, curYearLabel);
         string subject = $"ROW Daily Statistics — {DateTime.UtcNow:dd MMM yyyy}";
         string fileName = $"ROW_Daily_Stats_{DateTime.UtcNow:ddMMyyyy}.xlsx";
 
@@ -453,7 +457,7 @@ public class DailyStatsReportService : IDailyStatsReportService
                 throw new InvalidOperationException("no recipients are set. Add their addresses to DailyStatsReport:Recipients on the server.");
             return;
         }
-        var r = await BuildReportAsync(ct);
+        var r = await BuildReportAsync(includeAttachment: true, ct);
         var to = _recipients[0];
         var cc = _recipients.Skip(1).ToList();
         // Suppress on a dev/remote-DB machine ONLY for the scheduled job (force=false). A manual

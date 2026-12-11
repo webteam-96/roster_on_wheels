@@ -10,7 +10,7 @@
 // swaps the dialog onto the next pending file — or closes it when none are left.
 
 import { useState } from "react";
-import { tryValidateAndProcessUpload } from "@/lib/uploadValidate";
+import { isImageUpload, NOT_AN_IMAGE, tryValidateAndProcessUpload } from "@/lib/uploadValidate";
 
 export interface CropQueueItem {
   /** Original file name — pages quote it in per-file error messages. */
@@ -38,6 +38,7 @@ export function useImageCropQueue() {
     const prepared: CropQueueItem[] = [];
     const errors: string[] = [];
     for (const file of files) {
+      if (!isImageUpload(file)) { errors.push(`${file.name}: ${NOT_AN_IMAGE}`); continue; }
       const result = await tryValidateAndProcessUpload(file, /* treatAsImage */ true);
       if (!result.ok) {
         errors.push(`${file.name}: ${result.error}`);

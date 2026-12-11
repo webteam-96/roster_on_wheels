@@ -1,5 +1,6 @@
 "use client";
 
+import { MEMBER_FIELD_MAX } from "@/lib/inputLimits";
 import { sameAddressType, onePerAddressType, isHomeAddressType } from "@/lib/memberAddress";
 import TshirtSizeSelect from "@/components/TshirtSizeSelect";
 import { useState, useEffect } from "react";
@@ -523,6 +524,7 @@ export default function MemberForm({
           value={(formData as Record<string, string>)[field] || ""}
           onChange={(e) => updateField(field, inputFilter ? e.target.value.replace(inputFilter, "") : e.target.value)}
           readOnly={locked}
+          maxLength={MEMBER_FIELD_MAX[field]}
           className={`${errors[field] ? "border-destructive" : ""} ${locked ? "bg-muted cursor-not-allowed" : ""}`}
         />
         {errors[field] ? (

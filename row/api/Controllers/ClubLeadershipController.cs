@@ -376,7 +376,7 @@ public class ClubLeadershipController : ControllerBase
             tempPassword = prefix + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(5));
             var hash = BCrypt.Net.BCrypt.HashPassword(tempPassword);
             var updated = await conn.ExecuteAsync(
-                "UPDATE member_credentials SET IsActive = 1, isdeleted = 0, PasswordHash = @Hash, IsTemporaryPassword = 1 WHERE fk_member_master_profile_id = @Id",
+                "UPDATE member_credentials SET IsActive = 1, isdeleted = 0, PasswordHash = @Hash, IsTemporaryPassword = 1, LastPasswordChangeDate = NOW() WHERE fk_member_master_profile_id = @Id",
                 new { Id = req.MemberId, Hash = hash });
             if (updated == 0)
                 await conn.ExecuteAsync(

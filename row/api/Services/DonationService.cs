@@ -144,6 +144,8 @@ public static class DonationRules
         if (string.IsNullOrWhiteSpace(dto.Title) || dto.Title.Trim().Length > 200) return "Enter a title of up to 200 characters.";
         if ((dto.Description?.Length ?? 0) > 5000) return "The description is too long.";
         if (dto.GoalAmount < 0 || dto.GoalAmount > 100_000_000m) return "Enter a goal between 0 and 100,000,000.";
+        if (decimal.Round(dto.GoalAmount, 2) != dto.GoalAmount || decimal.Round(dto.MinAmount, 2) != dto.MinAmount)
+            return "Use at most two decimal places."; // refused, not rounded (DEEP-MNY-DON-29)
         if (dto.MinAmount <= 0 || dto.MinAmount > MaxAmount) return "Enter a minimum amount above zero.";
         var tiers = dto.Tiers ?? new List<decimal>();
         if (tiers.Count > 6 || tiers.Any(t => t <= 0 || t > MaxAmount)) return "Use up to six suggested amounts above zero.";

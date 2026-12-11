@@ -113,6 +113,9 @@ function readBorrowedScope(key: string): { id: number; name: string; districtId?
   }
 }
 
+/** The club opened through the District Admin club switcher or Super Admin Global Search, if any (RoleGate). */
+export const readBorrowedClub = () => readBorrowedScope(ACTIVE_CLUB_KEY);
+
 /**
  * Year-wise Admin Rights for a club opened through District-Admin all-clubs
  * access. Marker: YWAR-ALL-CLUBS-ADMIN-YEARS

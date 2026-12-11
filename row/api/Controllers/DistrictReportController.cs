@@ -110,7 +110,7 @@ public class DistrictReportController : ControllerBase
         DateTime? yrStart = year?.startDate, yrEnd = year?.endDate;
 
         var clubIds = (await conn.QueryAsync<int>(
-            $"SELECT pk_club_id FROM club_master WHERE fk_district_id = @D AND isdeleted = 0{NotRotaractUnlessSa("")}",
+            $"SELECT pk_club_id FROM club_master WHERE fk_district_id = @D AND isdeleted = 0{ClubVisible("")}",
             new { D = districtId })).ToList();
 
         // AG scope: narrow the district's clubs to this AG's clubs. Everything downstream
@@ -900,7 +900,7 @@ public class DistrictReportController : ControllerBase
                 new { Ag = agMemberId.Value, YearId = yearId })).ToList();
         else
             clubIds = (await conn.QueryAsync<int>(
-                $"SELECT pk_club_id FROM club_master WHERE fk_district_id = @D AND isdeleted = 0{NotRotaractUnlessSa("")}",
+                $"SELECT pk_club_id FROM club_master WHERE fk_district_id = @D AND isdeleted = 0{ClubVisible("")}",
                 new { D = districtId })).ToList();
 
         if (clubIds.Count > 0)
@@ -994,7 +994,7 @@ public class DistrictReportController : ControllerBase
             $@"SELECT c.pk_club_id AS clubPk, c.ClubName AS clubName, c.ClubRotaryId AS clubRotaryId,
                      COALESCE(NULLIF(c.ClubType,''),'Rotary Club') AS clubType
               FROM club_master c
-              WHERE c.fk_district_id = @D AND c.isdeleted = 0{NotRotaractUnlessSa()}
+              WHERE c.fk_district_id = @D AND c.isdeleted = 0{ClubVisible()}
                 AND c.ClubRotaryId IS NOT NULL AND c.ClubRotaryId <> ''
                 AND (@ClubId IS NULL OR c.pk_club_id = @ClubId)
                 {agFilterRi}
@@ -1097,7 +1097,7 @@ public class DistrictReportController : ControllerBase
         using var conn = CreateConnection();
         await conn.OpenAsync();
         var clubIds = (await conn.QueryAsync<int>(
-            $"SELECT pk_club_id FROM club_master WHERE fk_district_id = @D AND isdeleted = 0{NotRotaractUnlessSa("")}",
+            $"SELECT pk_club_id FROM club_master WHERE fk_district_id = @D AND isdeleted = 0{ClubVisible("")}",
             new { D = districtId })).ToList();
         var clubIdCsv = clubIds.Count > 0 ? string.Join(",", clubIds) : "0";
 
@@ -1314,7 +1314,7 @@ public class DistrictReportController : ControllerBase
                 ON p.fk_club_id = c.pk_club_id
                AND p.isdeleted = 0
                AND p.fk_module_id IN (SELECT pk_module_id FROM module_master WHERE ModuleKey <> 'club_service')
-            WHERE c.fk_district_id = @D AND c.isdeleted = 0{NotRotaractUnlessSa()} {agFilter}
+            WHERE c.fk_district_id = @D AND c.isdeleted = 0{ClubVisible()} {agFilter}
             GROUP BY c.pk_club_id, d.DistrictNumber, c.ClubName
             ORDER BY c.ClubName",
             new { D = districtId });

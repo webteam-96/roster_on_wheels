@@ -1,5 +1,6 @@
 "use client";
 
+import { rotaryYearOf } from "@/lib/format";
 import { SaBack, SaFormHeader } from "@/components/sa/SaModuleKit";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -80,7 +81,7 @@ export default function ComposeMassEmailPage() {
       try {
         const years = await getClubSubGroupAvailableYears(clubId);
         setRotaryYears(years.map((y: any) => ({ id: y.id, yearLabel: y.yearLabel, isCurrent: false })));
-        if (years.length > 0) setSelectedYearId(String(years[0].id));
+        if (years.length > 0) setSelectedYearId(String((years.find((y: { yearLabel: string }) => y.yearLabel === rotaryYearOf(new Date())) ?? years[0]).id));
       } catch {}
     }
     loadYears();

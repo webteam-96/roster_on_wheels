@@ -402,7 +402,8 @@ public class MobileAuthService : IMobileAuthService
             new("email", email),
             new("roles", string.Join(",", roles)),
             new("loginType", "mobile"),
-            new("memberType", memberType)
+            new("memberType", memberType),
+            TokenFreshness.IssuedNow()
         };
 
         if (familyMemberId.HasValue)

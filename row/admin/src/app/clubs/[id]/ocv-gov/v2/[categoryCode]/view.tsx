@@ -26,6 +26,7 @@
  * sibling page.tsx) is a prop-less wrapper so it still satisfies Next's PageProps.
  */
 
+import { moneyText } from "@/lib/money";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DateField from "@/components/DateField";
 import { useParams, useSearchParams } from "next/navigation";
@@ -241,6 +242,10 @@ export function OcvCategoryV2View({
       setErrorMessage("This document type already has an upload. Edit or delete the existing record first.");
       return;
     }
+    if (isDues && amount && !(Number(amount) >= 0)) {
+      setErrorMessage("Amount must be 0 or greater.");
+      return;
+    }
     setUploading(true);
     try {
       const fd = new FormData();
@@ -282,6 +287,10 @@ export function OcvCategoryV2View({
 
   async function handleEditSave() {
     if (!editDoc || !category) return;
+    if (isDues && editAmount && !(Number(editAmount) >= 0)) {
+      setErrorMessage("Amount must be 0 or greater.");
+      return;
+    }
     setSaving(true);
     try {
       const fd = new FormData();
@@ -473,7 +482,7 @@ export function OcvCategoryV2View({
                       step="0.01"
                       placeholder="0.00"
                       value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
+                      onChange={(e) => setAmount(moneyText(e.target.value))}
                       className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     />
                   </div>
@@ -688,7 +697,7 @@ export function OcvCategoryV2View({
                       step="0.01"
                       placeholder="0.00"
                       value={editAmount}
-                      onChange={(e) => setEditAmount(e.target.value)}
+                      onChange={(e) => setEditAmount(moneyText(e.target.value))}
                       className="w-full px-2 h-9 text-body-medium border border-border-button-default rounded-2lg bg-background-primary-default outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
                     />
                   </div>

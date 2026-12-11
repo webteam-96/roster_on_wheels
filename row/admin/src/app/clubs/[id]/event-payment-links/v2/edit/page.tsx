@@ -1,4 +1,5 @@
 "use client";
+import { moneyText } from "@/lib/money";
 import { Button } from "@/components/base/buttons/button";
 
 /**
@@ -939,7 +940,7 @@ export default function EventPaymentLinkV2EditPage() {
                 <input
                   type="number"
                   value={regAmount}
-                  onChange={(e) => setRegAmount(e.target.value)}
+                  onChange={(e) => setRegAmount(moneyText(e.target.value))}
                   placeholder="0"
                   min={0}
                   step="0.01"

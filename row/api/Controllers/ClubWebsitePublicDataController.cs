@@ -237,7 +237,9 @@ public class ClubWebsitePublicDataController : ControllerBase
         public int Id { get; set; }
         public string BannerImagePath { get; set; } = "";
         public string? DocumentPath { get; set; }
-        public string? LinkUrl { get; set; }
+        // DEEP-COM-WAD-03: rows saved before the link rule never send an unsafe link to the public site
+        private string? _linkUrl;
+        public string? LinkUrl { get => _linkUrl; set => _linkUrl = RotaryApi.DTOs.SafeLinkAttribute.OrNull(value); }
         public string? Description { get; set; }
         public int SortOrder { get; set; }
     }
@@ -284,7 +286,9 @@ public class ClubWebsitePublicDataController : ControllerBase
         public int Id { get; set; }
         public string AdvertisementImagePath { get; set; } = "";
         public string? DocumentPath { get; set; }
-        public string? LinkUrl { get; set; }
+        // DEEP-COM-WAD-03: rows saved before the link rule never send an unsafe link to the public site
+        private string? _linkUrl;
+        public string? LinkUrl { get => _linkUrl; set => _linkUrl = RotaryApi.DTOs.SafeLinkAttribute.OrNull(value); }
         public string? Description { get; set; }
         public int SortOrder { get; set; }
     }
@@ -609,7 +613,7 @@ public class ClubWebsitePublicDataController : ControllerBase
         {
             Id               = (int)e.id,
             Title            = (string?)e.title ?? "",
-            Description      = (string?)e.description,
+            Description      = RotaryApi.Services.PublicHtml.CleanIfMarkup((string?)e.description),
             ImagePath        = (string?)e.imagePath,
             EventDate        = ZoneTime.Iso((DateTime)e.eventDate),
             Venue            = (string?)e.venue,
@@ -991,7 +995,7 @@ public class ClubWebsitePublicDataController : ControllerBase
                         YearId              = (int)cr.yearId,
                         YearLabel           = (string?)cr.yearLabel ?? "",
                         Title               = (string?)cr.title ?? "",
-                        Description         = (string?)cr.description,
+                        Description         = RotaryApi.Services.PublicHtml.CleanIfMarkup((string?)cr.description),
                         Location            = (string?)cr.location,
                         ProjectDate         = cr.projectDate is DateTime cpd ? cpd.ToString("yyyy-MM-dd") : null,
                         ProjectCost         = (decimal?)cr.projectCost,
@@ -1033,7 +1037,7 @@ public class ClubWebsitePublicDataController : ControllerBase
             ModuleKey            = (string?)row.moduleKey ?? "",
             ModuleName           = (string?)row.moduleName ?? "",
             Title                = (string?)row.title ?? "",
-            Description          = (string?)row.description,
+            Description          = RotaryApi.Services.PublicHtml.CleanIfMarkup((string?)row.description),
             Location             = (string?)row.location,
             ProjectDate          = row.projectDate is DateTime pd ? pd.ToString("yyyy-MM-dd") : null,
             AreaOfFocus          = (string?)row.areaOfFocus,
@@ -1198,7 +1202,7 @@ public class ClubWebsitePublicDataController : ControllerBase
             ModuleKey        = (string?)r.ModuleKey ?? "",
             ModuleName       = (string?)r.ModuleName ?? "",
             Title            = (string?)r.Title ?? "",
-            Description      = (string?)r.Description,
+            Description      = RotaryApi.Services.PublicHtml.CleanIfMarkup((string?)r.Description),
             Location         = (string?)r.Location,
             ProjectDate      = r.ProjectDate is DateTime pd ? pd.ToString("yyyy-MM-dd") : null,
             AreaOfFocus      = (string?)r.AreaOfFocus,
@@ -1489,7 +1493,9 @@ public class ClubWebsitePublicDataController : ControllerBase
             ORDER BY EventDate ASC
             LIMIT @Limit",
             new { ClubId = clubId, Limit = limit });
-        return Ok(rows);
+        var events = rows.ToList();
+        foreach (var e in events) e.Description = RotaryApi.Services.PublicHtml.CleanIfMarkup(e.Description);   // SEC-XSS-001
+        return Ok(events);
     }
 
     // ── Newsletters (latest first, optional year filter) ──────────────────

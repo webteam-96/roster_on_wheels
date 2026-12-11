@@ -2,6 +2,7 @@ import 'package:rotary_flutter_app/core/i18n/live_translator.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -1110,6 +1111,7 @@ class __OcvGovCategoryScreenState extends State<_OcvGovCategoryScreen> {
               controller: _uploadAmountCtrl,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
               style: AppFonts.body(
                   fontSize: 13, color: AppColors.textPrimary),
               decoration: _inputDecoration('0.00'),
@@ -1775,6 +1777,7 @@ class _DocumentFormScreenState extends State<_DocumentFormScreen> {
                   hint: '0.00',
                   keyboardType: const TextInputType.numberWithOptions(
                       decimal: true),
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
                 ),
                 const SizedBox(height: 12),
                 InkWell(

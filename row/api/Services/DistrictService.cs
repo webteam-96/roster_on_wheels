@@ -21,7 +21,7 @@ public class DistrictService : IDistrictService
     // Blank = the brand's zone (NULL). The controller has refused anything that is not an IANA id.
     private static string? NormalizeZone(string? zone) => string.IsNullOrWhiteSpace(zone) ? null : zone.Trim();
 
-    public async Task<PagedResult<DistrictListDto>> GetAllAsync(int page, int pageSize, string? search, int? isActive, int? zoneId = null, bool? hasClubs = null, bool? hasMembers = null, bool? hasSyncClubs = null, bool includeInactive = false)
+    public async Task<PagedResult<DistrictListDto>> GetAllAsync(int page, int pageSize, string? search, int? isActive, int? zoneId = null, bool? hasClubs = null, bool? hasMembers = null, bool? hasSyncClubs = null, bool includeInactive = false, System.Security.Claims.ClaimsPrincipal? viewer = null)
     {
         using var connection = CreateConnection();
         await connection.OpenAsync();
@@ -60,6 +60,10 @@ public class DistrictService : IDistrictService
         if (!includeInactive) hasClubsClause += $" AND {HierarchyScopeSql.DistrictLive("d")}";
 
         // Inline SQL (replaces sp_district_get_all_count) — needed so projection includes new Country column
+        // Owner rule 10 Dec: only Super Admin lists districts other than the viewer's own.
+        var onlyDistricts = viewer == null ? null : (await ViewerScope.ResolveAsync(connection, viewer)) is var scope ? scope.Only(scope.Districts) : null;
+        if (onlyDistricts != null) hasClubsClause += " AND d.pk_district_id IN @OnlyDistricts";
+
         var countSql = $@"
             SELECT COUNT(*)
             FROM district_master d
@@ -69,7 +73,7 @@ public class DistrictService : IDistrictService
               AND (@ZoneId IS NULL OR d.fk_zone_id = @ZoneId){hasClubsClause}";
 
         var totalCount = await connection.ExecuteScalarAsync<int>(countSql,
-            new { Search = searchParam, IsActive = isActive, ZoneId = zoneId });
+            new { Search = searchParam, IsActive = isActive, ZoneId = zoneId, OnlyDistricts = onlyDistricts });
 
         var offset = (page - 1) * pageSize;
 
@@ -90,7 +94,7 @@ public class DistrictService : IDistrictService
                 d.Country,
                 d.DefaultCurrency,
                 d.Timezone,
-                (SELECT COUNT(*) FROM club_master c WHERE c.fk_district_id = d.pk_district_id AND c.isdeleted = 0 AND COALESCE(c.ClubType,'') <> 'Rotaract Club') AS TotalClubs,
+                (SELECT COUNT(*) FROM club_master c WHERE c.fk_district_id = d.pk_district_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1 AND COALESCE(c.ClubType,'') <> 'Rotaract Club') AS TotalClubs,
                 0 AS TotalMembers -- filled below from DistrictMemberCounts (N08)
             FROM district_master d
             LEFT JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id AND z.isdeleted = 0
@@ -102,7 +106,7 @@ public class DistrictService : IDistrictService
             LIMIT @PageSize OFFSET @Offset";
 
         var items = (await connection.QueryAsync<DistrictListDto>(dataSql,
-            new { Search = searchParam, IsActive = isActive, ZoneId = zoneId, PageSize = pageSize, Offset = offset })).ToList();
+            new { Search = searchParam, IsActive = isActive, ZoneId = zoneId, OnlyDistricts = onlyDistricts, PageSize = pageSize, Offset = offset })).ToList();
         var memberTotals = await DistrictMemberCounts.LoadAsync(connection, items.Select(i => i.Id));
         foreach (var i in items) i.TotalMembers = memberTotals[i.Id].Members;
 
@@ -141,7 +145,7 @@ public class DistrictService : IDistrictService
                 d.Country,
                 d.DefaultCurrency,
                 d.Timezone,
-                (SELECT COUNT(*) FROM club_master c WHERE c.fk_district_id = d.pk_district_id AND c.isdeleted = 0 AND COALESCE(c.ClubType,'') <> 'Rotaract Club') AS TotalClubs,
+                (SELECT COUNT(*) FROM club_master c WHERE c.fk_district_id = d.pk_district_id AND c.isdeleted = 0 AND COALESCE(c.IsActive,1) = 1 AND COALESCE(c.ClubType,'') <> 'Rotaract Club') AS TotalClubs,
                 0 AS TotalMembers -- filled below from DistrictMemberCounts (N08)
             FROM district_master d
             LEFT JOIN zone_master z ON z.pk_zone_id = d.fk_zone_id AND z.isdeleted = 0

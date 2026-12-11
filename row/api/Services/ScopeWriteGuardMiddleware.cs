@@ -78,7 +78,7 @@ public class ScopeWriteGuardMiddleware
             var allowed = memberId > 0 && (write
                 ? await AllowedAsync(_connectionString, memberId, isClub, scopeId)
                   || await PlanningAccess.ElectMayWriteAsync(ctx, _connectionString, memberId, isClub, scopeId)
-                : await ReadAllowedCoreAsync(_connectionString, memberId, isClub, scopeId, true));
+                : await ReadAllowedCoreAsync(_connectionString, memberId, isClub, scopeId, !IsManagersOnlyRead(isClub, path.Substring(m.Length))));
             // N02 (QA 2026-11-30): District > Clubs opens a sister club's public page; Club Finder already shows the
             // same data to any signed-in user. Members of the club's district may read those few paths only.
             if (!allowed && !write && memberId > 0 && isClub && IsPublicClubRead(path.Substring(m.Length))
@@ -103,13 +103,20 @@ public class ScopeWriteGuardMiddleware
         await _next(ctx);
     }
 
-    private static readonly Regex PublicClubPath = new(@"^(members|board-of-directors|board-of-directors/years|upcoming-events(/\d+)?)?$",
+    private static readonly Regex PublicClubPath = new(@"^(board-of-directors|board-of-directors/years|upcoming-events(/\d+)?)?$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>The part after api/clubs/{id}/ names club data that Club Finder shows to any signed-in user: the club
-    /// itself, its member list (privacy flags applied in ClubService), board (non-member contacts stripped in
+    /// itself (not its member list: owner rule 10 Dec, members see only their own club's members), board (non-member contacts stripped in
     /// BoardOfDirectorsController) and upcoming events. Exports, prints, reports and admin data are not in it.</summary>
     public static bool IsPublicClubRead(string rest) => PublicClubPath.IsMatch(rest.Trim('/'));
+
+    /// <summary>Owner rule 10 Dec: the district-wide member list is for the district's Admin and Super Admin only; a
+    /// member (or AG) of one of its clubs no longer reads it. Members see the members of their own club(s).
+    /// The district member map and business directory stay open to the district's members, because the app calls
+    /// them for every member: MemberMapController narrows those to the caller's own clubs (DistrictReadScope).</summary>
+    public static bool IsManagersOnlyRead(bool isClub, string rest) =>
+        !isClub && rest.Trim('/').Split('/')[0].ToLowerInvariant() is "members";
 
     private static async Task<bool> MemberOfClubDistrictAsync(string connectionString, int memberId, int clubId)
     {
@@ -148,6 +155,7 @@ public class ScopeWriteGuardMiddleware
     private static async Task<bool> ReadAllowedCoreAsync(string connectionString, int memberId, bool isClub, int scopeId, bool members)
     {
         if (isClub && await ClosedBySubscriptionAsync(connectionString, memberId, scopeId)) return false;
+        int? district = null;
         await using (var conn = RowDb.Connect(connectionString))
         {
             await conn.OpenAsync();
@@ -158,13 +166,12 @@ public class ScopeWriteGuardMiddleware
                     WHERE cm.fk_member_master_profile_id = @M AND c.fk_district_id = @S AND cm.IsActive = 1 AND IFNULL(cm.isdeleted, 0) = 0";
             if (members && await conn.ExecuteScalarAsync<int>(sql, new { M = memberId, S = scopeId }) > 0) return true;
             if (isClub)
-            {
-                // whoever manages the club's district may read all of its clubs (district Admin)
-                var district = await conn.ExecuteScalarAsync<int?>(
+                district = await conn.ExecuteScalarAsync<int?>(
                     "SELECT fk_district_id FROM club_master WHERE pk_club_id = @S", new { S = scopeId });
-                if (district is > 0 && await AllowedAsync(connectionString, memberId, false, district.Value)) return true;
-            }
         }
+        // PERF-005: the connection above is back in the pool before AllowedAsync opens its own (was: held across it).
+        // whoever manages the club's district may read all of its clubs (district Admin)
+        if (district is > 0 && await AllowedAsync(connectionString, memberId, false, district.Value)) return true;
         return await AllowedAsync(connectionString, memberId, isClub, scopeId);
     }
 

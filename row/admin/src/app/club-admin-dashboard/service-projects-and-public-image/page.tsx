@@ -1,7 +1,7 @@
 "use client";
 
 // BoardUI edition (2026-12-02): AgCard / AgKpi / AgTable / Chip / Tabs / SegmentedControl / Button. Data and behaviour as before.
-import { startTransition, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import AgTabSwap from "@/components/ag/AgTabSwap";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {
@@ -232,8 +232,8 @@ export default function ServiceProjectsAndPublicImagePage() {
         action={(isSuperAdmin || isAdmin) && activeTab in AVENUE_LABELS && activeTab !== "club_service" && Number(selectedClubId ?? (overview.club as any)?.clubId) ? (
           <SyncProjectsToRotaryOrgCard compact clubId={Number(selectedClubId ?? (overview.club as any)?.clubId)} />
         ) : undefined} />
-      <AvenueTabBar active={activeTab} onChange={handleTabChange} />
-
+      {/* Owner 10 Dec: the avenue tabs sit in the section card's header, in place of its heading. */}
+      <AvenueTabsSlot.Provider value={<AvenueTabBar active={activeTab} onChange={handleTabChange} />}>
       <AgTabSwap id={activeTab}>
         {activeTab === "all" ? (
           <OverviewSection overview={overview} />
@@ -248,6 +248,7 @@ export default function ServiceProjectsAndPublicImagePage() {
           />
         )}
       </AgTabSwap>
+      </AvenueTabsSlot.Provider>
     </div>
   );
 }
@@ -304,13 +305,17 @@ function AvenueTabBar({ active, onChange }: { active: AvenueTab; onChange: (k: A
   return <PillTabs label="Avenues" tabs={AVENUE_TABS} active={active} onChange={onChange} />;
 }
 
+const AvenueTabsSlot = createContext<ReactNode>(null);
+
 function SectionBar({ title, children }: { title: string; children?: ReactNode }) {
+  const tabs = useContext(AvenueTabsSlot);
   return (
-    <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h3 className="m-0 text-headline-semibold text-text-primary">{title}</h3>
+    <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      {/* The tabs keep their width; the controls drop to the next line when both do not fit. */}
+      <div className="min-w-0 max-w-full sm:shrink-0">
+        {tabs ?? <h3 className="m-0 text-headline-semibold text-text-primary">{title}</h3>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {children && <div className="flex flex-wrap items-center gap-2 sm:ms-auto">{children}</div>}
     </div>
   );
 }
@@ -366,9 +371,12 @@ function AvenueSection({
 }) {
   if (loading && !data) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <ListPageSkeleton />
-      </div>
+      <AgCard padded={false}>
+        <SectionBar title={AVENUE_TABS.find((t) => t.key === tab)?.label ?? ""} />
+        <div className="flex items-center justify-center px-6 pb-6">
+          <ListPageSkeleton />
+        </div>
+      </AgCard>
     );
   }
   if (!data) return null;

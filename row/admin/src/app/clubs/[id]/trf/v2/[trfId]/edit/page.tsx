@@ -12,6 +12,7 @@
  * query param because the contribution lookup endpoint requires it.
  */
 
+import { moneyText } from "@/lib/money";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Info, FileText, DollarSign, Calendar } from "@/components/icons";
@@ -331,7 +332,7 @@ export default function TrfV2EditPage() {
                 <input
                   type="number"
                   value={amountUSD}
-                  onChange={(e) => setAmountUSD(e.target.value)}
+                  onChange={(e) => setAmountUSD(moneyText(e.target.value))}
                   placeholder="0.00"
                   min={0}
                   step="0.01"

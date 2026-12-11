@@ -258,21 +258,26 @@ class _ClubWebsiteMenuListScreenState extends State<ClubWebsiteMenuListScreen> {
     }
   }
 
+  // The /active route works on default menus too; the edit route refuses them.
   Future<void> _toggleMenuActive(_Menu menu) async {
+    final turningOn = !menu.isActive;
+    if (turningOn && _menus.where((m) => m.isActive).length >= 9) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Only 9 menus can be active at once. Deactivate one first.'),
+        ));
+      }
+      return;
+    }
     try {
       await _api.put(
-        '/api/clubs/${widget.clubId}/website-data/menu_list/${menu.id}',
-        body: {
-          'menuName': menu.menuName,
-          'linkType': menu.linkType,
-          'linkValue': menu.linkValue,
-          'sortOrder': menu.sortOrder,
-          'isActive': !menu.isActive,
-        },
+        '/api/clubs/${widget.clubId}/website-data/menu_list/${menu.id}/active',
+        body: {'isActive': turningOn},
       );
       await _fetchMenus();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e')));
+      final msg = e is ApiException ? e.message : 'Update failed. Please try again.';
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     }
   }
 

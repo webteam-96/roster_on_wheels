@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Building2, MapPin, LayoutGrid, Settings, Calendar, Globe, Palette, Target, Layers, Wallet, CreditCard, QrCode, BadgeDollarSign, Coins, Crown, History, Megaphone, Search, UserCog2, MonitorSmartphone, UserCircle2, FileBarChart, ClipboardList, ShieldCheck, Bell, Smartphone, Wrench, Mail, RefreshCw, type LucideIcon } from "@/components/icons";
+import { BookOpen, Building2, MapPin, LayoutGrid, Settings, Calendar, Globe, Palette, Target, Layers, Wallet, CreditCard, QrCode, BadgeDollarSign, Coins, Crown, History, Megaphone, Search, UserCog2, MonitorSmartphone, UserCircle2, FileBarChart, ClipboardList, ShieldCheck, Bell, Smartphone, Wrench, Mail, RefreshCw, type LucideIcon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useFeature } from "@/contexts/BrandContext";
@@ -84,6 +84,12 @@ const settingsCards: SettingsCard[] = [
     description: "Excel reports for every module, and the daily statistics report",
     icon: FileBarChart,
     href: "/settings/reports",
+  },
+  {
+    title: "Documentation and QA",
+    description: "What ROW does, its modules, API, flows and permissions, with the test results, bug list, security report and scaling plan",
+    icon: BookOpen,
+    href: "/document",
   },
 
   // ─── Tier 2: Weekly / operational ─────────────────────────────────────────────

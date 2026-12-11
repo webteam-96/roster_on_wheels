@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 namespace RotaryApi.DTOs;
 
 // ============================================================================
@@ -79,24 +80,32 @@ public class CreateClubDuesDto
 {
     public int FkDistrictId { get; set; }
     public string RotaryYear { get; set; } = "";
+    [Required(AllowEmptyStrings = false, ErrorMessage = "Purpose is required."), MaxLength(500)]
     public string? Purpose { get; set; }
     public string? PurposeDescription { get; set; }
     public string? PurposeLogo { get; set; }
     public string? BackgroundImage { get; set; }
+    [Money]
     public decimal DefaultPerMemberRate { get; set; }
     public int AmountType { get; set; }
+    [Range(0, 100)]
     public decimal DefaultPercentage { get; set; }
+    [Range(0, 100)]
     public decimal OnlineSurchargePercent { get; set; }   // % added on top for ONLINE payments only
     public int RateModel { get; set; }                    // 0=legacy combined, 1=independent online/offline tracks
+    [Money]
     public decimal OnlinePerMemberRate { get; set; }
+    [Money]
     public decimal OfflinePerMemberRate { get; set; }
     public int ModeOfPayment { get; set; }
     public bool IsShowBankInReceipt { get; set; }
     public string? OfflineBankName { get; set; }
     public string? OfflineAccountNumber { get; set; }
     public string? OfflineIfscCode { get; set; }
+    [EmailList]
     public string? ApproverEmail { get; set; }
     public string? EmailHeaderLogo { get; set; }
+    [EmailList]
     public string? EmailCC { get; set; }
     public string? EmailSubject { get; set; }
     public string? EmailBody { get; set; }
@@ -104,6 +113,7 @@ public class CreateClubDuesDto
     public string? EmailReminderBody { get; set; }
     public string? ReminderButtonText { get; set; }
     public string? GoogleSheetId { get; set; }
+    [OptionalEmail]
     public string? GoogleSheetEmail { get; set; }
     // Super Admin flags (user 2026-11-09). Null = keep the stored value (the controller nulls them for
     // anyone but Super Admin); a new dues defaults to email on + the district currency.
@@ -126,6 +136,7 @@ public class UpdateClubDuesContentDto
     public string? PurposeLogo { get; set; }
     public string? BackgroundImage { get; set; }
     public string? EmailHeaderLogo { get; set; }
+    [EmailList]
     public string? EmailCC { get; set; }
     public string? EmailSubject { get; set; }
     public string? EmailBody { get; set; }
@@ -143,7 +154,9 @@ public class ClubDuesVendorDto
     public string? AccountName { get; set; }
     public string? BankAccountLast4 { get; set; }
     public string? BankIfsc { get; set; }
+    [Range(typeof(decimal), "0", "999999999.99")] // worked out as rate x percentage by the form, so decimals are not judged
     public decimal SplitAmount { get; set; }
+    [Range(0, 100)]
     public decimal SplitPercentage { get; set; }
     public bool IsDefault { get; set; }
     public bool IsSelf { get; set; }
@@ -272,8 +285,11 @@ public class ClubDuesMemberListDto
 // ── Update a club's rate ────────────────────────────────────────
 public class UpdateClubDuesRateDto
 {
+    [Money]
     public decimal PerMemberRate { get; set; }         // legacy campaigns
+    [Money]
     public decimal? OnlinePerMemberRate { get; set; }   // independent campaigns — null leaves the campaign default in effect
+    [Money]
     public decimal? OfflinePerMemberRate { get; set; }
 }
 
